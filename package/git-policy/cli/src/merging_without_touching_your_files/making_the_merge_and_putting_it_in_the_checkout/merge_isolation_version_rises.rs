@@ -53,7 +53,6 @@ use monochromatic_dependent_version_bump_check::planning_version_bumps_of_depend
 /// ```
 use monochromatic_dependent_version_bump_check::planning_version_bumps_of_dependents::dependent_version_content::{
     ContentUnavailable,
-    TrackedMode,
     TrackedPath,
     WorkspaceContent,
 };
@@ -108,8 +107,8 @@ use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_sa
 /// ```ts
 /// import { CandidateMode, ObjectId, parse_object_id } from '../reading_what_a_commit_would_save/reading_the_bytes_a_commit_would_save/object_names_and_modes';
 /// ```
+use super::merge_isolation_version_rises_tracked_mode::tracked_mode;
 use crate::reading_what_a_commit_would_save::reading_the_bytes_a_commit_would_save::object_names_and_modes::{
-    CandidateMode,
     ObjectId,
     parse_object_id,
 };
@@ -304,24 +303,6 @@ impl WorkspaceContent for MergeWorkspace<'_> {
 }
 
 /// What:
-///  The planner's mode for one candidate mode.
-/// Why:
-///  The two enumerations name the same four Git modes.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const trackedMode = (mode) => mode === 'gitlink' ? 'submodule' : mode;
-/// ```
-fn tracked_mode(mode: CandidateMode) -> TrackedMode {
-    match mode {
-        CandidateMode::Regular => return TrackedMode::Regular,
-        CandidateMode::Executable => return TrackedMode::Executable,
-        CandidateMode::Symlink => return TrackedMode::Symlink,
-        CandidateMode::Gitlink => return TrackedMode::Submodule,
-    }
-}
-
-/// What:
 ///  Turn a tree listing into records a version keeps.
 /// Why:
 ///  A tree listing marks every file added;
@@ -492,7 +473,14 @@ pub(crate) fn raise_changed_versions_on_merge(
         workspace_for(&mut store, &tree_oid, &base_commit)?;
     let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
     for path in touched {
-        if !paths.iter().any(|known: &Vec<u8>| return known == path) {
+        let mut known = false;
+        for held in &paths {
+            if held == path {
+                known = true;
+                break;
+            }
+        }
+        if !known {
             paths.push(path.clone());
         }
     }

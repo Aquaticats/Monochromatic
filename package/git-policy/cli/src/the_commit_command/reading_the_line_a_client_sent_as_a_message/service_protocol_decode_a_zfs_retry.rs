@@ -31,13 +31,18 @@ pub(super) fn decode_retry(value: &Value) -> Result<ClientMessage, String> {
     let git_dir = path_bytes::read_field(value, "gitDir")?;
     let attempt = field(value, "attempt")?;
     let claim = field(value, "claim")?;
+    let mut attempt_is_number: bool = true;
+    for byte in attempt.bytes() {
+        if !(byte.is_ascii_digit() || byte == b'.') {
+            attempt_is_number = false;
+            break;
+        }
+    }
     if !git_dir.is_absolute()
         || git_dir.to_string_lossy().contains('\0')
         || attempt.is_empty()
         || attempt.len() > MAX_ID_BYTES
-        || !attempt
-            .bytes()
-            .all(|byte| return byte.is_ascii_digit() || byte == b'.')
+        || !attempt_is_number
         || claim.is_empty()
         || claim.contains('\0')
     {

@@ -133,9 +133,18 @@ writeFileSync('../../../sandbox-deps.json', JSON.stringify({ storeRoot: 'stand-i
 /**
  Files of the fixture repository that stand in for the Pants sandbox manifest generator task.
  */
-export const SANDBOX_DEPS_FIXTURE_ENTRIES: readonly { readonly path: string; readonly content: string; }[] = [
-  { path: 'sandbox-deps.json', content: SANDBOX_DEPS, },
-  { path: 'steps/write-sandbox-deps.ts', content: WRITE_SANDBOX_DEPS_SCRIPT, },
+export const SANDBOX_DEPS_FIXTURE_ENTRIES: readonly {
+  readonly path: string;
+  readonly content: string;
+}[] = [
+  {
+    path: 'sandbox-deps.json',
+    content: SANDBOX_DEPS,
+  },
+  {
+    path: 'steps/write-sandbox-deps.ts',
+    content: WRITE_SANDBOX_DEPS_SCRIPT,
+  },
   {
     path: 'package/monorepo-task/pants-build/mise.toml',
     content: '[tasks."write:sandbox-deps"]\nrun = "node ../../../steps/write-sandbox-deps.ts"\n',

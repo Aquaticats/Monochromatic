@@ -294,9 +294,10 @@ pub fn finish_interrupted_destroys(common_dir: &Path) -> Vec<String> {
         let id: OsString = entry.file_name();
         // A name that is not text is no staging name this crate makes,
         // and a staging name is another command's file.
-        let is_staging: bool = id
-            .to_str()
-            .is_some_and(|text| return is_a_rename_staging_name(text));
+        let is_staging: bool = match id.to_str() {
+            Some(text) => is_a_rename_staging_name(text),
+            None => false,
+        };
         if is_staging {
             continue;
         }

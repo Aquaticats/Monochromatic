@@ -166,9 +166,14 @@ fn the_names_a_filling_fills(item: &WorkItem) -> Option<Vec<OsString>> {
             let Some(Component::Normal(first)) = relative.components().next() else {
                 continue;
             };
-            if !names.iter().any(|known: &OsString| {
-                return known == first;
-            }) {
+            let mut already_named: bool = false;
+            for known in &names {
+                if known == first {
+                    already_named = true;
+                    break;
+                }
+            }
+            if !already_named {
                 names.push(first.to_os_string());
             }
         }

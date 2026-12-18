@@ -386,16 +386,7 @@ fn sweep_drawn_folder(
         //       (`tree_held_by_a_live_process.rs`, `remove_as_a_sweep`).
         match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::remove_as_a_sweep(
             drawn.as_path(),
-            |path: &Path,
-             claim: Option<crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::HeldTree>| {
-                let outcome = match remove_tree(path) {
-                    Ok(()) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,
-                    Err(error) => crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Failed(error),
-                };
-                // The claim covers the removal's whole walk, which this closure runs before returning.
-                drop(claim);
-                return outcome;
-            },
+            crate::a_hidden_copy_of_git_data_for_preparing_commits::the_hidden_second_git_folder::shadow_pool_sweeps::remove_tree_under_claim,
         ) {
             crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::tree_held_by_a_live_process::SweptRemoval::Removed(
                 crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::scratch_entry_removal::Removal::Finished,

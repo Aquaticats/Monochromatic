@@ -329,16 +329,19 @@ where
             return tokio::spawn(clone_the_slices(states));
         }),
     };
-    let beside_answer: Option<T> = beside.take().map(|(state, work)| return work(state));
+    let mut beside_answer: Option<T> = None;
+    if let Some((state, work)) = beside.take() {
+        beside_answer = Some(work(state));
+    }
     let entries_entered: bool = begin_step("cloneEntries");
     let ran = match started {
-        Ok(handle) => monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(handle)
-            .map_err(|refusal| return refusal.to_string())
-            .and_then(|joined| {
-                return joined.map_err(|error| {
-                    return format!("a clone task ended without an answer ({error})");
-                });
-            }),
+        Ok(handle) => match monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::lazy_runtime::run_on_runtime(handle) {
+            Ok(joined) => match joined {
+                Ok(answers) => Ok(answers),
+                Err(error) => Err(format!("a clone task ended without an answer ({error})")),
+            },
+            Err(refusal) => Err(refusal.to_string()),
+        },
         Err(refusal) => Err(refusal.to_string()),
     };
     end_step(entries_entered);

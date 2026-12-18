@@ -464,6 +464,13 @@ fn run_git_watched(
     > = Some(std::sync::Arc::new(
         crate::running_the_real_git_program::running_a_push_and_stopping_it_when_it_stalls::bounded_push::TheNoteOfAStartedChild,
     ));
+    let mut watched_child = None;
+    if let Some(cell) = request.started_child.as_ref() {
+        watched_child = Some(monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::TheChildACallerWatches {
+            cell,
+            abandoned: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
+        });
+    }
     let watched: std::io::Result<std::process::Output> = output_watched_within_for_a_stop(
         &mut step.command,
         step.subject.as_str(),
@@ -482,12 +489,7 @@ fn run_git_watched(
         // ```ts
         // request.startedChild ? { cell: request.startedChild, abandoned: ABANDONED_CHILD } : undefined
         // ```
-        request.started_child.as_ref().map(|cell: &std::sync::Arc<std::sync::atomic::AtomicI32>| {
-            return monochromatic_starting_and_watching_programs::the_watch_a_caller_starts_and_the_runs_that_use_it::child_watch_one_shot_run::TheChildACallerWatches {
-                cell,
-                abandoned: crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::ABANDONED_CHILD,
-            };
-        }),
+        watched_child,
     );
     // What:     `step_finished(&step, request, watched?)` writes the step into the ledger and turns the child's output into
     //           the answer a caller reads; the `?` hands a start failure on and skips the ledger, as the synchronous face did.

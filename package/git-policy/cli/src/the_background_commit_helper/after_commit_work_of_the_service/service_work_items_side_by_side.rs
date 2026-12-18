@@ -356,6 +356,39 @@ fn worktree_of(claimed: &Claimed) -> PathBuf {
 }
 
 /// What:
+///  Whether the round may start the next item of one batch.
+/// Why:
+///   A bound with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface MayStartTheNextGroup { mayStart(): boolean }
+/// ```
+pub(crate) trait MayStartTheNextGroup {
+    /// Answer whether one more item may start now.
+    fn may_start(&mut self) -> bool;
+}
+
+impl<Check> MayStartTheNextGroup for Check
+where
+    Check: FnMut() -> bool + Send,
+{
+    fn may_start(&mut self) -> bool {
+        return self();
+    }
+}
+
+/// A bound that lets every item start.
+struct EveryItemMayStart;
+
+impl MayStartTheNextGroup for EveryItemMayStart {
+    fn may_start(&mut self) -> bool {
+        return true;
+    }
+}
+
+/// What:
 ///  Run one batch of items of one kind beside each other,
 /// one item of each worktree per wave,
 ///  settling each item with the words its kind leaves as that item's work ends.
@@ -393,9 +426,7 @@ where
         &'lent WorkItem,
     ) -> Pin<Box<dyn Future<Output = Verdict> + Send + 'lent>>,
 {
-    let mut every_item_may_start = || {
-        return true;
-    };
+    let mut every_item_may_start = EveryItemMayStart;
     let mut nothing_left_for_a_later_round: Vec<Claimed> = Vec::new();
     return run_and_settle_what_may_start(
         held,
@@ -441,7 +472,7 @@ pub(crate) async fn run_and_settle_what_the_round_may_start<H, F>(
     width: usize,
     kind: &str,
     ask: F,
-    may_start: &mut (dyn FnMut() -> bool + Send),
+    may_start: &mut (dyn MayStartTheNextGroup + Send),
     left_for_a_later_round: &mut Vec<Claimed>,
 ) -> Option<HeldClaims>
 where
@@ -484,7 +515,7 @@ async fn run_and_settle_what_may_start<H, F>(
     width: usize,
     kind: &str,
     ask: F,
-    may_start: &mut (dyn FnMut() -> bool + Send),
+    may_start: &mut (dyn MayStartTheNextGroup + Send),
     left_for_a_later_round: &mut Vec<Claimed>,
 ) -> Option<HeldClaims>
 where
@@ -502,7 +533,7 @@ where
         for index in &wave {
             // The bound is asked as each item is put in flight, so a wave still starts its items together and the items after
             //  it keep their turn for a later round.
-            if !may_start() {
+            if !may_start.may_start() {
                 left_for_a_later_round.push(items[*index].clone());
                 continue;
             }

@@ -186,9 +186,15 @@ fn is_a_conclusion_copy(name: &str) -> bool {
     let Some((stem, extension)) = name.rsplit_once('.') else {
         return false;
     };
-    return extension == CONCLUSION_COPY_EXTENSION
-        && !stem.is_empty()
-        && stem.bytes().all(|byte| return byte.is_ascii_digit());
+    if extension != CONCLUSION_COPY_EXTENSION || stem.is_empty() {
+        return false;
+    }
+    for byte in stem.bytes() {
+        if !byte.is_ascii_digit() {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// Why a folder inside a journal keeps it.

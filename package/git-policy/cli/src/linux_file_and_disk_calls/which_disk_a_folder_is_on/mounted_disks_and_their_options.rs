@@ -125,11 +125,12 @@ impl MountFacts {
         &self,
         prefix: &str,
     ) -> Option<&str> {
-        return self
-            .optional_fields
-            .iter()
-            .find(|field| return field.starts_with(prefix))
-            .map(|field| return field.as_str());
+        for field in &self.optional_fields {
+            if field.starts_with(prefix) {
+                return Some(field.as_str());
+            }
+        }
+        return None;
     }
 }
 
@@ -203,14 +204,15 @@ fn parse_line(line: &[u8]) -> Option<MountFacts> {
     if separator < 6 || fields.len() < separator + 4 {
         return None;
     }
+    let mut optional_fields: Vec<String> = Vec::new();
+    for field in &fields[6..separator] {
+        optional_fields.push(String::from_utf8_lossy(field).into_owned());
+    }
     return Some(MountFacts {
         mount_id: String::from_utf8_lossy(fields[0]).parse::<u64>().ok()?,
         parent_id: String::from_utf8_lossy(fields[1]).parse::<u64>().ok()?,
         root: PathBuf::from(OsStr::from_bytes(unmangle_octal(fields[3]).as_slice())),
-        optional_fields: fields[6..separator]
-            .iter()
-            .map(|field| return String::from_utf8_lossy(field).into_owned())
-            .collect(),
+        optional_fields,
         mount_point: PathBuf::from(OsStr::from_bytes(unmangle_octal(fields[4]).as_slice())),
         filesystem_type: String::from_utf8_lossy(fields[separator + 1]).into_owned(),
         source: String::from_utf8_lossy(unmangle_octal(fields[separator + 2]).as_slice())
@@ -261,17 +263,19 @@ pub(crate) fn read_staging_mounts(path: &Path) -> std::io::Result<Vec<MountFacts
             "the mount table is empty or the last row is incomplete",
         ));
     };
-    return rows
-        .split(is_line_feed_byte)
-        .map(|line| {
-            return parse_line(line).ok_or_else(|| {
-                return std::io::Error::new(
+    let mut found: Vec<MountFacts> = Vec::new();
+    for line in rows.split(is_line_feed_byte) {
+        match parse_line(line) {
+            Some(row) => found.push(row),
+            None => {
+                return Err(std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     "a row of the mount table could not be read",
-                );
-            });
-        })
-        .collect();
+                ));
+            }
+        }
+    }
+    return Ok(found);
 }
 
 /// What:

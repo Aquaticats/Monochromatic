@@ -33,6 +33,7 @@
 //! await repairAndHandOver({ context, trash, repair });
 //! ```
 
+use super::worktree_trash_hand_over_words::handed_words;
 use crate::waits_logs_names_and_checksums_used_everywhere::lines_printed_for_the_person::debug_and_warning_lines_on_standard_error::debug;
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
 use crate::asking_the_commit_service_to_save_a_commit::sending_a_commit_request_to_the_service_and_starting_it::service_messages::render;
@@ -142,13 +143,48 @@ fn started_host(
     return (starter)(setup).err();
 }
 
+/// What:
+///  A repair run once the trash hand-over has recorded its job.
+/// Why:
+///   A repair with state carries it in a named type rather than a closure this crate cannot keep,
+///  and a plain closure still implements this trait when it carries nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface TheRepairAfterHandOver { repair(): void }
+/// ```
+pub(crate) trait TheRepairAfterHandOver {
+    /// Run the repair once.
+    fn repair(self);
+}
+
+impl<Repair> TheRepairAfterHandOver for Repair
+where
+    Repair: FnOnce(),
+{
+    fn repair(self) {
+        self();
+    }
+}
+
+/// What:
+///  Do no repair at all.
+/// Why:
+///  `repair_and_hand_over` takes a named callable rather than a closure this crate cannot keep.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function noRepair(): void {}
+/// ```
+fn no_repair() {}
+
 /// Hand over a cleanup directly when its caller has no package repairs.
 pub fn hand_over_to_the_service(
     context: &GitContext,
     trash: &PendingTrash,
     notices: &mut dyn Write,
 ) -> Result<(), String> {
-    return repair_and_hand_over(context, Some(trash), notices, || {});
+    return repair_and_hand_over(context, Some(trash), notices, no_repair);
 }
 
 /// What:
@@ -169,7 +205,7 @@ pub(crate) fn repair_and_hand_over(
     context: &GitContext,
     trash: Option<&PendingTrash>,
     notices: &mut dyn Write,
-    repair: impl FnOnce(),
+    repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
     return repair_and_hand_over_with(
         context,
@@ -290,7 +326,7 @@ pub fn hand_over_with(
     notices: &mut dyn Write,
     reach: &Reach<'_>,
 ) -> Result<(), String> {
-    return repair_and_hand_over_with(context, Some(trash), notices, reach, || {});
+    return repair_and_hand_over_with(context, Some(trash), notices, reach, no_repair);
 }
 
 /// What:
@@ -332,11 +368,16 @@ fn repair_and_hand_over_with(
     trash: Option<&PendingTrash>,
     notices: &mut dyn Write,
     reach: &Reach<'_>,
-    repair: impl FnOnce(),
+    repair: impl TheRepairAfterHandOver,
 ) -> Result<(), String> {
-    let Some(pending) = trash else {
-        repair();
-        return Ok(());
+    // A trash with no removal target, such as a ZFS clone's kept trash when it inherited none, is left for the
+    //  worktree's removal, so no record is written and no service is woken for it.
+    let pending: &PendingTrash = match trash {
+        Some(pending) if !pending.manifest.removal_targets().is_empty() => pending,
+        _ => {
+            repair.repair();
+            return Ok(());
+        }
     };
     // Save even a refusal until after repair so it cannot suppress the other jobs.
     let recording: bool = begin_step("handOverTrash");
@@ -347,7 +388,7 @@ fn repair_and_hand_over_with(
         Ok(Recorded::GivenUp) | Err(_) => None,
     };
     end_step(recording);
-    repair();
+    repair.repair();
     // Release before any wake. A service responding immediately can now take the item.
     drop(held);
     let waking: bool = begin_step("handOverTrash");
@@ -453,41 +494,6 @@ fn wake_for_trash(
             Next::TheService(record.as_path()),
         )),
     };
-}
-
-/// What:
-///  The line that tells the person about directories the hand-over took over from trash an earlier add left.
-/// Why:
-///   Every add hands the snapshot's stand-ins and its own `.git` copy over,
-/// so a line about the add's own trash would print on every add and tell nobody anything.
-/// What the person cannot learn anywhere else is a trash an earlier add left:
-/// nothing of this add would ever have emptied it,
-/// and the line names it,
-/// says where its directories went,
-/// and
-///  who empties them now.
-/// One directory is said in the singular,
-/// and every verb and pronoun agrees with it.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const handedWords = (trash) => { const n = trash.manifest.entries.length; const one = n === 1; return `... took over ${trash.takenOver === 1 ? 'one directory' : `${trash.takenOver} directories`} an earlier add left ... The ${n} ${one ? 'directory' : 'directories'} left out of the new worktree ${trash.destination} ${one ? 'was' : 'were'} handed ..., which empties ${one ? 'it' : 'them'} ...`; };
-/// ```
-fn handed_words(trash: &PendingTrash) -> String {
-    let count: usize = trash.manifest.entries.len();
-    let (directories, verb, pronoun): (&str, &str, &str) = match count {
-        1 => ("directory", "was", "it"),
-        _ => ("directories", "were", "them"),
-    };
-    let taken_over: String = match trash.taken_over {
-        1 => String::from("one directory"),
-        many => format!("{many} directories"),
-    };
-    return format!(
-        "monochromatic-git-policy-cli: the new worktree {} took over {taken_over} that an earlier add left in the trash of the source. The {count} {directories} left out of the new worktree {} {verb} handed to the commit service, which empties {pronoun} after this command returns, one worktree's trashes at a time and at the lowest I/O priority; the add did not wait for that.",
-        trash.destination.display(),
-        trash.destination.display()
-    );
 }
 
 /// What:

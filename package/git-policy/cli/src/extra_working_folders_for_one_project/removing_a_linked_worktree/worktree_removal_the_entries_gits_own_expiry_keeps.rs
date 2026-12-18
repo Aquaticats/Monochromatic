@@ -95,9 +95,14 @@ pub(super) fn the_entries_git_keeps(
         without_prefix: true,
         ..GitRequest::default()
     };
-    let output: GitOutput = run_git(context, &request).map_err(|error| {
-        return format!("nothing proves which reflog entries outlive the worktree ({error})");
-    })?;
+    let output: GitOutput = match run_git(context, &request) {
+        Ok(output) => output,
+        Err(error) => {
+            return Err(format!(
+                "nothing proves which reflog entries outlive the worktree ({error})"
+            ));
+        }
+    };
     if output.code != Some(0) {
         return Err(format!(
             "nothing proves which reflog entries outlive the worktree ({})",

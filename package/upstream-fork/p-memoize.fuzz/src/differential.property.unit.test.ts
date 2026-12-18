@@ -21,7 +21,7 @@ import pMemoizeUpstream, {
 } from 'p-memoize';
 import {
   assert,
-  asyncProperty,
+  property,
 } from 'fast-check';
 
 import {
@@ -83,7 +83,7 @@ await describe({
       name: 'memoization traces match upstream p-memoize on every generated workload',
       fn: async () => {
         await assert(
-          asyncProperty(workloadArb, async (workload,) => {
+          property(workloadArb, async (workload,) => {
             /**
              Trace of the fork run.
              */

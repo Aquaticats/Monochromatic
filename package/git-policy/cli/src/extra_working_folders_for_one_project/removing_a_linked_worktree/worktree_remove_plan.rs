@@ -148,8 +148,10 @@ fn force_count_of_only_force_options(tokens: &[OsString]) -> Option<usize> {
         // A short cluster is force only while every letter is one `f`, as Git reads `-ff` as two forces.
         let Some(long) = bytes.strip_prefix(b"--") else {
             let cluster: &[u8] = &bytes[1..];
-            if !cluster.iter().all(|letter| return *letter == b'f') {
-                return None;
+            for letter in cluster.iter() {
+                if *letter != b'f' {
+                    return None;
+                }
             }
             count = count.saturating_add(cluster.len());
             continue;

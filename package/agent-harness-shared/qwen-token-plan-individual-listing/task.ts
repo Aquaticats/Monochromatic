@@ -18,7 +18,7 @@ export default {
   'build': {
     description: 'Write the generated Pi facts from the installed Pi, then bundle the package',
     depends: [
-      'build:generate',
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
       'build:js',
     ],
   },
@@ -32,25 +32,46 @@ export default {
   },
   'build:js': {
     description: 'Bundle the package once the generated facts file is there',
-    depends: ['check:generated',],
+    depends: [
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
+      'check:generated',
+    ],
     extends: 'build:js',
   },
-  'build:js:node': { extends: 'build:js:node', },
+  'build:js:node': {
+    extends: 'build:js:node',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
   'watch:build': { extends: 'watch:build', },
   'watch:build:js': {
     description: 'Watch the bundle once the generated facts file is there',
-    depends: ['check:generated',],
+    depends: [
+      '//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',
+      'check:generated',
+    ],
     extends: 'watch:build:js',
   },
-  'watch:build:js:node': { extends: 'watch:build:js:node', },
+  'watch:build:js:node': {
+    extends: 'watch:build:js:node',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
   'lint': { extends: 'lint', },
   'lint:types': {
     description: 'Type check the package, which reads the generated Pi facts its build writes',
     depends: ['lint:types:check',],
   },
-  'lint:types:check': { extends: 'lint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
+  'lint:types:check': {
+    extends: 'lint:types',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
+  'lint:oxlint': {
+    extends: 'lint:oxlint',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
+  'format:oxlint': {
+    extends: 'format:oxlint',
+    depends: ['//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate',],
+  },
   'test:unit': { extends: 'test:unit', },
   'buildAndTest': {
     description: 'Build the Node bundle, then run unit tests against the built artifact',

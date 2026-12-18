@@ -149,18 +149,19 @@ pub async fn judge_changes_awaiting(
         .await;
     // The identity of every path is looked up in one job of the blocking pool, and all of them before any content is read, so a
     //  file written in between does not match the judgement and is never replaced.
-    let locations: Vec<PathBuf> = changes
-        .iter()
-        .map(|change| return worktree_path(root, change.path.as_slice()))
-        .collect();
+    let mut locations: Vec<PathBuf> = Vec::new();
+    for change in changes {
+        locations.push(worktree_path(root, change.path.as_slice()));
+    }
     let looked_up: Result<
         Vec<Option<FileIdentity>>,
         monochromatic_parallel_work_within_a_budget::running_independent_jobs_side_by_side::blocking_job::BlockingJobError,
     > = run_blocking_job_within_the_budget(move || {
-        return locations
-            .iter()
-            .map(|location| return file_identity(location.as_path()))
-            .collect();
+        let mut found: Vec<Option<FileIdentity>> = Vec::new();
+        for location in &locations {
+            found.push(file_identity(location.as_path()));
+        }
+        return found;
     })
     .await;
     let identities: Vec<Option<FileIdentity>> = match looked_up {
@@ -192,14 +193,16 @@ pub async fn judge_changes_awaiting(
             content,
         });
     }
-    let candidates: Vec<usize> = (0..changes.len())
-        .filter(|index| {
-            let change: &Change = &changes[*index];
-            return judgements[*index].standing == Standing::Foreign
-                && !change.existed()
-                && change.exists_after();
-        })
-        .collect();
+    let mut candidates: Vec<usize> = Vec::new();
+    for index in 0..changes.len() {
+        let change: &Change = &changes[index];
+        if judgements[index].standing == Standing::Foreign
+            && !change.existed()
+            && change.exists_after()
+        {
+            candidates.push(index);
+        }
+    }
     if !candidates.is_empty() {
         // Whether a directory stands where the merge adds a file, and whether it holds only the branch's own files, are a look
         //  and a walk of the worktree: one job of the blocking pool makes both, and one job covers every such path of the merge.

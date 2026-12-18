@@ -76,12 +76,16 @@ fn set_aside_copies(
         }
         let results = run_all_side_by_side(jobs, inspect_copy);
         for (relative, answer) in group.iter().zip(results) {
-            let checked = answer.map_err(|_| {
-                return format!(
-                    "the reader checking the copied worktree {} panicked. Check the folder before retrying the add.",
-                    aside.stage.join(relative).display(),
-                );
-            })??;
+            let checked = match answer {
+                Ok(Ok(checked)) => checked,
+                Ok(Err(reason)) => return Err(reason),
+                Err(_) => {
+                    return Err(format!(
+                        "the reader checking the copied worktree {} panicked. Check the folder before retrying the add.",
+                        aside.stage.join(relative).display(),
+                    ));
+                }
+            };
             aside.put_copy(relative, Some(checked))?;
         }
     }

@@ -85,9 +85,14 @@ pub fn push_environment_of(
     // Why:  A name the request left out is a name that shell had unset, and the manager's value for it names a program or a
     //  transport nobody asked for; replacing only the names that travelled would let the manager's `GIT_SSH_COMMAND` speak
     //  for a push whose command had none.
-    inherited.retain(|(name, _value)| {
-        return kept_from_the_service(carried, name.as_os_str());
-    });
+    let mut at: usize = 0;
+    while at < inherited.len() {
+        if !kept_from_the_service(carried, inherited[at].0.as_os_str()) {
+            let _removed = inherited.remove(at);
+        } else {
+            at += 1;
+        }
+    }
     overlay.extend(carried.as_pairs());
     // What: The marker names the list this push really searched.
     // Why:  A `PATH` whose value could not travel leaves the service's own list in the environment, so a refusal has to name
@@ -117,15 +122,23 @@ fn kept_from_the_service(
     carried: &PushPrograms,
     name: &OsStr,
 ) -> bool {
-    let Some(known) = CARRIED.iter().copied().find(|known| {
-        return name == OsStr::new(known);
-    }) else {
+    let mut known: Option<&str> = None;
+    for candidate in CARRIED.iter().copied() {
+        if name == OsStr::new(candidate) {
+            known = Some(candidate);
+            break;
+        }
+    }
+    let Some(the_known) = known else {
         return true;
     };
-    if TRANSPORT.contains(&known) {
+    if TRANSPORT.contains(&the_known) {
         return false;
     }
-    return carried.not_text.iter().any(|dropped| {
-        return dropped.as_str() == known;
-    });
+    for dropped in &carried.not_text {
+        if dropped.as_str() == the_known {
+            return true;
+        }
+    }
+    return false;
 }

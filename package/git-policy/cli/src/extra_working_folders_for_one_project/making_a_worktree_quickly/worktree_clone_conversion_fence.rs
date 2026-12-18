@@ -148,9 +148,10 @@ pub fn decide_the_paths_with_sizes(
             .unwrap_or_default();
         let is_link: bool = entry.mode & MODE_TYPE_MASK == MODE_SYMLINK;
         let file_size: u64 = u64::from(entry.stored.size);
-        let listed: Option<u64> = sizes
-            .as_ref()
-            .and_then(|known| return known.get(entry.path.as_slice()).copied());
+        let listed: Option<u64> = match sizes.as_ref() {
+            Some(known) => known.get(entry.path.as_slice()).copied(),
+            None => None,
+        };
         match decide(&held, &rules, is_link, file_size, listed) {
             FenceVerdict::Carry => carried += 1,
             FenceVerdict::WriteThroughGit(reason) => {
@@ -198,7 +199,10 @@ pub fn first_written_change(
     if changed.is_empty() {
         return None;
     }
-    let changed_paths: HashSet<&[u8]> = changed.iter().map(|path| return path.as_slice()).collect();
+    let mut changed_paths: HashSet<&[u8]> = HashSet::new();
+    for path in changed.iter() {
+        changed_paths.insert(path.as_slice());
+    }
     for path in &fence.git_writes {
         if changed_paths.contains(path.as_slice()) {
             return Some(ChangeNotServed {

@@ -308,9 +308,12 @@ pub fn is_one_word(text: &str) -> bool {
         return false;
     }
     let forbidden: [char; 6] = [' ', '\t', '\n', '"', '\'', '\\'];
-    return !text
-        .chars()
-        .any(|letter| return forbidden.contains(&letter));
+    for letter in text.chars() {
+        if forbidden.contains(&letter) {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// What:
@@ -330,9 +333,12 @@ pub fn is_one_unit_name(text: &str) -> bool {
     if text.is_empty() {
         return false;
     }
-    return !text
-        .chars()
-        .any(|letter| return letter == ' ' || letter == '\t' || letter == '\n' || letter == '\r');
+    for letter in text.chars() {
+        if letter == ' ' || letter == '\t' || letter == '\n' || letter == '\r' {
+            return false;
+        }
+    }
+    return true;
 }
 
 /// A path as text a unit line can carry,

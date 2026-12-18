@@ -102,8 +102,6 @@ const A_NOTICE_WRITE_NO_CONTROL_REACHES: Duration = Duration::from_millis(250);
 /// relative to its root.
 const LAUNCHERS: &str = ".cache/chromapm-launchers";
 
-
-
 /// Write a launcher record that names `lock`.
 fn record(
     destination: &Path,

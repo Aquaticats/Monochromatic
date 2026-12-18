@@ -110,17 +110,24 @@ pub(crate) fn spawn(detached: &Detached) -> std::io::Result<Option<i32>> {
         .mode(0o600)
         .open(&detached.log)?
         .into();
-    let program: CString =
-        CString::new(detached.program.as_os_str().as_bytes()).map_err(|_nul| {
-            return std::io::Error::other("the service program's path holds a zero byte");
-        })?;
+    let program: CString = match CString::new(detached.program.as_os_str().as_bytes()) {
+        Ok(program) => program,
+        Err(_nul) => {
+            return Err(std::io::Error::other(
+                "the service program's path holds a zero byte",
+            ));
+        }
+    };
     let mut arguments: Vec<CString> = Vec::with_capacity(detached.arguments.len());
     for argument in &detached.arguments {
-        arguments.push(
-            CString::new(argument.as_os_str().as_bytes()).map_err(|_nul| {
-                return std::io::Error::other("an argument of the service holds a zero byte");
-            })?,
-        );
+        arguments.push(match CString::new(argument.as_os_str().as_bytes()) {
+            Ok(word) => word,
+            Err(_nul) => {
+                return Err(std::io::Error::other(
+                    "an argument of the service holds a zero byte",
+                ));
+            }
+        });
     }
     let mut pointers: Vec<*const libc::c_char> = Vec::with_capacity(arguments.len() + 2);
     pointers.push(program.as_ptr());
