@@ -1226,7 +1226,7 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install
     let stand_in: StandIn = stand_in_at(
         runtime.as_path(),
         repo.as_path(),
-        StandInBehavior::ReadsTheWakeAndLeavesTheRecordQueued,
+        StandInBehavior::LeavesTheRecordQueued,
     );
     let mut command: Command = wrapped(&fixture);
     command
@@ -1250,7 +1250,7 @@ fn a_merge_whose_service_is_busy_past_the_greeting_wait_prints_no_manual_install
         .map(|listing| {
             return listing
                 .flatten()
-                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
                 .collect();
         })
         .unwrap_or_default();
@@ -1322,7 +1322,7 @@ fn a_merge_with_no_service_prints_the_manual_install_command() {
         .map(|listing| {
             return listing
                 .flatten()
-                .map(|entry| entry.file_name().to_string_lossy().into_owned())
+                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
                 .collect();
         })
         .unwrap_or_default();
@@ -3068,14 +3068,14 @@ const RELINKED_HERE_WORDS: &str = "work at its new location";
 #[derive(Clone, Copy)]
 enum StandInBehavior {
     /// It greets and reads nothing of the wake.
-    ReadsNothing,
+    GreetsOnly,
     /// It reads the wake line,
     /// claims the record,
     /// closes the connection and stops answering.
-    ReadsAndEnds,
+    ClaimsThenEnds,
     /// It reads the wake line and closes without claiming the record,
     /// as a service busy with earlier work does past the greeting wait.
-    ReadsTheWakeAndLeavesTheRecordQueued,
+    LeavesTheRecordQueued,
 }
 
 /// A stand-in service that greets every connection at `address`,
@@ -3189,7 +3189,7 @@ fn stand_in_at(
                 stream.set_read_timeout(Some(Duration::from_secs(20))).ok();
                 let _sent = Write::write_all(&mut stream, greeting_of_connection.as_bytes());
                 match behavior {
-                    StandInBehavior::ReadsNothing => {
+                    StandInBehavior::GreetsOnly => {
                         // Held open and never read, which is what a service inside a stopped read leaves the client to find.
                         let until: std::time::Instant =
                             std::time::Instant::now() + Duration::from_secs(30);
@@ -3200,7 +3200,7 @@ fn stand_in_at(
                         }
                         let _ = stream.shutdown(std::net::Shutdown::Both);
                     }
-                    StandInBehavior::ReadsAndEnds => {
+                    StandInBehavior::ClaimsThenEnds => {
                         let mut raw: String = String::new();
                         let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
                         let line: String = raw.trim_end().to_string();
@@ -3227,7 +3227,7 @@ fn stand_in_at(
                         }
                         let _ = stream.shutdown(std::net::Shutdown::Both);
                     }
-                    StandInBehavior::ReadsTheWakeAndLeavesTheRecordQueued => {
+                    StandInBehavior::LeavesTheRecordQueued => {
                         let mut raw: String = String::new();
                         let _read = std::io::BufReader::new(&mut stream).read_line(&mut raw);
                     }
@@ -3288,7 +3288,7 @@ fn add_while_the_service_does(
 #[test]
 fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_itself() {
     let (created, ran, fixture) =
-        add_while_the_service_does("wake-not-read-relink", StandInBehavior::ReadsNothing);
+        add_while_the_service_does("wake-not-read-relink", StandInBehavior::GreetsOnly);
     let printed: String = stderr_of(&created);
     assert_eq!(created.code, Some(0), "{printed}");
     assert!(
@@ -3325,7 +3325,7 @@ fn a_wake_the_service_never_read_answers_with_the_add_relinking_the_worktree_its
 fn a_service_that_reads_the_wake_and_ends_without_relinking_answers_with_the_add_relinking_the_worktree_itself()
  {
     let (created, ran, fixture) =
-        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ReadsAndEnds);
+        add_while_the_service_does("wake-read-then-ended", StandInBehavior::ClaimsThenEnds);
     let printed: String = stderr_of(&created);
     assert_eq!(created.code, Some(0), "{printed}");
     assert!(
