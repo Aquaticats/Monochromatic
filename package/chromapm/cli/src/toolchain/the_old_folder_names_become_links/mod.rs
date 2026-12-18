@@ -121,22 +121,22 @@ fn the_two_folders(scope: &Scope) -> Vec<ANewFolderAndItsOldName> {
     let Some(cache) = cache_directory(scope) else {
         return Vec::new();
     };
-    let mut folders: Vec<ANewFolderAndItsOldName> = Vec::new();
-    folders.push(ANewFolderAndItsOldName {
-        new_path: cache.join(EXPOSURE_DIRECTORY_NAME),
-        old_path: cache.join(LEGACY_EXPOSURE_DIRECTORY_NAME),
-        which: WhichFolder::Exposure,
-        new_name: EXPOSURE_DIRECTORY_NAME.to_string(),
-        old_name: LEGACY_EXPOSURE_DIRECTORY_NAME.to_string(),
-    });
-    folders.push(ANewFolderAndItsOldName {
-        new_path: cache.join(LAUNCHER_DIRECTORY_NAME),
-        old_path: cache.join(LEGACY_LAUNCHER_DIRECTORY_NAME),
-        which: WhichFolder::Launchers,
-        new_name: LAUNCHER_DIRECTORY_NAME.to_string(),
-        old_name: LEGACY_LAUNCHER_DIRECTORY_NAME.to_string(),
-    });
-    return folders;
+    return vec![
+        ANewFolderAndItsOldName {
+            new_path: cache.join(EXPOSURE_DIRECTORY_NAME),
+            old_path: cache.join(LEGACY_EXPOSURE_DIRECTORY_NAME),
+            which: WhichFolder::Exposure,
+            new_name: EXPOSURE_DIRECTORY_NAME.to_string(),
+            old_name: LEGACY_EXPOSURE_DIRECTORY_NAME.to_string(),
+        },
+        ANewFolderAndItsOldName {
+            new_path: cache.join(LAUNCHER_DIRECTORY_NAME),
+            old_path: cache.join(LEGACY_LAUNCHER_DIRECTORY_NAME),
+            which: WhichFolder::Launchers,
+            new_name: LAUNCHER_DIRECTORY_NAME.to_string(),
+            old_name: LEGACY_LAUNCHER_DIRECTORY_NAME.to_string(),
+        },
+    ];
 }
 
 /// The hidden name of the temporary symbolic link that becomes the older name.
