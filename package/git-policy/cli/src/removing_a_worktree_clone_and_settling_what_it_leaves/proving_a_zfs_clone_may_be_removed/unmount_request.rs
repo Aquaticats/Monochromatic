@@ -35,6 +35,7 @@ use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::writing_the_requests_a_clone_mount_handler_reads::clone_mount_intent_write::CloneIntentWriter;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipt::{
     CloneMountReceipt,
+    ReceiptMountIdentity,
     ReceiptOutcome,
 };
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_receipts_folder::ReceiptsFolder;
@@ -52,6 +53,10 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_the_handles::BOOT_ID_PATH;
 use monochromatic_zfs_request_to_openzfs_kernel_device::NvList;
 use std::time::Duration;
+
+fn the_receipt_mount_id(mount: &ReceiptMountIdentity) -> u64 {
+    return mount.mount_id;
+}
 
 fn the_answer_outcome_word() -> String {
     return String::from("answer-outcome");
@@ -154,10 +159,7 @@ impl UnmountAnswer {
             operation: receipt.operation,
             nonce: receipt.nonce.clone(),
             outcome: receipt.outcome,
-            mount_id: match receipt.mount.as_ref() {
-                Some(mount) => Some(mount.mount_id),
-                None => None,
-            },
+            mount_id: receipt.mount.as_ref().map(the_receipt_mount_id),
             failed_step: receipt.failed_step.clone(),
             errno: receipt.errno.clone(),
             said: receipt.said.clone(),

@@ -284,7 +284,11 @@ impl TheRemovalDone {
     pub fn is_finished(&self) -> bool {
         return self.head == HeadWord::Gone
             && self.remaining.is_empty()
-            && self.destroyed.iter().all(the_destroyed_name_is_not_empty);
+            && self
+                .destroyed
+                .iter()
+                .map(String::as_str)
+                .all(the_destroyed_name_is_not_empty);
     }
 
     /// What:
@@ -392,7 +396,7 @@ impl TheRemovalDone {
     }
 }
 
-fn the_destroyed_name_is_not_empty(name: &String) -> bool {
+fn the_destroyed_name_is_not_empty(name: &str) -> bool {
     return !name.is_empty();
 }
 

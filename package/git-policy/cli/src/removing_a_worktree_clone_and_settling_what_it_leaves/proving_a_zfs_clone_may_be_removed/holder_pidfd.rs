@@ -180,8 +180,8 @@ impl HolderPidfds {
                         break;
                     }
                 }
-                if let Some(at) = at {
-                    self.fds.remove(at);
+                if let Some(index) = at {
+                    self.fds.remove(index);
                     // SAFETY: this descriptor is removed before it is closed.
                     unsafe {
                         libc::close(fd);

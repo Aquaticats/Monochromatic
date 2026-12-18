@@ -167,9 +167,7 @@ impl TheDestroyAwaited {
     /// The kernel's error number,
     /// as a record or a sentence carries it.
     pub fn errno_word(&self) -> Option<u32> {
-        let Some(held) = self.errno else {
-            return None;
-        };
+        let held = self.errno?;
         return u32::try_from(held).ok();
     }
 }

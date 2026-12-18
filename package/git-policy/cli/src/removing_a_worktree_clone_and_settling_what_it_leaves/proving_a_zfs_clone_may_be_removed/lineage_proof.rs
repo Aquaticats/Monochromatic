@@ -407,7 +407,7 @@ fn identity_from(
         });
     }
     let parsed: DatasetGuid = match DatasetGuid::parse(guid.to_string().as_str()) {
-        Ok(guid) => guid,
+        Ok(parsed) => parsed,
         Err(_) => {
             return Err(RemovalStop::DoesNotAnswer {
                 object: String::from(name),

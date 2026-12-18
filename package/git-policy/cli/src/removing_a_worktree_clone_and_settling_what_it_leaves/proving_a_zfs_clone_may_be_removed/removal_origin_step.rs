@@ -132,8 +132,8 @@ pub(crate) fn publish_the_origin_record(
     return Ok(folder);
 }
 
-fn the_line_of_a_destroyed_name(name: &String) -> String {
-    return line_of_a_destruction(name.as_str());
+fn the_line_of_a_destroyed_name(name: &str) -> String {
+    return line_of_a_destruction(name);
 }
 
 /// What:
@@ -285,7 +285,10 @@ pub(crate) fn attempt_the_origin_cleanup(
                     ));
                 }
             }
-            let line: Option<String> = destroyed.as_ref().map(the_line_of_a_destroyed_name);
+            let line: Option<String> = destroyed
+                .as_ref()
+                .map(String::as_str)
+                .map(the_line_of_a_destroyed_name);
             Ok(OriginCleanupDone::Finished {
                 snapshot: destroyed,
                 line,

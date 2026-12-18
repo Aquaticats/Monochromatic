@@ -96,7 +96,7 @@ pub fn settle_the_recorded_names(
                 break;
             }
         }
-        let Some(found) = found else {
+        let Some(live_found) = found else {
             push_a_line(
                 plan,
                 &snapshot,
@@ -111,13 +111,13 @@ pub fn settle_the_recorded_names(
             .name
             .rsplit_once('@')
             .map_or(snapshot.name.as_str(), the_second_of_a_pair);
-        if found.createtxg != snapshot.createtxg || found.name != own_name {
+        if live_found.createtxg != snapshot.createtxg || live_found.name != own_name {
             return Err(RemovalStop::ASnapshotIsNotTheRecordedOne {
                 snapshot: snapshot.name.clone(),
                 recorded_guid: snapshot.guid.file_name(),
                 recorded_txg: snapshot.createtxg,
-                live_txg: found.createtxg,
-                live_name: format!("{}@{}", found.owning_dataset, found.name),
+                live_txg: live_found.createtxg,
+                live_name: format!("{}@{}", live_found.owning_dataset, live_found.name),
             });
         }
         push_a_line(
@@ -214,7 +214,7 @@ pub fn amend_the_plan(
                 break;
             }
         }
-        let Some(existing) = existing else {
+        let Some(planned_line) = existing else {
             let line: PlanAttempt = PlanAttempt {
                 snapshot: snapshot.clone(),
                 attempt: 0,
@@ -224,11 +224,11 @@ pub fn amend_the_plan(
             a_plan_line_or_its_stop(plan.record_line(line), what_became_of_the_clone)?;
             continue;
         };
-        if existing.snapshot.name != snapshot.name {
+        if planned_line.snapshot.name != snapshot.name {
             return Err(RemovalStop::ASnapshotIsNotTheRecordedOne {
                 snapshot: snapshot.name.clone(),
-                recorded_guid: existing.snapshot.guid.file_name(),
-                recorded_txg: existing.snapshot.createtxg,
+                recorded_guid: planned_line.snapshot.guid.file_name(),
+                recorded_txg: planned_line.snapshot.createtxg,
                 live_txg: snapshot.createtxg,
                 live_name: snapshot.name.clone(),
             });
