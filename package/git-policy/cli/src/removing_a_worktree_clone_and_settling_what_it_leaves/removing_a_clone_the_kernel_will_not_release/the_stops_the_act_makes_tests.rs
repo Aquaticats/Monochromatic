@@ -249,7 +249,11 @@ impl AStatedStop<'_> {
                 return;
             }),
             caller_alive: Box::new(|| return true),
-            state_after: Box::new(|_the, _stage| return (self.after)()),
+            state_after: Box::new(
+                |_the: &TheUnitsStop<'_>, _stage: &super::super::blocker_end::SignalStage| {
+                    return (self.after)();
+                },
+            ),
         };
     }
 }

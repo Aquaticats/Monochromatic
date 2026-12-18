@@ -539,6 +539,7 @@ impl ProgressFile {
     fn write_the_staged_progress(
         &self,
         folder: &std::fs::File,
+        stage: Stage,
         staging: &str,
         name: &str,
         text: &str,
@@ -629,11 +630,14 @@ impl ProgressFile {
         stage: Stage,
         counter: u64,
     ) -> Result<(), ProgressRefusal> {
-        let name: String = self.entry_name();
         let staging: String = self.staging_name();
-        let text: String = progress_text(self.dataset, &self.nonce, stage, counter);
-        let staged: Result<(), ProgressRefusal> =
-            self.write_the_staged_progress(folder, staging.as_str(), name.as_str(), text.as_str());
+        let staged: Result<(), ProgressRefusal> = self.write_the_staged_progress(
+            folder,
+            stage,
+            staging.as_str(),
+            self.entry_name().as_str(),
+            progress_text(self.dataset, &self.nonce, stage, counter).as_str(),
+        );
         if staged.is_err() {
             let _removed: Result<(), std::io::Error> = remove_entry_at(folder, staging.as_str());
         }

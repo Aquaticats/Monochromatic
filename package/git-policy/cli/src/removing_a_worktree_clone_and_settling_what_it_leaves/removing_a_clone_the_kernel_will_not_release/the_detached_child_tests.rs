@@ -63,6 +63,7 @@ use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clo
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::removal_progress_file::ProgressFile;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_acts_the_child_makes::{
     THE_OUTSIDE_DIRECTORY,
+    TheChildsRequest,
     TheHandedRequest,
     ThePlanToReread,
 };
@@ -623,7 +624,7 @@ fn the_child_starts_a_session_and_a_group_of_its_own_and_leaves_the_clones_direc
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |_request| {
+        |_request: &TheChildsRequest<'_, String>| {
             std::fs::write(marker.as_path(), b"ran").expect("the act's own marker");
             return (a_done_answer(), Vec::new());
         },
@@ -737,7 +738,7 @@ fn a_hang_up_sent_to_the_child_does_not_stop_the_act() {
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |_request| {
+        |_request: &TheChildsRequest<'_, String>| {
             // The child holds a copy of both ends, so it closes the writing one before it reads.
             close(write_end);
             let let_go: bool = waits_on_the_control(read_end);
@@ -846,7 +847,7 @@ fn a_plan_the_child_cannot_reread_files_a_failed_receipt_and_makes_no_act() {
                 Err(String::from("the plan could not be read"));
             return refused;
         },
-        |_request| {
+        |_request: &TheChildsRequest<'_, DestructionPlan>| {
             std::fs::write(marker.as_path(), b"ran").expect("the act's own marker");
             return (a_done_answer(), Vec::new());
         },
@@ -890,7 +891,7 @@ fn the_act_the_child_makes_files_the_receipt_a_person_reads_after_the_shell_is_g
             let read: Result<String, String> = Ok(String::from("a plan"));
             return read;
         },
-        |_request| return (a_done_answer(), Vec::new()),
+        |_request: &TheChildsRequest<'_, String>| return (a_done_answer(), Vec::new()),
     )
     .expect("the child says which session it started");
     let owned: OwnedDetachedChild = OwnedDetachedChild::of(&child);
@@ -1215,7 +1216,7 @@ fn a_child_whose_parent_never_reads_its_line_still_makes_the_act() {
                 let read: Result<String, String> = Ok(String::from("a plan"));
                 return read;
             },
-            |_held| {
+            |_held: &TheChildsRequest<'_, String>| {
                 std::fs::write(marker.as_path(), b"acted").expect("the act's own marker");
                 return (a_done_answer(), Vec::new());
             },
@@ -1302,7 +1303,7 @@ fn the_child_takes_the_slots_claim_over_before_it_acts() {
     let child: TheDetachedChild = detach(
         &handed,
         |_plan: &ThePlanToReread<'_>| return Ok(()),
-        |_held| {
+        |_held: &TheChildsRequest<'_, ()>| {
             // The act waits for the control, so the claim can be read while the child still works.
             assert!(
                 waits_on_the_control(read_end),
@@ -1402,7 +1403,7 @@ fn the_command_answers_at_the_bound_when_the_child_says_nothing() {
     let answer: Result<TheDetachedChild, TheDetachRefused> = detach(
         &handed,
         |_plan: &ThePlanToReread<'_>| return Ok(()),
-        |_held| return (a_done_answer(), Vec::new()),
+        |_held: &TheChildsRequest<'_, ()>| return (a_done_answer(), Vec::new()),
     );
     let waited: Duration = started.elapsed();
     drop(held);
