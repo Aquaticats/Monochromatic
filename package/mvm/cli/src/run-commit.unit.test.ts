@@ -383,6 +383,15 @@ function toolchainLockTextOf(): string {
         },
         version: '99.0.0',
       },
+      pants: {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'd'.repeat(64,),
+            url: 'https://example.invalid/pants',
+          },
+        },
+        version: '2.33.2',
+      },
       pnpm: {
         artifacts: {
           'linux-x64': {
@@ -690,7 +699,7 @@ await describe({
             await writeFile(join(root, 'package', 'js-package', 'package.json',), '{}',);
             const rustNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/rust-crate:test',],
+              words: ['pants', '--no-pantsd', '//package/rust-crate:test.unit',],
             },);
             expect(rustNeeds,).toEqual({
               lockRoot: root,
@@ -700,9 +709,19 @@ await describe({
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/js-package:build',],
+              words: ['pants', '--no-pantsd', '//package/js-package:build.js.node',],
             },);
             expect(jsNeeds,).toEqual({
+              lockRoot: root,
+              needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: true,
+            },);
+            const rootTargetNeeds = await runCommitNeedsOf({
+              root,
+              words: ['pants', '--no-pantsd', 'lint.types',],
+            },);
+            expect(rootTargetNeeds,).toEqual({
               lockRoot: root,
               needsCCompiler: false,
               needsToolchain: true,
@@ -740,6 +759,7 @@ await describe({
             expect(pins.node.release,).toBe('99.0.0',);
             expect(pins.pnpm.release,).toBe('12.0.0',);
             expect(pins.rust.release,).toBe('nightly-2099-01-01',);
+            expect(pins.pants.release,).toBe('2.33.2',);
             expect(pins.rust.components,).toEqual(['clippy', 'rustfmt',],);
             expect(pins.nextest.url,).toBe('https://get.nexte.st/9.9.9/linux',);
             expect(digest,).toHaveLength(32,);
@@ -754,8 +774,10 @@ await describe({
             expect(rustText,).toContain('--profile minimal --component \'clippy\' --component \'rustfmt\'',);
             expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends',);
             expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
+            expect(rustText,).toContain('https://example.invalid/pants',);
+            expect(rustText,).toContain('/usr/local/bin/pants',);
+            expect(rustText,).not.toContain('/root/mvm-run-commit/repository/package/monorepo-task/cli/src/run.ts',);
             expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
-            expect(rustText,).toContain('/usr/local/bin/task-run',);
             const jsText = runCommitPreparationScriptOf({
               digest,
               needsCCompiler: false,
@@ -763,6 +785,7 @@ await describe({
               pins,
             },).join('\n',);
             expect(jsText,).not.toContain('apt-get',);
+            expect(jsText,).toContain('/usr/local/bin/pants',);
             expect(jsText,).toContain('pnpm install --frozen-lockfile',);
             expect(jsText,).toContain('prepared-workspace',);
           },

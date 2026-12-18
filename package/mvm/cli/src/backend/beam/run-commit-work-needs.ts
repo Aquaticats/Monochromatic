@@ -66,7 +66,7 @@ const TOOLCHAIN_ONLY_WORDS: readonly string[] = [
  */
 const TASK_RUNNER_WORDS: readonly string[] = [
   'mise',
-  'task-run',
+  'pants',
 ];
 
 /**
@@ -244,7 +244,7 @@ function isPackagePathCharacter(character: string,): boolean {
 
  @example
  ```ts
- wordTokensOf('task-run //package/logger/core:build');
+ wordTokensOf('pants --no-pantsd //package/logger/core:build');
  ```
  */
 function wordTokensOf(text: string,): readonly string[] {
@@ -313,7 +313,7 @@ function namesAnyWord({
 
  @example
  ```ts
- packagePathsOf('task-run //package/logger/core:build'); // ['package/logger/core']
+ packagePathsOf('pants --no-pantsd //package/logger/core:build'); // ['package/logger/core']
  ```
  */
 function packagePathsOf(text: string,): readonly string[] {
@@ -368,7 +368,7 @@ function packagePathsOf(text: string,): readonly string[] {
 
  @example
  ```ts
- await runCommitNeedsOf({ root: process.cwd(), words: ['task-run', '//package/logger/core:build'] });
+ await runCommitNeedsOf({ root: process.cwd(), words: ['pants', '--no-pantsd', '//package/logger/core:build'] });
  ```
  */
 export async function runCommitNeedsOf({

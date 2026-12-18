@@ -48,6 +48,11 @@ const NEXTEST_ROW = 'cargo:cargo-nextest';
 const LINTER_ROW = 'cargo:monochromatic-lint';
 
 /**
+ The lock row of Pants.
+ */
+const PANTS_ROW = 'pants';
+
+/**
  The Linux x64 artifact row of a download.
  */
 const LINUX_X64 = 'linux-x64';
@@ -141,6 +146,7 @@ export type ToolchainPins = {
   readonly mise: DownloadedRelease;
   readonly podman: DownloadedRelease;
   readonly linter: DownloadedRelease;
+  readonly pants: DownloadedRelease;
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
@@ -443,6 +449,10 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
     linter: downloadInLock({
       lock,
       row: LINTER_ROW,
+    },),
+    pants: downloadInLock({
+      lock,
+      row: PANTS_ROW,
     },),
     mise: {
       release: MISE_RELEASE,
