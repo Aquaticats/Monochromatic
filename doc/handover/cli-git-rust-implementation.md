@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T21:49:26-05:00)
+### The coordinating session's open work (2026-12-18T22:06:57-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -218,11 +218,12 @@ Each is landed when it ends:
 
 - `route-the-application-container-batch-through-pants`,
 - `route-the-privileged-network-and-guest-batch-through-pants-again`
-  (step 16 after the generator's gaps landed),
-- `move-the-fork-site-and-gallery-packages-to-pants`
-  (`upstream-fork/conf`,
-  `ssg/aquati.cat`,
-  `music-player/readme-gallery`),
+  (step 16 after the generator's gaps landed).
+  Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
+  and a trial merge with the probe fix's branch conflicts there.
+  Both agents were told at 22:08 that the probe fix's branch owns that file:
+  the probe fix covers the two commits' cases,
+  and this branch is sent back to merge `main` once the probe fix lands,
 - `the-probe-compares-the-environment-a-task-is-defined-with`,
   started at about 20:51 without waiting for the runner comparison to land,
   since the hold prevented only a merge conflict in `src/compare.ts`.
