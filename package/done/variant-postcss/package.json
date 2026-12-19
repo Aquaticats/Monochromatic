@@ -28,7 +28,13 @@
       "serve:site": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "dev:site": {
         "workspace": true,
@@ -36,12 +42,24 @@
         "manual": true,
         "binaries": [
           "mise"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "dev": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "dev:llama": {
         "workspace": true,
@@ -49,6 +67,12 @@
         "manual": true,
         "binaries": [
           "llama-server"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       }
     }
