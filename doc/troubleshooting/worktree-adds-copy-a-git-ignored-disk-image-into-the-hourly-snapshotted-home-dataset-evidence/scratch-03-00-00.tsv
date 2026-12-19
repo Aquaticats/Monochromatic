@@ -1576,7 +1576,7 @@ review-brief-writer-reads-every-kind-of-code-file-scratch	2727936
 review-brief-writer-takes-a-change-that-touches-tests-alone-scratch	3257344
 review-<provider>-bash-timeout-2026-11-25	26112
 reviewer-bench-<provider>-against-<provider>-2026-11-17	271428096
-reviewer-speed-infinite-small-vision-against-<provider>-<provider>-2026-11-19	2584576
+reviewer-speed-<provider>-small-vision-against-<provider>-<provider>-2026-11-19	2584576
 review-node-sync-2026-11-18-ZkmepA	729088
 review-of-the-temporary-folder-a-run-gives-pi-2026-11-19	99328
 review-old-lfs-branches-against-main-2026-11-20	47616
