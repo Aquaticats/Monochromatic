@@ -484,11 +484,11 @@ jobs:
     - name: Provision the toolchain and the Android SDK components
       env:
         GITHUB_TOKEN: ${{ github.token }}
-      run: task-run prepare:android
+      run: pants --no-pantsd --subprocess-environment-env-vars="+['GITHUB_TOKEN']" export-codegen //:prepare.android
 
     # `chromapm:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
     # into the repository's exposure directory and prints it; locally `.config/mise/conf.d/20-env.toml` puts that
-    # directory first on PATH, and CI, which calls the same task through task-run, has to say it itself. Without this
+    # directory first on PATH, and CI, which calls the same task through Pants, has to say it itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
       run: |
@@ -507,7 +507,7 @@ jobs:
       run: |
         set -euo pipefail
         if ! grep --quiet --extended-regexp '^ANDROID_HOME = "/' "$TOOLCHAIN_ENV_FILE"; then
-          echo "::error::${TOOLCHAIN_ENV_FILE} names no ANDROID_HOME; run task-run prepare:android first."
+          echo "::error::${TOOLCHAIN_ENV_FILE} names no ANDROID_HOME; run pants --no-pantsd export-codegen //:prepare.android first."
           exit 1
         fi
         sed --quiet --regexp-extended 's/^(ANDROID_(HOME|SDK_ROOT)) = "(.*)"$/\1=\3/p' "$TOOLCHAIN_ENV_FILE" >> "$GITHUB_ENV"
