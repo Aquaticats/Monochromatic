@@ -123,7 +123,8 @@ each difference in the command arguments or differing environment variable names
 never printing environment values;
 a probe difference fails the comparison.
 The probe compares every environment variable of each captured command and every
-command an arm starts, dependencies included.
+command an arm starts,
+dependencies included.
 A `task-run` arm that hands a task to mise passes ambient host variables,
 `TASK_*`,
 `MISE_*`,
@@ -654,12 +655,15 @@ non-deterministic:
   and `check:installed-unit` reads
   `~/.config/systemd/user/claude-cpu-watch.service`.
   Its normal comparison read 0 mismatched,
-  with `test:unit`, `buildAndTest` and `check:installed-unit` exiting 1 in both arms,
+  with `test:unit`,
+  `buildAndTest` and `check:installed-unit` exiting 1 in both arms,
   and the `install` probe differs in command and environment:
   the `task-run` arm's mise build dependency records its fanout node script
   while Pants records `rolldown`,
-  and the arms differ in runner and ambient environment names, `PATH` included.
-  It needs `install` manual, workspace and session,
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session,
   and `check:installed-unit` workspace and session.
 - `package/cloudflare-worker/rand`:
   `deploy` and `deploy:dry-run` start Wrangler;
@@ -678,8 +682,13 @@ non-deterministic:
   Its normal comparison read 0 mismatched,
   with `check:installed` exiting 1 in both arms,
   and the `install` probe differs only in runner and ambient environment names
-  (`PATH`, `MISE_*`, `TASK_*`, `__MISE_*`, `__PANTS_*` and the host's variables).
-  It needs `install` manual, workspace and session,
+  (`PATH`,
+  `MISE_*`,
+  `TASK_*`,
+  `__MISE_*`,
+  `__PANTS_*` and the host's variables).
+  It needs `install` manual,
+  workspace and session,
   and `check:installed` workspace and session.
 - `package/hardware-error/watch`:
   `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
@@ -723,7 +732,8 @@ non-deterministic:
   Its normal comparison read 0 mismatched,
   and each manual task's probe differs only in runner and ambient environment names,
   `_PANTS_SHIM_ROOT` included.
-  It needs both tasks manual, workspace and session with `binaries: ["qdbus6"]`.
+  It needs both tasks manual,
+  workspace and session with `binaries: ["qdbus6"]`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -741,7 +751,8 @@ non-deterministic:
   Its normal comparison read 0 mismatched with that file in `pants.inputs`
   and `test:unit` in the workspace with session scope,
   and the manual install probe differs only in runner and ambient environment names.
-  It needs that input, that placement and `install:outside-repository` manual,
+  It needs that input,
+  that placement and `install:outside-repository` manual,
   workspace and session.
 - `package/terminal-exec/cli`:
   `install` writes the built launcher into `~/.local/bin` or updates an existing copy.
@@ -750,8 +761,10 @@ non-deterministic:
   and the `install` probe differs in command and environment:
   the `task-run` arm's mise build dependency records its fanout node script
   while Pants records `rolldown`,
-  and the arms differ in runner and ambient environment names, `PATH` included.
-  It needs `install` manual, workspace and session.
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session.
 - `package/typeface/aquaticat`:
   `build` and `build:font` run opentype.js,
   which stamps `head.created` and `head.modified` from the current time,
