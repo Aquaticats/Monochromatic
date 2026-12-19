@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T02:50:23-05:00)
+### The coordinating session's open work (2026-12-19T02:57:01-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -546,8 +546,14 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     and after `10b8970dea2` regenerated `config/pnpr`'s file
     `generate.ts --check` on `main` reads no differing file and only the packages not cut over as missing.
     `mutation-test/cli-cargo-mutants` (01:55:49),
-    `config/pnpr` (02:19:52) and `pi-shared/subagent-driver` (02:50:00) were cut over since 01:48,
-    leaving 10 missing at 02:50.
+    `config/pnpr` (02:19:52),
+    `pi-shared/subagent-driver` (02:50:00),
+    `config/tofu` and `agent-harness-shared/qwen-token-plan-individual-listing` (02:56:36) were cut over since 01:48,
+    leaving 8 missing at 02:57:
+    the two Android packages (agent running),
+    `ssg/aquati.cat`,
+    `done/app` and `done/variant-postcss` (after the probe fix),
+    and the three `monorepo-task` packages (the plan's last steps).
     `done/app` and `done/variant-postcss` declare their environment names but stay on task-run until the probe fix lands:
     their `dev:site` probe reads `task-run 0 commands, pants 1 commands`.
     With `config/pnpr` cut over,
