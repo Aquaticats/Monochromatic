@@ -81,9 +81,9 @@ use support::{
 };
 
 /// What:
-///     Checks that the fs-id call works by manifest path and by crate folder and prints Debug output.
+///     Checks that the fs-id call works by manifest path and crate folder.
 /// Why:
-///     The example call from the repository root must reach `monochromatic_fs_id::resolve_fs_id`.
+///     The example calls from the repository root must reach `monochromatic_fs_id::resolve_fs_id`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -92,7 +92,7 @@ use support::{
 /// expect(runTool(repo, ['package/fs-id/core-rust', 'resolve_fs_id', '/']).stdout).toBe(expected);
 /// ```
 #[test]
-fn calls_fs_id_by_manifest_path_and_by_crate_folder() {
+fn calls_fs_id_by_manifest_path_and_crate_folder() {
     let root = Path::new("/");
     let resolution = resolve_fs_id(root).expect("the root path has a filesystem identity");
     let expected_stdout: String = format!("{resolution:?}\n");
