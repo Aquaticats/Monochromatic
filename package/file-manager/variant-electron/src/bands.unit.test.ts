@@ -42,36 +42,36 @@ const rowStride = 532;
  */
 function grownStrip(): Strip {
   const root = openRoot({
-    location: directoryLocation({ path: '/home', },),
+    location: directoryLocation({ path: '/projects', },),
     strip: createStrip(),
   },);
   const a = spawnChild({
     forceDuplicate: false,
-    location: directoryLocation({ path: '/home/a', },),
+    location: directoryLocation({ path: '/projects/a', },),
     parent: root.id,
     strip: root.strip,
   },);
   const b = spawnChild({
     forceDuplicate: false,
-    location: directoryLocation({ path: '/home/b', },),
+    location: directoryLocation({ path: '/projects/b', },),
     parent: root.id,
     strip: a.strip,
   },);
   const c = spawnChild({
     forceDuplicate: false,
-    location: directoryLocation({ path: '/home/c', },),
+    location: directoryLocation({ path: '/projects/c', },),
     parent: root.id,
     strip: b.strip,
   },);
   const bx = spawnChild({
     forceDuplicate: false,
-    location: directoryLocation({ path: '/home/b/x', },),
+    location: directoryLocation({ path: '/projects/b/x', },),
     parent: b.id,
     strip: c.strip,
   },);
   const by = spawnChild({
     forceDuplicate: false,
-    location: directoryLocation({ path: '/home/b/y', },),
+    location: directoryLocation({ path: '/projects/b/y', },),
     parent: b.id,
     strip: bx.strip,
   },);
@@ -100,7 +100,7 @@ await describe({
           name: 'is one pane tall for a leaf',
           fn: async () => {
             const root = openRoot({
-              location: directoryLocation({ path: '/home', },),
+              location: directoryLocation({ path: '/projects', },),
               strip: createStrip(),
             },);
             const pane = paneById({
@@ -150,7 +150,7 @@ await describe({
              */
             const b = strip.panes
               .find(function isB(pane,): boolean {
-                return pane.location.path === '/home/b';
+                return pane.location.path === '/projects/b';
               },);
             expect(b === undefined,).toBe(false,);
             if (b === undefined)
