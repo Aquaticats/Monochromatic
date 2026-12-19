@@ -51,7 +51,8 @@ pub const LOCK_FILE_NAME: &str = "chromapm.lock.json";
 
 /// The generated declaration that carries the repository scope's tool environment,
 /// relative to the worktree.
-/// It is plain JSON under the gitignored `.cache` folder, read by the environment launcher.
+/// It is plain JSON under the gitignored `.cache` folder,
+/// read by the environment launcher.
 pub const REPO_TOOL_ENV_FILE_RELATIVE: &str = ".cache/chromapm.env.json";
 
 /// The exposure directory of the repository scope,

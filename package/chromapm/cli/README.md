@@ -1540,7 +1540,8 @@ Nothing exports them by itself:
 and the environment launcher reads that declaration for every child it starts.
 
 - The repository scope writes `.cache/chromapm.env.json` in the worktree.
-  The `.cache` folder is gitignored, so the declaration stays out of git.
+  The `.cache` folder is gitignored,
+  so the declaration stays out of git.
   The machine-global scope (`install --global`) writes no tool environment at all:
   tool variables are exported in this repository's worktrees only,
   never in a shell outside the repository,
