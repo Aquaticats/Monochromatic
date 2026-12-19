@@ -22,7 +22,7 @@ const prepare = [
   'set -eu',
   'test "$(cat /proc/sys/kernel/hostname)" = "$CLI_GIT_ZFS_DOCTOR_GUEST"',
   `export CARGO_HOME="\${CARGO_HOME:-$HOME/.cargo}" RUSTUP_HOME="\${RUSTUP_HOME:-$HOME/.rustup}"`,
-  'export HOME=/home/zfs-doctor-account',
+  'export HOME=/var/lib/zfs-doctor-account',
   `mkdir --parents "$HOME" ${shellQuote(storePath,)}`,
   'mount --types tmpfs --options mode=0700 tmpfs "$HOME"',
   'install --directory --mode=0755 "$HOME/store"',

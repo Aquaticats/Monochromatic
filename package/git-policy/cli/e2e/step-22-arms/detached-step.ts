@@ -53,7 +53,7 @@ import {
 
  @example
  ```ts
- await lastLineOfTheSharedFolder({ chosen, home: '/home/somebody', file: 'guest-crate-build.log' });
+ await lastLineOfTheSharedFolder({ chosen, home: '~', file: 'guest-crate-build.log' });
  ```
  */
 async function lastLineOfTheSharedFolder({
@@ -89,7 +89,7 @@ async function lastLineOfTheSharedFolder({
 
  @example
  ```ts
- await pullFromTheSharedFolder({ chosen, home: '/home/somebody', file: 'adoption-arm.log', log: 'host-pull-arm.log' });
+ await pullFromTheSharedFolder({ chosen, home: '~', file: 'adoption-arm.log', log: 'host-pull-arm.log' });
  ```
  */
 async function pullFromTheSharedFolder({
@@ -130,7 +130,7 @@ async function pullFromTheSharedFolder({
 
  @example
  ```ts
- const readers = readersOfOneRun({ home: '/home/somebody', backend: guestBackend() });
+ const readers = readersOfOneRun({ home: '~', backend: guestBackend() });
  ```
  */
 export function readersOfOneRun({
@@ -217,7 +217,7 @@ export function readersOfOneRun({
 
  @example
  ```ts
- const pulled = await detachedStep({ chosen, home: '/home/somebody', script: 'id', log: 'guest-id.log', timeoutMilliseconds: 900_000, finishTimeoutMilliseconds: 1_020_000 });
+ const pulled = await detachedStep({ chosen, home: '~', script: 'id', log: 'guest-id.log', timeoutMilliseconds: 900_000, finishTimeoutMilliseconds: 1_020_000 });
  ```
  */
 export async function detachedStep({

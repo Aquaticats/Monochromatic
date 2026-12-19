@@ -902,7 +902,7 @@ because the two backends differ in four ways a guest step meets on every command
 - where a pushed file is readable:
   libvirt's `mvm push` puts the file in the guest's `/mnt/shared` share under its own name,
   and `ovh`'s writes the absolute path it is given over `scp`,
-  which for that account is `/home/ubuntu`;
+  which for that account is `~`;
 - where an arm's script,
   its log and its status line live:
   the same `/mnt/shared`,
@@ -1583,7 +1583,7 @@ so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
-MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir ~/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
 ```
 
 ## The ZFS shutdown pass's arm
@@ -2621,7 +2621,7 @@ and the scene it stops at was added on 2026-11-28 by `42656b1848`:
 
 ```text
 thread 'removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_guest_arm_tests::the_removal_lineage_guest_arms' (162473) panicked at src/removing_a_worktree_clone_and_settling_what_it_leaves/proving_a_zfs_clone_may_be_removed/removal_guest_arm_tests.rs:325:18:
-one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "/home/zfs-step-14-fixture/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
+one force refuses at the bookmark rule, not APlanStands { slot: "fix-flaky-test", path: "~/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/6990944645625972490" }
 ```
 
 The scene this names was rewritten by `10855b1e34` on 2026-11-29T13:26:43-05:00:

@@ -130,7 +130,7 @@ const POOL = 'zfsgrammarcommands';
 /**
  The folder the pool's image and the design's checkout live under.
  */
-const FIXTURE_ROOT = '/home/zfs-grammar-commands-fixture';
+const FIXTURE_ROOT = '/var/lib/zfs-grammar-commands-fixture';
 
 /**
  The checkout the design's layout mounts.

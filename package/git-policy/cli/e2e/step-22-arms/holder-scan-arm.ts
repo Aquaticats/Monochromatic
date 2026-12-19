@@ -7,7 +7,7 @@
 
  @example
  ```ts
- const pulled = await measureTheHolderScan({ chosen, home: '/home/somebody' });
+ const pulled = await measureTheHolderScan({ chosen, home: '~' });
  ```
  */
 
@@ -59,7 +59,7 @@ const scanPoolVariable = 'CLI_GIT_ZFS_SCAN_POOL';
 
  @example
  ```ts
- const pulled = await measureTheHolderScan({ chosen, home: '/home/somebody' });
+ const pulled = await measureTheHolderScan({ chosen, home: '~' });
  ```
  */
 export async function measureTheHolderScan({
