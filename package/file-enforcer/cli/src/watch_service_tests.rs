@@ -138,7 +138,8 @@ fn absent_unit_matches_the_manager_refusal_phrases() {
     assert!(!absent_unit("Failed to start x.service: Permission denied"));
 }
 
-/// The watch binary is always the checkout's chromapm link, present or not.
+/// The watch binary is always the checkout's chromapm link,
+/// present or not.
 #[test]
 fn the_watch_binary_is_the_chromapm_link_even_when_missing() {
     let root = scratch_dir();
