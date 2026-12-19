@@ -1,10 +1,10 @@
 /**
  The word that asks a command for its usage line, and what every command of this package answers with.
 
- `mise run <task> -- --help` used to end in a syntax error: mise appends a word its `usage` spec does not claim to the task's
- script text, and `--help` is mise's own flag, so it was never handed to the command. The tasks now run their command as a plain
- command line, so the word arrives as an argument, and the command answers it here: the usage line on standard output, and a zero
- status, before it reads an option or touches anything.
+ A task runner could append a word its `usage` spec does not claim to the task's script text, and `--help` could be the runner's own
+ flag, so it was never handed to the command. The tasks now run their command as a plain command line, so the word arrives as an
+ argument, and the command answers it here: the usage line on standard output, and a zero status, before it reads an option or
+ touches anything.
 
  @module
  */

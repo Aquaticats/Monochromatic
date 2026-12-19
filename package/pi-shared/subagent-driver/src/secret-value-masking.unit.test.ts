@@ -75,8 +75,8 @@ await describe({
         it({
           name: 'replaces the value where it stands, with a marker that names the variable',
           fn: async () => {
-            const masked = oneValue.maskText(`MISE_GITHUB_TOKEN=${TOKEN_VALUE}`,);
-            expect(masked,).toBe(`MISE_GITHUB_TOKEN=${MARKER}`,);
+            const masked = oneValue.maskText(`EXAMPLE_GITHUB_TOKEN=${TOKEN_VALUE}`,);
+            expect(masked,).toBe(`EXAMPLE_GITHUB_TOKEN=${MARKER}`,);
             expect(masked,).not.toContain(TOKEN_VALUE,);
           },
         },),

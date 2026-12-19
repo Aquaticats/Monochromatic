@@ -26,9 +26,9 @@ exclude = [
   # package's own documents, the two layout lists the linter and the split rounds read, and the
   # container recipe. Their 1,360 tracked paths carry 55.8 MiB beside the 61.2 MiB the package keeps.
   "/.config",
+  "/BUILD",
   "/DESIGN.md",
   "/bin",
-  "/BUILD",
   "/doc",
   "/e2e",
   "/layout-allow-list",

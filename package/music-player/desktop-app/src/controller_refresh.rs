@@ -759,6 +759,14 @@ impl Controller {
                 // this.queue.clearSelection();
                 // ```
                 self.queue.clear_selection();
+                // What:     `self.unload_track();` drops the removed track's decoder, clock and ring producer.
+                // Why:      Nothing remains loaded for the cleared selection, so no late tick can report the old position.
+                //
+                // In TS you'd write (pseudocode):
+                // ```ts
+                // this.unloadTrack();
+                // ```
+                self.unload_track();
                 // What:     `self.emit_reconciled();` sends the reconciled message, as in the other arm.
                 // Why:      The window drops the highlight and the row.
                 //

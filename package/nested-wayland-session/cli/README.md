@@ -1067,8 +1067,8 @@ monochromatic-nested-wayland-session-notification-recorder --log PATH [--notific
   `--notifications` defaults to `freedesktop`,
   and `none` is refused because it serves nothing to record.
 - `tests/notification_recorder.rs` runs it with `dbus-send` as the client.
-  `package/monorepo-task/core-exec` uses it to run the daily update's real entry point and assert the notifications it
-  sent.
+  `package/file-enforcer/cli`'s watch test runs a stand-in `notify-send` inside it that records the arguments and
+  forwards one `Notify` call with `dbus-send`.
 
 #### Plasma jobs
 

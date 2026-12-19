@@ -175,10 +175,10 @@ export type RetryStartOptions = {
  Reads the command line.
 
  This command reads its own two options wherever they stand, and hands every other word to the pool gate, so a `--` between them
- is optional: a call through a mise task lost its second `--` before it reached the script, and the task could not be used as its own
- usage line said. The gate has no `--deadline-seconds` and no `--period-seconds` of its own, so a word of either name can only be
- this command's. Start this command for a waiting run with `mise exec -- node src/retry-pi-run-start-until-a-pool-has-room.ts`,
- so no mise process stays as its parent while it waits.
+ is optional: a task runner may drop a second `--` before it reaches the script. The gate has no `--deadline-seconds` and no
+ `--period-seconds` of its own, so a word of either name can only be this command's. Start this command for a waiting run with
+ `node src/retry-pi-run-start-until-a-pool-has-room.ts` under the environment launcher, so no task runner stays as its parent
+ while it waits.
 
  @param commandLine - arguments after the program name
 

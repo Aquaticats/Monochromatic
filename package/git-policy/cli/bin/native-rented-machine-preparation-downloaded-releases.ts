@@ -316,11 +316,13 @@ export function pantsLinesOf(release: PantsRelease,): readonly string[] {
     'fi',
     `ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants`,
     `ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/bin/pants`,
-    // Pants refuses to start where no build root stands above the working directory, and this script runs at `/`; a
-    // temporary root lets its own version check run without making a machine's `/` a build root afterwards.
-    `printf '[GLOBAL]\\npants_version = "%s"\\n' ${release.release} > /pants.toml`,
+    // Pants refuses to start outside a build root, so its version check needs a directory holding a pants.toml.
+    'mkdir --parents /root/pants-version-check',
+    ': > /root/pants-version-check/pants.toml',
+    'cd /root/pants-version-check',
     'pants --version',
-    'rm --force /pants.toml',
+    'cd /',
+    'rm --recursive --force /root/pants-version-check',
   ];
 }
 

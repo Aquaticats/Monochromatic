@@ -224,7 +224,7 @@ function aProcess(fields: Readonly<Record<string, unknown>> = {},): Readonly<Rec
     id: 'proc_7adb',
     name: 'native-build-2',
     pid: 486_667,
-    command: `cd ${aWorktree()} && systemd-run --user --scope -- mise run build`,
+    command: `cd ${aWorktree()} && systemd-run --user --scope -- pants --no-pantsd export-codegen //package/x:build`,
     cwd: aWorktree(),
     status: 'running',
     ...fields,
@@ -1539,7 +1539,7 @@ await describe({
               id: 'proc_7adb',
               name: 'native-build-2',
               pid: 486_667,
-              command: `cd ${aWorktree()} && systemd-run --user --scope -- mise run build`,
+              command: `cd ${aWorktree()} && systemd-run --user --scope -- pants --no-pantsd export-codegen //package/x:build`,
               cwd: aWorktree(),
               status: 'running',
             },],);
@@ -1572,7 +1572,7 @@ await describe({
               id: 'proc_7adb',
               name: 'native-build-2',
               pid: 486_667,
-              command: `cd ${aWorktree()} && systemd-run --user --scope -- mise run build`,
+              command: `cd ${aWorktree()} && systemd-run --user --scope -- pants --no-pantsd export-codegen //package/x:build`,
               cwd: aWorktree(),
               status: 'running',
             },],);
@@ -1615,7 +1615,7 @@ await describe({
               id: 'proc_7adb',
               name: 'native-build-2',
               pid: 486_667,
-              command: `cd ${aWorktree()} && systemd-run --user --scope -- mise run build`,
+              command: `cd ${aWorktree()} && systemd-run --user --scope -- pants --no-pantsd export-codegen //package/x:build`,
               cwd: aWorktree(),
               status: 'running',
             },],);
@@ -1643,7 +1643,7 @@ await describe({
             expect(unitNamedBy({ command: 'systemd-run --user --unit=pi-build -- true', },),).toEqual({ unit: 'pi-build', },);
             expect(unitNamedBy({ command: 'systemd-run --user --unit pi-build -- true', },),).toEqual({ unit: 'pi-build', },);
             expect(unitNamedBy({ command: 'systemd-run --user --scope -- true', },),).toEqual({},);
-            expect(unitNamedBy({ command: 'mise run build', },),).toEqual({},);
+            expect(unitNamedBy({ command: 'pants --no-pantsd export-codegen //package/x:build', },),).toEqual({},);
           },
         },),
       ],
@@ -1883,7 +1883,7 @@ await describe({
                   stderr: '',
                 };
               },
-            },),).toEqual(['proc_7adb (native-build-2) 101 cd /repo/.claude/worktrees/pi-copy-route && systemd-run --user --scope -- mise run build',],);
+            },),).toEqual(['proc_7adb (native-build-2) 101 cd /repo/.claude/worktrees/pi-copy-route && systemd-run --user --scope -- pants --no-pantsd export-codegen //package/x:build',],);
           },
         },),
         it({
@@ -1900,7 +1900,7 @@ await describe({
               `${aToolAnswer({
                 action: 'start',
                 process: aProcess({
-                  command: 'systemd-run --user --unit=pi-build-2 -- mise run build',
+                  command: 'systemd-run --user --unit=pi-build-2 -- pants --no-pantsd export-codegen //package/x:build',
                   pid: 999_999,
                 },),
               },)}\n`,
@@ -1923,7 +1923,7 @@ await describe({
               processFolder: processes,
               ownProcess: 100,
               run: holding,
-            },),).toEqual(['proc_7adb (native-build-2) 999999 systemd-run --user --unit=pi-build-2 -- mise run build',],);
+            },),).toEqual(['proc_7adb (native-build-2) 999999 systemd-run --user --unit=pi-build-2 -- pants --no-pantsd export-codegen //package/x:build',],);
             expect(asked,).toEqual([[
               '--user',
               'is-active',

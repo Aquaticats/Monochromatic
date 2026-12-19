@@ -284,7 +284,7 @@ async function writeProgram({
 
  @example
  ```ts
- const asked = await logIn(join(folder.path, 'mise.log'));
+ const asked = await logIn(join(folder.path, 'launcher.log'));
  ```
  */
 async function logIn(file: string,): Promise<string> {
@@ -589,11 +589,11 @@ async function standInsThatReachTheUnit({
     body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n${commitCase}${workingTreeCase}${worktreeCases}esac\nexit 1\n`,
   },);
   /**
-   The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
+   The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
    */
   await writeProgram({
     folder: launcherBin,
-    name: 'mise',
+    name: 'launcher',
     body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
   },);
   /**
@@ -1282,11 +1282,11 @@ await describe({
           'prompt.md',
         );
         /**
-         Where the launcher's own mise stand-in records what it was asked.
+         Where the launcher's own launcher stand-in records what it was asked.
          */
-        const miseLog = join(
+        const launcherLog = join(
           folder.path,
-          'mise.log',
+          'launcher.log',
         );
         /**
          Where the launcher's own git stand-in records what it was asked, which is how the test sees that the base was never
@@ -1321,13 +1321,13 @@ await describe({
           body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's PATH, and would record a question about dependencies if
+         The environment launcher the launcher itself uses, which answers the session's PATH, and would record a question about dependencies if
          the launcher asked one.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
-          body: `printf '%s\\n' "$*" >> '${miseLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
+          name: 'launcher',
+          body: `printf '%s\\n' "$*" >> '${launcherLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The unit manager the launcher must never reach.
@@ -1377,7 +1377,7 @@ await describe({
         expect(ended.stderr,).not.toContain('names no commit',);
         expect(await logIn(launcherGitLog,),).not.toContain('rev-parse --verify',);
         expect(ended.stdout,).not.toContain('dependencies:',);
-        expect((await logIn(miseLog,)).trim(),).toBe('exec -- printenv PATH',);
+        expect((await logIn(launcherLog,)).trim(),).toBe('exec -- printenv PATH',);
         await expectNoUnitOfTheRun({ marker: unitMarker, runName: 'refused', },);
         await expect(readdir(runs,),).resolves.toEqual([],);
       },
@@ -1460,11 +1460,11 @@ await describe({
           body: `printf '%s\\n' "$*" >> '${launcherGitLog}'\ncase "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\nesac\nprintf '%s\\n' 'fatal: Needed a single revision' >&2\nexit 1\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's PATH.
+         The environment launcher the launcher itself uses, which answers the session's PATH.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
@@ -1606,11 +1606,11 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's PATH.
+         The environment launcher the launcher itself uses, which answers the session's PATH.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
@@ -1757,11 +1757,11 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's PATH.
+         The environment launcher the launcher itself uses, which answers the session's PATH.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
@@ -1882,11 +1882,11 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's PATH and the node the unit runs.
+         The environment launcher the launcher itself uses, which answers the session's PATH and the node the unit runs.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node')\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
@@ -2229,7 +2229,7 @@ await describe({
         // The build this checkout has no bundler for fails, and the start goes ahead on the file that was there: one line names the
         // plugin, what the build answered and the command that mends it by hand.
         expect(answered.stderr,).toContain(`could not rebuild package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}`,);
-        expect(answered.stderr,).toContain(`mise run //package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}:build`,);
+        expect(answered.stderr,).toContain(`pants --no-pantsd export-codegen //package/pi-plugin/${PLUGIN_THAT_OWES_A_BUILD.name}:build`,);
         // The line stands twice because a start asks twice: once before it makes the worktree and once just before its unit starts, so
         // a merge that lands while the worktree is made is built before Pi loads the files. A single answer here would be the window
         // this start closes.
@@ -2618,12 +2618,12 @@ await describe({
           'prompt.md',
         );
         /**
-         Where the launcher's mise stand-in records every question and the folder it was asked in, which is how this test sees
+         Where the launcher's launcher stand-in records every question and the folder it was asked in, which is how this test sees
          whether an install ran in the worktree.
          */
-        const miseLog = join(
+        const launcherLog = join(
           folder.path,
-          'mise.log',
+          'launcher.log',
         );
         /**
          The folder the process table is read from, which holds only what this test put there.
@@ -2671,14 +2671,14 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
-         The mise the launcher itself uses, which records every question beside the folder it was asked in and answers the
+         The environment launcher the launcher itself uses, which records every question beside the folder it was asked in and answers the
          session's `PATH`. Every other question, the node question this start no longer asks among them, ends with a refusal, so a
          start that still asks it fails here rather than waiting out a bound.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
-          body: `printf '%s\\t%s\\n' "$PWD" "$*" >> '${miseLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
+          name: 'launcher',
+          body: `printf '%s\\t%s\\n' "$PWD" "$*" >> '${launcherLog}'\ncase "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**
          The manager this test reads a unit's name from, which is free because no unit holds it. It answers slowly enough that
@@ -2730,9 +2730,9 @@ await describe({
           environment: { PI_RUNS_PROCESS_FOLDER: processes, },
         },);
         /**
-         Every question the launcher asked mise, each as the folder it was asked in and its words.
+         Every question the launcher asked the environment launcher, each as the folder it was asked in and its words.
          */
-        const asked = (await logIn(miseLog,)).split('\n',)
+        const asked = (await logIn(launcherLog,)).split('\n',)
           .filter(function isAQuestion(line,) {
             return line !== '';
           },);
@@ -2947,11 +2947,11 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  'rev-parse --git-common-dir')\n    if [ -z "$FIXTURE_COMMON_DIRECTORY" ]; then\n      printf '%s\\n' 'git: the common directory cannot be read' >&2\n      exit 1\n    fi\n    printf '%s\\n' "$FIXTURE_COMMON_DIRECTORY"\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
+         The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
@@ -3255,11 +3255,11 @@ await describe({
           body: `case "$*" in\n  'rev-parse --show-toplevel')\n    printf '%s\\n' '${checkout}'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --absolute-git-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --path-format=absolute --git-common-dir'*)\n    mkdir --parents '${checkout}/.git'\n    printf '%s\\n' '${checkout}/.git'\n    exit 0 ;;\n  *'rev-parse --verify'*)\n    printf '%s\\n' 'a-commit'\n    exit 0 ;;\n  *'worktree add'*)\n    if [ -n "$HOLD_THE_WORKTREE_ADD_UNTIL" ]; then\n      printf '%s\\n' 'waiting' > "$HOLD_THE_WORKTREE_ADD_UNTIL"\n      seen=0\n      while [ ! -f "$RELEASE_THE_WORKTREE_ADD" ] && [ "$seen" -lt 1200 ]; do\n        sleep 0.05\n        seen=$((seen + 1))\n      done\n      if [ ! -f "$RELEASE_THE_WORKTREE_ADD" ]; then\n        printf '%s\\n' 'the worktree add was never released' >&2\n        exit 1\n      fi\n    fi\n    for word in "$@"; do\n      case "$word" in\n        '${checkout}'/*)\n          mkdir --parents "$word"\n          ;;\n      esac\n    done\n    exit 0 ;;\n  *'symbolic-ref'*)\n    printf '%s\\n' 'refs/heads/fix/the-work'\n    exit 0 ;;\n  *'status --porcelain'*)\n    exit 0 ;;\nesac\nexit 0\n`,
         },);
         /**
-         The mise the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
+         The environment launcher the launcher itself uses, which answers the session's `PATH` and the node the unit runs.
          */
         await writeProgram({
           folder: launcherBin,
-          name: 'mise',
+          name: 'launcher',
           body: `case "$*" in\n  'exec -- printenv PATH')\n    printf '%s\\n' '${sessionBin}${delimiter}/usr/bin'\n    exit 0 ;;\n  *'command -v node'*)\n    printf '%s\\n' '${process.execPath}'\n    exit 0 ;;\nesac\nexit 1\n`,
         },);
         /**

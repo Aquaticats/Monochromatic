@@ -40,7 +40,7 @@ type Question = {
 const LISTING = [
   '      1       0  300000 Ss   -                  /usr/lib/systemd/systemd --switched-root --system',
   '   4242    5697    2919 Ssl  ep_poll            /node /work/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts',
-  '   4300    4242     120 S    do_wait            bash -c mise run //package/x:test',
+  '   4300    4242     120 S    do_wait            bash -c pants --no-pantsd export-codegen //package/x:test',
   '   4301    4300      60 R    -                  cargo test --all',
   '   4400    4300      30 S    futex_wait_queue   node --input-type=module-typescript -e "void 0"',
   '   5000       1      10 S    ep_poll            /usr/bin/other',
@@ -66,7 +66,7 @@ await describe({
           elapsedSeconds: 120,
           state: 'S',
           waitingIn: 'do_wait',
-          command: 'bash -c mise run //package/x:test',
+          command: 'bash -c pants --no-pantsd export-codegen //package/x:test',
         },);
       },
     },),
@@ -115,7 +115,7 @@ await describe({
          A listing where two processes name each other as parent, which a real table never does.
          */
         const listing = [
-          '   4300    4301      120 S    do_wait            bash -c mise run //package/x:test',
+          '   4300    4301      120 S    do_wait            bash -c pants --no-pantsd export-codegen //package/x:test',
           '   4301    4300      120 S    do_wait            node --input-type=module-typescript -e "void 0"',
         ].join(
           '\n',

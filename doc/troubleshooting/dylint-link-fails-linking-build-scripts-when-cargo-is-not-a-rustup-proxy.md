@@ -197,6 +197,41 @@ and a direct `cargo dylint` call made outside the linter still needs the proxy f
 The full description and the 2026-12-16 verification of the linter change are in
 `doc/troubleshooting/dylint-library-build-needs-a-rustup-proxy-cargo.md`.
 
+### Pants Cargo targets run through the lock-toolchain wrapper
+
+Evidence date 2026-12-19,
+`cargo-dylint` and `dylint-link` 6.7.0,
+and `nightly-2026-12-19`.
+Pants copies only the environment names a target declares,
+so the `RUSTUP_TOOLCHAIN` Mise exported from the lock to package tasks does not reach a Pants target.
+On `main`,
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint-closure:build`,
+`:lint.clippy` and `:test` failed with the symptom above;
+the same three passed after the wrapper below was added.
+
+What it changes:
+the root `BUILD` file's `cargo-with-lock-toolchain` system binary is
+`package/linter/monochromatic-lint-closure/bin/cargo-with-lock-toolchain.ts`,
+and the Cargo targets of `package/linter/monochromatic-lint-closure` and the `test` target of
+`package/linter/monochromatic-lint` run it.
+The wrapper takes the channel from the nearest `rust-toolchain.toml` or,
+when a package has none,
+from `chromapm.lock.json`,
+sets `RUSTUP_TOOLCHAIN`,
+puts the directory holding the first `rustup` first on `PATH`,
+and starts Cargo through that proxy.
+The closure package's `bless` and `run` targets spawn the wrapper by path,
+and the `package/linter/monochromatic-lint` test target no longer copies a host `RUSTUP_TOOLCHAIN`.
+
+The tradeoff:
+these Cargo builds bypass `cargo-shadow`,
+so its trust checks and lean containment do not cover them,
+and the wrapper needs a `rustup` on `PATH`;
+without one it runs the first `cargo` on `PATH` with the lock's channel in `RUSTUP_TOOLCHAIN`,
+which still lacks the proxy Dylint's driver build needs.
+A package whose own `rust-toolchain.toml` names another channel uses that file,
+as rustup would.
+
 ## What does not work
 
 - Exporting `RUSTUP_TOOLCHAIN` to `monochromatic-lint` or to `cargo dylint` alone:

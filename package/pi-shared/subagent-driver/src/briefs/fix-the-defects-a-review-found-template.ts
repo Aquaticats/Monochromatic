@@ -31,7 +31,7 @@ For each reported defect, in the review's order:
 
 Then:
 
-4.  Run the package's own lint and the tests of the modules you changed (\`@PACKAGE@/mise.toml\` names the tasks), and read each summary. A green run counts only when its output names the tests you added.
+4.  Run the package's own lint and the tests of the modules you changed (\`@PACKAGE@/BUILD\` names the targets), and read each summary. A green run counts only when its output names the tests you added.
 5.  Commit as you go and let the wrapper push. Do not merge into \`main\` or into any integration branch.
 
 Other agents are changing neighbouring code on other branches at the same time. Keep your change to what these defects need; a later merge joins the branches.

@@ -924,6 +924,16 @@ await describe({
             const lintText = (steps[oxlintAt]?.lines ?? []).join('\n',);
             expect(lintText,).toContain(`SINCE: \${{ needs.quick.outputs.check-oxlint-packages-since }}`,);
             expect(lintText,).toContain(`PACKAGES: \${{ needs.quick.outputs.check-oxlint-packages-packages }}`,);
+            expect(lintText,).toContain(`SHARD: \${{ matrix.shard }}/\${{ matrix.shards }}`,);
+            /**
+             The job's matrix, which expands the shards the plan computed and lets every leg finish when one is red.
+             */
+            const theJobText = job.lines.join('\n',);
+            expect(theJobText,).toContain('strategy:');
+            expect(theJobText,).toContain('fail-fast: false');
+            expect(theJobText,).toContain(`include: \${{ fromJSON(needs.quick.outputs.check-oxlint-packages-matrix) }}`,);
+            expect(theJobText,).toContain(`if: \${{ !cancelled() && steps.oxlint-packages.outcome == 'failure' }}`,);
+            expect(theJobText,).toContain('run: exit 1',);
             // The quick job's checks and the heavy Linux job do not carry the linter and do not need its job.
             expect(stepsOf({ job: jobOf({ id: QUICK_JOB, },), },)
               .some(function isOxlint(candidate: WorkflowStep,): boolean {
@@ -1736,6 +1746,7 @@ await describe({
                 expect(outputs,).toContain(`      check-${check.id}-${part}: \${{ steps.plan.outputs.check-${check.id}-${part} }}`,);
               }
             }
+            expect(outputs,).toContain(`      check-oxlint-packages-matrix: \${{ steps.plan.outputs.check-oxlint-packages-matrix }}`,);
           },
         },),
       ],

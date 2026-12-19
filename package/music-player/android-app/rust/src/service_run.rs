@@ -1,0 +1,243 @@
+//! The true-peak service actor thread and its event loop.
+//!
+//! The loop waits on the shared queues for the next read,
+//!  mutation,
+//!  flush barrier,
+//!  save deadline,
+//!  or shutdown.
+//! It opens the encrypted cache library and runs the actor until the handle is dropped.
+
+/// Import path types for the cache root directory.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import the bounded reply channel type used by the flush barrier.
+use std::sync::mpsc::SyncSender;
+/// Import shared ownership for the queue handle.
+use std::sync::Arc;
+/// Import the instant type for save deadlines and timeouts.
+use std::time::Instant;
+
+/// Import shared encrypted peak-cache types from `truepeak-core`.
+use truepeak_core::{
+    CacheIdentity,
+    KeystoreAnswer,
+    PrivacyCacheLibrary,
+    cache_budget,
+    default_policy,
+    stack_id,
+};
+
+/// Import the shared queue types and mutation variants.
+use crate::service::{
+    Mutation,
+    Read,
+    SharedQueues,
+};
+/// Import the actor's mutable state.
+use crate::service_actor::ActorState;
+
+/// A stable text description of the Android decode stack that produces the PCM the meter reads.
+const DECODER_STACK_DESCRIPTION: &str = "android:symphonia-0.6+opus-rev-5598766+f32le";
+
+/// Hash the decoder-stack description with the shared crate's `stack_id`.
+fn decoder_stack_id() -> u64 {
+    return stack_id(DECODER_STACK_DESCRIPTION);
+}
+
+/// Next event popped from the actor queues or save timer.
+enum NextWork {
+    /// Serve one queued read request.
+    Read(
+        /// The read request to serve.
+        Read,
+    ),
+    /// Apply one queued mutation.
+    Mutation(
+        /// The mutation to apply.
+        Mutation,
+    ),
+    /// Apply the mutations queued before a flush request and then flush.
+    FlushBarrier {
+        /// Mutations drained before the barrier.
+        pending: Vec<Mutation>,
+        /// Reply channel signalled after the flush completes.
+        reply: SyncSender<()>,
+    },
+    /// Run the debounced automatic save.
+    SaveTick,
+    /// Flush and stop because the handle closed the queue.
+    Stop,
+}
+
+/// Wait for the next read,
+///  mutation,
+///  flush barrier,
+///  save deadline,
+///  or shutdown.
+fn next_work(
+    shared: &SharedQueues,
+    save_deadline: Option<Instant>,
+) -> NextWork {
+    let mut guard = shared
+        .state
+        .lock()
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
+    loop {
+        if let Some(read) = guard.reads.pop_front() {
+            if let Read::Flush {
+                reply,
+            } = read
+            {
+                let mut pending: Vec<Mutation> = Vec::new();
+                while let Some(mutation) = guard.writes.pop_front() {
+                    pending.push(mutation);
+                }
+                return NextWork::FlushBarrier {
+                    pending,
+                    reply,
+                };
+            }
+            return NextWork::Read(read);
+        }
+        if let Some(mutation) = guard.writes.pop_front() {
+            return NextWork::Mutation(mutation);
+        }
+        if !guard.open {
+            return NextWork::Stop;
+        }
+        match save_deadline {
+            Some(deadline) => {
+                let now = Instant::now();
+                if now >= deadline {
+                    return NextWork::SaveTick;
+                }
+                let wait_for = deadline.saturating_duration_since(now);
+                let (next_guard, _) = shared
+                    .wake
+                    .wait_timeout(guard, wait_for)
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+                guard = next_guard;
+            }
+            None => {
+                guard = shared
+                    .wake
+                    .wait(guard)
+                    .unwrap_or_else(std::sync::PoisonError::into_inner);
+            }
+        }
+    }
+}
+
+/// Delete legacy unencrypted SQLite and plain duration files ("delete and re-measure").
+fn cleanup_legacy_plain_files(files_dir: &Path) {
+    let legacy = [
+        "decisions.db",
+        "decisions.db-wal",
+        "decisions.db-shm",
+        "track-durations.tsv",
+        "track-durations.tsv.tmp",
+        "track-durations-v2.tsv",
+        "track-durations-v2.tsv.tmp",
+    ];
+    for name in legacy {
+        let candidate = files_dir.join(name);
+        if candidate.exists() {
+            match std::fs::remove_file(&candidate) {
+                Ok(()) => tracing::info!(path = %candidate.display(), "deleted legacy plain cache file"),
+                Err(error) => tracing::warn!(path = %candidate.display(), %error, "failed to delete legacy plain cache file"),
+            }
+        }
+    }
+}
+
+/// Open the encrypted cache library at `cache_root`.
+fn open_library(
+    cache_root: &Path,
+    identity: CacheIdentity,
+) -> Option<PrivacyCacheLibrary> {
+    if let Some(files_dir) = cache_root.parent() {
+        cleanup_legacy_plain_files(files_dir);
+    }
+    let (cap, transient) = cache_budget::current();
+    match PrivacyCacheLibrary::open(cache_root, identity, cap, transient) {
+        Ok(lib) => return Some(lib),
+        Err(error) => {
+            tracing::warn!(path = %cache_root.display(), %error, "android encrypted cache open failed; running degraded");
+            return None;
+        }
+    }
+}
+
+/// Actor loop serving reads ahead of mutations and debouncing saves.
+pub(crate) fn run(
+    cache_root: PathBuf,
+    keystore: KeystoreAnswer,
+    shared: Arc<SharedQueues>,
+) {
+    let identity = default_policy().cache_identity(decoder_stack_id());
+    let library = open_library(&cache_root, identity);
+    let mut actor = ActorState {
+        library,
+        unlocked: false,
+        keystore,
+        pending_reseal: None,
+        dirty: std::collections::HashMap::new(),
+        first_dirty: None,
+        last_dirty: None,
+    };
+    tracing::info!(degraded = actor.library.is_none(), "truepeak service actor started");
+    loop {
+        match next_work(&shared, actor.save_deadline()) {
+            NextWork::Read(request) => match request {
+                Read::Get {
+                    listed,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.get(&listed));
+                }
+                Read::SealSelected {
+                    plaintext,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.seal_selected(&plaintext));
+                }
+                Read::OpenSelected {
+                    sealed,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.open_selected(&sealed));
+                }
+                Read::TakeReseal {
+                    reply,
+                } => {
+                    let _ = reply.send(actor.pending_reseal.take());
+                }
+                Read::Flush {
+                    reply,
+                } => {
+                    actor.flush();
+                    let _ = reply.send(());
+                }
+            },
+            NextWork::Mutation(mutation) => actor.apply_mutation(mutation),
+            NextWork::FlushBarrier {
+                pending,
+                reply,
+            } => {
+                for mutation in pending {
+                    actor.apply_mutation(mutation);
+                }
+                actor.flush();
+                let _ = reply.send(());
+            }
+            NextWork::SaveTick => actor.flush(),
+            NextWork::Stop => {
+                actor.flush();
+                break;
+            }
+        }
+    }
+    tracing::info!("truepeak service actor stopped");
+}

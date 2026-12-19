@@ -419,6 +419,10 @@ impl Controller {
     /// tickPlayback(): boolean { ... }
     /// ```
     pub(crate) fn tick_playback(&mut self) -> bool {
+        // No selected track means the deck owns no position to report.
+        if self.queue.current_path().is_none() {
+            return false;
+        }
         // Silent mode (no stream) has nothing audible to report.
         if self.producer.is_none() {
             return false;

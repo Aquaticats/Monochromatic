@@ -65,8 +65,7 @@ The root `prepare` task also runs `prepare:android`,
 but includes unrelated workspace preparation.
 Mise exports `ANDROID_HOME` and `ANDROID_SDK_ROOT`,
 so no machine-local `local.properties` is required.
-The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
-`JAVA_HOME` is unset or invalid,
+The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when `JAVA_HOME` is unset or invalid,
 so Gradle finds the JDK `chromapm` installed without a runner exporting it.
 
 ## Build, install, and run

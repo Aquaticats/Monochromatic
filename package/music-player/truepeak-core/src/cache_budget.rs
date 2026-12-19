@@ -1,13 +1,14 @@
 //! Memory budget calculation for the encrypted peak cache (behind `service`).
 //!
 //! Resident cap is `min(100 MiB, total RAM / 128)`.
-//! Transient sorting (whole-view lookups) may use `max(cap / 4, available RAM / 4)` before
-//! spilling to bucket files, so even a 2 GiB machine with a massive library finishes cleanly.
+//! Transient sorting (whole-view lookups) may use `max(cap / 4, available RAM / 4)` before spilling to bucket files,
+//! so even a 2 GiB machine with a massive library finishes cleanly.
 
 /// Import `sysinfo` for cross-platform RAM queries.
 /// What:
 ///     `sysinfo` queries OS total and available memory (`MemTotal` on Linux/Android,
-///     `HW_MEMSIZE` on macOS, `ullTotalPhys` on Windows).
+///     `HW_MEMSIZE` on macOS,
+/// `ullTotalPhys` on Windows).
 ///     `MemoryRefreshKind` limits the refresh to RAM only so CPU/process tables are skipped.
 ///     `System` holds the refreshed snapshot.
 /// Why:
@@ -84,8 +85,10 @@ pub fn current() -> (usize, usize) {
 /// What:
 ///     `pub struct Split` holds byte budgets for each cache slice.
 /// Why:
-///     Chunk caches take 5/8 (split 30:78 matching record byte widths), locks take 1/16,
-///     the sort floor takes 1/4, and unsaved write buffers take 1/16.
+///     Chunk caches take 5/8 (split 30:78 matching record byte widths),
+/// locks take 1/16,
+///     the sort floor takes 1/4,
+/// and unsaved write buffers take 1/16.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

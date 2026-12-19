@@ -19,7 +19,7 @@ import { DRIVER_PACKAGE_NAME, } from './the-drivers-built-files.ts';
 /**
  The command that mends a build of this package by hand, spelled as this repository spells a package's task.
  */
-const MENDING_COMMAND = `mise run ${taskPathOfPlugin({ name: DRIVER_PACKAGE_NAME, },)}:${BUILD_TASK_OF_A_PLUGIN}`;
+const MENDING_COMMAND = `pants --no-pantsd export-codegen ${taskPathOfPlugin({ name: DRIVER_PACKAGE_NAME, },)}:${BUILD_TASK_OF_A_PLUGIN}`;
 
 /**
  The line naming a record of the last build that cannot be read, which makes every built file be built again.

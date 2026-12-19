@@ -202,7 +202,11 @@ export {
   forkTestComparison,
   forkTestComparisons,
 } from './daily-update-fork-test-issues.ts';
-export { notifierEnvironment, } from './daily-update-effects.ts';
+export {
+  NOTIFIER_VARIABLE,
+  notifierEnvironment,
+  notifierProgram,
+} from './daily-update-effects.ts';
 export {
   calendarSpecsOf,
   firstLine,

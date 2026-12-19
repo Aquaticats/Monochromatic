@@ -896,8 +896,14 @@ passes if the sandbox-deps checker keeps the name.
 Change the driver sources named under `Callers outside task files` to ask the
 environment launcher for `PATH` and `node`,
 read plugin build dependencies from Pants targets and the package manifests,
-run plugin build steps through `pants run`,
+run plugin build steps through `pants --no-pantsd export-codegen <address>`,
 and use `env-local-json` for secrets and masking.
+The step first said `pants run`;
+on 2026-12-19 step 6's agent found that Pants 2.33.2's `run` goal accepts only `system_binary` targets
+and refuses the `adhoc_tool` targets the plugin steps are
+(`NoApplicableTargetsException`),
+so the steps run through `export-codegen`,
+the repository's documented way to run a task target.
 Remove `MISE_PROGRAM`,
 `mise tasks --hidden --json`,
 `mise run --raw --quiet`,

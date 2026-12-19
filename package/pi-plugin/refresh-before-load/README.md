@@ -193,7 +193,7 @@ which any of these does:
 - **an entry of `extensions` in the account's settings** (`~/.pi/agent/settings.json`,
   or the folder `PI_CODING_AGENT_DIR` names),
   which is what
-  `mise run //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
+  `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-account-settings` installs.
   Its `--remove` takes the entry out,
   and `--check` says where it stands and changes nothing.
 - **a folder in this repository's `.pi/extensions/`**,
@@ -287,7 +287,7 @@ against a stand-in model endpoint:
 
 ## Tests
 
-`src/index.unit.test.ts` runs with `mise run //package/pi-plugin/refresh-before-load:test:unit`.
+`src/index.unit.test.ts` runs with `pants --no-pantsd export-codegen //package/pi-plugin/refresh-before-load:test.unit`.
 It imports the same files Pi loads,
 which is deliberate:
 this package declares no build task,

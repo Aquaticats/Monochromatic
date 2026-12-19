@@ -2419,6 +2419,68 @@ fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() 
     remove(parent.as_path());
 }
 
+/// A package `main` changed and raised after the branch point stays at its raised version when a branch that did not touch it merges into `main`.
+/// The merge changes nothing of that package against its first parent,
+/// so no version rises again.
+#[test]
+fn a_package_changed_on_main_does_not_rise_again_in_a_merge() {
+    let (parent, repo): (PathBuf, PathBuf) =
+        version_rise_repository("version-rise-merge-main-package");
+    git(repo.as_path(), &["checkout", "--quiet", "-b", "topic"]);
+    std::fs::write(repo.join("topic.txt"), b"topic\n").expect("topic file");
+    git(repo.as_path(), &["add", "--", "topic.txt"]);
+    git(repo.as_path(), &["commit", "--quiet", "--message=topic"]);
+    git(repo.as_path(), &["checkout", "--quiet", "main"]);
+    std::fs::write(
+        repo.join("package/module/a/src/index.ts"),
+        b"export const value = 2;\n",
+    )
+    .expect("main source");
+    std::fs::write(
+        repo.join("package/module/a/package.json"),
+        b"{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.1\",\n  \"files\": [\"src\"]\n}\n",
+    )
+    .expect("main manifest");
+    git(
+        repo.as_path(),
+        &[
+            "add",
+            "--",
+            "package/module/a/src/index.ts",
+            "package/module/a/package.json",
+        ],
+    );
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=main-package"],
+    );
+    let outcome: IsolatedMerge = attempted(
+        repo.as_path(),
+        Route::Direct,
+        &["merge", "--no-edit", "topic"],
+        &[],
+    );
+    assert!(
+        is_completed(&outcome),
+        "the merge on main completes: {outcome:?}"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", "HEAD:package/module/a/package.json"]
+        ),
+        "{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.1\",\n  \"files\": [\"src\"]\n}"
+    );
+    assert_eq!(
+        git_text(
+            repo.as_path(),
+            &["show", "HEAD:package/module/b/package.json"]
+        ),
+        "{\n  \"name\": \"@s/b\",\n  \"version\": \"2.0.0\",\n  \"files\": [\"src\"],\n  \"dependencies\": { \"@s/a\": \"workspace:*\" }\n}"
+    );
+    remove(parent.as_path());
+}
+
 /// A merge off `main` leaves every version unchanged.
 #[test]
 fn a_merge_off_main_leaves_versions_unchanged() {

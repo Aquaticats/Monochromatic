@@ -17,8 +17,7 @@ which checks every package before and after it and opens a fix-forward issue for
 `src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
 it,
 caps it at the affinity mask and returns at least one processor.
-The root `mise.toml` variable `processor_allowance`
-imports it for the fanout and test-file runner,
+The root `mise.toml` variable `processor_allowance` imports it for the fanout and test-file runner,
 and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
@@ -197,8 +196,7 @@ It replaced the 23 per-package copies of
 `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` on 2026-12-17,
 and fails when a package named in that list is no longer an active package.
 The list carries the reason the other packages are not checked:
-the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
-(`doc/handover/questions-for-the-owner.md`,
+the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)" (`doc/handover/questions-for-the-owner.md`,
 "Build guard on unit tests that read built output (issue 1658)"),
 so one output line reports how many tasks outside the list read built files without building first.
 A package with no build task,
@@ -213,8 +211,7 @@ leaving the two documented fuzz sidecars out.
 `src/package-declared-dependencies-have-references.unit.test.ts` checks that no installed
 dependency declaration is absent from every tracked file of its package.
 `src/pnpm-filter.unit.test.ts` checks the pnpm cycle-warning filter,
-including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops
-on one line.
+including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops on one line.
 
 ```sh
 # Repository root
@@ -498,8 +495,7 @@ with the cost that option names:
 a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
 The dependency group also rewrites `sandbox-deps.json` after the lock and install are final,
-through
-`pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
+through `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
 so the Pants sandbox manifest lands in the same commit
 as a lock move and is restored with the lock when a later step fails.
 The dependency group also rewrites `playwright.Dockerfile`'s `FROM` line in the commit that lands the Playwright move in
@@ -750,13 +746,11 @@ the update tells the owner what the update broke:
   unapproved and non-final,
   recorded 2026-12-15T21:54:24-05:00 by the round that built it,
   citing no owner acceptance;
-  the detail and the wider form left out are in
-  `doc/planning/toolchain-always-latest.md`,
+  the detail and the wider form left out are in `doc/planning/toolchain-always-latest.md`,
   section "Fuzz package unit tests whose original moved".
 - After the groups commit,
   when `pnpm-lock.yaml` was committed and the update moved `oxlint`,
-  `oxlint-tsgolint` or an `@oxlint/*` package in
-  the root importer,
+  `oxlint-tsgolint` or an `@oxlint/*` package in the root importer,
   every package whose task listing declares `lint:oxlint` runs that task
   (`src/daily-update-linter-move.ts`).
   A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
@@ -781,6 +775,11 @@ the update tells the owner what the update broke:
 - The owner gets at most one desktop notification per run,
   with the issue addresses;
   the journal has the details.
+- The notification step runs `notify-send` on `PATH`,
+  or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
+  The variable belongs to the machine,
+  never to repository configuration;
+  tests point it at a stand-in that records what the update would have shown.
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
@@ -791,13 +790,11 @@ a red suite,
 a suite that does not end,
 and a declaration-reading failure that keeps the update,
 so a build and the check behind it are shown in order with no build run and no wait,
-and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
-recording stand-in for `gh` and the real `notify-send` on a private session bus,
-behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
+and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
+recording stand-ins for `gh` and the notification program,
+the latter named by `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER` and recording what the update would have shown.
 The whole-path suite is opt-in,
-so a plain `test:unit` skips it;
-it needs the recorder binary of `package/nested-wayland-session/cli`
-(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`).
+so a plain `test:unit` skips it.
 
 ```sh
 # Repository root
@@ -1167,12 +1164,10 @@ The wrapper removes only cycle warnings whose every loop passes through a develo
 
 `src/root-unit-test-discovery.ts` and `src/ensure-oxlint-config.ts` are scripts
 run directly by `node` from generated Pants target bodies.
-They use synchronous
-filesystem calls for short repository-root and staleness checks,
+They use synchronous filesystem calls for short repository-root and staleness checks,
 one-pass parsing,
 and named local values beside their code.
-Their scoped oxlint disable
-directives name the rules and the reason at the top of each file;
+Their scoped oxlint disable directives name the rules and the reason at the top of each file;
 the type check
 and tests run without those directives.
 
@@ -1289,11 +1284,8 @@ no reviewer from another vendor has read it.
   which needs only `quick`.
   No quick check and no heavy job waits behind the linter;
   the last job reads its outcome like any other heavy job.
-  The Oxlint package check is its own job,
-  `oxlint-packages`,
-  which needs only `quick`.
-  No quick check and no heavy job waits behind the linter;
-  the last job reads its outcome like any other heavy job.
+  Its matrix expands the shards the plan writes in `check-oxlint-packages-matrix`,
+  and the job's conclusion is the aggregate every shard reports to the last job.
   The four small Linux host-evidence checks,
   `env-local-json-host`,
   `env-local-json-container`,
@@ -1471,8 +1463,7 @@ citing no owner acceptance and no review by another vendor.
 The record steps of one push run are also the next push run's carried state.
 Every check's successful record step either passed at that run's head
 (a step without a `passed=` token,
-or a token naming that head)
-or carries the last pass observed before it:
+or a token naming that head) or carries the last pass observed before it:
 `passed=<commit>` and `passedAt=<run epoch>` in the step name.
 The Oxlint check's state token rides along the carry step unchanged.
 The reader reads one run-list page of a hundred runs in one request,
@@ -1602,6 +1593,7 @@ Status:
 unapproved and non-final,
 written by the round of issue 6986 on 2026-12-15,
 amended by the round of 2026-12-16 that lints only what changed and what was red,
+amended by the round of 2026-12-19 that shards a large selection across a matrix,
 no review by another vendor has read it.
 
 `oxlint-packages` is a check of its own job,
@@ -1609,6 +1601,26 @@ no review by another vendor has read it.
 which needs only `quick`.
 
 No other check and no heavy job waits on it.
+
+One job runs one shard of the plan's matrix.
+The plan writes the matrix in `check-oxlint-packages-matrix`,
+which the workflow's `matrix.include` expands,
+and every shard reads the same `PACKAGES` plan value and takes its round-robin part of the sorted folders.
+
+`ci-push-checks-oxlint-shards.ts` sizes the shards from GitHub Actions job logs of 2026-12-19:
+run `50496832081` selected 206 packages and spent 1,680.5 seconds of package work between 14:12:44.762Z and
+14:40:45.212Z,
+with 81.8 seconds of job setup before its first package;
+run `50503325331` finished 189 of its 205 selected packages in 1,737.8 seconds before the 30-minute limit ended it.
+Round-robin over the first run's measured package list puts at most 508.1 seconds of package work in one of four shards,
+about 9.8 minutes including setup.
+The plan's target is ten minutes of wall time per shard,
+a third of the job's 30-minute limit,
+and a selection whose measured estimate fits one shard keeps the one-job behaviour.
+A manual dispatch,
+a schedule run,
+a push to another branch,
+and a push without a usable record select every package and therefore start four shards.
 
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
@@ -1628,14 +1640,26 @@ so a package can never drop out unseen.
 
 The plan writes the selected package list in `check-oxlint-packages-packages`,
 or `*` when every package is selected,
-and the lint step reads `SINCE` and `PACKAGES` from the plan.
+and the lint step reads `SINCE` and `PACKAGES` from the plan,
+beside `SHARD` from its matrix leg.
 
-The check's marker is `ci-push-checks-oxlint-packages-v3`.
+The check's marker is `ci-push-checks-oxlint-packages-v4`.
 Its record step name carries a state token after the marker:
 `state=0` when no package is red,
 and `state=<count>:<folder>,...` when some are.
+When the matrix has more than one shard,
+each shard's record step also carries `part=<index>/<total>`.
+Each shard records the red packages it found even when its own lint step failed;
+a shard job then ends failure through its final gate step,
+while the check step keeps `continue-on-error` so its record step still runs.
+The plan reads an Oxlint record at a commit only when every shard part is present,
+joining the parts' states with `mergeOxlintRecordStates` into one sorted red list;
+a missing shard part makes the record partial,
+so the plan keeps reading older runs and the next push covers the work again.
 The record step runs even when a package is red,
 so the packages that passed are recorded at this head while the red ones stay selected for the next push.
+The last job reads the matrix job's aggregate result,
+so one red shard reddens the check while every other shard still finishes.
 
 The check fails while any selected package is red;
 its error lines name every red package,
@@ -1644,8 +1668,7 @@ including those this push did not touch.
 The known-red list that used to leave packages out of the failure list was removed from this check.
 `src/known-red-oxlint-packages.ts` remains for the daily update's linter-move report.
 
-`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to
-`ci-push-checks-oxlint-packages.ts`,
+`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`,
 whose `reads` pattern is `package/`,
 so a push that changes no package path does not select it.
 A changed path under a package maps through `folderOfPath` to its package folder.
@@ -1941,6 +1964,9 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   the package folders the Oxlint check lints,
   space-separated,
   or `*` for every package.
+- `check-oxlint-packages-matrix`:
+  the legs of the Oxlint job's shard matrix,
+  as one JSON array with `shard` and `shards` on each leg.
 - `check-<id>-record`:
   `on-success`,
   `always`,
@@ -2058,8 +2084,7 @@ the four Linux host-evidence checks shared one job and the carry steps landed ea
   and 7,266 billed minutes in the day.
 
 What the 2026-12-17 change saved:
-replaying the measured push times and each quick job's measured duration
-through a one-running-one-waiting group
+replaying the measured push times and each quick job's measured duration through a one-running-one-waiting group
 (the durations are real;
 the replay is a simulation,
 not a live run):
@@ -2277,14 +2302,17 @@ and the id in the step's name is what tells their records apart:
   they change what a pass means.
   `v4` is the bump the workflow permission check took:
   the step now fails a workflow that asks for or inherits pull-request write access.
-- `ci-push-checks-oxlint-packages-v3`:
+- `ci-push-checks-oxlint-packages-v4`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
-  and the state token the record step carries.
+  and the state token the record step carries,
+  with a `part=<index>/<total>` token when the check ran in matrix shards.
   `v2` is the bump the build-need rule took:
   a `v1` record was written by a check that built every changed package before linting.
   `v3` is the bump the per-package selection and its record state took:
   a `v2` record has no state token and its check linted the whole range.
+  `v4` is the bump the matrix shards took:
+  a `v3` record has no `part` token and its check ran as one job.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:
@@ -2390,17 +2418,3 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
-
-
-## Lint suppressions for the unit-test discovery and Oxlint config helpers
-
-and  are scripts
-run directly by  from generated Pants target bodies.
-They use synchronous
-filesystem calls for the short repository-root and staleness checks,
-one-pass parsing,
-and named local values beside their code.
-Their scoped oxlint disable
-directives name the rules and the reason at the top of each file;
-the type check
-and tests run without those directives.

@@ -342,6 +342,30 @@ await describe({
           },
         },),
         it({
+          name: 'answers failed for a check whose step reports success while the matrix job carrying it ended failure',
+          fn: async () => {
+            const report = verdictOfCheck({
+              report: verdictOf({
+                input: inputOf2({
+                  plan: planOf2({
+                    planned: [LOGGER_FUZZ,],
+                    reported: [],
+                    outcomes: { [LOGGER_FUZZ]: SUCCEEDED, },
+                  },),
+                  named: [jobOf2({
+                    job: jobOfCheck({ id: LOGGER_FUZZ, },),
+                    result: FAILED,
+                    outcomes: { [LOGGER_FUZZ]: SUCCEEDED, },
+                  },),],
+                },),
+              },),
+              id: LOGGER_FUZZ,
+            },);
+            expect(report.verdict,).toBe('failed',);
+            expect(report.detail,).toContain('ended "failure"',);
+          },
+        },),
+        it({
           name: 'answers failed for a check the plan ran whose own step did not succeed, naming the outcome it saw',
           fn: async () => {
             /**

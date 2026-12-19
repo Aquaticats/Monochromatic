@@ -1,40 +1,53 @@
 //! JNI entries that read one track's cached true peak and forget it for a re-analysis.
 
+/// Import the JNI error result type used by helper bodies.
 use jni::errors::Result as JniResult;
+/// Import the JNI class,
+///  float array and string wrapper types used by the entries.
 use jni::objects::{
     JClass,
     JFloatArray,
     JString,
 };
+/// Import the JNI primitive and array result types.
 use jni::sys::{
     jboolean,
     jfloatArray,
     jint,
     jlong,
 };
+/// Import the JNI environment wrappers used by every entry point.
 use jni::{
     Env,
     EnvUnowned,
 };
+/// Import the peak kind and decibel conversion used to encode the reply.
 use truepeak_core::{
     PeakKind,
     peak_dbtp,
 };
 
+/// Import JNI helpers for returning a Java array through a borrowed environment.
 use crate::jni_call::{
     JniBody,
     run_with_env,
 };
+/// Import the service actor handle and shared reference rebuild.
 use crate::service::service_ref;
-use crate::service_jni::{
+/// Import the metadata and content-ID helpers shared with the service entries.
+use crate::service_jni_support::{
     content_id_from_fd,
     read_listed,
 };
 
+/// Number of floats in the reply array (peak in dBTP and peak-kind code).
 const PEAK_READING_LEN: usize = 2;
+/// Float code for an exact measured peak.
 const KIND_CODE_EXACT: f32 = 1.0;
+/// Float code for a sampled or estimated peak.
 const KIND_CODE_SAMPLED: f32 = 0.0;
 
+/// Encode the peak kind as the float Kotlin decodes.
 fn kind_code(kind: PeakKind) -> f32 {
     return match kind {
         PeakKind::Exact => KIND_CODE_EXACT,
@@ -42,11 +55,15 @@ fn kind_code(kind: PeakKind) -> f32 {
     };
 }
 
+/// Helper body allocating the two-float peak reply array.
 struct PeakReplyBody<'a> {
+    /// Peak value and kind code to copy into the array.
     slots: &'a [f32; PEAK_READING_LEN],
 }
 
+/// Copy the two peak reply values into a Java float array.
 impl<'local> JniBody<'local, JFloatArray<'local>> for PeakReplyBody<'_> {
+    /// Build the Java float array for this reply.
     fn run(
         self,
         env: &mut Env<'local>,
@@ -55,6 +72,7 @@ impl<'local> JniBody<'local, JFloatArray<'local>> for PeakReplyBody<'_> {
     }
 }
 
+/// Allocate and fill the Java float array holding the peak reply.
 fn peak_array<'local>(
     env: &mut Env<'local>,
     slots: &[f32; PEAK_READING_LEN],

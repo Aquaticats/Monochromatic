@@ -564,6 +564,13 @@ await describe({
             },],);
             expect(recordedOf('record lint fixture-v1 passed=not-a-commit',),).toStrictEqual([],);
             expect(recordedOf('record lint fixture-v1 unknown=token',),).toStrictEqual([],);
+            expect(recordedOf('record lint fixture-v1 state=0 part=2/4',),).toStrictEqual([{
+              id: 'lint',
+              marker: 'fixture-v1',
+              state: 'state=0',
+              part: { index: 2, total: 4, },
+            },],);
+            expect(recordedOf('record lint fixture-v1 part=0/4',),).toStrictEqual([],);
           },
         },),
       ],
