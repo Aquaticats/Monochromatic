@@ -127,7 +127,7 @@ def fetch(folder, key, repo, path, ref):
 def main() -> int:
     here = os.path.dirname(os.path.abspath(__file__))
     readme = os.path.join(here, "..", "README.md")
-    folder = "/home/user/temp/agent/troubleshooting-opensnitch-the-program-table-patch-removes-an-entry-only-when-a-programs-last-thread-ends-measured-on-a-rented-machine-scratch/fetched-upstream-files"
+    folder = os.path.expanduser("~/temp/agent/troubleshooting-opensnitch-the-program-table-patch-removes-an-entry-only-when-a-programs-last-thread-ends-measured-on-a-rented-machine-scratch/fetched-upstream-files")
     arguments = sys.argv[1:]
     while arguments:
         if arguments[0] == "--fetched" and len(arguments) > 1:

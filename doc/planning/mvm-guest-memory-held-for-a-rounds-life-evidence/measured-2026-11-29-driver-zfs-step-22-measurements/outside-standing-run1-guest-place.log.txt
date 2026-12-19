@@ -1,9 +1,9 @@
 $ mise run //package/mvm/cli:run -- --backend ovh exec yr-b1 -- sudo --non-interactive -- sh -c 'set -eu
 mkdir --parents /opt/step22-measurement
-tar --extract --gzip --file /home/ubuntu/subject.tar.gz --directory /opt/step22-measurement
-tar --extract --gzip --file /home/ubuntu/artifacts.tar.gz --directory /opt/step22-measurement/package/git-policy/cli
+tar --extract --gzip --file ~/subject.tar.gz --directory /opt/step22-measurement
+tar --extract --gzip --file ~/artifacts.tar.gz --directory /opt/step22-measurement/package/git-policy/cli
 cd /opt/step22-measurement/package/git-policy/cli
-while read -r path; do test -f "$path" && sha256sum "$path"; done < /home/ubuntu/yr/artifact-paths.txt
+while read -r path; do test -f "$path" && sha256sum "$path"; done < ~/yr/artifact-paths.txt
 df --human-readable /
 free
 echo placed'

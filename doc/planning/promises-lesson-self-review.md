@@ -18,7 +18,7 @@ Everything recorded here is the primary agent's own observation.
 All browser work ran in disposable owned sessions (`promises-review-own-teaching-review-*`);
 the human's presented tab was never reloaded.
 Scratch drivers:
-`/home/user/temp/agent/promises-revision/review-promise-lesson-own{,-2,-3,-4,-5}.mjs`.
+`~/temp/agent/promises-revision/review-promise-lesson-own{,-2,-3,-4,-5}.mjs`.
 
 ## Good
 
@@ -100,7 +100,7 @@ Scratch drivers:
   `listener`,
   and `data` also keep it before their first interaction.
   Cause:
-  `exampleHtml` in `/home/user/temp/agent/promises-revision/labs.mjs` emits
+  `exampleHtml` in `~/temp/agent/promises-revision/labs.mjs` emits
   `<h2>Program result</h2><p id="result">No greeting yet.</p>` for every non-shop lab,
   while those examples write only to the monitor.
   Why it matters:

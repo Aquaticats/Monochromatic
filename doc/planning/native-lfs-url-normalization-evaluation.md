@@ -1188,7 +1188,7 @@ and recommendation.
 It stopped before external discovery.
 
 Its execution guardrail rejected creation of a private TypeScript helper,
-`/home/user/temp/agent/native-lfs-vet-2026-10-05/report-write.ts`,
+`~/temp/agent/native-lfs-vet-2026-10-05/report-write.ts`,
 meant for fingerprint checking,
 create-new report locking,
 and atomic audit-report writes.
@@ -1208,7 +1208,7 @@ A trust-rule request through `propose_trust` returned:
 > no interactive UI available.
 
 The same session could not create a private task configuration for a rendered-Markdown check,
-`/home/user/temp/agent/native-lfs-doc-render-2026-10-05/mise.toml`,
+`~/temp/agent/native-lfs-doc-render-2026-10-05/mise.toml`,
 for the same reason.
 Neither rejection was retried or rephrased,
 and neither was a finding about any URL library.

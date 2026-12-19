@@ -127,7 +127,7 @@ The executed offline check was:
 ```bash
 # Run from the main repository root; reads retained evidence and makes no model call
 mise --no-env --no-hooks exec -- node \
-  /home/user/temp/agent/respan-auto-mode-eval-2026-09-28/recheck-pro-result.mjs
+  ~/temp/agent/respan-auto-mode-eval-2026-09-28/recheck-pro-result.mjs
 ```
 
 It writes create-new evidence and is not intended to overwrite or silently rerun an existing receipt.

@@ -8,7 +8,7 @@
 # and prepared for that type with the distribution's cross compiler, which is the
 # host-side part of what such a machine does.  No kernel program is built here.
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 LOG=$XP/logs
 mkdir -p "$LOG"
 
@@ -24,7 +24,7 @@ for spec in "i386 x86 i686-linux-gnu" "armv7l arm arm-linux-gnueabihf" "aarch64 
   cd "$tree" || exit 1
   if [ "$arch" = arm ]; then
     # utils/packaging/build_modules.sh, lines 34 to 37, applies this patch when ARCH is arm or arm64.
-    patch arch/arm/include/asm/unified.h < /home/ubuntu/arm-clang-asm-fix.patch > "$LOG/tree-$label-arm-patch.log" 2>&1
+    patch arch/arm/include/asm/unified.h < ${HOME}/arm-clang-asm-fix.patch > "$LOG/tree-$label-arm-patch.log" 2>&1
     echo "arm-clang-asm-fix status=$?" >> "$LOG/tree-$label-arm-patch.log"
   fi
   make ARCH="$arch" CROSS_COMPILE="$cross-" defconfig > "$LOG/tree-$label-defconfig.log" 2>&1

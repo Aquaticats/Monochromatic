@@ -154,7 +154,7 @@ run the Unity player with the wayland driver and read the window geometry from t
 
 ```sh
 # launch with tracing, from the game's directory
-env -u DISPLAY WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion WINEARCH=win64 \
+env -u DISPLAY WINEPREFIX=~/.local/share/wineprefixes/pvzfusion WINEARCH=win64 \
   WINE_VIDEO_DRIVER=wayland WINEDEBUG=+waylanddrv \
   flatpak run org.winehq.Wine PlantsVsZombiesRH.exe > probe.log 2>&1
 ```
@@ -204,8 +204,8 @@ Working catalog (windowed with explicit sizes):
     because the 8x34 window frame then makes the outer window exactly 1080x637:
 
 ```sh
-# launcher fragment, from /var/home/user/.local/share/applications/pvz-fusion.desktop
-Exec=env -u DISPLAY WINEPREFIX=/var/home/user/.local/share/wineprefixes/pvzfusion WINEARCH=win64 WINE_VIDEO_DRIVER=wayland WINEDLLOVERRIDES=version=n,b DOTNET_SYSTEM_GLOBALIZATION_USENLS=1 flatpak run org.winehq.Wine PlantsVsZombiesRH.exe -screen-width 1072 -screen-height 603 -screen-fullscreen 0
+# launcher fragment, from ~/.local/share/applications/pvz-fusion.desktop
+Exec=env -u DISPLAY WINEPREFIX=~/.local/share/wineprefixes/pvzfusion WINEARCH=win64 WINE_VIDEO_DRIVER=wayland WINEDLLOVERRIDES=version=n,b DOTNET_SYSTEM_GLOBALIZATION_USENLS=1 flatpak run org.winehq.Wine PlantsVsZombiesRH.exe -screen-width 1072 -screen-height 603 -screen-fullscreen 0
 ```
 
     Matching registry values under `HKCU\Software\LanPiaoPiao\PlantsVsZombiesRH` keep the game from

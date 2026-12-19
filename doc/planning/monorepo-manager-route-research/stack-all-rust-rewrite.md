@@ -29,7 +29,7 @@ read-only design deep dive for the all-Rust option in `doc/planning/monorepo-man
 section "Single-file shipping and a file-enforcer rewrite":
 the daemon plus a Rust rewrite of `package/file-enforcer/core`,
 with every plausible configuration host designed until disqualifying problems surfaced (rule `YKZ`).
-Nothing under `/var/home/user/Monochromatic` was modified.
+Nothing under `~/Monochromatic` was modified.
 No cgroup,
 unit,
 or scope was created,

@@ -154,7 +154,7 @@ Versions under test:
 `codex-cli 0.162.1`,
 Node `v26.11.1`,
 pi `@earendil-works/pi-coding-agent` 1.2.0,
-repository `/var/home/user/Monochromatic`.
+repository `~/Monochromatic`.
 
 Runnable harness.
 It reads the OAuth token from pi's own auth store and never prints it.

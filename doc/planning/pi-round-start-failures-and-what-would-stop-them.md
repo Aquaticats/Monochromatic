@@ -39,7 +39,7 @@ Every launcher,
 starter,
 chain and start loop the coordinator wrote under `~/temp/agent` after that broke it,
 and each failure below started in one of them.
-On 2026-11-26 the owner set `/home/user/temp` to expire after a day
+On 2026-11-26 the owner set `~/temp` to expire after a day
 and wrote:
 "Don't promote anything in ~/temp that breaks repo rules or plain broken into the repo.
 If you can't move everything before the scheduled cleanup,
