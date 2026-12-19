@@ -224,7 +224,7 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     // ```ts
     // if (!anyInIndex && !anyInWorktree && dailyUpdateHolds(root) !== undefined) return IndexHeld;
     // ```
-    if !any_in_index && !any_in_worktree && daily_update_holds_the_checkout(root).is_some() && false {
+    if !any_in_index && !any_in_worktree && daily_update_holds_the_checkout(root).is_some() {
         return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
             the_merges_entries_in_the_checkout: false,
             landed: false,
