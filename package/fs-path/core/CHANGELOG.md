@@ -5,6 +5,14 @@
 > paths and names below this note are historical:
 > `@monochromatic-dev/module-fs-path` is now `@monochromatic-dev/fs-path-core`.
 
+## 0.3.0
+
+### Minor Changes
+
+- Remove the Mise monorepo root marker.
+  Callers use `GIT_REPOSITORY` for a checkout boundary or `PNPM_WORKSPACE` for a workspace boundary.
+  Commit `6e84099`.
+
 ## 0.2.3
 
 ### Patch Changes
