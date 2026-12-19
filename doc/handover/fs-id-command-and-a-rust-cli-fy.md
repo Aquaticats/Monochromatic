@@ -14,16 +14,14 @@ in pieces (the decision record,
 - Piece one,
   the plain-word call,
   is merged into `main` (`d88f1281ac5`) after a gate review on Claude Sonnet and a round that answered it.
-- Running,
-  one fresh Pi writer and worktree each,
-  briefs in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`:
-  `--expr` (`pi-rust-cli-fy-expr`,
-  `feat/fy-cli-rust-expr`),
-  `--list` with `rustdoc-types` (`pi-rust-cli-fy-list`,
-  `feat/fy-cli-rust-list`),
-  and the repository-wide name search (`pi-rust-cli-fy-name-search`,
-  `feat/fy-cli-rust-name-search`).
-  Each gets a gate review before it merges.
+- The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
+- `--expr` (`feat/fy-cli-rust-expr`) answered its gate review (`7cb488a9c65`) and is merging `main`;
+  a second,
+  narrower gate review reads what the answers added,
+  then it merges.
+- `--list` (`feat/fy-cli-rust-list`) is answering its gate review,
+  told to merge `main` before it reports.
+  Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
 - `cargo_metadata` and `rustdoc-types` are vetted
@@ -63,7 +61,8 @@ Delete that branch once the `cargo-shadow` change is merged.
   Its gate review found that its read-write retry deletes a healthy database beside a foreign journal,
   that it takes Cargo's locks on every command,
   and that it can stop cargo;
-  the same session answers it as `pi-cargo-shadow-damaged-global-cache-review-fixes`.
+  the same session answered it (`3ebbe46cdf8`),
+  and a second gate review reads the answers.
 - A cause in `cargo-shadow` itself,
   reproduced on disposable Cargo homes
   (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
@@ -78,7 +77,13 @@ Delete that branch once the `cargo-shadow` change is merged.
   in a user namespace the kernel refuses to bind or overlay a folder with mounts below it,
   and this machine's `~/.cargo/registry` and `~/.cargo/build` are such mounts,
   so every namespaced build here would fail.
-  The same session answers it as `pi-cargo-shadow-private-journal-review-fixes`.
+  A second design,
+  a private tmpfs Cargo home holding binds of the shared entries (`cde1f13d1ec`),
+  passed on this machine's layout,
+  and its second gate review found a saved bind left reachable,
+  top-level links and special files that stop every namespaced build,
+  and tests that cannot fail;
+  the same session answers that as `pi-cargo-shadow-private-journal-review-fixes-2`.
   Both `cargo-shadow` changes reach this machine only through a release,
   its own task after both merge.
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
@@ -93,3 +98,5 @@ and removed the `cargo_metadata` entry the merge added;
 It is recorded in `doc/troubleshooting/git-wrapper-merge-during-daily-update-drops-catalog-entry.md` (`688db075aa6`)
 and filed as issue 7054 for the Git wrapper,
 where rule `NHW` places the fix and whose session takes open issues naming it.
+That daily-update run then ended as `failed` (`systemctl --user show toolchain-daily-update.service`);
+its `sync:files` step had failed on the dropped entry.
