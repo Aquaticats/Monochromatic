@@ -286,7 +286,7 @@ Versions under test:
 
 - Installed oxlint:
   `1.71.0`.
-  Verified with `/var/home/user/Monochromatic/node_modules/.bin/oxlint --version`.
+  Verified with `~/Monochromatic/node_modules/.bin/oxlint --version`.
 - Source trace:
   Oxc commit `da0e5bf6687b4bc5f376898f2d59832c6419ce15`.
 - Probe directory:
@@ -342,7 +342,7 @@ The task ran oxlint against one input file:
 ```toml
 # /tmp/agent/oxlint-js-plugin-sync-probe-gXBdqD/mise.toml
 [tasks.probe]
-run = "/var/home/user/Monochromatic/node_modules/.bin/oxlint --config .oxlintrc.json input.js"
+run = "~/Monochromatic/node_modules/.bin/oxlint --config .oxlintrc.json input.js"
 ```
 
 Command:
@@ -357,13 +357,13 @@ Observed output:
 ```text
 input.js:1:7: warning eslint(no-unused-vars): Variable 'value' is declared but never used. Unused variables should start with a '_'. help: Consider removing this declaration.
 input.js:1:1: error sync-probe(sync): reported synchronously
-file:///var/home/user/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:13877
+file://~/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:13877
 	if (filePath === null) throw Error("Cannot report errors in `createOnce`");
 	                             ^
 
 Error: Cannot report errors in `createOnce`
-    at report (file:///var/home/user/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:13877:31)
-    at Object.value [as report] (file:///var/home/user/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:14400:5)
+    at report (file://~/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:13877:31)
+    at Object.value [as report] (file://~/Monochromatic/node_modules/.pnpm/oxlint@1.71.0_oxlint-tsgolint@0.23.0/node_modules/oxlint/dist/lint.js:14400:5)
     at Program (file:///tmp/agent/oxlint-js-plugin-sync-probe-gXBdqD/plugin.mjs:9:21)
 ```
 

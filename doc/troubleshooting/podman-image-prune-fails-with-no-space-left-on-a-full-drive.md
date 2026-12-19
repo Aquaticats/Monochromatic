@@ -19,7 +19,7 @@ moved verbatim on 2026-11-23:
   each in a capped scope.
   Read at 16:52:07:
   the first one failed after about forty-seven minutes and freed nothing:
-  "write /var/home/user/.local/share/containers/storage/overlay-images/.tmp-images.json...:
+  "write ~/.local/share/containers/storage/overlay-images/.tmp-images.json...:
   no space left on device".
   `podman` has to rewrite its own image list to remove an image,
   and the drive had no room for that.

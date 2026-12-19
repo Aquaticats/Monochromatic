@@ -301,7 +301,7 @@ A one-worker workspace sweep repeatedly failed only on `package/git-policy/cli/s
 
 ```text
 node-not-found: Effect summary index omitted owned callable declaration
-/var/home/user/Monochromatic/package/git-policy/cli/src/bin.ts:3407:12786:263.
+~/Monochromatic/package/git-policy/cli/src/bin.ts:3407:12786:263.
 ```
 
 `package/git-policy/cli/src/bin.ts` was removed on 2026-10-13 in `642b6d72cb` (refactor(*):

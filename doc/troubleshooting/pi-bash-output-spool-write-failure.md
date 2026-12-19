@@ -25,7 +25,7 @@ Pi showed related failures on Linux during July 10,
   No matching `toolResult` was appended before Pi was restarted.
 - A `gh repo clone` under `/tmp/agent` ended Pi with the same `write` diagnostic.
 
-The batch fixture recursively enumerated and searched `/var/home/user/.pi` and this repository.
+The batch fixture recursively enumerated and searched `~/.pi` and this repository.
 Its session-log search can cross Pi's Bash-output spill threshold quickly because a match can
 include a long compaction summary.
 Concurrency made several spill streams fail together,
@@ -155,7 +155,7 @@ The workspace therefore runs unpatched Pi `0.80.6`.
 
 ### Reproduction harness
 
-`/var/home/user/temp/agent/pi-output-write-failure-repro.mjs` forces an asynchronous
+`~/temp/agent/pi-output-write-failure-repro.mjs` forces an asynchronous
 overflow-stream failure without filling the filesystem.
 It points `TMPDIR` to a regular file,
 then starts three Bash tools and three direct executors that each emit `60,000` bytes.
@@ -164,7 +164,7 @@ Run it against the installed package:
 ```bash
 PI_PACKAGE_ROOT="$PWD/packages/pi-shared/model-selection/node_modules/\
 @earendil-works/pi-coding-agent" \
-  node /var/home/user/temp/agent/pi-output-write-failure-repro.mjs
+  node ~/temp/agent/pi-output-write-failure-repro.mjs
 ```
 
 The unpatched `0.80.6` process exited `1` before writing stdout:

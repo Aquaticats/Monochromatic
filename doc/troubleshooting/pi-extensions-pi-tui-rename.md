@@ -39,13 +39,13 @@ The error message and stack are quoted verbatim from the failing session:
 ```text
 Error: Unable to load @mariozechner/pi-tui. Checked the local
 dependency and Bun global fallbacks:
-/home/user/.bun/install/global/node_modules/@mariozechner/pi-tui
+~/.bun/install/global/node_modules/@mariozechner/pi-tui
     at requirePiTuiModule
-      (/var/home/user/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:76:11)
+      (~/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:76:11)
     at getPiTui
-      (/var/home/user/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:8:46)
+      (~/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:8:46)
     at Object.render
-      (/var/home/user/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:102:57)
+      (~/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:102:57)
     at Container.render
       (.../@earendil-works+pi-tui@0.75.4/.../tui.js:85:38)
     at TUI.doRender
@@ -56,7 +56,7 @@ dependency and Bun global fallbacks:
   [cause]: Error: Cannot find module '@mariozechner/pi-tui'
     code: 'MODULE_NOT_FOUND',
     requireStack: [
-      '/var/home/user/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts'
+      '~/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts'
     ]
 }
 ```
@@ -81,7 +81,7 @@ than going through the shared loader (see "Root cause" for the inventory).
 `@ifi/pi-shared-qna` and wraps it in a tiny shim that hands the plan-mode banner two utility functions:
 
 ```ts
-// /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:1-12
+// ~/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:1-12
 import type { ExtensionAPI, ExtensionContext } from "@mariozechner/pi-coding-agent";
 import { requirePiTuiModule } from "@ifi/pi-shared-qna";
 import { resolveActivePlanFilePath } from "./plan-files";
@@ -99,7 +99,7 @@ function getPiTui() {
 The banner widget is registered with the TUI:
 
 ```ts
-// /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:99-114
+// ~/.pi/agent/npm/node_modules/@ifi/pi-plan/state.ts:99-114
 (_tui, theme) => ({
 	invalidate: () => {},
 	render: (width: number) => {
@@ -116,7 +116,7 @@ which calls `requirePiTuiModule()`.
 The loader is `@ifi/pi-shared-qna@0.5.1`:
 
 ```ts
-// /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:54-80
+// ~/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:54-80
 export function requirePiTuiModule(options: PiTuiLoaderOptions = {}): unknown {
 	const requireFn = options.requireFn ?? createRequire(import.meta.url);
 	try {
@@ -152,7 +152,7 @@ export function requirePiTuiModule(options: PiTuiLoaderOptions = {}): unknown {
 And the fallback-path builder it delegates to also hardcodes the old scope:
 
 ```ts
-// /var/home/user/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:31-39
+// ~/.pi/agent/npm/node_modules/@ifi/pi-shared-qna/pi-tui-loader.ts:31-39
 export function getPiTuiFallbackPaths(options: Omit<PiTuiLoaderOptions, "requireFn"> = {}): string[] {
 	const homeDir = options.homeDir ?? os.homedir();
 	const roots = new Set<string>();
@@ -276,7 +276,7 @@ section `Why we file/do not file this upstream`.
 ### Versions under test
 
 - Failing pi binary:
-   `/var/home/user/Monochromatic/package/pi-plugin/current-time-context/node_modules/.bin/pi`
+   `~/Monochromatic/package/pi-plugin/current-time-context/node_modules/.bin/pi`
    (`pi --version` = `0.75.4`)
 - Failing extension:
    `@ifi/pi-plan@0.5.1`,
@@ -317,7 +317,7 @@ Output (observed 2026-05-20):
 ```text
 ORIGINAL FAIL: Unable to load @mariozechner/pi-tui. Checked the local
 dependency and Bun global fallbacks:
-/home/user/.bun/install/global/node_modules/@mariozechner/pi-tui
+~/.bun/install/global/node_modules/@mariozechner/pi-tui
 ```
 
 This exactly matches the production crash message.
@@ -589,7 +589,7 @@ Crash on first render:
 ```text
 Error: Unable to load @mariozechner/pi-tui. Checked the local
 dependency and Bun global fallbacks:
-/home/<user>/.bun/install/global/node_modules/@mariozechner/pi-tui
+~/.bun/install/global/node_modules/@mariozechner/pi-tui
     at requirePiTuiModule
       (.../@ifi/pi-shared-qna/pi-tui-loader.ts:76:11)
     at getPiTui

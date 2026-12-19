@@ -76,7 +76,7 @@ so a file must be named `<name>.json`.
 `Operator.Compile` in `daemon/rule/operator.go` lowercases `Data` when `sensitive` is false,
 then compiles it.
 `[A-Z]` becomes `[a-z]` and `\S` becomes `\s`,
-and `/var/home/user/Monochromatic` would only match lowercase input.
+and `~/Monochromatic` would only match lowercase input.
 A rule that fails to compile is logged and skipped.
 
 ## Verified workarounds

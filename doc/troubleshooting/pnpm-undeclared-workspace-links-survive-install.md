@@ -158,7 +158,7 @@ fn dedupe_resolved_entries<'a>(
 Node resolution from the importer reaches the root link.
 `require.resolve('@monochromatic-dev/config-typescript/package.json', { paths: ['<repo>/package/file-enforcer/core'] })`
 fails only with `ERR_PACKAGE_PATH_NOT_EXPORTED` (the package has an `exports` map without that subpath),
-and the error text names `/var/home/user/Monochromatic/node_modules/@monochromatic-dev/config-typescript/package.json`,
+and the error text names `~/Monochromatic/node_modules/@monochromatic-dev/config-typescript/package.json`,
 which is the root link.
 
 A read-only scan of the lockfile against the disk (`extraneous.ts`,
@@ -513,7 +513,7 @@ import { createRequire } from 'node:module';
 import { lstatSync, readdirSync, readFileSync, readlinkSync, statSync } from 'node:fs';
 import { join, normalize } from 'node:path';
 
-const repo = '/var/home/user/Monochromatic';
+const repo = '~/Monochromatic';
 const { parse } = createRequire(join(repo, 'package.json'))('yaml') as { parse: (text: string) => any };
 const lock = parse(readFileSync(join(repo, 'pnpm-lock.yaml'), 'utf8'));
 const groups = ['dependencies', 'devDependencies', 'optionalDependencies'];

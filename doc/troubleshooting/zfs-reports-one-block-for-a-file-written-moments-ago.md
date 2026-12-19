@@ -16,7 +16,7 @@ On this host's home pool,
 whatever the file holds:
 
 ```sh
-# /home/user/temp/agent/issue-6552-size-controls-hold-on-zfs-scratch/measure-blocks-2026-11-27
+# ~/temp/agent/issue-6552-size-controls-hold-on-zfs-scratch/measure-blocks-2026-11-27
 head -c 8192 /dev/zero | tr '\0' '\1' > eight-thousand-repeated-bytes
 head -c 100000 /dev/urandom > hundred-thousand-random-bytes
 mkdir --parents one-inner
@@ -148,7 +148,7 @@ moving `git count-objects`' `size` between `3` and `31` with no process touching
 - Filesystem:
   this host's `/home`,
   on the pool `zpcachyos`
-  (`stat -f -c '%T %n' /home/user` answers `zfs`).
+  (`stat -f -c '%T %n' ~` answers `zfs`).
 - Harness:
   the `sh` block in section `Verification`,
   which needs nothing but `head`,

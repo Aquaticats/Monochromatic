@@ -117,7 +117,7 @@ The retained invocation is reproducible through:
 
 ```sh
 # Private merge verification harness; it invokes the repository's Mise task.
-node /var/home/user/temp/agent/run-main-merge-frozen-lock-check-r4-20260914.mts
+node ~/temp/agent/run-main-merge-frozen-lock-check-r4-20260914.mts
 ```
 
 The harness creates fresh private output directories.
