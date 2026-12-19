@@ -253,7 +253,7 @@ await describe({
           if (combined === undefined) return [`${packageBuild.path}: no ${COMBINED_TARGET_NAME} target`];
           const localSteps = localDependenciesOf(combined.dependencies,)
             .filter(function isStep(name,) {
-              return name.includes('buildAndLint',) || name === TYPE_CHECK_TARGET_NAME;
+              return (name.includes('buildAndLint',)) || (name === TYPE_CHECK_TARGET_NAME);
             },);
           return localSteps.length === 0
             ? [`${packageBuild.path}: ${COMBINED_TARGET_NAME} has no step of its own`]

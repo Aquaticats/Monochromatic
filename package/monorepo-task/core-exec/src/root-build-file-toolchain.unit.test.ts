@@ -156,7 +156,7 @@ await describe({
         // are archives it cannot run and cannot carry.
         const runnable = Object.entries(row.artifacts,)
           .filter(function glibcLinux([platform,],) {
-            return platform.startsWith('linux-',) && !platform.includes('musl',);
+            return (platform.startsWith('linux-',)) && (!platform.includes('musl',));
           },);
         expect(runnable.length,).toBeGreaterThan(0,);
         for (const file of carries) {
