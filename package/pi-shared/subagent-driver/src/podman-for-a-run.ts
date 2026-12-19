@@ -6,7 +6,9 @@
  manager, which is outside that namespace and outside the unit's mounts, so the containers a run's brief tells it to start work.
 
  What it is: a link named `podman` in the run's own folder, pointing at this package's
- `hand-a-podman-command-to-the-manager` entry, so the package's own code is what runs and no shell line is built anywhere.
+ `hand-a-podman-command-to-the-manager` entry, so the package's own code is what runs and no shell line is built anywhere. Beside
+ the link the launcher writes the account podman's path in `ACCOUNT_PODMAN_RECORD_NAME`, so the hand-over finds the account's
+ podman even when it is started with no search path, as Pants fingerprints a `system_binary` candidate.
  The link's mode is not changed: a symbolic link's own permission bits are not used to run it, and `chmod` on the link's path
  changes the entry file's mode in the checkout instead.
 
@@ -17,7 +19,15 @@ import {
   mkdir,
   symlink,
 } from 'node:fs/promises';
-import { join, } from 'node:path';
+import {
+  join,
+  resolve,
+} from 'node:path';
+import {
+  NO_ACCOUNT_PODMAN,
+  accountPodmanOnPathIfAny,
+  writeAccountPodmanRecord,
+} from './the-account-podman-of-a-run.ts';
 import { siblingCommandEntry, } from './sibling-command-entry.ts';
 
 /**
@@ -152,6 +162,19 @@ export async function pathOfARunThatCanStartContainers(request: {
       command: 'hand-a-podman-command-to-the-manager',
     },),
   },);
+  /**
+   The account podman the session's search path resolves, when one is there.
+   */
+  const account = await accountPodmanOnPathIfAny({
+    path,
+    ownFolder: folder,
+  },);
+  if (account !== NO_ACCOUNT_PODMAN) {
+    await writeAccountPodmanRecord({
+      folder,
+      podman: resolve(account.podman,),
+    },);
+  }
   return pathWithThePodmanOfARun({
     folder,
     path,

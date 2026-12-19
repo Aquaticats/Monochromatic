@@ -4,7 +4,7 @@
  Environment variables: `E2E_ONLY` (a check id or group prefix to run alone), `E2E_OUT` (screenshots and summary,
  default `target/e2e` under the app directory), `E2E_TMP` (scratch root, default `temp/agent/music-player-e2e` under the
  home directory), `E2E_LIBRARY_GENERATOR` (the library generator script), `E2E_COMPOSITOR` (the compositor executable,
- default the one mise has installed, found by `compositor-path.ts`), and `E2E_UNIT_MEMORY_MAX`, `E2E_UNIT_CPU_QUOTA` and
+ default the one the toolchain has installed, found by `compositor-path.ts`), and `E2E_UNIT_MEMORY_MAX`, `E2E_UNIT_CPU_QUOTA` and
  `E2E_UNIT_TASKS_MAX` (the systemd limits of each session unit, defaulting to the measured values in `session-launch.ts`),
  `E2E_VISIBLE` (exactly `1` asks for a nested window on the desktop; anything else, or nothing, keeps the run headless)
  and `E2E_GPU` (the render device of a headless run, `software` or a render node path, replacing the probe).
@@ -125,7 +125,7 @@ export function overridesFromEnvironment(): RunOverrides {
  
  @param overrides - values that replace the defaults
  
- @param defaultCompositorPath - compositor executable used when the overrides name none; the caller finds the one mise
+ @param defaultCompositorPath - compositor executable used when the overrides name none; the caller finds the one the toolchain
  has installed (see `compositor-path.ts`), because that needs a command and this function stays free of side effects
  
  @returns the paths and the check filter

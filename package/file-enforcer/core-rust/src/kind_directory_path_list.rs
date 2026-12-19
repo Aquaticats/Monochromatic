@@ -1,18 +1,17 @@
 //! What:
-//!  The `mise-path-list` rule kind:
-//! a Mise config that lists the existing non-empty directories matching the globs.
+//!  The `directory-path-list` rule kind:
+//! a JSON array of the existing non-empty directories matching the globs.
 //! Why:
-//!  `.config/mise/conf.d/10-bin.local.toml` carries the `package/*/*/node_modules/.bin` directories pnpm created;
+//!  `.cache/package-bin-dirs.json` carries the `package/*/*/node_modules/.bin` directories pnpm created,
+//!  which the environment launcher reads for `PATH`;
 //!  only directories that exist and hold something are listed,
-//! sorted so the file does not depend on listing order.
+//!  sorted so the file does not depend on listing order.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! function misePathListRule(output: string, directories: string[], header?: ValueExpr): Rule
+//! function directoryPathListRule(output: string, directories: string[]): Rule
 //! ```
 
-/// Imports `ValueExpr` from `crate::config_parts`.
-use crate::config_parts::ValueExpr;
 /// Imports `Diagnostic` from `crate::diagnostic`.
 use crate::diagnostic::Diagnostic;
 /// Imports `EntryKind` from `crate::real_fs`.
@@ -25,50 +24,41 @@ use crate::rule::{
     Rule,
     RulePlan,
 };
-/// Imports `Vars`,
-/// `evaluate_text` from `crate::value_eval`.
-use crate::value_eval::{
-    Vars,
-    evaluate_text,
-};
 /// Imports `View` from `crate::view`.
 use crate::view::View;
 /// Imports `expand_glob` from `crate::view_glob`.
 use crate::view_glob::expand_glob;
 
 /// What:
-///  A planned `mise-path-list` rule.
+///  A planned `directory-path-list` rule.
 /// Why:
-///  Holds the output path,
-/// the directory globs and the optional header.
+///  Holds the output path and the directory globs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class MisePathListRule implements Rule { id: string; output: string; directories: string[]; header?: ValueExpr }
+/// class DirectoryPathListRule implements Rule { id: string; output: string; directories: string[] }
 /// ```
-pub struct MisePathListRule {
+pub struct DirectoryPathListRule {
     /// Rule id.
     pub id: String,
     /// Output path.
     pub output: String,
     /// Directory globs.
     pub directories: Vec<String>,
-    /// Text placed before `[env]`.
-    pub header: Option<ValueExpr>,
 }
 
 /// What:
-///  Quote a path as a TOML basic string.
+///  Quote a path as a JSON string.
 /// Why:
 ///  Paths with a quote,
 ///  a backslash or any control character must not break the generated file;
-/// a TOML basic string forbids raw control characters other than tab.
+/// a JSON string forbids raw control characters.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tomlString(text: string): string { return JSON.stringify(text); }
+/// function jsonString(text: string): string { return JSON.stringify(text); }
 /// ```
-fn toml_string(text: &str) -> String {
+fn json_string(text: &str) -> String {
     let mut quoted = String::from("\"");
     for character in text.chars() {
         match character {
@@ -79,7 +69,7 @@ fn toml_string(text: &str) -> String {
             '\t' => quoted.push_str("\\t"),
             '\u{8}' => quoted.push_str("\\b"),
             '\u{c}' => quoted.push_str("\\f"),
-            // Other control characters become a \uXXXX escape, which TOML basic strings accept.
+            // Other control characters become a \uXXXX escape, which JSON strings accept.
             other if other.is_control() => {
                 quoted.push_str(&format!("\\u{:04X}", u32::from(other)));
             }
@@ -91,19 +81,19 @@ fn toml_string(text: &str) -> String {
 }
 
 /// What:
-///   How the `mise-path-list` kind plugs into the engine:
+///   How the `directory-path-list` kind plugs into the engine:
 /// its id,
 /// its kind name and its plan.
 /// Why:
 ///   The plan lists the directories that match the configured globs,
 /// keeps the non-empty ones,
-///   and writes the Mise config that names them.
+///   and writes the JSON array that names them.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// class MisePathListRule implements Rule { id(); kind(); plan(view) }
+/// class DirectoryPathListRule implements Rule { id(); kind(); plan(view) }
 /// ```
-impl Rule for MisePathListRule {
+impl Rule for DirectoryPathListRule {
     /// The rule id.
     fn id(&self) -> &str {
         return &self.id;
@@ -111,13 +101,13 @@ impl Rule for MisePathListRule {
 
     /// The kind tag.
     fn kind(&self) -> &str {
-        return "mise-path-list";
+        return "directory-path-list";
     }
 
     /// What:
     ///  Expand the globs,
     /// keep non-empty directories,
-    /// and render the TOML.
+    /// and render the JSON array.
     /// Why:
     ///  Empty `.bin` directories add nothing to PATH and would churn the file.
     ///
@@ -139,14 +129,17 @@ impl Rule for MisePathListRule {
         }
         found.sort();
         found.dedup();
-        let vars = Vars::new();
-        let mut text = String::new();
-        if let Some(header) = &self.header {
-            text.push_str(&evaluate_text(view, header, &vars)?);
-        }
-        text.push_str("[env]\n_.path = [\n");
-        for directory in &found {
-            text.push_str(&format!("  {},\n", toml_string(directory)));
+        let mut text = String::from("[");
+        if !found.is_empty() {
+            text.push('\n');
+            for (index, directory) in found.iter().enumerate() {
+                if index > 0 {
+                    text.push_str(",\n");
+                }
+                text.push_str("  ");
+                text.push_str(&json_string(directory));
+            }
+            text.push('\n');
         }
         text.push_str("]\n");
         let change = Change::Write {

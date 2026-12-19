@@ -14,6 +14,10 @@
     }
   },
   "pants": {
+    "inputs": [
+      "package/mvm/cli/package.json",
+      "package/mvm/cli/src/cli.ts"
+    ],
     "tasks": {
       "test:e2e": {
         "workspace": true,
@@ -50,7 +54,7 @@
     "@optique/core": "catalog:",
     "@optique/run": "catalog:"
   },
-  "version": "0.0.65",
+  "version": "0.0.68",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

@@ -78,6 +78,7 @@ export {
   CHECKOUT_BUNDLER_PLUGIN_NAME,
   checkoutBundlerPlugin,
 } from './checkout-bundler.ts';
+export { rebuildCommandOf, } from './the-command-names-a-stale-built-copy-build-task.ts';
 export {
   anchoredExternal,
   type BundlePattern,
@@ -495,7 +496,7 @@ function stagingFolderFor({ entry, }: {
  into a sibling's folder would clear and rename that sibling's files.
  
  Nothing here removes a file an earlier build emitted and no config emits any more, so a stale
- bundle stays in the output directory until something deletes it. No mise task of this
+ bundle stays in the output directory until something deletes it. No task of this
  repository cleans that directory today.
  
  @param entries - Source input paths, one self-contained bundle emitted per path.

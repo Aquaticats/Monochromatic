@@ -6,7 +6,7 @@ use super::{
     ARGUMENTS,
     COMMAND_LINE,
     Failed,
-    INSTALL_TASK,
+    INSTALL_COMMAND,
     PLAN_FILE,
     PROGRAM,
     Provided,
@@ -346,10 +346,7 @@ fn a_worktree_without_the_installed_program_fails_with_the_install_remedy_and_ru
     assert!(state.serves_project());
     assert!(seen.is_empty(), "the lookup ran without a program");
     let remedy = state.advisory(base.path()).join("\n");
-    assert!(
-        remedy.contains(&format!("mise run {INSTALL_TASK}")),
-        "{remedy}"
-    );
+    assert!(remedy.contains(INSTALL_COMMAND), "{remedy}");
     assert!(remedy.contains(COMMAND_LINE), "{remedy}");
 }
 

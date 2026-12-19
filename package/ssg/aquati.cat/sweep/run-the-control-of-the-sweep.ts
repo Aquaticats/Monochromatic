@@ -13,7 +13,7 @@
  The design's step 10 asks for exactly this before the sweep is trusted on a real build
  (`AGENTS.md` rule `QPC`: a null result counts only from a probe proven able to show one).
 
- Run it with `mise run //package/ssg/aquati.cat:test:sweep:control`.
+ Run it with `pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.sweep.control`.
 
  @module
  */

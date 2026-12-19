@@ -12,7 +12,7 @@ export const BUNDLE_IMPORT_RESOLUTION_PLUGIN_NAME = 'monochromatic:bundle-import
 /**
  Command that restores missing or broken workspace links in `node_modules`.
  */
-export const RELINK_WORKSPACE_PACKAGES_COMMAND = 'mise exec -- pnpm install --offline --frozen-lockfile';
+export const RELINK_WORKSPACE_PACKAGES_COMMAND = 'pnpm install --offline --frozen-lockfile';
 
 /**
  Package name of one bare import specifier.

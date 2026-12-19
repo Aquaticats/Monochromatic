@@ -3,7 +3,7 @@
 use super::{
     COMMAND_LINE,
     Failed,
-    INSTALL_TASK,
+    INSTALL_COMMAND,
     Provided,
     ToolchainState,
 };
@@ -64,10 +64,7 @@ fn a_failure_is_named_quoted_and_left_to_the_user_to_fix() {
         "{paragraphs:?}"
     );
     assert!(paragraphs[1].contains(COMMAND_LINE), "{paragraphs:?}");
-    assert!(
-        paragraphs[1].contains(&format!("mise run {INSTALL_TASK}")),
-        "{paragraphs:?}"
-    );
+    assert!(paragraphs[1].contains(INSTALL_COMMAND), "{paragraphs:?}");
     assert!(
         paragraphs[1].contains("at the worktree root"),
         "{paragraphs:?}"

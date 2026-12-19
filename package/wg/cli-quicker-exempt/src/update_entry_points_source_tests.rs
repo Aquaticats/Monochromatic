@@ -1,14 +1,14 @@
 //! Checks the update entry-point list against the sources that say what exists and what fetches:
-//! the root and package `mise.toml` tasks,
+//! the committed Pants `BUILD` targets,
 //! the `chromapm` verb grammar
 //! and the TypeScript launcher.
-//! A name the sources no longer have fails here,
-//! and so does a fetching task or verb the list lacks.
+//! A target the sources no longer have fails here,
+//! and so does a fetching target or verb the list lacks.
 
 /// The list under test.
 use crate::update_entry_points::{
     CHROMAPM_VERBS,
-    MISE_TASKS,
+    PANTS_TARGETS,
     TOOLCHAIN_SCRIPT_TAILS,
 };
 /// Repository paths.
@@ -28,55 +28,35 @@ const FETCHING_VERBS: &[&str] = &["install", "add", "update", "outdated"];
 /// and open no connection.
 const OFFLINE_VERBS: &[&str] = &["list", "bin", "setup", "prune", "store", "cache"];
 
-/// Root tasks that must be found as fetching,
-/// proving the detection can see a task that runs `chromapm` and an alias of one.
+/// Root targets that must be found as fetching,
+/// proving the detection can see a target that runs `chromapm` and a target that delegates to one.
 const DETECTION_POSITIVE_CONTROL: &[&str] = &[
-    "chromapm:install",
-    "chromapm:update:global",
-    "bootstrap",
-    "prepare:android",
+    "//:chromapm.install",
+    "//:chromapm.update.global",
+    "//:bootstrap",
+    "//:prepare.android",
 ];
 
-/// Root tasks that read the lock and the file system only,
+/// Root targets that read the lock and the file system only,
 /// so the detection must not find them fetching and the list must not name them.
-const OFFLINE_TASKS: &[&str] = &[
-    "chromapm:list",
-    "chromapm:list:global",
-    "chromapm:lock:check",
+const OFFLINE_TARGETS: &[&str] = &[
+    "//:chromapm.list",
+    "//:chromapm.list.global",
+    "//:chromapm.lock.check",
 ];
 
-/// One task of a `mise.toml` file.
-struct Task {
-    /// The name `mise run` takes:
-    /// plain in the root file,
+/// One `adhoc_tool` target of a `BUILD` file.
+struct Target {
+    /// The target address:
+    /// `//:name` in the root file,
     /// `//package/path:name` in a package file.
-    name: String,
-    /// The aliases `mise run` also takes.
-    aliases: Vec<String>,
-    /// The task's own lines,
-    /// without comments,
-    /// `description` and `usage`.
+    address: String,
+    /// The `args` line of the target,
+    /// holding the inline script text.
     body: String,
-    /// The `//package/path:` prefix of a package file's task names,
-    /// empty in the root file.
-    prefix: String,
-    /// The task names or patterns this task runs through `depends`,
-    /// `depends_post` and the `{ task = ... }` and `{ tasks = [...] }` steps of `run`.
-    /// `wait_for` is not among them:
-    /// mise documents it as waiting only for a task that is already scheduled,
-    /// not as adding it to the run.
-    references: Vec<String>,
-}
-
-/// Which key a structured value belongs to.
-#[derive(Clone, Copy, Eq, PartialEq)]
-enum ReferenceKey {
-    /// `depends` and `depends_post`,
-    /// whose plain strings and `task` values name tasks.
-    Depends,
-    /// `run`,
-    /// whose plain strings are commands and only `task` and `tasks` values name tasks.
-    Run,
+    /// The target addresses its `execution_dependencies` name,
+    /// with local `:name` references resolved against its own file.
+    dependencies: Vec<String>,
 }
 
 /// A grammar as the verb reader returns it:
@@ -105,203 +85,72 @@ fn quoted_strings(line: &str) -> Vec<String> {
         .collect();
 }
 
-/// Counts the multi-line string delimiters on a line.
-fn string_delimiters(line: &str) -> usize {
-    return line.matches("\"\"\"").count() + line.matches("'''").count();
+/// Resolves one `execution_dependencies` entry against the file it stands in.
+/// `prefix` is `//` for the root file and `//package/path` for a package file.
+fn resolved_dependency(
+    prefix: &str,
+    dependency: &str,
+) -> String {
+    if dependency.starts_with("//") {
+        return dependency.to_string();
+    }
+    if let Some(local) = dependency.strip_prefix(':') {
+        return format!("{prefix}:{local}");
+    }
+    return format!("{prefix}:{dependency}");
 }
 
-/// Reads the task name of a `[tasks.<name>]` header,
-/// or `None` for another table or a sub-table such as `[tasks."lint".env]`.
-fn header_task_name(line: &str) -> Option<String> {
-    let rest = line.strip_prefix("[tasks.")?;
-    if let Some(quoted) = rest.strip_prefix('"') {
-        let end = quoted.find('"')?;
-        return match &quoted[end + 1..] {
-            "]" => Some(quoted[..end].to_string()),
-            _ => None,
-        };
-    }
-    let end = rest.find(']')?;
-    return match &rest[end..] {
-        "]" if !rest[..end].contains('.') => Some(rest[..end].to_string()),
-        _ => None,
-    };
-}
-
-/// The number of `[` that a TOML value text leaves open,
-/// not counting brackets inside quoted strings.
-fn open_brackets(text: &str) -> i32 {
-    let mut depth = 0;
-    let mut quoted = false;
-    for character in text.chars() {
-        match character {
-            '"' => quoted = !quoted,
-            '[' if !quoted => depth += 1,
-            ']' if !quoted => depth -= 1,
-            _ => {}
-        }
-    }
-    return depth;
-}
-
-/// The task a `depends` or `run` entry names:
-/// its first word that is not a `VAR=value` environment prefix.
-fn entry_task(entry: &str) -> Option<String> {
-    return entry
-        .split_whitespace()
-        .find(|word| return !word.contains('='))
-        .map(str::to_string);
-}
-
-/// The task names and patterns a structured TOML value names.
-/// For `Depends` that is every plain string of the array (or the one string),
-/// and every `task` value;
-/// an entry written as an inner array is not read.
-/// For `Run` it is only the `task` values and the strings of `tasks` arrays.
-fn references_in(
-    text: &str,
-    key: ReferenceKey,
-) -> Vec<String> {
-    let mut found: Vec<String> = Vec::new();
-    for part in text.split("task = \"").skip(1) {
-        found.extend(entry_task(part.split('"').next().unwrap_or("")));
-    }
-    for part in text.split("tasks = [").skip(1) {
-        for entry in quoted_strings(part.split(']').next().unwrap_or("")) {
-            found.extend(entry_task(&entry));
-        }
-    }
-    if key == ReferenceKey::Depends {
-        let mut braces = 0;
-        let mut brackets = 0;
-        let mut current: Option<String> = None;
-        for character in text.chars() {
-            if let Some(entry) = current.as_mut() {
-                if character == '"' {
-                    if braces == 0 && brackets <= 1 {
-                        found.extend(entry_task(entry));
-                    }
-                    current = None;
-                } else {
-                    entry.push(character);
-                }
-                continue;
-            }
-            match character {
-                '"' => current = Some(String::new()),
-                '[' => brackets += 1,
-                ']' => brackets -= 1,
-                '{' => braces += 1,
-                '}' => braces -= 1,
-                _ => {}
-            }
-        }
-    }
-    return found;
-}
-
-/// Splits the text of one `mise.toml` into its tasks.
-/// `prefix` is empty for the root file and `//package/path:` for a package file.
-/// Lines inside multi-line strings belong to the task whatever they start with,
-/// and an array that spans lines is read whole.
-fn parse_tasks(
+/// Reads every `adhoc_tool` target of one `BUILD` file.
+/// `prefix` is `//` for the root file and `//package/path` for a package file.
+fn parse_build_targets(
     text: &str,
     prefix: &str,
-) -> Vec<Task> {
-    let mut tasks: Vec<Task> = Vec::new();
-    let mut inside_task = false;
-    let mut inside_string = false;
-    // The key and the text so far of a structured value that has not closed yet.
-    let mut collecting: Option<(ReferenceKey, String)> = None;
+) -> Vec<Target> {
+    let mut targets: Vec<Target> = Vec::new();
+    let mut inside_target = false;
+    let mut name: Option<String> = None;
+    let mut body = String::new();
+    let mut dependencies: Vec<String> = Vec::new();
     for line in text.lines() {
-        let trimmed = line.trim_start();
-        if !inside_string {
-            if let Some((key, collected)) = collecting.as_mut() {
-                collected.push_str(line);
-                collected.push(' ');
-                if let Some(task) = tasks.last_mut() {
-                    if *key == ReferenceKey::Run {
-                        task.body.push_str(line);
-                        task.body.push('\n');
-                    }
-                    if open_brackets(collected) <= 0 {
-                        task.references.extend(references_in(collected, *key));
-                        collecting = None;
-                    }
-                }
-                continue;
+        let trimmed = line.trim();
+        if !inside_target {
+            if trimmed == "adhoc_tool(" {
+                inside_target = true;
+                name = None;
+                body.clear();
+                dependencies.clear();
             }
-            if line.starts_with('[') {
-                inside_task = false;
-                if let Some(name) = header_task_name(line) {
-                    tasks.push(Task {
-                        name: format!("{prefix}{name}"),
-                        aliases: Vec::new(),
-                        body: String::new(),
-                        prefix: prefix.to_string(),
-                        references: Vec::new(),
-                    });
-                    inside_task = true;
-                }
-                continue;
-            }
-            if trimmed.is_empty() || trimmed.starts_with('#') || !inside_task {
-                continue;
-            }
-        }
-        let was_inside_string = inside_string;
-        if string_delimiters(line) % 2 == 1 {
-            inside_string = !inside_string;
-        }
-        let Some(task) = tasks.last_mut() else {
-            continue;
-        };
-        if !was_inside_string && trimmed.starts_with("alias") {
-            task.aliases.extend(
-                quoted_strings(line)
-                    .into_iter()
-                    .map(|alias| return format!("{prefix}{alias}")),
-            );
             continue;
         }
-        if !was_inside_string
-            && (trimmed.starts_with("description") || trimmed.starts_with("usage"))
+        if trimmed == ")" {
+            if let Some(target_name) = name.take() {
+                targets.push(Target {
+                    address: format!("{prefix}:{target_name}"),
+                    body: body.clone(),
+                    dependencies: dependencies.clone(),
+                });
+            }
+            inside_target = false;
+            continue;
+        }
+        if let Some(rest) = trimmed.strip_prefix("name=\"")
+            && let Some(end) = rest.find('"')
         {
-            continue;
-        }
-        if !was_inside_string {
-            let structured = [
-                ("depends_post", ReferenceKey::Depends),
-                ("depends", ReferenceKey::Depends),
-                ("run", ReferenceKey::Run),
-            ]
-            .into_iter()
-            .find_map(|(name, key)| {
-                return trimmed
-                    .strip_prefix(name)
-                    .and_then(|rest| return rest.trim_start().strip_prefix('='))
-                    .map(|value| return (key, value.to_string()));
-            });
-            if let Some((key, value)) = structured {
-                if open_brackets(&value) > 0 {
-                    collecting = Some((key, value));
-                } else {
-                    task.references.extend(references_in(&value, key));
-                }
-                if key == ReferenceKey::Depends {
-                    continue;
-                }
+            name = Some(rest[..end].to_string());
+        } else if trimmed.starts_with("args=[") {
+            body = trimmed.to_string();
+        } else if trimmed.starts_with("execution_dependencies=[") {
+            for dependency in quoted_strings(trimmed) {
+                dependencies.push(resolved_dependency(prefix, &dependency));
             }
         }
-        task.body.push_str(line);
-        task.body.push('\n');
     }
-    return tasks;
+    return targets;
 }
 
-/// Collects `mise.toml` files below a directory,
+/// Collects `BUILD` files below a directory,
 /// leaving out build output and installed dependencies.
-fn collect_mise_files(
+fn collect_build_files(
     directory: &Path,
     found: &mut Vec<PathBuf>,
 ) {
@@ -310,40 +159,44 @@ fn collect_mise_files(
     };
     for entry in entries.flatten() {
         let path = entry.path();
-        let name = entry.file_name();
+        let entry_name = entry.file_name();
         // A package's uses/ links can point to modules that link back to it.
         // Inspect the entry itself so the scan never follows a directory link.
         let kind = entry.file_type().expect("read the package entry type");
         if kind.is_dir() {
-            if name != "node_modules" && name != "target" && name != "dist" && name != ".git" {
-                collect_mise_files(&path, found);
+            if entry_name != "node_modules"
+                && entry_name != "target"
+                && entry_name != "dist"
+                && entry_name != ".git"
+            {
+                collect_build_files(&path, found);
             }
-        } else if kind.is_file() && name == "mise.toml" {
+        } else if kind.is_file() && entry_name == "BUILD" {
             found.push(path);
         }
     }
 }
 
-/// Every task of the root `mise.toml` and of every package `mise.toml`.
-fn all_tasks() -> Vec<Task> {
+/// Every target of the root `BUILD` and of every package `BUILD`.
+fn all_targets() -> Vec<Target> {
     let root = repository_root();
-    let mut tasks = parse_tasks(&read_repository_file("mise.toml"), "");
+    let mut targets = parse_build_targets(&read_repository_file("BUILD"), "//");
     let mut files: Vec<PathBuf> = Vec::new();
-    collect_mise_files(&root.join("package"), &mut files);
+    collect_build_files(&root.join("package"), &mut files);
     for file in files {
         let directory = file
             .parent()
             .expect("a file has a parent")
             .strip_prefix(&root)
             .expect("below the root");
-        let prefix = format!("//{}:", directory.to_string_lossy());
+        let prefix = format!("//{}", directory.to_string_lossy());
         let text = std::fs::read_to_string(&file).expect("a listed file reads");
-        tasks.extend(parse_tasks(&text, &prefix));
+        targets.extend(parse_build_targets(&text, &prefix));
     }
-    return tasks;
+    return targets;
 }
 
-/// The words of each `chromapm` call in a task body:
+/// The words of each `chromapm` call in a target body:
 /// `runChromapm(['install', '--global'])` and a shell line `chromapm install --global`.
 fn chromapm_calls(body: &str) -> Vec<Vec<String>> {
     let mut calls: Vec<Vec<String>> = Vec::new();
@@ -360,7 +213,7 @@ fn chromapm_calls(body: &str) -> Vec<Vec<String>> {
         let line = part.lines().next().unwrap_or("");
         calls.push(
             line.split_whitespace()
-                .map(|word| return word.trim_matches(['\'', '"', ',']).to_string())
+                .map(|word| return word.trim_matches(['\'', '"', ',', ']', ')']).to_string())
                 .collect(),
         );
     }
@@ -405,136 +258,42 @@ fn call_fetches(
     return !(lock_only && resolves_nothing);
 }
 
-/// The tasks a body starts with `mise run <task>`.
-fn mise_run_targets(body: &str) -> Vec<String> {
-    let mut targets: Vec<String> = Vec::new();
-    for part in body.split("mise run ").skip(1) {
-        let end = part.find(|character: char| {
-            return character.is_whitespace() || "\"',]".contains(character);
-        });
-        targets.push(part[..end.unwrap_or(part.len())].to_string());
-    }
-    return targets;
-}
-
-/// Reports whether a name matches a mise task pattern:
-/// `?` is one character,
-/// `*` any characters within one `:`-separated group,
-/// and `**` any number of whole groups
-/// (mise docs,
-/// "Running tasks",
-/// section "Wildcards").
-/// Braces and character sets are not read.
-fn pattern_matches(
-    pattern: &str,
-    name: &str,
-) -> bool {
-    let pattern_groups: Vec<&str> = pattern.split(':').collect();
-    let name_groups: Vec<&str> = name.split(':').collect();
-    return groups_match(&pattern_groups, &name_groups);
-}
-
-/// Matches pattern groups against name groups,
-/// letting `**` take any number of groups.
-/// The recursion is bounded by the number of groups of a task name.
-fn groups_match(
-    pattern: &[&str],
-    name: &[&str],
-) -> bool {
-    let Some((first, rest)) = pattern.split_first() else {
-        return name.is_empty();
-    };
-    if *first == "**" {
-        return (0..=name.len()).any(|taken| return groups_match(rest, &name[taken..]));
-    }
-    let Some((name_first, name_rest)) = name.split_first() else {
-        return false;
-    };
-    return group_matches(first, name_first) && groups_match(rest, name_rest);
-}
-
-/// Matches one group with `?` and `*`,
-/// in one pass with a single backtrack point.
-fn group_matches(
-    pattern: &str,
-    text: &str,
-) -> bool {
-    let pattern_chars: Vec<char> = pattern.chars().collect();
-    let text_chars: Vec<char> = text.chars().collect();
-    let (mut p, mut t) = (0, 0);
-    let mut star: Option<(usize, usize)> = None;
-    while t < text_chars.len() {
-        if p < pattern_chars.len() && (pattern_chars[p] == '?' || pattern_chars[p] == text_chars[t])
-        {
-            p += 1;
-            t += 1;
-        } else if p < pattern_chars.len() && pattern_chars[p] == '*' {
-            star = Some((p, t));
-            p += 1;
-        } else if let Some((star_p, star_t)) = star {
-            p = star_p + 1;
-            t = star_t + 1;
-            star = Some((star_p, star_t + 1));
-        } else {
-            return false;
-        }
-    }
-    return pattern_chars[p..]
-        .iter()
-        .all(|character| return *character == '*');
-}
-
-/// Reports whether a task reference names a task in `fetching`,
-/// as written in the task's own file (a package file's local name) or in full.
-fn reference_fetches(
-    task: &Task,
-    reference: &str,
-    fetching: &[String],
-) -> bool {
-    return fetching.iter().any(|name| {
-        return pattern_matches(reference, name)
-            || name
-                .strip_prefix(task.prefix.as_str())
-                .is_some_and(|local| return pattern_matches(reference, local));
-    });
-}
-
-/// The names and aliases of every task that fetches:
+/// The addresses of every target that fetches:
 /// one that calls a fetching `chromapm` verb under any spelling the grammar declares,
-/// or one that runs a task that does,
-/// by `mise run`,
-/// `depends`,
-/// `depends_post` or a `run` step.
+/// or one whose `execution_dependencies` reach a target that does.
 fn fetching_names(
-    tasks: &[Task],
+    targets: &[Target],
     grammar: &Grammar,
 ) -> Vec<String> {
     let mut fetching: Vec<String> = Vec::new();
     loop {
         let before = fetching.len();
-        for task in tasks {
-            if fetching.contains(&task.name) {
+        for target in targets {
+            if fetching.contains(&target.address) {
                 continue;
             }
-            let calls = chromapm_calls(&task.body)
+            let calls = chromapm_calls(&target.body)
                 .iter()
                 .any(|words| return call_fetches(words, grammar));
-            let delegates = mise_run_targets(&task.body)
+            let delegates = target
+                .dependencies
                 .iter()
-                .any(|target| return fetching.contains(target))
-                || task
-                    .references
-                    .iter()
-                    .any(|reference| return reference_fetches(task, reference, &fetching));
+                .any(|dependency| return fetching.contains(dependency));
             if calls || delegates {
-                fetching.push(task.name.clone());
-                fetching.extend(task.aliases.iter().cloned());
+                fetching.push(target.address.clone());
             }
         }
         if fetching.len() == before {
             return fetching;
         }
     }
+}
+
+/// Reports whether a target address is an internal generated step target,
+/// whose name starts with an underscore.
+fn is_internal_target(address: &str) -> bool {
+    let local = address.split(':').next_back().unwrap_or(address);
+    return local.starts_with('_');
 }
 
 /// Compile the actual parser in this repository-only control.
@@ -555,111 +314,98 @@ fn grammar_verbs() -> Grammar {
         .collect();
 }
 
-/// A fixture `mise.toml` with the shapes that must not fool the reader.
-const FIXTURE_MISE: &str = r##"
-[tasks."alpha"]
-description = "mise run beta mentions a task in prose"
-alias = "a"
-run = """
-[not-a-header]
-runChromapm(['update'])
-"""
+/// A fixture `BUILD` file with the shapes that must not fool the reader.
+const FIXTURE_BUILD: &str = r##"
+files(name="sources", sources=["**/*"])
 
-# mise run alpha in a comment
-[tasks.beta]
-run = "echo hello"
-# mise run alpha in a comment inside the task
+adhoc_tool(
+    name="alpha",
+    runnable="//:node",
+    args=["-e", "runChromapm(['update'])"],
+    execution_dependencies=[":sources", ":beta"],
+)
 
-[tasks."beta".env]
-X = "mise run alpha"
+adhoc_tool(
+    name="beta",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources"],
+)
 
-[tasks.gamma]
-run = ["mise run alpha"]
+adhoc_tool(
+    name="gamma",
+    runnable="//:node",
+    args=["-e", "chromapm install --global"],
+    execution_dependencies=[":sources"],
+)
 
-[tasks.delta]
-run = "runChromapm(['install', '--lockfile-only', '--frozen-lockfile'])"
+adhoc_tool(
+    name="delta",
+    runnable="//:node",
+    args=["-e", "runChromapm(['install', '--lockfile-only', '--frozen-lockfile'])"],
+    execution_dependencies=[":sources"],
+)
 
-[tasks.epsilon]
-run = "runChromapm(['install', '--lockfile-only', '--offline'])"
+adhoc_tool(
+    name="epsilon",
+    runnable="//:node",
+    args=["-e", "runChromapm(['i'])"],
+    execution_dependencies=[":sources"],
+)
 
-[tasks.zeta]
-run = "chromapm install --global"
+adhoc_tool(
+    name="zeta",
+    runnable="//:node",
+    args=["-e", "echo hello"],
+    execution_dependencies=[":sources", ":alpha"],
+)
 
-[tasks.eta]
-run = "mise run //package/x:other"
+adhoc_tool(
+    name="offline",
+    runnable="//:node",
+    args=["-e", "runChromapm(['list'])"],
+    execution_dependencies=[":sources"],
+)
 
-[tasks.theta]
-run = "runChromapm(['i'])"
-
-[tasks.iota]
-run = "chromapm i --global"
-
-[tasks.kappa]
-depends = ["alpha"]
-run = "echo kappa"
-
-[tasks.lambda]
-depends = [
-  "eta",
-  { task = "alpha", args = ["--release"] },
-]
-
-[tasks.mu]
-depends_post = ["zeta"]
-
-[tasks.nu]
-wait_for = ["alpha"]
-run = "echo nu"
-
-[tasks.xi]
-run = [{ task = "alpha" }]
-
-[tasks.omicron]
-run = [
-  "echo omicron",
-  { tasks = ["eta", "zet?"] },
-]
-
-[tasks.pi]
-depends = ["DEBUG=1 al*"]
-
-[tasks.rho]
-depends = ["eta", { task = "eta", args = ["alpha"] }]
-run = "echo rho"
-
-[tasks.sigma]
-depends = ["**:alpha", "q*"]
+adhoc_tool(
+    name="echo",
+    runnable="//:node",
+    args=["-e", "echo hello"],
+    execution_dependencies=[":sources"],
+)
 "##;
 
-/// Task names and aliases that the fixture reader finds,
-/// and what it must leave out.
+/// The reader takes every `adhoc_tool` target with its body and resolved dependencies,
+/// and leaves other targets out.
 #[test]
-fn the_reader_ignores_comments_descriptions_and_sub_tables() {
-    let tasks = parse_tasks(FIXTURE_MISE, "");
-    let names: Vec<&str> = tasks.iter().map(|task| return task.name.as_str()).collect();
+fn the_reader_reads_targets_with_their_bodies_and_dependencies() {
+    let targets = parse_build_targets(FIXTURE_BUILD, "//");
+    let names: Vec<&str> = targets
+        .iter()
+        .map(|target| return target.address.as_str())
+        .collect();
     assert_eq!(
         names,
         [
-            "alpha", "beta", "gamma", "delta", "epsilon", "zeta", "eta", "theta", "iota", "kappa",
-            "lambda", "mu", "nu", "xi", "omicron", "pi", "rho", "sigma"
+            "//:alpha",
+            "//:beta",
+            "//:gamma",
+            "//:delta",
+            "//:epsilon",
+            "//:zeta",
+            "//:offline",
+            "//:echo"
         ]
     );
-    let beta = tasks
+    let alpha = targets
         .iter()
-        .find(|task| return task.name == "beta")
-        .expect("beta");
-    assert_eq!(
-        beta.body, "run = \"echo hello\"\n",
-        "comments and the sub-table stay out of the task"
-    );
-    let alpha = tasks
-        .iter()
-        .find(|task| return task.name == "alpha")
+        .find(|target| return target.address == "//:alpha")
         .expect("alpha");
-    assert_eq!(alpha.aliases, ["a"]);
+    assert_eq!(alpha.dependencies, ["//:sources", "//:beta"]);
     assert!(
-        alpha.body.contains("[not-a-header]"),
-        "a line inside a multi-line string stays in the task"
+        alpha.body.contains("runChromapm(['update'])"),
+        "{}",
+        alpha.body
     );
 }
 
@@ -675,107 +421,54 @@ fn fixture_grammar() -> Grammar {
     ];
 }
 
-/// A task is found fetching through a direct call,
+/// A target is found fetching through a direct call,
 /// through a shell line,
 /// through an alias of a fetching verb,
-/// through a task that runs a fetching task by `mise run`,
-/// `depends`,
-/// `depends_post` or a `run` step with a name or a pattern,
-/// and the two offline `install` forms,
-/// a task that only waits for a fetching task (`wait_for`),
-/// and an argument that spells a fetching task are not.
+/// or through a dependency on a target that fetches,
+/// while the offline `install` form is not.
 #[test]
-fn the_reader_finds_fetching_tasks_and_skips_the_offline_install_forms() {
-    let found = fetching_names(&parse_tasks(FIXTURE_MISE, ""), &fixture_grammar());
-    for name in [
-        "alpha", "a", "zeta", "theta", "iota", "gamma", "kappa", "lambda", "mu", "xi", "omicron",
-        "pi", "sigma",
-    ] {
+fn the_reader_finds_fetching_targets_and_skips_the_offline_install_forms() {
+    let found = fetching_names(
+        &parse_build_targets(FIXTURE_BUILD, "//"),
+        &fixture_grammar(),
+    );
+    for address in ["//:alpha", "//:gamma", "//:epsilon", "//:zeta"] {
         assert!(
-            found.iter().any(|item| return item == name),
-            "{name}: {found:?}"
+            found.iter().any(|item| return item == address),
+            "{address}: {found:?}"
         );
     }
-    for name in ["beta", "delta", "epsilon", "eta", "nu", "rho"] {
+    for address in ["//:beta", "//:delta", "//:offline", "//:echo"] {
         assert!(
-            !found.iter().any(|item| return item == name),
-            "{name}: {found:?}"
+            !found.iter().any(|item| return item == address),
+            "{address}: {found:?}"
         );
     }
 }
 
-/// Task patterns follow mise's wildcard rules:
-/// `?` is one character,
-/// `*` stays within one group,
-/// `**` takes any number of groups.
+/// A dependency in a package `BUILD` reaches a target of its own file by its local name,
+/// and a root target reaches a package target by its full address.
 #[test]
-fn task_patterns_follow_the_wildcard_rules() {
-    for (pattern, name) in [
-        ("lint:*", "lint:eslint"),
-        ("a?c", "abc"),
-        ("test:*:local", "test:units:local"),
-        ("test:**:local", "test:e2e:happy:local"),
-        ("**:x", "x"),
-        ("*", "anything"),
-        ("a*c*e", "abcde"),
-    ] {
-        assert!(
-            pattern_matches(pattern, name),
-            "{pattern} should match {name}"
-        );
-    }
-    for (pattern, name) in [
-        ("lint:*", "lint:a:b"),
-        ("lint:*", "lint"),
-        ("a?c", "ac"),
-        ("test:*:local", "test:e2e:happy:local"),
-        ("a*c", "abd"),
-        ("x", "xy"),
-        ("*", "a:b"),
-    ] {
-        assert!(
-            !pattern_matches(pattern, name),
-            "{pattern} should not match {name}"
-        );
-    }
-}
-
-/// A reference in a package file reaches a task of its own file by its local name,
-/// and a task of another file only by its full name.
-#[test]
-fn a_package_reference_reaches_its_own_file_by_the_local_name() {
-    let own = parse_tasks(
-        "[tasks.fetch]\nrun = \"runChromapm(['update'])\"\n[tasks.group]\ndepends = [\"fetch\"]\n",
-        "//package/x:",
+fn a_target_reaches_another_by_its_resolved_address() {
+    let package = parse_build_targets(
+        "adhoc_tool(\n    name=\"group\",\n    args=[\"-e\", \"\"],\n    execution_dependencies=[\":fetch\"],\n)\nadhoc_tool(\n    name=\"fetch\",\n    args=[\"-e\", \"runChromapm(['update'])\"],\n    execution_dependencies=[],\n)\n",
+        "//package/x",
     );
     assert!(
-        fetching_names(&own, &fixture_grammar())
+        fetching_names(&package, &fixture_grammar())
             .iter()
             .any(|item| return item == "//package/x:group")
     );
-    let other = parse_tasks("[tasks.group]\ndepends = [\"fetch\"]\n", "//package/y:");
-    let mut both = parse_tasks(
-        "[tasks.fetch]\nrun = \"runChromapm(['update'])\"\n",
-        "//package/x:",
+    let root = parse_build_targets(
+        "adhoc_tool(\n    name=\"delegate\",\n    args=[\"-e\", \"\"],\n    execution_dependencies=[\"//package/x:fetch\"],\n)\n",
+        "//",
     );
-    both.extend(other);
+    let mut both = root;
+    both.extend(package);
     assert!(
-        !fetching_names(&both, &fixture_grammar())
+        fetching_names(&both, &fixture_grammar())
             .iter()
-            .any(|item| return item == "//package/y:group")
-    );
-}
-
-/// A package file qualifies its task names the way `mise run` spells them.
-#[test]
-fn package_task_names_carry_the_package_path() {
-    let tasks = parse_tasks(
-        "[tasks.build]\nalias = \"b\"\nrun = \"runChromapm(['update'])\"\n",
-        "//package/x/y:",
-    );
-    assert_eq!(
-        fetching_names(&tasks, &fixture_grammar()),
-        ["//package/x/y:build", "//package/x/y:b"]
+            .any(|item| return item == "//:delegate")
     );
 }
 
@@ -787,55 +480,60 @@ fn grammar_includes_installs_alias() {
     }));
 }
 
-/// Every fetching task in the root and package `mise.toml` files must be on the list.
+/// Every fetching public target in the root and package `BUILD` files must be on the list.
 #[test]
-fn every_fetching_mise_task_is_listed() {
-    let fetching = fetching_names(&all_tasks(), &grammar_verbs());
-    for name in DETECTION_POSITIVE_CONTROL {
+fn every_fetching_pants_target_is_listed() {
+    let fetching = fetching_names(&all_targets(), &grammar_verbs());
+    for address in DETECTION_POSITIVE_CONTROL {
         assert!(
-            fetching.iter().any(|item| return item == (*name)),
-            "the detection did not find {name}: {fetching:?}"
+            fetching.iter().any(|item| return item == address),
+            "the detection did not find {address}: {fetching:?}"
         );
     }
-    for name in &fetching {
+    for address in &fetching {
+        if is_internal_target(address) {
+            continue;
+        }
         assert!(
-            MISE_TASKS.contains(&name.as_str()),
-            "mise task {name} fetches but is not on the wg list"
+            PANTS_TARGETS.contains(&address.as_str()),
+            "Pants target {address} fetches but is not on the wg list"
         );
     }
 }
 
-/// Every listed name is a real task or alias.
+/// Every listed address is a real target.
 #[test]
-fn every_listed_mise_task_exists() {
-    let tasks = all_tasks();
-    for listed in MISE_TASKS {
-        let exists = tasks.iter().any(|task| {
-            return task.name == *listed || task.aliases.iter().any(|alias| return alias == listed);
-        });
+fn every_listed_pants_target_exists() {
+    let targets = all_targets();
+    for listed in PANTS_TARGETS {
+        let exists = targets
+            .iter()
+            .any(|target| return target.address == *listed);
         assert!(
             exists,
-            "{listed} is on the wg list but no mise task or alias has that name"
+            "{listed} is on the wg list but no Pants target has that address"
         );
     }
 }
 
-/// The offline toolchain tasks exist,
+/// The offline toolchain targets exist,
 /// stay off the list,
 /// and are not found fetching.
 #[test]
-fn offline_mise_tasks_are_not_listed() {
-    let tasks = all_tasks();
-    let fetching = fetching_names(&tasks, &grammar_verbs());
-    for name in OFFLINE_TASKS {
+fn offline_pants_targets_are_not_listed() {
+    let targets = all_targets();
+    let fetching = fetching_names(&targets, &grammar_verbs());
+    for address in OFFLINE_TARGETS {
         assert!(
-            tasks.iter().any(|task| return task.name == *name),
-            "{name} no longer exists: update OFFLINE_TASKS"
+            targets
+                .iter()
+                .any(|target| return target.address == *address),
+            "{address} no longer exists: update OFFLINE_TARGETS"
         );
-        assert!(!MISE_TASKS.contains(name), "{name}");
+        assert!(!PANTS_TARGETS.contains(address), "{address}");
         assert!(
-            !fetching.iter().any(|item| return item == (*name)),
-            "{name} is found fetching"
+            !fetching.iter().any(|item| return item == address),
+            "{address} is found fetching"
         );
     }
 }
@@ -904,9 +602,13 @@ fn listed_toolchain_scripts_exist() {
                     "{package}/src/{source}"
                 );
                 let manifest = read_repository_file(&format!("{package}/package.json"));
+                let published = built.replace(".mjs", ".published.mjs");
+                let names_built = manifest.contains(&format!("dist/final/node/{built}"))
+                    || manifest.contains(&format!("dist/final/node/{published}"));
+                let names_source = manifest.contains(&format!("src/{source}"));
                 assert!(
-                    manifest.contains(&format!("dist/final/node/{built}")),
-                    "{package}/package.json does not name {built}"
+                    names_built || names_source,
+                    "{package}/package.json does not name {built} or src/{source}"
                 );
             }
         }

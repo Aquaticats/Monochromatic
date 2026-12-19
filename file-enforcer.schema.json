@@ -314,7 +314,7 @@
           "properties": {
             "kind": {
               "type": "string",
-              "const": "mise-path-list"
+              "const": "directory-path-list"
             },
             "id": {
               "type": "string",
@@ -330,17 +330,6 @@
                 "type": "string"
               },
               "description": "Directory globs, for example `package/*/*/node_modules/.bin`."
-            },
-            "header": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/ValueExpr"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Text written before the `[env]` table."
             }
           },
           "required": [
@@ -349,7 +338,7 @@
             "output",
             "directories"
           ],
-          "description": "Write a Mise config listing the existing non-empty directories that match the globs."
+          "description": "Write a JSON array listing the existing non-empty directories that match the globs."
         },
         {
           "type": "object",

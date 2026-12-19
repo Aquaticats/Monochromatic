@@ -42,6 +42,9 @@ export {
 
 export {
   collectBinaries,
+} from './collect-binaries.ts';
+
+export {
   renderPackageBuild,
   renderRootBuild,
 } from './render.ts';

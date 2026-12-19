@@ -119,7 +119,7 @@ export async function prepareStages(
       id: 'i1-install-link-check',
       title: 'Install the repository link check outside the repository',
       says: 'Build the repository link check (work item W1) and copy its bins outside the repository, so the check itself never dangles when the repository is away.',
-      command: `cd ${c.repo} && mise run //package/repository-link/check:build && mise run //package/repository-link/check:install:outside-repository`,
+      command: `cd ${c.repo} && pants --no-pantsd export-codegen //package/repository-link/check:build && pants --no-pantsd export-codegen //package/repository-link/check:install.outside-repository`,
       check: `test -e ${c.linkBinFolder}/check.mjs && head --lines=1 ${c.linkBinFolder}/check.mjs | grep --fixed-strings --quiet '#!/usr/bin/env node' && test -L ${c.linkBinFolder}/repository-link-check`,
       checkText: 'the installed copy exists, starts with a node shebang, and the bin links exist',
       rollback: `the install only adds files below ${c.linkBinFolder}; remove that folder yourself to undo`,

@@ -21,8 +21,9 @@ export type DisposableDir = {
 
 /**
  Creates a uniquely-named temporary directory under the tool's scratch parent, bound to
- `await using` so it is recursively removed on scope exit. Probes clone into
- it; nothing here ever touches the user's own repository.
+ `await using` so it is recursively removed on scope exit. The scratch parent stays
+ outside the system temporary directory even when the project lies inside it.
+ Probes clone into it; nothing here ever touches the user's own repository.
  
  @param prefix - leading name fragment for the generated directory
  

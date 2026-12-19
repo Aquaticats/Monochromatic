@@ -51,6 +51,10 @@ test('parses the captured complete device pass into selected classes and totals'
   ],);
 });
 
+test('names the Pants target that prepares the device fixtures', () => {
+  assert.equal(PREPARE_COMMAND, 'pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented',);
+});
+
 test('rejects a skipped required case instead of treating the exit as green', () => {
   assert.throws(
     () => checkInstrumentationResult({

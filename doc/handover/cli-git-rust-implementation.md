@@ -202,10 +202,14 @@ the older sections are history this page has not yet been cut down from.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
   and its deadline is 2026-12-18 at 22:33:18.
-  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` started its successor at 22:34:00 with the same command,
   `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
-  and a deadline 43200 seconds later;
-  a session after that starts it again the same way.
+  and a deadline 43200 seconds later.
+  That successor ended at its deadline near 10:34 on 2026-12-19 with no successor of its own,
+  so briefs queued after it waited until 10:49,
+  when `start-each-waiting-brief-from-the-repository-command-20261219-1050` started with the same command
+  and the timer `start-each-waiting-brief-from-the-repository-command-20261219-2250` was set to start the next one at 22:49:13;
+  whoever comes after that sets the next timer the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -716,7 +720,93 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     which measured only the parent process,
     while the watcher child holds about 36 MB,
     so the cgroup hit its cap 1,369 times in its first five and a half minutes;
-    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`.
+    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`,
+    measured 56,868,864 bytes,
+    and set `MemoryMax=128M`.
+    Three defects found at 09:46 to 09:58 that make agents' checks lie or fail,
+    each with its own agent:
+    Pants fingerprints the `//:podman` candidates with an empty `PATH`,
+    the run's Podman hand-over refuses then,
+    so Pants runs the distribution's Podman inside the confined unit,
+    which fails with "unable to create a new pause process" (`podman-hand-over-works-when-pants-runs-it`;
+    step 29's `podman build` failure was the same);
+    three packages' unit tests read files their Pants target does not carry
+    (`claude-code-plugin/source`,
+    `pi-plugin/rate-limit-fallback`,
+    `mutation-test/cli-cargo-mutants`),
+    so landings leave exactly those three `test:unit` targets out until their agents land;
+    and `package/test-harness/core-matrix/src/matrix.ts` mounts the root `findRootCached({ marker: MISE_MONOREPO })` finds,
+    which named the main checkout from inside the landing's linked worktree,
+    so step 3's landing at 09:54:10 ran its new container case against the main checkout's older `dist/` and landed RED;
+    the step 1 agent was steered at 09:58 to make that mount the checkout the test runs in,
+    with a test.
+    Rebuilt in the main checkout,
+    the same container test still failed its non-root cell with `EACCES` on a tracked file:
+    1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
+    the newest written at 01:22:56 that day,
+    though Git records them 100644 or 100755 and the umask is 0022.
+    Their list with change times is in the coordinating session's scratch `keep/tracked-files-not-world-readable-2026-12-19.txt`;
+    the read bits were restored at 09:58,
+    the container test then passed on `main`,
+    and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
+    The file-enforcer login service landed at 09:56:37;
+    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
+    landed at 10:15:12,
+    and its migration ran on this machine at 10:15:41:
+    `~/.config/monochromatic-dev/age.txt` now holds a copy (mode 600,
+    same size) and `~/.config/mise/age.txt` stays untouched for rollback,
+    as the owner's answer asks.
+    Landed besides by 10:16:
+    the oxlint fix (10:05:18),
+    step 4 (10:09:02),
+    the plugin source and `rate-limit-fallback` sandbox fixes (10:09:55,
+    10:11:31) and the regenerated `BUILD` files of the packages that read step 4's new decision record (`9e461d7b788`).
+    Step 2 was sent back at 10:12 to land in two parts around a file-enforcer release
+    (the installed 0.1.4-alpha.7 answers its renamed rule kind with `config-invalid`;
+    `doc/planning/the-end-of-mise.md` step 2 records the order),
+    and the mutation-test fix and step 9's build-and-test part were sent back to merge `main`.
+    By 10:45 these landed besides:
+    the build-order generator fix (10:17:51),
+    the mutation-test sandbox fix (10:18:46),
+    step 9's build-and-test part (10:21:40),
+    the Podman hand-over fix (10:23:58,
+    its new test red outside a run until the follow-up at 10:42:27),
+    step 1 (10:38:11;
+    its one red check,
+    `git-clone-size/cli:test.unit`,
+    falls back to the system temporary folder in the Pants sandbox,
+    and step 1's agent fixes it on `fix/git-clone-size-temp-folder-root-in-the-sandbox`),
+    and step 2 in its two parts:
+    the code at 10:29:12,
+    file-enforcer core `0.1.3-alpha.8` and CLI `0.1.4-alpha.8` released through `crate-release` (its `release` targets cannot pass the version words,
+    so the dispatch ran as `pants --no-pantsd run //:node -- package/crate-release/cli/bin/dispatch-release.ts ...`),
+    the lock at `c387de08462`,
+    and the config switch at 10:44:13.
+    `file-enforcer-watch.service` was restarted on 0.1.4-alpha.8 with its 128M cap loaded;
+    the manager reports `NeedDaemonReload=yes` for it,
+    left for the next boot because a reload can end the desktop session.
+    Steps 5 and step 4's Slint part were queued at 10:45,
+    and steps 7,
+    8 and 11 at 10:49 beside step 5 (the plan's step 7 records why);
+    step 6 waits for step 5,
+    and step 10 for steps 5 to 9.
+    The `git-clone-size` red came from `package/scratch/parent`,
+    not from a Git root:
+    it put scratch under the nearest `node_modules/.monochromatic`,
+    which lies under the system temporary folder when Pants runs its sandbox there;
+    the fix falls back to `~/.cache/monochromatic-dev/<name>` and was landing at 10:56.
+    No push-checks run has finished since 15:20Z because the `Oxlint package lint` job stops at its `timeout-minutes: 30`
+    when a change selects all 206 packages
+    (29 min 25 s in run 50496832081,
+    ended at 30 min 15 s in run 50503325331,
+    which GitHub shows as `cancelled`);
+    agent `push-checks-oxlint-finishes-for-every-package` shards it.
+    `music-player/android-app`'s lint fails on 76 findings in the Kotlin files of `c31335dacfc`,
+    with no uncommitted music-player work in the main checkout;
+    agent `music-player-android-lint-passes-on-main` fixes them without a release.
+    `ide/app:lint.rustfmt` runs in a container without the root `rustfmt.toml`
+    (4,362 differences from defaults);
+    agent `ide-rustfmt-lint-reads-the-repository-config` fixes that.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

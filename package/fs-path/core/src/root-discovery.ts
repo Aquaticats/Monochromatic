@@ -314,7 +314,7 @@ export async function findRoot({
 
  @example
  ```ts
- const root = await findRootCached({ marker: MISE_MONOREPO });
+ const root = await findRootCached({ marker: PNPM_WORKSPACE });
  ```
  */
 export function findRootCached({

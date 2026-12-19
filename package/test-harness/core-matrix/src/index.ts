@@ -7,6 +7,11 @@
  */
 
 export { matrix, } from './matrix.ts';
+
+/**
+ @internal Checkout-root discovery for built-artifact tests; not part of the supported matrix API.
+ */
+export { matrixCheckoutRoot, } from './checkout-root.ts';
 export type {
   Combination,
   ExcludeEntry,
@@ -61,7 +66,6 @@ export {
   pnpmStoreMountArguments,
   STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
   STORE_DIRECTORY_FROM_HOME,
-  STORE_DIRECTORY_VARIABLE,
 } from './pnpm-store-mount.ts';
 
 /**

@@ -200,7 +200,7 @@ fn install_backend() -> Result<()> {
     // What:     `if std::env::var_os("SLINT_MCP_PORT").is_some() { return Ok(()); }`
     //           bail out WITHOUT installing an explicit platform.
     // Why:      Slint 1.17's embedded MCP server (the `slint/mcp` feature activated by
-    //           SLINT_MCP_PORT, used by the `mcp` mise task for agent-driven UI
+    //           SLINT_MCP_PORT, used by the `mcp` task for agent-driven UI
     //           testing) only starts when Slint creates the backend itself through its
     //           selector. Calling `set_platform` here would bypass that and leave the
     //           server unbound (and ignore SLINT_BACKEND=headless). Skipping lets Slint

@@ -1,7 +1,7 @@
 //! What:
-//!     Controls for the monorepo-root marker and the `package/*/*/Cargo.toml` name search.
+//!     Controls for the pnpm-workspace-root marker and the `package/*/*/Cargo.toml` name search.
 //! Why:
-//!     A bare package name must walk to the TypeScript `MISE_MONOREPO` root marker,
+//!     A bare package name must walk to the TypeScript `PNPM_WORKSPACE` root marker,
 //!     find every matching manifest,
 //!     skip unreadable or unparsable manifests,
 //!     and report them for the final not-found message.
@@ -15,7 +15,6 @@
 ///     Every item in `repository_crate_search.rs`.
 /// Why:
 ///     The controls call the root finder,
-///     header matcher,
 ///     sorter and manifest search directly.
 ///
 /// In TS you'd write (pseudocode):
@@ -114,11 +113,14 @@ fn write_manifest(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeMarker(repo: string): void { writeFileSync(join(repo, 'mise.toml'), '[monorepo]\n'); }
+/// function writeMarker(repo: string): void { writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages:\n  - package/*\n'); }
 /// ```
 fn write_marker(repository: &Path) {
-    fs::write(repository.join(MONOREPO_MANIFEST_NAME), "[monorepo]\n")
-        .expect("write the repository marker");
+    fs::write(
+        repository.join(WORKSPACE_MARKER_FILE_NAME),
+        "packages:\n  - package/*\n",
+    )
+    .expect("write the workspace marker");
 }
 
 /// What:
@@ -143,72 +145,23 @@ fn set_mode(
 }
 
 /// What:
-///     Checks every accepted and refused `[monorepo]` header shape.
+///     Checks that root discovery skips a directory named like the marker and returns the nearest marker file.
 /// Why:
-///     The matcher must agree with the TypeScript `MISE_MONOREPO` root marker
-///     and refuse headers quoted in values or naming other tables.
+///     The marker is a regular file, so a nearer directory of that name belongs to another folder and must be walked past.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// for (const line of accepted) expect(isMonorepoHeaderLine(line)).toBe(true);
-/// for (const line of refused) expect(isMonorepoHeaderLine(line)).toBe(false);
-/// ```
-#[test]
-fn the_monorepo_header_accepts_table_shapes_and_refuses_values() {
-    let accepted: [&str; 8] = [
-        "[monorepo]",
-        "[monorepo]\r",
-        "[ monorepo ]",
-        "[\tmonorepo\t]",
-        "  [monorepo]   ",
-        "[monorepo] # workspace root",
-        "[monorepo]# workspace root",
-        "[monorepo ]",
-    ];
-    for line in accepted {
-        assert!(is_monorepo_header_line(line), "accepted line: {line:?}");
-    }
-    let refused: [&str; 8] = [
-        "[[monorepo]]",
-        "[monorepo.tools]",
-        "description = \"[monorepo] later\"",
-        "[monorepo] extra",
-        "[monorepository]",
-        "[tools]",
-        "",
-        "[monorepo",
-    ];
-    for line in refused {
-        assert!(!is_monorepo_header_line(line), "refused line: {line:?}");
-    }
-}
-
-/// What:
-///     Checks that root discovery finds the nearest `mise.toml` carrying `[monorepo]`.
-/// Why:
-///     A nearer `mise.toml` without the table belongs to another folder and must be skipped.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// writeFileSync(join(repo, 'mise.toml'), '[monorepo]\n');
-/// writeFileSync(join(repo, 'a/b/mise.toml'), '[tools]\n');
+/// writeFileSync(join(repo, 'pnpm-workspace.yaml'), 'packages:\n  - package/*\n');
+/// mkdirSync(join(repo, 'a/b/pnpm-workspace.yaml'));
 /// expect(findRepositoryRoot(join(repo, 'a/b'))).toBe(repo);
 /// ```
 #[test]
-fn root_discovery_skips_nearer_manifests_without_the_monorepo_table() {
+fn root_discovery_skips_a_nearer_directory_named_like_the_marker() {
     let fixture = fixture_folder("root-discovery");
-    fs::write(
-        fixture.path().join(MONOREPO_MANIFEST_NAME),
-        "[monorepo]\r\nroot = true\r\n",
-    )
-    .expect("write the repository marker");
+    write_marker(fixture.path());
     let nested: PathBuf = fixture.path().join("a").join("b");
-    fs::create_dir_all(&nested).expect("create nested fixture folders");
-    fs::write(
-        nested.join(MONOREPO_MANIFEST_NAME),
-        "[tools]\nnode = \"24\"\n",
-    )
-    .expect("write the nearer non-monorepo manifest");
+    fs::create_dir_all(nested.join(WORKSPACE_MARKER_FILE_NAME))
+        .expect("create a directory named like the marker");
     assert_eq!(
         find_repository_root(&nested),
         Some(fixture.path().to_path_buf())
@@ -220,7 +173,28 @@ fn root_discovery_skips_nearer_manifests_without_the_monorepo_table() {
 }
 
 /// What:
-///     Checks that a path with no `mise.toml` marker above it has no repository root.
+///     Checks that the nearest marker file wins.
+/// Why:
+///     A nested workspace is its own root and must not resolve to the outer workspace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(repo, 'pnpm-workspace.yaml'), '');
+/// writeFileSync(join(repo, 'a/b/pnpm-workspace.yaml'), '');
+/// expect(findRepositoryRoot(join(repo, 'a/b'))).toBe(join(repo, 'a/b'));
+/// ```
+#[test]
+fn root_discovery_returns_the_nearest_marker_file() {
+    let fixture = fixture_folder("root-discovery-nearest");
+    write_marker(fixture.path());
+    let nested: PathBuf = fixture.path().join("a").join("b");
+    fs::create_dir_all(&nested).expect("create nested fixture folders");
+    write_marker(&nested);
+    assert_eq!(find_repository_root(&nested), Some(nested));
+}
+
+/// What:
+///     Checks that a path with no `pnpm-workspace.yaml` marker above it has no repository root.
 /// Why:
 ///     Repository search must report no root outside this repository instead of failing.
 ///

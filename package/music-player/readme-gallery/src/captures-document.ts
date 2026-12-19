@@ -99,7 +99,7 @@ export async function wrapAtSemanticLineBreaks(
       `${PROGRAMS.monochromaticLint} could not wrap ${repositoryPath} at its semantic line breaks (exit status `
         + `${String(wrapped.status,)}): ${wrapped.stderr} A finding of severity error that its --fix cannot repair `
         + 'comes from what renderCaptureList writes, so the renderer in src/capture-list.ts is where to change it; a '
-        + `linter that cannot start is installed by "mise run chromapm:install".`,
+        + `linter that cannot start is installed by "pants --no-pantsd export-codegen //:chromapm.install".`,
     );
   }
   rl.debug(`wrapped ${repositoryPath}: ${String(markdown.length,)} characters in, ${String(wrapped.stdout

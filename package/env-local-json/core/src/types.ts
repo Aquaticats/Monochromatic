@@ -49,7 +49,7 @@ export type ReadEnvLocalJsonOptions = {
   readonly env?: EnvLocalJsonEnvironment;
 
   /**
-   Home directory used for discovery bounds and the mise identity default.
+   Home directory used for discovery bounds and the default age identity paths.
    Defaults to the runtime home directory.
    */
   readonly home?: string;

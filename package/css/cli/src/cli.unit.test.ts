@@ -13,13 +13,13 @@ import { join, } from 'node:path';
 
 import {
   findRootCached,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
 
-/** Mise monorepo root for spawn cwd, so the built bin path is invariant to the task's launch directory. */
-const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+/** Workspace root for spawn cwd, so the built bin path is invariant to the task's launch directory. */
+const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /** Built bin path, resolved from the monorepo root. */
 const BIN_PATH = 'package/css/cli/dist/final/node/cli.mjs';

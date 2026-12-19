@@ -8,7 +8,8 @@ their values in the child's output and failure messages.
 The reader and child launcher never log or throw a secret value.
 They return only the keys the caller asked for,
 treat the store as encrypted-only,
-and resolve the age identity the same way mise does.
+and resolve the age identity from sops's variables and the monochromatic-dev configuration directory,
+with a fallback to the legacy mise directory.
 
 ## Install
 
@@ -85,7 +86,7 @@ Without `path`,
 discovery runs in this order:
 
 1. The nearest repository root,
-   either a Git repository or a mise monorepo,
+   either a Git repository or a pnpm workspace,
    that contains `.env.local.json`.
    Outer repository roots are checked when the nearest one has no store.
 2. A bounded upward walk from `realpath(cwd)` that stops at the nearest of:
@@ -98,20 +99,18 @@ A store in a repository subdirectory is still accepted.
 
 ## Identity resolution
 
-The decryption identity follows mise's environment variable order,
-then the configuration directory's `age.txt`;
-mise's `sops.age_key` and `sops.age_key_file` settings are not read:
+The decryption identity is resolved in this order:
 
-1. `MISE_SOPS_AGE_KEY`,
-   inline key material.
-2. `MISE_SOPS_AGE_KEY_FILE`,
+1. `SOPS_AGE_KEY_FILE`,
    when the named file exists.
-3. `SOPS_AGE_KEY_FILE`,
-   when the named file exists.
-4. `SOPS_AGE_KEY`,
+2. `SOPS_AGE_KEY`,
    inline key material.
-5. `${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/age.txt`.
+3. `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
+4. `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`,
+   the legacy fallback read when the new file is missing.
 
+The retired `MISE_SOPS_AGE_KEY`,
+`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR` fallbacks are not read.
 A missing identity raises `EnvLocalJsonMissingIdentityError`,
 whose `candidates` list names every option consulted and why it was skipped.
 Key material never appears in that message.
@@ -122,7 +121,6 @@ Only a curated environment reaches the sops child process:
 `XDG_CONFIG_HOME`,
 `TMPDIR`,
 locale names,
-the mise tool locations and trusted-config path when set,
 and the resolved identity variable.
 Unrelated credentials in the parent environment are not forwarded.
 
@@ -146,17 +144,28 @@ so a key such as `__proto__` stays an ordinary own property.
 
 ## CLI
 
-The package ships a small editing entry point:
+The package ships an editing entry point,
+a child launcher and an age identity migration:
 
 ```bash
 env-local-json edit .env.local.json
+env-local-json exec --keys EXA_API_KEY,LINKUP_API_KEY -- node script.mjs
+env-local-json migrate-age-identity
 ```
 
-It resolves the identity with the same precedence as the reader,
+`edit` resolves the identity with the same precedence as the reader,
 then runs `sops edit` with inherited stdio and the curated child environment,
 keeping the user's `EDITOR` and `VISUAL`.
 The sops exit status is passed through.
 Malformed usage exits with status 2.
+
+`migrate-age-identity` copies the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
+to `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
+It preserves the file mode,
+leaves the old copy in place for rollback,
+and never overwrites a file already at the new path.
+It prints paths only,
+never key material.
 
 This replaces hardcoding `SOPS_AGE_KEY_FILE` in a `secrets:edit` task.
 
@@ -209,6 +218,8 @@ They are reachable through `@monochromatic-dev/env-local-json-core/testing` for 
 not from the public index:
 
 - `resolveSopsIdentity({ env, home, })` returns the resolved identity.
+- `defaultAgeIdentityLocations({ env, home, })` returns the preferred and legacy identity paths with their sources.
+- `migrateAgeIdentity({ env, home, })` copies the legacy identity with its mode and leaves the old file in place.
 - `buildSopsChildEnv({ env, home, identity, interactive, })` returns the curated child environment.
 - `writeEnvLocalJsonValues({ path, values, env, home, })` requires an existing encrypted store,
   copies it to a same-directory temporary file at mode 0600,

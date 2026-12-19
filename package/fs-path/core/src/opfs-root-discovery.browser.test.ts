@@ -134,13 +134,6 @@ test.describe('root discovery over the origin private file system', () => {
         await writeText(
           {
             directory: repo,
-            name: 'mise.toml',
-            text: '[tools]\nnode = "24"\n\n[monorepo]\nroot = true\n',
-          },
-        );
-        await writeText(
-          {
-            directory: repo,
             name: 'pnpm-workspace.yaml',
             text: 'packages:\n  - pkg\n',
           },
@@ -202,7 +195,6 @@ test.describe('root discovery over the origin private file system', () => {
       const {
         findRoot,
         GIT_REPOSITORY,
-        MISE_MONOREPO,
         PNPM_WORKSPACE,
       } = globalThis.moduleFsPath;
       /**
@@ -233,11 +225,10 @@ test.describe('root discovery over the origin private file system', () => {
         }
       }
       return [
-        await settle(findRoot({ cwd, marker: MISE_MONOREPO, },),),
         await settle(findRoot({ cwd, marker: GIT_REPOSITORY, },),),
         await settle(findRoot({ cwd, marker: PNPM_WORKSPACE, },),),
-        await settle(findRoot({ cwd: nowhere, marker: MISE_MONOREPO, },),),
         await settle(findRoot({ cwd: nowhere, marker: GIT_REPOSITORY, },),),
+        await settle(findRoot({ cwd: nowhere, marker: PNPM_WORKSPACE, },),),
       ];
     }, fixture.root,);
 
@@ -247,11 +238,6 @@ test.describe('root discovery over the origin private file system', () => {
       .map((outcome,) => `${outcome.status}${(outcome.value === '') ? '' : ` ${outcome.value}`}${(outcome.errorName === '') ? '' : ` ${outcome.errorName}`}`)
       .join(' | ',)}`,);
     expect(outcomes,).toEqual([
-      {
-        errorName: '',
-        status: 'fulfilled',
-        value: fixture.root,
-      },
       {
         errorName: '',
         status: 'fulfilled',

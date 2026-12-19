@@ -5557,7 +5557,8 @@ the application does not inherit Helix's modal commands or editing features.
 - Clippy over all targets with warnings denied,
   in the bounded container.
 - `cargo fmt --check`,
-  in the bounded container.
+  in the bounded container,
+  which mounts the repository-root `rustfmt.toml` read-only at `/rustfmt.toml` so rustfmt reads the same layout as the host.
 - The repository's Rust linter (`monochromatic-lint`):
   the line budget,
   the rustdoc requirement,

@@ -7,7 +7,7 @@
 //   node <this file> --product desktop --output target/THIRD-PARTY-LICENSES.txt [--features alsa-fallback]
 //   node <this file> --product android --crate rust --output <file> \
 //     --android-libraries <licensee artifacts.json> --android-library-notices <collected NOTICE files>
-// The mise tasks `notices` of desktop-app and android-app run it.
+// The `notices` tasks of desktop-app and android-app run it.
 //
 // What it does, in order, stopping with an error at the first failure:
 //   1. `cargo fetch --locked` (network), so every crate of every listed target has its source on disk.
@@ -108,7 +108,7 @@ function run(
   }
 ); }
 
-// cargo-about comes from the repository's mise tools (chromapm.lock.json records the version).
+// cargo-about comes from the repository's tools (chromapm.lock.json records the version).
 let aboutVersion = '';
 try {
   aboutVersion = run(
@@ -127,7 +127,9 @@ try {
        String(error.message)
          .split(newline)[0]
        }). `
-      + `Install the repository tools with \`mise install cargo:cargo-about\` and run this through its mise task.`,
+      + `Install the repository tools with \`pants --no-pantsd export-codegen //:chromapm.install\` and run this through the package's \`notices\` task (`
+      + `\`pants --no-pantsd export-codegen //package/music-player/desktop-app:notices\` or `
+      + `\`pants --no-pantsd export-codegen //package/music-player/android-app:notices\`).`,
     { cause: error },
   );
 }

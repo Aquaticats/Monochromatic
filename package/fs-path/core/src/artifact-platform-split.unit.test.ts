@@ -112,7 +112,7 @@ await describe({
         for (const text of [nodeText, neutralText,]) {
           expect(text.includes('RootNotFoundError',),).toBe(true,);
           expect(text.includes('createMemoryRootFilesystem',),).toBe(true,);
-          expect(text.includes('mise monorepo',),).toBe(true,);
+          expect(text.includes('git repository',),).toBe(true,);
         }
       },
     },),

@@ -202,10 +202,12 @@ The pieces:
    customer names,
    partner IDs) here.
 - The scanner reads the two appendixes directly.
-  `.config/mise/conf.d/20-env.toml` sets `FORBIDDEN_STRINGS_RULES` to a comma-separated list,
-  each entry absolute via `{{config_root}}`;
-  a trailing `?` marks the gitignored appendix as optional,
-  so a clean clone scans with the shared one alone.
+  When no `--rules` or `FORBIDDEN_STRINGS_RULES` names a list,
+  a repository root holding `forbidden-strings.append.txt` makes the scanner
+  load that shared appendix and the optional `forbidden-strings.append.local.txt`,
+  resolved against the repository root;
+  a clean clone therefore scans with the shared one alone and no environment
+  variable is needed.
   No file is generated from them.
 - A compiled runtime artifact lives under the current user's native cache root,
   partitioned by scanner version,
@@ -233,7 +235,12 @@ forbidden-strings --all
 The rules list is resolved in this order:
 `--rules <LIST>` flag (highest),
 then `FORBIDDEN_STRINGS_RULES` environment variable,
-then `forbidden-strings.local.txt` at the repository root
+then the implicit default:
+when the repository root holds `forbidden-strings.append.txt`,
+the scanner loads that shared appendix plus the optional
+`forbidden-strings.append.local.txt`,
+resolved against the repository root;
+otherwise it loads `forbidden-strings.local.txt` at the repository root
 (or in the current working directory outside a Git repository).
 The flag replaces the variable;
 the two are never merged.
@@ -342,10 +349,9 @@ path  := one or more characters, none of them ","
   inside a Git repository,
   and against the working directory otherwise.
   Absolute entries are used as written.
-  The monorepo anchors each entry with mise's `{{config_root}}`
-  (for example `{{config_root}}/a.txt,{{config_root}}/b.txt?`),
-  so a checkout whose absolute path contains a comma cannot use the list form;
-  rename the directory or give the files as relative entries.
+  The implicit appendix list resolves its paths against the repository root,
+  so no environment variable or absolute prefix is needed;
+  an explicit list whose entries are relative resolves the same way.
 - A path that is not valid UTF-8 can only be given through a single-entry `FORBIDDEN_STRINGS_RULES` in an embedding
   host;
   the command line and `std::env::var` carry UTF-8 only.
@@ -938,7 +944,9 @@ With no suitable baseline
 a rewritten `main`,
 or an unavailable run list) the workflow scans the current tree instead.
 The same precedence applies locally and in CI:
-`--rules` > `FORBIDDEN_STRINGS_RULES` > `forbidden-strings.local.txt` at the repository root.
+`--rules` > `FORBIDDEN_STRINGS_RULES` > the repository appendixes when
+`forbidden-strings.append.txt` exists at the repository root,
+else `forbidden-strings.local.txt` there.
 
 Note 2026-12-06T09:20:00-05:00:
 the five steps are one tested Node program now,

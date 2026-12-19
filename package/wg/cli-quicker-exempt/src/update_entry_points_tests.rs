@@ -1,8 +1,8 @@
 //! Verifies the update entry-point list with allowed and rejected command lines.
-//! The list is checked against the repository's tasks,
+//! The list is checked against the repository's targets,
 //! verbs and launcher in the `source_tests` module.
 
-/// Checks the list against the repository's `mise.toml` tasks,
+/// Checks the list against the repository's Pants `BUILD` targets,
 /// the `chromapm` grammar and the launcher script.
 #[path = "update_entry_points_source_tests.rs"]
 mod source_tests;
@@ -12,8 +12,8 @@ use crate::install_roots::install_roots;
 /// The list and the classifier.
 use crate::update_entry_points::{
     CHROMAPM_VERBS,
-    MISE_TASKS,
     MatchReason,
+    PANTS_TARGETS,
     TOOLCHAIN_SCRIPT_TAILS,
     classify,
 };
@@ -54,46 +54,68 @@ fn launcher_path(tail: &str) -> String {
     return format!("/repo/package{tail}");
 }
 
-/// Accepts every fetching mise task in `mise run`,
-/// `mise r`
-/// and bare forms.
+/// Accepts every fetching Pants target in `pants export-codegen` and `pants run`.
 #[test]
-fn mise_runs_of_fetching_tasks_match() {
-    for task in MISE_TASKS {
+fn pants_runs_of_fetching_targets_match() {
+    for target in PANTS_TARGETS {
         assert_eq!(
-            classify_line("/usr/local/bin/mise", &["mise", "run", task]),
-            Some(MatchReason::MiseTask),
-            "{task}"
+            classify_line(
+                "/usr/local/bin/pants",
+                &["pants", "--no-pantsd", "export-codegen", target]
+            ),
+            Some(MatchReason::PantsTask),
+            "{target}"
         );
     }
     assert_eq!(
-        classify_line("/usr/bin/mise", &["mise", "r", "chromapm:update:global"]),
-        Some(MatchReason::MiseTask)
-    );
-    assert_eq!(
-        classify_line("/usr/bin/mise", &["mise", "chromapm:install"]),
-        Some(MatchReason::MiseTask)
+        classify_line(
+            "/usr/bin/pants",
+            &["pants", "run", "//:chromapm.update.global"]
+        ),
+        Some(MatchReason::PantsTask)
     );
 }
 
-/// Rejects other mise commands and tasks that only mention a toolchain name inside another word,
-/// and the offline toolchain tasks.
+/// Rejects other Pants commands and target names that only mention a toolchain name inside another word,
+/// and the offline toolchain targets.
 #[test]
-fn other_mise_commands_do_not_match() {
+fn other_pants_commands_do_not_match() {
     for line in [
-        vec!["mise", "run", "chromapm:list"],
-        vec!["mise", "run", "chromapm:list:global"],
-        vec!["mise", "run", "chromapm:lock:check"],
-        vec!["mise", "run", "lint"],
-        vec!["mise", "ls"],
-        vec!["mise", "run", "chromapm:installing"],
-        vec!["mise", "run", "x:chromapm:install"],
-        vec!["mise", "run", "chromapm:sync"],
+        vec!["pants", "--no-pantsd", "export-codegen", "//:chromapm.list"],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//:chromapm.list.global",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//:chromapm.lock.check",
+        ],
+        vec!["pants", "--no-pantsd", "export-codegen", "//:lint"],
+        vec!["pants", "list"],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//:chromapm.installing",
+        ],
+        vec![
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//:x:chromapm.install",
+        ],
     ] {
-        assert_eq!(classify_line("/usr/bin/mise", &line), None, "{line:?}");
+        assert_eq!(classify_line("/usr/bin/pants", &line), None, "{line:?}");
     }
     assert_eq!(
-        classify_line("/usr/bin/other", &["other", "run", "chromapm:install"]),
+        classify_line(
+            "/usr/bin/other",
+            &["other", "export-codegen", "//:chromapm.install"]
+        ),
         None
     );
 }
@@ -160,7 +182,15 @@ fn a_forged_first_word_does_not_match() {
         None
     );
     assert_eq!(
-        classify_line("/usr/bin/curl", &["mise", "run", "chromapm:install"]),
+        classify_line(
+            "/usr/bin/curl",
+            &[
+                "pants",
+                "--no-pantsd",
+                "export-codegen",
+                "//:chromapm.install"
+            ]
+        ),
         None
     );
     assert_eq!(
@@ -177,8 +207,16 @@ fn a_forged_first_word_does_not_match() {
 fn the_real_executables_match_whatever_the_first_word_says() {
     let launcher = launcher_path(TOOLCHAIN_SCRIPT_TAILS[0]);
     assert_eq!(
-        classify_line("/usr/bin/mise", &["/opt/x/mise", "run", "chromapm:install"]),
-        Some(MatchReason::MiseTask)
+        classify_line(
+            "/usr/bin/pants",
+            &[
+                "pants",
+                "--no-pantsd",
+                "export-codegen",
+                "//:chromapm.install"
+            ]
+        ),
+        Some(MatchReason::PantsTask)
     );
     assert_eq!(
         classify_line("/x/chromapm", &["/x/chromapm", "update"]),

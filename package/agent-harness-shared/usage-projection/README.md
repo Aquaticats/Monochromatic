@@ -53,7 +53,7 @@ const status = formatRateLimitStatus({
 Run package validation from the repository root:
 
 ```sh
-mise run //package/agent-harness-shared/usage-projection:build
-mise run //package/agent-harness-shared/usage-projection:test:unit
-mise run //package/agent-harness-shared/usage-projection:lint
+pants --no-pantsd export-codegen //package/agent-harness-shared/usage-projection:build
+pants --no-pantsd export-codegen //package/agent-harness-shared/usage-projection:test.unit
+pants --no-pantsd export-codegen //package/agent-harness-shared/usage-projection:lint
 ```

@@ -63,7 +63,7 @@ fn the_start_notice_names_the_traffic_and_the_absence_of_a_switch() {
         "every script and dev server run by the toolchain's node",
         "Installed on this machine now: node, uv.",
         "what can imitate it",
-        "the executable's file name (mise, chromapm, node)",
+        "the executable's file name (pants, chromapm, node)",
         "inside a home directory the user can write",
         "another pid namespace",
         "share one scope that carries that cgroup's CPU, memory, task and I/O weight limits once",
@@ -195,7 +195,7 @@ fn every_failure_has_its_own_kind_and_no_other_outcome_has_one() {
     assert_eq!(
         Outcome::Adopted {
             pid: 1,
-            reason: MatchReason::MiseTask,
+            reason: MatchReason::PantsTask,
             count: 1,
             left_behind: 0
         }

@@ -34,9 +34,9 @@ mod service;
 #[path = "peakcache_handle.rs"]
 mod handle;
 
-/// Platform OS keystore adapter (Linux Secret Service quiet-first).
+/// Platform OS keystore adapter (Linux Secret Service, macOS Keychain, Windows DPAPI).
 #[path = "peakcache_keystore.rs"]
-mod keystore;
+pub(crate) mod keystore;
 
 /// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;

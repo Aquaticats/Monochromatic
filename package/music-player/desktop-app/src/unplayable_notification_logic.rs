@@ -75,11 +75,20 @@ pub fn unplayable_message(paths: &[PathBuf]) -> String {
 }
 
 /// Identify a library entry independently of changes to its contents.
-/// The metadata fields
-/// are deliberately empty in this lookup key.
-/// The value uses the actual peak-cache fingerprint.
-fn entry_id(path: &Path) -> u64 {
-    return truepeak_core::track_fingerprint(&path.to_string_lossy(), 0, 0);
+/// Keyed by the OS-keystore peak-cache secret whenever available so offline readers
+/// cannot test guessed paths against persisted notice hashes.
+fn entry_id(
+    path: &Path,
+    entry_key: Option<[u8; 32]>,
+) -> u64 {
+    let path_text = path.to_string_lossy();
+    return match entry_key {
+        Some(secret) => {
+            let material = format!("{}:{path_text}", crate::peakcache::encode_hex(&secret));
+            truepeak_core::track_fingerprint(&material, 0, 0)
+        }
+        None => truepeak_core::track_fingerprint(&path_text, 0, 0),
+    };
 }
 
 /// The controller owns row marks.
@@ -88,6 +97,8 @@ fn entry_id(path: &Path) -> u64 {
 /// but cannot silence the file on a later launch.
 #[derive(Debug, Default)]
 pub struct Ledger {
+    /// Keystore-backed secret used to domain-separate persisted entry IDs (`None` = in-memory only).
+    entry_key: Option<[u8; 32]>,
     /// Entries without usable metadata can be deduplicated only inside this process.
     attempted: HashMap<u64, Option<u64>>,
     /// A delivered fingerprint is invalid after a different version or a successful measurement.
@@ -114,7 +125,9 @@ impl Ledger {
     /// away from startup and playback.
     #[cfg(target_os = "linux")]
     pub(crate) fn restore() -> Self {
-        return Self { delivered: history::load(), ..Self::default() };
+        let entry_key = history::entry_key();
+        let delivered = history::load(entry_key);
+        return Self { entry_key, delivered, ..Self::default() };
     }
 
     /// In-memory notification formatting for callers without a delivery service.
@@ -130,7 +143,7 @@ impl Ledger {
         let mut fresh = Vec::new();
         let mut versions = Vec::new();
         for path in paths {
-            let key = entry_id(path);
+            let key = entry_id(path, self.entry_key);
             let version = crate::peakcache::fingerprint(path);
             if self.attempted.insert(key, version) == Some(version) {
                 continue;
@@ -159,7 +172,7 @@ impl Ledger {
             return;
         }
         self.delivered.extend(batch.versions);
-        history::save(&self.delivered);
+        history::save(&self.delivered, self.entry_key);
     }
 
     /// A known good measurement allows a subsequent failure to surface even with identical metadata.
@@ -170,12 +183,12 @@ impl Ledger {
         }
         let before = self.delivered.len();
         for path in paths {
-            let key = entry_id(path);
+            let key = entry_id(path, self.entry_key);
             self.attempted.remove(&key);
             self.delivered.remove(&key);
         }
         if self.delivered.len() != before {
-            history::save(&self.delivered);
+            history::save(&self.delivered, self.entry_key);
         }
     }
 }

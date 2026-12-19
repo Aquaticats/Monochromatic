@@ -203,7 +203,7 @@ fn emptying_refused(
 ///  The directory is the source of a `--bind` of the sandbox.
 ///  Another process on the same project
 ///  (a second window,
-///  or a server and a mise run starting together)
+///  or a server and a package task starting together)
 ///  prepares the same path while this process is about to start bubblewrap,
 ///  and a directory removed and made again is missing in between:
 ///  bubblewrap then stops with `Can't bind mount ... No such file or directory`.

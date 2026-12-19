@@ -83,7 +83,10 @@ fn failure_with_parent_display_names_the_headless_flag() {
         .filter(|parent| return parent.any_display())
     {
         let message = nested_failure_message("NoCompositor", parent);
-        assert!(message.starts_with("winit backend init failed: NoCompositor"), "{parent:?}: {message}");
+        assert!(
+            message.starts_with("winit backend init failed: NoCompositor"),
+            "{parent:?}: {message}"
+        );
         assert!(message.contains("--headless"), "{parent:?}: {message}");
     }
 }

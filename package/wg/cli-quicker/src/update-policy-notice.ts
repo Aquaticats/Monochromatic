@@ -92,7 +92,7 @@ export function updatePolicyNotice(
   return [
     'POLICY NOTICE: by this repository\'s policy, and without any switch to turn it off,',
     'the following traffic leaves OUTSIDE the WireGuard tunnel while ExemptMark is configured:',
-    '  1. Update entry points: mise toolchain tasks that fetch, chromapm add, install, update and outdated,',
+    '  1. Update entry points: Pants toolchain targets that fetch, chromapm add, install, update and outdated,',
     '     and the TypeScript chromapm launcher, together with every process they start.',
     '  2. Everything the toolchain installed, not only its updates: every process whose executable is under the toolchain',
     '     and toolchain-global directories of the monochromatic-dev data directory, together with every process it starts.',
@@ -119,7 +119,7 @@ export function updatePolicyNotice(
     '     apart from the update hosts because they leave the tunnel for another reason: they carry the agents\' requests.',
     '     Their rules are installed with the update-host rules, from the same tunnel DNS answers, and carry whole addresses',
     '     the same way, so a shared CDN address serves those providers and every other site on it outside the tunnel.',
-    'How a process is recognized, and what can imitate it: the executable\'s file name (mise, chromapm, node)',
+    'How a process is recognized, and what can imitate it: the executable\'s file name (pants, chromapm, node)',
     'together with its command-line words, the tail of a toolchain script path,',
     'and any executable under the install roots, which are inside a home directory the user can write.',
     'Any program the user can run from such a path, or under such a name, leaves outside the tunnel too.',
@@ -199,7 +199,7 @@ export function watcherMissingAbortMessage({ searched, }: { readonly searched: r
   return `wg-quicker-exempt was not found in any root-controlled location (searched: ${where}), `
     + 'and this config sets ExemptMark, so the process watch and the socket marking cannot run. '
     + 'The start stops here and is rolled back: the tunnel is not left up, and traffic goes direct. '
-    + 'Build the program with `mise run //package/wg/cli-quicker-exempt:build` '
+    + 'Build the program with `pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build` '
     + 'or install it where sudo\'s secure_path finds it, then run `wg-quicker up` again. '
     + 'The caller\'s own PATH is never searched, because it could name a different program to run as root. '
     + 'A config without ExemptMark does not need the program.';

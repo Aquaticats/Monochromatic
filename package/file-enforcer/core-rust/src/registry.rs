@@ -29,8 +29,8 @@ use crate::kind_json_keys::JsonKeysRule;
 use crate::kind_publish_exports::PublishExportsRule;
 /// Imports `MirrorRule` from `crate::kind_mirror`.
 use crate::kind_mirror::MirrorRule;
-/// Imports `MisePathListRule` from `crate::kind_mise_path_list`.
-use crate::kind_mise_path_list::MisePathListRule;
+/// Imports `DirectoryPathListRule` from `crate::kind_directory_path_list`.
+use crate::kind_directory_path_list::DirectoryPathListRule;
 /// Imports `ModeOnlyRule` from `crate::kind_mode_only`.
 use crate::kind_mode_only::ModeOnlyRule;
 /// Imports `PackageLicensesRule` from `crate::kind_package_licenses`.
@@ -177,17 +177,15 @@ impl RuleBuilder for BuiltinBuilder {
                     blocks: blocks.clone(),
                 }));
             }
-            RuleConfig::MisePathList {
+            RuleConfig::DirectoryPathList {
                 id,
                 output,
                 directories,
-                header,
             } => {
-                return Ok(Box::new(MisePathListRule {
+                return Ok(Box::new(DirectoryPathListRule {
                     id: id.clone(),
                     output: output.clone(),
                     directories: directories.clone(),
-                    header: header.clone(),
                 }));
             }
             RuleConfig::SplitLines {
@@ -376,7 +374,7 @@ impl RuleRegistry {
             "toml-keys",
             "json-keys",
             "publish-exports",
-            "mise-path-list",
+            "directory-path-list",
             "split-lines",
         ] {
             registry.register(kind, Box::new(BuiltinBuilder));
