@@ -598,6 +598,40 @@ never counted against the plan's limits,
 "much slower") should become the writer's member before Neuralwatt's paid energy,
 the owner answered "Don't add".
 
+## Ember takes the overflow, and the starter keeps no agent count
+
+At about 18:55,
+after the per-run comparison showed Ember dearer than DeepSeek on the Qwen and OpenCode Go plans,
+about equal on Synthetic and cheaper than DeepSeek bought outright or on Neuralwatt past its allowance,
+the owner wrote "Ember for overflow.".
+The coordinating session first read it as Ember taking requests once the plans' allowances were spent,
+before Neuralwatt's paid overage,
+and sent that to the agent building the expiry order.
+The owner corrected it at about 18:58:
+"\"Once the plan allowances are spent,
+a request goes to Ember instead of Neuralwatt's paid overage.
+\" - that's not
+it.
+I'm only talking about parallelizm limits from the providers."
+So the virtual model asks Ember only when its members refuse a request for a provider's concurrency limit,
+too many requests in flight at once;
+a refusal for a spent quota or allowance keeps today's behavior,
+and the earlier reading was withdrawn from that agent's task the same minute.
+The route is Vercel AI Gateway (`vercel-ai-gateway`,
+`meta/muse-ember-1.1`),
+chosen because it was cheaper and faster than Vertex in both trial pairs and met no rate limit where Vertex met 72;
+a veto of that route is the owner's.
+Until the change lands,
+overflow writers stay where the Pi skill sends them.
+
+The owner also wrote "And level of \"24\" is arbritrary and probably shouldn't be there.":
+the waiting-brief starter's `level.txt` count goes,
+and every queued brief starts as soon as it is queued.
+Where the work then runs follows `AGENTS.md` rule `LXO`,
+local first and elsewhere once a local resource passes 60%,
+so no other number takes the count's place.
+Agent `starter-keeps-no-agent-count` makes that change.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
