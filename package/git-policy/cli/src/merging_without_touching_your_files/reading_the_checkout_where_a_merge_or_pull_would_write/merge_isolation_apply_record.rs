@@ -42,6 +42,17 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 /// Scanning every readable process for a descriptor on that lock.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+/// What:
+///  The text of a plain file, opened without blocking so a named pipe at the lock's name cannot hold the command.
+/// Why:
+///  The daily update's run lock is a file another program writes; reading it through the plain-file reader refuses a pipe and
+///  bounds the bytes, as every record this crate reads does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = readPlainText(lockPath); // opens O_NONBLOCK | O_NOFOLLOW and bounds the read
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
@@ -179,9 +190,10 @@ pub(crate) fn daily_update_holds_the_checkout(root: &Path) -> Option<u64> {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const text = readFileSync(dailyUpdateLockPath(root), 'utf8'); // catch -> return undefined
+    // const text = readPlainText(dailyUpdateLockPath(root)); // catch -> return undefined
     // ```
-    let text: String = std::fs::read_to_string(daily_update_lock_path(root)).ok()?;
+    let lock: PathBuf = daily_update_lock_path(root);
+    let text: String = read_plain_text(lock.as_path()).ok()?;
     // What: the process number the lock names, or nothing when its text is not one.
     // Why:  the daily update writes a decimal process number and nothing else, so any other text is no holder.
     //
