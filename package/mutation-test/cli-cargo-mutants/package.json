@@ -24,7 +24,11 @@
         "session": true,
         "manual": true,
         "env": [
-          "MUT_ROOT"
+          "FORBIDDEN_STRINGS_RULES",
+          "MUT_ROOT",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ],
         "binaries": [
           "podman",
@@ -36,8 +40,12 @@
         "session": true,
         "manual": true,
         "env": [
+          "FORBIDDEN_STRINGS_RULES",
           "GATE_SLOT_COUNT",
-          "GATE_SLOT_DIRECTORY"
+          "GATE_SLOT_DIRECTORY",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ],
         "binaries": [
           "flock",

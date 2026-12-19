@@ -1,0 +1,646 @@
+{
+  "toolchain": {
+    "cargo": "cargo 1.102.0-nightly (7eba9fe95 2026-12-11)",
+    "rustc": "rustc 1.102.0-nightly (781473635 2026-12-17)",
+    "stableCargo": "cargo 1.100.1 (3acc79c0c 2026-11-05)",
+    "stableRustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+  },
+  "repositoryFacts": {
+    "rootManifestExists": false,
+    "manifestListingMs": 156.58795199999997,
+    "manifestParseMs": 4.167451000000028,
+    "trackedPackageManifests": 50,
+    "withoutWorkspace": [],
+    "monochromaticPackageNames": 28,
+    "mismatchedLibNames": [
+      {
+        "manifest": "package/before-enter/cli/Cargo.toml",
+        "packageName": "monochromatic-before-enter",
+        "libName": "before_enter"
+      },
+      {
+        "manifest": "package/cargo-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-cargo-shadow",
+        "libName": "cargo_shadow"
+      },
+      {
+        "manifest": "package/chromapm/cli/Cargo.toml",
+        "packageName": "monochromatic-chromapm",
+        "libName": "chromapm"
+      },
+      {
+        "manifest": "package/file-enforcer/cli/Cargo.toml",
+        "packageName": "monochromatic-file-enforcer-cli",
+        "libName": "file_enforcer_cli"
+      },
+      {
+        "manifest": "package/git-policy/cli/Cargo.toml",
+        "packageName": "monochromatic-git-policy-cli",
+        "libName": "git_policy_cli"
+      },
+      {
+        "manifest": "package/ide/app/Cargo.toml",
+        "packageName": "ide",
+        "libName": "ide_app"
+      },
+      {
+        "manifest": "package/nested-wayland-session/cli/Cargo.toml",
+        "packageName": "monochromatic-nested-wayland-session",
+        "libName": "nested_wayland_session"
+      },
+      {
+        "manifest": "package/pnpm-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-pnpm-shadow",
+        "libName": "pnpm_shadow"
+      },
+      {
+        "manifest": "package/search-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-search-shadow",
+        "libName": "search_shadow"
+      },
+      {
+        "manifest": "package/terminal/app/Cargo.toml",
+        "packageName": "terminal",
+        "libName": "terminal_app"
+      }
+    ],
+    "metadataChecks": [
+      {
+        "manifest": "package/before-enter/cli/Cargo.toml",
+        "packageName": "monochromatic-before-enter",
+        "libName": "before_enter"
+      },
+      {
+        "manifest": "package/cargo-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-cargo-shadow",
+        "libName": "cargo_shadow"
+      },
+      {
+        "manifest": "package/chromapm/cli/Cargo.toml",
+        "packageName": "monochromatic-chromapm",
+        "libName": "chromapm"
+      },
+      {
+        "manifest": "package/file-enforcer/cli/Cargo.toml",
+        "packageName": "monochromatic-file-enforcer-cli",
+        "libName": "file_enforcer_cli"
+      },
+      {
+        "manifest": "package/git-policy/cli/Cargo.toml",
+        "packageName": "monochromatic-git-policy-cli",
+        "libName": "git_policy_cli"
+      },
+      {
+        "manifest": "package/ide/app/Cargo.toml",
+        "packageName": "ide",
+        "libName": "ide_app"
+      },
+      {
+        "manifest": "package/nested-wayland-session/cli/Cargo.toml",
+        "packageName": "monochromatic-nested-wayland-session",
+        "libName": "nested_wayland_session"
+      },
+      {
+        "manifest": "package/pnpm-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-pnpm-shadow",
+        "libName": "pnpm_shadow"
+      },
+      {
+        "manifest": "package/search-shadow/cli/Cargo.toml",
+        "packageName": "monochromatic-search-shadow",
+        "libName": "search_shadow"
+      },
+      {
+        "manifest": "package/terminal/app/Cargo.toml",
+        "packageName": "terminal",
+        "libName": "terminal_app"
+      }
+    ],
+    "rootMetadata": {
+      "status": 101,
+      "stderr": "error: could not find `Cargo.toml` in `/home/user/Monochromatic` or any parent directory"
+    }
+  },
+  "coverage": {
+    "totals": {
+      "publicFreeFunctions": 88,
+      "callableBySimpleAdapter": 39
+    },
+    "crates": {
+      "fs-id": {
+        "exit": 0,
+        "coldRustdocMs": 3144.482456,
+        "bytes": 280408,
+        "formatVersion": 61,
+        "publicFreeFunctions": 2,
+        "callableBySimpleAdapter": 1,
+        "callableNames": [
+          "monochromatic_fs_id::resolving_an_identity::resolve_fs_id"
+        ]
+      },
+      "jsonc-edit": {
+        "exit": 0,
+        "coldRustdocMs": 748.9859739999997,
+        "bytes": 692455,
+        "formatVersion": 61,
+        "publicFreeFunctions": 21,
+        "callableBySimpleAdapter": 5,
+        "callableNames": [
+          "monochromatic_jsonc_edit::text_units::decode_quoted",
+          "monochromatic_jsonc_edit::parse::parse_jsonc",
+          "monochromatic_jsonc_edit::span::parse_jsonc_with_spans",
+          "monochromatic_jsonc_edit::span::jsonc_position_at",
+          "monochromatic_jsonc_edit::edit_state::parse_jsonc_edit"
+        ]
+      },
+      "forbidden-strings-core": {
+        "exit": 0,
+        "coldRustdocMs": 3541.085973,
+        "bytes": 270596,
+        "formatVersion": 61,
+        "publicFreeFunctions": 1,
+        "callableBySimpleAdapter": 1,
+        "callableNames": [
+          "forbidden_regex::regex::compile"
+        ]
+      },
+      "file-enforcer-core": {
+        "exit": 0,
+        "coldRustdocMs": 4848.15494,
+        "bytes": 2021027,
+        "formatVersion": 61,
+        "publicFreeFunctions": 64,
+        "callableBySimpleAdapter": 32,
+        "callableNames": [
+          "monochromatic_file_enforcer::config_decode::is_repo_relative",
+          "monochromatic_file_enforcer::config_decode::is_octal_mode",
+          "monochromatic_file_enforcer::config_decode::parse_mode",
+          "monochromatic_file_enforcer::config_load::line_and_column",
+          "monochromatic_file_enforcer::config_load::parse_config_text",
+          "monochromatic_file_enforcer::config_load::load_config_file",
+          "monochromatic_file_enforcer::config_locations::pointer_segment",
+          "monochromatic_file_enforcer::path_text::parent_directory",
+          "monochromatic_file_enforcer::schema::config_schema",
+          "monochromatic_file_enforcer::schema::one_line",
+          "monochromatic_file_enforcer::schema::config_schema_text",
+          "monochromatic_file_enforcer::real_fs::absolute",
+          "monochromatic_file_enforcer::real_fs::ancestors_are_real_directories",
+          "monochromatic_file_enforcer::real_fs::read_real",
+          "monochromatic_file_enforcer::real_fs::read_real_at_most",
+          "monochromatic_file_enforcer::real_fs::too_large",
+          "monochromatic_file_enforcer::real_fs::list_real",
+          "monochromatic_file_enforcer::expected_dir::validate_expected_dir",
+          "monochromatic_file_enforcer::explain::normalize_target",
+          "monochromatic_file_enforcer::runtime_dir::server_key",
+          "monochromatic_file_enforcer::runtime_dir::verify_owner_only",
+          "monochromatic_file_enforcer::runtime_dir::prepare_runtime_directory",
+          "monochromatic_file_enforcer::runtime_dir::socket_path",
+          "monochromatic_file_enforcer::runtime_dir::lock_path",
+          "monochromatic_file_enforcer::identity::canonical_or_same",
+          "monochromatic_file_enforcer::identity::build_identity",
+          "monochromatic_file_enforcer::identity::worktree_identity",
+          "monochromatic_file_enforcer::endpoint::repository_endpoint",
+          "monochromatic_file_enforcer::endpoint::user_endpoint",
+          "monochromatic_file_enforcer::endpoint::default_user_config_path",
+          "monochromatic_file_enforcer::real_fs_stamp::read_real_at_most_stamped",
+          "monochromatic_file_enforcer::real_fs_stamp::list_real_stamped"
+        ]
+      }
+    }
+  },
+  "lockAndFreshness": {
+    "firstBuildStatus": 0,
+    "firstOutput": "data-one\n|build-one",
+    "afterIncludeTargetChange": {
+      "buildStatus": 0,
+      "buildMs": 136.18481900000006,
+      "status": 0,
+      "output": "data-two\n|build-one"
+    },
+    "afterBuildScriptInputChange": {
+      "buildStatus": 0,
+      "buildMs": 102.23461399999906,
+      "status": 0,
+      "output": "data-two\n|build-two"
+    },
+    "afterPathDependencySourceChange": {
+      "buildStatus": 0,
+      "buildMs": 106.73841300000095,
+      "status": 0,
+      "output": "source-two|build-two"
+    }
+  },
+  "autoref": {
+    "stableCompileStatus": 0,
+    "nightlyCompileStatus": 0,
+    "stableCompileStderr": "",
+    "modes": {
+      "ok": {
+        "status": 0,
+        "stdout": "[result ok] 42",
+        "stderr": ""
+      },
+      "error": {
+        "status": 1,
+        "stdout": "",
+        "stderr": "[result err] \"refused\""
+      },
+      "string": {
+        "status": 0,
+        "stdout": "[display] str:42",
+        "stderr": ""
+      },
+      "debug-only": {
+        "status": 0,
+        "stdout": "[debug] DebugOnly",
+        "stderr": ""
+      },
+      "future": {
+        "status": 0,
+        "stdout": "[future] Ok(5)",
+        "stderr": ""
+      }
+    }
+  },
+  "metadataAndHash": {
+    "noDepsMetadata": {
+      "stats": {
+        "count": 7,
+        "minMs": 16.923133000000234,
+        "medianMs": 18.21756699999969,
+        "maxMs": 27.70284399999946,
+        "meanMs": 19.995494428571742,
+        "sampleStddevMs": 3.9491662377627783,
+        "populationStddevMs": 3.656217480263927
+      },
+      "timesMs": [
+        27.70284399999946,
+        18.953003000000535,
+        17.617049000000407,
+        16.923133000000234,
+        18.21756699999969,
+        17.56920000000173,
+        22.985665000000154
+      ]
+    },
+    "fullMetadata": {
+      "stats": {
+        "count": 7,
+        "minMs": 198.4614760000004,
+        "medianMs": 228.44760999999926,
+        "maxMs": 484.6746519999997,
+        "meanMs": 290.14927700000044,
+        "sampleStddevMs": 108.93129248522763,
+        "populationStddevMs": 100.85078007702643
+      },
+      "timesMs": [
+        484.6746519999997,
+        335.07876399999986,
+        228.44760999999926,
+        198.4614760000004,
+        202.57039700000314,
+        215.23428000000058,
+        366.5777600000001
+      ]
+    },
+    "sourceHash": {
+      "fsId": {
+        "files": 10,
+        "bytes": 85944,
+        "elapsedMs": 2.2693299999991723
+      },
+      "gitPolicyCli": {
+        "files": 4801,
+        "bytes": 63825132,
+        "elapsedMs": 1199.2289710000005
+      }
+    }
+  },
+  "hitPath": {
+    "toolCompileStatus": 0,
+    "firstCall": {
+      "generated": {
+        "stats": {
+          "count": 5,
+          "minMs": 2143.2554500000006,
+          "medianMs": 2548.782983000001,
+          "maxMs": 2570.1268400000044,
+          "meanMs": 2426.790613000002,
+          "sampleStddevMs": 192.50909945384262,
+          "populationStddevMs": 172.1853730664239
+        },
+        "timesMs": [
+          2143.2554500000006,
+          2548.782983000001,
+          2562.885377999999,
+          2308.902414000004,
+          2570.1268400000044
+        ],
+        "outputs": [
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })"
+        ]
+      },
+      "script": {
+        "stats": {
+          "count": 5,
+          "minMs": 2080.3833319999976,
+          "medianMs": 2332.5752920000014,
+          "maxMs": 2606.8157150000043,
+          "meanMs": 2342.4737027999995,
+          "sampleStddevMs": 197.7160693320533,
+          "populationStddevMs": 176.84262850821304
+        },
+        "timesMs": [
+          2252.298950999997,
+          2440.2952239999977,
+          2080.3833319999976,
+          2606.8157150000043,
+          2332.5752920000014
+        ],
+        "outputs": [
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })",
+          "Ok(FsIdResolution { value: FsId(\"<identity>\"), source: ZfsFsid, reason: None })"
+        ]
+      }
+    },
+    "hitPath": {
+      "toolGenerated": {
+        "stats": {
+          "count": 20,
+          "minMs": 29.911275000005844,
+          "medianMs": 32.583213000001706,
+          "maxMs": 114.21926499999972,
+          "meanMs": 38.57983460000141,
+          "sampleStddevMs": 19.078366815852352,
+          "populationStddevMs": 18.59529177889407
+        },
+        "timesMs": [
+          114.21926499999972,
+          29.911275000005844,
+          44.528379999996105,
+          40.12130900000193,
+          34.496343999999226,
+          36.10142700000142,
+          31.698606999998447,
+          30.81644100000267,
+          31.895527000000584,
+          33.466168999999354,
+          31.256149000000732,
+          32.83180100000027,
+          30.499823000005563,
+          30.711811000001035,
+          33.32480000000214,
+          33.43101900000329,
+          32.33462500000314,
+          59.43005200000334,
+          30.082665000001725,
+          30.439203000001726
+        ]
+      },
+      "controlGeneratedCargo": {
+        "stats": {
+          "count": 20,
+          "minMs": 27.634116000001086,
+          "medianMs": 29.874565500002063,
+          "maxMs": 33.676588000002084,
+          "meanMs": 29.959299449999527,
+          "sampleStddevMs": 1.5228925581406363,
+          "populationStddevMs": 1.484332057343681
+        },
+        "timesMs": [
+          31.393269000000146,
+          29.934965000000375,
+          27.634116000001086,
+          33.676588000002084,
+          30.420422999995935,
+          30.067105000001902,
+          30.029723999999987,
+          29.138449000005494,
+          29.208277999998245,
+          29.814166000003752,
+          29.357726999995066,
+          28.248822999994445,
+          31.399427999996988,
+          28.688281000002462,
+          28.436452000001736,
+          29.72807599999942,
+          30.210112999993726,
+          33.009430999998585,
+          30.38096399999631,
+          28.40961100000277
+        ]
+      },
+      "controlGeneratedBinary": {
+        "stats": {
+          "count": 20,
+          "minMs": 2.533267999999225,
+          "medianMs": 3.0846809999966354,
+          "maxMs": 3.4415850000004866,
+          "meanMs": 3.0609647999994194,
+          "sampleStddevMs": 0.22992649936909534,
+          "populationStddevMs": 0.22410463037724204
+        },
+        "timesMs": [
+          2.992945999998483,
+          3.336504999999306,
+          3.166475999998511,
+          2.7080780000032973,
+          2.7804480000049807,
+          2.9756859999979497,
+          3.193416000001889,
+          3.099636000006285,
+          3.3021850000004633,
+          3.095075999997789,
+          3.093645999993896,
+          3.182515999993484,
+          2.881476999995357,
+          2.533267999999225,
+          2.9285969999982626,
+          3.4415850000004866,
+          3.416445000002568,
+          3.0757159999993746,
+          2.9707669999988866,
+          3.0448269999978947
+        ]
+      },
+      "toolScript": {
+        "stats": {
+          "count": 20,
+          "minMs": 19.97997000000032,
+          "medianMs": 22.233674500002962,
+          "maxMs": 41.740411999999196,
+          "meanMs": 23.801501950000603,
+          "sampleStddevMs": 4.914863496567136,
+          "populationStddevMs": 4.790416373384858
+        },
+        "timesMs": [
+          41.740411999999196,
+          23.120795000002545,
+          27.63464500000555,
+          22.66867800000182,
+          29.639775999996345,
+          21.44050299999799,
+          21.40808300000208,
+          23.644122999998217,
+          25.007127000004402,
+          22.42312900000252,
+          21.153214999998454,
+          19.97997000000032,
+          25.494064999998955,
+          20.47414800000115,
+          20.506876999999804,
+          20.61890599999606,
+          21.62847199999669,
+          21.091505000003963,
+          24.311390000002575,
+          22.044220000003406
+        ]
+      },
+      "controlScriptCargo": {
+        "stats": {
+          "count": 20,
+          "minMs": 17.926298999998835,
+          "medianMs": 21.120335499996145,
+          "maxMs": 27.031907999997202,
+          "meanMs": 21.326083899999503,
+          "sampleStddevMs": 2.086642482138699,
+          "populationStddevMs": 2.033807514454761
+        },
+        "timesMs": [
+          22.84894699999859,
+          23.263125000004948,
+          27.031907999997202,
+          17.926298999998835,
+          23.66688299999805,
+          23.87281300000177,
+          20.906146000001172,
+          21.610541999994894,
+          22.163610000003246,
+          19.86261000000377,
+          21.21261499999673,
+          20.19239799999923,
+          21.02805599999556,
+          19.6395909999992,
+          19.58890199999587,
+          21.571932999999262,
+          20.451868000003742,
+          19.74493100000109,
+          21.238084999997227,
+          18.700415999999677
+        ]
+      },
+      "ratiosToolOverControl": {
+        "generated": {
+          "stats": {
+            "count": 20,
+            "minMs": 0.8897029702107448,
+            "medianMs": 0.9957764745938282,
+            "maxMs": 3.321658548345733,
+            "meanMs": 1.1619178892155075,
+            "sampleStddevMs": 0.5404834938067576,
+            "populationStddevMs": 0.5267981460898296
+          },
+          "values": [
+            3.321658548345733,
+            0.8990067165654577,
+            1.445698835918371,
+            1.1026982905379974,
+            1.03901924741668,
+            1.0925659094596938,
+            0.9541123144891379,
+            0.9559017230704432,
+            0.9810849817796151,
+            1.0169231184357812,
+            0.9631687694696728,
+            1.0445562309646712,
+            0.8897029702107448,
+            0.9836735198500041,
+            1.0624820002673085,
+            1.0078794293376523,
+            0.9615799809188531,
+            1.6469394457505384,
+            0.901982119009237,
+            0.9677236325125593
+          ]
+        },
+        "script": {
+          "stats": {
+            "count": 20,
+            "minMs": 0.8981138083725785,
+            "medianMs": 1.0628644292726275,
+            "maxMs": 1.8267980576961282,
+            "meanMs": 1.1163408123439165,
+            "sampleStddevMs": 0.1935876250771174,
+            "populationStddevMs": 0.1886858769326646
+          },
+          "values": [
+            1.8267980576961282,
+            0.9938817334299509,
+            1.0222972422075574,
+            1.2645486946303468,
+            1.2523734536566893,
+            0.8981138083725785,
+            1.0240090641288393,
+            1.0941013418360264,
+            1.1282966538393673,
+            1.128911507601381,
+            0.9971997794709286,
+            0.9894798032408575,
+            1.2123833510812574,
+            1.0424936038638475,
+            1.0468619935922967,
+            0.9558209734842382,
+            1.0575303928224422,
+            1.0681984657228125,
+            1.1447072558569076,
+            1.1788090703438783
+          ]
+        }
+      }
+    },
+    "changedGeneratedMainRebuild": {
+      "stats": {
+        "count": 3,
+        "minMs": 91.75258700000268,
+        "medianMs": 92.53964299999643,
+        "maxMs": 133.83161699999619,
+        "meanMs": 106.04128233333176,
+        "sampleStddevMs": 24.07035292534551,
+        "populationStddevMs": 19.653360865268297
+      },
+      "timesMs": [
+        133.83161699999619,
+        91.75258700000268,
+        92.53964299999643
+      ]
+    },
+    "warmRustdoc": {
+      "timesMs": [
+        1153.226754999996,
+        479.5034200000009
+      ],
+      "bytes": 280562
+    },
+    "locks": {
+      "generated": {
+        "onlyRootAdded": true,
+        "differences": [
+          "cli_fy_call: crate=absent generated=0.0.0"
+        ]
+      },
+      "script": {
+        "onlyRootAdded": true,
+        "differences": [
+          "call: crate=absent generated=0.0.0"
+        ]
+      }
+    }
+  }
+}

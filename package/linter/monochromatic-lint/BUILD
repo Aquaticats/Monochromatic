@@ -37,7 +37,7 @@ adhoc_tool(
 )
 
 # mise task //package/linter/monochromatic-lint:lint
-# Workspace: Cargo reads and writes its target folder and records it in the checkout
+# Workspace: runs //:lint:monochromatic-lint with fixed forwarded arguments, so it reads that task from the checkout
 adhoc_tool(
     name="_lint_step_0",
     runnable="//:cargo",

@@ -125,4 +125,36 @@ export function refuseScreenOnAClone({
   throw new Error(screenOnACloneMessage({ source, },),);
 }
 
+/**
+ Refuses a ReactOS guest without a screen. One made with `--screen off` never
+ had its guest agent answer, with its devices in the same PCI slots as a guest
+ that has a screen, measured on 2026-12-19
+ (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`), so mvm does
+ not make one that would only time out.
+
+ @param osFamily - the family of the guest asked for
+
+ @param screen - the screen setting asked for, or omitted for the family's own
+
+ @throws Error when a ReactOS guest is asked to have no screen
+
+ @example
+ ```ts
+ refuseReactosWithoutScreen({ osFamily: 'reactos', screen: 'off' }); // throws
+ ```
+ */
+export function refuseReactosWithoutScreen({
+  osFamily,
+  screen,
+}: {
+  readonly osFamily: OsFamily;
+  readonly screen?: ScreenMode;
+},): void {
+  if ((osFamily !== 'reactos') || (screen !== 'off'))
+    return;
+  throw new Error(
+    'a ReactOS guest needs its screen: one made with --screen off never had its guest agent answer, so mvm makes none; drop --screen off',
+  );
+}
+
 //endregion The refusals

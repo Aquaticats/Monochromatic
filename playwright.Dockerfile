@@ -22,9 +22,9 @@ RUN apt-get update && apt-get install -y unzip && rm -rf /var/lib/apt/lists/*
 # The version and the two digests restate the lock row because this file has no COPY step to read the lock from,
 # and root-build-file-toolchain.unit.test.ts fails when they stop matching it. The installer script bun.sh serves is
 # not used: this build must not run whatever that endpoint answers at build time.
-ARG BUN_VERSION=1.4.5
-ARG BUN_SHA256_LINUX_X64=94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb
-ARG BUN_SHA256_LINUX_ARM64=18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84
+ARG BUN_VERSION=1.5.0
+ARG BUN_SHA256_LINUX_X64=a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e
+ARG BUN_SHA256_LINUX_ARM64=24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159
 ENV BUN_INSTALL="/usr/local"
 RUN set -eux; \
     case "$(uname --machine)" in \

@@ -11,6 +11,7 @@
 
 /* oxlint-disable no-restricted-syntax/no-sync -- scoped suppression justified in README.md */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
+/* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
 
 import {
   chmodSync,
@@ -19,6 +20,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  readlinkSync,
   symlinkSync,
   utimesSync,
 } from 'node:fs';
@@ -37,18 +39,21 @@ import {
  One dependency entry from the sandbox manifest.
 
  */
-type ManifestDep = {
-  readonly kind: 'workspace' | 'store';
-  readonly path: string;
-  readonly bin?: Readonly<Record<string, string>>;
-};
+type ManifestDep =
+  | {
+    readonly kind: 'workspace';
+    readonly path: string;
+  }
+    | {
+      readonly kind: 'store';
+      readonly version: string;
+    };
 
 /**
  The whole sandbox dependency manifest.
 
  */
 type Manifest = {
-  readonly storeRoot?: string;
   readonly packages: Readonly<Record<string, Readonly<Record<string, ManifestDep>>>>;
 };
 
@@ -89,22 +94,328 @@ const EXECUTABLE_MODE = 0o755;
 const ONE_DAY_MS = 86_400_000;
 
 /**
- Store root recorded in the manifest.
- */
-const manifestStoreRoot = manifest.storeRoot ?? '';
-/**
  Store root used to resolve store dependency paths.
  */
-const storeRoot = process.env
-  .PNPM_STORE_DIR
-  ?? (manifestStoreRoot === ''
-    ? ''
-    : (isAbsolute(manifestStoreRoot,)
-      ? manifestStoreRoot
-      : join(
-        homedir(),
-        manifestStoreRoot,
-      )));
+const storeRoot = resolve(
+  process.env
+    .PNPM_STORE_DIR
+    ?? join(
+      homedir(),
+      '.local/share/pnpm/store/v11/links',
+    ),
+);
+
+/**
+ Resolved package directory per package name and version.
+ */
+const resolvedStorePackages = new Map<string, string>();
+
+/**
+ Read the bin map of one installed package.
+
+ @param packageDir - installed package directory
+
+ @param name - package name
+
+ @returns bin names to relative paths, when the package has bins
+ */
+function binOf({
+  packageDir,
+  name,
+}: {
+  readonly packageDir: string;
+  readonly name: string;
+},): Record<string, string> {
+  /**
+   Path of the installed package manifest.
+   */
+  const packageJsonPath = join(
+    packageDir,
+    'package.json',
+  );
+  if (!existsSync(packageJsonPath,)) {
+    return {};
+  }
+  /**
+   Value of packageJson.
+   */
+  const packageJson = JSON.parse(readFileSync(
+    packageJsonPath,
+    'utf8',
+  ),) as {
+    bin?: string | Record<string, string>;
+  };
+  if (packageJson.bin === undefined) {
+    return {};
+  }
+  if ((typeof packageJson.bin) === 'string') {
+    return { [name.split('/',)
+      .at(-1,)
+      ?? name]: packageJson.bin, };
+  }
+  return packageJson.bin;
+}
+
+/**
+ Tell whether a resolved path lies inside a parent folder.
+
+ @param parent - folder to test against
+
+ @param child - resolved path to test
+
+ @returns true when child is strictly inside parent
+ */
+function isInside({
+  parent,
+  child,
+}: {
+  readonly parent: string;
+  readonly child: string;
+},): boolean {
+  /**
+   Value of rel.
+   */
+  const rel = relative(
+    parent,
+    child,
+  );
+  return (rel !== '')
+    && (!rel.startsWith('..',))
+    && (!isAbsolute(rel,));
+}
+
+/**
+ Check that every workspace link inside one virtual store slot resolves.
+
+ @param slotNodeModules - node_modules folder of a store slot
+
+ @returns true when no external symlink dangles
+ */
+function slotWorkspaceLinksResolve(slotNodeModules: string,): boolean {
+  if (!existsSync(slotNodeModules,)) {
+    return true;
+  }
+  /**
+   Symbolic links found directly in the slot and one scope deep.
+   */
+  const links: string[] = [];
+  for (const entry of readdirSync(
+    slotNodeModules,
+    { withFileTypes: true, },
+  )) {
+    /**
+     Value of entryPath.
+     */
+    const entryPath = join(
+      slotNodeModules,
+      entry.name,
+    );
+    if (entry.isSymbolicLink()) {
+      links.push(entryPath,);
+    }
+    else {
+      /**
+       Whether this slot entry is a directory.
+       */
+      const isDirectory = entry.isDirectory();
+      if (!isDirectory) {
+        continue;
+      }
+      /**
+       Name of this slot entry.
+       */
+      const entryName = entry.name;
+      /**
+       Whether this slot entry is a scope folder.
+       */
+      const isScopeFolder = entryName.startsWith('@',);
+      if (!isScopeFolder) {
+        continue;
+      }
+      for (const child of readdirSync(
+        entryPath,
+        { withFileTypes: true, },
+      )) {
+        if (child.isSymbolicLink()) {
+          links.push(join(
+            entryPath,
+            child.name,
+          ),);
+        }
+      }
+    }
+  }
+  for (const linkPath of links) {
+    /**
+     Value of target.
+     */
+    const target = readlinkSync(linkPath,);
+    /**
+     Value of resolvedTarget.
+     */
+    const resolvedTarget = isAbsolute(target,)
+      ? target
+      : resolve(
+        dirname(linkPath,),
+        target,
+      );
+    if (isInside({
+      parent: storeRoot,
+      child: resolvedTarget,
+    },)) {
+      continue;
+    }
+    if (!existsSync(resolvedTarget,)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+/**
+ Find one installed store package directory by name and lockfile version.
+
+ @param name - package name
+
+ @param version - lockfile version, with any peer suffix
+
+ @param packagePath - importer path for diagnostics
+
+ @returns absolute package directory inside the shared store
+ */
+function resolveStorePackage({
+  name,
+  version,
+  packagePath,
+}: {
+  readonly name: string;
+  readonly version: string;
+  readonly packagePath: string;
+},): string {
+  /**
+   Position of the peer suffix in a lockfile version, or -1.
+   */
+  const peerSuffixStart = version.indexOf('(',);
+  /**
+   Version folder name in the store without peer suffix.
+   */
+  const baseVersion = peerSuffixStart === (-1)
+    ? version
+    : version.slice(
+      0,
+      peerSuffixStart,
+    );
+  /**
+   Cache key for this name and version.
+   */
+  const cacheKey = `${name}\0${baseVersion}`;
+  /**
+   Cached resolved package directory.
+   */
+  const cached = resolvedStorePackages.get(cacheKey,);
+  if (cached !== undefined) {
+    return cached;
+  }
+  /**
+   Store folder holding every graph-hash slot for this package version.
+   */
+  const packageRoot = name.startsWith('@',)
+    ? join(
+      storeRoot,
+      name,
+      baseVersion,
+    )
+    : join(
+      storeRoot,
+      '@',
+      name,
+      baseVersion,
+    );
+  if (!existsSync(packageRoot,)) {
+    throw new Error(`store folder for ${name}@${baseVersion} is missing under ${storeRoot} (for ${packagePath}); run pnpm install to restore it`,);
+  }
+  /**
+   Slots whose package directory exists at this version.
+   */
+  const candidates: string[] = [];
+  /**
+   Slot folders under the package version folder, in stable order.
+   */
+  const slots = readdirSync(packageRoot,)
+    .toSorted();
+  for (const slot of slots) {
+    /**
+     Slot folder for one graph hash.
+     */
+    const slotDir = join(
+      packageRoot,
+      slot,
+    );
+    /**
+     Installed package manifest path.
+     */
+    const packageJsonPath = join(
+      slotDir,
+      'node_modules',
+      name,
+      'package.json',
+    );
+    if (!existsSync(packageJsonPath,)) {
+      continue;
+    }
+    /**
+     Package version this slot holds.
+     */
+    const installedVersion = (JSON.parse(readFileSync(
+      packageJsonPath,
+      'utf8',
+    ),) as { version?: string; }).version;
+    if (installedVersion !== baseVersion) {
+      continue;
+    }
+    candidates.push(slotDir,);
+  }
+  for (const slotDir of candidates) {
+    if (slotWorkspaceLinksResolve(join(
+      slotDir,
+      'node_modules',
+    ),)) {
+      /**
+       Installed package directory inside this slot.
+       */
+      const packageDir = join(
+        slotDir,
+        'node_modules',
+        name,
+      );
+      resolvedStorePackages.set(
+        cacheKey,
+        packageDir,
+      );
+      return packageDir;
+    }
+  }
+  /**
+   First slot whose package exists.
+   */
+  const firstSlot = candidates.at(0,);
+  if (firstSlot !== undefined) {
+    /**
+     Package directory in the first slot, used when no slot has live workspace links.
+     */
+    const packageDir = join(
+      firstSlot,
+      'node_modules',
+      name,
+    );
+    resolvedStorePackages.set(
+      cacheKey,
+      packageDir,
+    );
+    return packageDir;
+  }
+  throw new Error(`store folder for ${name}@${baseVersion} is missing under ${storeRoot} (for ${packagePath}); run pnpm install to restore it`,);
+}
 
 /**
  Link one path to its target without replacing an existing link.
@@ -167,6 +478,75 @@ function isIgnoredFileError(error: unknown,): boolean {
 }
 
 /**
+ Link executable bins from one installed package into node_modules/.bin.
+
+ @param nodeModules - importer node_modules folder
+
+ @param linkPath - importer link to the package
+
+ @param packageDir - installed package directory
+
+ @param name - dependency name
+ */
+function linkPackageBins({
+  nodeModules,
+  linkPath,
+  packageDir,
+  name,
+}: {
+  readonly nodeModules: string;
+  readonly linkPath: string;
+  readonly packageDir: string;
+  readonly name: string;
+},): void {
+  /**
+   Bin map read from the installed package manifest.
+   */
+  const bin = binOf({
+    packageDir,
+    name,
+  },);
+  for (const [binName, binPath] of Object.entries(bin,)) {
+    /**
+     Value of binLink.
+     */
+    const binLink = join(
+      nodeModules,
+      '.bin',
+      binName,
+    );
+    /**
+     Value of target.
+     */
+    const target = relative(
+      dirname(binLink,),
+      join(
+        linkPath,
+        binPath,
+      ),
+    );
+    ensureLink({
+      linkPath: binLink,
+      target,
+    },);
+    try {
+      chmodSync(
+        join(
+          linkPath,
+          binPath,
+        ),
+        EXECUTABLE_MODE,
+      );
+    }
+    catch (error) {
+      if (!isIgnoredFileError(error,)) {
+        throw error;
+      }
+    }
+  }
+}
+
+/**
  Materialize the package node_modules tree for one manifest package.
 
  @param packagePath - manifest package key
@@ -214,76 +594,49 @@ function linkPackageDeps({
     );
     if (dep.kind === 'workspace') {
       /**
+       Installed package directory holding this dependency.
+       */
+      const packageDir = join(
+        monorepoRoot,
+        dep.path,
+      );
+      /**
        Value of target.
        */
       const target = relative(
         dirname(linkPath,),
-        join(
-          monorepoRoot,
-          dep.path,
-        ),
+        packageDir,
       );
       ensureLink({
         linkPath,
         target,
       },);
-    }
-    else {
-      /**
-       Value of storePath.
-       */
-      const storePath = resolve(
-        storeRoot,
-        dep.path,
-      );
-      if (!existsSync(storePath,)) {
-        throw new Error(`store folder named by sandbox-deps.json is missing: ${storePath} (for ${name} from ${packagePath})`,);
-      }
-      ensureLink({
+      linkPackageBins({
+        nodeModules,
         linkPath,
-        target: storePath,
+        packageDir,
+        name,
       },);
+      continue;
     }
-    if (dep.bin !== undefined) {
-      for (const [binName, binPath] of Object.entries(dep.bin,)) {
-        /**
-         Value of binLink.
-         */
-        const binLink = join(
-          nodeModules,
-          '.bin',
-          binName,
-        );
-        /**
-         Value of target.
-         */
-        const target = relative(
-          dirname(binLink,),
-          join(
-            linkPath,
-            binPath,
-          ),
-        );
-        ensureLink({
-          linkPath: binLink,
-          target,
-        },);
-        try {
-          chmodSync(
-            join(
-              linkPath,
-              binPath,
-            ),
-            EXECUTABLE_MODE,
-          );
-        }
-        catch (error) {
-          if (!isIgnoredFileError(error,)) {
-            throw error;
-          }
-        }
-      }
-    }
+    /**
+     Installed package directory holding this store dependency.
+     */
+    const packageDir = resolveStorePackage({
+      name,
+      version: dep.version,
+      packagePath,
+    },);
+    ensureLink({
+      linkPath,
+      target: packageDir,
+    },);
+    linkPackageBins({
+      nodeModules,
+      linkPath,
+      packageDir,
+      name,
+    },);
   }
 }
 
