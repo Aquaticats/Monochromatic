@@ -70,7 +70,7 @@ fn triple(
 fn project_below_tmp_and_run_is_bound_back_after_the_replacements() {
     let wanted = request(
         "/tmp/work/project",
-        &["/run/media/someone/project", "/home/someone/project"],
+        &["/run/media/someone/project", "/mnt/someone/project"],
     );
     let launch = recipe(
         &wanted,
@@ -117,7 +117,7 @@ fn project_below_tmp_and_run_is_bound_back_after_the_replacements() {
             args,
             "--ro-bind",
             "/tmp/work/project",
-            "/home/someone/project"
+            "/mnt/someone/project"
         ),
         None,
         "a spelling outside the replaced locations resolves through the root and needs no bind"
@@ -133,9 +133,9 @@ fn every_project_mount_uses_the_one_mount_option() {
         "0.x servers must only read the project"
     );
     let options = project_binds(
-        Path::new("/var/home/someone/project"),
+        Path::new("/srv/someone/project"),
         &[
-            PathBuf::from("/var/home/someone/project"),
+            PathBuf::from("/srv/someone/project"),
             PathBuf::from("/dev/shm/project"),
         ],
     )
@@ -144,10 +144,10 @@ fn every_project_mount_uses_the_one_mount_option() {
         options,
         vec![
             "--ro-bind",
-            "/var/home/someone/project",
-            "/var/home/someone/project",
+            "/srv/someone/project",
+            "/srv/someone/project",
             "--ro-bind",
-            "/var/home/someone/project",
+            "/srv/someone/project",
             "/dev/shm/project",
         ],
         "the canonical root is always bound, a duplicate spelling is not bound twice"
@@ -167,16 +167,16 @@ fn replaced_locations_compare_whole_components() {
     assert_eq!(replaced_location(Path::new("/proc/1")), None);
 }
 
-/// The home folder opened as the project holds the private state below `~/.cache`;
+/// A project whose state lies inside it, below `.cache`,
 ///  bubblewrap applies mounts in order and a later one covers an earlier one,
 ///  so the writable state bind must come after the read-only project bind or the server could not write its own state.
 #[test]
 fn state_inside_the_project_is_bound_writable_after_the_read_only_project() {
-    let wanted = request("/var/home/someone", &["/home/someone"]);
-    let state = "/var/home/someone/.cache/monochromatic-ide/language/someone-0/rust-analyzer";
+    let wanted = request("/srv/someone", &["/mnt/someone"]);
+    let state = "/srv/someone/.cache/monochromatic-ide/language/someone-0/rust-analyzer";
     let launch = recipe(&wanted, Path::new(state), "/usr/bin/bwrap", &[]).expect("recipe");
     let args = &launch.args;
-    let project = triple(args, "--ro-bind", "/var/home/someone", "/var/home/someone");
+    let project = triple(args, "--ro-bind", "/srv/someone", "/srv/someone");
     let writable = triple(args, "--bind", state, state);
     assert!(
         project.is_some() && writable.is_some(),

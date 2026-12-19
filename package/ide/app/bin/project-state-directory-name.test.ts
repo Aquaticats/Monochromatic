@@ -12,7 +12,7 @@ import { projectStateDirectoryName } from './project-state-directory-name.ts';
 void test(
   'keeps the name of a project that is already a directory name',
   () => {
-    assert.equal(projectStateDirectoryName('/home/user/temp/agent/ide-language-confinement-abc/ts-project'), 'ts-project');
+    assert.equal(projectStateDirectoryName('/work/ide-language-confinement-abc/ts-project'), 'ts-project');
     assert.equal(projectStateDirectoryName('ts-project'), 'ts-project');
     assert.equal(projectStateDirectoryName('a.b-c_d'), 'a.b-c_d');
     assert.equal(projectStateDirectoryName('rust-project'), 'rust-project');
