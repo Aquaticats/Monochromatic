@@ -29,6 +29,7 @@ import {
   createHash,
 } from 'node:crypto';
 import {
+  constants,
   createReadStream,
   type Dirent,
   type Stats,
@@ -1812,6 +1813,7 @@ async function copyRegularFile({
     ? copyFile(
       sourcePath,
       destPath,
+      constants.COPYFILE_FICLONE,
     )
     : writeFile(
       destPath,

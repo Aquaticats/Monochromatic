@@ -126,7 +126,7 @@ async function makeFixture(): Promise<{
 await describe({
   name: '',
   children: [
-    await describe({
+    describe({
       name: 'createFreshCopy',
       children: [
         it({
