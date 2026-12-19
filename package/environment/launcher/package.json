@@ -4,10 +4,15 @@
   "description": "Computes this repository's PATH and declared variables and runs a program with them or prints them for a shell.",
   "type": "module",
   "private": true,
-  "version": "0.0.1",
+  "version": "0.0.10",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "launcher": "dist/final/node/bin.mjs"
+    "launcher": "src/bin/launcher.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "launcher": "dist/final/node/bin.published.mjs"
+    }
   },
   "exports": {
     ".": {

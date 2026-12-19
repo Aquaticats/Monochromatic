@@ -1,6 +1,6 @@
 # Build environment for the `nested-wayland-session` compositor.
 # The host is an immutable-style Fedora without the dev headers Smithay's build
-# links against, so all cargo work happens inside this container (see mise.toml).
+# links against, so all cargo work happens inside this container (see BUILD).
 # The base is CachyOS, unpinned (doc/decision/container-base-distro.md); CACHYOS_IMAGE lets the caller pick the
 # x86-64-v3 or x86-64-v4 build of CachyOS that the host CPU supports.
 # This image is BUILD-ONLY: the resulting binary runs on the HOST Wayland session

@@ -11,7 +11,7 @@ and reports every export whose backing symbol has zero resolved references anywh
 ```bash
 # report findings for the current workspace; without a root argument the
 # CLI walks up from the working directory to the nearest pnpm-workspace.yaml
-mise run //package/mutation-test/cli-unused-export:run
+pants --no-pantsd export-codegen //package/mutation-test/cli-unused-export:run
 
 # machine-readable output
 node src/cli.ts --json

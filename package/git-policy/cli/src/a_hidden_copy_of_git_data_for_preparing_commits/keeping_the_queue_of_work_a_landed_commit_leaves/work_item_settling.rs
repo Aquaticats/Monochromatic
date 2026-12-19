@@ -2,15 +2,19 @@
 //!  What a consumer does with the item it holds:
 //! move its claim to `done` or to another state,
 //! start the claim's lease again,
-//! and how long the oldest pending item has waited.
+//! how long the oldest pending item has waited,
+//! keep the last try's answer in a failed relink's record,
+//! and who a recovery tells about an item it gives up on.
 //! Why:
 //!  A settlement reaches only the claim it was made for,
 //! because the claim's file name carries its generation,
-//! so every step here renames one claim file of the record it was given (`work_item_record.rs`).
+//! so every step here renames one claim file of the record it was given (`work_item_record.rs`),
+//! and a recovery reports the item it gives up on through one trait a notice implements.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! settle(workDir, claimed, 'done'); const renewed = renewClaim(workDir, claimed.name, now);
+//! interface GivenUpNotice { tell(item: WorkItem): boolean; lastFailureForTheRecord(item: WorkItem): string | undefined; settled(item: WorkItem): void }
 //! ```
 
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
@@ -19,8 +23,13 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     stamp_modification_time,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
+/// Import the record shape whose last answer the failed record carries.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+/// Import the one-rename publisher of a rewritten record.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
+    FAILED,
     PENDING,
     claim_file_name,
     entries_oldest_first,
@@ -60,6 +69,118 @@ pub fn settle(
     state: &str,
 ) -> Result<(), String> {
     return settle_named(work_dir, claimed.name.as_str(), state);
+}
+
+/// What:
+///  Write `reason` into the failed record of `item` as `lastFailure`,
+///  replacing the file's bytes in one rename.
+/// Why:
+///   A failed record is read after the worktree's notice and the reason beside the queue are gone,
+///  so its own bytes must say why the wrapper gave up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeWithLastFailure(reason));
+/// ```
+pub(crate) fn name_the_last_failure(
+    work_dir: &Path,
+    item: &WorkItem,
+    reason: &str,
+) -> Result<(), String> {
+    // What: the failed record's own name, filed by the item's id.
+    // Why:  every state directory files a record under the id its name carries.
+    // In TS: `const path = join(workDir, FAILED, item.id());`
+    let path: PathBuf = state_directory(work_dir, FAILED).join(item.id());
+    // What: the record encoded with the reason in its own field.
+    // Why:  the bytes a reader sees after the move name the last try's answer.
+    // In TS: `const bytes = item.encodeWithLastFailure(reason);`
+    let bytes: String = item.encode_with_last_failure(Some(reason));
+    // What: whether the rewritten record could be published over the failed one.
+    // Why:  a refusal is said by the service and leaves the failed record as it was, still naming no reason.
+    // In TS: `const refused = replaceFileSync(path, bytes); if (refused) return refused.message;`
+    if let Err(error) = replace_private_file_unsynced(path.as_path(), bytes.as_bytes()) {
+        return Err(format!(
+            "the reason the record {} failed could not be written into {} ({error})",
+            item.id(),
+            path.display(),
+        ));
+    }
+    return Ok(());
+}
+
+/// What:
+///  Who a recovery tells about the items it gives up on,
+///  and what it takes back once the record is where nothing reads it again.
+///  A `trait` is a named set of methods that different types can each supply,
+/// like a TypeScript `interface`.
+/// Why:
+///   The notice that names an abandoned push needs the Git directory and writes a file,
+/// and a control stands in for it to see when it is called;
+/// a value keeps that step out of the recovery itself.
+/// The answer says whether the person was told:
+/// a push is not settled while its notice could not be written.
+///  A word kept for a later telling outlives the words themselves,
+///  because a pass killed between the notice and the move is told again by the next one;
+///  it is taken back only here,
+///  after the record is in `failed`,
+///  so a kill at that instruction costs one file nothing reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface GivenUpNotice { tell(givenUp: WorkItem): boolean; lastFailureForTheRecord(givenUp: WorkItem): string | undefined; settled(givenUp: WorkItem): void }
+/// ```
+pub(crate) trait GivenUpNotice {
+    /// Tell the person about `given_up`,
+    /// before the record moves to `failed`,
+    /// and answer whether the words are where a command will show them.
+    fn tell(
+        &self,
+        given_up: &WorkItem,
+    ) -> bool;
+
+    /// What:
+    ///  The last try's answer a record moved to `failed` should carry in its own bytes,
+    ///  or nothing for a kind that keeps no answer there.
+    /// Why:
+    ///   The record outlives the worktree's notice and the reason file beside the queue,
+    ///  so a reader of `failed` learns what stopped the work from the record itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lastFailureForTheRecord(givenUp: WorkItem): string | undefined;
+    /// ```
+    fn last_failure_for_the_record(
+        &self,
+        _given_up: &WorkItem,
+    ) -> Option<String> {
+        // What: no answer for a kind whose notices keep none in the record.
+        // Why:  only a relink has a tool answer worth naming in its failed record.
+        // In TS: `return undefined;`
+        return None;
+    }
+
+    /// Take back whatever was kept only for that telling,
+    /// after `given_up` reached `failed` and no later pass will tell again.
+    ///  Most notices keep nothing,
+    /// so the nothing here is the whole answer for them.
+    fn settled(
+        &self,
+        _given_up: &WorkItem,
+    ) {
+    }
+}
+
+/// The step of a recovery that tells nobody about the items it gives up,
+/// which is every caller that writes no notice.
+pub(crate) struct NoNotice;
+
+impl GivenUpNotice for NoNotice {
+    fn tell(
+        &self,
+        _given_up: &WorkItem,
+    ) -> bool {
+        return true;
+    }
 }
 
 /// `settle` for the claim file `name`,

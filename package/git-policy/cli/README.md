@@ -2416,7 +2416,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   Only a Git whose release cannot be read stops the command.
   The constant follows the test image's Git:
    the gate image installs the distribution's current `git` package,
-   so when `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` reports a newer release,
+   so when `pants --no-pantsd run //package/git-policy/cli:test.git-image` reports a newer release,
    raise the constant to it with the first gate run on that release.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
@@ -2438,16 +2438,10 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 ## Install
 
 The crate is published on crates.io.
-Install it as a `cargo:` tool of [mise][mise],
-the way the repository installs `monochromatic-lint`:
+The repository installs it through [chromapm][chromapm],
+which records the crate in `chromapm.plan.jsonc` and pins it in `chromapm.lock.json`.
 
-```toml
-# mise.toml
-[tools]
-"cargo:monochromatic-git-policy-cli" = { version = "latest", os = ["linux"] }
-```
-
-`mise install` downloads the release archive of the crate's GitHub release when one exists for the host.
+`chromapm install` downloads the release archive of the crate's GitHub release when one exists for the host.
 Otherwise it compiles the crate from source with the Rust toolchain.
 `cargo install monochromatic-git-policy-cli --locked` compiles the same executable into `~/.cargo/bin`.
 
@@ -2504,11 +2498,11 @@ link it as `git` in a directory that comes before the real Git on `PATH`:
 ```sh
 # Run in the repository once per checkout, after the installation.
 mkdir --parents .cache/monochromatic-git-policy-cli-bin
-ln --symbolic --force "$(mise which monochromatic-git-policy-cli)" .cache/monochromatic-git-policy-cli-bin/git
+ln --symbolic --force "$(launcher exec -- sh -c 'command -v monochromatic-git-policy-cli')" .cache/monochromatic-git-policy-cli-bin/git
 ```
 
-Never name a file `git` inside the tool's own `bin/` directory.
-`mise` would then create a `git` shim for the whole account,
+Never name a file `git` inside the tool's own `bin/` directory:
+the account-wide tool exposure directory would then put that `git` on every `PATH`,
 and every Git command would run through the wrapper.
 
 The wrapper never starts itself as Git.
@@ -5036,7 +5030,9 @@ For a relink the report names the record and the commit service's journal.
 Look for the record in `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`.
 In `done` the service finished the record.
 In `pending` or `claimed` it still has work to do.
-In `failed` it gave up.
+In `failed` it gave up,
+and its `lastFailure` field names the last try's answer,
+so the record itself says why after the worktree's notice and the reason beside the queue are gone.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,
@@ -5059,10 +5055,10 @@ a frozen offline install can need a [missing registry mirror](../../../doc/troub
 The remedy depends on the tool that failed.
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run chromapm:install`.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && pants --no-pantsd run //:chromapm.install`.
 ```
 
-Run `mise run chromapm:install` in the affected worktree to retry that part of the repair.
+Run `pants --no-pantsd run //:chromapm.install` in the affected worktree to retry that part of the repair.
 
 The line waits in that worktree's own Git directory,
 so only a command run there shows it,
@@ -5444,10 +5440,7 @@ The rule is:
   uv's cache (`UV_CACHE_DIR`,
   else on macOS `~/Library/Caches/uv` when that directory already exists,
   else `XDG_CACHE_HOME/uv` for an absolute value,
-  else `~/.cache/uv`) and mise's data directory (`MISE_DATA_DIR`,
-  else `XDG_DATA_HOME/mise`,
-   else `~/.local/share/mise`),
-  where mise keeps its plugin clones and updates them with a forced checkout,
+  else `~/.cache/uv`),
   and Cargo's build-script output directory (`OUT_DIR`,
   which Cargo sets for every build script and passes on to what it starts),
   where a crate that vendors another project clones it and runs Git in that clone,
@@ -6938,6 +6931,13 @@ Nothing of that merge is in the checkout,
 so no later command waits for the lock:
 a command that meets the record says where the merge is saved and goes on at once,
 and the first command run once the lock is free finishes the merge.
+A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock` is read the same way:
+the daily update names its live holder by process number there,
+a fast-forward merge as well as an isolated one is saved on `refs/cli-git/kept/<n>` and exits 0,
+and no command finishes that saved merge while the lock lives,
+so the update's write of the catalog it read before the merge does not replace the merge's entry.
+A lock that names no live process holds nothing,
+which is the rule the daily update's own lock reader applies.
 A merge that had already begun its checkout update is the other case:
 a command that meets one waits for the lock,
 bounded,
@@ -8319,7 +8319,7 @@ and without it a merge conflict changes nothing.
 When a merge conflicts and every conflicted path matches an entry,
 and only entries whose patterns match a conflicted path are run,
 the wrapper checks out the merge tree in its private scratch folder,
-runs each matched task there with `mise run <task>`,
+runs each matched target there with `pants --no-pantsd export-codegen <target>` ,
 and takes what the task built into the merge tree.
 The checkout runs in four private-index `git checkout-index` workers,
 and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
@@ -8551,7 +8551,7 @@ fractional or non-numeric value is ignored.
   1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the service's wait for the
    whole review of a commit
    (`REVIEW_CEILING`,
-  with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
+  with `SHADOW_REVIEW_SHA=<commit>` naming that commit so the service reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
    (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the figures and the method).
   The ceilings are not variables you can set.
@@ -9950,9 +9950,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
 pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls
-pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container
+pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <version>
 ```
 
@@ -10586,7 +10586,7 @@ so the gate does not pass today.
   a release is dispatched,
   awaited and installed as before,
   on the pass's report;
-  then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
+  then `pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
   and `native:gate:verdict` reads its verdict.
   The verdict is recorded with the release in this file.
@@ -10595,7 +10595,7 @@ so the gate does not pass today.
 
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.gate -- <worktree name or full path> <label>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
+pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip
 pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 
@@ -10982,7 +10982,7 @@ nothing in this package reads them.
 
 ```sh
 # Run from the repository top level.
-pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks
 pants --no-pantsd run //package/git-policy/cli:native.ts-checks -- //package/mutation-test/cli-cargo-mutants:test:unit
 pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.10
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1-alpha.10
@@ -11124,7 +11124,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   whose steps and texts live in `bin/native-install-steps.ts`):
   `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli`,
   the `chromapm.lock.json` diff printed whole,
-  `pants --no-pantsd export-codegen //:chromapm.install`,
+  `pants --no-pantsd run //:chromapm.install`,
   a refusal unless `git --version` prints this release's own line,
   the lock committed as `chore(toolchain): monochromatic-git-policy-cli <version>`,
   and then the newest line of the wrapper's commit timing record beside the common Git directory
@@ -11608,7 +11608,7 @@ through `.github/actions/rust-toolchain-setup`:
 `crate-release.yml` and `npm-release.yml`.
 The compiler a release is built with is therefore the one the gate ran,
 and each job's log carries the compiler's own version line.
-`pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints that compiler's version line,
+`pants --no-pantsd run //package/git-policy/cli:test.git-image` prints that compiler's version line,
 and the release of each tool the base image got.
 Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is
@@ -12521,7 +12521,7 @@ not through these tips.
 `LGPL-3.0-or-later`.
 The license texts are in `LICENSES/`.
 
-[mise]: https://mise.jdx.dev/
+[chromapm]: ../../chromapm/cli/README.md
 [repository]: https://github.com/Aquaticat/Monochromatic
 [askpass-dialog]: ../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md
 

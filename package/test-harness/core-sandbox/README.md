@@ -44,10 +44,10 @@ The runner separately owns rejection observation and its async-context storage.
 
 ```bash
 # From the repository root.
-mise run //package/test-harness/core-sandbox:buildAndTest
-mise run //package/test-harness/core-sandbox:lint
-mise run //package/test-harness/core:buildAndTest
-mise run //package/test-harness/core:test:browser
+pants --no-pantsd export-codegen //package/test-harness/core-sandbox:buildAndTest
+pants --no-pantsd export-codegen //package/test-harness/core-sandbox:lint
+pants --no-pantsd export-codegen //package/test-harness/core:buildAndTest
+pants --no-pantsd run //package/test-harness/core:test.browser
 ```
 
 Local tests exercise the built factories and disposal paths.

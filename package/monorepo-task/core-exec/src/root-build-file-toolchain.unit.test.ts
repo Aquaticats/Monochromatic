@@ -152,10 +152,11 @@ await describe({
         expect(carries.map(function name(file,) {
           return file.path;
         },),).not.toEqual([],);
-        // The image is a glibc distribution, so the musl rows of the lock are archives it cannot run and cannot carry.
+        // The image is a glibc Linux distribution, so the lock's musl rows and its rows for other systems (macos-arm64)
+        // are archives it cannot run and cannot carry.
         const runnable = Object.entries(row.artifacts,)
-          .filter(function notMusl([platform,],) {
-            return !platform.includes('musl',);
+          .filter(function glibcLinux([platform,],) {
+            return platform.startsWith('linux-',) && !platform.includes('musl',);
           },);
         expect(runnable.length,).toBeGreaterThan(0,);
         for (const file of carries) {

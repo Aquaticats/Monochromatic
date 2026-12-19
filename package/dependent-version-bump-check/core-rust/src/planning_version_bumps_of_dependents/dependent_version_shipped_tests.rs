@@ -83,7 +83,7 @@ fn a_built_output_package_counts_tracked_source_and_build_inputs_but_not_tests()
         "package/module/pkg/src/index.unit.test.ts",
         &facts
     ));
-    assert!(shipped("package/module/pkg/mise.toml", &facts));
+    assert!(shipped("package/module/pkg/BUILD", &facts));
     assert!(shipped(
         "package/module/pkg/rolldown.node.config.ts",
         &facts

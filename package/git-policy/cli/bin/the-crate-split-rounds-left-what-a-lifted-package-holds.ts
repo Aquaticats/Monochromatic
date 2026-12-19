@@ -4,7 +4,7 @@
 
  The plan's step 10 gives a lift four things beside its files
  (`doc/planning/cli-git-source-layout-target-tree.md`, "Move order", item 10): "new `Cargo.toml` with `path` dependencies
- pinned `=<version>`, a README whose first paragraph is the job line, a `mise.toml` like a sibling, the sidecars with it, the
+ pinned `=<version>`, a README whose first paragraph is the job line, a `BUILD` like a sibling, the sidecars with it, the
  `pub(crate)` items that another package names widened". The stand-alone test it then asks to show also refuses a library
  that depends on anything going into the program (section "The stand-alone test"). Three of those are facts of files, which
  this file reads; the fourth is a build, which no reading of files proves, and the line says so.
@@ -39,7 +39,7 @@ export const README_FILE = 'README.md';
 /**
  The task file step 10 asks a lift to write beside the manifest, like a sibling package's.
  */
-export const MISE_FILE = 'mise.toml';
+export const BUILD_FILE = 'BUILD';
 
 /**
  The ending a Rust source carries, which is what a library's package is asked to hold.
@@ -69,9 +69,9 @@ export type PackageFacts = {
    */
   readonly readmeStands: boolean;
   /**
-   Whether a `mise.toml` stands beside the library's manifest.
+   Whether a `BUILD` stands beside the library's manifest.
    */
-  readonly miseStands: boolean;
+  readonly buildStands: boolean;
   /**
    The library crates its own files write by crate name whose manifest entry is no path dependency pinned to one version,
    named as the line names them.
@@ -140,7 +140,7 @@ export async function whatALiftedPackageHolds({
   if (!manifestStands) {
     return {
       readmeStands: false,
-      miseStands: false,
+      buildStands: false,
       unpinnedDependencies: [],
       programDependencies: [],
       programPaths: [],
@@ -192,9 +192,9 @@ export async function whatALiftedPackageHolds({
       packageFolder,
       README_FILE,
     ), },),
-    miseStands: await exists({ path: join(
+    buildStands: await exists({ path: join(
       packageFolder,
-      MISE_FILE,
+      BUILD_FILE,
     ), },),
     unpinnedDependencies: namedLibraries
       .filter(function owes(one) {
@@ -318,8 +318,8 @@ export function whyThePackageFallsShort({
   const said: string[] = [];
   if (!packageFacts.readmeStands)
     said.push(`no ${README_FILE} stands beside ${named}`,);
-  if (!packageFacts.miseStands)
-    said.push(`no ${MISE_FILE} stands beside ${named}`,);
+  if (!packageFacts.buildStands)
+    said.push(`no ${BUILD_FILE} stands beside ${named}`,);
   /**
    The library crates its manifest owes a pinned path dependency for, as one phrase.
    */

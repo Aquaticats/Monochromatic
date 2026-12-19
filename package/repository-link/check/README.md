@@ -52,7 +52,7 @@ so later calls never look the link up again.
 
 ## Install outside the repository
 
-`mise run //package/repository-link/check:install:outside-repository` (after the build) copies the bins to
+`pants --no-pantsd export-codegen //package/repository-link/check:install.outside-repository` (after the build) copies the bins to
 `~/.local/share/monochromatic-dev/repository-link/`.
 The bins import only node's own modules,
 so the copy runs with the repository away.

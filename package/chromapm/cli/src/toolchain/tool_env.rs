@@ -219,10 +219,14 @@ fn tool_home(
         return directory.to_path_buf();
     }
     let only_child: PathBuf = inside.remove(0);
-    if !is_executable(&only_child.join("bin").join(first_bin)) {
-        return directory.to_path_buf();
+    if is_executable(&only_child.join("bin").join(first_bin)) {
+        return only_child;
     }
-    return only_child;
+    let mac_home: PathBuf = only_child.join("Contents").join("Home");
+    if is_executable(&mac_home.join("bin").join(first_bin)) {
+        return mac_home;
+    }
+    return directory.to_path_buf();
 }
 
 /// What:

@@ -43,7 +43,7 @@ const scannerPackage: SourcePackage = {
     'tests',
     'data',
     'bin',
-    'mise.toml',
+    'BUILD',
   ],
 };
 
@@ -80,7 +80,7 @@ const fuzzPackage: SourcePackage = {
     'seed',
     'dictionary',
     'bin',
-    'mise.toml',
+    'BUILD',
   ],
 };
 

@@ -1256,7 +1256,7 @@ function fixtureFiles(): readonly FixtureFile[] {
           text: liftedLibraryReadme({ library, },),
         },
         {
-          path: `package/${library}/core-rust/mise.toml`,
+          path: `package/${library}/core-rust/BUILD`,
           text: liftedLibraryMise({ library, },),
         },
         {

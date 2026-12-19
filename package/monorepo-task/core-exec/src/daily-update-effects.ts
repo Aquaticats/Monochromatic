@@ -330,7 +330,7 @@ export async function removeFileAt(absolutePath: string,): Promise<void> {
 
  @example
  ```ts
- logLine('running: pants --no-pantsd export-codegen //:chromapm.update',);
+ logLine('running: pants --no-pantsd run //:chromapm.update',);
  ```
  */
 export function logLine(line: string,): void {

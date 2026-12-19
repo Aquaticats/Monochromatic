@@ -297,7 +297,7 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
-self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/stylistic:build` first).
+self-contained `dist/final/node/index.mjs` (run `pants --no-pantsd export-codegen //package/oxlint-plugin/stylistic:build` first).
 TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Design decisions
@@ -375,8 +375,8 @@ Fixture-based tests cover all rules plus autofix verification,
 and focused utility tests cover chain and indentation helpers:
 
 ```bash
-mise run buildAndTest -- package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts
-mise run //package/oxlint-plugin/stylistic:test:unit
+pants --no-pantsd run //:buildAndTest -- package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts
+pants --no-pantsd export-codegen //package/oxlint-plugin/stylistic:test.unit
 ```
 
 Test fixtures live in `package/test-fixture/oxlint-stylistic/src/` with `valid/` and `invalid/` directories.

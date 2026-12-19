@@ -31,7 +31,7 @@ the restricted dialect lets `forbidden-regex` win on raw scanning throughput.
 
 ```sh
 # from the repo root
-mise run //package/forbidden-strings/core.bench:run
+pants --no-pantsd export-codegen //package/forbidden-strings/core.bench:run
 ```
 
 It prints lines/s and MB/s for each engine,
@@ -44,7 +44,7 @@ sized to keep a run to a few seconds on a modest machine.
 
 ```sh
 # from the repo root
-mise run //package/forbidden-strings/core.bench:test
+pants --no-pantsd export-codegen //package/forbidden-strings/core.bench:test
 ```
 
 The crate's unit tests pin the rule-line extractor and the porter pass

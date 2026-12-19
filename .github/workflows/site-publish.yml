@@ -27,7 +27,7 @@ name: site-publish
 #   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
 #   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
 # - The repositories' tools come from Pants, which .github/actions/task-cli-setup puts on PATH beside Node and pnpm;
-#   no workflow here runs `mise`. Generated package tasks run with `pants --no-pantsd export-codegen <address>`. A task
+#   no workflow here runs a task runner other than Pants. Generated package tasks run with `pants --no-pantsd export-codegen <address>`. A task
 #   that needs runtime arguments runs its node program through `pants --no-pantsd run //:node -- <script> <words>`, since
 #   the `run` goal runs runnable targets such as `//:node` and not an `adhoc_tool`.
 # - Every path below is the path the task itself reads: a publish task resolves `dist` against the package folder, so

@@ -26,7 +26,7 @@
 //! Run:
 //! `cargo test --release --lib account_companion -- --ignored --nocapture companion_cost_measurement`
 //! with `CLI_GIT_ACCOUNT_COMPANION_MEASUREMENT_ROOT` naming a scratch folder outside the repository,
-//! and the release wrapper built by `mise run //package/git-policy/cli:native:build:release`.
+//! and the release wrapper built by `pants --no-pantsd export-codegen //package/git-policy/cli:native.build.release`.
 
 use super::{
     Switch,
@@ -178,7 +178,7 @@ fn companion_cost_measurement() {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("target/release/monochromatic-git-policy-cli");
     assert!(
         binary.is_file(),
-        "the release wrapper is not built at {}; run `mise run //package/git-policy/cli:native:build:release` first",
+        "the release wrapper is not built at {}; run `pants --no-pantsd export-codegen //package/git-policy/cli:native.build.release` first",
         binary.display()
     );
     make_fixture(repository.as_path());

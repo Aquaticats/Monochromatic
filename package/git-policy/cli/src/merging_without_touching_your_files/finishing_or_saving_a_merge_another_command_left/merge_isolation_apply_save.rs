@@ -47,7 +47,9 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// and the lines for a merge the branch moved under before it could be saved.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
+    WhatStoodInTheCheckout,
     WhyTheMergeIsSaved,
+    a_deferred_save_behind_the_daily_update,
     a_deferred_save_finding,
     a_merge_that_could_not_be_kept,
     a_merge_the_branch_moved_before_its_save,
@@ -99,21 +101,30 @@ use std::time::SystemTime;
 /// What held the checkout against this merge's own apply,
 /// so its result is kept beside the checkout for a later command instead.
 /// Why:
-///  Two things stop a merge that has nothing of itself in the checkout from applying:
+///  Three things stop a merge that has nothing of itself in the checkout from applying:
 ///  another program's hold on `index.lock`,
+///  a live holder of the daily update's run lock,
 ///  and another merge this checkout has not concluded.
 ///  Each ends in its own line,
-///  and one record names both here so no caller words either,
-///  and a third such thing is a variant rather than a second save path.
+///  and one record names all three here so no caller words them,
+///  and a fourth such thing is a variant rather than a second save path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhatHeldTheCheckout = { kind: 'the-index-lock'; why: WhyTheMergeIsSaved } | { kind: 'an-open-merge'; open: AnOpenMerge };
+/// type WhatHeldTheCheckout = { kind: 'the-index-lock'; why: WhyTheMergeIsSaved } | { kind: 'the-daily-update-lock'; lock: string; pid: number } | { kind: 'an-open-merge'; open: AnOpenMerge };
 /// ```
 pub(crate) enum WhatHeldTheCheckout<'a> {
     /// Another program holds this repository's index,
     /// as the wait that reads it words the hold.
     TheIndexLock(&'a WhyTheMergeIsSaved),
+    /// The daily update holds its run lock at this path,
+    /// naming this live process number.
+    TheDailyUpdateLock {
+        /// The path of the daily update's run lock.
+        lock: &'a Path,
+        /// The live process number the lock names.
+        pid: u64,
+    },
     /// A merge another command left open in this checkout has not concluded.
     AnOpenMerge(&'a AnOpenMerge),
 }
@@ -345,19 +356,25 @@ pub(crate) fn save_for_a_later_finish(
         the_paths_were_cleared,
         kept_on: kept,
     };
-    // What: the merge another command left open, when that and not a lock is what held this checkout;
-    //       `None` is the lock's arm.
-    // Why:  every line this function prints names what held the checkout, and an open merge is no lock.
-    // Gotcha: the name is not `open`, because the match below binds a hold's own open merge to that
-    //         name and clippy refuses an unrelated binding that shadows another.
+    // What: what stood in the checkout, in the words the failure lines take.
+    // Why:  the index lock, the daily update's run lock and an open merge end differently, and every line needs the right one.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const openMerge = hold.kind === 'an-open-merge' ? hold.open : undefined;
+    // const stood = hold.kind === 'an-open-merge' ? { kind: 'open-merge', open: hold.open } : hold.kind === 'the-daily-update-lock' ? { kind: 'daily-update-run-lock', lock: hold.lock, pid: hold.pid } : { kind: 'index-lock', lock: indexLock };
     // ```
-    let open_merge: Option<&AnOpenMerge> = match hold {
-        WhatHeldTheCheckout::AnOpenMerge(held) => Some(held),
-        WhatHeldTheCheckout::TheIndexLock(_) => None,
+    let stood: WhatStoodInTheCheckout<'_> = match &hold {
+        WhatHeldTheCheckout::TheIndexLock(_) => {
+            WhatStoodInTheCheckout::TheIndexLock(lock.as_path())
+        }
+        WhatHeldTheCheckout::TheDailyUpdateLock {
+            lock: held,
+            pid,
+        } => WhatStoodInTheCheckout::TheDailyUpdateRunLock {
+            lock: held,
+            pid: *pid,
+        },
+        WhatHeldTheCheckout::AnOpenMerge(open) => WhatStoodInTheCheckout::AnOpenMerge(open),
     };
     // What: whether the merge is saved because a merge another command left open stood in this checkout.
     // Why:  that is the one save whose merge the next command may make again on a branch that moved, so the name the
@@ -367,7 +384,7 @@ pub(crate) fn save_for_a_later_finish(
     // ```ts
     // const anOpenMergeStood = hold.kind === 'an-open-merge';
     // ```
-    let an_open_merge_stood: bool = open_merge.is_some();
+    let an_open_merge_stood: bool = matches!(&hold, WhatHeldTheCheckout::AnOpenMerge(_));
     // The branch is read before anything of the save is written: a merge built on a head the branch no longer names can never be
     //  finished by a later command, so saving it would report a merge that never lands (issue 6473).
     if the_branch_moved(session, intent) {
@@ -401,21 +418,11 @@ pub(crate) fn save_for_a_later_finish(
                 )
                 .as_str(),
             );
-            return Ok(the_merge_is_not_saved(
-                reference,
-                lock.as_path(),
-                open_merge,
-                &bytes,
-            ));
+            return Ok(the_merge_is_not_saved(reference, &stood, &bytes));
         }
     };
     let Some(side_ref) = keep_on_a_side_ref(session, plan.new_oid) else {
-        return Ok(the_merge_is_not_saved(
-            reference,
-            lock.as_path(),
-            open_merge,
-            &bytes,
-        ));
+        return Ok(the_merge_is_not_saved(reference, &stood, &bytes));
     };
     later.side_ref = Some(side_ref.clone());
     if let Err(error) = write_merge_intent(plan.git_dir, &later) {
@@ -428,10 +435,9 @@ pub(crate) fn save_for_a_later_finish(
             stdout: String::new(),
             stderr: a_merge_whose_save_could_not_be_recorded(
                 reference,
-                lock.as_path(),
+                &stood,
                 side_ref.as_str(),
                 plan.new_oid,
-                open_merge,
                 &bytes,
             ),
         });
@@ -444,10 +450,20 @@ pub(crate) fn save_for_a_later_finish(
         )
         .as_str(),
     );
-    let said: String = match hold {
+    let said: String = match &hold {
         WhatHeldTheCheckout::TheIndexLock(why) => {
             a_deferred_save_finding(reference, lock.as_path(), side_ref.as_str(), why, &bytes)
         }
+        WhatHeldTheCheckout::TheDailyUpdateLock {
+            lock: held,
+            pid,
+        } => a_deferred_save_behind_the_daily_update(
+            reference,
+            held,
+            side_ref.as_str(),
+            *pid,
+            &bytes,
+        ),
         WhatHeldTheCheckout::AnOpenMerge(open) => {
             a_save_behind_an_open_merge(reference, side_ref.as_str(), open, &bytes)
         }
@@ -514,18 +530,17 @@ pub(crate) fn save_behind_an_open_merge(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const notSaved = (reference, lock, open, bytes) => finished(0, aMergeThatCouldNotBeKept(reference, lock, open, bytes));
+/// const notSaved = (reference, held, bytes) => finished(0, aMergeThatCouldNotBeKept(reference, held, bytes));
 /// ```
 fn the_merge_is_not_saved(
     reference: &str,
-    lock: &Path,
-    open: Option<&AnOpenMerge>,
+    held: &WhatStoodInTheCheckout<'_>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> IsolatedMerge {
     return IsolatedMerge::Finished {
         code: 0,
         stdout: String::new(),
-        stderr: a_merge_that_could_not_be_kept(reference, lock, open, bytes),
+        stderr: a_merge_that_could_not_be_kept(reference, held, bytes),
     };
 }
 

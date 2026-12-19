@@ -27,10 +27,10 @@ The rationale and rejected alternatives are recorded in
    The toolchain is managed repo-wide in [`chromapm.plan.jsonc`](../../../chromapm.plan.jsonc),
   whose nightly `rust` tool declares the `rust-src` and `llvm-tools` components,
   and pinned in [`chromapm.lock.json`](../../../chromapm.lock.json),
-   so `mise run chromapm:install` provisions nightly (with std sources and the llvm coverage tools) for every crate,
+   so `pants --no-pantsd run //:chromapm.install` provisions nightly (with std sources and the llvm coverage tools) for every crate,
    and tasks run here inherit its `RUSTUP_TOOLCHAIN`.
 - `cargo-fuzz`.
-   Installed by `mise run chromapm:install` from the `cargo:cargo-fuzz` tool
+   Installed by `pants --no-pantsd run //:chromapm.install` from the `cargo:cargo-fuzz` tool
    [`chromapm.lock.json`](../../../chromapm.lock.json) records.
 - A C++ toolchain (clang or gcc).
    `libfuzzer-sys` builds a small C++ runtime that the targets link against.
@@ -127,17 +127,17 @@ All commands run on nightly automatically:
 the `RUSTUP_TOOLCHAIN` that `chromapm install` writes from
 [`chromapm.lock.json`](../../../chromapm.lock.json) applies its nightly toolchain to every task.
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/forbidden-strings/cli.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:<task>`.
 
 ## Bounded embedding campaign
 
 Run the embedding task through its owning container runner:
 
 ```sh
-# package/forbidden-strings/cli.fuzz/mise.toml
-mise run //package/forbidden-strings/cli.fuzz:smoke:embedding:container
-mise run //package/forbidden-strings/cli.fuzz:lint:clippy:container
+# package/forbidden-strings/cli.fuzz/BUILD
+pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:smoke.embedding.container
+pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:lint.clippy.container
 ```
 
 The runner bakes source,
@@ -206,7 +206,7 @@ When a target reports a crash:
     Note its path.
 2. Re-run the exact input to confirm:
    ```bash
-   mise run //package/forbidden-strings/cli.fuzz:run \
+   pants --no-pantsd run //package/forbidden-strings/cli.fuzz:run \
      <target> -- artifacts/<target>/crash-<sha>
    ```
 3. Minimize it via `cargo +nightly fuzz tmin <target> artifacts/<target>/crash-<sha>`

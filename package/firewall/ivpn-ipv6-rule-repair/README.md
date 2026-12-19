@@ -198,7 +198,7 @@ and that file is what the unit runs.
 Build it first:
 
 ```bash
-mise run //package/firewall/ivpn-ipv6-rule-repair:build
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:build
 ```
 
 ```bash
@@ -242,7 +242,7 @@ systemctl show ivpn-ipv6-rule-repair.service --property=FragmentPath,ExecStart
 `FragmentPath` names the installed file,
 `NextElapseUSecRealtime` the minute the timer next fires,
 and `ExecStart` the program the service runs.
-`mise run //package/firewall/ivpn-ipv6-rule-repair:check:installed` compares all three installed files with the repository's and fails,
+`pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:check.installed` compares all three installed files with the repository's and fails,
 naming both paths,
 when they differ or when an installed unit is a link.
 
@@ -283,7 +283,7 @@ before installing,
 the same answer comes from `src/bin/repair.ts`:
 
 ```bash
-mise run //package/firewall/ivpn-ipv6-rule-repair:check
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:check
 ```
 
 ## How to remove it
@@ -314,10 +314,10 @@ and it kept no state.
 ## The tests, and the control that proves the rule texts
 
 ```bash
-mise run //package/firewall/ivpn-ipv6-rule-repair:build
-mise run //package/firewall/ivpn-ipv6-rule-repair:test:unit
-mise run //package/firewall/ivpn-ipv6-rule-repair:lint:types
-mise run //package/firewall/ivpn-ipv6-rule-repair:lint:oxlint
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:build
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:test.unit
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:lint.types
+pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:lint.oxlint
 ```
 
 The unit tests run the repair's own code against a stand-in firewall (`src/test-fixtures.ts`) that answers the way the kernel's programs answer,
@@ -334,7 +334,7 @@ where the real `ip6tables` takes each text or refuses it:
 # Wrap it in a capped scope of its own, as every command of a run is; the container carries its own limits.
 systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=2G --property=CPUQuota=200% \
  --property=TasksMax=256 --property=IOWeight=1 --property=RuntimeMaxSec=600 --expand-environment=no \
- -- mise run //package/firewall/ivpn-ipv6-rule-repair:control:real-ip6tables
+ -- pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:control.real-ip6tables
 ```
 
 It prints one line per control:

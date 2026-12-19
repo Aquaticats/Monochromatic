@@ -268,8 +268,8 @@ so the live tests are `#[ignore]`d and run only in a throwaway `mvm` guest:
 
 ```text
 # the `e2e` task names no backend; the run does, and this project's guests run on OVHcloud
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
 ```
 
 A plan check run on this host reports every live test as skipped,
@@ -355,7 +355,7 @@ or refuses with the loaded version,
 the built version and the mounted datasets and imported pools the kernel reports,
 because a mounted dataset is what keeps the loaded module from going.
 `e2e/README.md` states each state and the words it prints,
-and `mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling`
+and `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling`
 checks that step on the host without a guest.
 
 ### `prepare` in a guest made from a custom template
@@ -445,7 +445,7 @@ at `30431ecc14`.
 as "The control that the image serves an offline check" below says.
 Its base is passed as `GATE_BASE_IMAGE`,
 the tag the wrapper's resolver prints
-(`mise run //package/git-policy/cli:test:git-image`),
+(`pants --no-pantsd run //package/git-policy/cli:test.git-image`),
 never typed in the recipe.
 `build-gate-image.ts` is the repository file that assembles the build context the Containerfile reads
 (the two lock-row archives,
@@ -454,7 +454,7 @@ and the crate with its fuzz sidecar under `deps/`);
 it prints the tag it built:
 
 ```text
-mise run //package/zfs/request-to-openzfs-kernel-device:build:gate-image -- --tag <tag>
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:build.gate-image -- --tag <tag>
 ```
 
 The build itself is bounded:
@@ -534,6 +534,6 @@ A crate that only builds requests calls `snapshot`,
 `clone` and the other constructors and reads the same fields without a device,
 which is what the device-free tests do.
 
-The device-free tests run through `mise run //package/zfs/request-to-openzfs-kernel-device:test` on the host,
+The device-free tests run through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test` on the host,
 while this step's gate runs the same commands inside the wrapper's gate container image,
-and the bounded fuzz smoke through `mise run //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke`.
+and the bounded fuzz smoke through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke`.

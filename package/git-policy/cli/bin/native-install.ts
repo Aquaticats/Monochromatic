@@ -448,7 +448,7 @@ async function main(): Promise<number> {
   });
   printLine((versionAnswer.stdout + versionAnswer.stderr).trimEnd());
   if (!(versionAnswer.stdout + versionAnswer.stderr).includes(wrapperVersionLine({ version, }))) {
-    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${(versionAnswer.stdout + versionAnswer.stderr).trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (pants --no-pantsd export-codegen //:chromapm.install, or command -v ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
+    throw new NativeGateError(`${gitProgram} --version does not name ${version}, so the installed wrapper is not the release that was asked for. What it printed: ${(versionAnswer.stdout + versionAnswer.stderr).trim() || '(nothing)'}. Check that ${wrapperToolName} resolves to ${version} (pants --no-pantsd run //:chromapm.install, or command -v ${wrapperToolName.slice('cargo:'.length)}) and that the wrapper's directory comes before any other ${gitProgram} on PATH.`);
   }
   /**
    What the installed build says its root modes are, when this release's build can be asked at all.
@@ -479,7 +479,7 @@ async function main(): Promise<number> {
     })).stdout;
     printLine(modesReported.trimEnd());
     if (!modesReported.includes(rootModesVersionLine({ version, }))) {
-      throw new NativeGateError(`${gitProgram} ${rootModeWords.join(' ')} --version does not name ${version}, so this build does not answer the root modes. What it printed: ${modesReported.trim() || '(nothing)'}. Every release from ${rootModesFirstRelease} answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (pants --no-pantsd export-codegen //:chromapm.install, or command -v ${wrapperToolName.slice('cargo:'.length)}).`);
+      throw new NativeGateError(`${gitProgram} ${rootModeWords.join(' ')} --version does not name ${version}, so this build does not answer the root modes. What it printed: ${modesReported.trim() || '(nothing)'}. Every release from ${rootModesFirstRelease} answers the words, so this build has lost the dispatch, or the wrapper on PATH is another release: check that the archive the lock names carries the root modes and that the wrapper on PATH is the release asked for (pants --no-pantsd run //:chromapm.install, or command -v ${wrapperToolName.slice('cargo:'.length)}).`);
     }
   } else {
     printLine(`${version} is before ${rootModesFirstRelease}, the first release whose build answers the root modes' words, so the words check is skipped: a build of ${version} cannot answer ${gitProgram} ${rootModeWords.join(' ')} --version at all, and this install keeps the checks that release can answer.`);

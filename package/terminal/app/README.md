@@ -50,7 +50,7 @@ Left to itself its build script clones Ghostty and lets `zig build` download Zig
 with no checksum of this repository,
 and Zig 0.17.1 cannot connect on this host (`doc/troubleshooting/zig-downloader-cannot-connect.md`).
 
-`mise run //package/terminal/app:fetch:ghostty-offline-inputs` fetches them first:
+`pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` fetches them first:
 Ghostty at the commit the crate pins,
 and every Zig package its library build needs,
 each from an archive whose SHA-256 is pinned in `ghostty-offline-inputs.json`.
@@ -65,7 +65,7 @@ The cargo tasks of this package run it first (a no-op when current) and pass `GH
 `GHOSTTY_ZIG_SYSTEM_DIR` to cargo.
 `monochromatic-lint.prerequisites.jsonc` names the same inputs for the closure check,
 which skips this package with the task's name when they are missing.
-`mise run //package/terminal/app:test:bin` checks the manifest rules.
+`pants --no-pantsd export-codegen //package/terminal/app:test.bin` checks the manifest rules.
 
 ## Scroll bridge
 
@@ -189,7 +189,7 @@ and the duplicate glyph pass makes those prompt characters look distorted.
 
 `libghostty-vt-sys` links the vendored Ghostty core as `libghostty-vt.so.0`.
 The package build script adds an rpath of `$ORIGIN/../lib/monochromatic-terminal` to `monochromatic-terminal`.
-The `stage:runtime-libs:release` and `stage:runtime-libs:debug` mise tasks copy the shared libraries
+The `stage.runtime-libs.release` and `stage.runtime-libs.debug` Pants targets copy the shared libraries
 `libghostty-vt.so`,
 `libghostty-vt.so.0`,
 and `libghostty-vt.so.0.1.0` from Cargo's build output into
@@ -256,7 +256,7 @@ before installing the binary in `~/.local/bin`.
 - `Containerfile.release`:
    the Ubuntu 24.04 release build environment,
    kept so binaries that ship (the IDE release builds on it) run on the oldest glibc they promise.
-- `mise.toml`:
+- `BUILD`:
    package-local build,
    lint,
    test,
@@ -293,11 +293,11 @@ the host fallback also builds it automatically when missing.
 
 ```bash
 # package/terminal/app
-mise run //package/terminal/app:image
+pants --no-pantsd export-codegen //package/terminal/app:image
 ```
 
-The tasks are defined in [`mise.toml`](mise.toml),
+The targets are defined in [`BUILD`](BUILD),
 which describes each task and where the host or container fallback applies.
-Run one with `mise run //package/terminal/app:<task>`.
+Run one with `pants --no-pantsd export-codegen //package/terminal/app:<task>`.
 The repository linter runs from the repository root:
-`mise run lint:monochromatic-lint -- package/terminal/app`.
+`pants --no-pantsd run //:lint.monochromatic-lint -- package/terminal/app`.

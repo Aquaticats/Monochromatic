@@ -24,22 +24,25 @@ use super::context::Context;
 use super::model::Artifact;
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     by_name,
     get_json,
     is_arm64,
+    is_macos,
     text_at,
 };
 /// Imports the crate's one version comparison,
 /// which also orders pre-releases.
 use crate::version::compare_versions;
 
-/// One Go release's Linux archive for an architecture (`amd64` or `arm64`):
+/// One Go release's archive for an operating system (`linux` or `darwin`)
+/// and an architecture (`amd64` or `arm64`):
 /// the file name and its SHA-256.
 fn go_archive<'a>(
     release: &'a Value,
+    os: &str,
     arch: &str,
 ) -> Option<(&'a str, &'a str)> {
     let files: &[Value] = release
@@ -49,7 +52,7 @@ fn go_archive<'a>(
         .unwrap_or(&[]);
     for file in files {
         if text_at(file, &["kind"]) == Some("archive")
-            && text_at(file, &["os"]) == Some("linux")
+            && text_at(file, &["os"]) == Some(os)
             && text_at(file, &["arch"]) == Some(arch)
         {
             return Some((text_at(file, &["filename"])?, text_at(file, &["sha256"])?));
@@ -61,10 +64,11 @@ fn go_archive<'a>(
 /// What:
 /// Resolves the Go runtime:
 /// the newest stable release in `https://go.dev/dl/?mode=json&include=all` (or the wanted version),
-/// with its Linux archives and the SHA-256 the index lists for each.
+/// with its Linux and macOS archives and the SHA-256 the index lists for each.
 /// Why:
 /// The musl platforms reuse the glibc archive,
-/// which is statically linked.
+/// which is statically linked,
+/// and the macOS platform takes the index's `darwin` `arm64` archive.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -99,11 +103,16 @@ pub fn resolve_go_runtime(
         .trim_start_matches("go")
         .to_string();
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
-    for platform in LINUX_PLATFORMS {
+    for platform in PLATFORMS {
         let arch: &str = if is_arm64(platform) { "arm64" } else { "amd64" };
-        let Some((filename, sha256)) = go_archive(release, arch) else {
+        let os: &str = if is_macos(platform) {
+            "darwin"
+        } else {
+            "linux"
+        };
+        let Some((filename, sha256)) = go_archive(release, os, arch) else {
             return Err(ResolveError::Failed(format!(
-                "{url}: go{version} lists no linux {arch} archive"
+                "{url}: go{version} lists no {os} {arch} archive"
             )));
         };
         artifacts.push((
@@ -200,7 +209,7 @@ fn newest_zig_version(index: &Value) -> Option<String> {
 /// What:
 /// Resolves Zig:
 /// the newest stable release in `https://ziglang.org/download/index.json` (or the wanted version),
-/// with the tarball and `shasum` the index lists for each architecture.
+/// with the tarball and `shasum` the index lists for each platform.
 /// Why:
 /// The TypeScript resolver reported the new version but kept the old artifact rows;
 /// this one records the new tarballs.
@@ -227,8 +236,10 @@ pub fn resolve_zig(
         },
     };
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
-    for platform in LINUX_PLATFORMS {
-        let key: &str = if is_arm64(platform) {
+    for platform in PLATFORMS {
+        let key: &str = if is_macos(platform) {
+            "aarch64-macos"
+        } else if is_arm64(platform) {
             "aarch64-linux"
         } else {
             "x86_64-linux"

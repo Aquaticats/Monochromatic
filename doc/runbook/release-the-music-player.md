@@ -367,7 +367,7 @@ the Android job writes the APK's file with `task-run //package/music-player/andr
 (`task-run` is the task CLI `.github/actions/task-cli-setup` exposes in place of `mise run`).
 Both run locally the same way through `mise run`,
 with network for `cargo fetch` and the repository's toolchain
-(`mise run chromapm:install` installs `cargo:cargo-about` from `chromapm.lock.json`).
+(`pants --no-pantsd run //:chromapm.install` installs `cargo:cargo-about` from `chromapm.lock.json`).
 
 When one of them fails,
 nothing is released.

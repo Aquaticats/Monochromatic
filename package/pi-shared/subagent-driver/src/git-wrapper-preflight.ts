@@ -105,7 +105,7 @@ const PREFLIGHT_ENVIRONMENT: Readonly<Record<string, string>> = {
  a checkout, the task that makes that link, and where it has to sit.
  */
 const WRAPPER_FIX = 'The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout, which '
-  + '`pants --no-pantsd export-codegen //:chromapm.install` makes; put that folder before the system one on the PATH the session gets.';
+  + '`pants --no-pantsd run //:chromapm.install` makes; put that folder before the system one on the PATH the session gets.';
 
 /**
  What a session loses when its `git` is not the wrapper, in one sentence every refusal carries.

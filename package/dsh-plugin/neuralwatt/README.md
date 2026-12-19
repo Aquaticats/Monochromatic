@@ -182,8 +182,8 @@ and the listing fetch bound in milliseconds.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one from this directory with `mise run <task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen <target>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build`

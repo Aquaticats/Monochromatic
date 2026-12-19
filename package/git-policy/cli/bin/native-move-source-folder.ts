@@ -13,7 +13,7 @@
  The other words are `--source-folder <path under src/>`, `--dry-run`, `--check-command <words>` for the check that must
  pass before it, and the paths a fixture names: `--crate-root`, `--repository-root`, `--data`, `--decided`,
  `--target-tree-files`, `--lifts` and `--group`. `--beside-the-crate <path>` names a folder beside the crate whose TypeScript and
- `mise.toml` name source paths, and may be given more than once.
+ `BUILD` name source paths, and may be given more than once.
 
  A folder whose files go to several target folders keeps no index of its own: the splitting module reads it once and
  answers one index for each of them, the move writes each one where its folder holds none, merges the carried lines into an

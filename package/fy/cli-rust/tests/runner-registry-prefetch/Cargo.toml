@@ -1,0 +1,15 @@
+# The registry packages the integration fixtures resolve offline,
+# fetched by the push-checks workflow before the suite runs.
+# This crate is not a member of package/fy/cli-rust and no test runs it.
+[package]
+name = "rust-cli-fy-runner-registry-prefetch"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[workspace]
+
+[dependencies]
+tokio = { version = "1", features = ["rt", "time", "rt-multi-thread", "macros"] }
+tokio-0-2 = { package = "tokio", version = "0.2", default-features = false, features = ["time", "rt-core"] }
+itoa = "1"

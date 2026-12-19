@@ -71,7 +71,7 @@ Preserve existing files and check the result of each step before continuing.
 
 ```sh
 # Repository root
-mise run //package/codex-plugin/bash-limit:build
+pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:build
 package=package/codex-plugin/bash-limit
 unit=piwork3285273.slice
 units="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
@@ -128,15 +128,15 @@ the shell exits with status 70 before executing the command.
 
 ```sh
 # Repository root
-mise run //package/codex-plugin/bash-limit:build
-mise run //package/codex-plugin/bash-limit:test
-mise run //package/codex-plugin/bash-limit:lint:types
+pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:build
+pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:test
+pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:lint.types
 ```
 
 Tests are Rust integration tests run by nextest.
 They invoke the native binary and execute its rewritten shell commands against disposable fixtures.
 
-`mise run //package/codex-plugin/bash-limit:test:host` additionally exercises an installed Codex app-server
+`pants --no-pantsd export-codegen //package/codex-plugin/bash-limit:test.host` additionally exercises an installed Codex app-server
 against a local deterministic Responses endpoint.
 It checks exact hook trust,
 successful command rewriting,

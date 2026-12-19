@@ -200,6 +200,7 @@ async function landOneSpecification({
 },): Promise<{
   readonly landed: boolean;
   readonly red: boolean;
+  readonly checksNotRun?: string;
   readonly log: string;
   readonly after: readonly (readonly string[])[];
 }> {
@@ -270,6 +271,7 @@ async function landOneSpecification({
   return {
     landed: outcome.landed,
     red: outcome.red,
+    ...((outcome.checksNotRun === undefined) ? {} : { checksNotRun: outcome.checksNotRun, }),
     log,
     after,
   };
@@ -312,6 +314,10 @@ export async function landSpecificationsInLine({
    The specifications that landed on main while a check after the merge stayed red, in order.
    */
   const redLanded: string[] = [];
+  /**
+   The specifications that landed on main while the checks after the merge did not run, each with its reason, in order.
+   */
+  const checksNotRunLanded: string[] = [];
   /* oxlint-disable eslint/no-await-in-loop -- a line lands one branch after another, because each landing changes main and the
      next one's checks and worktree removal read what it left; the `after` commands of one landing also run in order. See
      doc/lint/sequential-awaits.md. */
@@ -329,18 +335,25 @@ export async function landSpecificationsInLine({
      The summary word for this specification, keeping `RED` as the verdict of a landed branch whose post-merge check failed.
      */
     const summary = done.landed
-      ? (done.red
-        ? 'LANDED, RED: the branch is on main and a check after the merge is red'
-        : 'LANDED')
+      ? (done.checksNotRun !== undefined
+        ? `LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run: ${done.checksNotRun}`
+        : (done.red
+          ? 'LANDED, RED: the branch is on main and a check after the merge is red'
+          : 'LANDED'))
       : 'DID NOT LAND';
     context.report(`${timedLineOf({ line: `${specification} ${summary}`, },)}\n`,);
-    if ((!done.landed) || done.red) {
-      if (done.red) {
-        redLanded.push(specification,);
-      }
-      else {
-        left.push(specification,);
-      }
+    if (!done.landed) {
+      left.push(specification,);
+    }
+    else if (done.red) {
+      redLanded.push(specification,);
+    }
+    else if (done.checksNotRun !== undefined) {
+      checksNotRunLanded.push(`${specification} (${done.checksNotRun})`,);
+    }
+    if ((!done.landed)
+      || done.red
+      || (done.checksNotRun !== undefined)) {
       /**
        The log's own lines that name a failure, cut to the excerpt width.
        */
@@ -398,11 +411,15 @@ export async function landSpecificationsInLine({
    */
   const notLanded = (left.length === 0) ? 'none' : left.join(', ',);
   /**
-   The closing line, which also names every specification that landed on main while a check stayed red.
+   The closing line's parts: what did not land, and each landed verdict that stopped short of green.
    */
-  const closing = (redLanded.length === 0)
-    ? `did not land: ${notLanded}`
-    : `did not land: ${notLanded}; landed on main with RED checks: ${redLanded.join(', ',)} (the branch is on main and a check after the merge is red)`;
-  context.report(`${timedLineOf({ line: closing, },)}\n`,);
+  const closingParts = [`did not land: ${notLanded}`];
+  if (redLanded.length > 0) {
+    closingParts.push(`landed on main with RED checks: ${redLanded.join(', ',)} (the branch is on main and a check after the merge is red)`);
+  }
+  if (checksNotRunLanded.length > 0) {
+    closingParts.push(`landed on main with checks not run: ${checksNotRunLanded.join(', ',)} (the branch is on main and its checks were not run)`);
+  }
+  context.report(`${timedLineOf({ line: closingParts.join('; ',), },)}\n`,);
   return 0;
 }

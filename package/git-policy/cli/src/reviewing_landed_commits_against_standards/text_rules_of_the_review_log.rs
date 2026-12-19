@@ -5,7 +5,7 @@
 //! `toFixed(1)` of a duration,
 //! and Git's `%s` subject.
 //! Why:
-//!  The root `mise.toml` task `shadow-review` measures and cuts text in UTF-16 code units and prints numbers the way
+//!  The root `BUILD` task `shadow-review` measures and cuts text in UTF-16 code units and prints numbers the way
 //!  ECMAScript does,
 //! and its log is compared entry by entry with this port's,
 //! so the same text must give the same counts and the same bytes.

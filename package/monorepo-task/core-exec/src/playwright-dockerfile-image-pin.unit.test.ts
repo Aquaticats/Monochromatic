@@ -3,8 +3,8 @@
  resolves and the digest the image registry answers for that release's tag, in the same commit as the dependency lock
  move, and that it leaves the line alone and goes on when the registry has no image yet or does not answer.
 
- Every case drives the program the mise task starts, over a folder of its own. The registry is a local HTTP server
- written for these tests; no test asks the real registry.
+ Every case drives the program the root Pants target starts, over a folder of its own. The registry is a local HTTP
+ server written for these tests; no test asks the real registry.
  */
 
 import {
@@ -54,12 +54,12 @@ const DOCKERFILE_NAME = 'playwright.Dockerfile';
 const LOCK_NAME = 'pnpm-lock.yaml';
 
 /**
- The mise task the daily update runs, which `mise.toml` declares and which starts the program below.
+ The root task the daily update runs, which the root `BUILD` declares and which starts the program below.
  */
 const IMAGE_PIN_TASK = 'chromapm:playwright-dockerfile-image-pin';
 
 /**
- The program's own entry name, spelled as `mise.toml`'s dispatch passes it to `runWorkspaceNode`.
+ The program's own entry name, spelled as the root `BUILD` dispatch passes it to `runWorkspaceNode`.
  */
 const CLI_NAME = 'playwright-dockerfile-image-pin-cli';
 
@@ -94,9 +94,9 @@ const COMMITTED_VERSION = playwrightImagePinFromDockerfile(committedText,).versi
 const MOVED_VERSION = '99.98.97';
 
 /**
- The repository's `mise.toml`, whose task is what the update starts.
+ The repository's root `BUILD`, whose target is what the update starts.
  */
-const miseToml = await readFile(join(repositoryRoot, 'mise.toml',), 'utf8',);
+const rootBuild = await readFile(join(repositoryRoot, 'BUILD',), 'utf8',);
 
 //endregion The file, the lock, the program and the task
 
@@ -534,8 +534,9 @@ await describe({
         it({
           name: `runs \`pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin\`, starting ${CLI_NAME}`,
           fn: async function hasATaskTheUpdateStarts() {
-            expect(miseToml,).toContain(`[tasks."${IMAGE_PIN_TASK}"]`,);
-            expect(miseToml,)
+            expect(rootBuild,).toContain(`# task //:${IMAGE_PIN_TASK}\n`,);
+            expect(rootBuild,).toContain(`    name="${IMAGE_PIN_TASK.replaceAll(':', '.')}",`);
+            expect(rootBuild,)
               .toContain(`runWorkspaceNode('package/monorepo-task/core-exec', '${CLI_NAME}', [])`,);
           },
         },),

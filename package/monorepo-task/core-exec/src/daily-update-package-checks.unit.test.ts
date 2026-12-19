@@ -322,25 +322,24 @@ await describe({
           fn: async () => {
             const checks = checksFromTasks({
               tasks: [
-                // package/git-policy/cli.fuzz/mise.toml, `lint:types`: the compile that timed out in issue 6692.
+                // package/git-policy/cli.fuzz/BUILD, `lint.types`: the compile that timed out in issue 6692.
                 {
                   name: '//package/git-policy/cli.fuzz:lint:types',
                   command: 'cargo check --all-targets --locked --offline\ncargo clippy --all-targets --locked --offline -- -D warnings',
                 },
-                // package/git-policy/cli/mise.toml extends the repository's `lint:types` task template (mise.toml,
-                // `[task_templates."lint:types"]`), which mise resolves to this tsrs run for a directory that also
-                // holds a Cargo.toml.
+                // package/git-policy/cli/BUILD's `lint.types` target resolves to this tsrs run for a directory that
+                // also holds a Cargo.toml.
                 {
                   name: '//package/git-policy/cli:lint:types',
                   command: "node --input-type=module-typescript -e\nrunWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
                 },
-                // package/browserslist/core-rust/mise.toml, `lint:types`: a directory with the same three files as
+                // package/browserslist/core-rust/BUILD, `lint.types`: a directory with the same three files as
                 // package/git-policy/cli, whose check is Rust.
                 {
                   name: '//package/browserslist/core-rust:lint:types',
                   command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
                 },
-                // package/music-player/android-app/mise.toml, `lint:clippy`: the Rust crate sits in a `rust` folder,
+                // package/music-player/android-app/BUILD, `lint.clippy`: the Rust crate sits in a `rust` folder,
                 // so no Cargo.toml stands in the package directory, and the compile runs from a node dispatcher.
                 {
                   name: '//package/music-player/android-app:lint:clippy',
@@ -1111,7 +1110,7 @@ await describe({
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
               edits: {
-                'pants --no-pantsd export-codegen //:chromapm.update': {
+                'pants --no-pantsd run //:chromapm.update': {
                   'chromapm.lock.json': toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.15.2', },),
                 },
                 'launcher exec -- cargo-shadow update': {
@@ -1152,7 +1151,7 @@ await describe({
                 '//package/git-policy/cli:lint:types':
                   "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
               },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1189,7 +1188,7 @@ await describe({
                 '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1205,7 +1204,7 @@ await describe({
             expect(world.commits.length,).toBe(1,);
             expect(world.files.get('/repo/chromapm.lock.json',),).toBe(LOCK_AFTER,);
             const [firstUpdateCommand,] = world.ran;
-            expect(firstUpdateCommand,).toBe('pants --no-pantsd export-codegen //:chromapm.update',);
+            expect(firstUpdateCommand,).toBe('pants --no-pantsd run //:chromapm.update',);
           },
         },),
         it({
@@ -1215,7 +1214,7 @@ await describe({
             const { effects, checkEffects, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: PASSES, }, },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const run = effects.runCommand;
             const { commit, } = effects;
@@ -1243,7 +1242,7 @@ await describe({
             },);
             expect(order[0],).toBe('check package/a/b',);
             expect(order.lastIndexOf('check package/a/b',),).toBeGreaterThan(order.indexOf('commit',),);
-            expect(order.indexOf('update pants --no-pantsd export-codegen //:chromapm.update',),).toBeGreaterThan(0,);
+            expect(order.indexOf('update pants --no-pantsd run //:chromapm.update',),).toBeGreaterThan(0,);
           },
         },),
         it({
@@ -1275,7 +1274,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: (request,) =>
                 request.args[1] === 'list'
                   ? { exitCode: 0, stdout: JSON.stringify([{ number: 9, body: earlier.marker, },],), stderr: '', }
@@ -1311,7 +1310,7 @@ await describe({
               },
               commands: { '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline', },
               edits: {
-                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
+                'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
                 'launcher exec -- cargo-shadow update': { 'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('6.2.1',), },
               },
             },);
@@ -1334,7 +1333,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 1, timedOut: true, }, }, },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const result = await runUpdateWithChecks({
               effects,
@@ -1352,7 +1351,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: () => ({ exitCode: 1, stdout: '', stderr: 'error connecting to api.github.com', }),
             },);
             const result = await runUpdateWithChecks({
@@ -1399,7 +1398,7 @@ await describe({
                 name,
                 { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
               ],),),
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1451,8 +1450,8 @@ await describe({
               // The update writes the lock, then the install throws instead of answering, and the dependency group
               // lands a file so the second pass has a commit to compare across.
               edits: {
-                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
-                'pants --no-pantsd export-codegen //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
+                'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
+                'pants --no-pantsd run //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
               },
             },);
             const scripted = effects.runCommand;
@@ -1460,7 +1459,7 @@ await describe({
               effects: {
                 ...effects,
                 runCommand: (toRun,) => {
-                  if (toRun.label === 'pants --no-pantsd export-codegen //:chromapm.install')
+                  if (toRun.label === 'pants --no-pantsd run //:chromapm.install')
                     throw new Error('the stand-in threw instead of answering',);
                   return scripted(toRun,);
                 },
@@ -1484,7 +1483,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: {},
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               listingFails: true,
             },);
             const result = await runUpdateWithChecks({

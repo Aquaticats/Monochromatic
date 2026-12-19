@@ -1,7 +1,7 @@
 //! What:
 //!  What an isolated merge writes before any byte of the checkout changes:
 //! the intent record that lets a later command finish or discard this merge,
-//! the look at `index.lock` that decides whether it is saved for a later command instead,
+//! the look at `index.lock` and the daily update's run lock that decides whether it is saved for a later command instead,
 //! and the marker phase a crash control arms.
 //! Why:
 //!   The record must be on disk before Git starts,
@@ -18,6 +18,21 @@
 
 /// The clock the merge's owner is named with.
 use crate::waits_logs_names_and_checksums_used_everywhere::text_time_and_records_written_like_javascript::utc_time_stamps_like_javascript::now_iso;
+/// What:
+///  Whether a process number still names a process,
+///  for the daily update's run lock.
+/// Why:
+///  The daily update names its live holder by process number in its run lock,
+///  and a lock naming no live process is the stale
+///  lock that update itself replaces;
+///  this probe treats a refusal it cannot read as one that still names a process,
+///  so the merge is saved rather than written over a holder it cannot prove gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// try { process.kill(pid, 0); return true; } catch (e) { return e.code !== 'ESRCH'; }
+/// ```
+use monochromatic_starting_and_watching_programs::which_programs_are_running_and_since_when::telling_one_process_from_a_reused_number::signal_probe;
 /// A transaction identifier of the record.
 use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::random_names::random_uuid;
 /// The platform whose unlink removes the lock.
@@ -30,6 +45,20 @@ use crate::waiting_your_turn_to_change_git_files::holding_the_index_lock_for_the
 };
 /// Scanning every readable process for a descriptor on that lock.
 use crate::waiting_your_turn_to_change_git_files::gathering_the_evidence_about_a_foreign_index_lock::index_lock_evidence::the_bounded_holder_scan;
+/// What:
+///  The text of a plain file,
+///  opened without blocking so a named pipe at the lock's name cannot hold the command.
+/// Why:
+///  The daily update's run lock is a file another program writes;
+///  reading it through the plain-file reader refuses a pipe and
+///  bounds the bytes,
+///  as every record this crate reads does.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const text = readPlainText(lockPath); // opens O_NONBLOCK | O_NOFOLLOW and bounds the read
+/// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::opening_only_a_plain_file_and_keeping_the_exact_bytes_of_a_path::plain_file::read_plain_text;
 use crate::waiting_your_turn_to_change_git_files::looking_at_the_index_lock_another_program_holds_and_waiting_for_it_to_go::index_lock_looks::look_at_the_index_before_a_merge;
 /// Waiting for any program's hold on the index lock before the checkout changes,
 /// and what the wait proved.
@@ -112,8 +141,177 @@ pub(crate) struct TheRecordAndTheLockLook {
 }
 
 /// What:
+///  The relative path of the daily update's run lock under the repository root.
+/// Why:
+///  The daily update holds this file for its whole run,
+///  and its source names the path as `DAILY_UPDATE_LOCK_FILE`
+///  (`package/monorepo-task/core-exec/src/cache-folder-paths.ts`,
+///  read there at line 69);
+///  a merge that landed while its holder
+///  lived wrote the checkout under the update's earlier reads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const DAILY_UPDATE_LOCK_RELATIVE_PATH = '.cache/chromapm-daily-update.lock';
+/// ```
+pub(crate) const DAILY_UPDATE_LOCK_RELATIVE_PATH: &str = ".cache/chromapm-daily-update.lock";
+
+/// What:
+///  The daily update's run lock under `root`.
+/// Why:
+///  A merge saved for the daily update names the lock it did not wait for,
+///  and recovery asks the same file whether the update
+///  still runs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dailyUpdateLockPath = (root: string) => join(root, DAILY_UPDATE_LOCK_RELATIVE_PATH);
+/// ```
+pub(crate) fn daily_update_lock_path(root: &Path) -> PathBuf {
+    // What: the run lock below the checkout's root, as one owned path.
+    // Why:  the saved merge's line names it and the next command reads it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return join(root, '.cache/chromapm-daily-update.lock');
+    // ```
+    return root.join(DAILY_UPDATE_LOCK_RELATIVE_PATH);
+}
+
+/// What:
+///  The process number of a live holder of the daily update's run lock under `root`,
+///  or nothing when the lock is absent,
+///  names no process id,
+///  or names one that no longer runs.
+/// Why:
+///  A fast-forward merge or an isolated merge never writes the checkout while that holder lives,
+///  because the update may write
+///  back a catalog it read before the merge;
+///  a lock with no live holder holds nothing,
+///  which is the rule the daily update's own
+///  `takeRunLock` applies (`package/monorepo-task/core-exec/src/daily-update-lock.ts`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dailyUpdateHoldsTheCheckout(root: string): number | undefined {
+///   const text = readFileSync(join(root, '.cache/chromapm-daily-update.lock'), 'utf8');
+///   const pid = Number(text);
+///   return Number.isInteger(pid) && pid > 0 && alive(pid) ? pid : undefined;
+/// }
+/// ```
+pub(crate) fn daily_update_holds_the_checkout(root: &Path) -> Option<u64> {
+    // What: the run lock's path, and its text when it can be read; a missing or unreadable lock holds nobody.
+    // Why:  a stale lock is the daily update's to replace, and an unreadable one proves no live holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = readPlainText(dailyUpdateLockPath(root)); // catch -> return undefined
+    // ```
+    let lock: PathBuf = daily_update_lock_path(root);
+    let text: String = read_plain_text(lock.as_path()).ok()?;
+    // What: the process number the lock names, or nothing when its text is not one.
+    // Why:  the daily update writes a decimal process number and nothing else, so any other text is no holder.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const pid = Number(text.trim()); if (!Number.isInteger(pid) || pid <= 0) return undefined;
+    // ```
+    let pid: u64 = text.trim().parse::<u64>().ok()?;
+    // What: `i64::try_from(pid)` converts the process number to the signed type the probe takes, or refuses a number too large.
+    // Why:  a number beyond `i64` cannot name a process on this platform, so it is a stale lock like any other.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const number = pid > 2 ** 63 - 1 ? undefined : pid;
+    // ```
+    let number: i64 = match i64::try_from(pid) {
+        Ok(found) => found,
+        Err(_too_large) => return None,
+    };
+    // What: the probe's answer, where a refusal such as a process of another account still names one.
+    // Why:  a refused probe is no proof the holder is gone, so the merge is saved rather than writing over it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { return signalProbe(number) ? pid : undefined; } catch { return pid; }
+    // ```
+    return match signal_probe(number) {
+        Ok(true) => Some(pid),
+        Ok(false) => None,
+        Err(_refused) => Some(pid),
+    };
+}
+
+/// What:
+///  Why this checkout is not written now:
+///  the daily update holds its run lock,
+///  or another program holds `index.lock`,
+///  or a lock a gone process left is still in the way.
+/// Why:
+///  The record is written first,
+///  so a merge that saves itself leaves the next command the work of finishing this very merge;
+///  the daily update's live holder is the first look because that update may write back its earlier read of the checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function whyTheCheckoutIsNotWrittenNow(gitDir: string, root: string): WhyTheMergeIsSaved | undefined;
+/// ```
+fn why_the_checkout_is_not_written_now(
+    git_dir: &Path,
+    root: &Path,
+) -> Option<WhyTheMergeIsSaved> {
+    // What: a live daily update holder, which ends the look before any index lock is read.
+    // Why:  the update may write back a catalog it read before the merge, so its lock is the earlier collision to respect.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const update = dailyUpdateHoldsTheCheckout(root); if (update !== undefined) return { kind: 'daily-update', pid: update };
+    // ```
+    if let Some(pid) = daily_update_holds_the_checkout(root) {
+        return Some(WhyTheMergeIsSaved::TheDailyUpdateHoldsItsRunLock(pid));
+    }
+    // Git's fast-forward takes `index.lock` before it changes anything and dies when another program holds it. The look names a
+    //  dead owner whose lock this command may clear, and a live one it does not wait for: waiting on another agent's command is
+    //  what the owner forbids, and the save below is the answer that needs no wait.
+    let looked: IndexWait =
+        look_at_the_index_before_a_merge(git_dir.join("index").as_path(), &mut std::io::stderr());
+    // What: why this command may not write the checkout yet, or nothing when it may; `mut` allows the match to set it.
+    // Why:  each lock state carries its own reason into the saved merge's line.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let why: WhyTheMergeIsSaved | undefined;
+    // ```
+    let mut why: Option<WhyTheMergeIsSaved> = None;
+    match looked {
+        IndexWait::NotHeld | IndexWait::Released(_) => {}
+        IndexWait::GaveUp(waited_for) => why = Some(WhyTheMergeIsSaved::TheWaitEnded(waited_for)),
+        // The look never waits, so a holder it met is one this merge leaves for the next command rather than wait for.
+        IndexWait::HeldByAnotherCommand(holder) => {
+            why = Some(WhyTheMergeIsSaved::AnotherProgramHoldsIt(holder))
+        }
+        IndexWait::OwnerGone(_) => {
+            // A lock a gone process left is removed on the proof the commit service acts on, so a merge repairs what a commit
+            //  repairs (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 3). A lock that proof does
+            //  not cover (it holds content, it stands behind a service's marker, a process has it open) stays where it is.
+            if !matches!(
+                remove_if_the_owner_is_gone(
+                    &SYSTEM,
+                    git_dir.join("index").as_path(),
+                    &the_bounded_holder_scan
+                ),
+                Unheld::Removed(_)
+            ) {
+                why = Some(WhyTheMergeIsSaved::NotTheCommandsToClear);
+            }
+        }
+    }
+    return why;
+}
+
+/// What:
 ///  Write the intent record,
-/// then look at `index.lock` and say whether this command may apply the merge now.
+/// then look at `index.lock` and the daily update's run lock and say whether this command may apply the merge now.
 /// Why:
 ///   A record written first is what a later command reads when this one is killed,
 /// and a lock another program holds is answered by a save rather than a wait.
@@ -211,36 +409,14 @@ pub(crate) fn write_the_record_and_look_at_the_index(
     //  checkout has changed yet, which is the instant a kill leaves the command exactly as it was.
     reach_phase(Phase::MergeCarried)?;
     reach_phase(Phase::MergeIntent)?;
-    // Git's fast-forward takes `index.lock` before it changes anything and dies when another program holds it. The look names a
-    //  dead owner whose lock this command may clear, and a live one it does not wait for: waiting on another agent's command is
-    //  what the owner forbids, and the save below is the answer that needs no wait. The record is written first, so a merge that
-    //  saves itself leaves the next command the work of finishing this very merge.
-    let looked: IndexWait =
-        look_at_the_index_before_a_merge(git_dir.join("index").as_path(), &mut std::io::stderr());
-    let mut why: Option<WhyTheMergeIsSaved> = None;
-    match looked {
-        IndexWait::NotHeld | IndexWait::Released(_) => {}
-        IndexWait::GaveUp(waited_for) => why = Some(WhyTheMergeIsSaved::TheWaitEnded(waited_for)),
-        // The look never waits, so a holder it met is one this merge leaves for the next command rather than wait for.
-        IndexWait::HeldByAnotherCommand(holder) => {
-            why = Some(WhyTheMergeIsSaved::AnotherProgramHoldsIt(holder))
-        }
-        IndexWait::OwnerGone(_) => {
-            // A lock a gone process left is removed on the proof the commit service acts on, so a merge repairs what a commit
-            //  repairs (`doc/planning/cli-git-merge-and-repair-route-findings-on-main.md`, finding 3). A lock that proof does
-            //  not cover (it holds content, it stands behind a service's marker, a process has it open) stays where it is.
-            if !matches!(
-                remove_if_the_owner_is_gone(
-                    &SYSTEM,
-                    git_dir.join("index").as_path(),
-                    &the_bounded_holder_scan
-                ),
-                Unheld::Removed(_)
-            ) {
-                why = Some(WhyTheMergeIsSaved::NotTheCommandsToClear);
-            }
-        }
-    }
+    // What: why the checkout is not written now, from the daily update's run lock and Git's index lock.
+    // Why:  the record is written first, so a merge that saves itself leaves the next command the work of finishing this merge.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const why = whyTheCheckoutIsNotWrittenNow(gitDir, root);
+    // ```
+    let why: Option<WhyTheMergeIsSaved> = why_the_checkout_is_not_written_now(git_dir, root);
     return Ok(TheRecordAndTheLockLook {
         transaction_id,
         intent,

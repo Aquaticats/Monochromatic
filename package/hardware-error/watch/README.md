@@ -381,7 +381,7 @@ The count is read in the since-boot answer:
 
 ```bash
 # Every finding since the boot began, counted by tier, kind and what the screen did with it.
-mise run //package/hardware-error/watch:since-boot
+pants --no-pantsd export-codegen //package/hardware-error/watch:since-boot
 ```
 
 Its `findings since the boot began` block holds one line per group,
@@ -437,7 +437,7 @@ A read that stops short cannot tell an orderly boot from an unclean one,
 so the watcher attests no reset from it.
 A real reset still leaves an observed symptom in `matches.jsonl` and dates the gap from the heartbeat.
 
-`mise run //package/hardware-error/watch:since-boot` checks the previous boot's journal again whenever a
+`pants --no-pantsd export-codegen //package/hardware-error/watch:since-boot` checks the previous boot's journal again whenever a
 recorded reset line falls since this boot began.
 Once the journal returns `systemd-shutdown[1]:` or `Journal stopped` for that boot,
 the answer says the line is no longer counted,
@@ -460,7 +460,7 @@ so a start today would say `previous-boot-clean` and name that 43 second gap as 
 
 ```bash
 # Reads the state the watcher left and every counter now; writes nothing.
-mise run //package/hardware-error/watch:since-boot
+pants --no-pantsd export-codegen //package/hardware-error/watch:since-boot
 ```
 
 It prints,
@@ -572,7 +572,7 @@ and run `systemctl --user restart hardware-error-watch.service`:
 and it is not a reload of the manager either.
 A `start` of a unit that is already running does nothing.
 
-`mise run //package/hardware-error/watch:check:installed-unit` compares the installed file with the one in
+`pants --no-pantsd export-codegen //package/hardware-error/watch:check.installed-unit` compares the installed file with the one in
 `systemd/` and fails,
 naming both paths,
 when they differ or when the installed file is a link,
@@ -738,9 +738,9 @@ and the only thing lost is the ability to date a reset before that start.
 ## Tests
 
 ```bash
-mise run //package/hardware-error/watch:test:unit
-mise run //package/hardware-error/watch:lint:types
-mise run //package/hardware-error/watch:lint:oxlint
+pants --no-pantsd export-codegen //package/hardware-error/watch:test.unit
+pants --no-pantsd export-codegen //package/hardware-error/watch:lint.types
+pants --no-pantsd export-codegen //package/hardware-error/watch:lint.oxlint
 ```
 
 The tests feed recorded text through the same readers the watcher runs,

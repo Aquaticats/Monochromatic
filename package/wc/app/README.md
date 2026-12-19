@@ -134,7 +134,7 @@ with no server and no network requests after the page loads.
 The full upstream Inter variable woff2 lives in `fonts-source/`
 (committed,
 never shipped).
-`mise run format:fonts` runs `src/subset-fonts.ts`,
+`pants --no-pantsd export-codegen //package/wc/app:format.fonts` runs `src/subset-fonts.ts`,
 which collects the charset from every `src/**/*.ts`
 file plus a printable-ASCII floor and an explicit figure space (U+2007),
 subsets via `hb-subset-wasm` (decode `wawoff2`,
@@ -245,7 +245,7 @@ scrollbars).
 ## Build
 
 ```sh
-mise run //package/wc/app:build
+pants --no-pantsd export-codegen //package/wc/app:build
 ```
 
 This runs `build:js:client` first to bundle `src/client/main.ts` into `dist/client/main.js`,
@@ -260,8 +260,8 @@ The pixel test runs in the Playwright container in Chromium,
 Firefox and WebKit after the page is built:
 
 ```sh
-mise run //package/wc/app:build
-mise run test:browser -- package/wc/app/src/page.browser.test.ts
+pants --no-pantsd export-codegen //package/wc/app:build
+pants --no-pantsd run //:test.browser -- package/wc/app/src/page.browser.test.ts
 ```
 
 ## Open

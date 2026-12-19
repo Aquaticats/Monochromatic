@@ -78,7 +78,7 @@ export const CURRENT_LINK_NAME = 'current';
  log(`upgrade that lock with: ${UPGRADE_COMMAND}`,);
  ```
  */
-export const UPGRADE_COMMAND = 'pants --no-pantsd export-codegen //:chromapm.update';
+export const UPGRADE_COMMAND = 'pants --no-pantsd run //:chromapm.update';
 
 /**
  Name of the lock file, at the root of a worktree and in the machine-global toolchain folder.

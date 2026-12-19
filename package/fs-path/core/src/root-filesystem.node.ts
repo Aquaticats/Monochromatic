@@ -58,7 +58,7 @@ function isNoEntryError(error: unknown,): boolean {
 
  @example
  ```ts
- await nodeReadTextFile('/repo/mise.toml');
+ await nodeReadTextFile('/repo/BUILD');
  ```
  */
 async function nodeReadTextFile(path: string,): Promise<string | typeof ABSENT> {

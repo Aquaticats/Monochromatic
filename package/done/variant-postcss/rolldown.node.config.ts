@@ -18,7 +18,7 @@ import {
 
  The server keeps running from source (`node src/server.ts`), the postcss
  client bundle stays in `rolldown.client.config.ts`, and the stylesheet build
- stays in `mise.toml`; this build exists so unit tests exercise a bundle
+ stays in `BUILD`; this build exists so unit tests exercise a bundle
  instead of sibling source.
  */
 const config: NodeFlavorConfig = nodeConfig({

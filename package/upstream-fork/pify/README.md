@@ -126,17 +126,17 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/pify/mise.toml
+# package/upstream-fork/pify/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/pify:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/pify:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
-mise run //package/upstream-fork/pify.fuzz:fuzz
+pants --no-pantsd run //package/upstream-fork/pify.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-mise run //package/upstream-fork/pify.fuzz:fuzz:coverage
+pants --no-pantsd run //package/upstream-fork/pify.fuzz:fuzz.coverage
 
 # Container-isolated mutation testing
-mise run //package/upstream-fork/pify:test:mutation
+pants --no-pantsd run //package/upstream-fork/pify:test.mutation
 ```

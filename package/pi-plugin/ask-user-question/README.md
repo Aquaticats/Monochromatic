@@ -159,11 +159,11 @@ Run package validation from the repository root:
 
 ```sh
 # Repository root.
-mise run //package/pi-plugin/ask-user-question:build
-mise run //package/pi-plugin/ask-user-question:test:unit
-mise run //package/pi-plugin/ask-user-question:lint
-mise run //package/pi-plugin/ask-user-question:verify:extension
-mise run //package/pi-plugin/ask-user-question:verify:terminal
+pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:build
+pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:lint
+pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:verify.terminal
 ```
 
 `verify:terminal` opens the real default terminal with a scripted editor,

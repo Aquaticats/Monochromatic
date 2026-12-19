@@ -293,7 +293,7 @@ refuses to touch unrelated settings or packages.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks:
+The committed [`BUILD`](BUILD) file defines this package's tasks:
 
 - `build`,
  `lint`,

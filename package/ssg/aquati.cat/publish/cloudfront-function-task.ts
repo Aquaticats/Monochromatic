@@ -6,7 +6,7 @@
  distribution, so it is a build output of this task and never edited by hand:
  `test:cloudfront-function` compares it with this render.
 
- Run through `mise run //package/ssg/aquati.cat:publish:cloudfront-function`.
+ Run through `pants --no-pantsd run //package/ssg/aquati.cat:publish.cloudfront-function`.
  */
 
 import { writeFile, } from 'node:fs/promises';

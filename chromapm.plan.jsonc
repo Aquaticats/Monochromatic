@@ -264,22 +264,18 @@
     // (doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md).
     // The release's `pants` asset is the whole program (CPython, the PEX and the native engine embedded), so no
     // `scie-pants` launcher downloads the real program at first start; the `.pex` sibling is excluded by the `*64`
-    // end of the asset glob. It is pinned to 2.33.2 because `pants.toml` names that version; move both together
-    // and take no release candidate (2.34.0rc2 was the newest release on 2026-12-17). Linux only, like the four
-    // platform keys the lock records; issue 1797 closed macOS rows as not planned under the owner's standing
-    // instruction to ignore Windows and macOS.
+    // end of the asset glob, which now matches both the Linux and the macOS arm64 release assets. It is pinned to
+    // 2.33.2 because `pants.toml` names that version; move both together and take no release candidate (2.34.0rc2
+    // was the newest release on 2026-12-17).
     "pants": {
       "request": "github:pantsbuild/pants@2.33.2",
       "route": "archive",
       "bins": [
         "pants"
       ],
-      "os": [
-        "linux"
-      ],
       "options": {
         "tagPrefix": "release_",
-        "asset": "pants.*-linux_*64"
+        "asset": "pants.*-*_*64"
       }
     },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
@@ -324,7 +320,7 @@
       }
     },
     // The postinstall links `cargo-shadow` as `cargo` under `.cache/cargo-shadow-bin`, which precedes
-    // `.cache/chromapm-bin` (the real cargo) on PATH (.config/mise/conf.d/20-env.toml). Started as `cargo`, the shadow
+    // `.cache/chromapm-bin` (the real cargo) on the environment launcher's PATH. Started as `cargo`, the shadow
     // answers `cargo update` as `pnpm update` and runs an install step before every cargo command that resolves
     // dependencies (doc/decision/rust-dependency-catalog.md, "Update and tightening"). 0.1.0 was locked and reverted
     // the same minute (2026-11-04): reached through the toolchain launcher `.cache/chromapm-launchers/cargo-shadow`,
@@ -363,7 +359,7 @@
       }
     },
     // The postinstall links `pnpm-shadow` as `pnpm` under `.cache/pnpm-shadow-bin`, which precedes
-    // `.cache/chromapm-bin` (the real pnpm) on PATH (.config/mise/conf.d/20-env.toml). Owner 2026-11-01, relayed by
+    // `.cache/chromapm-bin` (the real pnpm) on the environment launcher's PATH. Owner 2026-11-01, relayed by
     // the catalog-specifier session: "Yes, ask the toolchain session to link it". 0.1.0 took its own
     // launcher-backed link (`.cache/chromapm-launchers/pnpm-shadow`) for the real pnpm and re-ran itself
     // (`pnpm --version` exit 126, `pnpm root` hung), so it was kept off PATH; 0.1.1 fixes that, checked behind the
@@ -392,7 +388,7 @@
     // The postinstall runs `search-shadow link .cache/search-shadow-bin` after the exposure directory
     // is rebuilt: the crate links itself under the name of every search, find and count tool whose real
     // binary it finds on PATH (rg, grep, find, fd, du and others; the crate owns the list). That directory
-    // precedes `.cache/chromapm-bin` on PATH, so those tools in the mise environment run behind the
+    // precedes `.cache/chromapm-bin` on the environment launcher's PATH, so those tools run behind the
     // shadow (doc/planning/agent-search-io-throttle.md). Linux only: the crate uses `ioprio_set` and `/proc`.
     "cargo:monochromatic-search-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
@@ -418,7 +414,10 @@
       }
     },
     // Bootstrap chromapm from a checked release archive on a fresh host.
-    // Each lock entry carries a digest for every supported Linux target.
+    // Each lock entry carries a digest for every supported Linux target. The 0.3.0-alpha.7 release names no
+    // macOS archive, so this row keeps `os` linux until a release carries one; the release workflow now builds
+    // `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and lists it in the checksums file, so the
+    // next release's lock update adds the `macos-arm64` row and clears the plan's limit.
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
@@ -432,8 +431,8 @@
         "tagPrefix": "monochromatic-chromapm-v"
       }
     },
-    // The repository's file generator and checker (package/file-enforcer/cli). `mise run sync:files`, the
-    // `prepare:pnpm` task and the CI drift gates run this binary; Linux only, like the release archives.
+    // The repository's file generator and checker (package/file-enforcer/cli). `pants --no-pantsd export-codegen //:sync.files`,
+    // the `prepare:pnpm` target and the CI drift gates run this binary; Linux only, like the release archives.
     "cargo:monochromatic-file-enforcer-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
@@ -447,11 +446,15 @@
         "tagPrefix": "monochromatic-file-enforcer-cli-v"
       }
     },
+    // Linux only: the release names Linux archives only and the session needs Wayland.
     "cargo:monochromatic-nested-wayland-session": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
       "bins": [
         "monochromatic-nested-wayland-session"
+      ],
+      "os": [
+        "linux"
       ],
       "options": {
         "tagPrefix": "monochromatic-nested-wayland-session-v"
@@ -530,11 +533,15 @@
         "asset": "tombi-cli-*"
       }
     },
+    // Linux only: the release's `marksman-macos` asset names no CPU, so it is not recorded as a macOS arm64 row.
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
       "route": "bin-sourced",
       "bins": [
         "marksman"
+      ],
+      "os": [
+        "linux"
       ]
     },
     "rumdl": {
@@ -775,10 +782,14 @@
       }
     },
     // cmdline-tools from the locked archive; the SDK components below are the
-    // values `prepare:android` installed (compileSdk 37, NDK 29).
+    // values `prepare:android` installed (compileSdk 37, NDK 29). Linux only: the pinned 24.0 release lists no
+    // macOS command-line tools archive (the 21.0 release did, but the resolver pins one version for every platform).
     "android-sdk": {
       "request": "android-sdk@latest",
       "route": "android-sdk",
+      "os": [
+        "linux"
+      ],
       "bins": [
         "android",
         "apkanalyzer",

@@ -46,8 +46,8 @@ and validation error messages must all match.
 
 ### Running
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/upstream-fork/matcher.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/upstream-fork/matcher.fuzz:<task>`.
 The unit suite runs each property 200 times by default.
 
 Property files import matcher-fork source through its `/ts` subpath,

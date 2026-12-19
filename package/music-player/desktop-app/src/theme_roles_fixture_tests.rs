@@ -172,7 +172,7 @@ fn compare_fixture(text: &str) -> FixtureReport {
 /// so the path climbs out of the desktop package;
 /// a missing file fails the test with the path,
 /// because skipping would hide exactly the drift this guards against.
-/// The podman fallback of `mise.toml` (`containerCargo`) mounts the Android test resources read-only at
+/// The podman fallback of `BUILD` (`containerCargo`) mounts the Android test resources read-only at
 ///       `/android-app/app/src/test/resources`,
 /// so the same relative path from `/work` finds the file there.
 fn fixture_text() -> String {

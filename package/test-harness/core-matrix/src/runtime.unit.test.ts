@@ -135,7 +135,7 @@ await describe({
             expect(cmd.indexOf('sha256sum --check',),)
               .toBeLessThan(cmd.indexOf('tar --extract',),);
             // Nothing resolves a version ad hoc.
-            expect(cmd.includes('mise install',),)
+            expect(cmd.includes('mise',),)
               .toBe(false,);
           },
         },),

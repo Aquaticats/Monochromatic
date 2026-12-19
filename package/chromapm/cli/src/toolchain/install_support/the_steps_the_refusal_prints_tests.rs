@@ -1799,11 +1799,11 @@ fn the_go_form_gives_the_platform_the_tool_where_the_plan_declares_a_go_row() {
 fn the_cargo_form_on_a_platform_no_lock_records_gives_the_machine_the_tool() {
     let plan: String = a_plan_of(&[the_refused_entry()]);
     let lock: String = a_lock_of(&[the_refused_row()]);
-    let fixture: Fixture = Fixture::repo(&plan, &lock, "macos-arm64");
+    let fixture: Fixture = Fixture::repo(&plan, &lock, "windows-x64");
     fixture
         .runner
         .on("cargo binstall", fake_binstall(&[CARGO_BIN]));
-    let printed: String = fixture.refusal("macos-arm64");
+    let printed: String = fixture.refusal("windows-x64");
     // What: the one registry form that reads no artifact row, printed on the arm no lock records.
     // Why: `cargo binstall` places the crate itself, so this platform needs no row for it.
     //
@@ -1839,8 +1839,8 @@ fn the_cargo_form_on_a_platform_no_lock_records_gives_the_machine_the_tool() {
 
 #[test]
 fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_is_refused_there() {
-    let fixture: Fixture = fixture_with_a_manager("macos-arm64", &PNPM_ROW, false);
-    let printed: String = fixture.refusal("macos-arm64");
+    let fixture: Fixture = fixture_with_a_manager("windows-x64", &PNPM_ROW, false);
+    let printed: String = fixture.refusal("windows-x64");
     // What: the reason the arm prints no manager form, in the sentence's own words.
     // Why: the lock has no row for the plan's `pnpm` row on this platform, so installing that row is itself refused.
     //
@@ -1848,7 +1848,7 @@ fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_i
     // ```ts
     // expect(printed).not.toContain('with `pnpm`');
     // expect(printed).toContain("`npm:` needs the plan's `pnpm` row installed");
-    // expect(printed).toContain('that row has no artifact for macos-arm64');
+    // expect(printed).toContain('that row has no artifact for windows-x64');
     // ```
     assert!(
         !printed.contains("with `pnpm`"),
@@ -1859,7 +1859,7 @@ fn a_manager_form_on_a_platform_no_lock_records_is_not_printed_and_its_manager_i
         "the refusal names the row an npm form needs: {printed}"
     );
     assert!(
-        printed.contains("that row has no artifact for macos-arm64"),
+        printed.contains("that row has no artifact for windows-x64"),
         "the refusal says why that row cannot install here: {printed}"
     );
     // What: the form carried out anyway, so the reason is not only words.
@@ -1902,7 +1902,7 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
         )],
         "{\"asset\": \"tool-*\"}",
     )]);
-    let fixture: Fixture = Fixture::repo(&plan, &lock, "macos-arm64");
+    let fixture: Fixture = Fixture::repo(&plan, &lock, "windows-x64");
     // What: the release the `os` edit's resolution asks for.
     // Why: `os` is a resolution-affecting field, so the non-frozen install after that edit looks the entry up, and a
     //  lookup nothing serves would fail for a reason that is not the edit.
@@ -1913,18 +1913,18 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
     // ```
     no_github_token(&fixture);
     serve_release(&fixture, "v1.2.0", &NEWEST_RELEASE, true);
-    let printed: String = fixture.refusal("macos-arm64");
+    let printed: String = fixture.refusal("windows-x64");
     // What: the glob clause of this arm, which may promise nothing a name could give.
     // Why: no name gives a platform the lock never records a row, so the GPU and pattern clauses of the other arm are
     //  not true here.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(printed).toContain('and no name it matches gives macos-arm64 a row');
+    // expect(printed).toContain('and no name it matches gives windows-x64 a row');
     // expect(printed).not.toContain("it can let a GPU build's name through");
     // ```
     assert!(
-        printed.contains("and no name it matches gives macos-arm64 a row"),
+        printed.contains("and no name it matches gives windows-x64 a row"),
         "the refusal says what a glob cannot do on this arm: {printed}"
     );
     assert!(
@@ -1946,11 +1946,11 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
         "the refusal names the os edit that ends it here: {printed}"
     );
     assert!(
-        printed.contains("a macos host is left out by `\"os\": [\"linux\"]`"),
+        printed.contains("a windows host is left out by `\"os\": [\"linux\", \"macos\"]`"),
         "the refusal shows the os edit for this host's family: {printed}"
     );
     fixture.write_plan(&a_plan_of(&[format!(
-        "\"{TOOL_ID}\": {{\n      \"request\": \"{TOOL_ID}@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"{TOOL_BIN}\"],\n      \"os\": [\"linux\"],\n      \"options\": {{\"asset\": \"tool-*\"}}\n    }}"
+        "\"{TOOL_ID}\": {{\n      \"request\": \"{TOOL_ID}@latest\",\n      \"route\": \"archive\",\n      \"bins\": [\"{TOOL_BIN}\"],\n      \"os\": [\"linux\", \"macos\"],\n      \"options\": {{\"asset\": \"tool-*\"}}\n    }}"
     )]));
     let after_the_edit: SyncReport = fixture.install();
     assert!(
@@ -1973,7 +1973,7 @@ fn the_arm_no_lock_records_says_a_glob_cannot_give_the_platform_a_row_and_names_
     let the_entry_after_the_edit: LockedTool = fixture.tool();
     assert_eq!(
         the_entry_after_the_edit.declaration.os,
-        Some(vec![OsFamily::Linux]),
+        Some(vec![OsFamily::Linux, OsFamily::Macos]),
         "the install after the os edit writes the lock with the entry in it and its new `os`: {:?}",
         the_entry_after_the_edit.declaration.os
     );

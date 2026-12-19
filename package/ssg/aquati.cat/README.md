@@ -5,7 +5,7 @@ Converts MDX content into flat HTML pages served by Caddy with clean URLs.
 
 ## Architecture
 
-The build pipeline runs as a sequence of mise tasks (`mise run build`):
+The build pipeline runs as a sequence of Pants targets (`pants --no-pantsd export-codegen //package/ssg/aquati.cat:build`):
 
 1. **Client JS** (`build:js:client`):
     bundle client-side scripts via rolldown.
@@ -29,9 +29,9 @@ The build pipeline runs as a sequence of mise tasks (`mise run build`):
 
 ## Commands
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one from this directory with `mise run <task>`.
-`build:postprocess` and `build:search` expect a prior `mise run build:site`;
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen <target>`.
+`build.postprocess` and `build.search` expect a prior `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site`;
 `build` runs the full pipeline.
 
 ## Content authoring
@@ -163,7 +163,7 @@ DNS and certificate authority records for both names are in
 ## Images
 
 Each photo lives under `src/content/` as a raster source paired with an AVIF counterpart of the same basename.
-`mise run format:images` scans for any raster format sharp can decode
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.images` scans for any raster format sharp can decode
 (PNG,
 JPEG,
 TIFF,
@@ -205,7 +205,7 @@ Four variable woff2 fonts ship with the site:
 
 The full upstream files live in `fonts-source/` (committed,
 not copied to `dist/`).
-`mise run format:fonts` reads each upstream file,
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.fonts` reads each upstream file,
 scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
 runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
@@ -330,7 +330,7 @@ never the `tls13` stand-in beside it,
 which exists so `caddy adapt` resolves the import.
 The package's own `Caddyfile` carries the same shape over `dist/` for a local preview.
 
-`mise run test:caddy-block` serves the block with Caddy over a throwaway `dist/`
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block` serves the block with Caddy over a throwaway `dist/`
 and asserts each class above,
 plus the not-found page,
 as responses.
@@ -462,10 +462,9 @@ Every task declares
 `PNPM_CONFIG_STORE_DIR`,
 `SLINT_EMIT_DEBUG_INFO`
 and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
-the repository Mise environment names every task inherits.
+the repository environment names every task once inherited.
 No site task reads one of those four names;
-they stay because every task inherited them from Mise when the cut-over probe
-compared the two runners.
+they stay because the cut-over probe compared the two runners.
 
 `publish:fastly` also declares `FASTLY_API_TOKEN` and `FASTLY_SERVICE`.
 `publish/fastly-task.ts` reads them from its environment or from the encrypted

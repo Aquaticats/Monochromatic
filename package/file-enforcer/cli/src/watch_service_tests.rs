@@ -138,9 +138,10 @@ fn absent_unit_matches_the_manager_refusal_phrases() {
     assert!(!absent_unit("Failed to start x.service: Permission denied"));
 }
 
-/// The installed link is preferred over the older toolchain folder.
+/// The watch binary is always the checkout's chromapm link,
+/// present or not.
 #[test]
-fn the_watch_binary_prefers_the_chromapm_link_when_present() {
+fn the_watch_binary_is_the_chromapm_link_even_when_missing() {
     let root = scratch_dir();
     let chromapm = root
         .path()
@@ -156,7 +157,7 @@ fn the_watch_binary_prefers_the_chromapm_link_when_present() {
         without
             .path()
             .join(".cache")
-            .join("toolchain-bin")
+            .join("chromapm-bin")
             .join("file-enforcer")
     );
 }

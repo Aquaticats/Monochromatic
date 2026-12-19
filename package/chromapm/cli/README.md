@@ -106,6 +106,13 @@ If your lock selects one of those versions,
 run `chromapm update chromapm` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
+On an Apple silicon Mac,
+use the `macos-arm64` archive,
+named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on GitHub's arm64 `macos-latest` runner.
+No Intel Mac archive is built or recorded
+(`AGENTS.md` rule `IMB`,
+[No Intel Macs](../../../doc/decision/no-intel-mac.md)).
+
 ## Design rule: pnpm answers first
 
 Where pnpm's behaviour answers a toolchain question
@@ -442,7 +449,7 @@ or a Java major line such as `21`).
   and no formatter does;
   this repository's own tasks run both
   (`cargo fmt`,
-  and `format:processors` in `package/linter/monochromatic-lint/mise.toml` runs a bare `rustfmt`),
+  and `format.processors` in `package/linter/monochromatic-lint/BUILD` runs a bare `rustfmt`),
   which is why the row declares `rustfmt` (issue 6630).
   The row's `rust-src`,
   `llvm-tools` and `rustc-dev` components put no program in the toolchain's `bin` directory.
@@ -494,16 +501,33 @@ or a Java major line such as `21`).
 
 - It takes the newest release (or the release of the range as a tag,
   with and without a leading `v`),
-  and for each of the four Linux platforms
+  and for each recorded platform
   (`linux-x64`,
   `linux-x64-musl`,
   `linux-arm64`,
-  `linux-arm64-musl`) the asset whose name says Linux and the platform's CPU
-  (`x86_64`,
+  `linux-arm64-musl`,
+  `macos-arm64`) the asset whose name says that platform's operating system and CPU.
+  A Linux asset says Linux (or `ubuntu`) and
+  `x86_64`,
   `amd64`,
   `x64`,
   `aarch64`,
-  `arm64`).
+  `arm64` or `armv8`.
+  A macOS arm64 asset says macOS
+  (`darwin`,
+  `macos`,
+  `apple`,
+  `osx` or `mac` as a word)
+  and `aarch64`,
+  `arm64`,
+  `armv8` or `universal`.
+  An Intel Mac name (`x86_64`,
+  `amd64`,
+  `x64` or `intel`)
+  is never selected for `macos-arm64`
+  (`AGENTS.md` rule `IMB`),
+  a macOS asset whose name says no CPU is left out rather than guessed,
+  and an exact arm64 build is preferred over a universal one.
 - It skips checksums,
   signatures,
   installer packages,
@@ -630,7 +654,7 @@ or a Java major line such as `21`).
   Deleting the entry ends the refusal,
   and a platform the lock never records gets one more step:
   set the entry's `os` to a family list that platform is not in,
-  for example `"os": ["linux"]` on a macOS host,
+  for example `"os": ["linux", "macos"]` on a Windows host,
   or delete the entry,
   and the next install writes the lock without it.
   Neither a program placed by its own installer or by the system package manager
@@ -710,6 +734,11 @@ or a Java major line such as `21`).
   `.`,
   `_`
   and `-` are refused.
+- An exact `github:` request whose resolution fields changed
+  (for example its `os` or `options.asset`)
+  is looked up again,
+  and the rows the lock already held stay beside the rows the release now gives;
+  an exact request whose fields are unchanged still needs no lookup.
 
 #### The `node` resolver
 
@@ -717,13 +746,16 @@ or a Java major line such as `21`).
   is exactly `v<major>.<minor>.<patch>`,
   so a pre-release listed ahead of it is skipped,
   and takes the version the request names instead of reading the index.
-- The four Linux rows come from two publishers,
+- The rows come from two publishers,
   and each row's digest is read from the checksum file of the host its URL names:
   `https://nodejs.org/dist/v<version>/` for `linux-x64`,
-  `linux-arm64` and `linux-x64-musl`,
+  `linux-arm64`,
+  `linux-x64-musl`
+  and `macos-arm64`,
   and `https://unofficial-builds.nodejs.org/download/release/v<version>/` for `linux-arm64-musl`
   (`doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
-  A row's archive is `node-v<version>-linux-<x64|arm64>[-musl].tar.gz`.
+  A Linux row's archive is `node-v<version>-linux-<x64|arm64>[-musl].tar.gz`,
+  and the macOS arm64 archive is `node-v<version>-darwin-arm64.tar.gz`.
 - The two files list different bytes under one file name
   (`doc/troubleshooting/node-checksum-files-list-different-bytes-per-host.md`),
   so a row never carries the other publisher's digest:
@@ -738,15 +770,19 @@ or a Java major line such as `21`).
 
 #### Lock rows
 
-- A downloaded tool is recorded for the four Linux platforms only
-  (the repository's Linux-only stopgap).
-  Every other platform has no row for it.
-  Two of them are hosts this crate runs on,
-  macOS,
-  and a Linux CPU those four do not name.
-  A third,
+- A downloaded tool is recorded for the four Linux platforms and macOS arm64:
+  `linux-arm64`,
+  `linux-arm64-musl`,
+  `linux-x64`,
+  `linux-x64-musl`
+  and `macos-arm64`.
+  A resolver whose source names no asset for one platform leaves that key out,
+  and a tool with no macOS arm64 build is marked with `"os": ["linux"]` in its plan entry
+  instead of guessing a row.
+  A platform the lock never records has no row for it:
   Windows,
-  is no host at all,
+  and a Linux CPU those five do not name.
+  Windows is no host at all,
   because the crate runs on `std::os::unix` systems only
   (`src/toolchain/runner/ending_a_program_at_its_deadline.rs`).
   `install` there prints the refusal that names the platform and the steps that end it:
@@ -767,6 +803,8 @@ or a Java major line such as `21`).
   the `update` that re-reads a range request,
   the version step,
   and the two plan edits as well.
+  A macOS arm64 row needs an asset whose name says macOS and arm64;
+  an Intel Mac asset is never recorded.
 - Zig,
   Go,
   Node,
@@ -1563,8 +1601,9 @@ and the environment launcher reads that declaration for every child it starts.
   and Gradle refuses a `JAVA_HOME` one level above it
   (`ERROR: JAVA_HOME is set to an invalid directory`).
   With the layout on the machine,
-  `JAVA_HOME` becomes `.../java/temurin-21.0.13+9.0.LTS/jdk-21.0.13+9`
-  and `ANDROID_HOME` keeps the SDK root,
+  `JAVA_HOME` becomes `.../java/temurin-21.0.13+9.0.LTS/jdk-21.0.13+9`,
+  and on macOS the archive's `jdk-<release>/Contents/Home` becomes `JAVA_HOME`,
+  while `ANDROID_HOME` keeps the SDK root,
   which holds six directories.
   Any other value is a literal (`nightly-2026-11-01`).
   A literal that itself contains a `/` would be read as a path;
@@ -2079,6 +2118,10 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   naming the declared programs it found in the copy,
   and a copy that no longer holds one of them is not finished:
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
+  A program is looked for up to four levels below the version directory,
+  matching the archive's inner folders by exact spelling on case-insensitive file systems,
+  so macOS `CMake.app/Contents/bin/cmake` and `jdk-<release>/Contents/Home/bin/java` are found
+  while `CMake.app/Contents/MacOS/CMake` never stands in for `cmake`.
 - `bin-sourced` tools go through the `bin` CLI.
 - `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
   then `android sdk install` runs the packages the plan names,
@@ -2932,8 +2975,8 @@ the newest finished copy wins wherever it is.
   single-quoted when it holds anything other than letters,
   digits and `@%+=:,./_-`,
   so the command can be pasted as it is.
-  It names no mise task,
-  because the repository is moving away from mise.
+  It names no task runner,
+  because the repository uses Pants.
 - The machine-global sentence names `chromapm`,
   the program every sentence prints.
   A shell outside every checkout finds it through that scope's exposure farm,
@@ -3266,7 +3309,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   so the words for a refused shadow belong to the check that shadow makes on its own start
   (`tests/never_start_another_shadow/launchers_that_must_not_start_themselves.rs` runs the pair through).
   A tree that has not run `install` since these rules shipped still has the launcher binary it had,
-  and such a binary exits 127 for a record that names a deleted folder until `mise run chromapm:install`
+  and such a binary exits 127 for a record that names a deleted folder until `pants --no-pantsd run //:chromapm.install`
   or `chromapm install` runs in that tree
   (that run places the newest binary and rewrites the record from `current`).
   The rule above fixes the binary a launcher is placed *with*,
@@ -3322,10 +3365,10 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
-  Mise puts the tree's own `.cache/*-bin` directories first on `PATH` for `mise run`,
-  `mise exec` and an activated shell in it,
+  The environment launcher puts the tree's own `.cache/*-bin` directories first on `PATH` for `launcher exec`,
+  `launcher shell` and every program it starts,
   so a task started that way runs the tree's own launchers,
-  and a process started from another checkout's shell without mise (an agent session begun in the main checkout,
+  and a process started from another checkout's shell without the environment launcher (an agent session begun in the main checkout,
   for one) finds that checkout's `.cache/*-bin` first.
   Both run the same newest copy;
   they differ only in which lock the older-lock warning compares,
@@ -5080,6 +5123,12 @@ because the `rust` row asks it for the toolchain,
 its components and its targets.
 The `cargo install` route is the other way a machine gets `chromapm`,
 and the `cargo` it runs is the one a verified `rustup` install provides.
+The `0.3.0-alpha.7` release carries Linux archives only,
+so its plan row keeps `os: ["linux"]`.
+The release workflow builds `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz`
+and lists it in the release's checksums file beside the four Linux archives;
+the first release that carries it gives the lock a `macos-arm64` row,
+and its plan row can then drop `os: ["linux"]`.
 `chromapm store status` checks a downloaded archive against the lock before it is run.
 Containers and CI can use the same `jq`,
 `curl`
@@ -5273,16 +5322,16 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
-mise run //package/chromapm/cli:format:rust
-mise run //package/chromapm/cli:lint
-mise run //package/chromapm/cli:lint:types
-mise run //package/chromapm/cli:lint:clippy
-mise run //package/chromapm/cli:test
-mise run //package/chromapm/cli:test:debug
+pants --no-pantsd run //package/chromapm/cli:format.rust
+pants --no-pantsd export-codegen //package/chromapm/cli:lint
+pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
+pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
+pants --no-pantsd export-codegen //package/chromapm/cli:test
+pants --no-pantsd export-codegen //package/chromapm/cli:test.debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `mise run //package/chromapm/cli:format:rust -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,
 changing nothing.
 As of 9a8cfa9b63 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 168 files and 917 hunks.

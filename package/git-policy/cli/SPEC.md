@@ -674,7 +674,7 @@ Each entry has exactly two non-empty string keys,
 `pattern` and `task`.
 `pattern` is gitignore syntax relative to the repository top level,
 is not negated and is not repeated in the array.
-`task` is the task `mise run` is given in the merge's separate build folder.
+`task` is the task `pants --no-pantsd export-codegen` is given in the merge's separate build folder.
 An unknown key,
 a wrong type,
 a missing key,
@@ -708,9 +708,7 @@ the task it runs and that the merge conflicts only on those built files.
 After the task ends another line names the files it built and how long it took.
 A task's tree and elapsed time are looked at every half second,
 and its exit is noticed at once through its pidfd.
-The task runs with `MISE_TRUSTED_CONFIG_PATHS` naming the build folder and `MISE_STATE_DIR`
-naming a scratch state folder beside it that is removed with the build folder,
-so mise writes no trusted-config entry for the build folder into the person's list.
+The task runs as `pants --no-pantsd export-codegen <task>` in the separate build folder.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
@@ -9475,7 +9473,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
-  `pants --no-pantsd export-codegen //:chromapm.install` in a checkout of this release and `pants --no-pantsd export-codegen //:chromapm.install` in one older than the
+  `pants --no-pantsd run //:chromapm.install` in a checkout of this release and `pants --no-pantsd run //:chromapm.install` in one older than the
   rename.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
@@ -12536,6 +12534,16 @@ A content conflict goes through the wrapper's conflict resolution;
 in the main checkout one no resolver settles is parked on a side ref and the command exits `1`,
 and in a linked worktree it stops as Git stops with the conflict recorded and the conflicting paths named.
 The ways each of these can still exit nonzero are listed under "Merging" in `README.md`.
+
+A live holder of the daily update's run lock `.cache/chromapm-daily-update.lock`
+is read as another program that owns the checkout's files:
+the merge,
+a fast-forward one included,
+is saved on a side ref and the command exits 0,
+and no command finishes that saved merge while the lock lives,
+so the update's later write of a catalog it read before the merge cannot replace the merge's entry.
+A lock naming no live process holds nothing,
+as the daily update's own lock reader decides.
 
 A lock another program takes at any instant between a merge's look at the index and its last step
 is no exception to that bar.
@@ -28648,19 +28656,16 @@ uv's cache (`UV_CACHE_DIR`,
 else `HOME/Library/Caches/uv` on macOS when that directory already exists,
 else `XDG_CACHE_HOME/uv` for an absolute `XDG_CACHE_HOME`,
 else `HOME/.cache/uv`),
-mise's data directory (`MISE_DATA_DIR`,
-else `XDG_DATA_HOME/mise`,
-else `HOME/.local/share/mise`),
 and Cargo's build-script output directory (`OUT_DIR`,
 which Cargo sets for every build script and passes on to what it starts).
 uv's macOS step keeps that directory only where it already stands,
 and a relative `XDG_CACHE_HOME` names nothing,
 as uv's own reader ignores it;
 `doc/troubleshooting/uv-cache-directory-per-platform.md` records uv's order and the measurements behind it.
-The third is where a crate that vendors another project clones that project
+The second is where a crate that vendors another project clones that project
 (`libghostty-vt-sys` cloned Ghostty into it) and runs Git in that clone,
 so the clone is the build step's checkout and not the person's work.
-Cargo's build directory is the fourth and the widest:
+Cargo's build directory is the third and the widest:
 `CARGO_BUILD_DIR`,
 then `CARGO_BUILD_BUILD_DIR`,
 then `CARGO_TARGET_DIR`,
@@ -28700,7 +28705,7 @@ and a worktree added outside that directory is the person's work even when the c
 The wrapper says so on standard error before Git runs,
 naming the variable and the directory it points at,
 so a variable that happens to name a repository is visible to the person:
-"this repository is exempt from the worktree guard because `MISE_DATA_DIR` names <directory>,
+"this repository is exempt from the worktree guard because `UV_CACHE_DIR` names <directory>,
 which contains both its Git directory and its worktree".
 The comparison is made on resolved paths:
 each allowlisted directory is resolved before it is compared,
@@ -30253,12 +30258,12 @@ Before release readiness:
 
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
-  (`pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container`),
+  (`pants --no-pantsd run //package/git-policy/cli:native.test.container`),
   which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
   `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
-  `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints the compiler's own version line,
+  `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;
   Clippy also runs the Rust toolchain `chromapm.lock.json` records

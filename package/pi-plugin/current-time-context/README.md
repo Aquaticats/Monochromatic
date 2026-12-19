@@ -55,8 +55,8 @@ That keeps the context coarse and avoids unrelated temporal detail.
 Run package validation from the repository root:
 
 ```sh
-mise run //package/pi-plugin/current-time-context:build
-mise run //package/pi-plugin/current-time-context:test:unit
-mise run //package/pi-plugin/current-time-context:lint
-mise run //package/pi-plugin/current-time-context:verify:extension
+pants --no-pantsd export-codegen //package/pi-plugin/current-time-context:build
+pants --no-pantsd export-codegen //package/pi-plugin/current-time-context:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/current-time-context:lint
+pants --no-pantsd export-codegen //package/pi-plugin/current-time-context:verify.extension
 ```

@@ -186,6 +186,112 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
+### The coordinating session's open work (2026-12-19T15:58:27-05:00)
+
+This section supersedes the running and queued lists of the 09:30:16 section after it.
+
+#### The chain that releases the old-issue hold
+
+The owner's hold covers every issue filed before 2026-12-18T22:51:20-05:00
+and lifts only when Mise is gone from the repository,
+this workstation and the Mac
+(`doc/planning/the-end-of-mise.md`,
+"When the old issues may start").
+Steps 1 to 12 and 3b are on `main`,
+and `task-run` is gone from the live tree.
+Step 12 merged at 15:14:19 (`44e10e3851d`) with its landing checks skipped by a failed relink;
+its checks ran on `main` by hand at 15:24 and passed
+(586 cases across six packages,
+the rule and skill lints and `//:check.files`).
+What is left:
+the clean-checkout part of step 13's check,
+agent `step-13-clean-checkout-runs-without-mise` (queued 16:05).
+When it passes,
+the gate in "When the old issues may start" is met
+and task 1126 starts the held issues.
+
+Done on 2026-12-19:
+
+- This workstation (16:03 to 16:05),
+  with no user-manager reload:
+  copies in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19`;
+  `~/.bashrc` lost its two Mise lines;
+  `toolchain-daily-update.service` was rendered by the installer's own `main` with the `systemctl` calls skipped,
+  and `xinyanchen-preview.service` runs the same `python3` server,
+  both written for the next login;
+  until then `toolchain-daily-update-until-next-login.timer`
+  and `xinyanchen-preview-until-next-login.service` stand in;
+  `sudo pacman --remove mise` (the owner's "You remove it (Recommended)");
+  Mise's three state folders removed.
+  `~/.config/mise/age.txt` stays as the legacy fallback of the owner's age answer.
+  `command -v mise` prints nothing in a fresh bash or fish.
+- The Mac (16:14),
+  over `ssh m1`:
+  chromapm 0.3.0-alpha.7 built from the checkout at `/Volumes/MacData/Monochromatic`
+  with the lock's Rust nightly
+  (it is not on crates.io and its release has no macOS binary yet;
+  `chromapm-releases-ship-a-macos-arm64-binary` is queued),
+  kept at `/Volumes/MacData/mise-removal-2026-12-19/chromapm-root/bin/chromapm`;
+  the locked tools installed;
+  Claude Code from Homebrew's stable cask;
+  `~/.zshrc`'s activation line became a guarded `PATH` entry for the checkout's tools;
+  `brew uninstall mise` and Mise's folders removed,
+  copies in that same folder.
+  A fresh login zsh finds no `mise`,
+  and `node`,
+  `pnpm` and `claude` run.
+
+#### Running and landing
+
+- Wrapper `0.6.1-alpha.118` is released and installed for the account and root (lock commit `a2c44c30d5e`).
+  Its gate after release did not run:
+  on the rented machine Pants found no `rolldown`,
+  because nothing puts the checkout's `node_modules/.bin` on `PATH` there since Mise left;
+  `wrapper-rented-gate-finds-rolldown-without-mise` is fixing that,
+  and the gate runs again after it lands.
+- chromapm `0.3.0-alpha.7` is released and installed here,
+  and the macOS arm64 rows are back in the lock (`88093863005`,
+  31 tools;
+  `//:chromapm.lock.check` passes).
+  That lock change turned `core-exec`'s `playwright.Dockerfile` digest case red;
+  the case now keeps only glibc Linux rows,
+  a commit waiting on the landing lock.
+- The task-argument fix (`41cf0119745`),
+  the `launcher` fix and the landing verdict fix (`b60d3cbf5bd`) are on `main`;
+  the last two are running their landing checks.
+- `commit-service-relink-of-the-landing-checks-worktree-fails` is running:
+  two landings on 2026-12-19 merged and then skipped every check on a failed relink.
+- Two slips of the coordinating session's own scripts cost about 20 minutes:
+  the release scripts waited for an await marker their wait commands printed elsewhere,
+  and the first Mise-free `PATH` lacked `~/.local/bin`,
+  where `beam` lives.
+
+#### Running the driver's commands without Mise
+
+Step 12 deletes the `mise.toml` files that define the driver's Mise tasks,
+so from 15:12 on 2026-12-19 the coordinating session runs them directly:
+`PATH` is the launcher's declared entries
+(`package/environment/launcher/repository-declaration.json` without the old `toolchain-bin`)
+plus the 53 folders of `.cache/package-bin-dirs.json`,
+the system folders and `~/.local/bin` (where `beam` lives),
+written to `mise-free-path.txt` in the state folder;
+`pi` resolves only through those package folders.
+From `package/pi-shared/subagent-driver`,
+`env PATH="$(cat <state folder>/mise-free-path.txt)" ../../../.cache/chromapm-bin/node src/<command>.ts <arguments>`
+runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
+the watch,
+the send-back and the report printer
+(`print-the-whole-final-message-of-a-run.ts`,
+whose output matched the Mise route's at 15:10).
+The launcher replaces this once `launcher` is a command.
+
+#### Measured at 14:58
+
+Today's 76 landings spent 130 minutes on checks in all,
+under two minutes each on average,
+so landing is not what limits the work;
+the hold is.
+
 ### The coordinating session's open work (2026-12-19T09:30:16-05:00)
 
 This section replaces nothing below it;

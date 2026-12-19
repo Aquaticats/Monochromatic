@@ -50,8 +50,8 @@ The full derivation and the behavioral differences against the original are reco
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/file-manager/variant-electron:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/file-manager/variant-electron:<task>`.
 
 The unit tests run against the built artifacts:
 the pane model,

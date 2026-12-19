@@ -22,7 +22,7 @@ import {
 const ANDROID_PACKAGE_FILE_NAMES: readonly string[] = [
   'build.gradle',
   'build.gradle.kts',
-  'mise.toml',
+  'BUILD',
   'settings.gradle',
   'settings.gradle.kts',
 ];

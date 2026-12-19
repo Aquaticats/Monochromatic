@@ -15,6 +15,8 @@ import {
   pantsExportCodegenArgsOf,
   pantsForwardedEnvironmentOf,
   pantsTargetAddressOf,
+  pantsTargetKindOf,
+  pantsTaskInvocationOf,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
 await describe({
@@ -38,6 +40,18 @@ await describe({
       ],
     },),
     describe({
+      name: pantsTargetKindOf.name,
+      children: [
+        it({
+          name: 'reads a converted target as runnable and a codegen task as an adhoc tool',
+          fn: async () => {
+            expect(pantsTargetKindOf({ task: '//package/mvm/cli:run', },),).toBe('run_shell_command',);
+            expect(pantsTargetKindOf({ task: '//package/logger/core:build', },),).toBe('adhoc_tool',);
+          },
+        },),
+      ],
+    },),
+    describe({
       name: pantsExportCodegenArgsOf.name,
       children: [
         it({
@@ -46,6 +60,40 @@ await describe({
             expect(PANTS_PROGRAM,).toBe('pants',);
             expect(pantsExportCodegenArgsOf({ task: '//package/config/pnpr:check:config', },),)
               .toStrictEqual(['--no-pantsd', 'export-codegen', '//package/config/pnpr:check.config',],);
+          },
+        },),
+        it({
+          name: 'runs a converted task target through the run goal',
+          fn: async () => {
+            expect(pantsExportCodegenArgsOf({ task: '//:chromapm.update', },),)
+              .toStrictEqual(['--no-pantsd', 'run', '//:chromapm.update',],);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: pantsTaskInvocationOf.name,
+      children: [
+        it({
+          name: 'passes a runnable target its words after the separator and leaves the environment alone',
+          fn: async () => {
+            expect(pantsTaskInvocationOf({
+              words: ['//package/logger/core.fuzz:fuzz', '--', '--budget', '3000',],
+            },),).toStrictEqual({
+              args: ['--no-pantsd', 'run', '//package/logger/core.fuzz:fuzz', '--', '--budget', '3000',],
+              env: {},
+            },);
+          },
+        },),
+        it({
+          name: 'keeps an adhoc target its usage environment and has no extra words',
+          fn: async () => {
+            expect(pantsTaskInvocationOf({
+              words: ['//package/config/pnpr:check.config', '--', '--flag', 'value',],
+            },),).toStrictEqual({
+              args: ['--no-pantsd', 'export-codegen', '//package/config/pnpr:check.config',],
+              env: { usage_flag: 'value', },
+            },);
           },
         },),
       ],

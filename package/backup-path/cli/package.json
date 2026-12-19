@@ -24,7 +24,7 @@
     "@optique/core": "catalog:",
     "@optique/run": "catalog:"
   },
-  "version": "0.0.4",
+  "version": "0.0.11",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

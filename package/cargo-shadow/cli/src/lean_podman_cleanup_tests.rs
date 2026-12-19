@@ -647,7 +647,7 @@ fn the_source_scan_reads_build_files_and_skips_dependency_and_documentation_dire
     std::fs::create_dir_all(root.path().join("node_modules").join("y")).expect("modules");
     std::fs::create_dir_all(root.path().join("doc")).expect("doc");
     std::fs::write(
-        root.path().join("package").join("x").join("mise.toml"),
+        root.path().join("package").join("x").join("BUILD"),
         "run = \"podman run localhost/x:current -v x-cargo:/cargo\"",
     )
     .expect("mise");

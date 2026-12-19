@@ -224,7 +224,7 @@ A long-lived Claude subagent reads its whole context on every answer.
 Keep it on Sonnet with a small context:
 such an agent keeps a brief of at most 1,500 words that a successor can work from,
 and the session starts a fresh agent from that brief when the context read with an answer passes 250,000 tokens
-(`mise run //package/pi-shared/subagent-driver:report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer` with `--mark-tokens=250000` reads that figure from a transcript and starts the fresh agent).
+(`pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts --mark-tokens=250000 <transcript files>` reads that figure from a transcript and starts the fresh agent).
 
 - **A writer**,
   a run that changes code or documents,
@@ -276,21 +276,20 @@ Rerun a reviewer's reproduction before believing a finding.
 
 ## Start a run
 
-`pi` is in `~/Monochromatic`,
-on `PATH` only through that folder's `mise` environment:
-`command -v pi` finds nothing there,
-and `mise exec -- pi` run from `~/Monochromatic` works.
+`pi` is in `~/Monochromatic`;
+`command -v pi` finds nothing there without the repository environment,
+and `./node_modules/.bin/launcher exec -- pi` run from `~/Monochromatic` works.
 A systemd user unit does not inherit the shell's `PATH`;
 launches without `--setenv=PATH` fail in seconds with `spawn pi ENOENT`.
 The driver asks the `git` that `PATH` resolves in the folder the run works in whether it is this repository's Git policy wrapper,
 and refuses before Pi starts when it is not,
 naming the program it found and the folder to put on `PATH`.
 The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-which `mise run chromapm:install` makes.
+which `pants --no-pantsd run //:chromapm.install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit.
 
 1.  From `~/Monochromatic`,
-    check that `mise exec -- pi --version` prints a version.
+    check that `./node_modules/.bin/launcher exec -- pi --version` prints a version.
 2.  Make a new run folder under `${HOME}/temp/agent`,
     one per run;
     the driver writes everything there.
@@ -338,8 +337,8 @@ which `mise run chromapm:install` makes.
     # run from ~/Monochromatic
     systemd-run --user --wait --unit=pi-<task> --collect --slice=agent-work.slice \
       --property=RuntimeMaxSec=2500 --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=300 --property=IOWeight=1 \
-      --setenv=PATH="$(mise exec -- printenv PATH)" --setenv=HOME="$HOME" \
-      "$(mise exec -- bash --noprofile --norc -c 'command -v node')" \
+      --setenv=PATH="$(./node_modules/.bin/launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
+      "$(./node_modules/.bin/launcher exec -- bash --noprofile --norc -c 'command -v node')" \
       "$PWD/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts" \
       --run-folder=<run> --working-folder=<its worktree, or "$PWD"> --prompt-file=<prompt-file> \
       --provider=rate-limit-fallback --model=writer \

@@ -211,7 +211,7 @@ export const scopes: ReadonlyMap<string, MutationScope> = new Map<string, Mutati
     }
   ],
   // Every layout module: the folder `uses` links, the group folders, the file order and the loop checks they share.
-  // The `layout_` filter is the slice `mise run test:layout` runs, in the library and in the `binary` test target,
+  // The `layout_` filter is the slice `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.layout` runs, in the library and in the `binary` test target,
   // so there is no `--lib`. None loads a Cargo workspace: the manifest lookup the layout step needs is
   // `src/rust_manifest.rs`, which is under the semantic scope.
   [
@@ -246,7 +246,7 @@ export const scopes: ReadonlyMap<string, MutationScope> = new Map<string, Mutati
   // so a campaign built with the default features never compiles it: its first mutants all survived (workflow
   // record: doc/handover/monochromatic-lint-layout-and-workflow-mutants.md). This scope builds without the default
   // features and builds and runs only the one test target that reaches the file (the library's own tests do not compile
-  // without the feature), the same slice as `mise run test:syntax-only`.
+  // without the feature), the same slice as `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.syntax-only`.
   [
     '--syntax-only',
     {

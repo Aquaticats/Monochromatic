@@ -50,7 +50,7 @@ const EXPECTED_REGISTRATIONS = [
 
  @example
  ```sh
- mise run //package/pi-plugin/thinking-default:verify:extension
+ pants --no-pantsd export-codegen //package/pi-plugin/thinking-default:verify.extension
  ```
  */
 const { message, } = await verifyBuiltExtension({

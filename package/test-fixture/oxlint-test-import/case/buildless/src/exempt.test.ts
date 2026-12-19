@@ -1,7 +1,7 @@
 /**
  * A package declaring no build task ships no artifact, so the rule is vacuous.
  *
- * This directory deliberately has no `mise.toml`. Keying the exemption on the
+ * This directory deliberately has no `BUILD`. Keying the exemption on the
  * build task rather than on file layout makes it self-healing: adding a build
  * task re-arms the rule with no change to the plugin.
  *

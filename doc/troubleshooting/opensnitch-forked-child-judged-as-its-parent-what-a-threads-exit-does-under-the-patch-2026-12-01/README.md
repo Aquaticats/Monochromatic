@@ -1,5 +1,11 @@
 # A thread that is not the leader exits: what OpenSnitch's program-table patch does to a live process
 
+Note 2026-12-19:
+the record's patch file is now the mended patch in [the mended folder](../opensnitch-forked-child-judged-as-its-parent-the-patch-mended-to-remove-an-entry-at-a-programs-last-thread-2026-12-01/README.md),
+which answers this folder's finding.
+This folder measured the earlier patch,
+kept there as `patches/the-patch-as-it-stands/on-master-a1353848.patch`.
+
 Unapproved and non-final.
 The owner of this repository declares completion.
 
@@ -8,8 +14,8 @@ to answer item 13 of a gate read of 2026-12-01:
 whether the patch to OpenSnitch's kernel program deletes a live process's entry
 when a thread that is not the leader exits.
 
-The patch is
-[`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch`](../opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch),
+The patch this folder measured is
+[`the patch as it stood`](../opensnitch-forked-child-judged-as-its-parent-the-patch-mended-to-remove-an-entry-at-a-programs-last-thread-2026-12-01/patches/the-patch-as-it-stands/on-master-a1353848.patch),
 its record is
 [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`](../opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
 and this folder changes neither.

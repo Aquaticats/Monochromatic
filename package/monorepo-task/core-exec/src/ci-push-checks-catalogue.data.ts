@@ -65,7 +65,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'clippy.toml',
   'dprint.json',
   'file-enforcer.config.jsonc',
-  'mise.toml',
+  'pants.toml',
   'monochromatic-git-policy-cli.config.jsonc',
   'monochromatic-lint.config.jsonc',
   'node.config.json',
@@ -134,7 +134,7 @@ type FastSubsetTask = {
    */
   readonly reads?: readonly string[];
   /**
-   The `mise` task the heavy job runs.
+   The Pants target the heavy job runs.
    */
   readonly task: string;
   /**
@@ -573,6 +573,20 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     wholeTree: false,
     alwaysRun: false,
     task: '//package/git-policy/cli.fuzz:lint:types',
+  },
+  {
+    id: 'rust-cli-fy',
+    title: 'run the rust-cli-fy test suite',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-rust-cli-fy-v1`,
+    reads: [
+      'package/fy/cli-rust/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/fy/cli-rust:test',
   },
   {
     id: 'bash-poke-tui',

@@ -90,7 +90,20 @@ use super::super::the_process_table_this_run_reads::{
     the_process_table,
 };
 
-/// Imports the call that asks the kernel whether a process number belongs to any process.
+/// Imports the Linux call that asks the kernel whether a process number belongs to any process.
+/// What:
+///     `Pid`,
+/// `PidfdFlags` and `pidfd_open` are `rustix`'s Linux process descriptor call.
+/// Why:
+///     Only Linux's `pidfd_open(2)` answers whether a hidden `/proc` number belongs to a process;
+///     macOS has no `/proc` or `pidfd_open`,
+/// so its arm answers `Unknown` below.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { pidfd_open } from 'rustix/process'; // Rust only; TS has no equivalent
+/// ```
+#[cfg(target_os = "linux")]
 use rustix::process::{
     Pid,
     PidfdFlags,
@@ -236,6 +249,9 @@ struct Reader {
 /// type Existence = 'there' | 'free' | 'unknown';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+// What: on a host without `pidfd_open`, the unknown answer is the only one the reader returns.
+// Why: `There` and `Free` are still matched on Linux and describe the kernel's possible answers.
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
 enum Existence {
     /// The number belongs to a process.
     There,
@@ -401,6 +417,7 @@ fn this_reader() -> Reader {
 /// ```ts
 /// function existenceOf(pid: number): Existence;
 /// ```
+#[cfg(target_os = "linux")]
 fn existence_of(pid: u32) -> Existence {
     let Ok(number) = i32::try_from(pid) else {
         return Existence::Unknown;
@@ -422,6 +439,24 @@ fn existence_of(pid: u32) -> Existence {
         // Why: nothing may be concluded, so nothing is removed.
         Err(_) => Existence::Unknown,
     };
+}
+
+/// On a host without `pidfd_open`,
+/// the existence of a process number is not judged.
+/// What:
+///     Returns `Unknown`,
+/// which keeps every copy the caller might otherwise remove.
+/// Why:
+///     macOS has no `/proc` or `pidfd_open` here,
+/// and a record it cannot read is not evidence of an earlier process ending.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function existenceOf(pid: number): Existence { return 'unknown'; }
+/// ```
+#[cfg(not(target_os = "linux"))]
+fn existence_of(_pid: u32) -> Existence {
+    return Existence::Unknown;
 }
 
 /// What:

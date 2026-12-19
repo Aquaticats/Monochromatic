@@ -49,7 +49,7 @@ Empty and relative `PATH` entries resolve against the supplied working directory
 Run package tasks through mise:
 
 ```console
-mise run //package/git-executable/core:buildAndTest
-mise run //package/git-executable/core:lint
-mise run //package/git-executable/core:lint:types
+pants --no-pantsd export-codegen //package/git-executable/core:buildAndTest
+pants --no-pantsd export-codegen //package/git-executable/core:lint
+pants --no-pantsd export-codegen //package/git-executable/core:lint.types
 ```

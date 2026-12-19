@@ -66,7 +66,7 @@ package/claude-code-plugin/
     src/filter.ts                      bash-output-filter only; second entry, builds bundle/node/filter.mjs
     src/cli.ts                         claude-spawn only; second entry, builds bundle/node/cli.mjs
     package.json                       Slim; declares bin name and depends on source
-    mise.toml                          Slim; build, watch and lint tasks
+    BUILD                              Slim; build, watch and lint targets
     tsconfig.json                      One-line extends
     rolldown.node.config.ts              Spreads the shared .node.ts config; overrides outDir
     bundle/node/index.mjs              Committed bundled entry; what marketplace install runs
@@ -92,7 +92,7 @@ bundle in the push-checks quick job and compares it with the tracked copy (`plug
 `package/monorepo-task/core-exec/README.md`,
 "The committed plugin bundle check").
 A stale bundle fails with the plugin,
-the file and `mise run //<package>:build`.
+the file and `pants --no-pantsd export-codegen //package/<category>/<name>:build`.
 
 ## How a plugin is structured
 
@@ -138,7 +138,7 @@ which is the path declared in `.claude-plugin/plugin.json`.
 
 For each plugin to migrate from the old per-plugin source-tree layout into the source package:
 
-1. Build the current plugin with `mise run //package/claude-code-plugin/{plugin}:build:js:node`
+1. Build the current plugin with `pants --no-pantsd export-codegen //package/claude-code-plugin/{plugin}:build.js.node`
    so a baseline `bundle/node/index.mjs` exists.
 2. Capture stdin -> stdout fixtures from the baseline binary covering every distinct decision-tree path in the handler.
     Store them under `$TMPDIR/{plugin}-baseline/{NN-name}.in.json` and `.out.json`.
@@ -157,7 +157,7 @@ For each plugin to migrate from the old per-plugin source-tree layout into the s
     replace `hook-types` and `hook-utils`
    dependencies with `"@monochromatic-dev/claude-code-plugin-source": "workspace:*"`.
 7. Run `pnpm install --strict-peer-dependencies=false` to wire the new dep.
-8. Run `mise run //package/claude-code-plugin/{plugin}:build:js:node` to rebuild the bundled entry.
+8. Run `pants --no-pantsd export-codegen //package/claude-code-plugin/{plugin}:build.js.node` to rebuild the bundled entry.
 9. Replay every captured fixture through the new entry and confirm byte-equal
    stdout against the baseline `.out.json` files.
     This is the migration's exit criterion.
@@ -234,7 +234,7 @@ Three layouts were considered for bundling N plugins from one source package:
     Build runs N rolldown invocations in parallel.
     Per-plugin directory contains:
     minimal `package.json`,
-    `mise.toml`,
+    `BUILD`,
     `tsconfig.json`,
    `rolldown.node.config.ts`,
     `.claude-plugin/plugin.json`,
@@ -313,7 +313,7 @@ tests colocated with handlers) is achieved without any of the trade-offs of opti
 
 - Per-plugin directories continue to contain their own `rolldown.node.config.ts`,
   `tsconfig.json`,
-   `mise.toml`,
+   `BUILD`,
    and `package.json`.
    New plugins follow the pattern documented above.
 - Each plugin's standard rolldown build produces a self-contained bundle with

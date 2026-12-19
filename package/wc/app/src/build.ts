@@ -4,7 +4,7 @@
  Reads the pre-bundled client JS from tsdown output, then assembles
  HTML/CSS/JS into a single file.
  
- Requires `mise run build:js:client` to have run first so
+ Requires `pants --no-pantsd export-codegen //package/wc/app:build.js.client` to have run first so
  `dist/client/main.js` exists.
  */
 import { Buffer, } from 'node:buffer';
@@ -45,7 +45,7 @@ const DIST_DIR = join(
 console.error('[wc] building...',);
 
 /**
- Subsetted Inter variable font (produced by `mise run format:fonts`),
+ Subsetted Inter variable font (produced by `pants --no-pantsd export-codegen //package/wc/app:format.fonts`),
  base64-encoded for inlining as a data URI
  */
 const fontWoff2Base64 = (await readFile(

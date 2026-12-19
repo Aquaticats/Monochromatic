@@ -77,14 +77,14 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
 
 /// What:
 ///  The toolchain command a notice names is the root Pants target the worktree it names actually has:
-///  `pants --no-pantsd export-codegen //:chromapm.install`.
+///  `pants --no-pantsd run //:chromapm.install`.
 /// Why:
 ///  A person told to run a target their checkout does not have is handed no remedy,
 ///  so the notice prints the one root target a checkout of this release keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeFile('chromapm.lock.json', '{}'); expect(wordsFor(worktree, ['toolchain'])).toContain('pants --no-pantsd export-codegen //:chromapm.install');
+/// writeFile('chromapm.lock.json', '{}'); expect(wordsFor(worktree, ['toolchain'])).toContain('pants --no-pantsd run //:chromapm.install');
 /// ```
 #[test]
 fn the_toolchain_command_is_the_root_target_the_named_worktree_has() {
@@ -99,7 +99,7 @@ fn the_toolchain_command_is_the_root_target_the_named_worktree_has() {
         Some("exit status 1"),
     );
     assert!(
-        words.contains("pants --no-pantsd export-codegen //:chromapm.install"),
+        words.contains("pants --no-pantsd run //:chromapm.install"),
         "a checkout is told to run the target it has: {words}"
     );
     remove(root.as_path());

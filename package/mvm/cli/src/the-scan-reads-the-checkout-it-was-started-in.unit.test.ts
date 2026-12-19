@@ -3,24 +3,20 @@
  round works in: a folder below the top of a worktree of a made-up repository, under
  this repository's own Git wrapper.
 
- The command's README gives it as `mise run //package/mvm/cli:scan:branch -- ...`, and
- `mise` runs a package task in the package's own folder, which is several folders
- below the top of the checkout. On 2026-11-30 the merging session ran exactly that
- line in a round's worktree and the scan ended with its refusal status and scanned
- nothing: this repository's `git` is its own wrapper, and its `require-root` policy
+ The command's README gives it as `pants --no-pantsd run //package/mvm/cli:scan.branch -- ...`, and Pants runs a package target in the package's own
+ folder, which is several folders below the top of the checkout. On 2026-11-30 the
+ merging session ran the old package task line in a round's worktree and the scan ended
+ with its refusal status and scanned nothing: this repository's `git` is its own wrapper, and its `require-root` policy
  refuses every Git command whose working folder is not the top of the repository
  (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`). The
  scan asked Git in the folder it was started in, and asked it about that folder's own
  part of the tree.
 
- So this file holds the two controls that would have caught it, each of them started
- where a round starts the command:
+ So this file holds the controls that would have caught it, each of them started
+ where a round starts the command, in a folder below the worktree's top with the whole
+ tree read.
 
- - through its own `mise` task, in a folder of a worktree that holds a `mise.toml`
-   naming `node <the command's file>`, which is the shape the package's task has;
- - directly, in a folder below the worktree's top, with the whole tree read.
-
- Both read a tree that holds two files naming the same live machine, one in the
+ They read a tree that holds two files naming the same live machine, one in the
  worktree's branch and one only the checkout carries: the finding names the
  worktree's file and never the checkout's, so a scan that read the checkout the
  worktree was made from fails these cases.
@@ -86,12 +82,6 @@ const COMMAND_PATH = join(
 const START_MILLISECONDS = 180_000;
 
 /**
- The name `mise` gives a task's own folder in the environment, which a `mise` started
- from inside a task must not inherit from the task that started it.
- */
-const MISE_ENVIRONMENT_PREFIX = 'MISE_';
-
-/**
  A wrapper's own file name, which a path offering it as `git` carries: this
  repository's wrapper is installed under that name
  (`package/git-policy/cli`).
@@ -148,19 +138,14 @@ const A_FILE_ONLY_THE_CHECKOUT_CARRIES = 'doc/main-only.txt';
 const THE_EVIDENCE_FILE = 'doc/evidence.txt';
 
 /**
- The folder, inside the worktree, that holds the `mise.toml` naming the command: the
- shape of this package's own folder, which is where `mise` runs its task.
+ The folder, inside the worktree, that holds the package `BUILD`: the shape of this
+ package's own folder, which is where Pants runs its targets.
  */
 const THE_TASK_FOLDER = join(
   'package',
   'mvm',
   'cli',
 );
-
-/**
- The task's own name, as the package's `mise.toml` names it.
- */
-const THE_TASK_NAME = 'scan:branch';
 
 //endregion The command and the values these cases read
 
@@ -179,10 +164,6 @@ type Started = {
  Starts a program to completion in a folder, with the environment given on top of
  this process's own.
  
- The environment is handed whole rather than added to, because a `mise` started from
- inside a `mise` task must not inherit the names that say which task it is in: those
- would point it at the task that started it instead of the fixture's own.
- 
  @param program - the executable to start
 
  @param args - its own words
@@ -190,9 +171,6 @@ type Started = {
  @param cwd - the folder it runs in
 
  @param environment - the whole environment it runs with
-
- @param withoutMiseNames - whether the names `mise` uses to say which task a process
- is in are left out of the environment it inherits
 
  @returns what it printed and the status it ended with
 
@@ -206,22 +184,18 @@ async function startCommand({
   args,
   cwd,
   environment,
-  withoutMiseNames = false,
 }: {
   readonly program: string;
   readonly args: readonly string[];
   readonly cwd: string;
   readonly environment?: NodeJS.ProcessEnv;
-  readonly withoutMiseNames?: boolean;
 },): Promise<Started> {
   /**
-   The environment the program runs with: this process's own, without the names a
-   task's own `mise` must not see, and with what the caller named on top.
+   The environment the program runs with: this process's own, with what the caller named on top.
    */
   const inherited: Record<string, string> = {};
   for (const [name, value,] of Object.entries(environmentAFixtureChildMayInherit(),)) {
     if (value === undefined) continue;
-    if (withoutMiseNames && name.startsWith(MISE_ENVIRONMENT_PREFIX,)) continue;
     inherited[name] = value;
   }
   /**
@@ -406,8 +380,7 @@ type MadeUpRound = {
 /**
  Makes a repository holding one commit, makes a worktree of it, and gives the worktree
  one commit of its own: an added line naming an invented address, a commit message
- line naming it too, and a `mise.toml` that names the command as this package's task
- does.
+ line naming it too, and a `BUILD` standing in for this package's target file.
  
  The commit the worktree starts from carries a file naming the live machine, and the
  checkout carries a second such file the worktree's branch never receives, so a scan
@@ -568,7 +541,7 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
     cwd: checkout,
   },);
   /**
-   The folder of the worktree the task's own `mise.toml` stands in.
+   The folder of the worktree the package `BUILD` stands in.
    */
   const taskFolder = join(
     worktree,
@@ -588,14 +561,9 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
   await writeFile(
     join(
       taskFolder,
-      'mise.toml',
+      'BUILD',
     ),
-    [
-      `[tasks."${THE_TASK_NAME}"]`,
-      'description = "Scan what this branch adds for the traces of a rented machine, before it is pushed"',
-      `run = "node ${COMMAND_PATH}"`,
-      '',
-    ].join('\n',),
+    '# Pants task file standing in for this package's own.\n',
   );
   await writeFile(
     join(
@@ -614,7 +582,7 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
       '--',
       join(
         THE_TASK_FOLDER,
-        'mise.toml',
+        'BUILD',
       ),
       THE_EVIDENCE_FILE,
     ],
@@ -631,7 +599,7 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
       '--',
       join(
         THE_TASK_FOLDER,
-        'mise.toml',
+        'BUILD',
       ),
       THE_EVIDENCE_FILE,
     ],
@@ -753,7 +721,7 @@ await describe({
 
     //endregion From the worktree's top
 
-    //region From a folder below it, which is where a package task runs
+    //region From a folder below it, which is where a package target runs
 
     it({
       name: 'answers the same findings from a folder below the worktree\'s top, where this package\'s own task runs',
@@ -772,7 +740,7 @@ await describe({
         },);
         /**
          What the command printed when it was started in the folder the task's own
-         `mise.toml` stands in.
+         `BUILD` stands in.
          */
         const fromTheTaskFolder = await startCommand({
           program: process.execPath,
@@ -815,7 +783,7 @@ await describe({
         const path = await pathWithoutTheWrapper(process.env.PATH ?? '',);
         /**
          What the command printed when it was started in the folder the task's own
-         `mise.toml` stands in, with a plain Git on its `PATH`.
+         `BUILD` stands in, with a plain Git on its `PATH`.
          */
         const withAPlainGit = await startCommand({
           program: process.execPath,
@@ -833,52 +801,7 @@ await describe({
       },
     },),
 
-    //endregion From a folder below it, which is where a package task runs
+    //endregion From a folder below it, which is where a package target runs
 
-    //region Through the task the README gives
-
-    it({
-      name: 'scans through the task the README gives, which mise runs in the folder its own mise.toml stands in',
-      fn: async () => {
-        await using round = await makeARound();
-        /**
-         What the command printed when it was started at the worktree's top.
-         */
-        const fromTheTop = await startCommand({
-          program: process.execPath,
-          args: [
-            COMMAND_PATH,
-            ...wordsFor(round),
-          ],
-          cwd: round.worktree,
-        },);
-        /**
-         What `mise run scan:branch -- ...` printed, started in the folder that holds
-         the task's own `mise.toml`.
-         */
-        const started = await startCommand({
-          program: 'mise',
-          args: [
-            'run',
-            THE_TASK_NAME,
-            '--',
-            ...wordsFor(round),
-          ],
-          cwd: join(
-            round.worktree,
-            THE_TASK_FOLDER,
-          ),
-          withoutMiseNames: true,
-        },);
-        // A scan that could not be made ends with its own refusal status, 2, which is
-        // what the README's own line ended with on 2026-11-30.
-        expect(started.status,).toBe(1,);
-        expect(findingsOf(started,),).toEqual(findingsOf(fromTheTop,),);
-        expect(started.stderr,).not.toContain('require-root',);
-      },
-      timeout: START_MILLISECONDS,
-    },),
-
-    //endregion Through the task the README gives
   ],
 },);

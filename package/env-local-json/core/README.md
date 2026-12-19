@@ -106,11 +106,10 @@ The decryption identity is resolved in this order:
 2. `SOPS_AGE_KEY`,
    inline key material.
 3. `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
-4. `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`,
-   the legacy fallback read when the new file is missing.
+4. the legacy mise directory's `age.txt` under the configuration root,
+   read as the fallback when the new file is missing.
 
-The retired `MISE_SOPS_AGE_KEY`,
-`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR` fallbacks are not read.
+The retired mise-prefixed identity environment variable fallbacks are not read.
 A missing identity raises `EnvLocalJsonMissingIdentityError`,
 whose `candidates` list names every option consulted and why it was skipped.
 Key material never appears in that message.
@@ -159,8 +158,8 @@ keeping the user's `EDITOR` and `VISUAL`.
 The sops exit status is passed through.
 Malformed usage exits with status 2.
 
-`migrate-age-identity` copies the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
-to `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`.
+`migrate-age-identity` copies the legacy mise directory's `age.txt`
+to the monochromatic-dev configuration directory's `age.txt`.
 It preserves the file mode,
 leaves the old copy in place for rollback,
 and never overwrites a file already at the new path.
@@ -309,7 +308,7 @@ not credentials or real stores.
 
 Unit tests generate real age identities and sops ciphertext in `mktemp`
 directories and cannot pass without `sops` and `age-keygen`;
-a missing tool fails with the `mise install sops age` remediation.
+a missing tool fails with a remediation naming `sops` and `age`.
 The repository's own store is never read or written.
 A container matrix test exercises the built artifact under Ubuntu as root and as a non-root user;
 it also checks that the mounted checkout is read-only and a tracked source file cannot be opened for writing.
@@ -318,9 +317,9 @@ Run,
 from the repository root:
 
 ```bash
-mise run //package/env-local-json/core:build
-mise run //package/env-local-json/core:lint:types
-mise run //package/env-local-json/core:lint:oxlint
-mise run //package/env-local-json/core:test:unit
-mise run //package/env-local-json/core:test:container
+pants --no-pantsd export-codegen //package/env-local-json/core:build
+pants --no-pantsd export-codegen //package/env-local-json/core:lint.types
+pants --no-pantsd export-codegen //package/env-local-json/core:lint.oxlint
+pants --no-pantsd export-codegen //package/env-local-json/core:test.unit
+pants --no-pantsd export-codegen //package/env-local-json/core:test.container
 ```

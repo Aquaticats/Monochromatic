@@ -14,7 +14,7 @@
 //! "cargo-shadow's test task on a machine with no user service manager:
 //! 'Its own non-zero status (Recommended)'",
 //! issue 6439).
-//! The script the tasks run is read out of `bin/test-suite.ts` rather than copied here,
+//! The script the tasks in `BUILD` run is read out of `bin/test-suite.ts` rather than copied here,
 //! so a control drives the words a person's run runs.
 //! Nothing here starts a service manager or a test:
 //! `cargo` and the two manager programs are stand-ins,
@@ -74,7 +74,7 @@ use crate::cgroup_test_support::NOT_RUN_PREFIX;
 use crate::test_scratch::scratch;
 /// What:
 /// `fs` is the file system's own functions:
-/// it reads the task script out of `bin/test-suite.ts` and writes the stand-ins.
+/// it reads the task script `BUILD` names out of `bin/test-suite.ts` and writes the stand-ins.
 /// Why:
 /// A control that read a copy of the task would keep passing after the task changed.
 use std::fs;
@@ -162,7 +162,7 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`).
+/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`), named by `BUILD`.
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -256,24 +256,63 @@ struct Ran {
 }
 
 /// What:
-/// `fn the_test_tasks_script() -> String` reads this package's `bin/test-suite.ts` and answers the program its `test`
-/// and `test:push-check` tasks run.
+/// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` and
+/// `test:push-check` tasks run, whether the target carries the script inline or names `bin/test-suite.ts`.
 /// Why:
 /// The controls must drive the words a person's run runs,
-/// and a copy of the script here would pass after the task had changed.
+/// and a copy of the script here would pass after the target had changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theTestTasksScript(): string  // reads bin/test-suite.ts, dropping its shebang for --eval
+/// function theTestTasksScript(): string  // reads BUILD target test's script, inline -e or bin/test-suite.ts
 /// ```
 fn the_test_tasks_script() -> String {
+    // What: Read the target from the checkout nextest chose for this run.
+    // Why: The target lives beside this crate's manifest, and a test's working directory is not that folder.
+    let file: PathBuf = crate::test_scratch::crate_folder().join("BUILD");
+    let text: String = fs::read_to_string(&file).expect("read this package's BUILD");
+    let target_start: usize = text
+        .find("    name=\"test\",\n")
+        .expect("a target named test in BUILD");
+    let block_start: usize = text[..target_start]
+        .rfind("adhoc_tool(")
+        .expect("the test target opens with adhoc_tool(");
+    let block_end: usize = text[target_start..]
+        .find("\n)")
+        .expect("the test target closes on its own line");
+    let block: &str = &text[block_start..target_start + block_end];
+    let marker: &str = "args=[\"--input-type=module-typescript\", \"-e\", ";
+    if let Some(marker_at) = block.find(marker) {
+        let quoted_start: usize = marker_at + marker.len();
+        let bytes: &[u8] = block.as_bytes();
+        let mut at: usize = quoted_start + 1;
+        let mut escaped: bool = false;
+        while at < bytes.len() {
+            let byte: u8 = bytes[at];
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                break;
+            }
+            at += 1;
+        }
+        let quoted: &str = &block[quoted_start..=at];
+        let script: String = serde_json::from_str(quoted).expect("the -e argument is a JSON string");
+        return script;
+    }
+    assert!(
+        block.contains("args=[\"bin/test-suite.ts\"]"),
+        "the test target names neither an inline -e script nor bin/test-suite.ts"
+    );
     // What: Read the shared task program from the checkout nextest chose for this run.
     // Why: The program lives beside this crate's manifest, and a test's working directory is not that folder.
-    let file: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
-    let text: String = fs::read_to_string(&file).expect("read this package's bin/test-suite.ts");
+    let script_file: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
+    let script_text: String = fs::read_to_string(&script_file).expect("read this package's bin/test-suite.ts");
     // What: Drop the shebang line, which `node --eval` refuses as source.
     // Why: The task runs the file directly, while this control passes its text to `node --eval`.
-    return text
+    return script_text
         .lines()
         .filter(|line| return !line.starts_with("#!"))
         .collect::<Vec<&str>>()

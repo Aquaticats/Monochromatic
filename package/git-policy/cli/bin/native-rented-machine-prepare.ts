@@ -357,7 +357,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '  modprobe btrfs || echo "RENTED-MACHINE: this kernel ships btrfs as a module, and modprobe could not load it" >&2',
     'fi',
     `if ! grep --quiet --word-regexp btrfs /proc/filesystems; then`,
-    '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host.btrfs"',
+    '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> pants --no-pantsd run //package/git-policy/cli:native.test.host.btrfs"',
     '  KERNEL_RELEASE=$(uname -r)',
     `  BTRFS_MODULE_DIR=${RENTED_BTRFS_MODULES_ROOT}/$KERNEL_RELEASE`,
     '  if test ! -f $BTRFS_MODULE_DIR/btrfs.ko; then',

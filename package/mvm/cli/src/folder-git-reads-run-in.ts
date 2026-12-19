@@ -4,8 +4,8 @@
 
  This repository's `git` is its own wrapper (`package/git-policy/cli`), whose
  `require-root` policy refuses every Git command whose working folder is not the top
- of the repository. A scan started from a package's own folder, which is where `mise`
- runs a package task, cannot ask Git for that top: the command that would answer it
+ of the repository. A scan started from a package's own folder, which is where Pants
+ runs a package target, cannot ask Git for that top: the command that would answer it
  is the one the policy refuses
  (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`,
  "Fix"). So the top is found here, by walking up to the nearest folder that holds

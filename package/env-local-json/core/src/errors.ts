@@ -290,7 +290,7 @@ export class EnvLocalJsonAgeIdentityMigrationError extends Error {
    @example
    ```ts
    throw new EnvLocalJsonAgeIdentityMigrationError({
-     from: '/home/a/.config/mise/age.txt',
+     from: '/home/a/.config/legacy/age.txt',
      to: '/home/a/.config/monochromatic-dev/age.txt',
      reason: 'legacy-not-a-file',
    });
@@ -339,7 +339,7 @@ export class EnvLocalJsonSopsMissingError extends Error {
     super(
       dedent`
         sops executable not found on PATH, so the encrypted env store cannot be decrypted.
-        Install sops and age (for example, 'mise install sops age'), then retry.
+        Install sops and age (for example, 'pants --no-pantsd export-codegen //:chromapm.install'), then retry.
       `,
     );
     this.name = 'EnvLocalJsonSopsMissingError';

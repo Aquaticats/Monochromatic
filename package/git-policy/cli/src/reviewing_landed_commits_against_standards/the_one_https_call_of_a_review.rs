@@ -4,7 +4,7 @@
 //! and ended only
 //!  when it shows no sign of work.
 //! Why:
-//!  The root `mise.toml` task `shadow-review` calls `fetch` with a 30 s signal.
+//!  The root `BUILD` task `shadow-review` calls `fetch` with a 30 s signal.
 //! This port calls the same endpoint from the wrapper itself,
 //! so no `node` or `mise` is started.
 //! A call that keeps moving bytes is never cut off for being slow
@@ -513,7 +513,7 @@ fn post_decision_unmeasured(
         Ok(Raced::Quiet) => Err(String::from("The operation was aborted due to timeout")),
         Err(_elapsed) => Err(format!(
             "the standards-review gateway call ran for {} seconds, the longest monochromatic-git-policy-cli lets it run, and was ended, so this commit has no \
-             verdict; review it again with `SHADOW_REVIEW_SHA=<commit> mise run shadow-review`",
+             verdict; review it again with `review it again when the service starts another review`",
             ceiling.as_secs()
         )),
     };

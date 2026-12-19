@@ -16,10 +16,10 @@ mixing them caused) and libFuzzer needs a nightly compiler.
 
 ```bash
 # build the instrumented target; the container is removed, so this proves the compile
-mise run //package/zfs/request-to-openzfs-kernel-device.fuzz:build
+pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device.fuzz:build
 
 # build, then fuzz for 30 seconds in a mount-free, network-free, bounded container
-mise run //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke
+pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke
 ```
 
 `bin/container.ts` builds an image from the wrapper's gate base image,

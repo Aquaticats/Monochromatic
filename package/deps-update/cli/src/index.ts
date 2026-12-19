@@ -9,7 +9,7 @@
 
  @example
  ```sh
- mise run deps:update
+ pants --no-pantsd export-codegen //package/deps-update/cli:deps.update
  ```
  */
 

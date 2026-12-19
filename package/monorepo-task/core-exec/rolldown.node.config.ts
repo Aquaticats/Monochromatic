@@ -19,7 +19,7 @@ import {
  node-only (node:fs/node:path, shells out to oxlint/tsrs/pnpm).
  `package.json#bin` names the source command-line files, and the build writes
  launchers at the old built paths for shims from older installs. Bootstrap-critical
- mise tasks use inline `node -e` dispatch (runWorkspaceNode) to call the built
+ Pants targets use inline `node -e` dispatch (runWorkspaceNode) to call the built
  file directly when present, otherwise the matching TypeScript source, so they
  do not depend on pnpm `.bin` shims.
  */

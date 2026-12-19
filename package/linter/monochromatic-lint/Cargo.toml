@@ -58,7 +58,7 @@ name = "closure_binary"
 path = "src/closure/closure_binary_tests.rs"
 
 # Controls of the router of a build without the `semantic` feature; the file is empty with the feature,
-# so run it with `--no-default-features` (`mise run test:syntax-only`).
+# so run it with `--no-default-features` (`pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.syntax-only`).
 [[test]]
 name = "syntax_only_engine"
 path = "src/syntax_only_engine_tests.rs"

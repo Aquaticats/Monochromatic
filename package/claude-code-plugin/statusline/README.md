@@ -187,7 +187,7 @@ tar --extract --file wordnet-db-3.1.14.tgz
 realpath package/dict/index.sense
 
 # in this repository, with the path the last command printed
-mise run //package/claude-code-plugin/statusline:generate:wordnet-nouns <path>
+pants --no-pantsd run //package/claude-code-plugin/statusline:generate.wordnet-nouns -- <path>
 ```
 
 ### Exceptions to WordNet
@@ -422,7 +422,7 @@ such as a home directory without a settings file.
 
 ## Installation
 
-Build the package with `mise run //package/claude-code-plugin/statusline:build`,
+Build the package with `pants --no-pantsd export-codegen //package/claude-code-plugin/statusline:build`,
 then add the built command to `~/.claude/settings.json`:
 
 ```json

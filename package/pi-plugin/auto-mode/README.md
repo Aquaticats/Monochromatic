@@ -212,7 +212,7 @@ While the rebuild is stopped it is a documented placeholder that exports nothing
 so the build and the `./ts` subpath stay resolvable;
 the replacement implementation supplies the real exports from that entry.
 
-Use package tasks through `mise run //package/pi-plugin/auto-mode:<task>`.
+Use package tasks through `pants --no-pantsd export-codegen //package/pi-plugin/auto-mode:<task>`.
 The `build` task builds the placeholder entry.
 The `lint:types` and `lint:oxlint` tasks cover the package;
 no native verification task exists.

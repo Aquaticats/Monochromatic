@@ -94,7 +94,7 @@ none of which changes any committed file:
 
 ## Tests
 
-`mise run //package/dependency-catalog/core-native:test` runs nextest.
+`pants --no-pantsd export-codegen //package/dependency-catalog/core-native:test` runs nextest.
 
 - `tests/golden.rs` runs the library over this repository's real `rust-catalog.toml` and every real Cargo workspace root and requires exactly what is committed:
   no changed byte,
@@ -107,7 +107,7 @@ none of which changes any committed file:
   syntax and sync tests,
   and cover each edit shape.
 
-`mise run //package/dependency-catalog/core-native:lint:types` runs `cargo check` and clippy with warnings denied.
+`pants --no-pantsd export-codegen //package/dependency-catalog/core-native:lint.types` runs `cargo check` and clippy with warnings denied.
 
 ## Dependencies
 

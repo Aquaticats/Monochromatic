@@ -1,7 +1,7 @@
 // The one opt-in live test, against the real npm registry and Mozilla product-details.
 //
 // It is ignored by default so the suite stays offline; run it with
-// `mise run //package/browserslist/core-rust:test:live`.
+// `pants --no-pantsd export-codegen //package/browserslist/core-rust:test.live`.
 //
 // In TS you'd write (pseudocode):
 //   test.skipIf(!process.env.LIVE)('resolves from the real registry', async () => { /* ... */ });

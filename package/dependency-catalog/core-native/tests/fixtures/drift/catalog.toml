@@ -4,7 +4,7 @@
 # and use sites say `workspace = true` plus their own features, optional, and default-features.
 # Design and rules: doc/decision/rust-dependency-catalog.md.
 #
-# Adding a dependency: `cargo add <crate>` in the crate, then `mise run sync:files`; the sync moves
+# Adding a dependency: `cargo add <crate>` in the crate, then `pants --no-pantsd export-codegen //package/dependency-catalog/core-native:sync.files`; the sync moves
 # the version here as a `>=` floor. Exceptions go in a named catalog that the crate selects under
 # [package.metadata.rust-catalog.catalogs].
 

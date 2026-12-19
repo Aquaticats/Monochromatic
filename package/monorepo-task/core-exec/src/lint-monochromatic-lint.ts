@@ -18,7 +18,7 @@
 
  @example
  ```bash
- pants --no-pantsd export-codegen //:lint.monochromatic-lint
+ pants --no-pantsd run //:lint.monochromatic-lint
  ```
  */
 

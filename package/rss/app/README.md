@@ -137,7 +137,7 @@ freezing the fetch cache salt.
 1. Configure your OPML file with desired RSS/Atom feeds
 2. Set the `OPMLS` environment variable to point to your OPML file(s)
 3. Start the server:
-    `mise run //package/rss/app:dev`
+    `pants --no-pantsd export-codegen //package/rss/app:dev`
 4. Visit `http://localhost:4112` to view your feeds
 
 ## Technical details

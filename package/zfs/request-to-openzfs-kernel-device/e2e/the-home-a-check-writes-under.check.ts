@@ -168,13 +168,13 @@ async function storeUnder({ home, }: { readonly home: string },): Promise<readon
  A check added to the task is therefore one this file holds, without this file naming it, and a check this file does not
  find in the task is one nothing here covers.
 
- @param taskFile - the package's `mise.toml`, whose `test:tooling` task lists the checks
+ @param taskFile - the package's `BUILD`, whose `test:tooling` task lists the checks
 
  @returns each check the task runs, as a path from this folder
 
  @example
  ```ts
- checksTheTaskRuns({ taskFile: '/a/package/mise.toml' }); // ['e2e/create-the-machine-step.check.ts']
+ checksTheTaskRuns({ taskFile: '/a/package/BUILD' }); // ['e2e/create-the-machine-step.check.ts']
  ```
  */
 async function checksTheTaskRuns({ taskFile, }: {
@@ -346,7 +346,7 @@ const THE_CHECKS_THE_TASK_RUNS = await checksTheTaskRuns({
   taskFile: join(
     import.meta.dirname,
     '..',
-    'mise.toml',
+    'BUILD',
   ),
 },);
 

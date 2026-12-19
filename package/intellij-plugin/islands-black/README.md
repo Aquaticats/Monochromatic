@@ -14,7 +14,7 @@ and editor areas.
 
 1. From this directory,
     build the JAR:
-    `mise run build`
+    `pants --no-pantsd export-codegen //:build`
 2. In your IDE,
     open **Settings > Plugins > gear icon > Install Plugin from Disk...**
 3. Select the `islands-black.jar` file

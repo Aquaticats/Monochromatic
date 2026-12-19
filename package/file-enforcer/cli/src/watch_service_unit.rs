@@ -139,21 +139,17 @@ pub fn default_unit_directory() -> PathBuf {
 /// Why:
 ///  The unit starts the checkout's own chromapm exposure link,
 /// as the other services of this repository start theirs.
+///  When that link is missing,
+/// `install_watch_service` refuses it and writes no unit,
+/// and there is no fallback to another folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function watchBinary(repository: string): string
 /// ```
 pub fn watch_binary(repository: &Path) -> PathBuf {
-    let chromapm = repository
-        .join(".cache")
-        .join("chromapm-bin")
-        .join("file-enforcer");
-    if chromapm.exists() {
-        return chromapm;
-    }
     return repository
         .join(".cache")
-        .join("toolchain-bin")
+        .join("chromapm-bin")
         .join("file-enforcer");
 }

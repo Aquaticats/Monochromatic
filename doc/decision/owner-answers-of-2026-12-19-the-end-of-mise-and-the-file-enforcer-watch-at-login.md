@@ -103,6 +103,50 @@ no Mac parity work blocking Linux.
 Cons:
 the Mac still runs Mise until then."
 
+Asked later the same day how the Mac comes off Mise once chromapm records macOS arm64 rows and is released,
+the owner chose "You do it over ssh (Recommended)".
+The option's text:
+"I run the steps on m1 right after chromapm's release,
+keeping copies of the shell startup file and Mise's folders so it can be undone.
+Pros:
+no wait for you;
+each tool is checked as it's installed.
+Cons:
+changes your Mac's shell setup without you watching;
+a tool with no macOS arm64 build would be missing until I find it a source."
+The steps the question named:
+over `ssh m1`,
+install the released chromapm,
+install the locked tools into the Mac's checkout,
+check that node,
+pnpm and pants start from `.cache/chromapm-bin`,
+then remove the line that activates Mise from the Mac's shell startup file and uninstall Mise and its folders,
+keeping a copy of everything removed.
+
+A read-only probe of the Mac afterwards found no checkout of this repository there,
+and the owner wrote:
+"Mac probably doesn't have a checkout of this repo."
+and then
+"Feel free to make mac have the checkout."
+The same probe found that the Mac's Mise is installed from Homebrew,
+is activated by the first line of the Mac's zsh startup file,
+and answers only `node` and `claude-code`,
+both at "latest",
+from its global configuration;
+the other tools it holds have no configuration that asks for them.
+
+Asked what replaces Mise as the Mac's source of Claude Code,
+the owner chose "Homebrew claude-code (stable)",
+against the recommendation of Claude Code's own installer.
+The option's text:
+"`brew install --cask claude-code`.
+Pros:
+skips releases with major regressions.
+Cons:
+about a week behind the latest you use today,
+and no automatic updates."
+So the Mac's `claude` comes from that cask and moves only with `brew upgrade claude-code`.
+
 ## When the held old issues may start
 
 The owner chose "Wait for the Mac too",
@@ -121,6 +165,29 @@ is read in its widest sense:
 the held old review issues start only when Mise is gone from the repository,
 this workstation and the Mac.
 
+## Who removes the Mise package from this workstation
+
+Mise on this workstation is the pacman package `mise` (2026.12.12-1.1,
+explicitly installed,
+required by nothing),
+and removing it needs `sudo pacman --remove mise`,
+outside the sudo uses the owner had authorized.
+Asked at about 15:27 on 2026-12-19,
+the owner chose "You remove it (Recommended)".
+The option's text:
+"I run `sudo --non-interactive pacman --remove mise` once the units and shell no longer use it,
+then check that `command -v mise` prints nothing.
+Pros:
+no wait for you;
+undone with `pacman --sync mise`.
+Cons:
+one sudo use beyond your standing list."
+The same question named the rest of step 13 as account work done and reported:
+the two Mise lines leave `~/.bashrc`,
+the daily-update unit and the portfolio preview unit stop running `mise run`
+(the preview keeps the same `python3` server on port 4173),
+and Mise's folders are copied aside before they are deleted.
+
 ## file-enforcer's watch at login
 
 The owner chose "Start watch at login (Recommended)".
@@ -138,6 +205,43 @@ section "Running watch all day".
 This answers the owner's words of 2026-12-16,
 "we'll enable it and run it as a service at login once we are more confident in it",
 recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.
+
+## Other open work goes before the held issues
+
+At about 16:16 on 2026-12-19,
+with Mise gone from this workstation and the Mac and only the clean-checkout check left of the gate,
+the owner wrote:
+"I'm still seeing you have lots of tasks and initiatives and whatever that aren't relevant to the held issues?
+Why don't you handle them first?
+I'm doing this because splitting your attention is bad for everyone."
+So before the held issues start,
+the coordinating session finishes,
+hands to its own record,
+or puts to the owner every open task and initiative outside them,
+and starts no new initiative of its own meanwhile.
+
+## Two held issues fixed by mistake stay fixed
+
+On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
+and started issues 7022 (aquati.cat dated a post by a commit that only changed a code block's line endings)
+and 7030 (three chromapm tests counted the whole machine's processes),
+both filed on 2026-12-17,
+before the owner's "Hold all old issues (Recommended)" of 2026-12-18T22:51:20-05:00.
+Both fixes had landed when the misreading was found.
+Asked whether to keep or revert them,
+the owner chose "Keep both (Recommended)".
+The option's text:
+"Leave both fixes on main;
+the hold correction stays in the plan.
+Pros:
+no extra landings,
+the two defects stay fixed,
+and #7030's fix took a second round to get right,
+which reverting would waste.
+Cons:
+two held issues were worked on before Mise was gone."
+The hold itself is unchanged:
+every issue filed before that answer waits for the gate in `doc/planning/the-end-of-mise.md`.
 
 ## Adopted from earlier answers, not asked again
 

@@ -242,18 +242,11 @@ adhoc_tool(
 
 # task //package/chromapm/cli:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
+run_shell_command(
     name="format.rust",
-    runnable="//:cargo",
-    args=["fmt"],
+    command="exec cargo fmt \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/chromapm/cli:test
@@ -348,7 +341,7 @@ adhoc_tool(
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
-    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-chromapm", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
+    args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-chromapm", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-apple-darwin.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
@@ -381,17 +374,9 @@ adhoc_tool(
 
 # task //package/chromapm/cli:test:filter
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
-adhoc_tool(
+run_shell_command(
     name="test.filter",
-    runnable="//:cargo",
-    args=["nextest", "run", "--release", "--features", "test-seams"],
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiYXJncyIsInZhcmlhZGljIjp0cnVlLCJyZXF1aXJlZCI6ZmFsc2V9XSwiYXBwZW5kV29yZHNUb0NvbW1hbmQiOnRydWV9 WyJjYXJnbyIsICJuZXh0ZXN0IiwgInJ1biIsICItLXJlbGVhc2UiLCAiLS1mZWF0dXJlcyIsICJ0ZXN0LXNlYW1zIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="success",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../jsonc-edit/core-rust/Cargo.lock", "../../jsonc-edit/core-rust/Cargo.toml", "../../jsonc-edit/core-rust/LICENSES/**", "../../jsonc-edit/core-rust/README.md", "../../jsonc-edit/core-rust/fixtures/**", "../../jsonc-edit/core-rust/package.json", "../../jsonc-edit/core-rust/src/**", "../../../.github/workflows/cargo-publish.yml"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )

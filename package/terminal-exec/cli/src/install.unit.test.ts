@@ -56,7 +56,7 @@ const PACKAGE_ROOT = join(import.meta.dirname, '..',);
 const BUILT_DIRECTORY = fileURLToPath(new URL('../dist/final/node/', import.meta.url,),);
 
 /**
- Task entry script sourced by `mise run //package/terminal-exec/cli:install`.
+ Task entry script sourced by `pants --no-pantsd export-codegen //package/terminal-exec/cli:install`.
  */
 const INSTALL_ENTRY = join(import.meta.dirname, 'install.ts',);
 

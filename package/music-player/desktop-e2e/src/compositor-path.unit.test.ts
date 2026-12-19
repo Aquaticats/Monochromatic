@@ -90,7 +90,7 @@ await describe({
         await using directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-compositor-path-',),);
         await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(directory.path,);
         await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(
-          'pants --no-pantsd export-codegen //:chromapm.install',
+          'pants --no-pantsd run //:chromapm.install',
         );
         await expect(installedCompositorPath({ searchPath: '', },),).rejects.toThrow('E2E_COMPOSITOR',);
       },

@@ -1,6 +1,6 @@
 # Build + run environment for the `music-player` app.
 # The host is an immutable-style Fedora without dev headers, so all cargo
-# work happens inside this container (see mise.toml tasks). The image also
+# work happens inside this container (see BUILD targets). The image also
 # carries the GUI/audio runtime libraries so the `run` task can drive the
 # Slint UI against the host's Wayland + PipeWire sockets (passed through).
 # The base is CachyOS, unpinned (doc/decision/container-base-distro.md): an upstream update that breaks this build is

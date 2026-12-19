@@ -1013,10 +1013,10 @@ pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
 # Pants takes no runtime words, so mise forwards the folder.
-mise run //package/music-player/desktop-app:run -- path/to/music-folder
+pants --no-pantsd run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
-pants --no-pantsd export-codegen //package/music-player/desktop-app:test
+pants --no-pantsd run //package/music-player/desktop-app:test
 ```
 
 Linux builds use host development libraries when available and otherwise use the package's CachyOS container,
@@ -1037,12 +1037,11 @@ and signing work.
 
 ```bash
 # Provision the repository-managed Android tools and required SDK components.
-mise install
-mise run prepare:android
+pants --no-pantsd export-codegen //:prepare.android
 
 # Install a separate debug copy on a development device or emulator.
-# Pants's generated target receives only the variables it declares, so mise runs the task with the suffix.
-ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck mise run //package/music-player/android-app:install
+# Pants's generated target receives only the variables it declares, so set the suffix in the target's declared environment.
+ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck pants --no-pantsd export-codegen //package/music-player/android-app:install
 
 # Run pure Kotlin unit tests.
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit

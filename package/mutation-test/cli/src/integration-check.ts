@@ -5,11 +5,11 @@
  assert the report matches its documented expectations.
  
  Needs podman and (on first run) an image build, so it lives behind the
- dedicated `test:integration` mise task instead of `test:unit`.
+ dedicated `test:integration` Pants target instead of `test:unit`.
  
  @example
  ```bash
- mise run '//package/mutation-test/cli:test:integration'
+ pants --no-pantsd export-codegen //package/mutation-test/cli:test.integration
  ```
  */
 

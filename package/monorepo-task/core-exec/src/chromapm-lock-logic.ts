@@ -20,8 +20,8 @@
  developer-machine counterpart. It and its sibling modules import only `node:`
  modules, so that they run from source on a checkout that has no `node_modules` yet.
 
- A platform the lock has no archive row for (the plan's `chromapm` entry is Linux-only) cannot be fetched, so there the
- `chromapm` on `PATH` is used and a note says so.
+ A platform the lock has no archive row for (for example when the tool's release names no archive for that platform)
+ cannot be fetched, so there the `chromapm` on `PATH` is used and a note says so.
 
  @module
  */

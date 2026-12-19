@@ -4,7 +4,7 @@
  Reads the pre-bundled client JS from tsdown output, then assembles
  HTML/CSS/JS into a single file.
  
- Requires `mise run build:js:client` to have run first so
+ Requires `pants --no-pantsd export-codegen //package/syllable-break-demo/app:build.js.client` to have run first so
  `dist/client/main.js` exists.
  */
 import {

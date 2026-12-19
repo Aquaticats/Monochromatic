@@ -5,7 +5,7 @@
 //!  A seed's first bytes are the repository answers of the frontier view and the rest is its argument list,
 //!  so the file is written from those two,
 //!  never from a byte count a person keeps in step with the mode's width.
-//!  `mise run //package/git-policy/cli.fuzz:seed:write` runs this,
+//!  `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:seed.write` runs this,
 //!  and `controls::tests::every_seed_spells_its_scenario` fails while a file here disagrees with the table.
 //!
 //! In TS you'd write (pseudocode):

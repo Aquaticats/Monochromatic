@@ -20,7 +20,7 @@ class DetektVersionSingleOwnerTest {
      * Files that define the build or its tasks, so each may only consume the owned
      * version.
      */
-    private val consumerFiles = listOf("build.gradle.kts", "mise.toml")
+    private val consumerFiles = listOf("build.gradle.kts", "BUILD")
 
     /**
      * Declares the detekt version in `gradle.properties`, the file both the Gradle
@@ -111,16 +111,16 @@ class DetektVersionSingleOwnerTest {
 
     /**
      * Walks up from the Gradle test working directory to the folder holding both
-     * `mise.toml` and `gradle.properties`.
+     * `BUILD` and `gradle.properties`.
      */
     private fun packageRoot(): File {
         val start = File(System.getProperty("user.dir")).absoluteFile
         val found = generateSequence(start) { directory -> directory.parentFile }
             .firstOrNull { directory ->
-                File(directory, "mise.toml").isFile && File(directory, "gradle.properties").isFile
+                File(directory, "BUILD").isFile && File(directory, "gradle.properties").isFile
             }
         if (found == null) {
-            error("no package folder with mise.toml and gradle.properties above ${start.path}")
+            error("no package folder with BUILD and gradle.properties above ${start.path}")
         }
         return found
     }

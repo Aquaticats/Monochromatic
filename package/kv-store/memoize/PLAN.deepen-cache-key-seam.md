@@ -160,10 +160,10 @@ not by reading keys.
 
 ## Verification at the boundary
 
-- [ ] `mise run //package/kv-store/memoize:lint:types`
-- [ ] `mise run //package/kv-store/memoize:lint`
-- [ ] `mise run //package/kv-store/memoize:test:unit`
-- [ ] `mise run //package/rss/app:lint:types`
+- [ ] `pants --no-pantsd export-codegen //package/kv-store/memoize:lint.types`
+- [ ] `pants --no-pantsd export-codegen //package/kv-store/memoize:lint`
+- [ ] `pants --no-pantsd export-codegen //package/kv-store/memoize:test.unit`
+- [ ] `pants --no-pantsd export-codegen //package/rss/app:lint.types`
 - [ ] Run the rss server and confirm it serves the index page without errors,
       exercising the memoized pipeline through a real request rather than only compiling it.
 

@@ -98,7 +98,7 @@ times out or maps to no serviceable model;
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks:
+The committed [`BUILD`](BUILD) file defines this package's tasks:
 `build`,
 `build:js:node`,
 `watch:build`,
@@ -108,7 +108,7 @@ times out or maps to no serviceable model;
 `buildAndTest`,
 `generate:listing-recording`,
 and `check:listing-recording`.
-Run one from this directory with `mise run <task>`.
+Run one with `pants --no-pantsd export-codegen <target>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build` before `test:unit` after source changes;

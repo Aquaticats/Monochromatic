@@ -79,7 +79,7 @@ Rule comments and migration pages must not describe `warn` as non-blocking.
 
 The shared config enables `options.typeAware` and `options.typeCheck`.
 Consumers inherit both through the root config import,
-so mise tasks do not need equivalent CLI flags.
+so Pants targets do not need equivalent CLI flags.
 
 ## Related packages
 

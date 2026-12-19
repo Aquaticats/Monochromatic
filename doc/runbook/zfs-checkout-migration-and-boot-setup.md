@@ -1266,7 +1266,7 @@ The `git` launcher on `PATH` can be the tool manager's dispatcher.
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-mise run chromapm:install -- --frozen-lockfile
+pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 data="${XDG_DATA_HOME:-$HOME/.local/share}"
 tool="$data/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli"
 bin="$tool/current/monochromatic-git-policy-cli"
@@ -2031,7 +2031,7 @@ loading the line later unmounts every worktree whose removal was refused meanwhi
 and the ordinary removal works after that.
 
 1.  Install the release:
-    `mise run //package/git-policy/cli:native:install -- <version>`.
+    `pants --no-pantsd run //package/git-policy/cli:native.install -- <version>`.
     This exchanges the account's installed executable and the commit service's copy atomically
     and updates `chromapm.lock.json`;
     it does not replace root's copy under `/usr/libexec`;

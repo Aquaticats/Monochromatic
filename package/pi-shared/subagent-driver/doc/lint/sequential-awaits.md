@@ -103,6 +103,16 @@ and the tests use one per wait inside a polling loop.
   Both records of one look are read together,
   because neither answers the other.
 
+- The landing lock's looks and ticket creation
+  (`src/lock-of-a-landing.ts`,
+  `src/tickets-of-a-landing-lock.ts`):
+  one look at the line and the lock,
+  then one wait,
+  then the next look,
+  and each ticket number is tried only after the last create failed with `EEXIST`.
+  A promise per look would let a waiter ask again at once without the pause that lets a holder release,
+  and the next ticket number depends on the last one having been taken.
+
 - The walk of an entry a removal could not take
   (`src/giving-back-the-owner-bits-of-a-refused-folder.ts`):
   one folder is read,

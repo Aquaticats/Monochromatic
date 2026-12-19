@@ -167,7 +167,7 @@ registry.register("browserslist", Box::new(MyBuilder));
   so a new field means editing `config_types.rs`,
   `config_decode_rules.rs`,
   the corpus in `fixtures/config-corpus.jsonc`,
-  and rewriting the committed schema (`mise run //package/file-enforcer/core-rust:schema:write`).
+  and rewriting the committed schema (`pants --no-pantsd export-codegen //package/file-enforcer/core-rust:schema.write`).
 
 ### Kinds that other crates implement
 
@@ -562,8 +562,8 @@ and answered in 0.9 to 2.0 s.
 ## Tests
 
 ```sh
-mise run //package/file-enforcer/core-rust:test
-mise run //package/file-enforcer/core-rust:lint:types
+pants --no-pantsd export-codegen //package/file-enforcer/core-rust:test
+pants --no-pantsd export-codegen //package/file-enforcer/core-rust:lint.types
 ```
 
 `src/schema_tests.rs` holds the golden test (the committed `file-enforcer.schema.json` equals the derived schema) and the

@@ -192,7 +192,7 @@ pub fn print_update_report(
         // `let _ =`: discards the result on purpose.
         let _ = writeln!(
             sink,
-            "Kept the new lockfiles. Next: `mise run catalog:tighten`, then `mise run sync:files`, then `cargo-shadow install`."
+            "Kept the new lockfiles. Next: `pants --no-pantsd export-codegen //:catalog.tighten`, then `pants --no-pantsd export-codegen //:sync.files`, then `cargo-shadow install`."
         );
     }
 }

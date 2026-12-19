@@ -230,6 +230,9 @@ The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
 `WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
 which finds `notify-send`,
 and asks the login target to start it (`WantedBy=default.target`).
+That checkout link is the only path the install uses:
+when it is missing,
+the install refuses with a diagnostic naming it and writes no unit.
 It carries two limits sized from measurements of the whole cgroup of the installed service on 2026-12-19:
 `MemoryMax=128M`,
 about 2.4 times the whole cgroup's `memory.peak` of 56,868,864 bytes after hand-edit rounds at a 256M runtime cap,
@@ -287,14 +290,14 @@ with no separate reviewer.
 ## Tests
 
 ```sh
-mise run //package/file-enforcer/cli:test
+pants --no-pantsd export-codegen //package/file-enforcer/cli:test
 ```
 
 The tests run the built binary in scratch worktrees with their own runtime directories,
 and a guard stops any server a test leaves.
 The watch notification test runs the binary on the private session bus of
 `package/nested-wayland-session/cli`'s notification recorder
-(`mise run //package/nested-wayland-session/cli:build:debug`),
+(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`),
 with a stand-in `notify-send` that records the watcher's arguments and forwards one `dbus-send` `Notify` call,
 and reads the notification back from that recorder's log.
 The stand-in keeps the test off the real desktop because this workstation's AppArmor profile for `/usr/bin/notify-send`

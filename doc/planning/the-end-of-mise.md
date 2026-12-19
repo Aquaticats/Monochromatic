@@ -30,7 +30,11 @@ so free places go to the Pants and Mise work.
 On 2026-12-19 the coordinating session misread this line's earlier wording ("every old review issue")
 and started issues 7022 and 7030,
 both filed on 2026-12-17;
-both landed before the misreading was found.
+both landed before the misreading was found,
+and the owner chose to keep both fixes
+("Keep both (Recommended)",
+2026-12-19,
+recorded in `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`).
 
 The plan for removing `task-run` is [`the-end-of-task-run.md`](the-end-of-task-run.md).
 This page lists what Mise still does after that plan's last step,
@@ -1114,6 +1118,10 @@ and a clean checkout without Mise runs the representative tasks.
 This is account work,
 not a repository commit:
 remove the Mise binary and its state and trust folders,
+remove any `mise.local.toml` left in existing checkouts
+(ignored,
+so `git status` does not show it;
+the copy in this worktree went in step 12),
 remove the `mise activate` line from `~/.bashrc`,
 reinstall the daily-update unit and the Pi plugin refresh unit from their updated templates,
 and change or remove the user unit outside this repository that runs `mise run preview`.
@@ -1139,6 +1147,30 @@ and this workstation has no Mise binary,
 activation or installed unit that starts it.
 The owner keeps Mise on the Mac for now and chose "Wait for the Mac too" on 2026-12-19,
 so the hold also stays until Mise is gone from the Mac.
+The coordinating session moves the Mac off Mise itself over `ssh m1`
+as soon as a chromapm release with macOS arm64 rows is out
+(the owner's "You do it over ssh (Recommended)" of 2026-12-19,
+quoted in the decision record):
+it installs that chromapm and the locked tools into the Mac's checkout,
+which it made on the Mac's data volume at the owner's word
+("Feel free to make mac have the checkout."),
+checks that node,
+pnpm and pants start from `.cache/chromapm-bin`,
+moves Claude Code,
+which the Mac's Mise also provides,
+to Homebrew's stable `claude-code` cask
+(the owner's "Homebrew claude-code (stable)" of 2026-12-19),
+then removes the Mise activation from the Mac's shell startup file and uninstalls Mise and its folders,
+keeping a copy of everything it removes.
+
+The gate has one more condition,
+the owner's of 2026-12-19 at about 16:16:
+every open task and initiative outside the held issues is handled first,
+because "splitting your attention is bad for everyone"
+(quoted in the decision record).
+The held issues start only when that work is finished,
+handed to its own record,
+or waiting on the owner alone.
 
 ## Open questions
 

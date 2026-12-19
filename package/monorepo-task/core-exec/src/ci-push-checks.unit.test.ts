@@ -1448,7 +1448,7 @@ await describe({
             expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
             for (const path of [
               'package/git-policy/cli/bin/native-source-folder-move.unit.test.ts',
-              'package/git-policy/cli.fuzz/mise.toml',
+              'package/git-policy/cli.fuzz/BUILD',
               'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
               'package/crate-release/cli/releasable-crates.json',
               'doc/planning/cli-git-source-layout-groups.json',
@@ -1464,6 +1464,54 @@ await describe({
               check,
               changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
               graph: GRAPH,
+            },).changeCount,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'starts the rust-cli-fy suite when a push changes the crate or the crate it calls for its fs-id fixture',
+          fn: async () => {
+            const check = checkOfCatalogue('rust-cli-fy',);
+            expect(check.task,).toBe('//package/fy/cli-rust:test',);
+            expect(check.reads,).toStrictEqual(['package/fy/cli-rust/',],);
+            expect(check.job,).toBe('heavy-linux',);
+            expect(check.platform,).toBe('linux',);
+            expect(check.wholeTree,).toBe(false,);
+            expect(check.alwaysRun,).toBe(false,);
+            const graph = manifestGraphOf([
+              {
+                path: 'package/fy/cli-rust/Cargo.toml',
+                text: [
+                  '[package]',
+                  'name = "monochromatic-rust-cli-fy"',
+                  '',
+                  '[dev-dependencies]',
+                  'monochromatic-fs-id = { path = "../../fs-id/core-rust", version = "=0.1.0" }',
+                ].join('\n',),
+              },
+              {
+                path: 'package/fs-id/core-rust/Cargo.toml',
+                text: [
+                  '[package]',
+                  'name = "monochromatic-fs-id"',
+                ].join('\n',),
+              },
+            ],);
+            for (const path of [
+              'package/fy/cli-rust/src/main.rs',
+              'package/fy/cli-rust/tests/support/mod.rs',
+              'package/fs-id/core-rust/src/lib.rs',
+              'package/fs-id/core-rust/Cargo.lock',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            expect(coverageOf({
+              check,
+              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
+              graph,
             },).changeCount,).toBe(0,);
           },
         },),
@@ -1505,7 +1553,7 @@ await describe({
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
               'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
-              'package/monorepo-task/core-exec/mise.toml',
+              'package/monorepo-task/core-exec/BUILD',
               'tsconfig.json',
             ]) {
               expect(coverageOf({

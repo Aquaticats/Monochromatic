@@ -16,14 +16,14 @@ The inventory of other cargo-mutants scripts and the plan to fold their neutral 
 
 ```bash
 # mise task: any Rust product, with its own campaign task
-mise run //package/mutation-test/cli-cargo-mutants:campaign:parallel -- \
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- \
   --task //package/some/cli:mutation:scoped --tag-env SOME_IMAGE_TAG \
   --image-repository localhost/some-test --from-tag development \
   --scope-prefix src/ <label> <file.rs>...
 ```
 
 The launcher starts one capped `systemd-run --user` unit per file and returns at once.
-Each unit runs `mise run <task> -- --timeout <seconds> <scope flag> <scope prefix><file>` through the slot limiter
+Each unit runs its campaign target through the slot limiter
 (plus `--build-timeout <seconds>` and one `--examine <regex>` per pattern when given,
 see the options),
 with the image tag in the variable named by `--tag-env`,
@@ -237,7 +237,7 @@ Two files that collapse to one unit name make the launch fail before anything st
 ## Slot limiter
 
 ```bash
-mise run //package/mutation-test/cli-cargo-mutants:campaign:gate-slot -- mise run //package/some/cli:test:container
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- mise run //package/some/cli:test:container
 ```
 
 The limiter holds no lock.
@@ -858,8 +858,8 @@ never by a test.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/mutation-test/cli-cargo-mutants:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:<task>`.
 
 Products give `campaign:parallel` its values in a task of their own,
 for example `native:mutation:parallel` in the git-policy package.

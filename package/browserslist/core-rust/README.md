@@ -146,7 +146,7 @@ and plain `http` is accepted only for loopback hosts (the tests' fake registry).
 
 ## Updating the lock
 
-`mise run //package/browserslist/core-rust:update` runs the binary's `update` command.
+`pants --no-pantsd export-codegen //package/browserslist/core-rust:update` runs the binary's `update` command.
 It asks the registry for the newest published `caniuse-lite` and `node-releases`,
 reads `FIREFOX_ESR` from `https://product-details.mozilla.org/1.0/firefox_versions.json`
 (a value not shaped `<major>.<minor>.<patch>esr` fails with a diagnostic),
@@ -216,7 +216,7 @@ in file order.
 
 ## Tests
 
-- `mise run //package/browserslist/core-rust:test` runs everything offline with nextest.
+- `pants --no-pantsd export-codegen //package/browserslist/core-rust:test` runs everything offline with nextest.
   Network behavior is tested against a fake registry on a loopback port.
 - `tests/conformance.rs` compares the resolver with the answers npm `browserslist` 4.29.5 gave in a container,
   over the seven lines together and each alone,
@@ -228,19 +228,19 @@ in file order.
   not npm's constant,
   and the reference for the Node.js entries is npm run on pre-release-free Node.js data.
   The cases where that differs from plain npm are checked to differ only in the pre-release node entries.
-- `mise run //package/browserslist/core-rust:test:live` runs the opt-in live test against the real registry and Mozilla,
+- `pants --no-pantsd export-codegen //package/browserslist/core-rust:test.live` runs the opt-in live test against the real registry and Mozilla,
   comparing the answer with the same pre-release-filtered,
   locked-ESR reference the conformance suite uses,
   and also decodes the newest published tarballs.
   Only a person running that task starts it;
   no timer or CI job does.
-- `mise run //package/browserslist/core-rust:lint:clippy` runs Clippy and then the `check` command against the live
+- `pants --no-pantsd export-codegen //package/browserslist/core-rust:lint.clippy` runs Clippy and then the `check` command against the live
   registry and Mozilla.
   The daily update discovers and runs this package task,
   so a publisher's packed-file change is reported there before anyone runs `update` by hand;
   when the network is down the command prints its skip line and exits 0,
   so it does not turn a push or the daily check red for an npm outage.
-- `mise run //package/browserslist/core-rust:conformance:regenerate` rebuilds `fixtures/data` and
+- `pants --no-pantsd export-codegen //package/browserslist/core-rust:conformance.regenerate` rebuilds `fixtures/data` and
   `conformance/expected.json` from the locked data with a bounded `podman` container (`--memory=2g --cpus=2`).
   The committed `fixtures/data` files are cut from `caniuse-lite` 1.0.30001835 and `node-releases` 2.0.69;
   `browsers.js` is unchanged from the previous fixture,
@@ -252,7 +252,7 @@ in file order.
   The oracle records `BrowserslistError.message` bare;
   the class sets `prototype = Error.prototype` without an error slot,
   so `Error.isError` rejects it.
-- `mise run //package/browserslist/core-rust:lint:scripts:oxlint bin/oracle-container.ts bin/regenerate-conformance.ts bin/run-command.ts`
+- `pants --no-pantsd run //package/browserslist/core-rust:lint.scripts.oxlint -- bin/oracle-container.ts bin/regenerate-conformance.ts bin/run-command.ts`
   and `:lint:scripts:types` check the maintenance scripts;
   a fresh worktree needs `pnpm install --offline --ignore-scripts` first
   (`doc/troubleshooting/oxlint-task-fails-in-worktree-without-node-modules.md`).

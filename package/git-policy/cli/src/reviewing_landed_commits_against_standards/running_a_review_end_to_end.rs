@@ -8,7 +8,7 @@
 //! and append the one log entry.
 //! Also a runner that contains a panic of any of it.
 //! Why:
-//!  This replaces the root `mise.toml` task `shadow-review` (its Luna route;
+//!  This replaces the root `BUILD` task `shadow-review` (its Luna route;
 //! the `SHADOW_REVIEW_ALLOW=1` route starts `pi` and is not ported).
 //! The review must never delay or fail a landing,
 //! so nothing here panics or returns a failure the landing would act on.

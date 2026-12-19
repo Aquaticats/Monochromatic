@@ -198,7 +198,7 @@ and the record kept only the custom type until 2026-12-06.
 ## Tests
 
 ```sh
-mise run //package/pi-shared/extension-verification:test:unit
+pants --no-pantsd export-codegen //package/pi-shared/extension-verification:test.unit
 ```
 
 ## What a round that moves another plugin must know
@@ -260,7 +260,7 @@ with a row for each of the twelve verifications the earlier rounds moved:
 [every plugin's verification calls the shared host](doc/every-plugin-verification-calls-the-shared-host-2026-12-06.md).
 
 The report of the round that answered issue 621's eighth criterion,
-which was one `mise run slopo:analyze` on `main` at `e79018cac0`,
+which was one `pants --no-pantsd export-codegen //:slopo.analyze` on `main` at `e79018cac0`,
 with the run's three steps and their times,
 every cluster of the new report that holds a unit from a plugin's verification files,
 or from this package,

@@ -80,12 +80,11 @@ const RUNNER_CASE_TIMEOUT = '30s';
 const PROGRAM_TIMEOUT_MILLISECONDS = 600_000;
 
 /**
- Environment shared by every runner call: silence the package's CRLF warning
- and any mise shim warning so clean adapter runs keep standard error empty.
+ Environment shared by every runner call: silence the package's CRLF warning so
+ clean adapter runs keep standard error empty.
  */
 const RUNNER_ENVIRONMENT: NodeJS.ProcessEnv = {
   ...process.env,
-  MISE_LOG_LEVEL: 'error',
   MONOCHROMATIC_WARN: 'false',
 };
 

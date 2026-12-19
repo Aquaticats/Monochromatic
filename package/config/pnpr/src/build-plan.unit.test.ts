@@ -16,7 +16,6 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 import {
   BuiltFilesWithoutBuildTaskError,
   isJsonRecord,
-  MiseTomlParseError,
   planPackageBuild,
 } from '../dist/final/node/index.mjs';
 
@@ -28,34 +27,24 @@ import {
 const DIRECTORY = 'package/example/core';
 
 /**
- `mise.toml` that declares `build`.
+ `BUILD` that declares `build`.
  */
-const MISE_WITH_BUILD = '[tasks.build]\nextends = "build"\n';
+const BUILD_WITH_BUILD = 'adhoc_tool(\n    name="build",\n    runnable="//:node",\n    args=["-e", ""],\n)\n';
 
 /**
- `mise.toml` that declares tasks other than `build`.
+ `BUILD` that declares targets other than `build`.
  */
-const MISE_WITHOUT_BUILD = '[tasks.lint]\nextends = "lint"\n';
+const BUILD_WITHOUT_BUILD = 'adhoc_tool(\n    name="lint",\n    runnable="//:node",\n    args=["-e", ""],\n)\n';
 
 /**
- `mise.toml` that declares `build` as a dotted key rather than a table header.
+ `BUILD` whose scoped build target does not satisfy the plain `build` check.
  */
-const MISE_WITH_BUILD_DOTTED = 'tasks.build = { extends = "build" }\n';
+const BUILD_WITH_SCOPED_BUILD = 'adhoc_tool(\n    name="build.js",\n    runnable="//:node",\n    args=["-e", ""],\n)\n';
 
 /**
- `mise.toml` that declares `build` on a header line which also carries a comment.
+ `BUILD` whose text names the build target only inside an argument string.
  */
-const MISE_WITH_BUILD_COMMENTED = '[tasks.build] # builds dist before packing\nrun = "node build.ts"\n';
-
-/**
- `mise.toml` whose text names the build header only inside a multiline string.
- */
-const MISE_NAMING_BUILD_IN_A_STRING = 'description = """\n[tasks.build]\n"""\n';
-
-/**
- `mise.toml` whose text the TOML parser rejects: the header never closes.
- */
-const MISE_NOT_TOML = '[tasks.build\nextends = "build"\n';
+const BUILD_NAMING_BUILD_IN_A_STRING = 'adhoc_tool(\n    name="lint",\n    args=["-e", "name=\\"build\\","],\n)\n';
 
 /**
  Manifest whose entry points name built output under `dist/`.
@@ -114,7 +103,7 @@ type DisposablePackage = {
 
  @example
  ```ts
- await using fixture = await makePackage({ files: { 'mise.toml': MISE_WITH_BUILD } });
+ await using fixture = await makePackage({ files: { 'BUILD': BUILD_WITH_BUILD } });
  ```
  */
 async function makePackage(
@@ -161,7 +150,7 @@ async function makePackage(
 
  @example
  ```ts
- await withPackage({ files: { 'mise.toml': MISE_WITH_BUILD }, body: async (directory) => { void directory; } });
+ await withPackage({ files: { 'BUILD': BUILD_WITH_BUILD }, body: async (directory) => { void directory; } });
  ```
  */
 async function withPackage(
@@ -210,10 +199,10 @@ await describe({
   name: planPackageBuild.name,
   children: [
     it({
-      name: 'plans a task build when mise.toml declares build',
+      name: 'plans a task build when BUILD declares build',
       fn: async () => {
         await withPackage({
-          files: { 'mise.toml': MISE_WITH_BUILD, },
+          files: { 'BUILD': BUILD_WITH_BUILD, },
           body: async (packageDirectory,) => {
             expect(await planPackageBuild({
               packageDirectory,
@@ -224,38 +213,10 @@ await describe({
       },
     },),
     it({
-      name: 'plans a task build when mise.toml declares build as a dotted key',
+      name: 'plans no build when BUILD declares only a scoped build target',
       fn: async () => {
         await withPackage({
-          files: { 'mise.toml': MISE_WITH_BUILD_DOTTED, },
-          body: async (packageDirectory,) => {
-            expect(await planPackageBuild({
-              packageDirectory,
-              directory: DIRECTORY,
-            },),).toEqual({ kind: 'task', },);
-          },
-        },);
-      },
-    },),
-    it({
-      name: 'plans a task build when mise.toml build header carries a comment',
-      fn: async () => {
-        await withPackage({
-          files: { 'mise.toml': MISE_WITH_BUILD_COMMENTED, },
-          body: async (packageDirectory,) => {
-            expect(await planPackageBuild({
-              packageDirectory,
-              directory: DIRECTORY,
-            },),).toEqual({ kind: 'task', },);
-          },
-        },);
-      },
-    },),
-    it({
-      name: 'plans no build when mise.toml names the build header only inside a string',
-      fn: async () => {
-        await withPackage({
-          files: { 'mise.toml': MISE_NAMING_BUILD_IN_A_STRING, },
+          files: { 'BUILD': BUILD_WITH_SCOPED_BUILD, },
           body: async (packageDirectory,) => {
             expect(await planPackageBuild({
               packageDirectory,
@@ -266,31 +227,25 @@ await describe({
       },
     },),
     it({
-      name: 'fails naming the file when mise.toml is not valid TOML',
+      name: 'plans no build when BUILD names the build target only inside a string',
       fn: async () => {
         await withPackage({
-          files: { 'mise.toml': MISE_NOT_TOML, },
+          files: { 'BUILD': BUILD_NAMING_BUILD_IN_A_STRING, },
           body: async (packageDirectory,) => {
-            const caught = await caughtBy(async () => {
-              await planPackageBuild({
-                packageDirectory,
-                directory: DIRECTORY,
-              },);
-            },);
-            expect(caught instanceof MiseTomlParseError,).toBe(true,);
-            if (!(caught instanceof MiseTomlParseError))
-              throw new Error('rejection was not a MiseTomlParseError',);
-            expect(caught.message,).toContain(`${DIRECTORY}/mise.toml is not valid TOML`,);
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'none', },);
           },
         },);
       },
     },),
     it({
-      name: 'surfaces a filesystem failure instead of calling it a parse error',
+      name: 'surfaces a filesystem failure instead of calling it a missing BUILD',
       fn: async () => {
         await withPackage({
           files: {},
-          directories: ['mise.toml'],
+          directories: ['BUILD'],
           body: async (packageDirectory,) => {
             const caught = await caughtBy(async () => {
               await planPackageBuild({
@@ -298,7 +253,6 @@ await describe({
                 directory: DIRECTORY,
               },);
             },);
-            expect(caught instanceof MiseTomlParseError,).toBe(false,);
             expect(isJsonRecord(caught,) && caught.code,).toBe('EISDIR',);
           },
         },);
@@ -321,7 +275,7 @@ await describe({
               throw new Error('rejection was not a BuiltFilesWithoutBuildTaskError',);
             expect(caught.message,).toContain(`${DIRECTORY}/package.json`,);
             expect(caught.message,).toContain('./dist/final/node/index.mjs',);
-            expect(caught.message,).toContain(`${DIRECTORY}/mise.toml`,);
+            expect(caught.message,).toContain(`${DIRECTORY}/BUILD`,);
             expect(caught.message,).toContain('PNPR_EXCLUDED_PACKAGES',);
           },
         },);
@@ -383,11 +337,11 @@ await describe({
       },
     },),
     it({
-      name: 'plans no build when mise.toml declares no build',
+      name: 'plans no build when BUILD declares no build target',
       fn: async () => {
         await withPackage({
           files: {
-            'mise.toml': MISE_WITHOUT_BUILD,
+            'BUILD': BUILD_WITHOUT_BUILD,
           },
           body: async (packageDirectory,) => {
             expect(await planPackageBuild({

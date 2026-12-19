@@ -4,7 +4,7 @@
 //! Why:
 //! rustup walks from the directory a build runs in up to the root,
 //! so a `rust-toolchain` file above a workspace selects the toolchain of every build under it,
-//! and this repository's tooling takes the toolchain from the toolchain lock beside the `mise.toml` the launcher
+//! and this repository's tooling takes the toolchain from the toolchain lock beside the `BUILD` the launcher
 //! found,
 //! which for a build in `package/<category>/<name>` is the copy's own root and not the folder a keyed folder's ledger names
 //! (High 1 of the second-pass read of `0.1.5-alpha.25`),

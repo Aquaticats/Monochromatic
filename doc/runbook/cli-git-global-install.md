@@ -5,7 +5,7 @@
 Make `git` resolve to the Git policy wrapper in every repository on a machine you control,
 so commits outside this checkout get the policy checks and auto-push.
 The reasoning and the evidence are in `doc/planning/cli-git-global-install.md` (issue 1796).
-Inside this checkout `mise run chromapm:install` installs the wrapper and links `git` into
+Inside this checkout `pants --no-pantsd run //:chromapm.install` installs the wrapper and links `git` into
 `.cache/monochromatic-git-policy-cli-bin`,
 and the committed `.config/mise/conf.d/20-env.toml` puts the tool exposure directory
 (`.cache/chromapm-bin`) first on `PATH`.

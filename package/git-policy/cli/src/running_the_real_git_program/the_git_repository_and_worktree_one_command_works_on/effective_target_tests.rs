@@ -20,7 +20,6 @@ use super::{
     default_allowed_worktree_dirs,
     matching_allowed_worktree_dir,
     matching_allowed_worktree_dir_for_repository,
-    mise_data_dir,
     platform_this_build_runs_on,
     uv_cache_dir,
     uv_cache_dir_on_platform,
@@ -125,10 +124,6 @@ fn uv_cache_directory_follows_uv_precedence() {
                 path: PathBuf::from("/home/fixture/.cache/uv"),
                 named_by: "HOME",
             },
-            ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.local/share/mise"),
-                named_by: "HOME",
-            },
         ]
     );
     assert_eq!(
@@ -230,75 +225,6 @@ fn uv_cache_directory_follows_uv_on_macos() {
     remove(root.as_path());
 }
 
-/// mise's own precedence applies:
-///  explicit directory,
-///  then the XDG data directory,
-///  then the home data directory;
-///  empty is unset.
-#[test]
-fn mise_data_directory_follows_mise_precedence() {
-    let home: Option<&Path> = Some(Path::new("/home/fixture"));
-    for (pairs, expected) in [
-        (
-            vec![("MISE_DATA_DIR", "/explicit"), ("XDG_DATA_HOME", "/xdg")],
-            named("/explicit", "MISE_DATA_DIR"),
-        ),
-        (
-            vec![("MISE_DATA_DIR", ""), ("XDG_DATA_HOME", "/xdg")],
-            named("/xdg/mise", "XDG_DATA_HOME"),
-        ),
-        (
-            vec![("XDG_DATA_HOME", "/xdg")],
-            named("/xdg/mise", "XDG_DATA_HOME"),
-        ),
-        (
-            vec![("MISE_DATA_DIR", ""), ("XDG_DATA_HOME", "")],
-            named("/home/fixture/.local/share/mise", "HOME"),
-        ),
-        (vec![], named("/home/fixture/.local/share/mise", "HOME")),
-        // The uv variables are not mise's.
-        (
-            vec![("UV_CACHE_DIR", "/uv"), ("XDG_CACHE_HOME", "/cache")],
-            named("/home/fixture/.local/share/mise", "HOME"),
-        ),
-    ] {
-        assert_eq!(
-            mise_data_dir(environment(pairs.as_slice()).as_slice(), home),
-            expected,
-            "{pairs:?}"
-        );
-    }
-    assert_eq!(mise_data_dir(&[], None), None);
-    assert_eq!(
-        mise_data_dir(
-            environment(&[("MISE_DATA_DIR", "/explicit")]).as_slice(),
-            None
-        ),
-        named("/explicit", "MISE_DATA_DIR")
-    );
-    assert_eq!(
-        mise_data_dir(environment(&[("XDG_DATA_HOME", "/xdg")]).as_slice(), None),
-        named("/xdg/mise", "XDG_DATA_HOME")
-    );
-    // Both tools' directories are allowlisted together, each from its own variables.
-    assert_eq!(
-        default_allowed_worktree_dirs(
-            environment(&[("UV_CACHE_DIR", "/uv"), ("MISE_DATA_DIR", "/mise")]).as_slice(),
-            home
-        ),
-        vec![
-            ToolCacheDirectory {
-                path: PathBuf::from("/uv"),
-                named_by: "UV_CACHE_DIR",
-            },
-            ToolCacheDirectory {
-                path: PathBuf::from("/mise"),
-                named_by: "MISE_DATA_DIR",
-            },
-        ]
-    );
-}
-
 /// Cargo's build-script output directory is exempt as the third tool directory:
 ///  it is where a crate that vendors another project clones it
 ///  (`libghostty-vt-sys` cloned Ghostty there),
@@ -314,7 +240,7 @@ fn cargo_build_script_directory_is_named_by_out_dir() {
         cargo_build_script_output_dir(environment(&[("OUT_DIR", "/build/out")]).as_slice()),
         named("/build/out", "OUT_DIR")
     );
-    // The three tool directories stand together, each from its own variable.
+    // The tool directories stand together, each from its own variable.
     let home: Option<&Path> = Some(Path::new("/home/fixture"));
     assert_eq!(
         default_allowed_worktree_dirs(environment(&[("OUT_DIR", "/build/out")]).as_slice(), home),
@@ -324,16 +250,12 @@ fn cargo_build_script_directory_is_named_by_out_dir() {
                 named_by: "HOME",
             },
             ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.local/share/mise"),
-                named_by: "HOME",
-            },
-            ToolCacheDirectory {
                 path: PathBuf::from("/build/out"),
                 named_by: "OUT_DIR",
             },
         ]
     );
-    // Cargo's directory needs no home directory, unlike the other two.
+    // Cargo's directory needs no home directory, unlike uv's cache.
     assert_eq!(
         default_allowed_worktree_dirs(environment(&[("OUT_DIR", "/build/out")]).as_slice(), None),
         vec![ToolCacheDirectory {
@@ -403,7 +325,7 @@ fn cargo_build_directory_follows_the_variable_order() {
         ),
         None
     );
-    // The four tool directories stand together, each from its own variable,
+    // The tool directories stand together, each from its own variable,
     //  and the build script's own output directory is asked before the whole build directory around it.
     let home: Option<&Path> = Some(Path::new("/home/fixture"));
     assert_eq!(
@@ -421,10 +343,6 @@ fn cargo_build_directory_follows_the_variable_order() {
                 named_by: "HOME",
             },
             ToolCacheDirectory {
-                path: PathBuf::from("/home/fixture/.local/share/mise"),
-                named_by: "HOME",
-            },
-            ToolCacheDirectory {
                 path: PathBuf::from("/build/out"),
                 named_by: "OUT_DIR",
             },
@@ -434,7 +352,7 @@ fn cargo_build_directory_follows_the_variable_order() {
             },
         ]
     );
-    // The build directory needs no home directory, unlike uv's cache and mise's data directory.
+    // The build directory needs no home directory, unlike uv's cache.
     assert_eq!(
         default_allowed_worktree_dirs(
             environment(&[("CARGO_BUILD_DIR", "/owner-build")]).as_slice(),
@@ -484,7 +402,7 @@ fn allowlist_matches_whole_segments_through_links() {
         cache.as_path(),
         &[ToolCacheDirectory {
             path: root.join("missing"),
-            named_by: "MISE_DATA_DIR",
+            named_by: "UV_CACHE_DIR",
         }]
     ));
     // The matched entry is the one whose variable is reported.

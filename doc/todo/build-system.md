@@ -231,10 +231,10 @@ mise run build
 mise run buildWatch
 
 # Run all tests (from workspace root only)
-mise run test
+pants --no-pantsd run //:test
 
 # Build and test together
-mise run buildAndTest
+pants --no-pantsd run //:buildAndTest
 ```
 
 ### Performance Monitoring

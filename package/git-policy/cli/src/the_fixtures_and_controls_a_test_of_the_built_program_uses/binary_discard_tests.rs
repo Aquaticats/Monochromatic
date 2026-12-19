@@ -2503,7 +2503,7 @@ fn an_exempted_repository_says_which_variable_exempted_it() {
     let exempt: Observed = observe(
         wrapped(&fixture)
             .current_dir(repo.as_path())
-            .env("MISE_DATA_DIR", repo.as_os_str())
+            .env("UV_CACHE_DIR", repo.as_os_str())
             .args(["reset", "--hard"]),
         b"",
     );
@@ -2513,7 +2513,7 @@ fn an_exempted_repository_says_which_variable_exempted_it() {
         notice.contains("exempt from the worktree guard"),
         "{notice}"
     );
-    assert!(notice.contains("MISE_DATA_DIR"), "{notice}");
+    assert!(notice.contains("UV_CACHE_DIR"), "{notice}");
     assert!(
         notice.contains(repo.to_str().expect("utf-8 fixture path")),
         "{notice}"
@@ -2529,7 +2529,7 @@ fn an_exempted_repository_says_which_variable_exempted_it() {
     let text: String = std::fs::read_to_string(&audit).expect("audit file");
     let last: &str = text.lines().last().expect("a last line");
     assert!(last.contains("\"outcome\":\"exempt\""), "{last}");
-    assert!(last.contains("\"exemptedBy\":\"MISE_DATA_DIR\""), "{last}");
+    assert!(last.contains("\"exemptedBy\":\"UV_CACHE_DIR\""), "{last}");
     remove(&fixture);
 }
 

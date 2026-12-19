@@ -96,7 +96,7 @@ fn a_task_that_passes_its_process_bound_is_stopped_and_named() {
 
 #[test]
 fn a_task_that_cannot_start_is_named() {
-    let mut command = Command::new("/nonexistent/mise-that-is-not-there");
+    let mut command = Command::new("/nonexistent/pants-that-is-not-there");
     let outcome = tokio::runtime::Builder::new_current_thread()
         .enable_all()
         .build()

@@ -366,7 +366,7 @@ await describe({
         },);
         await expect(refused,).rejects.toThrow(NativeVerificationError,);
         await expect(refused,).rejects.toThrow(lockedToolchain,);
-        await expect(refused,).rejects.toThrow('pants --no-pantsd export-codegen //:chromapm.install',);
+        await expect(refused,).rejects.toThrow('pants --no-pantsd run //:chromapm.install',);
       },
     }),
     it({

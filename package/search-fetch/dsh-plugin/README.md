@@ -76,7 +76,7 @@ That store supplies `DEEPSEEK_API_KEY`,
 which is why the MCP search works without a harness-level DeepSeek credential.
 The pi config file at `$HOME/.pi/agent/extensions/pi-search-fetch.json` now holds only the blocklist;
 a config still carrying `exaApiKey` or `linkupApiKey` raises
-`SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
+`SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`.
 
 The store is found by an explicit path first.
 The host exports `ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json` in `~/.bashrc`,
@@ -92,7 +92,7 @@ That drops `SOPS_AGE_KEY_FILE` and the other environment identity names even
 when the host has them,
 so only the default identity files in the chain are reachable:
 `~/.config/monochromatic-dev/age.txt`,
-with `~/.config/mise/age.txt` as the legacy fallback when the new file is missing.
+with the legacy mise directory's `age.txt` as the legacy fallback when the new file is missing.
 `HOME`,
 `PATH`,
 and `ENV_LOCAL_JSON_PATH` survive the scrub,
@@ -116,7 +116,7 @@ because the row points at `dist/final/node/index.mjs`:
 
 ```sh
 # from the repository root
-mise run //package/search-fetch/mcp:build
+pants --no-pantsd export-codegen //package/search-fetch/mcp:build
 ```
 
 ## Install

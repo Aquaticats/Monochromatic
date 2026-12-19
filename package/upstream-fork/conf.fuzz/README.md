@@ -50,8 +50,8 @@ and the config file's parsed `JSON` must all be identical.
 
 ### Running
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/upstream-fork/conf.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/upstream-fork/conf.fuzz:<task>`.
 The unit suite runs each property 200 times by default.
 
 Property files import conf-fork source through its `/ts` subpath,

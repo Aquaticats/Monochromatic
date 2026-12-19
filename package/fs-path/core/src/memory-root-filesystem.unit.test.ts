@@ -35,12 +35,12 @@ await describe({
     it({
       name: 'a file exists, is a file, reads its text, and implies its ancestors',
       fn: async () => {
-        const fs = createMemoryRootFilesystem({ files: { '/repo/pkg/mise.toml': '[monorepo]\n', }, },);
-        expect(await fs.exists('/repo/pkg/mise.toml',),).toBe(true,);
-        expect(await fs.isFile('/repo/pkg/mise.toml',),).toBe(true,);
-        expect(await fs.isDirectory('/repo/pkg/mise.toml',),).toBe(false,);
-        expect(await fs.readTextFile('/repo/pkg/mise.toml',),).toBe('[monorepo]\n',);
-        expect(await fs.readSymbolicLink('/repo/pkg/mise.toml',),).toBe(ABSENT,);
+        const fs = createMemoryRootFilesystem({ files: { '/repo/pkg/BUILD': '[monorepo]\n', }, },);
+        expect(await fs.exists('/repo/pkg/BUILD',),).toBe(true,);
+        expect(await fs.isFile('/repo/pkg/BUILD',),).toBe(true,);
+        expect(await fs.isDirectory('/repo/pkg/BUILD',),).toBe(false,);
+        expect(await fs.readTextFile('/repo/pkg/BUILD',),).toBe('[monorepo]\n',);
+        expect(await fs.readSymbolicLink('/repo/pkg/BUILD',),).toBe(ABSENT,);
         expect(await fs.isDirectory('/repo/pkg',),).toBe(true,);
         expect(await fs.isDirectory('/repo',),).toBe(true,);
         expect(await fs.exists('/repo',),).toBe(true,);
@@ -59,10 +59,10 @@ await describe({
     it({
       name: 'normalizes declared and probed paths',
       fn: async () => {
-        const fs = createMemoryRootFilesystem({ files: { '/repo/a/../mise.toml': '', }, },);
-        expect(await fs.isFile('/repo/mise.toml',),).toBe(true,);
-        expect(await fs.isFile('/repo//mise.toml',),).toBe(true,);
-        expect(await fs.isFile('/repo/./mise.toml',),).toBe(true,);
+        const fs = createMemoryRootFilesystem({ files: { '/repo/a/../BUILD': '', }, },);
+        expect(await fs.isFile('/repo/BUILD',),).toBe(true,);
+        expect(await fs.isFile('/repo//BUILD',),).toBe(true,);
+        expect(await fs.isFile('/repo/./BUILD',),).toBe(true,);
         expect(await fs.isDirectory('/repo/',),).toBe(true,);
         expect(await fs.isDirectory('/repo/a',),).toBe(false,);
       },

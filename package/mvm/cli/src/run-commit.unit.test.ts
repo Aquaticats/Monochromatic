@@ -792,8 +792,8 @@ await describe({
             await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
             await writeFile(join(root, 'package', 'linter', 'kotlin', 'gradlew',), '#!/bin/sh\n',);
             await writeFile(
-              join(root, 'package', 'music-player', 'android-app', 'mise.toml',),
-              'ANDROID_HOME = "example"\n',
+              join(root, 'package', 'music-player', 'android-app', 'BUILD',),
+              'extra_env_vars=["ANDROID_HOME"]\n',
             );
             const gradleNeeds = await runCommitNeedsOf({
               root,

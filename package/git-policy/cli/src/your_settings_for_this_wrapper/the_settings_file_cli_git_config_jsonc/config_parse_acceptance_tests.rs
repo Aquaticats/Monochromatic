@@ -125,7 +125,7 @@ fn repository_translation_names_all_four_optional_policies() {
             // The incumbent ran this one without the root configuration naming it.
             "mono/dependent-version-bump": "error",
             "worktree-place": ["error", { "place": ".claude/worktrees" }],
-            // The rules file the root `mise.toml` names in `FORBIDDEN_STRINGS_RULES` today.
+            // The rules file the root `BUILD` names in `FORBIDDEN_STRINGS_RULES` today.
             "security/forbidden-strings": ["error", { "builtinRules": true, "rulesFile": ".cache/forbidden-strings.rules.txt" }],
           },
         }"#,

@@ -677,10 +677,10 @@ so they are out of scope for this package.
 
 The service runs a built copy,
 never repository source.
-`mise run //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
+`pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:build` writes `dist/final/node/cpu-watch.mjs`,
 a self-contained bundle that
 imports only node built-ins.
-`mise run //package/claude-cpu-cap/daemon:install` copies that bundle into
+`pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` copies that bundle into
 `~/.local/share/claude-cpu-cap/daemon/releases/<sha256>/cpu-watch.mjs` and points the symbolic link
 `~/.local/share/claude-cpu-cap/daemon/current` at that release.
 The release folder is named by the SHA-256 digest of its bundle bytes.
@@ -738,7 +738,7 @@ and after each edit of the unit file:
 
 ```bash
 # Install the built watcher copy before restarting the unit.
-mise run //package/claude-cpu-cap/daemon:install
+pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install
 # systemd/claude-cpu-watch.service is the single source of the unit; the installed file is a copy of it.
 cp "${HOME}/Monochromatic/package/claude-cpu-cap/daemon/systemd/claude-cpu-watch.service" \
   "${HOME}/.config/systemd/user/claude-cpu-watch.service.new"
@@ -748,7 +748,7 @@ systemctl --user daemon-reload
 systemctl --user restart claude-cpu-watch.service
 ```
 
-`mise run //package/claude-cpu-cap/daemon:check:installed-unit` compares the installed unit with the one in `systemd/`,
+`pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:check.installed-unit` compares the installed unit with the one in `systemd/`,
 checks that `current` points at a release whose bundle digest matches its folder name,
 and fails with the difference.
 

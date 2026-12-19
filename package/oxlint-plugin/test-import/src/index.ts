@@ -27,7 +27,7 @@ export {
 export {
   declaresBuildTask,
   isBuildTaskName,
-  taskNameOfHeader,
+  targetNameOfLine,
 } from './build-task.ts';
 
 export { eventualDirectories, } from './eventual-directory.ts';

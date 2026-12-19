@@ -42,7 +42,7 @@ search-fetch --help
 node package/search-fetch/cli/dist/final/node/index.mjs --help
 ```
 
-Build the artifact first with `mise run //package/search-fetch/cli:build`.
+Build the artifact first with `pants --no-pantsd export-codegen //package/search-fetch/cli:build`.
 The root-linked form works in this checkout because the root `package.json`
 depends on `@monochromatic-dev/search-fetch-cli`,
 which links the `search-fetch` bin into the root `node_modules/.bin`.
@@ -164,7 +164,7 @@ The reader locates the encrypted store in this order:
 
 Decryption needs `sops` on `PATH` and the age identity from the shared reader chain,
 which reads `~/.config/monochromatic-dev/age.txt` and falls back to the legacy
-`~/.config/mise/age.txt` when the new file is missing.
+the legacy mise directory's `age.txt` when the new file is missing.
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 
@@ -174,7 +174,7 @@ Calls that need a missing provider key fail with a value-free store diagnostic
 and exit 1.
 
 The old `exaApiKey` and `linkupApiKey` config fields are rejected.
-A config still carrying them raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`,
+A config still carrying them raises `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`,
 reported as a configuration error on exit 2.
 
 ## Tests

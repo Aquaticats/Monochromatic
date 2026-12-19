@@ -6,7 +6,7 @@
  then removes the old fields, the legacy file, and the shell exports. Every
  backup is kept under `$HOME/temp/agent` with the original mode.
  
- Invoked by `mise run secrets:migrate`.
+ Invoked by `pants --no-pantsd export-codegen //package/search-fetch/core:secrets.migrate`.
  
  @module
  */

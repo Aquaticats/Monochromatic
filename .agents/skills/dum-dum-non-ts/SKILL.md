@@ -881,7 +881,7 @@ This skill does not apply when:
    `.toml`,
    `.sql`,
    `Dockerfile`,
-   `mise.toml`,
+   `BUILD`,
   `package.json`,
    etc.
 - the file is generated (auto-produced by a tool,

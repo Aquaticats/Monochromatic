@@ -305,7 +305,7 @@ for any-of):
 Watch CSS source for a build task:
 
 ```bash
-watch-restart -w src/client --ext .css --ext .scss -- mise run build:css
+watch-restart -w src/client --ext .css --ext .scss -- pants --no-pantsd export-codegen //:build
 ```
 
 Vendored `src/` with symlinked workspace deps:
@@ -380,7 +380,7 @@ watch-restart -w src --clear -- node src/index.ts
 
 ## Tests
 
-`mise run //package/watch-restart/cli:test:unit` covers the baseline cases plus the Q6 expansion:
+`pants --no-pantsd export-codegen //package/watch-restart/cli:test.unit` covers the baseline cases plus the Q6 expansion:
 
 Baseline:
 

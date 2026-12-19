@@ -19,8 +19,7 @@ import {
 } from './ci-push-checks-task-list-logic.ts';
 import {
   PANTS_PROGRAM,
-  pantsExportCodegenArgsOf,
-  pantsForwardedEnvironmentOf,
+  pantsTaskInvocationOf,
 } from './pants-task-invocation.ts';
 import {
   requiredEnvironment,
@@ -57,13 +56,17 @@ async function runOneTask({
   readonly cwd: string;
 },): Promise<number> {
   /**
+   The Pants arguments and environment this task line needs.
+   */
+  const invocation = pantsTaskInvocationOf({ words, },);
+  /**
    What the Pants target left; the target's own output is the step's, so neither stream is captured.
    */
   const outcome = await runProgram({
     file: PANTS_PROGRAM,
-    args: pantsExportCodegenArgsOf({ task: words[0] ?? '', },),
+    args: invocation.args,
     cwd,
-    env: pantsForwardedEnvironmentOf({ words, },),
+    env: invocation.env,
   },);
   return outcome.status;
 }

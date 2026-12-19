@@ -40,7 +40,6 @@ import {
   runUpdateWithChecks,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing-build.mjs';
-import { COMBINED_TASK_NAME, } from './build-and-lint-types-fixture.ts';
 import {
   FIXTURE_GLOBAL_LOCK,
   FIXTURE_REPOSITORY,
@@ -48,6 +47,11 @@ import {
   fixture,
   PASSES,
 } from './daily-update-checks-fixture.ts';
+
+/**
+ Name of the combined build-and-type-check task the package declares.
+ */
+const COMBINED_TASK_NAME = 'buildAndLint:types';
 
 //region Stand-ins for the commands
 
@@ -527,7 +531,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -626,7 +630,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...SOURCE_ONLY_PACKAGE, },
               checks: { '//package/c/d:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -672,7 +676,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS_WITH_COMBINED,
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -778,7 +782,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd run //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({

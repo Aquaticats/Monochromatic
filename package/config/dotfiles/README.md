@@ -20,7 +20,7 @@ The host's existing AppImage integration uses `odytty.desktop`;
 its settings and themes remain in the host's configuration directory.
 
 Tool versions are not seeded here.
-`pants --no-pantsd export-codegen //:chromapm.install` provisions them per worktree
+`pants --no-pantsd run //:chromapm.install` provisions them per worktree
 (`chromapm.lock.json` pins the versions),
 and the image's Pants serves only task running.
 

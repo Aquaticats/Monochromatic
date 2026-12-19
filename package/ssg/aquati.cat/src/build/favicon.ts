@@ -277,7 +277,7 @@ export async function ensureFavicons(
   childLogger.info('favicon files generated',);
 }
 
-//region Standalone execution: allows running via `mise run generate:favicons`
+//region Standalone execution: allows running via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:generate.favicons`
 if (import.meta.main) {
   await ensureFavicons({ l: logger, },);
 }

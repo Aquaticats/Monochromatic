@@ -85,7 +85,7 @@ the sync removes catalog entries no crate uses.
 2.  `cargo-shadow update` re-resolves every `Cargo.lock` to the newest releases older than `minimumReleaseAge`,
      checks every newly locked version against the release age and the trust policy,
      and keeps the result only when all of them pass.
-3.  `mise run catalog:tighten` raises each `>=` floor to the highest locked version.
+3.  `pants --no-pantsd run //:catalog.tighten` raises each `>=` floor to the highest locked version.
 4.  `mise run sync:files` renders the new floors into the crates.
 5.  Build and test the crates whose lockfiles changed,
      then commit the lockfiles,

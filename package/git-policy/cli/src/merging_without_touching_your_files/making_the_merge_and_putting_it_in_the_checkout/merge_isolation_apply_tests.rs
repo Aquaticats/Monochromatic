@@ -8,6 +8,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
 /// and what the endings state about the bytes the settle left where they are.
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_apply_findings::{
     BytesAfterAFailedMerge,
+    WhatStoodInTheCheckout,
     a_deferred_save_finding,
     a_merge_in_the_branch_whose_carry_waits,
     a_merge_partly_installed_behind_the_lock,
@@ -143,8 +144,11 @@ fn the_line_of_a_merge_that_could_not_be_kept_says_what_stands() {
         the_paths_were_cleared: true,
         kept_on: Some("refs/cli-git/carried/1"),
     };
-    let said: String =
-        a_merge_that_could_not_be_kept("feature", Path::new("/r/.git/index.lock"), None, &bytes);
+    let said: String = a_merge_that_could_not_be_kept(
+        "feature",
+        &WhatStoodInTheCheckout::TheIndexLock(Path::new("/r/.git/index.lock")),
+        &bytes,
+    );
     assert!(said.contains("/r/.git/index.lock"), "{said}");
     assert!(said.contains("not saved for a later command"), "{said}");
     // What: the line names the lock as what stood in the way, and both parts of the save as what did not come.
@@ -207,8 +211,7 @@ fn the_line_of_a_merge_that_could_not_be_kept_says_what_stands() {
     };
     let held: String = a_merge_that_could_not_be_kept(
         "feature",
-        Path::new("/r/.git/index.lock"),
-        Some(&open),
+        &WhatStoodInTheCheckout::AnOpenMerge(&open),
         &bytes,
     );
     assert!(
@@ -262,10 +265,9 @@ fn the_line_of_a_merge_whose_save_could_not_be_recorded_names_the_open_merge_and
     };
     let said: String = a_merge_whose_save_could_not_be_recorded(
         "feature",
-        Path::new("/r/.git/index.lock"),
+        &WhatStoodInTheCheckout::AnOpenMerge(&open),
         "refs/cli-git/kept/1",
         THE_MERGE_COMMIT,
-        Some(&open),
         &bytes,
     );
     // What: the clause the line opens with is the open merge, not the lock the caller also carries.

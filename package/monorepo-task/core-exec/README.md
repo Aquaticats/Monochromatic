@@ -17,14 +17,14 @@ which checks every package before and after it and opens a fix-forward issue for
 `src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
 it,
 caps it at the affinity mask and returns at least one processor.
-The root `mise.toml` variable `processor_allowance` imports it for the fanout and test-file runner,
+The root `BUILD` variable `processor_allowance` imports it for the fanout and test-file runner,
 and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
 
 ## Fetching locked Rust dependencies together
 
-`mise run fetch:rust-dependencies` overlaps up to four directories on the same Cargo home.
+`pants --no-pantsd run //:fetch.rust-dependencies` overlaps up to four directories on the same Cargo home.
 Every directory still gets one `cargo fetch --locked`.
 An explicit directory list replaces discovery.
 With no list the task finds every tracked `Cargo.lock`.
@@ -32,7 +32,7 @@ Only `--host-only` adds `--target host-tuple`.
 The lint task passes its selected directories without `--host-only`,
 because the closure check reads the dependencies of other targets too.
 
-`mise run lint:monochromatic-lint` calls the same module from its body instead of depending on the fetch task.
+`pants --no-pantsd run //:lint.monochromatic-lint` calls the same module from its body instead of depending on the fetch task.
 Its inputs pick the lock directories through `src/lint-monochromatic-lint-rust-locks.ts` and
 `src/lint-monochromatic-lint-path-walk.ts`.
 No path argument selects every tracked lock,
@@ -94,14 +94,14 @@ Neither measurement predicts a cold download or an update of the entire reposito
 
 ### Lock selection measurements at 2026-12-16T23:02:47-05:00
 
-Three interleaved rounds compared `mise run lint:monochromatic-lint` on this branch with the same task at branch
+Three interleaved rounds compared `pants --no-pantsd run //:lint.monochromatic-lint` on this branch with the same task at branch
 base `b5cbaa5b799`.
 Both used a disposable checkout with the same warm Cargo home and shared package target links.
 All runs used one systemd scope with `CPUQuota=300%`,
 `MemoryMax=8G` and `TasksMax=4096` while other sessions loaded the host.
 The spread below includes that host load.
 The baseline fetches all 44 tracked lock files because its dependency task runs before selection.
-The time is wall-clock seconds from `mise run`,
+The time is wall-clock seconds from the old Mise runner,
 with status 0 for the path cases and status 1 from pre-existing findings for the whole-repo case.
 
 - One Markdown file (`package/wg/cli-quicker-exempt/README.md`):
@@ -134,7 +134,7 @@ with status 0 for the path cases and status 1 from pre-existing findings for the
 
 ## Checking the tagged rules
 
-`mise run lint:agents-rules` runs `src/lint-agents-rules.ts` over `AGENTS.md`,
+`pants --no-pantsd export-codegen //:lint.agents-rules` runs `src/lint-agents-rules.ts` over `AGENTS.md`,
 `.agents/skills/*/SKILL.md`,
 and the Markdown under `package/` whose file is a `README.md` or sits below a `doc/` folder.
 A rule is a `[A-Z0-9]{3}:` line at column zero outside a code fence,
@@ -171,13 +171,13 @@ and that a file outside active `package/*/*` roots is refused before either phas
 `src/root-test-aggregate.unit.test.ts` verifies the root `test` aggregate over a disposable repository.
 It checks that a package declaring its own `test` task is reached without an edit to the root configuration,
 that root unit discovery leaves that package's `*.unit.test.ts` files to that package,
-that the ownership reads `mise.toml` through `@monochromatic-dev/toml-edit-core` for every TOML spelling of `tasks.test`,
+that the ownership reads `BUILD` for every Starlark spelling of the test target,
 that a `[tasks.test]` line inside a string claims no ownership,
-that an unparsable package `mise.toml` fails naming the package,
+that an unparsable package `BUILD` fails naming the package,
 that it keeps the files of a package that declares no `test` task,
 that a failing package suite is named while every other suite still runs,
 and that a failing root suite does not stop the package phase.
-Both suites consume the hand-written root `mise.toml` rather than a bundled TypeScript function:
+Both suites consume the hand-written root `BUILD` rather than a bundled TypeScript function:
 the configuration is the artifact under test.
 Relative imports supply test-only fixture helpers.
 
@@ -187,7 +187,7 @@ single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
 `src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` reads every active package's
-`mise.toml` and the root task templates without starting `mise`.
+`BUILD` and the root task templates without starting a task runner.
 It scans each package's source imports and path strings for reads of its own built output,
 and fails each task in the 23 packages of its `GUARDED_PACKAGES` list that reads that output without building it first,
 naming the package,
@@ -215,7 +215,7 @@ including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separat
 
 ```sh
 # Repository root
-mise run buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
+pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
 ```
 
 ## Binaries
@@ -295,25 +295,25 @@ The glob reads of `-s` and `-o` run inside task-depends itself and have no bound
 
 ```sh
 # File-based: run build only when sources changed
-task-depends -s "src/**/*.ts" -o "dist/**/*.js" -- mise run build
+task-depends -s "src/**/*.ts" -o "dist/**/*.js" -- pants --no-pantsd export-codegen //:build
 
 # Command-based gate: rebuild container only when image is missing
 task-depends -s "sh:echo Infinity" -o "sh:podman image exists img && echo Infinity || echo -Infinity" -- podman build .
 
 # Timestamp from command: use git commit time as source mtime
-task-depends -s "sh:git log -1 --format=%ct" -o "dist/**" -- mise run build
+task-depends -s "sh:git log -1 --format=%ct" -o "dist/**" -- pants --no-pantsd export-codegen //:build
 
 # Catch missing outputs in mixed lists with oldest strategy
-task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:curl -sf localhost/health && echo Infinity || echo -Infinity" -- mise run deploy
+task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:curl -sf localhost/health && echo Infinity || echo -Infinity" -- pants --no-pantsd export-codegen //:build
 
 # With verbose logging
-task-depends -v -s "src/**" -o "dist/**" -- mise run build
+task-depends -v -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
 
 # Allow command failure
-task-depends -a -s "src/**" -o "dist/**" -- mise run build
+task-depends -a -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
 
 # Longer bounds for a slow probe and a long build
-task-depends --query-timeout-seconds 120 --command-timeout-seconds 7200 -s "src/**" -o "sh:slow-probe" -- mise run build
+task-depends --query-timeout-seconds 120 --command-timeout-seconds 7200 -s "src/**" -o "sh:slow-probe" -- pants --no-pantsd export-codegen //:build
 ```
 
 ### task-tsrs
@@ -364,7 +364,7 @@ and can be flaky under parallel load.
 The push check `tsrs-filter` runs it when a push changes what the package reads:
 
 ```sh
-mise run //package/monorepo-task/core-exec:test:tsrs-filter
+pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter
 ```
 
 ```sh
@@ -383,7 +383,7 @@ task-tsrs
 **
 When set to a truthy value,
 the wrapper injects `--singleThreaded` unless the caller already passed it.
-The root `mise run lint` fanout sets this env var beside `OXLINT_THREADS`,
+The root `pants --no-pantsd export-codegen //:lint` fanout sets this env var beside `OXLINT_THREADS`,
 so package-local `lint:types` tasks do not stack TypeScript 7 worker pools on top of mise's package-level parallelism.
 Values `0`,
 `false`,
@@ -395,7 +395,7 @@ See `TROUBLESHOOTING.typescript.md` section "JSR packages ship `.ts` source file
 ### task-playwright-image
 
 Makes the Playwright container image available locally;
-it is what `mise run prepare:playwright` runs.
+it is what `pants --no-pantsd export-codegen //:prepare.playwright` runs.
 CI publishes `playwright.Dockerfile` as `ghcr.io/aquaticats/monochromatic-playwright:<tag>`,
 where `<tag>` is the first 16 hex digits of the SHA-256 of the file
 (`.github/workflows/playwright-image.yml`,
@@ -460,8 +460,8 @@ See [the package manager reference](../../chromapm/cli/README.md) for command an
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`pants --no-pantsd export-codegen //:chromapm.update.daily` runs it once;
-the systemd user timer installed by `pants --no-pantsd export-codegen //:chromapm.timer.install` runs it every day.
+`pants --no-pantsd run //:chromapm.update.daily` runs it once;
+the systemd user timer installed by `pants --no-pantsd run //:chromapm.timer.install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -798,7 +798,7 @@ so a plain `test:unit` skips it.
 
 ```sh
 # Repository root
-pants --no-pantsd export-codegen //:chromapm.update.daily
+pants --no-pantsd run //:chromapm.update.daily
 pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
 
@@ -806,7 +806,7 @@ pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
-`pants --no-pantsd export-codegen //:chromapm.update.daily.status` prints it,
+`pants --no-pantsd run //:chromapm.update.daily.status` prints it,
 and the Claude Code `SessionStart` hook
 (`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
 so a session starting in this repository reads it without asking.
@@ -1070,10 +1070,10 @@ use the shell gate pattern:
 
 ```sh
 # Custom strategy using Unix sort (minimum = oldest)
-task-depends --output-time-strategy "sh:sort -n | head -1" -s "src/**" -o "dist/**" -- mise run build
+task-depends --output-time-strategy "sh:sort -n | head -1" -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
 
 # Custom strategy using awk for weighted average
-task-depends --source-time-strategy "sh:awk '{s+=$1;n++} END{print s/n}'" -s "src/**" -o "dist/**" -- mise run build
+task-depends --source-time-strategy "sh:awk '{s+=$1;n++} END{print s/n}'" -s "src/**" -o "dist/**" -- pants --no-pantsd export-codegen //:build
 ```
 
 Commands run via `/bin/sh` (Node.
@@ -1283,6 +1283,11 @@ no reviewer from another vendor has read it.
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
+  The `rust-cli-fy` check fetches the registry crates its disposable fixtures resolve
+  with `cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`
+  and the locked crates its fs-id calls need
+  with `cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml`
+  and then runs `//package/fy/cli-rust:test` as its own step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -1543,7 +1548,7 @@ and the log says which one ran:
   (`package-paused/`,
   `package-deprecated/`,
   `.out-of-scope/` and the fuzz seed folder),
-  which is what `mise run lint` skips too.
+  which is what `pants --no-pantsd export-codegen //:lint` skips too.
   Every `.github` workflow and composite action is selected,
   which the walk answered itself.
 - a commit range passes each changed file as an argument of its own.
@@ -1693,7 +1698,7 @@ a `Cargo.toml` package with no JavaScript build task runs no build.
 An imported workspace dependency is built first,
 each folder once per run,
 and a dependency's failed build stops that package's lint.
-A package whose needed build declares no build task in its `mise.toml` is named by the check as not looked at,
+A package whose needed build declares no build target in its `BUILD` is named by the check as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
 A package with no generated `BUILD` file likewise has no Pants target to ask for its build,
 so the check names it as not looked at instead of failing a Pants resolution.
@@ -2353,6 +2358,8 @@ and the id in the step's name is what tells their records apart:
   `tsrs-filter`.
 - `ci-push-checks-cargo-shadow-suite-v1`:
   `cargo-shadow-suite`.
+- `ci-push-checks-rust-cli-fy-v1`:
+  `rust-cli-fy`.
 - `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:
