@@ -390,8 +390,7 @@ Each is landed when it ends:
   It cut over `config/opensnitch-ebpf-module-rebuild`,
   `dependency-catalog/cli-tighten.matrix` and `env-local-json/core`;
   `config/pnpr`'s four manual tasks were probed before the probe fix landed,
-  so `probe-again-the-pnpr-registry-config` was queued at 23:51
-  by `queue-probe-again-pnpr.py` in the state folder.
+  so `queue-probe-again-pnpr.py` in the state folder queued `probe-again-the-pnpr-registry-config` at 23:51.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
   The test harness and file-edit libraries retry landed its declarations at 20:03,
   and the Android retry at 20:14:13;
