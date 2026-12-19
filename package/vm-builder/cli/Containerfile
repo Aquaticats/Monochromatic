@@ -100,7 +100,12 @@ RUN set -eux; \
     printf '%s  %s\n' "${PANTS_SHA256_LINUX_X64}" /tmp/pants | sha256sum --check --strict; \
     install --mode 0755 /tmp/pants /home/user/.local/bin/pants; \
     rm --force /tmp/pants; \
-    /home/user/.local/bin/pants --version
+    mkdir --parents /tmp/pants-check; \
+    touch /tmp/pants-check/BUILDROOT; \
+    cd /tmp/pants-check; \
+    /home/user/.local/bin/pants --version; \
+    cd /; \
+    rm --recursive --force /tmp/pants-check
 USER root
 
 # Bake dotfiles from package/config/dotfiles/ into the user's ~/.config/.
