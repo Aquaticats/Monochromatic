@@ -117,13 +117,18 @@ fn unterminated_block_comments_are_refused() {
 /// ```
 #[test]
 fn comment_markers_inside_literals_are_not_comments() {
-    let accepted: [&str; 8] = [
+    let accepted: [&str; 13] = [
         "String::from(\"// not a comment\")",
         "String::from(\"/* not a comment\")",
         "r#\"/* not a comment\"#",
         "br#\"// not a comment\"#",
         "b\"// not a comment\"",
         "\"quote \\\" // still text\"",
+        r###"r#"quote " inside /* not comment"#"###,
+        r###"br#"quote " inside /* not comment"#"###,
+        r#"String::from("quote \" /* not comment")"#,
+        r"'\n'",
+        r"'\''",
         "{ let c = '\"'; 1 }",
         "{ let path: &'static str = \"//\"; path }",
     ];

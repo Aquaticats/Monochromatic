@@ -80,12 +80,6 @@ pub(crate) fn validate_expression(expression: &str) -> Result<(), CliError> {
             index = quoted_string_end(bytes, index);
             continue;
         }
-        // A byte or C string is one token whose quote begins one byte after its prefix.
-        if (bytes[index] == b'b' || bytes[index] == b'c') && bytes.get(index + 1) == Some(&b'"') {
-            has_code = true;
-            index = quoted_string_end(bytes, index + 1);
-            continue;
-        }
         // A character literal may hold a quote or slash, so its contents must not start a string or comment.
         if bytes[index] == b'\'' {
             has_code = true;
