@@ -209,12 +209,20 @@ Measured 2026-12-18 between 21:20 and 21:25 EST on this machine.
   the agent's port `{6FDE7547-1B65-48ae-B628-80BE62016026}\VIOSerialPort`,
   and the USB tablet,
   which ReactOS did not recognise (`USB\Vid_0000&Pid_0000`).
+  Correction of 2026-12-19:
+  that happens only when the guest's memory reaches above 4 GiB,
+  and a 3 GiB guest recognised the tablet
+  (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
 - ReactOS's `SetupDiInstallDevice` accepts an install section with no services section
   (`dll/win32/setupapi/devinst.c` at `a9f9b6b`,
   where `ERROR_SECTION_NOT_FOUND` is tolerated),
   but fails `AddService=,2`,
   because it reads a third field from every `AddService` line
   (`dll/win32/setupapi/install.c`).
+  Correction of 2026-12-19:
+  the call returns success with `ERROR_INVALID_PARAMETER` left set,
+  and `AddService=,2,` is the form that fails
+  (`doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`).
   An INF in `C:\ReactOS\inf` matching the first three devices to an empty section
   let all three install with no wizard on the next start,
   and the agent still answered.
@@ -259,6 +267,10 @@ so a ReactOS guest is usable only when some agent answers from inside it.
 - The agent on the current `virtio-win.iso` imports `api-ms-win-core-synch-l1-2-0.dll`,
   which Windows 8 introduced,
   and ReactOS reports itself as Windows Server 2003.
+  Correction of 2026-12-19:
+  ReactOS's loader stops first at `CM_Get_DevNode_PropertyW` in `CFGMGR32.dll`,
+  and `api-ms-win-core-path-l1-1-0.dll` is missing too
+  (`doc/troubleshooting/qemu-ga-in-current-virtio-win-does-not-start-on-reactos.md`).
 - Agent builds 7.5.0,
   7.6.2 and 100.0.0 from
   [Fedora's agent archive](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-qemu-ga/)
@@ -308,6 +320,10 @@ the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
   Setting `ErrorMode` to 2 under `HKLM\SYSTEM\CurrentControlSet\Control\Windows`
   made the same command return with an error message and no box.
 - Debug builds start in debug mode and wait for a debugger on the first serial port.
+  Correction of 2026-12-19:
+  the wait is a long stall of retried sends,
+  not an endless one
+  (`doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`).
   Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT` in the ISO's `freeldr.ini`.
   The installed system also defaults to a debug entry
   (`base/setup/lib/bootsup.c` at that commit),
@@ -329,6 +345,9 @@ each case booted from the same installed disk:
   2 GiB and 3 GiB reached the desktop.
   4 GiB crashed in `fastfat.sys`,
   and 8 GiB crashed in `pciidex.sys` in both tries.
+  The sizes are the guest's memory:
+  ReactOS hands the IDE controller buffers above 4 GiB
+  (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`).
 - On a SATA disk,
   mvm's default of 4 processors and 8 GiB reached the desktop
   and the agent answered in all three tries.
@@ -338,7 +357,9 @@ each case booted from the same installed disk:
   as the Windows install step already does.
 - The guest reports one processor,
   whatever number it is given.
-- Shutting down while the virtio serial driver is loaded crashes in `vioser.sys`.
+- Shutting down while the virtio serial driver is loaded crashes in `vioser.sys`,
+  because ReactOS powers the serial device down before its ports
+  (`doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`).
   mvm never stops a guest,
   it only destroys it,
   and the install machine has no virtio serial device,
@@ -458,7 +479,11 @@ checked what the first two left open:
   A ReactOS guest has no clean stop,
   so `create --from` and `run --from` now refuse a ReactOS source,
   covered by `a-clone-of-a-reactos-guest-is-refused.unit.test.ts`.
-  Why the agent stays silent after a forced stop is not known.
+  A writer found why later that day:
+  the forced stop left the agent's state file `qga.state` half written,
+  and the agent stops on a state file it cannot parse;
+  deleting it brought the agent back
+  (`doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`).
 - An Alpine guest created with `--screen on` got a VGA card and a USB tablet,
   and `screenshot` saved its login screen;
   one created without it had `screenshot` refused.
@@ -480,9 +505,30 @@ and which template a create uses.
 
 - None for the owner.
 
+## Troubleshooting records
+
+Written on 2026-12-19 by DeepSeek V4.1 Flash runs through Pi,
+one per record,
+each checked by its own source reading and guest runs,
+and by no reviewer of another vendor.
+Each keeps an upstream draft marked not to be filed as written,
+because filing is the owner's to decide.
+
+- `doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`
+- `doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`
+- `doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`
+- `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`
+- `doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`
+- `doc/troubleshooting/reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.md`
+- `doc/troubleshooting/qemu-ga-windows-guest-exec-quotes-arguments-cmd-exe-misreads.md`
+- `doc/troubleshooting/qemu-ga-in-current-virtio-win-does-not-start-on-reactos.md`
+
 ## Next steps
 
-- Write the troubleshooting records of what ReactOS and its tools did
-  that the design had to work around,
-  and find why a ReactOS guest's agent stays silent after a forced stop.
-- Merge the branch into `main`.
+- None planned.
+  A ReactOS guest of 3 GiB or less could have the USB tablet,
+  and deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
+  neither is built,
+  because the owner asked to see the screen,
+  not drive its pointer,
+  and mvm has no way to stop a ReactOS guest for a clone.

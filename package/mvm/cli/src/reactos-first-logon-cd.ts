@@ -38,9 +38,11 @@ export const FIRST_LOGON_COMMAND_FILE = 'MVMSETUP.CMD';
 
 /**
  The boot menu the installed system keeps: ReactOS at once, with debugging off.
- Setup writes a menu whose default entry of a debug build waits for a kernel
- debugger on the first serial port (`base/setup/lib/bootsup.c` at commit
- `a9f9b6b`), and every guest has a serial port.
+ Setup writes a menu whose default entry of a debug build stalls a long time
+ sending to a kernel debugger on the first serial port (`base/setup/lib/bootsup.c`
+ at commit `a9f9b6b`;
+ `doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`), and
+ every guest has a serial port.
 
  @returns the menu's text
 
@@ -73,10 +75,11 @@ export function installedLoaderMenu(): string {
 /**
  An INF that matches three QEMU devices to an install section with no service,
  so ReactOS installs them with no driver instead of asking on the screen.
- ReactOS's `SetupDiInstallDevice` accepts a section with no services section, and
- fails the usual `AddService=,2` (`dll/win32/setupapi/devinst.c` and
- `install.c` at commit `a9f9b6b`). With this file in place all three installed
- quietly on 2026-12-18.
+ ReactOS's `SetupDiInstallDevice` tolerates the missing services section it is
+ told of, while the usual `AddService=,2` returns success with
+ `ERROR_INVALID_PARAMETER` left set
+ (`doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`).
+ With this file in place all three installed quietly on 2026-12-18.
 
  @returns the INF's text
 
