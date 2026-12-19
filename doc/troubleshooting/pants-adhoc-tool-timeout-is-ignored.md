@@ -37,7 +37,7 @@ The `timeout` field exists on `adhoc_tool` and is documented as
 The field is `AdhocToolTimeoutField` at
 `src/python/pants/backend/adhoc/target_types.py:185-189`
 in Pants release 2.33.2
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/adhoc/target_types.py#L185-L189)):
+([source][adt-target-types]):
 
 ```python
 # src/python/pants/backend/adhoc/target_types.py (release_2.33.2, lines 185-189)
@@ -52,7 +52,7 @@ Pants does not read that field when it runs an `adhoc_tool`.
 `run_in_sandbox_request` builds its process request with `timeout=None`
 at
 `src/python/pants/backend/adhoc/adhoc_tool.py:121-127`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/adhoc/adhoc_tool.py#L121-L127)):
+([source][adt-tool]):
 
 ```python
 # src/python/pants/backend/adhoc/adhoc_tool.py (release_2.33.2, lines 121-127)
@@ -69,7 +69,7 @@ The request reaches `prepare_adhoc_process`,
 which copies `request.timeout` into `Process(timeout_seconds=timeout)`.
 The copy is at `src/python/pants/core/util_rules/adhoc_process_support.py:774`
 and its use is at `:800-807`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/core/util_rules/adhoc_process_support.py#L774)):
+([source][adhoc-process-support]):
 
 ```python
 # src/python/pants/core/util_rules/adhoc_process_support.py (release_2.33.2, lines 774, 800-807)
@@ -88,19 +88,19 @@ and its use is at `:800-807`
 Because the request value is `None`,
 `Process` normalizes it to `-1` at
 `src/python/pants/engine/process.py:193-198`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/engine/process.py#L193-L198)),
+([source][engine-process]),
 and the engine reads every negative value as no timeout at
 `src/rust/engine/src/nodes/execute_process.rs:95-101`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/engine/src/nodes/execute_process.rs#L95-L101)).
+([source][execute-process]).
 The field is therefore a no-op on every `adhoc_tool`.
 
 `shell_command` takes a different path for the same field family.
 `ShellCommandTimeoutField` inherits `AdhocToolTimeoutField` at
 `src/python/pants/backend/shell/target_types.py:345-346`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/target_types.py#L345-L346)),
+([source][shell-target-types-timeout]),
 and `prepare_process_request_from_target` passes its value into the request at
 `src/python/pants/backend/shell/util_rules/shell_command.py:192-198`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/util_rules/shell_command.py#L192-L198)):
+([source][shell-command]):
 
 ```python
 # src/python/pants/backend/shell/util_rules/shell_command.py (release_2.33.2, lines 192-198)
@@ -116,11 +116,11 @@ and `prepare_process_request_from_target` passes its value into the request at
 The workspace environment itself enforces a `Process` timeout that is set.
 `workspace::CommandRunner::run` calls `run_and_capture_workdir` at
 `src/rust/process_execution/src/workspace.rs:112-120`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/process_execution/src/workspace.rs#L112-L120)),
+([source][workspace-runner]),
 and `CapturedWorkdir::run_and_capture_workdir` wraps the exit future in
 `tokio::time::timeout(req_timeout, exit_code_future)` at
 `src/rust/process_execution/src/local.rs:447-454`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/process_execution/src/local.rs#L447-L454)).
+([source][local-runner]).
 It then returns the timeout error and a SIGTERM result at `local.rs:502-504`.
 So the missing timeout is in `adhoc_tool`'s Python rule, not in the workspace runner.
 
@@ -129,7 +129,7 @@ was wrong for this reason.
 The `run_shell_command` target kind is not an alternative either:
 its `core_fields` do not include a timeout field at
 `src/python/pants/backend/shell/target_types.py:484-493`
-([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/target_types.py#L484-L493)).
+([source][shell-target-types-run]).
 
 ## Verification
 
@@ -278,7 +278,7 @@ The six constraints:
    `adhoc_tool` target, and the workspace environment is a supported environment.
 4. Would the repo welcome our contribution: its contribution guide at
    `docs/docs/contributions/index.mdx:48`
-   ([source](https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/docs/docs/contributions/index.mdx#L48))
+   ([source][contributions-llm])
    says "All community interactions, including comments, discussion, issues,
    PR titles, and descriptions must be composed by a human."
    AI-assisted code contributions are welcome with disclosure,
@@ -293,3 +293,26 @@ Decision: do not file or post anything.
 No draft is proposed for an agent to post; a human who wants to report it
 must compose the issue and mention the source trace, reproduction and
 consumer-side workaround above.
+
+[adt-target-types]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/adhoc/target_types.py#L185-L189
+[adt-tool]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/adhoc/adhoc_tool.py#L121-L127
+[adhoc-process-support]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/core/util_rules/adhoc_process_support.py#L774
+[engine-process]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/engine/process.py#L193-L198
+[execute-process]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/engine/src/nodes/execute_process.rs#L95-L101
+[shell-target-types-timeout]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/target_types.py#L345-L346
+[shell-command]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/util_rules/shell_command.py#L192-L198
+[workspace-runner]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/process_execution/src/workspace.rs#L112-L120
+[local-runner]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/rust/process_execution/src/local.rs#L447-L454
+[shell-target-types-run]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/src/python/pants/backend/shell/target_types.py#L484-L493
+[contributions-llm]:
+https://github.com/pantsbuild/pants/blob/d8a3214603f98ff9685f0d34eeb0625ad9543584/docs/docs/contributions/index.mdx#L48
