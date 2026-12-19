@@ -14,9 +14,23 @@ use crate::running_the_real_git_program::clearing_leftover_reference_locks::stal
 /// The entry an isolated merge comes through,
 /// which lives in the file that loops over rounds.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation::run_isolated_merge;
+/// The recovery a later command runs over merge records a dead process left.
+use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_another_command_left::merge_isolation_recovery_records::recover_interrupted_merges;
+/// What a recovery did with one record,
+/// and what the checkout and branch held when it stopped.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_record::{
+    IndexHeldAt,
+    MergeRecoveryAction,
+    MergeRecoveryOutcome,
+};
+/// Where a recovery finds the repository and its two Git directories.
+use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_recovery_place::RecoveryPlace;
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::unsaved_paths;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
+    encode_merge_intent,
+    list_merge_intents,
+    parse_merge_intent,
     write_merge_intent,
 };
 /// The history that stops a merge on one word-resolvable conflict,
@@ -2253,6 +2267,160 @@ fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
     assert_eq!(
         std::fs::read_to_string(repo.join("package/module/a/package.json")).expect("worktree a"),
         "{\n  \"name\": \"@s/a\",\n  \"version\": \"1.0.1\",\n  \"files\": [\"src\"]\n}\n"
+    );
+    remove(parent.as_path());
+}
+
+/// What:
+///  A merge that lands while the daily update holds its run lock is saved on a side ref,
+///  the update's write of the catalog it read before the merge does not lose the merge's entry,
+///  and the next command after the lock is released finishes the merge with that entry in place.
+/// Why:
+///   Issue 7054's incident:
+///  the daily update read `rust-catalog.toml` before a merge added an entry,
+///  and the merge landed while the update's lock was held,
+///  so the update's write dropped the entry.
+///  This control interleaves the lock,
+///  the merge,
+///  the stale catalog write,
+///  a recovery while the lock still lives,
+///  and the recovery after the lock goes,
+///  and checks every state a user sees.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// holdDailyUpdateLock(); const saved = merge('feature'); expect(saved.stderr).toContain('run lock');
+/// writeStaleCatalog(); expect(recover().action).toBe('index-held'); releaseLock(); expect(recover().action).toBe('completed');
+/// expect(read('rust-catalog.toml')).toContain('cargo_metadata');
+/// ```
+#[test]
+fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() {
+    let parent: PathBuf = fixture("merge-daily-update-lock-keeps-catalog");
+    let repo: PathBuf = repository(parent.as_path(), "repo");
+    let catalog: PathBuf = repo.join("rust-catalog.toml");
+    let before: &[u8] = b"[catalog]\nbase64 = \">=0.23.1\"\n";
+    let after: &[u8] = b"[catalog]\nbase64 = \">=0.23.1\"\ncargo_metadata = \">=0.23.1\"\n";
+    std::fs::write(catalog.as_path(), before).expect("catalog before the merge");
+    git(repo.as_path(), &["add", "--", "rust-catalog.toml"]);
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--message=base catalog"],
+    );
+    git(
+        repo.as_path(),
+        &["switch", "--quiet", "--create", "feature"],
+    );
+    std::fs::write(catalog.as_path(), after).expect("catalog with the merged entry");
+    git(
+        repo.as_path(),
+        &["commit", "--quiet", "--all", "--message=add cargo_metadata"],
+    );
+    git(repo.as_path(), &["switch", "--quiet", "main"]);
+    let main_before: String = git_text(repo.as_path(), &["rev-parse", "HEAD"]);
+    // The daily update's run lock, held by a process this control starts, so the lock names a live holder.
+    let lock: PathBuf = repo.join(".cache/chromapm-daily-update.lock");
+    std::fs::create_dir_all(lock.parent().expect("the lock's folder")).expect("cache folder");
+    let mut command: std::process::Command = std::process::Command::new("sh");
+    command
+        .args(["-c", "exec sleep 30"])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let holder: Helper = Helper(
+        monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::test_process_owner::spawn_owned(&mut command)
+            .expect("a held daily update starts"),
+    );
+    std::fs::write(lock.as_path(), format!("{}", holder.pid())).expect("the daily update's lock");
+    let outcome: IsolatedMerge =
+        attempted(repo.as_path(), Route::Direct, &["merge", "feature"], &[]);
+    let (code, stderr): (i32, String) = match outcome {
+        IsolatedMerge::Finished {
+            code,
+            stderr,
+            ..
+        } => (code, stderr),
+        other => panic!("the merge is saved while the daily update runs: {other:?}"),
+    };
+    assert_eq!(code, 0, "{stderr}");
+    assert!(
+        stderr.contains("the daily update holds this repository's run lock"),
+        "the line names the daily update's run lock: {stderr}"
+    );
+    assert!(
+        stderr.contains(format!("process {}", holder.pid()).as_str()),
+        "the line names the live holder: {stderr}"
+    );
+    assert!(
+        stderr.contains("does not wait for it"),
+        "the line says the merge does not wait: {stderr}"
+    );
+    assert!(
+        stderr.contains("saved on refs/cli-git/kept/"),
+        "the side ref is named: {stderr}"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["rev-parse", "HEAD"]),
+        main_before,
+        "nothing of the merge is in the branch while the daily update runs"
+    );
+    // The daily update writes back the catalog it read before the merge, as catalog:tighten did on 2026-12-19.
+    std::fs::write(catalog.as_path(), before).expect("the daily update's stale catalog write");
+    let git_dir: PathBuf = repo.join(".git");
+    let place: RecoveryPlace = RecoveryPlace {
+        git: git_context(),
+        cwd: repo.clone(),
+        common_dir: git_dir.clone(),
+        git_dir: git_dir.clone(),
+    };
+    // The merge command's process ended: its records name another birth identity, so recovery settles them as a later command
+    // does after the merge command exited.
+    for record in list_merge_intents(git_dir.as_path()).expect("the merge records are listed") {
+        let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("a merge record");
+        let mut intent: MergeIntent =
+            parse_merge_intent(bytes.as_slice()).expect("a parseable merge record");
+        intent.owner.owner_identity = String::from("linux:1");
+        std::fs::write(record.as_path(), encode_merge_intent(&intent).as_bytes())
+            .expect("the record names a dead owner");
+    }
+    let mut said: Vec<u8> = Vec::new();
+    let held: Vec<MergeRecoveryOutcome> =
+        recover_interrupted_merges(&place, git_dir.as_path(), &mut said)
+            .expect("recovery while the lock lives");
+    assert!(
+        !held.is_empty()
+            && held.iter().all(|each| return matches!(
+                each.action,
+                MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                    the_merges_entries_in_the_checkout: false,
+                    landed: false,
+                    branch_moved: false,
+                })
+            )),
+        "the saved merge waits while the daily update holds its lock: {held:?}"
+    );
+    assert_eq!(
+        git_text(repo.as_path(), &["rev-parse", "HEAD"]),
+        main_before,
+        "the next command while the lock lives does not land the merge"
+    );
+    // The daily update ends and removes its lock; the next command finishes the saved merge.
+    drop(holder);
+    std::fs::remove_file(lock.as_path()).expect("the daily update released its lock");
+    let mut later: Vec<u8> = Vec::new();
+    let finished: Vec<MergeRecoveryOutcome> =
+        recover_interrupted_merges(&place, git_dir.as_path(), &mut later)
+            .expect("recovery after the lock");
+    assert!(
+        finished
+            .iter()
+            .any(|each| return each.action == MergeRecoveryAction::Completed),
+        "the merge finishes once the daily update released its lock: {finished:?}"
+    );
+    let written: Vec<u8> = std::fs::read(catalog.as_path()).expect("the catalog after the merge");
+    assert_eq!(
+        written.as_slice(),
+        after,
+        "the entry the merge added is still in the catalog"
     );
     remove(parent.as_path());
 }
