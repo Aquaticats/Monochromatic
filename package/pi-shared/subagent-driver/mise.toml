@@ -78,7 +78,6 @@ execFileSync('rustc', ['--edition', '2024', '-C', 'opt-level=3', '-o', 'target/w
 
 [tasks."hold-the-write-and-sync-probe"]
 description = "Hold the search's disk probe: one timed 4 KiB write-and-sync on each of the two datasets a minute, with a no-sync arm beside it, writing one line a minute to the readings file it is given and ending with status 3 when a dataset's sync takes over the bound twice in a row; `--print-the-start-line` prints the unit command instead"
-timeout = "24h"
 run = "node src/hold-the-write-and-sync-probe.ts"
 
 [tasks."refresh-pi-plugins"]
@@ -87,7 +86,6 @@ run = "node src/refresh-the-built-files-of-the-pi-plugins.ts"
 
 [tasks."rebuild-pi-plugins-while-main-moves"]
 description = "Rebuild Pi's built plugin files for the commit main of the checkout stands at, take another pass for each move of main that lands while a pass runs, and name what a person can do about a rebuild that could not run: the work pi-plugins-refresh.service does at each move"
-timeout = "24h"
 run = "node src/refresh-the-built-files-while-main-moves.ts"
 
 [tasks."pi-plugins-rebuild-unit"]
@@ -100,22 +98,18 @@ run = "node src/start-pi-run-when-a-pool-has-room.ts"
 
 [tasks."start-pi-run-in-a-worktree"]
 description = "Make a run's worktree with its branch started at the commit or branch the run names, leave its copied node_modules to the wrapper's relink, start the driver as a capped unit, and remove the worktree once the run has finished with it"
-timeout = "24h"
 run = "node src/start-pi-run-in-a-worktree.ts"
 
 [tasks."check-a-start-after-a-merge-to-the-drivers-source"]
 description = "Start this package's launcher and the driver it hands the unit against a stand-in for Pi, in a throwaway repository and a runs folder of its own, and exit non-zero when no round started: --never-answers starts a stand-in Pi that never answers, which must be refused, and --keep keeps the scratch folder of a passing check"
-timeout = "24h"
 run = "node src/check-a-start-after-a-merge-to-the-drivers-source.ts"
 
 [tasks."retry-pi-run-start-until-a-pool-has-room"]
 description = "Ask the pool gate for a slot until it starts the run or the deadline passes: --deadline-seconds and --period-seconds, then -- and the pool gate's words"
-timeout = "24h"
 run = "node src/retry-pi-run-start-until-a-pool-has-room.ts"
 
 [tasks."start-pi-runs-from-a-batch-list"]
 description = "Start every entry of a batch list through the retrying start, one at a time, and print the line each entry ended with: a failed entry names its own reason, the whole of what it printed is kept beside the runs, and the task exits non-zero when any entry failed"
-timeout = "24h"
 run = "node src/start-pi-runs-from-a-batch-list.ts"
 
 [tasks."save-the-final-message-of-a-review-that-wrote-no-review-file"]
@@ -152,22 +146,18 @@ run = "node src/write-a-brief-for-a-review.ts"
 
 [tasks."start-reviews-of-finished-branches"]
 description = "Write and start one review of each finished branch, on the review pool, and save the last message of a review that wrote no review file"
-timeout = "24h"
 run = "node src/start-reviews-of-finished-branches.ts"
 
 [tasks."start-held-batches-at-the-writers-pace"]
 description = "One pass of the unit that starts held batches: ask the pools whether a held batch may start, start that many through `start-batches-in-turn-and-say-which-rounds-did-not-start`, move each started batch's file to the folder of started batches, and say of a batch that failed that it is not started and why, its file left where it is"
-timeout = "24h"
 run = "node src/start-held-batches-at-the-writers-pace.ts"
 
 [tasks."start-each-waiting-brief-the-moment-a-place-frees"]
 description = "Start each waiting brief of a folder's queue whenever fewer agents run than its level allows, each start standing for itself, keeping the queue.txt, started.txt and level.txt files and the printed words: --folder, --launcher and --deadline-seconds, and optional --period-seconds and --arcstats-file"
-timeout = "24h"
 run = "node src/start-each-waiting-brief-the-moment-a-place-frees.ts"
 
 [tasks."start-batches-in-turn-and-say-which-rounds-did-not-start"]
 description = "Start each batch list it is given, one after another, once no worktree add is in flight and the rounds going leave room for the whole batch, then say which of its rounds did not start"
-timeout = "24h"
 run = "node src/start-batches-in-turn-and-say-which-rounds-did-not-start.ts"
 
 [tasks."say-whether-a-held-batch-may-start-this-pass"]
@@ -188,12 +178,10 @@ run = "node src/next-free-machine-prefix.ts"
 
 [tasks."hold-a-batch-until-every-named-round-has-merged"]
 description = "Wait, bounded, until the branch of every round it names is merged on origin/main, then put the batch into the waiting folder of the starter of held batches at the order it is given"
-timeout = "24h"
 run = "node src/hold-a-batch-until-every-named-round-has-merged.ts"
 
 [tasks."wait-for-the-rounds-a-session-acts-on"]
 description = "Wait, bounded, for the rounds a session must act on: a round merged, a round ended, a round ended a given number of runs, or a round merged again after a named merge, printing one line for each that came true"
-timeout = "24h"
 run = "node src/wait-for-the-rounds-a-session-acts-on.ts"
 
 [tasks."resume-one-ended-round-with-a-note-from-the-session"]
@@ -234,12 +222,10 @@ run = "node src/the-first-answer-of-every-run-started-since-a-time.ts"
 
 [tasks."report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer"]
 description = "Count the context each answer of a Claude Code transcript read, one line per transcript, or with --mark-tokens wait, bounded, until a transcript's newest answer has read more than that mark"
-timeout = "24h"
 run = "node src/report-or-wait-for-the-context-a-claude-subagent-reads-with-an-answer.ts"
 
 [tasks."wait-for-a-unit-to-become-active"]
 description = "Wait, bounded, until a systemd user unit is active, then say whether it came up and what it was doing if it did not"
-timeout = "24h"
 run = "node src/wait-for-a-unit-to-become-active.ts"
 
 [tasks."print-the-whole-final-message-of-a-run"]
@@ -264,12 +250,10 @@ run = "node src/resume-every-round-a-provider-error-ended.ts"
 
 [tasks."resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes"]
 description = "One pass of the loop that resumes the rounds a provider cut, at the pace the pool's own answers allow, and names each running round whose feed has been silent for 45 minutes in the caller's own file: every command it starts is named by an option, and a launcher that failed leaves its own line and one of this command's in the log"
-timeout = "24h"
 run = "node src/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.ts"
 
 [tasks."wait-for-ended-silent-or-spinning-agents"]
 description = "Wait, bounded, until an agent the session started ended, went silent for twenty minutes or has a program spinning, printing one line to act on; send an agent whose newest attempt stopped on its turn cap back once by itself, leaving a second cap in a row for the coordinator: --state-folder, --deadline-seconds, and optional --runs-folder, --period-seconds and --checkout-folder"
-timeout = "24h"
 run = "node src/wait-for-ended-silent-or-spinning-agents.ts"
 
 [tasks."send-back-an-ended-agent"]
@@ -279,5 +263,4 @@ run = "node src/send-back-an-ended-agent.ts"
 [tasks."land-a-finished-branch-onto-main-one-at-a-time"]
 description = "Land one finished branch on main in the main checkout from a settings file on standard input, or a line of settings files with --line, or commit named paths on main with --commit-on-main, all under one lock: report NOT merged: conflicts and leave main untouched on a conflict, run each named check plus //:check:files after the merge, settle issues only when every check is green, remove the branch's worktree with the unforced git worktree remove, and print LANDED or RED"
 raw = true
-timeout = "24h"
 run = "node src/land-a-finished-branch-onto-main-one-at-a-time.ts"
