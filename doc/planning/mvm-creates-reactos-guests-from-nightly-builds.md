@@ -41,7 +41,8 @@ Only the owner declares the design accepted.
     the 64-bit debug build (`x64-msvc-win-dbg`).
     The recommendation was the 32-bit evening release build,
     because the 64-bit one was untried.
-    It is being tried before anything is built on it.
+    It was tried the same day and works,
+    with the limits under "What the 64-bit debug build does".
   - A create that cannot reach the build listing:
     use the installed template,
     and say which build it is and that the check failed.
@@ -71,6 +72,14 @@ Read 2026-12-18 from [the ReactOS build listing](https://iso.reactos.org/bootcd/
   The `dbg` builds appear after each commit.
 - 64-bit builds exist only as `x64-msvc-win-dbg`,
   and not for every commit.
+  The newest one from the main branch is `0.4.17-dev-1443-ga9f9b6b` of 2026-12-12,
+  while 32-bit builds of main continued through 2026-12-18.
+- The listing mixes builds of main with builds of unmerged pull requests
+  and of commits GitHub no longer knows.
+  Checked on 2026-12-18 by asking GitHub whether each commit is part of `master`.
+  mvm therefore takes the newest build whose commit is on `master`,
+  never the newest by date,
+  so it cannot install code nobody merged.
 - Old builds stay in the listing,
   so the address of one build keeps working.
 - No checksum is published beside a build.
@@ -117,6 +126,36 @@ over a virtio serial port named `org.qemu.guest_agent.0` as libvirt makes it:
 - The agent was started by hand.
   Starting it at boot is not tried yet.
 
+### What the 64-bit debug build does
+
+Tried 2026-12-18 with build `0.4.17-dev-1443-ga9f9b6b` (`x64-msvc-win-dbg`),
+the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
+
+- From empty disk to a guest that had shut itself down with the agent in place took 176.2 seconds.
+- The agent started by itself at logon and answered.
+  Commands with output and exit status,
+  writing a file and the network all worked.
+- It refuses 32-bit programs:
+  "The image file is valid,
+  but is for a machine type other than the current machine."
+- That refusal is a dialog box,
+  which held the command until someone closed it.
+  Setting `ErrorMode` to 2 under `HKLM\SYSTEM\CurrentControlSet\Control\Windows`
+  made the same command return with an error message and no box.
+- Debug builds start in debug mode and wait for a debugger on the first serial port.
+  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT`
+  in the ISO's `freeldr.ini`.
+  The installed system also defaults to a debug entry
+  (`base/setup/lib/bootsup.c` at that commit),
+  so the install machine has no serial port,
+  and the first logon replaces `C:\freeldr.ini`.
+- The device behind "Other ACPI device" is `ACPI\QEMU0002`,
+  QEMU's own configuration device.
+- An agent started at logon runs on the visible desktop,
+  so a graphical program started by `mvm exec` can appear in a screenshot.
+  An agent run as a service would not give that,
+  so mvm starts it at logon.
+
 ### How an install went without input
 
 Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
@@ -148,6 +187,5 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- Whether the 64-bit debug build installs and runs the agent.
-- How the create flag for a screen is spelled.
-- Which limits against Windows guests are acceptable.
+- Whether mvm offers a 32-bit image beside the 64-bit one,
+  since 64-bit ReactOS runs no 32-bit program.
