@@ -9,6 +9,7 @@
 
 import {
   binaryTargetName,
+  hasSystemBinaryTarget,
 } from './words.ts';
 import {
   externalInputsTargetName,
@@ -28,6 +29,7 @@ import type {
 const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
   ffplay: ['-version',],
   ip: ['-Version',],
+  sh: ['-c', 'true',],
 };
 
 /**
@@ -371,6 +373,9 @@ export function renderRootBuild({
     'node',
     ...binaries,
   ],)].sort()) {
+    if (!hasSystemBinaryTarget(binary,)) {
+      continue;
+    }
     lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(fingerprintArgsOf(binary,),)})`,);
   }
   /**
