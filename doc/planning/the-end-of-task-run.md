@@ -1555,7 +1555,7 @@ The package steps use this check sequence before committing a package's
     2.33.2,
     `rg --fixed-strings task-run .github/actions/task-cli-setup/action.yml`
     prints nothing,
-    and `pants --no-pantsd //package/logger/core:lint.types`
+    and `pants --no-pantsd export-codegen //package/logger/core:lint.types`
     passes.
     Commit the action file.
 23. Rewrite the push-check programs and `push-checks.yml` to Pants and cut
@@ -1758,9 +1758,9 @@ The package steps use this check sequence before committing a package's
     `mise.toml`,
     `BUILD`,
     `chromapm.plan.jsonc` and `chromapm.lock.json`);
-    `pants --no-pantsd //package/monorepo-task/pants-build:check.builds`
+    `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:check.builds`
     prints `Pants BUILD files match the generator`;
-    `pants --no-pantsd //package/monorepo-task/core-exec:test.unit` and
+    `pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit` and
     `//package/monorepo-task/pants-build:test.unit` pass;
     `command -v task-run` prints nothing in a fresh shell;
     and `git status --short` is clean after the commit.
