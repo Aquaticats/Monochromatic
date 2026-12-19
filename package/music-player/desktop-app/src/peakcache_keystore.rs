@@ -467,7 +467,11 @@ mod windows_dpapi {
         let Some(path) = dpapi_path() else {
             return KeystoreAnswer::Unreachable;
         };
-        let sealed = match std::fs::read(&path) {
+        return load_quiet_at(&path);
+    }
+
+    pub(super) fn load_quiet_at(path: &std::path::Path) -> KeystoreAnswer {
+        let sealed = match std::fs::read(path) {
             Ok(bytes) => bytes,
             Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
                 return KeystoreAnswer::Lost;
@@ -518,6 +522,13 @@ mod windows_dpapi {
         let Some(path) = dpapi_path() else {
             return false;
         };
+        return seal_at(&path, secret);
+    }
+
+    pub(super) fn seal_at(
+        path: &std::path::Path,
+        secret: [u8; 32],
+    ) -> bool {
         if let Some(parent) = path.parent()
             && let Err(error) = std::fs::create_dir_all(parent)
         {
@@ -544,7 +555,7 @@ mod windows_dpapi {
         }
         let written = if !output.pbData.is_null() && output.cbData > 0 {
             let slice = unsafe { std::slice::from_raw_parts(output.pbData, output.cbData as usize) };
-            crate::session::replace_file(&path, slice)
+            crate::session::replace_file(path, slice)
         } else {
             Err(std::io::Error::other("DPAPI returned empty output buffer"))
         };
@@ -558,5 +569,40 @@ mod windows_dpapi {
             return false;
         }
         return true;
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn dpapi_round_trips_and_rejects_missing_or_corrupt_blob() {
+            let nanos = std::time::SystemTime::now()
+                .duration_since(std::time::UNIX_EPOCH)
+                .expect("clock is after the epoch")
+                .as_nanos();
+            let dir = crate::test_scratch::scratch_root().join(format!("dpapi-probe-{nanos}"));
+            let blob_path = dir.join(DPAPI_FILE);
+
+            assert_eq!(load_quiet_at(&blob_path), KeystoreAnswer::Lost);
+
+            let secret: [u8; 32] = [0x5A_u8; 32];
+            assert!(seal_at(&blob_path, secret), "DPAPI seal must succeed");
+            let raw = std::fs::read(&blob_path).expect("DPAPI blob written");
+            assert!(!raw.is_empty());
+            assert!(
+                !raw.windows(secret.len()).any(|win| return win == secret),
+                "DPAPI blob must not contain plaintext secret bytes"
+            );
+            assert_eq!(load_quiet_at(&blob_path), KeystoreAnswer::Opened(secret));
+
+            let mut corrupt = raw.clone();
+            let last = corrupt.len() - 1;
+            corrupt[last] ^= 0xFF;
+            std::fs::write(&blob_path, &corrupt).expect("corrupt blob written");
+            assert_eq!(load_quiet_at(&blob_path), KeystoreAnswer::Lost);
+
+            let _ = std::fs::remove_dir_all(&dir);
+        }
     }
 }
