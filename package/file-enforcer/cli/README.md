@@ -230,6 +230,9 @@ The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
 `WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
 which finds `notify-send`,
 and asks the login target to start it (`WantedBy=default.target`).
+That checkout link is the only path the install uses:
+when it is missing,
+the install refuses with a diagnostic naming it and writes no unit.
 It carries two limits sized from measurements of the whole cgroup of the installed service on 2026-12-19:
 `MemoryMax=128M`,
 about 2.4 times the whole cgroup's `memory.peak` of 56,868,864 bytes after hand-edit rounds at a 256M runtime cap,
