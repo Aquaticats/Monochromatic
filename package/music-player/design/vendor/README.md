@@ -23,6 +23,9 @@ and each licence text travels with its build:
 `react.LICENSE.txt` covers React and
 ReactDOM,
 `babel.LICENSE.txt` covers Babel.
+The package manifest declares `react` as a peer dependency,
+which the vendored ReactDOM 18.3.1 build expects;
+the pages supply it from `react-18.3.1.production.min.js` before ReactDOM runs.
 
 `builds.json` records,
 per file,

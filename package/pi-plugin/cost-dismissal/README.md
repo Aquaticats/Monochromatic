@@ -108,6 +108,8 @@ the last 512 KiB.
 That window holds the 512 records the Claude Code `cccd` handler of the same log reads back,
 `package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts` holds that handler,
 and `src/shadow-log-tail.ts` holds the bound and the measurement that set it.
+The handler lives in the workspace package `@monochromatic-dev/claude-code-plugin-source`,
+declared as a workspace dependency so Pants carries its sources into the test sandbox.
 
 The window costs one thing:
 a hit recorded before it is forgotten,
