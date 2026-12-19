@@ -216,7 +216,7 @@ function describeEnvironmentState(value: unknown,): string {
  @example
  ```ts
  defaultAgeIdentityLocations({ env, home });
- // { preferred: { path: '/home/user/.config/monochromatic-dev/age.txt', ... }, ... }
+ // { preferred: { path: '~/.config/monochromatic-dev/age.txt', ... }, ... }
  ```
  */
 export function defaultAgeIdentityLocations({

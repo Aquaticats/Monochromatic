@@ -58,6 +58,11 @@ const FIRST_NOW = 1_700_000_000_000;
 const TEST_INTERVAL_MS = 20;
 
 /**
+ Fixture checkout folder the daemon's working directory link points to.
+ */
+const FIXTURE_CHECKOUT = join(scratchRoot(), 'claude-cpu-cap-checkout-home',);
+
+/**
  TCP table header, the shape `/proc/<pid>/net/tcp` reports.
  */
 const TCP_HEADER = '  sl  local_address rem_address   st tx_queue rx_queue tr tm->when retrnsmt   uid  timeout inode\n';
@@ -118,7 +123,7 @@ async function writeDaemon({
   tcp = tcpRow(LISTEN_INODE, '0A',),
   sockets = [LISTEN_INODE,],
   child = false,
-  cwd = '/home/user/Monochromatic',
+  cwd = FIXTURE_CHECKOUT,
 }: Readonly<{
   root: string;
   tcp?: string;
@@ -331,7 +336,7 @@ await describe({
             const second = await stopIdlePantsDaemons({ table, procRoot, state: first, now: FIRST_NOW + PANTSD_IDLE_MS, ending, l, },);
             expect(ending.sent,).toEqual([`SIGTERM ${String(DAEMON_PID,)}`,],);
             expect(second,).toEqual({},);
-            expect(l.messages.info,).toContain(`[stopIdlePantsDaemons] PANTSD-IDLE-STOPPED pid=${String(DAEMON_PID,)} checkout=/home/user/Monochromatic idle_ms=${String(PANTSD_IDLE_MS,)}`,);
+            expect(l.messages.info,).toContain(`[stopIdlePantsDaemons] PANTSD-IDLE-STOPPED pid=${String(DAEMON_PID,)} checkout=${FIXTURE_CHECKOUT} idle_ms=${String(PANTSD_IDLE_MS,)}`,);
           },
         },),
         it({
@@ -407,7 +412,7 @@ await describe({
               l: refusedLog,
             },);
             expect(refusedState,).toEqual({},);
-            expect(refusedLog.messages.warn,).toContain(`[stopIdlePantsDaemons] PANTSD-IDLE-SIGNAL-REFUSED pid=${String(DAEMON_PID,)} checkout=/home/user/Monochromatic: Operation not permitted`,);
+            expect(refusedLog.messages.warn,).toContain(`[stopIdlePantsDaemons] PANTSD-IDLE-SIGNAL-REFUSED pid=${String(DAEMON_PID,)} checkout=${FIXTURE_CHECKOUT}: Operation not permitted`,);
             /**
              Logger of the vanished signal pass.
              */

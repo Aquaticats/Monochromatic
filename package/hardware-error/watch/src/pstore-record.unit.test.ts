@@ -1,8 +1,10 @@
+import { join, } from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { classifyRecord, } from './classify.ts';
 import {
   SYSTEMD_PSTORE_JOURNAL_LINE,
@@ -131,7 +133,7 @@ await describe({
         it({
           name: 'lists pstore as read from the journal by this account, not as a root-only source it cannot read',
           fn: async function pstoreSource() {
-            const stateDir = '/home/user/.local/state/hardware-error-watch';
+            const stateDir = join(scratchRoot(), 'hardware-error-watch-state',);
             const reports = await surveySources({
               tree: recordedHost({
                 '/proc/interrupts': 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',

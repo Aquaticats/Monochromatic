@@ -478,7 +478,7 @@ await describe({
             /**
              Path with nothing the two grammars reserve.
              */
-            const binPath = '/home/someone/checkout/key-helper-service';
+            const binPath = '/work/someone/checkout/key-helper-service';
             /**
              Commands the entry would run.
              */

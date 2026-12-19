@@ -103,7 +103,7 @@ function windowsConfigDirectory(name: string,): string {
  
  @example
  ```ts
- xdgConfigDirectory('foo-nodejs'); // => '/home/me/.config/foo-nodejs'
+ xdgConfigDirectory('foo-nodejs'); // => '~/.config/foo-nodejs'
  ```
  */
 function xdgConfigDirectory(name: string,): string {
@@ -150,7 +150,7 @@ function xdgConfigDirectory(name: string,): string {
  configDirectory({
    projectName: 'foo',
    projectSuffix: 'nodejs',
- }); // => '/home/me/.config/foo-nodejs'
+ }); // => '~/.config/foo-nodejs'
  ```
  */
 export function configDirectory({

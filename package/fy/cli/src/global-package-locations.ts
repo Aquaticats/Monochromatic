@@ -125,7 +125,7 @@ async function packageDirectoryInBase(
  @example
  ```ts
  await findGlobalResolutionLocations();
- // => [{ label: '/home/user/.local/share/pnpm/global', baseDirectories: [...] }]
+ // => [{ label: '~/.local/share/pnpm/global', baseDirectories: [...] }]
  ```
  */
 export async function findGlobalResolutionLocations(): Promise<readonly GlobalResolutionLocation[]> {
