@@ -34,6 +34,12 @@ use super::super::old_copy_places::{
 };
 /// Imports the version listing of one archive tool.
 use super::super::published_archive::version_names;
+/// Imports the running processes of this account that execute or map a copy,
+/// and the words for how many still use it.
+use super::super::the_processes_using_a_copy::{
+    ProcessesUsingCopies,
+    processes_still_using_it,
+};
 /// Imports the primary program of a declared bin.
 use super::primary;
 /// Imports the path sentence rule for printed lines.
@@ -90,6 +96,7 @@ fn kept_warning(
 pub(super) fn retire_managed_copies(
     ctx: &Context,
     failed: &[(String, String)],
+    processes: &ProcessesUsingCopies,
 ) -> OldCopyOutcome {
     let mut outcome: OldCopyOutcome = OldCopyOutcome::default();
     let mut places: Option<Places> = None;
@@ -221,6 +228,15 @@ pub(super) fn retire_managed_copies(
                     id,
                     &tool_dir,
                     "a link still resolves to it, so removing it would leave that link dangling",
+                ));
+                continue;
+            }
+            let held_by: usize = processes.count_holding(&tool_dir);
+            if held_by > 0 {
+                outcome.warnings.push(format!(
+                    "managed copy {} of {id} is kept: {}; a later install removes it once none does",
+                    shown_in_a_sentence(&tool_dir),
+                    processes_still_using_it(held_by)
                 ));
                 continue;
             }
