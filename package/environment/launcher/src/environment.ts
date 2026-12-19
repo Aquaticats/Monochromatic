@@ -81,6 +81,8 @@ export type ComputedEnvironment = {
 
  @param env - inherited environment of the caller
 
+ @param root - explicit checkout root when the caller already knows it
+
  @returns computed environment, root and declared variables
 
  @throws EnvironmentDeclarationError when the root or a declaration cannot be read safely
@@ -94,15 +96,17 @@ export async function computeEnvironment(
   {
     cwd,
     env,
+    root: givenRoot,
   }: {
     readonly cwd: string;
     readonly env: Readonly<NodeJS.ProcessEnv>;
+    readonly root?: string;
   },
 ): Promise<ComputedEnvironment> {
   /**
    Absolute checkout root holding the declarations.
    */
-  const root = await findRepositoryRoot({ cwd, },);
+  const root = givenRoot ?? await findRepositoryRoot({ cwd, },);
   /**
    Committed repository declaration.
    */

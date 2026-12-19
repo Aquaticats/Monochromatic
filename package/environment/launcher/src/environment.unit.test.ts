@@ -152,6 +152,24 @@ await describe({
           },
         },),
         it({
+          name: 'uses an explicit root when the checkout has no Git marker',
+          fn: async () => {
+            await using dir = await mkdtempDisposable(join(scratchRoot(), 'launcher-explicit-root-',),);
+            await writeRepositoryDeclaration({
+              root: dir.path,
+              pathEntries: ['.cache/bin',],
+              variables: {},
+            },);
+            const computed = await computeEnvironment({
+              cwd: dir.path,
+              env: {},
+              root: dir.path,
+            },);
+            expect(computed.root,).toBe(dir.path,);
+            expect(computed.path,).toBe(join(dir.path, '.cache/bin',),);
+          },
+        },),
+        it({
           name: 'refuses a {{home}} value when HOME is unset',
           fn: async () => {
             await using dir = await createCheckout('launcher-no-home-',);
