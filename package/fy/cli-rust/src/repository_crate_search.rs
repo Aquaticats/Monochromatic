@@ -60,23 +60,16 @@ use std::path::{
 const CARGO_MANIFEST_NAME: &str = "Cargo.toml";
 
 /// What:
-///     The file that marks this repository's root,
-///     paired with the `[monorepo]` table header its content must hold.
+///     The file that marks this repository's pnpm workspace root.
 /// Why:
-///     The TypeScript `MISE_MONOREPO` root marker finds the monorepo root through this file,
+///     The TypeScript `PNPM_WORKSPACE` root marker finds the workspace root through this file,
 ///     not through a Git command or a parent `Cargo.toml`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MONOREPO_MANIFEST_NAME = 'mise.toml';
-/// const MONOREPO_TABLE_NAME = 'monorepo';
+/// const WORKSPACE_MARKER_FILE_NAME = 'pnpm-workspace.yaml';
 /// ```
-const MONOREPO_MANIFEST_NAME: &str = "mise.toml";
-/// What:
-///     The TOML table name that marks the monorepo root.
-/// Why:
-///     A `mise.toml` without this table belongs to another project and must be walked past.
-const MONOREPO_TABLE_NAME: &str = "monorepo";
+const WORKSPACE_MARKER_FILE_NAME: &str = "pnpm-workspace.yaml";
 
 /// What:
 ///     One repository path the scan could not read or parse,
@@ -274,34 +267,33 @@ fn is_real_directory(path: &Path) -> bool {
 }
 
 /// What:
-///     `find_repository_root` walks from `start` to the filesystem root for the nearest `mise.toml` with `[monorepo]`.
+///     `find_repository_root` walks from `start` to the filesystem root for the nearest ancestor holding a `pnpm-workspace.yaml` file.
 /// Why:
-///     The TypeScript `MISE_MONOREPO` marker finds the monorepo root that way.
+///     The TypeScript `PNPM_WORKSPACE` marker finds the workspace root that way.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function findRepositoryRoot(start: string): string | undefined {
 ///   for (const directory of ancestors(start)) {
-///     const text = readTextFile(`${directory}/mise.toml`) ?? absent;
-///     if (text !== absent && text.split('\n').some(isMonorepoHeaderLine)) return directory;
+///     if (fs.isFile(`${directory}/pnpm-workspace.yaml`)) return directory;
 ///   }
 ///   return undefined;
 /// }
 /// ```
 fn find_repository_root(start: &Path) -> Option<PathBuf> {
     for directory in start.ancestors() {
-        let manifest_path: PathBuf = directory.join(MONOREPO_MANIFEST_NAME);
-        // An unreadable or absent marker at one level is not this repository's root.
-        let manifest_text: String = match fs::read_to_string(&manifest_path) {
-            Ok(text) => text,
-            Err(_) => continue,
+        let marker_path: PathBuf = directory.join(WORKSPACE_MARKER_FILE_NAME);
+        // `is_file` follows a symbolic link and refuses a directory of the marker's name.
+        let is_marker_file: bool = match fs::metadata(&marker_path) {
+            Ok(metadata) => metadata.is_file(),
+            Err(_) => false,
         };
-        if manifest_text.split('\n').any(is_monorepo_header_line) {
+        if is_marker_file {
             // `Some(...)` wraps the found folder as the present answer.
             return Some(directory.to_path_buf());
         }
     }
-    // `None` means no ancestor holds a `mise.toml` with a `[monorepo]` table.
+    // `None` means no ancestor holds a `pnpm-workspace.yaml` file.
     return None;
 }
 
@@ -333,45 +325,6 @@ fn manifest_package_name(document: &toml::Value) -> Option<&str> {
     let name: &toml::Value = package.get("name")?;
     // `as_str` yields the name only when the TOML value is a string.
     return name.as_str();
-}
-
-/// What:
-///     `is_monorepo_header_line` says whether one line is the `[monorepo]` TOML table header.
-/// Why:
-///     The same line shapes this repository's `MISE_MONOREPO` marker accepts must work here,
-///     and a header quoted inside a value must not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isMonorepoHeaderLine(line: string): boolean {
-///   const bare = line.trim();
-///   if (!bare.startsWith('[')) return false;
-///   const closing = bare.indexOf(']');
-///   if (closing === -1) return false;
-///   if (bare.slice(1, closing).trim() !== 'monorepo') return false;
-///   const rest = bare.slice(closing + 1).trimStart();
-///   return rest === '' || rest.startsWith('#');
-/// }
-/// ```
-fn is_monorepo_header_line(line: &str) -> bool {
-    // Trimming drops CR from CRLF and spaces around the header.
-    let bare: &str = line.trim();
-    if !bare.starts_with('[') {
-        return false;
-    }
-    // `find` locates the closing bracket; an array-of-tables `[[monorepo]]` has a different name.
-    let closing_index: usize = match bare.find(']') {
-        Some(index) => index,
-        None => return false,
-    };
-    // The table name between the brackets ignores TOML spacing around the key.
-    let table_name: &str = bare[1..closing_index].trim();
-    if table_name != MONOREPO_TABLE_NAME {
-        return false;
-    }
-    // Only nothing or a comment may follow a table header on its line.
-    let rest: &str = bare[closing_index + 1..].trim_start();
-    return rest.is_empty() || rest.starts_with('#');
 }
 
 /// What:
