@@ -4,6 +4,14 @@
   "description": "CLI utilities for mise task orchestration: command executor with allowFailure support, file append helper, and make-style dependency checker.",
   "type": "module",
   "private": true,
+  "pants": {
+    "tasks": {
+      "test:unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "main": "src/command.ts",
   "bin": {
     "task-command": "src/command.ts",
