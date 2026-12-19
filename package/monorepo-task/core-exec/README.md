@@ -1941,9 +1941,36 @@ so the step appends plain lines rather than a heredoc.
 Status:
 unapproved and non-final,
 written by the round of 2026-12-17 under the job-level design,
-with the dated note of 2026-12-18 that workflow-level concurrency replaced that design;
-the measurements below remain the record the 2026-12-18 owner answer rests on;
+with the dated note of 2026-12-18 that workflow-level concurrency replaced that design,
+and the first measurement of the workflow-level runs added on 2026-12-18T18:03:54-05:00;
+the job-level measurements remain the record the 2026-12-18 owner answer rests on;
 no review by another vendor has read it.
+
+#### What the workflow-level runs showed
+
+Measured from GitHub's runs and jobs API over every push run of this workflow on `main`
+from the commit that made concurrency workflow-level (`8ae8fb683f8`,
+2026-12-18T16:13:53Z) to 2026-12-18T23:00:14Z:
+
+- 121 push runs:
+  101 were replaced while waiting,
+  19 finished and 1 was still running.
+- None of the 101 replaced runs had a job that got a runner,
+  so a replaced run cost no runner minute.
+  The test that a job got a runner (a runner name or steps on the job) was checked on a finished run,
+  where it found 5 of that run's 9 jobs on runners.
+- At most one run executed jobs at any moment,
+  from the earliest job start to the latest job end of each of the 20 runs that got a runner.
+- The 19 finished runs took a median 28.5 minutes from start to their last update
+  (4.9 to 39.1).
+  18 concluded `failure` and 1 `success`;
+  that conclusion comes from the checks a run selected,
+  not from the concurrency.
+- The job-level run timing that GitHub reports as billable is 0 for this public repository,
+  so it says nothing about cost here;
+  the runner test is the evidence.
+
+#### The job-level design before 2026-12-18
 
 The observations and measurements below were made under the job-level groups that the owner replaced on 2026-12-18.
 Seen there in the first ten minutes:

@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T16:15:00-05:00)
+### The coordinating session's open work (2026-12-18T17:47:39-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -201,8 +201,11 @@ the older sections are history this page has not yet been cut down from.
   which says 24 agents at once.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
-  and its deadline is 2026-12-18 at 22:33:18,
-  so a later session starts it again with the same settings.
+  and its deadline is 2026-12-18 at 22:33:18.
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
+  and a deadline 43200 seconds later;
+  a session after that starts it again the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -214,10 +217,58 @@ the older sections are history this page has not yet been cut down from.
 Each is landed when it ends:
 
 - `route-the-application-container-batch-through-pants`,
-- `route-the-first-browser-packages-through-pants`,
-- `route-the-git-wrapper-and-its-fuzz-sidecar-through-pants`,
 - `route-the-upstream-fork-mutation-batch-through-pants`,
-- `the-generator-closes-step-16s-four-gaps`.
+- `route-the-privileged-network-and-guest-batch-through-pants-again`
+  (step 16 after the generator's gaps landed),
+- `move-the-fork-site-and-gallery-packages-to-pants`
+  (`upstream-fork/conf`,
+  `ssg/aquati.cat`,
+  `music-player/readme-gallery`),
+- `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
+  which also has two findings of a single comparison:
+  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
+  though their targets are unchanged since the cut-over that compared them equal,
+  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+- `move-nested-wayland-session-to-pants`,
+  started once the generator stopped reading tool names in comments.
+- Ten retries of the packages earlier steps left on task-run,
+  queued at 18:48,
+  each brief naming the report that left its packages:
+  `move-the-host-service-install-packages-to-pants`,
+  `move-the-mutation-hardware-and-kwin-packages-to-pants`,
+  `move-the-configuration-packages-to-pants`,
+  `move-the-test-harness-and-file-edit-libraries-to-pants`,
+  `move-the-two-container-fuzz-packages-to-pants`,
+  `move-the-remaining-host-tool-packages-to-pants`,
+  `move-the-two-android-packages-to-pants`,
+  `move-the-rented-machine-tools-to-pants`,
+  `move-the-development-servers-and-the-run-driver-to-pants`
+  and `move-the-live-listing-and-infrastructure-packages-to-pants`.
+  Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+- `move-the-music-player-design-and-paired-text-to-pants`,
+  started at about 19:30 once no session of the other music-player writer ran on this machine
+  (its last commits were at about 17:30).
+- `document-the-music-players-new-rust-code-for-the-lint`:
+  the push run at `e756172e2b9` failed only on lint,
+  171 errors on main in seven music-player Rust files
+  (`rust/require-rustdoc` and comment line breaks).
+- `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen plan listing stay on task-run because a Pants target gets no named variables from the repository's Mise configuration
+  (the generator reads a root `[env]` table that does not exist);
+  their manual tags and masks landed at 19:36,
+  and this agent adds a per-task declaration of the names to pass through,
+  then compares the two packages again.
+- `a-beam-create-waits-for-room-under-the-processor-quota`:
+  with sixteen agents on Beam,
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
+  a create now waits for room up to a deadline the caller gives.
+
+What stays on task-run with no agent:
+`crate-release/cli` (open item 2),
+and the task runner's own `monorepo-task/cli`,
+`monorepo-task/core-exec` and `monorepo-task/pants-build`,
+which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Units that stand
 
@@ -230,39 +281,42 @@ Each is landed when it ends:
 
 #### Open, in the order to take them
 
-1.  The runner comparison (`compare:runners`) exits 1 at once with no output when started in a loop,
-    while a comparison started alone runs for tens of minutes.
-    Find why from the single run's log,
-    `~/temp/agent/small-code-repairs-2026-12-15/compare-ask-user-question-1534.log`.
-2.  Then compare the six packages whose BUILD files were regenerated after their cut-over:
-    `pi-plugin/ask-user-question`,
-    `pi-plugin/qwen-token-plan-individual`,
-    `pi-plugin/rate-limit-fallback`,
-    `forbidden-strings/core`,
-    `forbidden-strings/cli`
-    and `forbidden-strings/cli.fuzz`.
-3.  Then brief retries of the seven packages left on task-run with mismatches,
-    now that the comparison has probe and masking modes:
-    `crate-release/cli`,
-    `upstream-fork/conf`,
-    `music-player/readme-gallery`,
-    `music-player/design`,
-    `nested-wayland-session/cli`,
-    `ssg/aquati.cat`
-    and `pi-plugin/neuralwatt`.
-4.  Release the next wrapper alpha once the connection retry has landed
-    (branch `fix/git-survives-a-refused-or-reset-connection-to-github`),
-    install it for the account and root,
-    and run the gate after release.
-5.  The last finished push-checks run,
-    at `7965b4ff5b7`,
-    failed;
-    read which planned check failed before correcting the README section "A push every minute".
-6.  Two landings at 15:22 were red on `//:check:files`,
+1.  The connection retry is finished:
+    the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
+    is installed for the account and root since 2026-12-18 at 18:21:55,
+    and its gate after release passed 14416 of 14416.
+    The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
+2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+    the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
+    while the Pants arm passes the `PATH` of the shell that started it.
+    Mise keeps the job of giving shells their search path until after Pants
+    (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+    section "The other jobs of Mise wait for the tasks"),
+    so a shell running Pants has those entries;
+    the difference is the copy's path,
+    which the comparison already treats as path-only for files.
+    When the comparison agent lands,
+    brief the probe to compare `PATH` entries that differ only by the copy's root as equal,
+    and to name which Git variables differ,
+    then cut `crate-release/cli` over.
+3.  The push checks:
+    the run at `9eef9cedd76` failed only on lint,
+    from music-player pages another writer committed without semantic line breaks;
+    `6aa8df79175` fixed the second batch with no word changed.
+    The wait for the first finished run holding that commit was started at 17:03;
+    a green run there closes the container ledger and lint work,
+    and then the README section "A push every minute" gets its correction.
+    Each new commit of those pages without the breaks turns the lint red again.
+4.  Two landings at 15:22 were red on `//:check:files`,
     which passed when run again;
     the cause is not known.
-7.  The commit service retries the owed destruction of two clone plans on every pass;
+5.  The commit service retries the owed destruction of two clone plans on every pass;
     that is the held-worktree retry the wrapper still owes a fix for.
+
+Landed since 16:15:
+step 18 (the wrapper and its fuzz sidecar run through Pants),
+the regeneration that brings the generator check on main back to 0 differences (`ccbec8d21db`),
+and the line-break fix of 16 more music-player lines (`6aa8df79175`).
 
 The questions for the owner that wait are in `doc/handover/questions-for-the-owner.md`.
 The day's corrections,

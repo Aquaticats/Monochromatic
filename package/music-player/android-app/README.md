@@ -945,6 +945,22 @@ The desktop app follows the same rule.
 `PlayerControllerRowTest`,
 `PlayerControllerRowFailureTest` and `wiring/RowTapWiringTest` pin it.
 
+## How the heading fits
+
+The playing folder and title can each wrap to a second line at any text size.
+A short name gives space to its neighbor.
+When both lines still cannot hold a name,
+an ellipsis in the middle keeps both ends visible.
+Tap either name to find it in the library.
+The full name stays available to a screen reader.
+
+The [paired text library](../paired-text/README.md) chooses line breaks and positions.
+`HeadingMetrics.kt` measures the actual Compose typefaces,
+including punctuation and fallback characters.
+`PairedHeading.kt` aligns the baselines,
+keeps the spaces beside the slash equal and reserves the same height across track changes.
+The two tap targets can use the outer margins without moving the text.
+
 ## The deck's mode control, and the examples in Settings (D135 to D139)
 
 The mode control's Shuffle segment names the folder that shuffling is scoped to,

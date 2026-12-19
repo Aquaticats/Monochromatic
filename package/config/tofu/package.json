@@ -7,6 +7,22 @@
   "exports": {
     "./ts/*": "./src/*"
   },
+  "pants": {
+    "tasks": {
+      "init": {
+        "manual": true,
+        "session": true
+      },
+      "plan": {
+        "manual": true,
+        "session": true
+      },
+      "apply": {
+        "manual": true,
+        "session": true
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/null-record-core": "workspace:*",

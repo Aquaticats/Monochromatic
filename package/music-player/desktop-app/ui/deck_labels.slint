@@ -10,6 +10,29 @@ export struct ShuffleSplit {
     cut: bool,
 }
 
+// The plan keeps positions in physical pixels through measurement, including side bearings.
+export struct HeadingColors { paper: color, primary: color, secondary: color, }
+
+export struct HeadingLine {
+    text: string,
+    origin: physical-length,
+    spacing: physical-length,
+}
+
+export struct HeadingColumn {
+    first: HeadingLine,
+    last: HeadingLine,
+    edge: physical-length,
+    ink-width: physical-length,
+}
+
+export struct HeadingPlan {
+    ready: bool,
+    folder: HeadingColumn,
+    title: HeadingColumn,
+    separator: HeadingLine,
+}
+
 export global DeckLabels {
     // Map a formatted time to the bundled Inter font's tabular glyphs for drawing only.
     pure callback inter-clock(string) -> string;
@@ -22,8 +45,8 @@ export global DeckLabels {
         return face == "" ? value : face;
     }
 
-    // Fit a cut title before placing it so its ellipsis can align with the duration.
-    pure callback fit-title(string, length, length, string) -> string;
+    // Fit the names together in the same type as the visible controls.
+    pure callback heading(string, string, physical-length, physical-length, physical-length, string, HeadingColors) -> HeadingPlan;
     // Splits a folder name around D1's middle ellipsis when `prefix + name` is wider than the label width.
     // The Rust side measures with the same font context Slint lays the label out in, balances the drawn
     // head and tail widths, and keeps the prefix whole; an unwired preview returns no cut.

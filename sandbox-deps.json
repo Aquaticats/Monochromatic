@@ -3968,6 +3968,13 @@
       "@types/node": {
         "kind": "store",
         "path": "@types/node/26.6.12/2f6a09b5686ab7d988367929b12ab0e7aaa93646e0255a7dbca5b99715b68f71/node_modules/@types/node"
+      },
+      "typescript": {
+        "kind": "store",
+        "path": "@/typescript/7.1.0-beta/88b0116f3fc31d0faf44abfb9b6b8b6d2f16dc6c98da18b14b761ce0b11a7824/node_modules/typescript",
+        "bin": {
+          "tsc": "./bin/tsc"
+        }
       }
     },
     "package/music-player/desktop-e2e": {

@@ -43,6 +43,7 @@
 /// ```ts
 /// import * as bench from "./bench";
 /// ```
+#[cfg(target_os = "android")]
 mod bench;
 /// What:
 ///      `mod decode;` declares a child module named `decode` and tells the
@@ -66,6 +67,7 @@ mod bench;
 /// // No runtime statement; the bundler discovers ./decode.ts when it is imported.
 /// // Mentally: `import * as decode from "./decode";` makes `decode.open` reachable.
 /// ```
+#[cfg(target_os = "android")]
 mod decode;
 /// What:
 ///      `mod engine;` declares the `engine` child module,
@@ -78,6 +80,7 @@ mod decode;
 /// ```ts
 /// import * as engine from "./engine";
 /// ```
+#[cfg(target_os = "android")]
 mod engine;
 /// What:
 ///      `mod engine_jni;` declares the playback-engine JNI entry points (`engine_jni.rs`):
@@ -100,7 +103,11 @@ mod engine;
 /// ```ts
 /// import "./engine_jni"; // its exports register themselves
 /// ```
+#[cfg(target_os = "android")]
 mod engine_jni;
+
+/// The paired-text library uses the caller's live Compose text measurements.
+mod heading_jni;
 /// What:
 ///      `mod engine_worker;` declares the `engine_worker` child module
 ///           (`engine_worker.rs`),
@@ -113,6 +120,7 @@ mod engine_jni;
 /// ```ts
 /// import * as engine_worker from "./engine_worker";
 /// ```
+#[cfg(target_os = "android")]
 mod engine_worker;
 /// What:
 ///      `mod error;` declares the `error` child module (`error.rs`),
@@ -125,6 +133,7 @@ mod engine_worker;
 /// ```ts
 /// import * as error from "./error";
 /// ```
+#[cfg(target_os = "android")]
 mod error;
 /// What:
 ///      `mod fingerprint;` declares the `fingerprint` child module
@@ -140,6 +149,7 @@ mod error;
 /// ```ts
 /// import * as fingerprint from "./fingerprint"; // its native export is auto-registered
 /// ```
+#[cfg(target_os = "android")]
 mod fingerprint;
 /// What:
 ///      `mod jni_call;` declares the JNI environment helper submodule (the sibling file `jni_call.rs`).
@@ -165,6 +175,7 @@ mod jni_call;
 /// ```ts
 /// import * as logging from "./logging";
 /// ```
+#[cfg(target_os = "android")]
 mod logging;
 /// What:
 ///      `mod opus;` declares a LOCAL child module named `opus` (`opus.rs`),
@@ -180,6 +191,7 @@ mod logging;
 /// ```ts
 /// import * as opus from "./opus";
 /// ```
+#[cfg(target_os = "android")]
 mod opus;
 /// What:
 ///      `mod output;` declares the `output` child module (`output.rs`),
@@ -191,6 +203,7 @@ mod opus;
 /// ```ts
 /// import * as output from "./output";
 /// ```
+#[cfg(target_os = "android")]
 mod output;
 /// What:
 ///      `mod peak_cache;` declares the peek and invalidate JNI entries (`peak_cache.rs`).
@@ -202,6 +215,7 @@ mod output;
 /// ```ts
 /// import * as peakCache from "./peak_cache";
 /// ```
+#[cfg(target_os = "android")]
 mod peak_cache;
 /// What:
 ///      `mod service;` declares the native true-peak service submodule (the sibling file `service.rs`).
@@ -218,6 +232,7 @@ mod peak_cache;
 /// ```ts
 /// import * as service from "./service";
 /// ```
+#[cfg(target_os = "android")]
 mod service;
 /// What:
 ///      `mod service_jni;` declares the true-peak service's JNI entry points
@@ -238,6 +253,7 @@ mod service;
 /// ```ts
 /// import "./service_jni"; // its exports register themselves
 /// ```
+#[cfg(target_os = "android")]
 mod service_jni;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
@@ -251,6 +267,7 @@ mod service_jni;
 /// ```ts
 /// import * as truepeak from "./truepeak";
 /// ```
+#[cfg(target_os = "android")]
 mod truepeak;
 
 /// What:
@@ -269,6 +286,7 @@ mod truepeak;
 /// ```ts
 /// type RawFd = number; // a bare OS file-descriptor integer
 /// ```
+#[cfg(target_os = "android")]
 use std::os::fd::RawFd;
 /// What:
 ///      `use std::path::Path;` imports the borrowed filesystem-path type.
@@ -284,11 +302,13 @@ use std::os::fd::RawFd;
 /// ```ts
 /// type Path = string;
 /// ```
+#[cfg(target_os = "android")]
 use std::path::Path;
 
 /// Runs a body with the call's `Env`,
 /// catching a panic and logging it,
 /// as every entry point of this crate does.
+#[cfg(target_os = "android")]
 use crate::jni_call::{
     ArrayLength,
     CopyArrayRegion,
@@ -311,6 +331,7 @@ use crate::jni_call::{
 /// ```ts
 /// type EnvUnowned = RuntimeContext; // per-call handle to talk to the host runtime
 /// ```
+#[cfg(target_os = "android")]
 use jni::EnvUnowned;
 /// What:
 ///      `use jni::objects::{JClass, JFloatArray, JString};` imports three handle types from the `jni` crate.
@@ -332,6 +353,7 @@ use jni::EnvUnowned;
 /// type JFloatArray = OpaqueHandle; // a Java float array handle, copy before use
 /// type JString = OpaqueHandle;     // a Java string handle, convert before use
 /// ```
+#[cfg(target_os = "android")]
 use jni::objects::{
     JClass,
     JFloatArray,
@@ -358,6 +380,7 @@ use jni::objects::{
 /// type jdouble = number;  // 64-bit float
 /// type jfloat = number;   // 32-bit float
 /// ```
+#[cfg(target_os = "android")]
 use jni::sys::{
     jdouble,
     jfloat,
@@ -376,6 +399,7 @@ use jni::sys::{
 // ```ts
 // // no annotation needed; `export function nativePing()` keeps its name
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      `pub extern "system" fn Java_..._nativePing<'local>(...) -> jint` declares the function.
@@ -427,6 +451,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativePin
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      Same declaration shape as `nativePing`:
@@ -504,6 +529,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpu
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      Same JNI-entry declaration shape:
@@ -570,6 +596,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeSym
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      The JNI entry declaration.
@@ -695,6 +722,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDec
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      JNI entry declaration.
@@ -788,6 +816,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeDec
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      `pub extern "system" fn Java_..._nativeTruePeakSynthetic<'local>(env,`
@@ -912,6 +941,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeTru
 // ```ts
 // // no annotation needed
 // ```
+#[cfg(target_os = "android")]
 #[unsafe(no_mangle)]
 /// What:
 ///      JNI entry declaration with no extra params;
