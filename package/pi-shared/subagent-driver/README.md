@@ -2408,10 +2408,12 @@ The launcher resolves the account's own `podman` once from the session's path wh
 and writes that path in `bin/account-podman.json` beside its `podman` link
 (`src/the-account-podman-of-a-run.ts`).
 The hand-over reads that record before it falls back to the `PATH` it was started with,
-so a hand-over started with no `PATH`, as Pants fingerprints a `system_binary` candidate,
+so a hand-over started with no `PATH`,
+as Pants fingerprints a `system_binary` candidate,
 still answers through the account's podman,
 and it still refuses any candidate that resolves to the hand-over itself.
-When its environment lacks `XDG_RUNTIME_DIR`, the hand-over adds the account's `/run/user/<uid>` folder
+When its environment lacks `XDG_RUNTIME_DIR`,
+the hand-over adds the account's `/run/user/<uid>` folder
 when the manager's own socket is there,
 so `systemd-run` reaches the manager from the empty environment Pants fingerprints with.
 A container is not in the run's unit either,
@@ -6175,7 +6177,8 @@ before it makes anything
   the folder holding the run's own `podman`,
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
-  and `account-podman.json`, which names the account's own `podman` the launcher resolved from the session's path,
+  and `account-podman.json`,
+  which names the account's own `podman` the launcher resolved from the session's path,
   with the `bin` folder put first on the `PATH` of every unit of the run;
   that entry hands the command to the account's manager and refuses one that would reach a container another run owns
   (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
