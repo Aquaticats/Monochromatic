@@ -2284,7 +2284,7 @@ the seventeen issue strings of the two passes plus `LRU`,
 `thread group`,
 `group_dead` and `exit tracepoint`.
 No answer names the table's key or its exit tracepoint.
-The counts equal those recorded above,
+The counts equal those recorded in section `Work in progress, on the day`,
 except:
 `process path` closed answers 34 (the earlier 30 was its `--limit` cap),
 open pull requests answer 47 rather than 46,
