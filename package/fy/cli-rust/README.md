@@ -326,6 +326,8 @@ the cache schema number and the tool's own version.
 A changed key input,
 a missing or corrupt cache file,
 or an old schema or tool version reruns the resolution and rewrites the cache.
+The filtered graph read and the unfiltered manifest tree read run at the same time,
+so fresh calls wait for one graph read rather than two.
 The unfiltered manifest tree is read offline with `--edges normal,build,dev`,
 falling back to `--edges normal,build` when dev-only registry crates are not downloaded;
 local manifests reachable only through such unreadable dev dependencies are left out of the key.
@@ -568,63 +570,66 @@ Repeat calls used a separate fixture copy warmed by one call of the same binary,
 so the measured repeat call reused an already-built entry.
 Seven trials ran for each of fresh and repeat calls.
 
-Final figures after the cache and package-selected graph:
+Before this change the last README session put the fresh call without Tokio at a branch/main ratio of 1.45 (1.36 to 1.85);
+the two graph reads now run concurrently.
+After that change:
 
 - Fresh call,
   crate without Tokio:
-  - branch median 316.6 ms,
-    range 294.8 to 403.2 ms;
-  - main median 218.2 ms,
-    range 207.2 to 236.9 ms;
-  - branch/main ratio median 1.45,
-    range 1.36 to 1.85.
+  - branch median 270.1 ms,
+    range 258.4 to 292.3 ms;
+  - main median 213.1 ms,
+    range 207.3 to 292.4 ms;
+  - branch/main ratio median 1.24,
+    range 0.92 to 1.30.
 - Fresh call,
   crate with direct Tokio:
-  - branch median 798.7 ms,
-    range 780.1 to 815.1 ms;
-  - main median 687.9 ms,
-    range 662.8 to 714.7 ms;
-  - branch/main ratio median 1.16,
-    range 1.14 to 1.18.
+  - branch median 791.3 ms,
+    range 731.0 to 1055.0 ms;
+  - main median 731.7 ms,
+    range 672.9 to 872.6 ms;
+  - branch/main ratio median 1.08,
+    range 1.02 to 1.35.
 - Fresh call,
   crate with transitive Tokio:
-  - branch median 792.4 ms,
-    range 763.0 to 920.2 ms;
-  - main median 686.0 ms,
-    range 673.8 to 887.1 ms;
-  - branch/main ratio median 1.14,
-    range 1.03 to 1.32.
+  - branch median 765.3 ms,
+    range 730.1 to 917.5 ms;
+  - main median 716.9 ms,
+    range 692.9 to 1147.4 ms;
+  - branch/main ratio median 1.03,
+    range 0.74 to 1.32.
 - Repeat call,
   crate without Tokio:
-  - branch median 38.3 ms,
-    range 35.9 to 47.0 ms;
-  - main median 39.8 ms,
-    range 37.5 to 41.3 ms;
-  - branch/main ratio median 0.95,
-    range 0.92 to 1.14.
+  - branch median 39.3 ms,
+    range 37.3 to 100.2 ms;
+  - main median 38.9 ms,
+    range 36.2 to 42.9 ms;
+  - branch/main ratio median 1.01,
+    range 0.94 to 2.77.
 - Repeat call,
   crate with direct Tokio:
-  - branch median 39.3 ms,
-    range 37.9 to 44.8 ms;
-  - main median 39.3 ms,
-    range 38.0 to 43.4 ms;
-  - branch/main ratio median 1.01,
-    range 0.95 to 1.09.
+  - branch median 40.8 ms,
+    range 37.1 to 46.9 ms;
+  - main median 40.2 ms,
+    range 38.0 to 55.8 ms;
+  - branch/main ratio median 0.98,
+    range 0.77 to 1.22.
 - Repeat call,
   crate with transitive Tokio:
-  - branch median 38.9 ms,
-    range 37.8 to 49.3 ms;
-  - main median 40.1 ms,
-    range 39.4 to 46.2 ms;
+  - branch median 39.6 ms,
+    range 38.5 to 46.2 ms;
+  - main median 40.5 ms,
+    range 38.7 to 45.1 ms;
   - branch/main ratio median 0.98,
-    range 0.96 to 1.20.
+    range 0.91 to 1.08.
 
 Strace step split on the repeat calls shows no graph-read process on either binary;
 the branch's locate metadata,
 Cargo freshness build and generated binary steps stay within main's range,
 and the cache check is inside tool overhead.
-On fresh calls the filtered graph read and the offline unfiltered-manifest `cargo tree` read each took about 90 to 95 ms under strace,
-with no graph-read process on repeat calls.
+On fresh calls the filtered graph read and the offline unfiltered-manifest `cargo tree` read run concurrently,
+with the filtered tree step measuring about 102 to 104 ms under strace
+and the fresh tool overhead staying within about 5 ms of main.
 
 The graph-read commands were compared in one session on the 297-package `package/git-policy/cli`:
 seven rotating trials measured a median of 130.6 ms (range 129.1 to 772.1 ms) for the filtered `cargo tree --edges normal,no-proc-macro`,

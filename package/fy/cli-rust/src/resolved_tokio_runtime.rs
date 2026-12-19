@@ -182,7 +182,52 @@ pub(crate) fn resolved_tokio_runtime(
 }
 
 /// What:
-///     `resolve_tokio_runtime_uncached` reads the called crate's normal host dependency graph with `cargo tree`.
+///     `resolve_tokio_runtime_uncached` runs the filtered graph read and unfiltered manifest read together,
+///     then merges their local manifest paths.
+/// Why:
+///     The two `cargo tree` reads do not depend on each other,
+///     so running them at the same time keeps the fresh-call cost near one read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveTokioRuntimeUncached(target: CrateTarget, sourceLock: Uint8Array): TokioResolution {
+///   return Promise.all([resolveFilteredTreeUncached(target, sourceLock), collectUnfilteredTreePackages(target)])
+///     .then(([resolution, unfiltered]) => mergeManifestPaths(resolution, unfiltered));
+/// }
+/// ```
+fn resolve_tokio_runtime_uncached(
+    target: &CrateTarget,
+    source_lock: &[u8],
+) -> Result<TokioResolution, CliError> {
+    // `manifest_target` owns the called crate facts for the unfiltered tree thread.
+    let manifest_target: CrateTarget = target.clone();
+    // `manifest_handle` starts the unfiltered tree read before the filtered graph read runs.
+    let manifest_handle =
+        std::thread::spawn(move || return collect_unfiltered_tree_packages(&manifest_target));
+    // `filtered_result` runs the filtered graph read while the unfiltered tree runs in its thread.
+    let filtered_result: Result<TokioResolution, CliError> =
+        resolve_filtered_tree_uncached(target, source_lock);
+    // `manifest_packages` joins the manifest read and propagates any unexpected panic.
+    let manifest_packages: Option<Vec<TreePackage>> = match manifest_handle.join() {
+        Ok(packages) => packages,
+        Err(error) => std::panic::resume_unwind(error),
+    };
+    // `merged_resolution` is the filtered graph result; `?` returns a graph cache or read error.
+    let mut merged_resolution: TokioResolution = filtered_result?;
+    // `unfiltered_paths` adds local manifests for proc-macro and other unfiltered tree packages.
+    if let Some(extra_packages) = manifest_packages
+        && let Some(unfiltered_paths) = collect_manifest_paths(target, &extra_packages)
+        && let Some(paths) = &mut merged_resolution.manifest_paths
+    {
+        paths.extend(unfiltered_paths);
+        paths.sort();
+        paths.dedup();
+    }
+    return Ok(merged_resolution);
+}
+
+/// What:
+///     `resolve_filtered_tree_uncached` reads the called crate's normal host dependency graph with `cargo tree`.
 /// Why:
 ///     `cargo tree --package <called> --edges normal,no-proc-macro` shows only the called package's normal target build:
 ///     default-members,
@@ -194,13 +239,13 @@ pub(crate) fn resolved_tokio_runtime(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveTokioRuntimeUncached(target: CrateTarget, sourceLock: Uint8Array): TokioResolution {
+/// function resolveFilteredTreeUncached(target: CrateTarget, sourceLock: Uint8Array): TokioResolution {
 ///   const stdout = spawnSync('cargo', ['tree', '--manifest-path', target.manifestPath, '--package', target.packageName, '--locked', '--prefix', 'none', '--edges', 'normal,no-proc-macro', '--format', '{p}\\t{f}']);
 ///   if (failed) return graphReadFailure(target, firstErrorLine(stderr));
 ///   return walkTreeLines(stdout);
 /// }
 /// ```
-fn resolve_tokio_runtime_uncached(
+fn resolve_filtered_tree_uncached(
     target: &CrateTarget,
     source_lock: &[u8],
 ) -> Result<TokioResolution, CliError> {
@@ -303,17 +348,8 @@ fn resolve_tokio_runtime_uncached(
                 return Ok(graph_read_failure(target, reason, false));
             }
         };
-    // `manifest_paths` lists every local manifest and workspace root the graph read depends on.
-    let mut manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
-    // `unfiltered_packages` adds local manifests for proc-macro and other unfiltered tree packages.
-    if let Some(unfiltered_packages) = collect_unfiltered_tree_packages(target)
-        && let Some(unfiltered_paths) = collect_manifest_paths(target, &unfiltered_packages)
-        && let Some(paths) = &mut manifest_paths
-    {
-        paths.extend(unfiltered_paths);
-        paths.sort();
-        paths.dedup();
-    }
+    // `manifest_paths` lists every local manifest and workspace root the filtered graph read depends on.
+    let manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
     return Ok(TokioResolution {
         runtime,
         manifest_paths,

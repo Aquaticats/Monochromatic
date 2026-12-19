@@ -119,6 +119,8 @@ use std::path::{
 ///   buildDirectory: string | undefined;
 /// };
 /// ```
+// `Clone` lets the unfiltered manifest read own a copy of these paths on its thread.
+#[derive(Clone)]
 pub(crate) struct CrateTarget {
     /// Canonical path of the crate's Cargo.toml.
     pub(crate) manifest_path: PathBuf,
