@@ -4466,14 +4466,10 @@ function compareProbeInvocations({
           /**
            Sorted unique Pants PATH entries.
            */
-          const rightEntries = normalizedPathEntries(rightValue,);
-          return leftEntries.length !== rightEntries.length
-            || leftEntries.some(function entryDiffers(
-              entry: string,
-              entryIndex: number,
-            ): boolean {
-              return entry !== rightEntries[entryIndex];
-            },);
+          const rightEntries = new Set(normalizedPathEntries(rightValue,),);
+          return leftEntries.some(function entryMissing(entry: string,): boolean {
+            return !rightEntries.has(entry,);
+          },);
         }
         return leftValue !== rightValue;
       },)
