@@ -89,7 +89,8 @@ const CHECKOUT_VARIABLE: &str = "CLI_GIT_ZFS_SWEEP_CHECKOUT";
 /// The delegated account's user id in the guest image.
 const ACCOUNT: u32 = 1000;
 
-/// The account's home, read from the guest's passwd database.
+/// The account's home,
+/// read from the guest's passwd database.
 fn account_home() -> String {
     return passwd_home_of(ACCOUNT)
         .expect("the delegated account has a home")
@@ -97,7 +98,8 @@ fn account_home() -> String {
         .into_owned();
 }
 
-/// The account's `.cache` folder, reached from that home.
+/// The account's `.cache` folder,
+/// reached from that home.
 fn account_cache() -> String {
     return format!("{}/.cache", account_home());
 }

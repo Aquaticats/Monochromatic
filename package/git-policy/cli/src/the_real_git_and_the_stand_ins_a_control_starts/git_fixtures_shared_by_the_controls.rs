@@ -278,7 +278,8 @@ impl ControlHome {
     /// What:
     ///  Names a home directory and the path below it.
     /// Why:
-    ///  a `const` cannot call the fixture library, so it stores the two names and reads the path later.
+    ///  a `const` cannot call the fixture library,
+    ///  so it stores the two names and reads the path later.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -295,7 +296,8 @@ impl ControlHome {
     }
 
     /// What:
-    ///  The path's whole text, under the run's disposable fixture root.
+    ///  The path's whole text,
+    ///  under the run's disposable fixture root.
     /// Why:
     ///  every use of one control constant must see the same path.
     ///

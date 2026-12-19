@@ -66,7 +66,8 @@ const SBIN: &str = "CLI_GIT_ZFS_SWEEP_SBIN";
 const CHECKOUT: &str = "CLI_GIT_ZFS_SWEEP_CHECKOUT";
 const ACCOUNT: u32 = 1000;
 
-/// The delegated account's home, read from the guest's passwd database.
+/// The delegated account's home,
+/// read from the guest's passwd database.
 fn account_home() -> &'static Path {
     static HOME: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
         return passwd_home_of(ACCOUNT).expect("the delegated account has a home");
@@ -74,7 +75,8 @@ fn account_home() -> &'static Path {
     return HOME.as_path();
 }
 
-/// The account's `.cache` folder, reached from that home.
+/// The account's `.cache` folder,
+/// reached from that home.
 fn account_cache() -> &'static Path {
     static CACHE: std::sync::LazyLock<PathBuf> = std::sync::LazyLock::new(|| {
         return account_home().join(".cache");

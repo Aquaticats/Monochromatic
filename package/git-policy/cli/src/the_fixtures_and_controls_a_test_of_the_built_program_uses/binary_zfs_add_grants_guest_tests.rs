@@ -605,7 +605,8 @@ fn withhold_from_the_account(
     );
 }
 
-/// The account's home, read from the passwd database of the guest.
+/// The account's home,
+/// read from the passwd database of the guest.
 fn account_home() -> String {
     return passwd_home_of(ACCOUNT)
         .expect("the delegated account has a home")
