@@ -408,7 +408,7 @@ impl Component {
 // and they are copied from the installed manifests' `file:bin/...` lines rather than recalled.
 // Gotcha:
 // The lines were taken on 2026-11-27T17:34:07-05:00 from
-// `/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/lib/rustlib/manifest-*`
+// `~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/lib/rustlib/manifest-*`
 // (the toolchain this lock pins), by
 // `grep '^file:bin/' manifest-<name> | sed 's/^file:bin\///' | sort`;
 // they are the files that toolchain holds, so a later rustup that moves a program needs this
@@ -495,7 +495,7 @@ const THE_COMPONENTS: [Component; 8] = [
 // so the fixture has to hold the profile's programs too.
 // Gotcha:
 // The profile line was read on 2026-11-27T17:34:07-05:00 from
-// `/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/lib/rustlib/multirust-channel-manifest.toml`,
+// `~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/lib/rustlib/multirust-channel-manifest.toml`,
 // section `[profiles]`:
 // `minimal = ["rustc", "cargo", "rust-std", "rust-mingw"]`.
 // `rust-mingw` is left out because it is a Windows-only component with no manifest here,
@@ -515,7 +515,7 @@ const THE_MINIMAL_PROFILES_COMPONENTS: [&str; 3] = ["rustc", "cargo", "rust-std"
 // derivation: a spelling this list does not hold is one no real rustup would print.
 // Gotcha:
 // The lines are a real capture, taken on 2026-11-27T17:35:46-05:00 into
-// `/home/user/temp/agent/issue-6630-the-rust-rows-bins-are-the-programs-its-declared-components-install-scratch/keep/rustup-queries-2026-11-27.txt`
+// `~/temp/agent/issue-6630-the-rust-rows-bins-are-the-programs-its-declared-components-install-scratch/keep/rustup-queries-2026-11-27.txt`
 // (rustup 1.29.3).
 // That toolchain holds a profile's three components, the row's four declared ones,
 // `rustfmt` (which that machine had added by hand), and the two Android standard libraries

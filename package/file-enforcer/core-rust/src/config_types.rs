@@ -181,6 +181,21 @@ pub enum RuleConfig {
         /// for example `package/*/*/node_modules/.bin`.
         directories: Vec<String>,
     },
+    /// Write a bash file and a fish file that append the checkout's tool directories to PATH,
+    /// reading fixed entries from the launcher's repository declaration.
+    ShellPath {
+        /// Unique rule id.
+        id: String,
+        /// Repo-relative path of the launcher declaration whose `pathEntries` are read.
+        declaration: String,
+        /// Directory globs for the package bin directories,
+        /// for example `package/*/*/node_modules/.bin`.
+        directories: Vec<String>,
+        /// Repo-relative output path of the bash file.
+        bash_output: String,
+        /// Repo-relative output path of the fish file.
+        fish_output: String,
+    },
     /// Split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
     /// optionally skipping a leading byte prefix already covered elsewhere,
     /// and prune stale files matching the rule's prefix and suffix.
@@ -308,6 +323,10 @@ impl RuleConfig {
                 id,
                 ..
             } => return id,
+            RuleConfig::ShellPath {
+                id,
+                ..
+            } => return id,
             RuleConfig::SplitLines {
                 id,
                 ..
@@ -362,6 +381,9 @@ impl RuleConfig {
             RuleConfig::DirectoryPathList {
                 ..
             } => return "directory-path-list",
+            RuleConfig::ShellPath {
+                ..
+            } => return "shell-path",
             RuleConfig::SplitLines {
                 ..
             } => return "split-lines",

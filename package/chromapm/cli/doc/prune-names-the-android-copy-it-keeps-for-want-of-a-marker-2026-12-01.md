@@ -22,7 +22,7 @@ one agent of the coordinating session's own vendor,
 never an independent review.
 Its starting point is `M2` of `doc/second-pass-read-of-0.2.7-alpha.32-of-2026-12-01.md`
 and items 2 and 3 of the gate read
-`/home/user/temp/agent/gate-read-of-the-shadow-tools-design-choices-2026-12-01/keep/review.md`,
+`~/temp/agent/gate-read-of-the-shadow-tools-design-choices-2026-12-01/keep/review.md`,
 which is a second pass by the same vendor and not an independent review.
 
 The work rests on `main` at `6aa71be9f2c239a98dba1bbe02b09d62ffb692d4`,

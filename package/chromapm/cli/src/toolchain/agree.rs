@@ -252,6 +252,9 @@ fn changed_fields(
     if plan.options.android_packages != locked.options.android_packages {
         projection.push("options.androidPackages".to_string());
     }
+    if plan.options.system_package != locked.options.system_package {
+        projection.push("options.systemPackage".to_string());
+    }
     if plan.options.postinstall != locked.options.postinstall {
         projection.push("options.postinstall".to_string());
     }

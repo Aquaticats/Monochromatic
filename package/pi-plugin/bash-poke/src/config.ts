@@ -68,7 +68,7 @@ type SettingsJsonParse =
  
  @example
  ```ts
- await readSettingsFile({ path: '/home/user/.pi/agent/extensions/pi-bash-poke.json', },);
+ await readSettingsFile({ path: '~/.pi/agent/extensions/pi-bash-poke.json', },);
  ```
  */
 async function readSettingsFile(
@@ -160,7 +160,7 @@ function parseSettingsJson({ text, }: { readonly text: string; }, ): SettingsJso
  
  @example
  ```ts
- const settings = await loadSettings({ home: '/home/user', },);
+ const settings = await loadSettings({ home: '~', },);
  ```
  */
 async function loadSettings(

@@ -171,7 +171,7 @@ export function renderUnit({
 
  @example
  ```ts
- unitFolderOf({ home: '/home/someone', },); // '/home/someone/.config/systemd/user'
+ unitFolderOf({ home: '~', },); // '~/.config/systemd/user'
  ```
  */
 export function unitFolderOf({

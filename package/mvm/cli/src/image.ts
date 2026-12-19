@@ -58,7 +58,7 @@ const l = tagged({ tag: 'mvm', },);
  ```ts
  const path = await downloadIfMissing({
    url: 'https://example.com/image.qcow2',
-   destPath: '/home/user/.cache/mvm/images/image.qcow2',
+   destPath: '~/.cache/mvm/images/image.qcow2',
    refresh: false,
    tag: 'ensureImage',
  });
@@ -127,10 +127,10 @@ export async function downloadIfMissing({
  @example
  ```ts
  const imagePath = await ensureImage(IMAGES['ubuntu']);
- // => /home/user/.cache/mvm/images/noble-server-cloudimg-amd64.img
+ // => ~/.cache/mvm/images/noble-server-cloudimg-amd64.img
  
  const isoPath = await ensureImage(IMAGES['windows']);
- // => /home/user/.cache/mvm/images/windows-server-2025-eval.iso
+ // => ~/.cache/mvm/images/windows-server-2025-eval.iso
  ```
  */
 export function ensureImage(spec: FixedImageSpec,): Promise<string> {
@@ -185,7 +185,7 @@ export function refreshImage(spec: FixedImageSpec,): Promise<string> {
  @example
  ```ts
  const virtioPath = await ensureVirtioWin();
- // => /home/user/.cache/mvm/images/virtio-win.iso
+ // => ~/.cache/mvm/images/virtio-win.iso
  ```
  */
 export function ensureVirtioWin(): Promise<string> {
@@ -238,7 +238,7 @@ export function refreshVirtioWin(): Promise<string> {
  @example
  ```ts
  const winfspPath = await ensureWinFsp();
- // => /home/user/.cache/mvm/images/winfsp.msi
+ // => ~/.cache/mvm/images/winfsp.msi
  ```
  */
 export async function ensureWinFsp(): Promise<string> {
@@ -366,7 +366,7 @@ export async function ensureWinFsp(): Promise<string> {
  @example
  ```ts
  const misePath = await ensureMiseWindows();
- // => /home/user/.cache/mvm/images/mise.exe
+ // => ~/.cache/mvm/images/mise.exe
  ```
  */
 export async function ensureMiseWindows(): Promise<string> {

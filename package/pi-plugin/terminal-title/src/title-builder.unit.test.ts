@@ -34,7 +34,7 @@ await describe({
         expect(
           titleForTool({
             toolName: 'read',
-            args: { path: '/home/user/project/src/index.ts', },
+            args: { path: '/fixture/homedir/project/src/index.ts', },
             tense: 'post',
           },),
         ).toBe('Read src/index.ts',);

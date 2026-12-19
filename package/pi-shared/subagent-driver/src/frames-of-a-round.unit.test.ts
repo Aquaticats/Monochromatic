@@ -349,7 +349,7 @@ await describe({
             /**
              The scratch folder the sentences are asked about.
              */
-            const scratch = '/home/a/temp/agent/a-scratch';
+            const scratch = '/fixture/homedir/temp/agent/a-scratch';
             /**
              A prompt that carries every sentence.
              */

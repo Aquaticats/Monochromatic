@@ -201,18 +201,23 @@ fn sync_installs_what_is_missing_in_order_with_the_locked_versions_and_skips_wha
     );
 }
 
-/// The path `rustup which` prints for the locked channel when another step already installed it.
-const LOCKED_TOOLCHAIN_PATH: &str =
-    "/home/someone/.rustup/toolchains/nightly-2026-10-30-x86_64-unknown-linux-gnu/bin/rustc\n";
+/// The path `rustup which` prints for a toolchain under the fixture's home.
+fn rustc_path(rig: &Rig, toolchain: &str) -> String {
+    return format!(
+        "{}/.rustup/toolchains/{toolchain}/bin/rustc\n",
+        rig.scope.home.display()
+    );
+}
 
 #[test]
 fn a_current_toolchain_gets_the_declared_components_and_targets_another_step_left_out() {
     let mut rig = Rig::new();
     keep_only(&mut rig, &["rust"]);
     // The sample lock declares the components `clippy` and `rust-src`, and the target `aarch64-linux-android`.
+    let rustc = rustc_path(&rig, "nightly-2026-10-30-x86_64-unknown-linux-gnu");
     rig.runner.answer(
         "rustup which --toolchain nightly-2026-10-30 rustc",
-        LOCKED_TOOLCHAIN_PATH,
+        &rustc,
         0,
     );
     rig.runner.answer(
@@ -271,9 +276,10 @@ fn a_current_toolchain_gets_the_declared_components_and_targets_another_step_lef
 fn a_current_toolchain_that_already_has_its_declared_parts_is_left_alone() {
     let mut rig = Rig::new();
     keep_only(&mut rig, &["rust"]);
+    let rustc = rustc_path(&rig, "nightly-2026-10-30-x86_64-unknown-linux-gnu");
     rig.runner.answer(
         "rustup which --toolchain nightly-2026-10-30 rustc",
-        LOCKED_TOOLCHAIN_PATH,
+        &rustc,
         0,
     );
     // The targets are the `rust-std-<triple>` lines of this one listing, so no target question is
@@ -315,9 +321,10 @@ fn a_toolchain_row_naming_a_channel_is_recognised_and_reconciled_under_that_chan
         tool.declaration.package_id = Some("stable".to_string());
         tool.version = "1.90.0".to_string();
     }
+    let rustc = rustc_path(&rig, "stable-x86_64-unknown-linux-gnu");
     rig.runner.answer(
         "rustup which --toolchain stable rustc",
-        "/home/someone/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc\n",
+        &rustc,
         0,
     );
     // The channel still holds the release the lock records, so the row is current.
@@ -355,9 +362,10 @@ fn a_toolchain_row_naming_a_channel_is_recognised_and_reconciled_under_that_chan
 fn a_failed_target_add_fails_the_tool_and_keeps_the_component_it_added_to_the_report() {
     let mut rig = Rig::new();
     keep_only(&mut rig, &["rust"]);
+    let rustc = rustc_path(&rig, "nightly-2026-10-30-x86_64-unknown-linux-gnu");
     rig.runner.answer(
         "rustup which --toolchain nightly-2026-10-30 rustc",
-        LOCKED_TOOLCHAIN_PATH,
+        &rustc,
         0,
     );
     rig.runner.answer(

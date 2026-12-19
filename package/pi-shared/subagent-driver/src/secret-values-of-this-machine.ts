@@ -76,7 +76,7 @@ export type SecretValuesOfThisMachine = {
 
  @example
  ```ts
- const read = await readSecretValuesOfThisMachine({ environment: process.env, home: '/home/a', checkoutFolder: '/repo', },);
+ const read = await readSecretValuesOfThisMachine({ environment: process.env, home: '~', checkoutFolder: '/repo', },);
  ```
  */
 export async function readSecretValuesOfThisMachine({

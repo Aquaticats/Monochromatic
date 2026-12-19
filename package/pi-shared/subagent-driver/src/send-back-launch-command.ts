@@ -121,7 +121,7 @@ export function sendBackLaunchUnitNameOf({
 
  @example
  ```ts
- const command = sendBackLaunchCommandOf({ checkoutFolder: '/repo', runsFolder: '/runs', name: 'a', newRunNumber: 2, branch: 'feat/a', promptFile: '/state/a.whole.md', sessionFile: '/sessions/a.jsonl', turnCap: 500, sessionPath: '/bin', home: '/home/a', node: '/bin/node', launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts' },);
+ const command = sendBackLaunchCommandOf({ checkoutFolder: '/repo', runsFolder: '/runs', name: 'a', newRunNumber: 2, branch: 'feat/a', promptFile: '/state/a.whole.md', sessionFile: '/sessions/a.jsonl', turnCap: 500, sessionPath: '/bin', home: '~', node: '/bin/node', launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts' },);
  ```
  */
 export function sendBackLaunchCommandOf({

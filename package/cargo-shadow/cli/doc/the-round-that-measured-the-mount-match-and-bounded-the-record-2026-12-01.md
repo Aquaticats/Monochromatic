@@ -59,7 +59,7 @@ This round reproduced it before changing anything (section 2).
 
 The record M-4 names is `lean-mount-points` in this tool's state directory.
 On this account on 2026-12-01 it held 40 mount points:
-`wc -l /home/user/.local/state/cargo-shadow/lean-mount-points` printed 41,
+`wc -l ~/.local/state/cargo-shadow/lean-mount-points` printed 41,
 the header line and one line a mount point,
 and those are the 40 distinct mount points of
 `/proc/self/mountinfo` on the same day (`awk '{print $5}' /proc/self/mountinfo | sort -u | wc -l` printed 40).
@@ -333,7 +333,7 @@ and the controls that replaced them are named in the measurement page's section 
 What this round built was this.
 
 A line of `lean-mount-points` then carried the second a pass last saw a file system mounted at it:
-`mount 1795348800 /home/user/.cargo/build`.
+`mount 1795348800 ~/.cargo/build`.
 
 A pass drops a line when **both** hold:
 
@@ -479,7 +479,7 @@ Every task ran in its own scope with the limits the brief names.
 - The repository linter,
   from the worktree's root,
   on every file this branch changes
-  (`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`):
+  (`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint`):
   no finding on any line this branch wrote.
   `rust/avoidable-closure` cannot run at all here
   (`core/processing-failure`:

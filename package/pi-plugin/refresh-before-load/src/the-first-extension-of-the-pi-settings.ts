@@ -169,7 +169,7 @@ export function settingsFolderOf({
 
  @example
  ```ts
- const settingsPath = settingsPathIn({ folder: '/home/user/.pi/agent', },);
+ const settingsPath = settingsPathIn({ folder: '~/.pi/agent', },);
  ```
  */
 export function settingsPathIn({ folder, }: { readonly folder: string; },): string {

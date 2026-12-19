@@ -275,8 +275,8 @@ function collapseCwdPaths(line: string,): string {
  
  @example
  ```ts
- // HOME = '/home/alice'
- collapseHomePaths('/home/alice/notes.md'); // '~/notes.md'
+ // with HOME naming the current account's home folder
+ collapseHomePaths(`${HOME}/notes.md`); // '~/notes.md'
  ```
  */
 function collapseHomePaths(line: string,): string {

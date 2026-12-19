@@ -106,6 +106,14 @@ use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_
     the_index_is_absent,
     the_operation_a_removal_reads_through,
 };
+// What:     `use` imports the proof of an indexless worktree against the tree of `HEAD`.
+// Why:      An add cut off before its index was written leaves checked-out files and no index, which this proof can prove clean.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { worktreeWithoutIndexIsClean } from './worktree-clean-tree-without-index';
+// ```
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_without_index::worktree_without_index_is_clean;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tracked_proof::{
     entry_a_reset_cannot_undo_of,
     the_tracked_proof_of,
@@ -263,6 +271,17 @@ fn the_proof<const BY_CONTENT: bool>(
             NoCommitNamed::Unborn => the_proof_where_head_is_unborn(context, places),
             NoCommitNamed::InReftableTables => {
                 the_proof_where_the_store_is_reftable(context, places, &environment)
+            }
+            // An absent index leaves the files of the commit to judge: a worktree whose add was cut off before
+            // that index was written is proven clean when every file matches the tree of HEAD and no
+            // non-ignored extra file stands beside them.
+            NoCommitNamed::NothingElseExplainsIt if the_index_is_absent(places.git_dir)? => {
+                worktree_without_index_is_clean(
+                    context,
+                    places.root,
+                    places.git_dir,
+                    places.common_dir,
+                )
             }
             // A commit is named and could not be read: this is the state `main` refused, and it still refuses.
             NoCommitNamed::NothingElseExplainsIt => Err(refusal),

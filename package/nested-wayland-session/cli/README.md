@@ -142,13 +142,12 @@ the software rasterizer is the only requirement;
 
 ## Install
 
-Through `mise` with the `cargo` backend:
+A source build compiles the crate:
 
 ```sh
-mise use "cargo:monochromatic-nested-wayland-session"
+cargo install --locked monochromatic-nested-wayland-session
 ```
 
-A source build compiles the crate.
 To fetch a prebuilt binary instead of building from source,
 use [`cargo-binstall`][]:
 

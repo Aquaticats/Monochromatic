@@ -738,6 +738,8 @@ fn lets_through_everything_that_is_not_a_wide_unbounded_rg_walk() {
 /// so no input at all) is refused either way.
 #[test]
 fn refuses_a_wide_files_listing_beside_readable_standard_input() {
+    let root = crate::test_scratch::scratch();
+    let configuration_path: std::path::PathBuf = root.path().join("home/.ripgreprc");
     for kind in [StdinKind::Pipe, StdinKind::File, StdinKind::Socket] {
         let message = rg_refusal(
             "rg",
@@ -790,7 +792,7 @@ fn refuses_a_wide_files_listing_beside_readable_standard_input() {
     // The same reading holds when `--files` comes from a configuration file's words: with no command-line word the
     // listing names no path, so the pipe bounds nothing.
     let configuration = RipgrepConfig::Words {
-        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        path: configuration_path,
         words: texts(&["--files", "--hidden"]),
     };
     assert!(
@@ -879,8 +881,10 @@ fn a_later_flag_that_turns_a_widening_off_narrows_the_walk() {
 /// so a widening flag or a path list on one of its lines decides both refusals.
 #[test]
 fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
+    let root = crate::test_scratch::scratch();
+    let configuration_path: std::path::PathBuf = root.path().join("home/.ripgreprc");
     let widening = RipgrepConfig::Words {
-        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        path: configuration_path.clone(),
         words: texts(&["--hidden", "--no-ignore"]),
     };
     let message = rg_refusal_with_ripgrep_config(
@@ -906,12 +910,12 @@ fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
         "the message names the variable: {text}"
     );
     assert!(
-        text.contains("/home/someone/.ripgreprc"),
+        text.contains(configuration_path.to_str().expect("the path is UTF-8")),
         "the message names the file: {text}"
     );
     // A path list named on a line of the file is a named search path, so a pipe beside it is dropped.
     let path_list = RipgrepConfig::Words {
-        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        path: configuration_path.clone(),
         words: texts(&["--in", "paths.txt"]),
     };
     assert!(
@@ -930,7 +934,7 @@ fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
     // A file that cannot be read adds no word, because ripgrep warns about it and searches without it, so the
     // `--hidden` a person typed beside the pattern is still the wide walk both refusals stop.
     let unreadable = RipgrepConfig::Unreadable {
-        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        path: configuration_path.clone(),
     };
     let refused_without_the_file = rg_refusal_with_ripgrep_config(
         "rg",
@@ -953,7 +957,7 @@ fn reads_a_ripgrep_configuration_files_words_before_the_command_line() {
     // A pipe, a socket or a device holds words the shadow never saw, so the two decisions a word of it could turn
     // decline: ripgrep decides, and the message a wide walk would print is one of the decisions that declines.
     let unknowable = RipgrepConfig::WordsCannotBeKnown {
-        path: std::path::PathBuf::from("/home/someone/.ripgreprc"),
+        path: configuration_path,
     };
     assert_eq!(
         rg_refusal_with_ripgrep_config(

@@ -636,18 +636,21 @@ fn leaves_a_database_it_cannot_open_in_place() {
 
 #[test]
 fn picks_cargo_home_when_set_and_home_dot_cargo_otherwise() {
+    let root = scratch();
+    let home = root.path().join("home");
+    let home_text = home.to_string_lossy().into_owned();
     let chosen = cargo_home_from(
         Some(std::ffi::OsStr::new("/scratch/cargo")),
-        Some(std::ffi::OsStr::new("/home/someone")),
+        Some(std::ffi::OsStr::new(&home_text)),
     );
     assert_eq!(chosen, Some(PathBuf::from("/scratch/cargo")));
     let empty = cargo_home_from(
         Some(std::ffi::OsStr::new("")),
-        Some(std::ffi::OsStr::new("/home/someone")),
+        Some(std::ffi::OsStr::new(&home_text)),
     );
-    assert_eq!(empty, Some(PathBuf::from("/home/someone").join(".cargo")));
-    let absent = cargo_home_from(None, Some(std::ffi::OsStr::new("/home/someone")));
-    assert_eq!(absent, Some(PathBuf::from("/home/someone").join(".cargo")));
+    assert_eq!(empty, Some(home.join(".cargo")));
+    let absent = cargo_home_from(None, Some(std::ffi::OsStr::new(&home_text)));
+    assert_eq!(absent, Some(home.join(".cargo")));
     assert_eq!(cargo_home_from(None, None), None);
 }
 

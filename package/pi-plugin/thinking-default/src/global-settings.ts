@@ -82,7 +82,7 @@ type RestoreGlobalDefaultOptions = {
  
  @example
  ```typescript
- defaultReadSettingsFile('/home/user/.pi/agent/settings.json');
+ defaultReadSettingsFile('~/.pi/agent/settings.json');
  ```
  */
 async function defaultReadSettingsFile(path: string,): Promise<string> {
@@ -157,7 +157,7 @@ function isJsonRecord(value: unknown,): value is JsonRecord {
  
  @example
  ```typescript
- getGlobalSettingsPath(); // '/home/user/.pi/agent/settings.json'
+ getGlobalSettingsPath(); // '~/.pi/agent/settings.json'
  ```
  */
 export function getGlobalSettingsPath(): string {

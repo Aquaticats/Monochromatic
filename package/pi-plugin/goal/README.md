@@ -259,7 +259,7 @@ pi remove npm:@narumitw/pi-goal
 Install globally from this checkout:
 
 ```bash
-pi install /var/home/user/Monochromatic/package/pi-plugin/goal
+pi install ~/Monochromatic/package/pi-plugin/goal
 ```
 
 Run `pi list` again.
@@ -278,7 +278,7 @@ for retired completion-tool failure and source trace.
 Remove only repository package:
 
 ```bash
-pi remove /var/home/user/Monochromatic/package/pi-plugin/goal
+pi remove ~/Monochromatic/package/pi-plugin/goal
 pi list
 ```
 

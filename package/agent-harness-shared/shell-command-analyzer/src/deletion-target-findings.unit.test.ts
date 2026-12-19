@@ -20,7 +20,7 @@ import {
 /**
  Home folder every case is judged against, so no case depends on this account.
  */
-const FIXTURE_HOME = '/home/user';
+const FIXTURE_HOME = '/fixture/homedir';
 
 //endregion Fixtures
 
@@ -91,7 +91,7 @@ await describe({
           name: 'names the program word whatever the targets spell',
           fn: async function testSuppliedPaths() {
             expect(draftsOf({
-              words: ['/home/user/temp/agent/x',],
+              words: ['/fixture/homedir/temp/agent/x',],
               unwrittenPaths: true,
             },),).toEqual([{
               word: 'rm',
@@ -132,7 +132,7 @@ await describe({
                 programWord: 'rm',
                 targets: [
                   { value: '$a', sourceText: '"$a"', },
-                  { value: '/home/user/temp/agent/x', sourceText: '/home/user/temp/agent/x', },
+                  { value: '/fixture/homedir/temp/agent/x', sourceText: '/fixture/homedir/temp/agent/x', },
                   { value: '$b', sourceText: '"$b"', },
                 ],
                 unwrittenPaths: false,
@@ -170,7 +170,7 @@ await describe({
           name: 'names one readable target as no draft at all',
           fn: async function testReadableTarget() {
             expect(draftsOf({
-              words: ['/home/user/temp/agent/x',],
+              words: ['/fixture/homedir/temp/agent/x',],
               unwrittenPaths: false,
             },),).toEqual([],);
           },

@@ -28,6 +28,7 @@ import { execFile, } from 'node:child_process';
 import {
   mkdir,
   mkdtemp,
+  mkdtempDisposable,
   readFile,
   rm,
   stat,
@@ -200,16 +201,18 @@ await describe({
         it({
           name: 'names the unit folder, the failed step, the timer that is off, and the command that finishes',
           fn: async () => {
+            await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'daily-update-timer-report-home-',),);
+            const unitDirectory = join(homeDirectory.path, '.config/systemd/user',);
             /**
              The report for a verification that failed.
              */
             const report = installFailureReport({
-              unitDirectory: '/home/u/.config/systemd/user',
+              unitDirectory,
               step: 'the unit verification',
               failure: 'systemd-analyze: exited 1',
             },);
             expect(report,)
-              .toContain('/home/u/.config/systemd/user',);
+              .toContain(unitDirectory,);
             expect(report,)
               .toContain('the unit verification',);
             expect(report,)

@@ -476,7 +476,7 @@ function gitWrites({ info, }: { readonly info: ShellCommandInfo },): readonly st
 
  @example
  ```ts
- const after = folderAfterAChangeInto({ info, folder: '/repo/pi-a', home: '/home/a', });
+ const after = folderAfterAChangeInto({ info, folder: '/repo/pi-a', home: '~', });
  ```
  */
 function folderAfterAChangeInto({
@@ -529,7 +529,7 @@ function folderAfterAChangeInto({
 
  @example
  ```ts
- const path = absolutePathWritten({ word: '../x.ts', folder: '/repo/pi-a', home: '/home/a', });
+ const path = absolutePathWritten({ word: '../x.ts', folder: '/repo/pi-a', home: '~', });
  ```
  */
 function absolutePathWritten({
@@ -599,7 +599,7 @@ function writtenByARedirect({ info, }: { readonly info: ShellCommandInfo },): re
 
  @example
  ```ts
- const writes = pathsAShellCommandWrites({ command: 'cp a.ts /repo/b.ts', cwd: '/repo/pi-a', home: '/home/a', });
+ const writes = pathsAShellCommandWrites({ command: 'cp a.ts /repo/b.ts', cwd: '/repo/pi-a', home: '~', });
  ```
  */
 export function pathsAShellCommandWrites({

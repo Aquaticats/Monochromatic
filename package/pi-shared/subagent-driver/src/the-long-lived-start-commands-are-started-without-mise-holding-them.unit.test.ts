@@ -38,7 +38,7 @@ await describe({
             return text.includes('--unit=start-held-batches-at-the-writers-pace',);
           },);
         expect(block,).toBeDefined();
-        expect(block,).toContain('node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs --',);
+        expect(block,).toContain('node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs --',);
         expect(block,).not.toContain('pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:start-held-batches-at-the-writers-pace',);
       },
     },),

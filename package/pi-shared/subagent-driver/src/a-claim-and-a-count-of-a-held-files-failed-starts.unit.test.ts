@@ -755,7 +755,7 @@ await describe({
             ],);
             expect(await readdir(folder.started,),).toEqual([],);
             // Each pass named the launcher's own reason and counted the failed start, so the count of one entry is the passes made.
-            // The reason is the one `node /home/a/launcher.ts` printed for a path nothing is at, taken from a real invocation.
+            // The reason is the one `node ~/launcher.ts` printed for a path nothing is at, taken from a real invocation.
             expect(ran.stdout,).toContain(`its file 98-a-round stays in the waiting folder (${String(PASSES_OVER_THE_COUNT_THE_MERGE_SHIPPED,)} failed starts)`,);
             expect(ran.stdout,).toContain('Error: Cannot find module',);
           },

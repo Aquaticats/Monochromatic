@@ -164,7 +164,7 @@ async function registerGuardrail(
  
  @example
  ```json
- { "packages": ["/var/home/user/Monochromatic/package/pi-plugin/guardrail"] }
+ { "packages": ["~/Monochromatic/package/pi-plugin/guardrail"] }
  ```
  */
 export default async function piGuardrail(pi: ExtensionAPI,): Promise<void> {

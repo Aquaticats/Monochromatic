@@ -126,7 +126,7 @@ export async function writeProgram({
 
  @example
  ```ts
- const commit = await makeAThrowawayRepository('/home/a/temp/agent/a-check/repository',);
+ const commit = await makeAThrowawayRepository('~/temp/agent/a-check/repository',);
  ```
  */
 export async function makeAThrowawayRepository(repository: string,): Promise<string> {
@@ -312,7 +312,7 @@ async function git({
 
  @example
  ```ts
- const path = sessionPathOfAStart({ programFolder: '/home/a/temp/agent/a-check/bin', },);
+ const path = sessionPathOfAStart({ programFolder: '~/temp/agent/a-check/bin', },);
  ```
  */
 export function sessionPathOfAStart({ programFolder, }: { readonly programFolder: string },): string {

@@ -42,7 +42,7 @@ const LITERAL_WORDS: readonly { readonly source: string; readonly why: string; }
   { source: `'$d'`, why: 'a single-quoted dollar', },
   { source: `'$d/$n'`, why: 'a single-quoted path fragment', },
   { source: `'$(pwd)'`, why: 'a single-quoted substitution', },
-  { source: '/home/user/temp/agent/scratch', why: 'an absolute path', },
+  { source: '/fixture/homedir/temp/agent/scratch', why: 'an absolute path', },
   { source: '*.log', why: 'a glob', },
   { source: '~/temp/scratch', why: 'a home-relative path', },
   { source: '\'$d\'', why: 'a quoted literal amid single quotes', },

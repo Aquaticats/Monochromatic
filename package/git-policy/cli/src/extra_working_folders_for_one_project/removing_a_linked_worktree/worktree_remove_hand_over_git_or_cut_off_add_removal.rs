@@ -146,6 +146,7 @@ pub(super) fn remove_the_worktree_with_git_or_as_a_cut_off_add(work: TheGitRemov
     }
     if !force {
         match the_worktree_is_an_add_cut_off_before_its_index(
+            context,
             target,
             registration.admin.as_path(),
             item.git_dir.as_path(),
