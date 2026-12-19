@@ -363,7 +363,7 @@ await describe({
           }),
           /**
            Empty environment view, so the case reads no credential from the
-           environment a `mise` task may have loaded this suite under.
+           environment a task runner may have loaded this suite under.
            */
           environment: {},
         },)(api as ForeignBorrowed<ExtensionAPI>,);

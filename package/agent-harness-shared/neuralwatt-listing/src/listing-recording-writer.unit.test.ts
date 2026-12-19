@@ -172,7 +172,9 @@ await describe({
               return readFile(join(scratchDirectory.path, name,), 'utf8',);
             },),);
             for (const source of sources)
-              expect(source,).toContain('generate:listing-recording',);
+              expect(source,).toContain(
+                'pants --no-pantsd export-codegen //package/agent-harness-shared/neuralwatt-listing:generate.listing-recording',
+              );
           },
         }),
         it({
@@ -213,7 +215,9 @@ await describe({
              */
             const line = recordingRefusalLine(new Error('the live listing read did not answer',),);
             expect(line,).toContain('could not be generated',);
-            expect(line,).toContain('mise run //package/agent-harness-shared/neuralwatt-listing:generate:listing-recording',);
+            expect(line,).toContain(
+              'pants --no-pantsd export-codegen //package/agent-harness-shared/neuralwatt-listing:generate.listing-recording',
+            );
             expect(line,).not.toContain('\n',);
           },
         }),

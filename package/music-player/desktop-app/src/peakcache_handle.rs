@@ -1,77 +1,19 @@
-//! The synchronous handle the rest of the player uses to reach the peak cache.
-//!
-//! `CacheHandle` holds the actor's two channel senders and nothing else,
-//!  so it is cheap to `Clone` and share across the engine thread,
-//!  the current-track measurement worker,
-//!  and the background sweep.
-//!  Reads block briefly on a `oneshot` reply (a single indexed lookup,
-//!  at human-paced track-load frequency);
-//! writes are non-blocking sends.
-//!  No `Mutex`:
-//!  the actor owns the only mutable state.
+//! Synchronous cloneable handle to the encrypted peak-cache actor.
 
-/// What:
-///      `use std::collections::HashSet;`.
-///  A set of `u64` fingerprints.
-/// Why:
-///       `known_fingerprints` returns the actor's exact-decision fingerprint snapshot.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type HashSet = Set<bigint>;
-/// ```
+/// Import `HashSet` returned by `known_paths`.
 use std::collections::HashSet;
-
-/// What:
-///      `use truepeak_core::Decision;`.
-///  The gain decision the cache stores and returns.
-/// Why:
-///       `get` returns an `Option<Decision>` and `upsert` takes one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { Decision } from "truepeak-core";
-/// ```
-use truepeak_core::Decision;
-
-/// What:
-///      `#[cfg(test)] use std::path::PathBuf;`.
-///  Owned filesystem path buffer,
-///           imported only in test builds.
-/// Why:
-///       The test-only `open_at` constructor points the actor at a throwaway database file;
-///  production callers go through `open` (no `PathBuf` here).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type PathBuf = string;
-/// ```
-#[cfg(test)]
-use std::path::PathBuf;
-
-/// What:
-///      `use std::sync::mpsc;`.
-///  Built-in single-value reply channel (`sync_channel(1)`).
-/// Why:
-///       Read calls create a reply pair and block on the receiver with no async runtime.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a one-shot resolve/wait pair
-/// ```
+/// Import path types for track lookups and test directories.
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// Import bounded one-shot reply channels.
 use std::sync::mpsc;
 
-/// What:
-///      `use super::service::{self, Read, ReadSender, Upsert, Write, WriteSender};`.
-///  The actor module plus its sender and request types.
-/// Why:
-///       The handle spawns the actor and builds the requests it serves,
-///           reading with `Read` and writing with a `Write` that wraps one `Upsert`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as service from "./peakcache_service";
-/// ```
+/// Import the shared `Decision` value type.
+use truepeak_core::Decision;
+
+/// Import the sibling actor module.
 use super::service::{
     self,
     Read,
@@ -81,190 +23,51 @@ use super::service::{
     WriteSender,
 };
 
-/// What:
-///      `#[derive(Clone)] pub(crate) struct CacheHandle { .. }`.
-///  A shareable handle to the peak-cache actor,
-///  holding only the two channel senders.
-///           `pub(crate)` so the controller,
-///  `peak_swap`,
-///  and `measure` share it.
-/// Why:
-///       Replaces the old `Arc<Mutex<PeakCache>>`:
-///  no lock,
-///  just message passing.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CacheHandle { readTx: Sender<Read>; writeTx: Sender<Write>; }
-/// ```
+/// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
 pub(crate) struct CacheHandle {
-    /// What:
-    ///      `read_tx: UnboundedSender<Read>`.
-    ///  The read-request sender.
-    /// Why:
-    ///       Carries `Get`/`Known` to the actor's read-biased arm.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// readTx: Sender<Read>;
-    /// ```
     read_tx: ReadSender,
-    /// What:
-    ///      `write_tx: WriteSender`.
-    ///  The write-request sender.
-    /// Why:
-    ///       Carries fire-and-forget `Write` requests to the actor's write arm;
-    ///           `upsert` sends one `Write::Put` wrapping the `Upsert`.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// writeTx: Sender<Write>;
-    /// ```
     write_tx: WriteSender,
 }
 
-/// What:
-///      `impl CacheHandle { .. }`.
-///  The handle's constructors and operations.
-/// Why:
-///       Group the cache surface the rest of the crate calls.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// class CacheHandle { /* open, get, upsert, knownFingerprints */ }
-/// ```
 impl CacheHandle {
-    /// What:
-    ///      `pub(crate) fn open() -> CacheHandle`.
-    ///  Start the actor on the standard `decisions.db` location and return a handle.
-    /// Why:
-    ///       Called once at controller construction.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static open(): CacheHandle { return CacheHandle.spawn(dbPath()); }
-    /// ```
+    /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
     pub(crate) fn open() -> CacheHandle {
-        // What:     Spawn the actor at the shared config-dir path (`None` => degraded).
-        // Why:      One place decides where the cache lives (`super::db_path`).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [readTx, writeTx] = service.spawn(dbPath());
-        // ```
-        let (read_tx, write_tx) = service::spawn(super::db_path());
-        // What:     Wrap the senders. Tail -> return.
-        // Why:      Hand back the shareable handle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { readTx, writeTx };
-        // ```
+        let (read_tx, write_tx) = service::spawn(super::cache_root(), true, None);
         return CacheHandle {
             read_tx,
             write_tx,
         };
     }
 
-    /// What:
-    ///      `#[cfg(test)] pub(crate) fn open_at(path: PathBuf) -> CacheHandle`.
-    ///           Start the actor on an explicit database file.
-    ///  Test-only.
-    /// Why:
-    ///       Tests must hit a throwaway file,
-    ///  never the real config dir.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static openAt(path: string): CacheHandle { return CacheHandle.spawn(path); }
-    /// ```
+    /// Start the actor on a throwaway test folder without touching real config files or keyring.
     #[cfg(test)]
     pub(crate) fn open_at(path: PathBuf) -> CacheHandle {
-        // What:     Spawn the actor at the given path.
-        // Why:      Disposable persistence for a single test.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [readTx, writeTx] = service.spawn(path);
-        // ```
-        let (read_tx, write_tx) = service::spawn(Some(path));
-        // What:     Wrap the senders. Tail -> return.
-        // Why:      Hand back the test handle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { readTx, writeTx };
-        // ```
+        let (read_tx, write_tx) = service::spawn(Some(path), false, Some([0xA5_u8; 32]));
         return CacheHandle {
             read_tx,
             write_tx,
         };
     }
 
-    /// What:
-    ///      `#[cfg(test)] pub(crate) fn open_degraded() -> CacheHandle`.
-    ///  Start a cache actor with NO database file (degraded:
-    ///  reads miss,
-    ///  writes drop,
-    ///  key set empty).
-    ///  Test-only.
-    /// Why:
-    ///       Controller tests that never exercise the cache must not open or create the real `decisions.db`;
-    ///  a degraded handle touches no disk at all.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// static openDegraded(): CacheHandle { return CacheHandle.spawn(null); }
-    /// ```
+    /// Start a no-op degraded handle for tests that never exercise persistence.
     #[cfg(test)]
     pub(crate) fn open_degraded() -> CacheHandle {
-        // What:     Spawn the actor with no path.
-        // Why:      No persistence, no file, a pure no-op cache.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [readTx, writeTx] = service.spawn(null);
-        // ```
-        let (read_tx, write_tx) = service::spawn(None);
-        // What:     Wrap the senders. Tail -> return.
-        // Why:      Hand back the degraded handle.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return { readTx, writeTx };
-        // ```
+        let (read_tx, write_tx) = service::spawn(None, false, None);
         return CacheHandle {
             read_tx,
             write_tx,
         };
     }
 
-    /// What:
-    ///      `pub(crate) fn get(&self, fingerprint: u64) -> Option<Decision>`.
-    ///  Block briefly for one cached decision,
-    ///  or `None` on miss/closed actor.
-    /// Why:
-    ///       `peak_swap` reads the current track's cached gain decision at load time.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// get(fingerprint: bigint): Decision | null { ... }
-    /// ```
-    pub(crate) fn get(
+    /// Look up one track's cached decision by path.
+    pub(crate) fn get_path(
         &self,
-        fingerprint: u64,
+        path: &Path,
     ) -> Option<Decision> {
-        // What:     Make the reply pair; send `Get` with the key.
-        // Why:      The actor answers on `reply_tx`.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [replyTx, replyRx] = oneshot();
-        // ```
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::Get {
-            fingerprint,
+        if !self.read_tx.send(Read::GetPath {
+            path: path.to_path_buf(),
             reply: reply_tx,
         }) {
             return None;
@@ -272,59 +75,105 @@ impl CacheHandle {
         return reply_rx.recv().ok().flatten();
     }
 
-    /// What:
-    ///      `pub(crate) fn upsert(&self, fingerprint: u64, decision: Decision)`.
-    ///           Fire-and-forget a resolved decision to the actor.
-    /// Why:
-    ///       Sweep workers and the current-track worker store results without blocking on persistence.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// upsert(fingerprint: bigint, decision: Decision): void { ... }
-    /// ```
-    pub(crate) fn upsert(
+    /// Queue a fire-and-forget decision write for `path`.
+    pub(crate) fn upsert_path(
         &self,
-        fingerprint: u64,
+        path: &Path,
         decision: Decision,
     ) {
-        // What:     Send the write; ignore a closed actor.
-        // Why:      A dropped cache thread just means nothing is persisted.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // writeTx.send(Write.Put({ fingerprint, decision }));
-        // ```
-        let _ = self.write_tx.send(Write::Put(Upsert {
-            fingerprint,
+        let _ = self.write_tx.send(Write::PutPath(Upsert {
+            path: path.to_path_buf(),
             decision,
         }));
     }
 
-    /// What:
-    ///      `pub(crate) fn known_fingerprints(&self) -> HashSet<u64>`.
-    ///  Block briefly for a snapshot of every fingerprint whose decision is already exact.
-    /// Why:
-    ///       The sweep seeds its skip-check from one cheap snapshot per run and re-scans
-    ///           only tracks with no decision or a mere probe estimate.
-    ///
-    /// In TS you'd write (pseudocode):
-    /// ```ts
-    /// knownFingerprints(): Set<bigint> { ... }
-    /// ```
-    pub(crate) fn known_fingerprints(&self) -> HashSet<u64> {
-        // What:     Make the reply pair; send `Known`.
-        // Why:      The actor replies with a clone of its in-memory key set.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const [replyTx, replyRx] = oneshot();
-        // ```
+    /// Return the subset of `paths` that already carry an exact cached decision.
+    pub(crate) fn known_paths(
+        &self,
+        paths: &[PathBuf],
+    ) -> HashSet<PathBuf> {
         let (reply_tx, reply_rx) = mpsc::sync_channel(1);
-        if !self.read_tx.send(Read::Known {
+        if !self.read_tx.send(Read::KnownPaths {
+            paths: paths.to_vec(),
             reply: reply_tx,
         }) {
             return HashSet::new();
         }
         return reply_rx.recv().unwrap_or_default();
+    }
+
+    /// Queue a whole-unit lock rebuild after a folder scan or sweep finishes.
+    pub(crate) fn relock_unit(
+        &self,
+        paths: &[PathBuf],
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        let _ = self.write_tx.send(Write::RelockUnit {
+            paths: paths.to_vec(),
+        });
+    }
+
+    /// Seal a selected track path as lowercase hex using the unlocked working generation secret.
+    pub(crate) fn seal_selected(
+        &self,
+        path: &Path,
+    ) -> Option<String> {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        let plaintext = path.to_string_lossy().into_owned().into_bytes();
+        if !self.read_tx.send(Read::SealSelected {
+            plaintext,
+            reply: reply_tx,
+        }) {
+            return None;
+        }
+        let bytes = reply_rx.recv().ok().flatten()?;
+        return Some(super::encode_hex(&bytes));
+    }
+
+    /// Open a hex-encoded sealed selected track path using any unlocked generation secret.
+    pub(crate) fn open_selected(
+        &self,
+        sealed_hex: &str,
+    ) -> Option<PathBuf> {
+        let sealed = super::decode_hex(sealed_hex)?;
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::OpenSelected {
+            sealed,
+            reply: reply_tx,
+        }) {
+            return None;
+        }
+        let plain = reply_rx.recv().ok().flatten()?;
+        let text = String::from_utf8(plain).ok()?;
+        return Some(PathBuf::from(text));
+    }
+
+    /// Compute a keyed opaque 16-byte reference for a file's content.
+    #[allow(dead_code)]
+    pub(crate) fn opaque_ref(
+        &self,
+        path: &Path,
+    ) -> Option<[u8; 16]> {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::OpaqueRef {
+            path: path.to_path_buf(),
+            reply: reply_tx,
+        }) {
+            return None;
+        }
+        return reply_rx.recv().ok().flatten();
+    }
+
+    /// Flush all queued and unsaved writes to disk before returning.
+    #[cfg(test)]
+    pub(crate) fn flush(&self) {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if self.read_tx.send(Read::Flush {
+            reply: reply_tx,
+        }) {
+            let _ = reply_rx.recv();
+        }
     }
 }

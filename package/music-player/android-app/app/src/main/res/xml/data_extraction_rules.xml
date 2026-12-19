@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <!-- Exclude device-bound keystore wrapper and legacy plain caches from cloud backups and device transfers (API 31+). -->
+    <cloud-backup>
+        <exclude domain="file" path="peak-cache/secret.sealed" />
+        <exclude domain="file" path="decisions.db" />
+        <exclude domain="file" path="decisions.db-wal" />
+        <exclude domain="file" path="decisions.db-shm" />
+        <exclude domain="file" path="track-durations.tsv" />
+        <exclude domain="file" path="track-durations.tsv.tmp" />
+        <exclude domain="file" path="track-durations-v2.tsv" />
+        <exclude domain="file" path="track-durations-v2.tsv.tmp" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="peak-cache/secret.sealed" />
+        <exclude domain="file" path="decisions.db" />
+        <exclude domain="file" path="decisions.db-wal" />
+        <exclude domain="file" path="decisions.db-shm" />
+        <exclude domain="file" path="track-durations.tsv" />
+        <exclude domain="file" path="track-durations.tsv.tmp" />
+        <exclude domain="file" path="track-durations-v2.tsv" />
+        <exclude domain="file" path="track-durations-v2.tsv.tmp" />
+    </device-transfer>
+</data-extraction-rules>

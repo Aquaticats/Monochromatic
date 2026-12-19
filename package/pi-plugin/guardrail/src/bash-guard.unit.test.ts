@@ -64,7 +64,7 @@ await describe({
             if (decision === GUARDRAIL_NOT_BLOCKED)
               throw new Error('Expected bun test input to be blocked',);
             expect(decision.block,).toBe(true,);
-            expect(decision.reason.includes('mise run //package/<path>:test:unit',),).toBe(true,);
+            expect(decision.reason.includes('pants --no-pantsd export-codegen //package/<path>:test.unit',),).toBe(true,);
           },
         },),
         it({
@@ -93,7 +93,7 @@ await describe({
             if (decision === GUARDRAIL_NOT_BLOCKED)
               throw new Error('Expected bun test inside brace expansion to be blocked',);
             expect(decision.block,).toBe(true,);
-            expect(decision.reason.includes('mise run //package/<path>:test:unit',),).toBe(true,);
+            expect(decision.reason.includes('pants --no-pantsd export-codegen //package/<path>:test.unit',),).toBe(true,);
           },
         },),
         it({
