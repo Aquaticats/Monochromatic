@@ -23,7 +23,7 @@ import {
 /**
  Home folder the fixtures are judged against, so no case depends on this account.
  */
-const FIXTURE_HOME = '/home/user';
+const FIXTURE_HOME = '/fixture/homedir';
 
 /**
  The two lines of the script a subagent wrote to route around this rule.
@@ -120,8 +120,8 @@ const PATH_SUPPLIED_RM_COMMANDS: readonly string[] = [
  Commands whose deletion writes every path out, which must stay allowed.
  */
 const LITERAL_PATH_COMMANDS: readonly string[] = [
-  'rm --recursive /home/user/temp/agent/build-literal-rm-guard/scratch',
-  'rm -rf /home/user/temp/agent/scratch',
+  'rm --recursive /fixture/homedir/temp/agent/build-literal-rm-guard/scratch',
+  'rm -rf /fixture/homedir/temp/agent/scratch',
   'rm -f ./build.log',
   'rm -rf ~/temp/agent/scratch',
   'rm -rf *.log',
@@ -132,11 +132,11 @@ const LITERAL_PATH_COMMANDS: readonly string[] = [
   String.raw`rm -rf file\ name.txt`,
   'rm',
   'rm --version',
-  'rmdir /home/user/temp/agent/x',
-  'rmdir -p /home/user/temp/agent/x/y',
-  'unlink /home/user/temp/agent/x/f',
-  'shred -u /home/user/temp/agent/x/f',
-  'find /home/user/temp/agent/x -name \'*.log\' -print',
+  'rmdir /fixture/homedir/temp/agent/x',
+  'rmdir -p /fixture/homedir/temp/agent/x/y',
+  'unlink /fixture/homedir/temp/agent/x/f',
+  'shred -u /fixture/homedir/temp/agent/x/f',
+  'find /fixture/homedir/temp/agent/x -name \'*.log\' -print',
 ];
 
 /**
@@ -177,9 +177,9 @@ const DELETION_FAMILY_COMMANDS: readonly { readonly source: string; readonly wor
  Commands whose `find` deletes the paths it found, whatever the starting points spell.
  */
 const FIND_DELETE_COMMANDS: readonly string[] = [
-  'find /home/user/temp/agent/x -delete',
+  'find /fixture/homedir/temp/agent/x -delete',
   'find . -name build -delete',
-  'find /home/user/temp/agent/x -name \'*.log\' -delete',
+  'find /fixture/homedir/temp/agent/x -name \'*.log\' -delete',
   'find . -delete -print',
   'env find . -delete',
   'bash -c \'find . -delete\'',
@@ -191,18 +191,18 @@ const FIND_DELETE_COMMANDS: readonly string[] = [
 const COLLAPSED_TARGET_COMMANDS: readonly { readonly source: string; readonly word: string; }[] = [
   { source: 'rm -rf /', word: '/', },
   { source: 'rm -rf "/"', word: '"/"', },
-  { source: 'rm -rf /home/user', word: '/home/user', },
-  { source: 'rm -rf /home/user/', word: '/home/user/', },
+  { source: 'rm -rf /fixture/homedir', word: '/fixture/homedir', },
+  { source: 'rm -rf /fixture/homedir/', word: '/fixture/homedir/', },
   { source: 'rm -rf /home', word: '/home', },
   { source: 'rm -rf /usr', word: '/usr', },
-  { source: 'rm -rf //home/user/x', word: '//home/user/x', },
-  { source: 'rm -rf /home/user//x', word: '/home/user//x', },
-  { source: 'rm -rf /home/user/undefined/x', word: '/home/user/undefined/x', },
-  { source: 'rm -rf /home/user/null', word: '/home/user/null', },
+  { source: 'rm -rf //fixture/homedir/x', word: '//fixture/homedir/x', },
+  { source: 'rm -rf /fixture/homedir//x', word: '/fixture/homedir//x', },
+  { source: 'rm -rf /fixture/homedir/undefined/x', word: '/fixture/homedir/undefined/x', },
+  { source: 'rm -rf /fixture/homedir/null', word: '/fixture/homedir/null', },
   { source: 'rmdir /', word: '/', },
-  { source: 'rmdir -p /home/user', word: '/home/user', },
+  { source: 'rmdir -p /fixture/homedir', word: '/fixture/homedir', },
   { source: 'unlink /home', word: '/home', },
-  { source: 'shred -u /home/user/undefined', word: '/home/user/undefined', },
+  { source: 'shred -u /fixture/homedir/undefined', word: '/fixture/homedir/undefined', },
   { source: 'rm -rf -- /home', word: '/home', },
   { source: 'sudo rm -rf /home', word: '/home', },
   { source: 'bash -c \'rm -rf /\'', word: '/', },
