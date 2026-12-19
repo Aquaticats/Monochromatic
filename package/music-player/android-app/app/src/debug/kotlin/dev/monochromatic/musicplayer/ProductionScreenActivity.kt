@@ -545,6 +545,10 @@ class ProductionScreenActivity : ComponentActivity() {
         val startWithPicker: Boolean = intent.getBooleanExtra(EXTRA_PICKER, false)
         /** Scene to draw, from the `scene` intent extra, or the player when the extra is absent. */
         val scene: String = intent.getStringExtra(EXTRA_SCENE) ?: SCENE_PLAYER
+        if (scene == "heading") {
+            setContent { headingScene(intent) }
+            return
+        }
         setContent {
             // The production activity's theme: the palette derived from the system accent (A3, D108).
             playerTheme {

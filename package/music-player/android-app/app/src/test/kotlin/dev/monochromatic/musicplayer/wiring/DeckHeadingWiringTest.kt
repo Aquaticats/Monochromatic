@@ -20,6 +20,8 @@ import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextLayoutResult
@@ -92,7 +94,7 @@ class DeckHeadingWiringTest {
     /** Color only the relevant text, so the ink test ignores the background and button hit areas. */
     private fun show() {
         compose.setContent {
-            MaterialTheme(colorScheme = darkColorScheme(onSurfaceVariant = Color.Magenta)) {
+            MaterialTheme(colorScheme = darkColorScheme(onSurfaceVariant = Color.Magenta, onSurface = Color.Magenta)) {
                 CompositionLocalProvider(
                     LocalDensity provides Density(LocalDensity.current.density, scale.value),
                     LocalContentColor provides Color.Magenta,
@@ -126,7 +128,8 @@ class DeckHeadingWiringTest {
 
     /** A contributing pixel has more magenta than green, as in PhoneBarsWiringTest. */
     private fun inkCenterY(text: String): Float {
-        val node = compose.onNodeWithText(text, useUnmergedTree = true)
+        val node = if (text == "/") compose.onNodeWithTag("deck-heading-Separator", useUnmergedTree = true)
+            else compose.onNodeWithText(text)
         val top = node.fetchSemanticsNode().boundsInRoot.top
         val pixels = node.captureToImage().toPixelMap()
         val rows = (0 until pixels.height).filter { y ->
@@ -139,14 +142,14 @@ class DeckHeadingWiringTest {
         return top + (rows.first() + rows.last()) / 2f
     }
 
-    /** Layout data distinguishes intentional ellipsis from losing the end behind a clip. */
-    private fun layout(text: String): TextLayoutResult {
-        val results = mutableListOf<TextLayoutResult>()
-        val node = compose.onNodeWithText(text, useUnmergedTree = true).fetchSemanticsNode()
-        val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
-        assertTrue("Missing layout for $text", read?.invoke(results) == true)
-        return results.single()
-    }
+    /** The visible runs have native layouts. The action exposes the original unabridged string. */
+    private fun titleLines(): List<TextLayoutResult> =
+        compose.onAllNodesWithTag("deck-heading-Title", useUnmergedTree = true).fetchSemanticsNodes().map { node ->
+            val results = mutableListOf<TextLayoutResult>()
+            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            assertTrue("Missing visible title line", read?.invoke(results) == true)
+            results.single()
+        }
 
     /** The space for wrapping belongs to the row, never below a single line of text. */
     @Test
@@ -168,24 +171,28 @@ class DeckHeadingWiringTest {
 
     /** Compact, scaled typography and a common line limit keep the controls steady. */
     @Test
-    fun largeTextWrapsOnceAndSwitchingTracksKeepsTheDeckSteady() {
+    fun aLongNameWrapsOnceAtEverySizeAndSwitchingTracksKeepsTheDeckSteady() {
         show()
         for (fontScale in SCALES) {
             scale.value = fontScale
             track.value = FOLDER to SHORT
             compose.waitForIdle()
             val before = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
-            val short = layout(SHORT)
+            val short = titleLines().single()
             assertEquals(1, short.lineCount)
             assertFalse(short.isLineEllipsized(0))
             track.value = FOLDER to LONG
             compose.waitForIdle()
-            val long = layout(LONG)
+            val long = titleLines()
             val large = fontScale >= 1.5f
             val style = if (large) Typography().titleSmall else Typography().titleMedium
-            assertEquals("text role at $fontScale", style.fontSize, long.layoutInput.style.fontSize)
-            assertEquals("maximum lines at $fontScale", if (large) 2 else 1, long.lineCount)
-            assertTrue(long.isLineEllipsized(long.lineCount - 1))
+            assertEquals("text role at $fontScale", style.fontSize, long.first().layoutInput.style.fontSize)
+            assertEquals("visible lines at $fontScale", 2, long.size)
+            val visible = long.joinToString("") { it.layoutInput.text.text }
+            assertTrue("missing beginning at $fontScale: $visible", visible.startsWith("02"))
+            assertTrue("missing ending at $fontScale: $visible", visible.endsWith(")"))
+            assertTrue("middle cut at $fontScale: $visible", visible.contains("…"))
+            assertTrue("unintended clipping", long.none { it.hasVisualOverflow })
             val after = compose.onNodeWithText(COUNT).fetchSemanticsNode().boundsInRoot.top
             assertEquals("subtitle moved at $fontScale", before, after, 1f)
         }
@@ -262,5 +269,91 @@ class DeckHeadingWiringTest {
                 assertEquals("baseline at $fontScale in $selected", baseline(SHUFFLE_PREFIX), baseline(CJK), 1f)
             }
         }
+    }
+
+    /** Read the actual magenta glyph mask in window pixels, excluding advances and blank bearings. */
+    private fun visibleInk(role: String): List<androidx.compose.ui.unit.IntRect> {
+        val tag = "deck-heading-$role"
+        val matches = compose.onAllNodesWithTag(tag, useUnmergedTree = true)
+        return matches.fetchSemanticsNodes().mapIndexed { index, node ->
+            val origin = node.boundsInRoot
+            val pixels = matches[index].captureToImage().toPixelMap()
+            var left = pixels.width
+            var right = -1
+            var top = pixels.height
+            var bottom = -1
+            for (y in 0 until pixels.height) {
+                for (x in 0 until pixels.width) {
+                    val color = pixels[x, y]
+                    if (minOf(color.red, color.blue) - color.green <= 0.5f) continue
+                    left = minOf(left, x)
+                    right = maxOf(right, x)
+                    top = minOf(top, y)
+                    bottom = maxOf(bottom, y)
+                }
+            }
+            assertTrue("$role line $index must be painted", left <= right && top <= bottom)
+            androidx.compose.ui.unit.IntRect(
+                origin.left.toInt() + left, origin.top.toInt() + top,
+                origin.left.toInt() + right + 1, origin.top.toInt() + bottom + 1,
+            )
+        }
+    }
+
+    /** A narrow folder must not donate its unused tap width to just one gap beside the slash. */
+    @Test
+    fun gapsMatchForShortAndMixedScriptNamesAtEverySize() {
+        show()
+        val samples = listOf(
+            "Sun" to "08 星の降る街 (Over the Moon) Live at Orion Hall, 2026",
+            "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide",
+            "summerNightRecordings" to "09_midnightRadioSignal_liveMix_v3",
+            "超銀河鉄道 (Cosmic Polaris Express)" to "Air-Chronicle (Star-Canvas) (月見ユメ (Yume Tsukimi) ver.)",
+        )
+        for (fontScale in listOf(1f, 1.5f, 2f)) {
+            scale.value = fontScale
+            for (sample in samples) {
+                track.value = sample
+                compose.waitForIdle()
+                val folder = visibleInk("Folder")
+                val title = visibleInk("Title")
+                val slash = visibleInk("Separator").single()
+                val before = slash.left - folder.maxOf { it.right }
+                val after = title.minOf { it.left } - slash.right
+                val label = "$sample at $fontScale"
+                assertTrue("names lost at $label", folder.size in 1..2 && title.size in 1..2)
+                assertTrue("overlap at $label", minOf(before, after) > 0)
+                // Software rasterization may round a partial-coverage edge differently from the window.
+                assertEquals("slash gaps at $label", before.toFloat(), after.toFloat(), 1f)
+                if (fontScale == 1f) {
+                    val value = titleLines().joinToString("") { it.layoutInput.text.text }
+                    assertEquals("lost words at $label", sample.second.replace(" ", ""), value.replace(" ", ""))
+                }
+                if (folder.size == 2) {
+                    assertEquals("folder starts at $label", folder[0].left.toFloat(), folder[1].left.toFloat(), 1f)
+                }
+                if (title.size == 2) {
+                    assertEquals("title starts at $label", title[0].left.toFloat(), title[1].left.toFloat(), 1f)
+                }
+            }
+        }
+    }
+
+    /** The Latin digits in the folder and title must share a baseline despite a Japanese fallback run. */
+    @Test
+    fun aMixedFolderAndLatinTitleHaveTheSameBaseline() {
+        show()
+        scale.value = 1f
+        track.value = "夜明けのランタン LANTERN ALBUM vol.3" to "05 Tide"
+        compose.waitForIdle()
+        fun lineBaseline(role: String): Float {
+            val node = compose.onNodeWithTag("deck-heading-$role", useUnmergedTree = true).fetchSemanticsNode()
+            val results = mutableListOf<TextLayoutResult>()
+            val read = node.config.getOrNull(SemanticsActions.GetTextLayoutResult)?.action
+            assertTrue("Missing layout for $role", read?.invoke(results) == true)
+            return node.boundsInRoot.top + results.single().firstBaseline
+        }
+        assertEquals(lineBaseline("Folder"), lineBaseline("Title"), 1f)
+        assertEquals(lineBaseline("Separator"), lineBaseline("Title"), 1f)
     }
 }

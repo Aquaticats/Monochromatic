@@ -621,6 +621,7 @@ process.exit(0);
         await writeFile(join(targetRelease, 'music-player.d',), 'x',);
         await writeFile(join(targetRelease, 'other.d',), 'x',);
         await writeFile(join(targetRelease, 'deps/libmusic_player-abc.rlib',), 'x',);
+        await writeFile(join(targetRelease, 'deps/libpaired_text-abc.rlib',), 'x',);
         await writeFile(join(targetRelease, 'deps/other.rlib',), 'x',);
         const run = await runDesktop({
           fixture,
@@ -639,6 +640,9 @@ process.exit(0);
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, 'deps/libmusic_player-abc.rlib',),),
+        ).toBe(false,);
+        expect(
+          await exists(join(targetRelease, 'deps/libpaired_text-abc.rlib',),),
         ).toBe(false,);
         expect(
           await exists(join(targetRelease, '.fingerprint/music_player-abc',),),

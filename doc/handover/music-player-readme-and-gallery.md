@@ -6,22 +6,19 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T16:19:32-05:00)
+## Current player work (2026-12-18T19:58:37-05:00)
 
-The owner approved the [heading design](../../package/music-player/design/questions/deck-heading-edges.html)
-and said "Approved. Go implement."
-The owner added "And while implementing, extract the hard text specific parts in their own lib(s)."
-Codex is implementing the shared text rules and native measurements for both players.
-Keep the folder and title intact on one line if possible.
-Otherwise try two lines at every size before cutting the middle.
-Keep the gaps beside the visible slash equal and align the digits by baseline.
-Prefer whole words with breaks allowed inside PascalCase and camelCase names.
-The [precedents](../../package/music-player/design/evidence/deck-heading-prior-art.md)
-include VLC,
-Compose and examples of preserving initials.
-See the [design record](../../package/music-player/design/HANDOFF.md) for the measurements.
-Production verification and release are pending.
-The owner preauthorized interruptions and releases for this session.
+The owner asked "Did you update README?"
+Codex updated the package text and release checklist in `901d15ab8e1`.
+The gallery refresh is in `.claude/worktrees/music-player-0120-gallery`
+on `docs/music-player-refresh-readme-gallery`.
+The gallery's ignored build paths there hold copies of the public Linux x64 executable and Android x86_64 APK.
+The desktop images include the expanded text controls and long names.
+Finish the Android images and check every two-pane player frame.
+The first run sometimes tapped the left deck's matching title and left Search open on the right.
+Repeat affected sessions with the search pane check.
+Keep the AVIF search results for identical inputs,
+review the replacements and verify the public README signed out.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.

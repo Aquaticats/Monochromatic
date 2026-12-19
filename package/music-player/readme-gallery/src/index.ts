@@ -13,6 +13,16 @@
  @packageDocumentation
  */
 
+export { selectedGalleryNames, } from './selected-gallery-names.ts';
+export {
+  createConcurrencyGate,
+  defaultAvifConcurrency,
+  MEM_AVAILABLE_MISSING,
+  MEMORY_PER_SLOT_BYTES,
+  parseMemAvailableBytes,
+  sortByPixelAreaDesc,
+  type ConcurrencyRunner,
+} from './avif-concurrency-limit.ts';
 export {
   parseScore,
   type AvifTools,
@@ -29,15 +39,14 @@ export {
   chooseSettings,
   describeMeasurement,
   LOSSLESS,
-  OTHER_CHROMA,
-  OTHER_SPEEDS,
-  OTHER_TUNINGS,
   QUALITY_LADDER,
   REFERENCE_CELL,
   settingsName,
   SSIMULACRA2_THRESHOLD,
+  WIDENING_CELLS,
   type AvifSettings,
   type ChromaSubsampling,
+  type LossyCell,
   type Measurement,
   type Tuning,
 } from './avif-settings.ts';
@@ -96,10 +105,7 @@ export {
   templateNoneSteps,
   twoPaneSteps,
 } from './capture-step-sessions.ts';
-export {
-  type CaptureStep,
-  seekClick,
-} from './capture-steps.ts';
+export type { CaptureStep, } from './capture-steps.ts';
 export {
   SHAPES,
   SHAPE_NAMES,

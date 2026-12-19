@@ -23,30 +23,22 @@ import {
   SEEK_SETTLE_MS,
   TYPE_SETTLE_MS,
   type CaptureStep,
-  seekClick,
 } from './capture-steps.ts';
-import type { ShapeName, } from './window-shapes.ts';
 
 /**
- The steps that take the app from its first frame to a playing track, with the analysis finished so every row shows
- its length and peak.
+ Open a track from the player after the initial library scan has settled.
 
- The wait on the log is the app's own finishing line, not a guess: without it the peak column and the deck's duration
- are still empty when the frame is shot.
+ @param query - unique search term for the track
 
- @returns the steps, in order
+ @returns steps that leave the matching track playing
 
  @example
  ```ts
- playingSteps().at(0); // { does: 'waitForLog', marker: 'warming sweep finished' }
+ playFromSearchSteps('equally',);
  ```
  */
-export function playingSteps(): readonly CaptureStep[] {
+export function playFromSearchSteps(query: string,): readonly CaptureStep[] {
   return [
-    {
-      does: 'waitForLog',
-      marker: SWEEP_FINISHED_MARKER,
-    },
     {
       does: 'waitForState',
       condition: 'player-shown',
@@ -61,7 +53,7 @@ export function playingSteps(): readonly CaptureStep[] {
     },
     {
       does: 'type',
-      text: PLAY_TRACK_QUERY,
+      text: query,
     },
     {
       does: 'wait',
@@ -88,31 +80,52 @@ export function playingSteps(): readonly CaptureStep[] {
 
 
 /**
- The steps that seek into the playing track and shoot the playing player.
+ Wait for peak analysis once when opening the library so the rows have lengths and peaks.
 
- @param shape - the window shape, which decides where the seek bar is
-
- @returns the steps, in order
+ @returns steps that open the main gallery track
 
  @example
  ```ts
- seekSteps('narrow',);
+ playingSteps();
  ```
  */
-export function seekSteps(shape: ShapeName,): readonly CaptureStep[] {
-  /**
-   Where the seek bar is on this shape.
-   */
-  const seek = seekClick(shape,);
+export function playingSteps(): readonly CaptureStep[] {
+  return [
+    {
+      does: 'waitForLog',
+      marker: SWEEP_FINISHED_MARKER,
+    },
+    ...playFromSearchSteps(PLAY_TRACK_QUERY,),
+  ];
+}
+
+/**
+ Use the player's one-minute seek shortcut. The old coordinate hit Previous when the mode buttons wrapped.
+
+ @returns steps that check the new playback position before taking the picture
+
+ @example
+ ```ts
+ seekSteps();
+ ```
+ */
+export function seekSteps(): readonly CaptureStep[] {
   return [
     {
       does: 'wait',
       ms: PLAY_SETTLE_MS,
     },
     {
-      does: 'click',
-      x: seek.x,
-      y: seek.y,
+      does: 'chord',
+      mods: [
+        'alt',
+        'shift',
+      ],
+      key: 'right',
+    },
+    {
+      does: 'waitForState',
+      condition: 'minute-in',
     },
     {
       does: 'wait',

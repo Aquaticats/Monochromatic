@@ -1,116 +1,79 @@
 # `@monochromatic-dev/fs-id-core`
 
-Resolve a colon-free identity for the filesystem or volume containing a path.
-The module prefers reboot-stable operating-system volume identifiers and degrades to an explicit runtime-only identity
-when stable metadata is unavailable.
+Names the filesystem or volume that holds a path,
+and says whether that name survives a reboot.
 
-## Install
+Use it when a record about one volume must not match another volume mounted later at the same path.
 
-The package is workspace-private while cli-git integration is under development.
-Workspace consumers declare:
-
-```json
-{
-  "dependencies": {
-    "@monochromatic-dev/fs-id-core": "workspace:*"
-  }
-}
-```
+The work is done by the Rust library [`package/fs-id/core-rust`](../core-rust/README.md),
+which this package opens with [`node:ffi`](https://nodejs.org/api/ffi.html).
+That README says where an identity comes from on each system and what its text looks like.
 
 ## Use
 
+The package is private to this repository.
+
 ```ts
-import { resolveFsId, } from '@monochromatic-dev/fs-id-core';
+// any workspace package
+import { resolveFsId, } from '@monochromatic-dev/fs-id-core/ts';
 
-const resolution = await resolveFsId({ path: process.cwd(), });
-console.log(resolution.value,);
-console.log(resolution.stable,);
-console.log(resolution.source,);
+const resolution = await resolveFsId({ path: process.cwd(), },);
+console.log(resolution.value, resolution.stable, resolution.source,);
 ```
 
-A stable result uses one of:
+`stable` is false for a volume that has no identity of its own.
+Then `reason` says why,
+the identity may change after a reboot,
+and a warning is logged.
 
-- Linux filesystem UUID from unprivileged `findmnt`;
-- macOS Volume UUID from structured `diskutil info -plist`;
-- Windows volume serial from locale-invariant `Win32_LogicalDisk.VolumeSerialNumber` CIM output.
+- `emitDiagnostics: false` leaves all logging to the caller.
+- `preserveTargetPath: true` asks about the path as it is,
+  without following links.
+  It is meant for paths such as `/proc/<pid>/fd/<number>`,
+  which name an open file.
 
-A preferred-command or preferred-output failure falls back to:
+A path that cannot be read and a volume without any usable identity throw `FsIdResolutionError`.
+An operating system other than Linux,
+macOS and Windows throws `UnsupportedFsIdPlatformError`.
 
-- Linux `f_fsid` from GNU `stat`;
-- macOS device number from BSD `stat`;
-- Windows nonzero runtime device number from Node `stat`.
+`isFsId` and `assertFsId` check stored text.
 
-Degraded results set `stable: false`,
-include `reason`,
-and emit a tagged warning.
-A degraded value is used only when its platform mechanism returns a nonempty safe identity;
-Windows zero device numbers are rejected because they cannot distinguish volumes.
-The identity may change after reboot.
-Unsupported platforms and total preferred-plus-fallback failure throw.
+Nothing is remembered between calls,
+because another volume may be mounted at the same path by then.
 
-## Identity grammar
+## Building
 
-Generated values use a source-qualified grammar such as:
+`task-run //package/fs-id/core:build` compiles the Rust library for this computer into `dist/native`,
+so it needs Cargo.
+Importing the package without that file fails and names the file that is missing.
+The file works only on the operating system and processor it was built for,
+so each system builds its own.
+A bundler leaves it out of a bundle:
+a program that bundles this package still needs it in `node_modules`.
+
+## What `node:ffi` asks for
+
+- Node 26.9 or newer.
+  From 26.1 on it needs the flag `--experimental-ffi`.
+  Bun and Deno have no `node:ffi`.
+- Node prints one `ExperimentalWarning` in each program that uses it.
+- The names and types in `src/rust-library.ts` must match
+  [`package/fs-id/c-library`](../c-library/README.md).
+  Nothing checks that,
+  and a mismatch can end the process,
+  so change both together.
+
+A call through `node:ffi` holds up everything else in Node until it returns.
+The Rust side therefore works on a thread of its own,
+and this package asks for the answer between pauses of a millisecond.
+[Why it was built this way](../../../doc/decision/the-typescript-filesystem-identity-package-calls-the-rust-one.md).
+
+## Checks
 
 ```text
-fs-uuid_1bb3d23e-...
-volume-uuid_1234abcd-...
-volume-serial_1a2b-3c4d
-f-fsid_a281dfd5d0534daf
-device-number_2049
+task-run //package/fs-id/core:buildAndTest
+task-run //package/fs-id/core:lint
 ```
 
-Values contain lowercase ASCII letters,
-digits,
-hyphen,
-period,
-and one source separator underscore.
-They never contain colon,
-slash,
-backslash,
-whitespace,
-or traversal segments.
-`isFsId` validates this generated shape.
-Consumers still use reversible encoding when mapping a complete identity into filesystem path components.
-
-## Fresh observation
-
-`resolveFsId` canonicalizes and resolves identity on every call.
-It intentionally does not memoize across calls:
-a volume replaced at the same canonical path must not receive a stale identity from process memory.
-
-Adapter factories,
-platform parsers,
-and command resolvers are available only from the explicit
-`@monochromatic-dev/fs-id-core/testing` subpath for built fixture tests.
-Ordinary consumers use the smaller package-root interface.
-
-## Security scope
-
-Filesystem identity prevents a trust record for one volume from matching another volume mounted at the same path.
-It is not an authorization mechanism on its own.
-Cli-git combines it with canonical config path,
-exact byte snapshots,
-registry permissions,
-and explicit consent.
-
-The module does not accept environment-selected commands,
-platforms,
-or identity values.
-Windows command text contains only a validated drive letter.
-
-## Verification
-
-Package completion requires:
-
-```text
-mise run //package/fs-id/core:build
-mise run //package/fs-id/core:lint
-mise run //package/fs-id/core:lint:types
-mise run //package/fs-id/core:test:unit
-```
-
-Cross-platform CI exercises preferred resolution on real Linux,
-macOS,
-and Windows runners and records the source and stability fields without treating the concrete machine identifier as a
-fixture constant.
+CI builds the library and names a real volume on Linux,
+macOS and Windows.

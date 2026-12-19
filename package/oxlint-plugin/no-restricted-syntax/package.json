@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-no-restricted-syntax",
-  "version": "0.0.49",
+  "version": "0.0.57",
   "private": false,
   "keywords": [
     "oxlint",

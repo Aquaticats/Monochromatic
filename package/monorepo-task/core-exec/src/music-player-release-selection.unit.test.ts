@@ -197,9 +197,11 @@ await describe({
           },
         },),
         it({
-          name: 'reaches both Alpine platforms and the desktop ones for the shared core crate they all build',
+          name: 'reaches every platform for either shared Rust library',
           fn: async function sharedCore() {
             expect(platformsTouchedBy(['package/music-player/truepeak-core/src/lib.rs',],),)
+              .toEqual(IDS,);
+            expect(platformsTouchedBy(['package/music-player/paired-text/src/lib.rs',],),)
               .toEqual(IDS,);
           },
         },),

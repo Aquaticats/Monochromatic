@@ -8,6 +8,21 @@
     "systemd",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "since-boot": {
+        "workspace": true,
+        "session": true
+      },
+      "check:installed-unit": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "systemctl"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

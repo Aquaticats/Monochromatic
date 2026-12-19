@@ -1,0 +1,14 @@
+{
+  "name": "@monochromatic-dev/music-player-android-app",
+  "private": true,
+  "pants": {
+    "tasks": {
+      "test:instrumented": {
+        "manual": true
+      },
+      "test:instrumented:device": {
+        "manual": true
+      }
+    }
+  }
+}

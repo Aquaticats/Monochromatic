@@ -186,7 +186,7 @@ export function renderCaptureList(
   ];
   if (desktop !== undefined) {
     lines.push(
-      `Captured from the release build of commit \`${desktop.summary
+      `Captured with the gallery at commit \`${desktop.summary
         .commit}\` in the nested Wayland compositor`
         + ` (${desktop.summary
           .host
@@ -231,7 +231,7 @@ export function renderCaptureList(
   }
   if (android !== undefined) {
     lines.push(
-      `Captured from the debug build of commit \`${android.summary
+      `Captured with the gallery at commit \`${android.summary
         .commit}\` on an Android emulator`
         + ` (${android.summary
           .host

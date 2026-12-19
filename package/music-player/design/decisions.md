@@ -4865,7 +4865,8 @@ The owner specified "Either side of slash (ink to ink) spacing must always be th
 Measure from the rightmost mark in the folder to the slash and from the slash to the leftmost mark in the title.
 Give digits on the same line a common baseline even when one name includes Japanese text.
 
-The owner approved the [visual study](questions/deck-heading-edges.html) with "Approved. Go implement."
+The owner approved the [visual study](questions/deck-heading-edges.html) with "Approved.
+Go implement."
 On desktop a second line at the normal size adds 24 logical pixels above the controls.
 On Android both lines use the available heading area.
 Keep playback controls anchored to the bottom.
