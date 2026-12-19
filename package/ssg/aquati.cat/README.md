@@ -209,6 +209,8 @@ scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
 runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
 and writes the result to `public/` where `build:site` picks it up as a regular static asset.
+The source scan and icon-name list are sorted before subsetting,
+so the same source tree produces identical WOFF2 bytes in every checkout.
 Variable axes (`wght`,
 `opsz`,
 `FILL`,
