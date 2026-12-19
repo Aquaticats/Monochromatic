@@ -271,6 +271,17 @@ Added on 2026-12-15 for `nightly-2026-12-15`:
 The driver the tests and the linter build can fail before either reaches this package's code;
 `doc/troubleshooting/dylint-driver-build-needs-a-rustup-proxy-cargo.md` (repository root) records that failure and its workaround.
 
+Pants runs every Cargo target of this package through `bin/cargo-with-lock-toolchain.ts`,
+which the root `BUILD` names as its `cargo-with-lock-toolchain` system binary.
+The wrapper reads the channel from the nearest `rust-toolchain.toml` or,
+when a package has none,
+from `chromapm.lock.json`,
+puts the directory holding `rustup` first on `PATH`,
+and starts Cargo through that proxy.
+The proxy sets `RUSTUP_TOOLCHAIN` for `dylint-link` and for the driver build Dylint sanitizes,
+as Mise's environment did before the Pants targets became the task source.
+The package's `bless` and `run` targets spawn the same wrapper.
+
 ### Tasks
 
 The committed [`BUILD`](BUILD) file defines this package's tasks.

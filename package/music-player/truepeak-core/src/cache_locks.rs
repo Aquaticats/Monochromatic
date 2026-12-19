@@ -1,8 +1,9 @@
 //! Time and Opus lock records that recover the library secret without the OS keystore (behind `service`).
 //!
 //! Each folder with at least `MIN_FILES` tracks gets `L_SUB` locks (the unit root gets `L_ROOT`).
-//! Lock `j` picks the `K` lowest-ranked files by size, hashes their member digests into a 16-byte
-//! locator and 32-byte XOR mask, and stores `locator | mask XOR secret`.
+//! Lock `j` picks the `K` lowest-ranked files by size,
+//! hashes their member digests into a 16-byte locator and 32-byte XOR mask,
+//! and stores `locator | mask XOR secret`.
 //! Opening tries the `K + EXTRA` lowest-ranked files across every `K`-subset (45 subsets),
 //! tolerating up to `EXTRA` added or edited files among the lock's candidates.
 

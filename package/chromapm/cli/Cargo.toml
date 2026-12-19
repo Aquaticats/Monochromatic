@@ -50,8 +50,9 @@ shadow_unrelated = "deny"
 # `src/toolchain/the_process_table_this_run_reads.rs`, which answers the machine's own `/proc` without this feature;
 # the controls that name a table, and the gate that runs them, build with it, so the release and the controls are told
 # apart by the manifest and never by a variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
-# Every test target passes `--features test-seams`, the built program included, so a control reads the process table
-# only in that build; a release build carries no read of the variable.
+# Every task of the package's `BUILD` file that builds a test target passes this feature, and a test build without it
+# fails at the guard in `tests/toolchain.rs` with a message naming the flag to pass. A release build is
+# compiled without it and reads no variable.
 test-seams = []
 
 [lib]
