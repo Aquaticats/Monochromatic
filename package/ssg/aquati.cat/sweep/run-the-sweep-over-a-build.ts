@@ -1,7 +1,7 @@
 /**
  Serves one built site on loopback, drives the sweep's four arms over it, and writes the report.
 
- This is what `mise run //package/ssg/aquati.cat:test:sweep -- --dist <dir>` runs:
+ This is what `pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist <dir>` runs:
 
  ```sh
  node sweep/run-the-sweep-over-a-build.ts --dist dist

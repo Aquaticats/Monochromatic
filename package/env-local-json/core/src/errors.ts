@@ -228,6 +228,97 @@ export class EnvLocalJsonMissingIdentityError extends Error {
 }
 
 /**
+ Why moving the age identity to the monochromatic-dev configuration directory
+ failed.
+ */
+export type EnvLocalJsonAgeIdentityMigrationFailureReason =
+  | 'legacy-not-a-file'
+    | 'legacy-unreadable'
+    | 'destination-unusable'
+    | 'copy-failed';
+
+/**
+ Plain-language text for each identity migration failure reason.
+ */
+const AGE_IDENTITY_MIGRATION_FAILURE_TEXT: Readonly<Record<EnvLocalJsonAgeIdentityMigrationFailureReason, string>> = {
+  'legacy-not-a-file': 'the legacy identity path is not a regular file',
+  'legacy-unreadable': 'the legacy identity path could not be read',
+  'destination-unusable': 'the new identity path is not usable',
+  'copy-failed': 'the identity file could not be copied',
+};
+
+/**
+ Raised when the age identity migration cannot copy the legacy file.
+
+ @example
+ ```ts
+ try {
+   await migrateAgeIdentity({ env, home });
+ }
+ catch (error) {
+   if (error instanceof EnvLocalJsonAgeIdentityMigrationError) console.log(error.reason);
+ }
+ ```
+ */
+export class EnvLocalJsonAgeIdentityMigrationError extends Error {
+  /**
+   Legacy age identity path the migration tried to copy from.
+   */
+  public readonly from: string;
+
+  /**
+   New age identity path the migration tried to copy to.
+   */
+  public readonly to: string;
+
+  /**
+   Failure class, never key material.
+   */
+  public readonly reason: EnvLocalJsonAgeIdentityMigrationFailureReason;
+
+  /**
+   Creates one identity migration failure.
+
+   @param from - legacy identity path
+
+   @param to - destination identity path
+
+   @param reason - failure class
+
+   @param cause - underlying failure when one is known
+
+   @example
+   ```ts
+   throw new EnvLocalJsonAgeIdentityMigrationError({
+     from: '/home/a/.config/mise/age.txt',
+     to: '/home/a/.config/monochromatic-dev/age.txt',
+     reason: 'legacy-not-a-file',
+   });
+   ```
+   */
+  public constructor({
+    from,
+    to,
+    reason,
+    cause,
+  }: {
+    readonly from: string;
+    readonly to: string;
+    readonly reason: EnvLocalJsonAgeIdentityMigrationFailureReason;
+    readonly cause?: unknown;
+  },) {
+    super(
+      `age identity migration from ${from} to ${to} failed: ${AGE_IDENTITY_MIGRATION_FAILURE_TEXT[reason]}`,
+      cause === undefined ? undefined : { cause, },
+    );
+    this.name = 'EnvLocalJsonAgeIdentityMigrationError';
+    this.from = from;
+    this.to = to;
+    this.reason = reason;
+  }
+}
+
+/**
  Raised when the `sops` executable cannot be found on the curated `PATH`.
 
  @example

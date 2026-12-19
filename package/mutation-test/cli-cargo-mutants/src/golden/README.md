@@ -103,10 +103,10 @@ they are not copies of product packages.
 ### Task scenarios
 
 - `task-inline-list`:
-  a mise task whose `shell` is inline TypeScript runs and passes `exclusionArguments` to the
+  a Pants `adhoc_tool` target that runs inline TypeScript runs and passes `exclusionArguments` to the
   made-up `cargo mutants --list` call.
 - `task-after-report`:
-  a plain mise task runs the made-up campaign adapter and `runCampaign` calls its `afterReport`
+  a plain Pants `adhoc_tool` target runs the made-up campaign adapter and `runCampaign` calls its `afterReport`
   hook with the evidence directory.
 
 ## Old scenarios that went and why

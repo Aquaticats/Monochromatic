@@ -33,8 +33,8 @@ import {
 export type GoldenScenario = {
   readonly name: string;
   /**
-   How the behavior is reached: a Node script, or a mise task, run as the task's `shell` setting says (TypeScript
-   source or a shell command).
+   How the behavior is reached: a Node script, or a Pants task, run as the target's runnable and args say
+   (TypeScript source or a shell command).
    */
   readonly kind: 'script' | 'task';
   /**
@@ -129,7 +129,7 @@ async function runKind({
     source,
     inline
   } = await taskSource({
-    miseFile: scenario.script,
+    taskFile: scenario.script,
     task: scenario.args[0] ?? '',
   });
   if (!inline)

@@ -18,6 +18,10 @@
     "LICENSES"
   ],
   "pants": {
+    "inputs": [
+      "package/forbidden-strings/core/.cargo/mutants.toml",
+      "package/forbidden-strings/core/bin/build-test-image.ts"
+    ],
     "tasks": {
       "campaign:parallel": {
         "workspace": true,
