@@ -1262,7 +1262,8 @@ no reviewer from another vendor has read it.
   which starts each task as a Pants target and translates a forwarded usage word into the target's
   `usage_*` environment variable.
   The macOS and Windows semantic bridge jobs run `ci-push-checks-semantic-bridge-host.ts`,
-  a direct Node program, because Pants has no Windows archive and the setup action installs it on Linux only.
+  a direct Node program,
+  because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
