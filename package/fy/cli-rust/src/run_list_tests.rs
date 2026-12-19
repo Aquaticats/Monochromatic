@@ -113,7 +113,8 @@ impl Write for RecordingWriter {
 struct FailingWriter {
     /// Error kind returned by the failing stream operation.
     kind: io::ErrorKind,
-    /// True to fail in `flush`, false to fail in `write`.
+    /// True to fail in `flush`,
+    /// false to fail in `write`.
     fail_on_flush: bool,
 }
 

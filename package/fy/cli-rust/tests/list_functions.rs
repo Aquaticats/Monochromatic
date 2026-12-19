@@ -43,7 +43,8 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///     `Command`, `Output` and `Stdio` start and inspect fixture processes.
+///     `Command`,
+///     `Output` and `Stdio` start and inspect fixture processes.
 /// Why:
 ///     Closed-pipe,
 ///     rustdoc-wrapper and host-triple checks need direct process control.

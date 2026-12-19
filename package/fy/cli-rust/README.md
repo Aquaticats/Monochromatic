@@ -129,6 +129,8 @@ The JSON file is read from `<target_directory>/doc/<library>.json`;
 an existing JSON file there is removed before rustdoc runs,
 so a failed run cannot return an older list,
 and a crate configured with `[build] target` fails naming the missing JSON file.
+Cargo's rustdoc run replaces any existing HTML documentation for the crate under `target/doc`;
+a later `cargo doc` rebuilds it.
 When standard output is a closed pipe,
 the listing ends quietly with a success status.
 
@@ -403,6 +405,7 @@ revised after a Claude Sonnet gate review on 2026-12-19;
 `--list` added by Pi on 2026-12-19;
 revised by Pi on 2026-12-19 to add repository name search;
 revised by Pi on 2026-12-19 to answer the gate review of that search;
+revised by Pi on 2026-12-19 to answer the gate review of `--list`;
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

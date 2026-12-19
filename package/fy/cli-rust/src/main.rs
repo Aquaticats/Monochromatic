@@ -148,16 +148,6 @@ mod lockfile_policy;
 /// ```
 mod package_argument;
 /// What:
-///     Finds a bare package name in this repository's `package/*/*/Cargo.toml` manifests.
-/// Why:
-///     The repository root has no Cargo workspace for Cargo metadata to search.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { searchRepositoryForPackage } from './repository_crate_search.ts';
-/// ```
-mod repository_crate_search;
-/// What:
 ///     Collects public free function paths from rustdoc JSON.
 /// Why:
 ///     `--list` follows modules and re-exports to the paths a caller writes.
@@ -167,6 +157,16 @@ mod repository_crate_search;
 /// import { collectPublicFunctionPaths } from './public_function_paths.ts';
 /// ```
 mod public_function_paths;
+/// What:
+///     Finds a bare package name in this repository's `package/*/*/Cargo.toml` manifests.
+/// Why:
+///     The repository root has no Cargo workspace for Cargo metadata to search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { searchRepositoryForPackage } from './repository_crate_search.ts';
+/// ```
+mod repository_crate_search;
 /// What:
 ///     Runs one call end to end.
 /// Why:

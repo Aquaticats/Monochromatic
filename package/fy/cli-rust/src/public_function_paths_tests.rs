@@ -56,7 +56,8 @@ use rustdoc_types::{
 /// ```
 use std::collections::HashMap;
 /// What:
-///     `Duration`, `mpsc` and `thread` wait a bounded time for cyclic traversal controls.
+///     `Duration`,
+///     `mpsc` and `thread` wait a bounded time for cyclic traversal controls.
 /// Why:
 ///     A cycle without its guard must fail the test instead of hanging forever.
 ///
