@@ -759,9 +759,10 @@ non-deterministic:
   `__PANTS_*` and the host's variables),
   and `dev:site`'s `task-run` arm records the mise handover command
   instead of `mise watch --watch src --restart serve:site`.
-  It waits on the comparison comparing only the selected task's command and the
-  variables it reads,
-  or the generator passing the same environment and dependency commands for both.
+  It waits on a comparison that compares only the selected task's command and
+  the variables it reads,
+  or a generator change passing the same environment and dependency commands for
+  both.
 - `package/done/variant-postcss`:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
@@ -848,24 +849,28 @@ non-deterministic:
   list process and unit state,
   handle worktrees,
   write briefs and read remote machine listings;
-  its 28 state-changing,
-  starting,
-  writing and provider-listing tasks are declared manual,
+  its 28 tasks that touch running Pi runs,
+  systemd units,
+  worktrees,
+  briefs or rented machines are declared manual,
   workspace and session,
-  with the host programs they run as `binaries`,
+  with the programs they run outside this package declared as `binaries`,
   `test:unit` is declared workspace and session with
   `sops`, `age` and `age-keygen` because it reads the checkout's `.git` and runs
   those fixtures,
   and the manifest declares `package/git-policy/cli/src` and its README in
   `pants.inputs` for the wrapper-source test.
-  Its normal comparison read 0 mismatched,
-  with `test:unit` and `buildAndTest` exiting 1 in both arms on the root Beam
-  guest because their permission tests expect a non-root account,
+  Its normal comparison read 0 mismatched;
+  many deterministic helpers (including
+  `check-a-start-after-a-merge-to-the-drivers-source`,
+  `list-processes-whose-command-line-holds-text` and
+  `list-running-units-whose-worktree-is-gone`),
+  `test:unit` and `buildAndTest` exit 1 in both arms on the Beam guest
+  with 0 differing files,
   and `format:dprint` needed the locked `dprint` on the guest.
   Its 28 manual probes match in command and differ in runner and ambient
   environment names (`PATH`,
   `MISE_*`,
-  `TASK_*`,
   `__MISE_*`,
   `_PANTS_*`,
   `__PANTS_*` and the host's variables).
