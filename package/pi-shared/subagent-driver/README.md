@@ -8084,10 +8084,14 @@ The watch reads the state folder's `keys.txt`,
 `handled.txt` and `ended-and-not-merged-yet.txt` on every look:
 
 - A key is the first forty characters of a run's name.
-  An entry in `handled.txt` names the key and, after a tab, the run folder it handled.
+  An entry in `handled.txt` names the key and,
+  after a tab,
+  the run folder it handled.
   It leaves the key alone only while that run folder is the newest run folder of its name,
   so a later run of a reused name is reported when it ends.
-  A legacy entry naming only the key, and a word in `ended-and-not-merged-yet.txt`, leave the key alone as before.
+  A legacy entry naming only the key,
+  and a word in `ended-and-not-merged-yet.txt`,
+  leave the key alone as before.
   A key whose text appears in the manager's active unit listing is still running.
   Every other key is an ended agent.
 - A run name longer than forty characters whose key another long run shares is a twin.
@@ -8170,7 +8174,8 @@ The command continues an ended agent in its own conversation under its own run n
   window it is the script's fallback of 400 turns,
   so 500 after the quarter.
   `--turn-cap` overrides it.
-- The run's key is removed from `handled.txt`, including an entry that names a run folder,
+- The run's key is removed from `handled.txt`,
+  including an entry that names a run folder,
   and from `ended-and-not-merged-yet.txt` when either file holds it,
   each file rewritten by renaming a new file into place,
   so the watch reports the new run's end once;
