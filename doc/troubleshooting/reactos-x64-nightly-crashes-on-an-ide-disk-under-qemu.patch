@@ -1,0 +1,32 @@
+diff --git a/hal/halx86/generic/dma.c b/hal/halx86/generic/dma.c
+index ad0f761e..0a22346a 100644
+--- a/hal/halx86/generic/dma.c
++++ b/hal/halx86/generic/dma.c
+@@ -1249,6 +1249,27 @@ HalBuildScatterGatherList(
+     ULONG SgSize, NumberOfMapRegisters;
+     PSCATTER_GATHER_CONTEXT ScatterGatherContext;
+     BOOLEAN UsingUserBuffer;
++    PPFN_NUMBER Pages;
++    ULONG i, PageIndex, PagesNeeded;
++    PHYSICAL_ADDRESS HighestAcceptableAddress;
++
++    if (AdapterObject->MasterDevice &&
++        AdapterObject->Dma32BitAddresses &&
++        !AdapterObject->Dma64BitAddresses)
++    {
++        HighestAcceptableAddress = HalpGetAdapterMaximumPhysicalAddress(AdapterObject);
++        Pages = MmGetMdlPfnArray(Mdl);
++        PageIndex = ((ULONG_PTR)CurrentVa - (ULONG_PTR)Mdl->StartVa) >> PAGE_SHIFT;
++        PagesNeeded = ADDRESS_AND_SIZE_TO_SPAN_PAGES(CurrentVa, Length);
++        for (i = 0; i < PagesNeeded; i++)
++        {
++            if ((((ULONG64)Pages[PageIndex + i]) << PAGE_SHIFT) >
++                HighestAcceptableAddress.QuadPart)
++            {
++                return STATUS_INSUFFICIENT_RESOURCES;
++            }
++        }
++    }
+ 
+     Status = HalCalculateScatterGatherListSize(AdapterObject,
+                                                Mdl,

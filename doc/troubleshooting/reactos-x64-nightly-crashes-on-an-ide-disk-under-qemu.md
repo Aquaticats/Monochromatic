@@ -11,7 +11,7 @@ a GitHub Actions reproduction repository passed its 3 GiB control boot and faile
 8 GiB IDE assertion in two runs on 2026-12-19;
 a minimal HAL patch was built as `halmp.dll`,
 booted in `mvm` guests at 3 and 8 GiB,
-and tested in the reproduction repository's `patched-hal` workflow job on 2026-12-19.
+and its `patched-hal` workflow job passed the 8 GiB IDE boot on 2026-12-19.
 Open:
 the IDE runs were not repeated through `mvm`,
 whose ReactOS guests use a SATA disk;
@@ -557,9 +557,9 @@ An earlier bounce-buffer variant of the patch produced `INACCESSIBLE_BOOT_DEVICE
 (`0x0000007B`,
 `0xC0000034`) on the 8 GiB IDE boot;
 the refusal patch replaces it.
-The public repository's `patched-hal` job runs the same patch against the IDE-installed nightly at 3 and 8 GiB;
-[CI run 50480622587](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50480622587)
-is recorded at the end of this subsection when it completes.
+The public repository's `patched-hal` job runs the same patch against the IDE-installed nightly and boots it at 8 GiB;
+its job in [CI run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105) succeeded on 2026-12-19:
+the 8 GiB IDE boot reached the desktop with the patched HAL.
 
 ## Verified workarounds
 
@@ -716,8 +716,8 @@ The filer should check the live repository again on the day of posting.
    so ATAPI falls back to PIO instead of reaching the 32-bit PRD assertion.
    The patched 8 GiB `mvm` guest reached the desktop and its agent answered `ver`;
    the 3 GiB control kept `10.0.2.15`.
-   The public reproduction repository's `patched-hal` job runs the same patch on the IDE-installed nightly,
-   and its result is recorded in Verification.
+   The public reproduction repository's `patched-hal` job succeeded on the IDE-installed nightly at 8 GiB in
+   [run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105).
    The 8 GiB `mvm` guest still had no network adapter in `ipconfig`.
 
 Because constraint 6 is met for the IDE path,
@@ -786,6 +786,8 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    The GitHub Actions workflow in the reproduction repository passed the 3 GiB
    control boot and failed the 8 GiB assertion step in two runs:
    [run 1](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172) and [run 2](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611).
+   The `patched-hal` job built the patch and passed the 8 GiB IDE boot in
+   [run 3](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105).
    The local mvm 3 GiB and 8 GiB `ipconfig` runs are recorded in Verification.
 7. Make the reproduction runnable by others:
    **run on 2026-12-19**.
@@ -803,7 +805,7 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    no local path and no token.
 8. Verdict:
    **prepared for the owner to post;
-   no filing recommendation** because constraint 6 is blocked.
+   filing recommended** because constraint 6 is met for the IDE path.
    Filing is the poster's decision.
    Risk to the poster:
    a public Jira comment is tied to the poster's account;
@@ -820,7 +822,18 @@ Outside the fence,
 the fields only the poster can answer are the Jira account that posts and the
 short covering note in the poster's own words.
 The covering note must carry the facts listed in the bracketed placeholder,
-and all AI-written text goes inside the single `<details>` block.
+and all AI-written text goes inside the single `{quote}` block,
+labelled on its first line.
+The text is Jira wiki markup,
+because ReactOS Jira renders that and not Markdown:
+CORE-20869 and CORE-15767 use `{code}` and `{{...}}`,
+and CORE-10495 shows a single line break rendered as a forced break.
+So each paragraph is one line,
+code is `{{...}}`,
+and blocks are `{noformat}`.
+`pandoc` 3.11 converted the Markdown draft (`--from=gfm --to=jira --wrap=none`),
+and its Jira reader parsed the result back as one `{quote}` block;
+Jira's own renderer was not run.
 The poster writes any PR description or commit message themselves
 (`CONTRIBUTING.md` line 84);
 code commits need the author's real legal name (`CONTRIBUTING.md` lines 66 to 67).
@@ -832,141 +845,33 @@ The checks the owner should do before posting:
 read the final text and the reproduction repository,
 check the live repository for a trust or blocklist system and for any new comment or fix on CORE-20869,
 write the covering note in their own words,
+switch Jira's editor to its preview to see the text rendered,
 and post from their own Jira account.
 
-~~~md
-[OWNER: replace this bracketed paragraph with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository carries two failing CI runs and a minimal HAL patch, that the patch booted the IDE disk at 8 GiB while the 8 GiB mvm guest still had no network adapter, and that no upstream submission has been posted; your message must make sense without the block below.]
+~~~text
+\[OWNER MESSAGE PLACEHOLDER: replace this bracket with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository carries two failing CI runs and a minimal HAL patch, that the patched-HAL CI job booted the IDE disk at 8 GiB while the 8 GiB mvm guest still had no network adapter, and that no upstream submission has been posted. This message must make sense without the block below.\]
 
-<details>
-<summary>AI-generated analysis, checked by machine in the linked CI runs and guest runs, not verified by the poster</summary>
+{quote}
+*AI-generated analysis* (written by an AI coding assistant; machine-checked by the linked CI runs and guest runs, not verified by the poster)
 
-The same 32-bit DMA condition in ReactOS's HAL affects both the IDE assertion
-reported here and USB devices on QEMU amd64 guests with more than 4 GiB of RAM.
+The same 32-bit DMA condition in ReactOS's HAL affects both the IDE assertion reported here and USB devices on QEMU amd64 guests with more than 4 GiB of RAM.
 
-**User-visible result.** An installed ReactOS `0.4.17-dev-1443-ga9f9b6b` system
-(commit `a9f9b6b3564265852255ed984eca1db303a785bb`) on QEMU's PIIX3 IDE controller
-does not reach the desktop with 8 GiB of guest RAM: it stops on
-`STATUS_ASSERTION_FAILURE` (`0xC0000420`) naming `pciidex.sys` at address
-`0xFFFFF88075FF90B4`, which maps to `PciIdePreparePrdTable`'s
-`ASSERT(SgList->Elements[i].Address.HighPart == 0)` at
-[pata_io.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/pata_io.c#L995-L1001).
-At 4 GiB the screen instead names `fastfat.sys`: the same `int 0x2c` raises
-`STATUS_ASSERTION_FAILURE`, which `FsRtlIsNtstatusExpected` accepts
-([filter.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/ntoskrnl/fsrtl/filter.c#L61-L67)),
-so `FatExceptionFilter` stores it
-([fatdata.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/fatdata.c#L288-L294))
-and `FatFsdRead` calls `FatProcessException`
-([read.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/read.c#L251-L260))
-at `DISPATCH_LEVEL`; its `PAGED_CODE()`
-([fatdata.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/fatdata.c#L322-L354),
-[kefuncs.h](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/sdk/include/xdk/kefuncs.h#L1396-L1401))
-raises the second assertion seen in `fastfat.sys`. The 3 GiB control boot of the
-same installed disk reaches the desktop.
+*User-visible result.* An installed ReactOS {{0.4.17-dev-1443-ga9f9b6b}} system (commit {{a9f9b6b3564265852255ed984eca1db303a785bb}}) on QEMU's PIIX3 IDE controller does not reach the desktop with 8 GiB of guest RAM: it stops on {{STATUS_ASSERTION_FAILURE}} ({{0xC0000420}}) naming {{pciidex.sys}} at address {{0xFFFFF88075FF90B4}}, which maps to {{PciIdePreparePrdTable}}'s {{ASSERT(SgList->Elements[i].Address.HighPart == 0)}} at [pata_io.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/pata_io.c#L995-L1001]. At 4 GiB the screen instead names {{fastfat.sys}}: the same {{int 0x2c}} raises {{STATUS_ASSERTION_FAILURE}}, which {{FsRtlIsNtstatusExpected}} accepts ([filter.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/ntoskrnl/fsrtl/filter.c#L61-L67]), so {{FatExceptionFilter}} stores it ([fatdata.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/fatdata.c#L288-L294]) and {{FatFsdRead}} calls {{FatProcessException}} ([read.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/read.c#L251-L260]) at {{DISPATCH_LEVEL}}; its {{PAGED_CODE()}} ([fatdata.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/filesystems/fastfat/fatdata.c#L322-L354], [kefuncs.h|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/sdk/include/xdk/kefuncs.h#L1396-L1401]) raises the second assertion seen in {{fastfat.sys}}. The 3 GiB control boot of the same installed disk reaches the desktop.
 
-The PATA channel requests a 32-bit PCI scatter/gather DMA adapter in
-[pdo.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/pdo.c#L39-L44).
-For PCI scatter/gather, `HalGetAdapter` sets `MapRegisters = 0`
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L711-L717)),
-leaves `NeedsMapRegisters` false
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L771-L781)),
-and `HalAllocateAdapterChannel` passes a null map-register base to the execution
-routine
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L1580-L1591)).
-`HalpScatterGatherAdapterControl` passes that null base to `IoMapTransfer`
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L1022-L1027)),
-whose `MapRegisterBase == NULL` fast path returns the raw physical address
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L2104-L2119))
-without the `HalpGetAdapterMaximumPhysicalAddress` check used by the
-map-register path
-([dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L2174-L2178),
-[dma.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L233-L252)).
-A disk I/O buffer page above 4 GiB therefore reaches the 32-bit PRD assert
-through the ATAPI scatter/gather list
-([scsi.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/atapi/scsi.c#L555-L561)).
+The PATA channel requests a 32-bit PCI scatter/gather DMA adapter in [pdo.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/pdo.c#L39-L44]. For PCI scatter/gather, {{HalGetAdapter}} sets {{MapRegisters = 0}} ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L711-L717]), leaves {{NeedsMapRegisters}} false ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L771-L781]), and {{HalAllocateAdapterChannel}} passes a null map-register base to the execution routine ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L1580-L1591]). {{HalpScatterGatherAdapterControl}} passes that null base to {{IoMapTransfer}} ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L1022-L1027]), whose {{MapRegisterBase == NULL}} fast path returns the raw physical address ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L2104-L2119]) without the {{HalpGetAdapterMaximumPhysicalAddress}} check used by the map-register path ([dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L2174-L2178], [dma.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/hal/halx86/generic/dma.c#L233-L252]). A disk I/O buffer page above 4 GiB therefore reaches the 32-bit PRD assert through the ATAPI scatter/gather list ([scsi.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/atapi/scsi.c#L555-L561]).
 
-The AHCI channel sets `CHANNEL_FLAG_64_BIT_DMA` only when the controller reports
-`AHCI_CAP_S64A`
-([ahci_generic.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/ahci_generic.c#L398-L402)),
-writes both PRD halves, and relaxes the assert only for 64-bit DMA
-([ahci_io.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/ahci_io.c#L244-L248)).
-That is why the same disk on QEMU's `ich9-ahci` SATA controller reaches the
-desktop at 2, 4 and 8 GiB, while a 32-bit-only AHCI controller would still hit
-the same assert (that configuration was not tried). The `Dma64BitAddresses`
-change in commit `58db9c19` does not alter the PATA path.
+The AHCI channel sets {{CHANNEL_FLAG_64_BIT_DMA}} only when the controller reports {{AHCI_CAP_S64A}} ([ahci_generic.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/ahci_generic.c#L398-L402]), writes both PRD halves, and relaxes the assert only for 64-bit DMA ([ahci_io.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/ahci_io.c#L244-L248]). That is why the same disk on QEMU's {{ich9-ahci}} SATA controller reaches the desktop at 2, 4 and 8 GiB, while a 32-bit-only AHCI controller would still hit the same assert (that configuration was not tried). The {{Dma64BitAddresses}} change in commit {{58db9c19}} does not alter the PATA path.
 
-**USB devices and network.** On the same build, a QEMU USB tablet attached to an
-8 GiB guest's `piix3-uhci` controller appears as `USB\Vid_0000&Pid_0000` with
-`HardwareID: USB\UNKNOWN` and `DeviceDesc: Unknown device`; a QEMU USB keyboard
-gets the same placeholder on the other port. The same tablet on a 3 GiB guest is
-recognized as `USB\Vid_0627&Pid_0001` and binds `hidusb` and `mouhid`. The x64
-debug build's kernel debugger log on the 8 GiB guest shows:
-`USBPORT_CreateDevice: ERROR!!! TransferedLen - 12, Status - 0`, followed by
-`USBH_CreateDevice: USBD_CreateDeviceEx() failed - C000009C`. `TransferedLen` is
-hexadecimal (18 bytes, the device descriptor length) and `Status` is success, so
-the transferred bytes never reached the allocated buffer.
+*USB devices and network.* On the same build, a QEMU USB tablet attached to an 8 GiB guest's {{piix3-uhci}} controller appears as {{USB\Vid_0000&Pid_0000}} with {{HardwareID: USB\UNKNOWN}} and {{DeviceDesc: Unknown device}}; a QEMU USB keyboard gets the same placeholder on the other port. The same tablet on a 3 GiB guest is recognized as {{USB\Vid_0627&Pid_0001}} and binds {{hidusb}} and {{mouhid}}. The x64 debug build's kernel debugger log on the 8 GiB guest shows: {{USBPORT_CreateDevice: ERROR\!\!\! TransferedLen - 12, Status - 0}}, followed by {{USBH_CreateDevice: USBD_CreateDeviceEx() failed - C000009C}}. {{TransferedLen}} is hexadecimal (18 bytes, the device descriptor length) and {{Status}} is success, so the transferred bytes never reached the allocated buffer.
 
-`USBH_PdoQueryId` returns the placeholder only when
-`USBHUB_PDO_FLAG_INIT_PORT_FAILED` is set
-([pnp.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/pnp.c#L1594-L1603),
-[pnp.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/pnp.c#L1632-L1641)),
-after `USBD_CreateDeviceEx` fails
-([usbhub.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/usbhub.c#L4504-L4513),
-[usbhub.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/usbhub.c#L4601-L4603)).
-`USBPORT_CreateDevice` reads the descriptor into a 64-byte pool buffer
-([device.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1126-L1152))
-and rejects it at
-[device.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1168-L1196),
-returning `STATUS_DEVICE_DATA_ERROR`
-([device.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1231-L1231)).
-`USBPORT_StartDevice` requests a 32-bit PCI scatter/gather adapter
-([pnp.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/pnp.c#L553-L566)),
-which takes the same `IoMapTransfer` fast path.
-`USBPORT_MapTransfer` then sets `PhAddress.HighPart = 0`
-([usbport.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/usbport.c#L2401-L2413));
-the UHCI TD stores only the low 32 bits in its `ULONG Buffer` field
-([usbuhci.c](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbuhci/usbuhci.c#L1144-L1145),
-[hardware.h](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbuhci/hardware.h#L202-L202)).
-QEMU's UHCI model defines a 32-bit `td->buffer` and writes incoming data there
-([hcd-uhci.c](https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/hcd-uhci.c#L96-L101),
-[hcd-uhci.c](https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/hcd-uhci.c#L714-L715)),
-while the tablet descriptor itself reports `0x0627:0x0001` with
-`bMaxPacketSize0 = 8`
-([dev-hid.c](https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/dev-hid.c#L297-L312),
-[dev-hid.c](https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/dev-hid.c#L398-L410)).
-On the 3 GiB guest the descriptor buffer lies below 4 GiB, so its address
-survives the 32-bit path. A USB mass-storage device was not tried; the two
-ports held the tablet and keyboard.
+{{USBH_PdoQueryId}} returns the placeholder only when {{USBHUB_PDO_FLAG_INIT_PORT_FAILED}} is set ([pnp.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/pnp.c#L1594-L1603], [pnp.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/pnp.c#L1632-L1641]), after {{USBD_CreateDeviceEx}} fails ([usbhub.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/usbhub.c#L4504-L4513], [usbhub.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbhub/usbhub.c#L4601-L4603]). {{USBPORT_CreateDevice}} reads the descriptor into a 64-byte pool buffer ([device.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1126-L1152]) and rejects it at [device.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1168-L1196], returning {{STATUS_DEVICE_DATA_ERROR}} ([device.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/device.c#L1231-L1231]). {{USBPORT_StartDevice}} requests a 32-bit PCI scatter/gather adapter ([pnp.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/pnp.c#L553-L566]), which takes the same {{IoMapTransfer}} fast path. {{USBPORT_MapTransfer}} then sets {{PhAddress.HighPart = 0}} ([usbport.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbport/usbport.c#L2401-L2413]); the UHCI TD stores only the low 32 bits in its {{ULONG Buffer}} field ([usbuhci.c|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbuhci/usbuhci.c#L1144-L1145], [hardware.h|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/usb/usbuhci/hardware.h#L202-L202]). QEMU's UHCI model defines a 32-bit {{td->buffer}} and writes incoming data there ([hcd-uhci.c|https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/hcd-uhci.c#L96-L101], [hcd-uhci.c|https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/hcd-uhci.c#L714-L715]), while the tablet descriptor itself reports {{0x0627:0x0001}} with {{bMaxPacketSize0 = 8}} ([dev-hid.c|https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/dev-hid.c#L297-L312], [dev-hid.c|https://github.com/qemu/qemu/blob/d82d183997549b1c62836a19621dad1cb48fbaf5/hw/usb/dev-hid.c#L398-L410]). On the 3 GiB guest the descriptor buffer lies below 4 GiB, so its address survives the 32-bit path. A USB mass-storage device was not tried; the two ports held the tablet and keyboard.
 
-In a local mvm test with a SATA disk, an 8 GiB ReactOS guest also had no network
-adapter in `ipconfig`, while a 3 GiB guest showed `10.0.2.15`; the network driver
-was not traced separately.
-With the minimal HAL patch, the 8 GiB mvm guest reached the desktop and its guest
-agent answered `ver`, but `ipconfig` still listed no adapter; the 3 GiB control
-kept `10.0.2.15`.
+In a local mvm test with a SATA disk, an 8 GiB ReactOS guest also had no network adapter in {{ipconfig}}, while a 3 GiB guest showed {{10.0.2.15}}; the network driver was not traced separately. With the minimal HAL patch, the 8 GiB mvm guest reached the desktop and its agent answered {{ver}}, but {{ipconfig}} still listed no adapter; the 3 GiB control kept {{10.0.2.15}}.
 
-**Reproduction.** A minimal reproduction repository is at
-<https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction>. Its
-GitHub Actions workflow pins this build by SHA-256, installs it unattended on an
-IDE disk, runs a 3 GiB control boot that reaches the desktop, and fails the 8 GiB
-boot on the assertion. Two runs on 2026-12-19 failed on that 8 GiB assertion
-step after the control passed:
-[run 1](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172)
-and
-[run 2](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611).
-It also carries the minimal HAL patch as `reactos-hal-above-4gib.patch` and a
-`patched-hal` workflow job that builds `halmp.dll` from the same commit, writes
-it into the installed disk, and boots it at 3 and 8 GiB.
+*Reproduction.* A minimal reproduction repository is at [https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction]. Its GitHub Actions workflow pins this build by SHA-256, installs it unattended on an IDE disk, runs a 3 GiB control boot that reaches the desktop, and fails the 8 GiB boot on the assertion. Two runs on 2026-12-19 failed on that 8 GiB assertion step after the control passed: [run 1|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172] and [run 2|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611]. It also carries the minimal HAL patch as {{reactos-hal-above-4gib.patch}} and a {{patched-hal}} workflow job that builds {{halmp.dll}} from the same commit, writes it into the installed disk, and boots it at 8 GiB; that job passed in [run 3|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105].
 
-**Suggested fix.** The fix belongs in the HAL's 32-bit scatter/gather path
-(allocate map registers and bounce buffers, or refuse or fall back for buffers
-above 4 GiB), or in the PATA driver's DMA decision and `USBPORT_StartDevice`'s
-DMA description. The minimal patch in the reproduction repository makes
-`HalBuildScatterGatherList` refuse a 32-bit bus master scatter/gather request
-when any spanned page lies above the adapter's maximum physical address, so
-ATAPI falls back to PIO; it booted the installed disk at 8 GiB on PIIX3 IDE,
-and the 3 GiB control kept working. It did not restore the 8 GiB mvm guest's
-network adapter.
-</details>
+*Suggested fix.* The fix belongs in the HAL's 32-bit scatter/gather path (allocate map registers and bounce buffers, or refuse or fall back for buffers above 4 GiB), or in the PATA driver's DMA decision and {{USBPORT_StartDevice}}'s DMA description. The minimal patch in the reproduction repository makes {{HalBuildScatterGatherList}} refuse a 32-bit bus master scatter/gather request when any spanned page lies above the adapter's maximum physical address, so ATAPI falls back to PIO; it booted the installed disk at 8 GiB on PIIX3 IDE, and the 3 GiB control kept working. It did not restore the 8 GiB mvm guest's network adapter.
+{quote}
 ~~~
 
 [pata-995]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/drivers/storage/ide/pciidex/chipset/pata_io.c#L995-L1001
