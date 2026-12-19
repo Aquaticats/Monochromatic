@@ -15,9 +15,13 @@ which checks every package before and after it and opens a fix-forward issue for
 ## Processor allowance
 
 `src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
-it, caps it at the affinity mask and returns at least one processor. The root `mise.toml` variable `processor_allowance`
-imports it for the fanout and test-file runner, and the generated `BUILD` files embed that variable.
-`src/processor-allowance.unit.test.ts` covers the quota, fallback and malformed-file cases.
+it,
+caps it at the affinity mask and returns at least one processor.
+The root `mise.toml` variable `processor_allowance`
+imports it for the fanout and test-file runner,
+and the generated `BUILD` files embed that variable.
+`src/processor-allowance.unit.test.ts` covers the quota,
+fallback and malformed-file cases.
 
 ## Fetching locked Rust dependencies together
 
