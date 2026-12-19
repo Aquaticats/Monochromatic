@@ -91,22 +91,27 @@ for (const buildRoot of buildRoots) {
       continue;
     }
     for (const entry of readdirSync(profBuild)) {
-      if (!entry.startsWith("opusic-sys-")) {
-        continue;
-      }
-      const cacheDir = join(process.cwd(), profBuild, entry, "out", "build");
-      const cachePath = join(cacheDir, "CMakeCache.txt");
-      if (!existsSync(cachePath)) {
-        continue;
-      }
-      const cache = readFileSync(cachePath, "utf8");
-      const currentDirectory = `CMAKE_CACHEFILE_DIR:INTERNAL=${cacheDir}`;
-      const healthy = cache.includes(toolchainFile)
-        && cache.includes(currentDirectory)
-        && !cache.includes("SSE1_SUPPORTED:INTERNAL=1");
-      if (!healthy) {
-        console.log(`Purging poisoned opusic-sys CMake cache (forces clean reconfigure): ${join(profBuild, entry)}`);
-        rmSync(join(profBuild, entry), { recursive: true, force: true });
+      // Cargo stores build scripts either as opusic-sys-<hash> or opusic-sys/<hash>.
+      const cacheRoots = entry === "opusic-sys"
+        ? readdirSync(join(profBuild, entry)).map((hash) => join(entry, hash))
+        : entry.startsWith("opusic-sys-")
+          ? [entry]
+          : [];
+      for (const cacheRoot of cacheRoots) {
+        const cacheDir = join(process.cwd(), profBuild, cacheRoot, "out", "build");
+        const cachePath = join(cacheDir, "CMakeCache.txt");
+        if (!existsSync(cachePath)) {
+          continue;
+        }
+        const cache = readFileSync(cachePath, "utf8");
+        const currentDirectory = `CMAKE_CACHEFILE_DIR:INTERNAL=${cacheDir}`;
+        const healthy = cache.includes(toolchainFile)
+          && cache.includes(currentDirectory)
+          && !cache.includes("SSE1_SUPPORTED:INTERNAL=1");
+        if (!healthy) {
+          console.log(`Purging poisoned opusic-sys CMake cache (forces clean reconfigure): ${join(profBuild, cacheRoot)}`);
+          rmSync(join(profBuild, cacheRoot), { recursive: true, force: true });
+        }
       }
     }
   }
