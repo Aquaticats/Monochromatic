@@ -150,7 +150,8 @@ impl Controller {
     /// after a failed open of the selected row nothing may stay loaded,
     /// or the next toggle would resume the
     ///  previous track under the new row instead of trying to open the new row's file.
-    /// A removed selected file has the same need: its old decoder and clock must not report or resume.
+    /// A removed selected file has the same need:
+    ///      its old decoder and clock must not report or resume.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
