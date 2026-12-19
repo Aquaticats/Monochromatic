@@ -86,57 +86,93 @@ use support::{
 };
 
 /// What:
-///     Runs `rustup run stable cargo --version` and fails if stable is unavailable.
+///     Finds the real stable Cargo executable with `rustup which`,
+///     or prints why the control is skipped and answers `None`.
 /// Why:
-///     The control must use the installed stable Cargo that prints the real refusal.
+///     A CI job installs only the locked nightly toolchain,
+///     while this control needs a real stable Cargo beside it to print its `-Z` refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function requireStableCargoVersion(): void {
-///   const result = spawnSync('rustup', ['run', 'stable', 'cargo', '--version']);
-///   if (result.status !== 0) throw new Error('stable Cargo is required');
+/// function stableCargoIfAvailable(): string | undefined {
+///   const result = spawnSync('rustup', ['which', '--toolchain', 'stable', 'cargo']);
+///   if (result.error || result.status !== 0) { console.error(`skipping the nightly-Cargo refusal control: ${reason}`); return undefined; }
+///   return result.stdout.trim();
 /// }
 /// ```
 #[cfg(unix)]
-fn require_stable_cargo_version() {
-    let output: Output = Command::new("rustup")
-        .args(["run", "stable", "cargo", "--version"])
-        .output()
-        .expect("start rustup run stable cargo --version");
-    assert!(
-        output.status.success(),
-        "rustup run stable cargo --version failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-}
-
-/// What:
-///     Finds the real stable Cargo executable with `rustup which`.
-/// Why:
-///     A symlink to that executable makes the tool run stable Cargo without a script wrapper.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function stableCargoPath(): string {
-///   return execFileSync('rustup', ['which', '--toolchain', 'stable', 'cargo']).trim();
-/// }
-/// ```
-#[cfg(unix)]
-fn stable_cargo_path() -> PathBuf {
-    let output: Output = Command::new("rustup")
+fn stable_cargo_if_available() -> Option<PathBuf> {
+    // What:     `match` picks the arm whose pattern fits the value; `Ok(output)` carries a started program's `Output` and `Err(error)` a start failure.
+    // Why:      A runner without `rustup` skips this control with a printed reason instead of panicking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let output: SpawnSyncReturns<string>;
+    // try { output = spawnSync('rustup', ['which', '--toolchain', 'stable', 'cargo'], { encoding: 'utf8' }); }
+    // catch (error) { console.error(`skipping the nightly-Cargo refusal control: ${error}`); return undefined; }
+    // ```
+    let output: Output = match Command::new("rustup")
         .args(["which", "--toolchain", "stable", "cargo"])
         .output()
-        .expect("start rustup which for stable cargo");
-    assert!(
-        output.status.success(),
-        "rustup which --toolchain stable cargo failed: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let text: String = String::from_utf8(output.stdout)
-        .expect("the stable cargo path is UTF-8")
-        .trim()
-        .to_owned();
-    return PathBuf::from(text);
+    {
+        Ok(output) => output,
+        Err(error) => {
+            eprintln!(
+                "skipping the nightly-Cargo refusal control: rustup could not be started: {error}"
+            );
+            return None;
+        }
+    };
+    if !output.status.success() {
+        // What:     `!output.status.success()` tests the nonzero exit status, and `trim()` removes surrounding whitespace from the reason.
+        // Why:      A runner with only the pinned nightly has no stable toolchain, so the control prints that and skips.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (output.status !== 0) { console.error(`skipping the nightly-Cargo refusal control: ${output.stderr.trim()}`); return undefined; }
+        // ```
+        eprintln!(
+            "skipping the nightly-Cargo refusal control: stable Cargo is not installed: {}",
+            String::from_utf8_lossy(&output.stderr).trim()
+        );
+        return None;
+    }
+    // What:     `match String::from_utf8(output.stdout)` decodes the path bytes and returns the `Err(error)` arm when they are not UTF-8.
+    // Why:      A stable path Cargo cannot name as text is not a path this control can link.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const text = new TextDecoder().decode(output.stdout);
+    // ```
+    let text: String = match String::from_utf8(output.stdout) {
+        Ok(text) => text,
+        Err(error) => {
+            eprintln!(
+                "skipping the nightly-Cargo refusal control: the stable Cargo path is not UTF-8: {error}"
+            );
+            return None;
+        }
+    };
+    // What:     `&str` is a borrowed string slice (sibling: the owned `String`); `.trim()` strips whitespace at both ends.
+    // Why:      `rustup which` prints the path on one line with a newline.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const trimmed: string = text.trim();
+    // ```
+    let trimmed: &str = text.trim();
+    if trimmed.is_empty() {
+        eprintln!("skipping the nightly-Cargo refusal control: rustup named no stable Cargo path");
+        return None;
+    }
+    // What:     `Some(PathBuf::from(trimmed))` wraps the owned path as the present variant of `Option` (siblings: `Result`, which carries an error; `None`, no value).
+    // Why:      The caller runs the control only when a real stable Cargo was found.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return PathBuf::from(trimmed);
+    // ```
+    Some(PathBuf::from(trimmed))
 }
 
 /// What:
@@ -153,8 +189,18 @@ fn stable_cargo_path() -> PathBuf {
 #[cfg(unix)]
 #[test]
 fn the_nightly_explanation_fires_against_real_stable_cargo() {
-    require_stable_cargo_version();
-    let stable_cargo: PathBuf = stable_cargo_path();
+    // What:     `match stable_cargo_if_available()` binds the found path or returns early on the absent `None` arm.
+    // Why:      The control skips with its printed reason when no stable toolchain is installed.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stableCargo = stableCargoIfAvailable();
+    // if (stableCargo === undefined) return;
+    // ```
+    let stable_cargo: PathBuf = match stable_cargo_if_available() {
+        Some(path) => path,
+        None => return,
+    };
     let folder = make_standalone_crate(
         "stable-cargo-refusal",
         "stable-cargo-refusal",

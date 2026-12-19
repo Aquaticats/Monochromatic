@@ -73,7 +73,8 @@ use std::process::{
     Output,
 };
 /// What:
-///     The shared repository and package fixture builders and tool runner.
+///     The shared repository and package fixture builders,
+///     tool runner and inherited-target helper.
 /// Why:
 ///     The controls use one fixture shape and one process helper.
 ///
@@ -86,6 +87,7 @@ use support::{
     FAILURE_STATUS,
     SUCCESS_STATUS,
     add_repository_package,
+    clear_inherited_target_directory,
     fixture_folder,
     generate_lockfile,
     make_repository_root,
@@ -564,6 +566,9 @@ fn a_removed_current_directory_is_reported() {
     let folder = fixture_folder("removed-cwd");
     let cwd: PathBuf = folder.path().to_path_buf();
     let mut command = Command::new(BIN);
+    // What: remove an inherited target folder so the fixture keeps its own.
+    // Why: the refusal is checked before any generated entry is written in the fixture.
+    clear_inherited_target_directory(&mut command);
     // `pre_exec` runs after fork and before exec, so the child enters the folder and removes it.
     unsafe {
         command.pre_exec(move || {

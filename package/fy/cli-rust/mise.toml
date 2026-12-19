@@ -21,5 +21,5 @@ description = "Format the crate's Rust sources as the root `rustfmt.toml` lays t
 run = "cargo fmt"
 
 [tasks.test]
-description = "Exercise the rust-cli-fy command through nextest"
-run = "cargo nextest run --locked --release"
+description = "Exercise the rust-cli-fy command through nextest, printing a skipped control's reason to the log"
+run = "cargo nextest run --locked --release --success-output=final"

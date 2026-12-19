@@ -1259,6 +1259,9 @@ no reviewer from another vendor has read it.
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
+  The `rust-cli-fy` check fetches the registry crates its disposable fixtures resolve
+  with `cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`
+  and then runs `//package/fy/cli-rust:test` as its own step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
   which needs only `quick`.
@@ -2294,6 +2297,8 @@ and the id in the step's name is what tells their records apart:
   `bash-poke-tui`.
 - `ci-push-checks-tsrs-filter-v1`:
   `tsrs-filter`.
+- `ci-push-checks-rust-cli-fy-v1`:
+  `rust-cli-fy`.
 - `ci-push-checks-semantic-bridge-v3`:
   the three `semantic-bridge-<platform>` checks.
   `v2` is the bump the corrected `package/ownership-marker/foreign-borrowed/` read path took:

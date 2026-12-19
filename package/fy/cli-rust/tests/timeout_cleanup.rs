@@ -116,6 +116,18 @@ fn path_text(path: &Path) -> &str {
 /// ```
 #[test]
 fn a_timed_out_call_leaves_no_generated_program() {
+    // What:     `if let Err(reason) = ...` runs the block only when `generated_programs_in_group` answers the failure arm `Err`.
+    // Why:      A runner without a usable `ps` cannot observe the process group, so the control prints its reason and skips.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // try { generatedProgramsInGroup(0); }
+    // catch (reason) { console.error(`skipping the timeout cleanup control: ${reason}`); return; }
+    // ```
+    if let Err(reason) = generated_programs_in_group(0) {
+        eprintln!("skipping the timeout cleanup control: {reason}");
+        return;
+    }
     let folder = make_standalone_crate(
         "timeout-process-group",
         "timeout-process-group",
@@ -137,10 +149,12 @@ fn a_timed_out_call_leaves_no_generated_program() {
     // `deadline` bounds waiting for the killed generated program to disappear from ps.
     let deadline: Instant = Instant::now() + Duration::from_secs(2);
     // `remaining` is the last surviving process id list in the timed-out process group.
-    let mut remaining: Vec<u32> = generated_programs_in_group(timed_out.group_id);
+    let mut remaining: Vec<u32> = generated_programs_in_group(timed_out.group_id)
+        .expect("list the timed-out process group after ps answered the precheck");
     while !remaining.is_empty() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
-        remaining = generated_programs_in_group(timed_out.group_id);
+        remaining = generated_programs_in_group(timed_out.group_id)
+            .expect("list the timed-out process group after ps answered the precheck");
     }
     if !remaining.is_empty() {
         // Clean up any process left by a broken timeout helper before failing the control.

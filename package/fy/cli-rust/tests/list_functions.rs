@@ -61,18 +61,20 @@ use std::process::{
 /// What:
 ///     The shared fixture builder,
 ///     tool runner,
-///     binary path and lockfile generator.
+///     binary path,
+///     lockfile generator and inherited-target helper.
 /// Why:
 ///     The controls use the same disposable crates and process helper as the other suites.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BIN, FAILURE_STATUS, SUCCESS_STATUS, fixtureFolder, generateLockfile, makeStandaloneCrate, runTool } from './support/mod.ts';
+/// import { BIN, FAILURE_STATUS, SUCCESS_STATUS, clearInheritedTargetDirectory, fixtureFolder, generateLockfile, makeStandaloneCrate, runTool } from './support/mod.ts';
 /// ```
 use support::{
     BIN,
     FAILURE_STATUS,
     SUCCESS_STATUS,
+    clear_inherited_target_directory,
     fixture_folder,
     generate_lockfile,
     make_standalone_crate,
@@ -755,13 +757,18 @@ fn a_closed_pipe_ends_the_listing_quietly() {
         "pub fn value() -> u32 {\n    return 1;\n}\n",
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    // `Command::new` starts the built tool with piped standard output.
-    let mut child = Command::new(BIN)
+    // `command` starts the built tool with piped standard output.
+    let mut command = Command::new(BIN);
+    command
         .current_dir(folder.path())
         .args([path_text(&manifest), "--list"])
         .env("CARGO_NET_OFFLINE", "true")
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
+        .stderr(Stdio::piped());
+    // What: remove an inherited target folder so the fixture keeps its own.
+    // Why: the test looks for its generated entry under the fixture's own `target` folder.
+    clear_inherited_target_directory(&mut command);
+    let mut child = command
         .spawn()
         .expect("start the built rust-cli-fy program");
     // `take` and `drop` close the read end of the tool's output pipe immediately.
@@ -799,12 +806,17 @@ fn a_format_mismatch_at_the_binary_boundary_prints_both_fixes_and_no_list() {
     let manifest: PathBuf = folder.path().join("Cargo.toml");
     let wrapper_folder = fixture_folder("list-format-mismatch-wrapper");
     let wrapper: PathBuf = compile_rustdoc_wrapper(wrapper_folder.path());
-    // `Command::new` starts the built tool with the wrapper as Cargo's RUSTDOC.
-    let output: Output = Command::new(BIN)
+    // `command` starts the built tool with the wrapper as Cargo's RUSTDOC.
+    let mut command = Command::new(BIN);
+    command
         .current_dir(folder.path())
         .args([path_text(&manifest), "--list"])
         .env("CARGO_NET_OFFLINE", "true")
-        .env("RUSTDOC", &wrapper)
+        .env("RUSTDOC", &wrapper);
+    // What: remove an inherited target folder so the fixture keeps its own.
+    // Why: the test looks for its generated entry under the fixture's own `target` folder.
+    clear_inherited_target_directory(&mut command);
+    let output: Output = command
         .output()
         .expect("start the built rust-cli-fy program with the rustdoc wrapper");
     assert_eq!(output.status.code(), Some(FAILURE_STATUS));

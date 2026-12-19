@@ -467,24 +467,77 @@ pub(crate) struct TimedOutRun {
 }
 
 /// What:
+///     `clear_inherited_target_directory` removes `CARGO_TARGET_DIR` from one child command's environment.
+/// Why:
+///     Each fixture crate keeps its generated entry and binary under its own `target` folder,
+///     and an inherited target folder would move them somewhere the test's assertions do not look.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearInheritedTargetDirectory(command: ChildProcess): void {
+///   delete command.env.CARGO_TARGET_DIR;
+/// }
+/// ```
+pub(crate) fn clear_inherited_target_directory(command: &mut Command) {
+    // What:     `&mut Command` is a mutable borrow (a borrowed value the callee may change, sibling: `&Command` read-only); `.env_remove` removes one variable from the child's environment.
+    // Why:      The fixture's own target folder is what the assertions name,
+    //           so a target directory inherited from the test runner must not reach the tool.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // command.env.CARGO_TARGET_DIR = undefined;
+    // ```
+    command.env_remove("CARGO_TARGET_DIR");
+}
+
+/// What:
 ///     Finds generated call processes that belong to one process group.
 /// Why:
-///     Matching the group id finds a generated program wherever `CARGO_TARGET_DIR` placed its binary.
+///     Matching the group id finds a generated program wherever its crate keeps its target folder,
+///     and the long `args` column keeps a runner's deep checkout path from truncating the program name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function generatedProgramsInGroup(groupId: number): number[] {
-///   return execFileSync('ps', ['-eo', 'pid=,pgid=,args='], { encoding: 'utf8' })
-///     .split('\n').filter(line => Number(fields[1]) === groupId && line.includes('rust_cli_fy_call_'))
-///     .map(line => Number(fields[0]));
+///   const output = execFileSync('ps', ['-ww', '-eo', 'pid=,pgid=,args='], { encoding: 'utf8' });
+///   if (output.status !== 0) throw new Error(output.stderr);
+///   return output.stdout.split('\n').filter(line => Number(line.split(/\s+/)[1]) === groupId && line.includes('rust_cli_fy_call_'))
+///     .map(line => Number(line.split(/\s+/)[0]));
 /// }
 /// ```
-pub(crate) fn generated_programs_in_group(group_id: u32) -> Vec<u32> {
-    // `output` captures every process id, process group id and command line.
-    let output = Command::new("ps")
-        .args(["-eo", "pid=,pgid=,args="])
+pub(crate) fn generated_programs_in_group(group_id: u32) -> Result<Vec<u32>, String> {
+    // What:     `match Command::...output()` chooses between the started program's answer and a start failure; `Ok(output)` wraps a success and `Err(error)` a failure.
+    // Why:      A runner that cannot start `ps` or refuses the listing leaves the caller a plain reason to print,
+    //           rather than a panic or an empty list read as "no survivors".
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let output;
+    // try { output = execFileSync('ps', ['-ww', '-eo', 'pid=,pgid=,args=']); }
+    // catch (error) { throw new Error(`cannot run ps: ${error}`); }
+    // if (output.status !== 0) throw new Error(`ps exited with ${output.status}: ${output.stderr}`);
+    // ```
+    let output: Output = match Command::new("ps")
+        .args(["-ww", "-eo", "pid=,pgid=,args="])
         .output()
-        .expect("run ps for the timeout-control process list");
+    {
+        Ok(output) => output,
+        Err(error) => return Err(format!("cannot run ps: {error}")),
+    };
+    if !output.status.success() {
+        // What:     `!output.status.success()` is true when `ps` ended nonzero; `format!` builds an owned `String`.
+        // Why:      A refused listing must carry `ps`'s own reason so the test can skip with it.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (status !== 0) throw new Error(`ps exited with ${status}: ${stderr}`);
+        // ```
+        return Err(format!(
+            "ps exited with {}: {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr)
+        ));
+    }
     // `text` is the process table as text.
     let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
     // `pids` collects matching generated-program process ids.
@@ -518,7 +571,14 @@ pub(crate) fn generated_programs_in_group(group_id: u32) -> Vec<u32> {
             pids.push(pid);
         }
     }
-    return pids;
+    // What:     `Ok(pids)` wraps the collected process ids as the successful answer of `Result` (siblings: `Option`, which has no error value).
+    // Why:      The caller can tell a completed listing with no survivor from a listing that could not run.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return pids;
+    // ```
+    return Ok(pids);
 }
 
 /// What:
@@ -548,6 +608,9 @@ pub(crate) fn run_tool_with_timeout_group(
         .env("CARGO_NET_OFFLINE", "true")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // What: remove an inherited target folder so the fixture keeps its own.
+    // Why: the generated entry and binary are looked up under the fixture's own `target` folder.
+    clear_inherited_target_directory(&mut command);
     // `process_group(0)` puts the tool and the generated program it starts in one killable process group.
     #[cfg(unix)]
     {
@@ -570,7 +633,21 @@ pub(crate) fn run_tool_with_timeout_group(
         }
         if Instant::now() >= deadline {
             // `running_generated_programs` records the generated programs running before the kill.
-            let running_generated_programs: Vec<u32> = generated_programs_in_group(group_id);
+            let running_generated_programs: Vec<u32> = match generated_programs_in_group(group_id) {
+                Ok(programs) => programs,
+                Err(reason) => {
+                    // What: `eprintln!` writes one line to standard error; the empty list means this run observed none.
+                    // Why:  A host without `ps` still kills the process group, and the reason is visible in the test log.
+                    //
+                    // In TS you'd write (pseudocode):
+                    // ```ts
+                    // console.error(`cannot list the timed-out process group: ${reason}`);
+                    // programs = [];
+                    // ```
+                    eprintln!("cannot list the timed-out process group: {reason}");
+                    Vec::new()
+                }
+            };
             // `kill -s KILL -- -PGID` stops the tool and every child such as a hung generated program.
             #[cfg(unix)]
             {
@@ -648,6 +725,9 @@ pub(crate) fn run_tool_with_environment(
         .current_dir(cwd)
         .args(arguments)
         .env("CARGO_NET_OFFLINE", "true");
+    // What: remove an inherited target folder before the caller's own overrides apply.
+    // Why: the fixture's assertions look under its own `target` folder.
+    clear_inherited_target_directory(&mut command);
     for (name, value) in environment {
         command.env(name, value);
     }
