@@ -5,6 +5,17 @@ unapproved and non-final.
 A Pi run wrote this page on 2026-12-19,
 after the owner wrote that day:
 "And check if gcloud can substitute Beam."
+A second Pi run repeated the study later on 2026-12-19,
+re-measuring the quotas by read-only `gcloud` calls,
+re-reading the Beam backend code and Google's pricing page,
+and updating this page only where that re-check moved a claim.
+Later that day the owner chose the direction in the options:
+"Full backend,
+Beam overflows to gcloud."
+and then: "mvm should have a virtual provider that's local -> Beam -> gcloud."
+That choice is recorded in
+`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Google Cloud joins mvm behind the local machine and Beam".
 What is done:
 this page lists what the Beam backend does from its code and records,
 compares each part with Compute Engine through `gcloud` 596.0.1,
@@ -24,10 +35,11 @@ the guest's `/dev/kvm`,
 the exact Ubuntu image's cgroup `io.weight` file,
 IAP throughput,
 and real prices on an invoice are unmeasured.
-No plan was approved,
-no code was written,
+No code was written by either study run,
 and no issue was opened,
 closed or changed.
+The owner's later choice of the full-backend option is recorded in the decision file named here,
+and the ranking at the end names it.
 
 ## The short answer
 
@@ -211,7 +223,9 @@ graphics/display work and credential-using tests from Beam.
 
 The project is masked here as `bl...`.
 The read-only commands were run in `bl...` with the default `gcloud` configuration
-(its configured region is `us-east1` and zone `us-east1-b`),
+(the repeating run found no default region or zone set in `core`
+for its session,
+so every command named its region or zone),
 and no instance,
 disk,
 snapshot,
@@ -669,7 +683,22 @@ the real provider writes were not tested.
 
 ## What was read and what remains unmeasured
 
-The read-only checks were:
+The repeating run re-ran the quota,
+machine-type,
+image,
+service and firewall readings
+and re-read the Spot pricing page:
+the quotas were unchanged (200 regional `CPUS`,
+0 `PREEMPTIBLE_CPUS`,
+32 global `CPUS_ALL_REGIONS`,
+8 `IN_USE_ADDRESSES` in each region),
+the current `ubuntu-2404-lts-amd64` image was still the 2026-12-17 Noble image,
+the enabled APIs still included Compute Engine and IAP,
+the firewall still held only the four default rules,
+and the project IAM policy still held one member with the Editor role
+(roles only were read,
+no member was recorded).
+The original read-only checks were:
 `gcloud version` (596.0.1,
 core 2026.12.17);
 `gcloud compute regions describe` for `us-central1` and `northamerica-northeast1`;
@@ -817,8 +846,10 @@ no new IAM,
 firewall,
 NAT or quota change;
 keeps the cheaper Beam spot rates in both checked regions except Montreal N4,
-and keeps Beam's free template and quick warm boot;
-the owner's 2026-12-18 choice to stay on the 30-vCPU plan and use smaller machines stands.
+and keeps Beam's free template and quick warm boot.
+The owner's 2026-12-19 choice supersedes staying on Beam alone:
+"Full backend,
+Beam overflows to gcloud."
 
 Cons:
 does not answer a later need for nested virtualization or an alternative provider;
@@ -828,6 +859,12 @@ nothing checks whether Compute Engine's real startup and I/O weight are better.
 
 Ranking:
 one > two > three > four.
+One ranks first also because the owner chose it on 2026-12-19:
+"Full backend,
+Beam overflows to gcloud."
+and the overflow form is a virtual provider that tries the local machine,
+then Beam,
+then Google Cloud.
 One ranks above two because only the full backend substitutes every Beam operation,
 including the wrapper gate's create,
 exec,
@@ -845,12 +882,15 @@ because effort to build is a cost and not a different job.
 
 ## One line for each issue
 
-- No issue number or subject is named in this brief,
-  and `doc/decision`,
-  `doc/handover/questions-for-the-owner.md` and `package/mvm/cli/README.md`
-  hold no issue about substituting Compute Engine or `gcloud` for Beam;
-  no issue was opened,
+- No GitHub issue number or subject is named in this brief,
+  and no issue was opened,
   closed or changed.
+  `doc/handover/questions-for-the-owner.md` and `package/mvm/cli/README.md`
+  hold no open question about substituting Compute Engine or `gcloud` for Beam,
+  because the owner answered it on 2026-12-19
+  ("Full backend,
+  Beam overflows to gcloud."),
+  recorded in `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`. 
 
 [spot]: https://cloud.google.com/compute/docs/instances/spot?hl=en#:~:text=Spot%20VMs%20are%20the%20latest%20version%20of%20preemptible%20VMs
 [spot-no-runtime]: https://cloud.google.com/compute/docs/instances/spot?hl=en#:~:text=Spot%20VMs%20don%27t%20have%20a%20minimum%20or%20maximum%20runtime
