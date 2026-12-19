@@ -244,7 +244,10 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     },),
     ...seekSteps(),
     { does: 'ensurePlaying', },
-    { does: 'shot', view: 'wrapped', },
+    {
+      does: 'shot',
+      view: 'wrapped',
+    },
   ];
 }
 

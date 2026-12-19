@@ -26,27 +26,19 @@ import {
 } from './capture-steps.ts';
 
 /**
- The steps that take the app from its first frame to a playing track, with the analysis finished so every row shows
- its length and peak.
-
- The wait on the log is the app's own finishing line, not a guess: without it the peak column and the deck's duration
- are still empty when the frame is shot.
+ Open a track from the player after the initial library scan has settled.
 
  @param query - unique search term for the track
 
- @returns the steps, in order
+ @returns steps that leave the matching track playing
 
  @example
  ```ts
- playingSteps().at(0); // { does: 'waitForLog', marker: 'warming sweep finished' }
+ playFromSearchSteps('equally',);
  ```
  */
-export function playingSteps(query = PLAY_TRACK_QUERY,): readonly CaptureStep[] {
+export function playFromSearchSteps(query: string,): readonly CaptureStep[] {
   return [
-    {
-      does: 'waitForLog',
-      marker: SWEEP_FINISHED_MARKER,
-    },
     {
       does: 'waitForState',
       condition: 'player-shown',
@@ -88,9 +80,34 @@ export function playingSteps(query = PLAY_TRACK_QUERY,): readonly CaptureStep[] 
 
 
 /**
- Use the player's one-minute seek shortcut. The previous coordinate landed on Previous when modes wrapped.
+ Wait for peak analysis once when opening the library so the rows have lengths and peaks.
+
+ @returns steps that open the main gallery track
+
+ @example
+ ```ts
+ playingSteps();
+ ```
+ */
+export function playingSteps(): readonly CaptureStep[] {
+  return [
+    {
+      does: 'waitForLog',
+      marker: SWEEP_FINISHED_MARKER,
+    },
+    ...playFromSearchSteps(PLAY_TRACK_QUERY,),
+  ];
+}
+
+/**
+ Use the player's one-minute seek shortcut. The old coordinate hit Previous when the mode buttons wrapped.
 
  @returns steps that check the new playback position before taking the picture
+
+ @example
+ ```ts
+ seekSteps();
+ ```
  */
 export function seekSteps(): readonly CaptureStep[] {
   return [
@@ -100,7 +117,10 @@ export function seekSteps(): readonly CaptureStep[] {
     },
     {
       does: 'chord',
-      mods: ['alt', 'shift',],
+      mods: [
+        'alt',
+        'shift',
+      ],
       key: 'right',
     },
     {

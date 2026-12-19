@@ -136,7 +136,7 @@ await describe({
           fn: async () => {
             const schemes = expectedAndroidImages()
               .filter(function showsNotices(image,) {
-                return image.setup === 'fold-inner' && image.view === 'licenses';
+                return (image.setup === 'fold-inner') && (image.view === 'licenses');
               },)
               .map(function scheme(image,) {
                 return image.scheme;

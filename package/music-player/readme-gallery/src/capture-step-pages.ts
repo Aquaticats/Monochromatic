@@ -139,13 +139,34 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       does: 'shot',
       view: 'settings',
     },
-    { does: 'tap', key: 'end', },
-    { does: 'tap', key: 'up', },
-    { does: 'tap', key: 'enter', },
-    { does: 'wait', ms: SETTINGS_SETTLE_MS, },
-    { does: 'shot', view: 'text-size', },
-    { does: 'tap', key: 'enter', },
-    { does: 'tap', key: 'end', },
+    {
+      does: 'tap',
+      key: 'end',
+    },
+    {
+      does: 'tap',
+      key: 'up',
+    },
+    {
+      does: 'tap',
+      key: 'enter',
+    },
+    {
+      does: 'wait',
+      ms: SETTINGS_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'text-size',
+    },
+    {
+      does: 'tap',
+      key: 'enter',
+    },
+    {
+      does: 'tap',
+      key: 'end',
+    },
     {
       does: 'tap',
       key: 'enter',

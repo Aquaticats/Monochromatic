@@ -160,7 +160,10 @@ export const ANDROID_SESSIONS: readonly AndroidSession[] = [
           scheme,
           library: 'gallery',
           steps: setup === 'fold-inner'
-            ? [...playerAndSearchSteps(), ...licensesSteps(true,),]
+            ? [
+              ...playerAndSearchSteps(),
+              ...licensesSteps(true,),
+            ]
             : playerAndSearchSteps(),
         },);
       },);

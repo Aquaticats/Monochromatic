@@ -38,6 +38,7 @@ import {
   settingsAndLicensesSteps,
 } from './capture-step-pages.ts';
 import {
+  playFromSearchSteps,
   playingSteps,
   seekSteps,
 } from './capture-step-playing.ts';
@@ -112,9 +113,12 @@ export function twoPaneSteps(): readonly CaptureStep[] {
     ...modeSteps(),
     ...searchNoneSteps(),
     ...pausedSteps(),
-    ...playingSteps('equally',),
+    ...playFromSearchSteps('equally',),
     ...seekSteps(),
-    { does: 'shot', view: 'wrapped', },
+    {
+      does: 'shot',
+      view: 'wrapped',
+    },
   ];
 }
 

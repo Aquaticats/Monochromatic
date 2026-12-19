@@ -387,10 +387,11 @@ export const LONG_SEEK_SECONDS = 60;
  Accept the seek only after the app reports playback at least a minute into the track.
 
  @param candidate - snapshot from the player after the shortcut
+
  @returns whether the deck can be captured
  */
 function isMinuteIn(candidate: UiState,): boolean {
-  return candidate.playing && candidate.position >= LONG_SEEK_SECONDS;
+  return candidate.playing && (candidate.position >= LONG_SEEK_SECONDS);
 }
 
 /**

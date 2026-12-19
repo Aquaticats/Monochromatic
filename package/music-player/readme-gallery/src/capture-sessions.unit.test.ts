@@ -245,13 +245,13 @@ await describe({
           fn: async () => {
             for (const session of SESSIONS) {
               const shotIndex = session.steps.findIndex(function playingView(step,) {
-                return step.does === 'shot' && (step.view === 'library' || step.view === 'player');
+                return (step.does === 'shot') && ((step.view === 'library') || (step.view === 'player'));
               },);
-              if (shotIndex < 0)
+              if (shotIndex === -1)
                 continue;
               const actions = session.steps.slice(0, shotIndex,);
               expect(actions.some(function seeks(step,) {
-                return step.does === 'chord' && step.key === 'right' && step.mods.includes('alt',)
+                return (step.does === 'chord') && (step.key === 'right') && step.mods.includes('alt',)
                   && step.mods.includes('shift',);
               },),).toBe(true,);
               expect(actions.some(function clicks(step,) {

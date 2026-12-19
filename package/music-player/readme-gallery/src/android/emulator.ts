@@ -185,7 +185,9 @@ export async function startEmulator(
     serial,
     serverPort,
   };
-  // Start the restricted server before the emulator can start its own server and claim an attached phone.
+  /**
+   Restrict the private server before the emulator can start one that claims an attached phone.
+   */
   const serverStarted = await adbRun({
     target: adb,
     args: [
