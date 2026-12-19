@@ -56,6 +56,50 @@ after the owner's hold of 2026-12-18
 covered every issue filed before 2026-12-18T22:51:20-05:00.
 Entries about those held issues stay,
 marked `Held`.
+
+### What the coordinating session did with the live entries outside the hold (2026-12-19T16:50:15-05:00)
+
+The sorting run drafted the live entries outside the hold as eighteen questions.
+The owner put all open work outside the held issues first that day,
+and said earlier "And only ask me when I'm really needed.",
+so the coordinating session sorted the eighteen drafts like this.
+The owner has reviewed none of it,
+and any of it is open to veto.
+
+- **Overtaken,
+  not asked:**
+  reporting Mise's slow task loading upstream
+  (Mise left the repository,
+  this workstation and the Mac on 2026-12-19);
+  where a guest round's test binaries are built and which OVHcloud size a guest round names
+  (no OVHcloud machine is provisioned,
+  by the owner's "Do not provision OVH.",
+  and outside work runs at Beam).
+- **Settled by the session with the draft's first-ranked option,
+  veto open:**
+  the wrapper refuses every shell alias it cannot read in a repository with slot records
+  (the pattern of the owner's four answers of 2026-11-26);
+  the repository link's messages say "the drive recorded for this repository" and keep the on-disk suffix;
+  a linter message spells a folder name's unseen character in sentences and keeps it raw in a command it prints;
+  the git AppArmor profile stays as it is;
+  the IPv6 repair leaves the client's interface-absent chains as written,
+  and its unit is removed once IVPN's script quotes the interface word;
+  `cargo-shadow lean run` keeps exit status 0 for a refused route;
+  the ZFS fixture recipe asks for a destroy once and its destroy step takes the removal's 360 s bound;
+  mvm keeps an unwritten floor open,
+  clones take the create's price order,
+  the Hetzner create line names the hour for every size,
+  a cloud clone refuses `--server-type` and libvirt keeps ignoring it,
+  none of which starts work while OVHcloud is not provisioned;
+  the line-break class keeps leaving out quoted continuations and lines starting with `<` or `|`;
+  `cargo-shadow`'s record of mount points keeps every line;
+  the wrapper's direct-check sentence keeps its staging clause,
+  the note guard stays in its lane and `Ending::Refuse` stays documented as unused;
+  the backup keeps the checkout out of Kopia and keeps the three missing sources on `manual`.
+- **Put to the owner,
+  because each changes the owner's rules:**
+  adding `SYO` and `KDT` to `AGENTS.md`,
+  and whether one clause per line becomes the Markdown house style in `MD1`.
 Entries whose questions the owner answered or later work overtook were removed.
 The remaining non-held choices are live;
 the live non-held questions are ready for the question tool.
