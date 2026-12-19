@@ -259,12 +259,12 @@ export function shardCountOf({ packages, }: { readonly packages: string; },): nu
 
  @param packages - the plan's package list, `*` for every package, or empty when nothing is selected
 
- @returns one JSON line holding the matrix's `include` legs
+ @returns one JSON line holding the matrix's legs as an array
 
  @example
  ```ts
  oxlintShardMatrixOf({ packages: 'package/a/core' });
- // '{"include":[{"shard":1,"shards":1}]}'
+ // '[{"shard":1,"shards":1}]'
  ```
  */
 export function oxlintShardMatrixOf({ packages, }: { readonly packages: string; },): string {
@@ -272,20 +272,18 @@ export function oxlintShardMatrixOf({ packages, }: { readonly packages: string; 
    How many shards the matrix has.
    */
   const shards = shardCountOf({ packages, },);
-  return JSON.stringify({
-    include: Array.from(
-      { length: shards, },
-      function legAt(
-        _value: unknown,
-        index: number,
-      ) {
-        return {
-          shard: index + 1,
-          shards,
-        };
-      },
-    ),
-  },);
+  return JSON.stringify(Array.from(
+    { length: shards, },
+    function legAt(
+      _value: unknown,
+      index: number,
+    ) {
+      return {
+        shard: index + 1,
+        shards,
+      };
+    },
+  ),);
 }
 
 /**

@@ -1958,8 +1958,8 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   space-separated,
   or `*` for every package.
 - `check-oxlint-packages-matrix`:
-  the `include` legs of the Oxlint job's shard matrix,
-  as one JSON value with `shard` and `shards` on each leg.
+  the legs of the Oxlint job's shard matrix,
+  as one JSON array with `shard` and `shards` on each leg.
 - `check-<id>-record`:
   `on-success`,
   `always`,
