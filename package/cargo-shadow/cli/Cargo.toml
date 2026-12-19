@@ -93,6 +93,11 @@ sha1 = { workspace = true }
 # database and no system zone lookup is needed.
 jiff = { workspace = true, default-features = false, features = ["std"] }
 
+# Checks Cargo's SQLite last-use database read-only. `bundled` compiles SQLite's C source into the binary, so the
+# static musl release archives need no shared library (`doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md`).
+# Default features stay off because they pull the WebAssembly SQLite backend.
+rusqlite = { workspace = true, default-features = false, features = ["bundled"] }
+
 # A private compiler cache scoped to a frozen install, and disposable test fixtures.
 tempfile = { workspace = true }
 
@@ -122,6 +127,7 @@ clap = ">=4.6.10"
 flate2 = ">=1.1.11"
 jiff = { version = ">=1.1.1", default-features = false }
 libc = ">=0.2.191"
+rusqlite = { version = ">=0.44.0", default-features = false }
 rustix = ">=1.1.6"
 serde_json = ">=1.0.157"
 sha1 = ">=0.11.0"

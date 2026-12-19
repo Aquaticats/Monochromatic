@@ -337,7 +337,14 @@ pub fn run_shim(mut arguments: Vec<OsString>) -> i32 {
 
     // A Pi run's local Cargo command gets a package-cache lock of its own and a copy-on-write view of the shared Cargo
     // home (`private_build_home.rs`), so it never waits behind another agent's fetch or resolution.
-    if crate::private_build_home::requested(&arguments) {
+    let enters_private_namespace: bool = crate::private_build_home::requested(&arguments);
+
+    // Check Cargo's shared last-use database before a Pi run enters its private Cargo namespace, where `.global-cache`
+    // is a private file of that run (`global_cache_repair.rs`). The check reports one line when it removes or refuses
+    // and never stops cargo; a command entering the namespace also leaves the shared Cargo home's record untouched.
+    crate::global_cache_repair::repair_and_report_cargo_global_cache(enters_private_namespace);
+
+    if enters_private_namespace {
         return crate::private_build_home::enter(&arguments);
     }
 
