@@ -1424,8 +1424,12 @@ one constraint at a time:
    For a patch,
    the same file asks contributors to "ask first before embarking on any significant pull request",
    and [`/CLA.md`][src-cla] states that by contributing a contributor agrees to its terms,
-   so this record proposes an issue only,
+   so this record first proposed an issue only,
    with the patch inside it.
+   On 2026-12-19 the owner answered "File,
+   account name only",
+   whose option text directs an issue and a pull request with the prototype fix under the account name;
+   both are prepared in section `Filing prepared, 2026-12-19T18:05:00-05:00`.
 5. **Will they likely fix it?**
    No signal against it,
    and two signals that the path is slow:
@@ -1807,6 +1811,193 @@ the owner's record says
 "Filing anything upstream stays the owner's decision."
 A filer should check the live repository again on the day of posting.
 
+### Duplicate, work-in-progress and trust searches on the day of filing, 2026-12-19
+
+Re-run on 2026-12-19 from 17:57 to 17:58 (-05:00)
+against `ivpn/desktop-app` at `development` head
+`e9f49b8e0b3f8e77c71f06214454b5d17af52808`
+(blob `ee7b36f7b6086eb1da54baf134c94565047c1800` for `splittun.sh`),
+with `gh` for issues,
+pull requests and code.
+The first PR search batch hit the GitHub search API rate limit;
+after the reset,
+the whole PR batch ran and returned the same results as below.
+
+- Issue queries and hits:
+  `'split tunnel ipv6'` none;
+  `'inverse split tunneling'` open #716 and #718,
+  closed #717,
+  #4,
+  #444,
+  #366,
+  #272 and #128;
+  `'ip6tables'` open #447 and #344,
+  closed #406,
+  #223 and #93;
+  `'IPv6'` the same open and closed neighbourhood as the 2026-12-19 section above;
+  `'masquerade'` none;
+  `'exclude'` open #718,
+  #624,
+  #555,
+  #281 and #506,
+  closed fifteen;
+  `'splittun'` open #281,
+  #204,
+  #344,
+  #447,
+  #624 and #1,
+  closed thirteen;
+  `'init_iptables'`,
+  `'update-routes'`,
+  `'inverse_block'`,
+  `'unary operator expected'`,
+  `'default route ipv6'` and `'empty interface'` none beyond the old hits;
+  `'_def_interface_nameIPv6'` open #447;
+  `'splittun.sh'` open #281,
+  #447 and #1,
+  closed #437,
+  #309,
+  #287,
+  #291,
+  #205 and #223.
+- PR queries and hits:
+  `'split tunnel'` open #621,
+  closed #438,
+  #385,
+  #317 and #316;
+  `'ip6tables'` and `'ipv6'` open #621 (closed #692 and #666 for `'ipv6'`);
+  `'splittun'`,
+  `'inverse split tunnel'` and `'update-routes'` none.
+- No duplicate for the empty-interface IPv6 rule build:
+  #447 remains the near-miss,
+  and its one-line fix in #621 does not overlap this patch.
+- Work in progress:
+  the newest commit touching `splittun.sh` is still `439e1b4887` of 2026-04-21;
+  the branch list holds the same `fix/wip/437-Linux-splittun-cgroup-v2-support` and no quoting or route-time rebuild;
+  #621 still has no comments,
+  `REVIEW_REQUIRED`,
+  dated 2026-08-31;
+  #447 still has the reporter's `awk` workaround comment and is assigned to `stenya`;
+  #718 has no comments or assignee.
+  The fork count is 71 and includes this round's `Aquaticat/desktop-app` fork.
+- Trust and blocklist systems:
+  `gh search code` for `vouch` and `VOUCHED` returns no paths;
+  `blocklist` returns 14 paths,
+  all AntiTracker and DNS configuration;
+  the recursive tree has no vouch,
+  trust-list or deny-list path;
+  `.github/workflows` holds `ci.yml`,
+  `codeql-analysis.yml`,
+  `gosec.yml` and `stale.yml`,
+  and only `stale.yml` acts on issues (stale after 365 days,
+  closed 6 days later,
+  exempting milestones,
+  assignees and `never-stale`);
+  the contributing,
+  template,
+  security,
+  CLA and readme files hold no AI-assistance ban and no trust or blocklist text.
+- `.out-of-scope/` in this repository still has no entry matching `ivpn`,
+  `vpn` or `split tunnel`.
+- A filer should still check the live repository again on the day of posting.
+
+### Filing prepared, 2026-12-19T18:05:00-05:00
+
+The owner's answer of 2026-12-19 in
+`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "The IVPN and OpenSnitch reports are filed",
+is "File,
+account name only".
+Its option text asks for the issue and a pull request with the prototype fix from the `Aquaticat` account,
+the OS field reading `CachyOS Linux, rolling`,
+no real name in the text,
+and disclosure of AI assistance and what was checked.
+
+- Fork:
+  [`Aquaticat/desktop-app`](https://github.com/Aquaticat/desktop-app).
+- Branch:
+  `bugfix/splittun-ipv6-rules-when-route-is-late`,
+  based on `development` at `e9f49b8e0b3f8e77c71f06214454b5d17af52808`.
+- Commit:
+  `8fc5cf196ed67ae5f322b654831eab5dfc13252f`,
+  authored and committed as
+  `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+  It changes only `daemon/References/Linux/etc/splittun.sh` with the patch beside this record.
+- Pushed to the fork branch only.
+  Nothing was opened,
+  posted or commented on the upstream tracker.
+- Final issue body:
+  [`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md`](ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md).
+- Final pull request body:
+  [`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md`](ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md).
+  The PR body names the issue opened together with it rather than a number,
+  because the issue is not opened yet;
+  the filer can add `Refs #<number>` once it is.
+- Verification in a throwaway folder today:
+  the patch applied cleanly with `git apply --check` to `development`;
+  `bash -n daemon/References/Linux/etc/splittun.sh` exited 0;
+  the harness failed 5 of 11 checks against the unchanged file
+  and passed all 11 against the patched file;
+  the two-arm reproduction printed the same output before and after,
+  because the snippet calls `init_iptables` directly rather than `init`.
+  The full upstream Linux package build was not run:
+  its build dependencies (`iwlib.h`,
+  `fpm`,
+  `rpm`) are not installed here,
+  and the change is confined to the shell script.
+  `shellcheck` was not a gate:
+  the file already reported 710 lines of findings before and 801 after.
+- All 18 selection and evidence links in the two final bodies were opened in `agent-browser`
+  on 2026-12-19,
+  and each page held the quoted text or the named reproduction run.
+- Both final bodies pass `pants --no-pantsd run //:lint.monochromatic-lint`.
+  For that linter,
+  the four bug-template headings ending in a colon had the colon removed;
+  their order and wording otherwise stay as the template asks.
+
+### Intake, CLA, SECURITY and disclosure checks, 2026-12-19
+
+- Read at `development` head `e9f49b8e0b3f8e77c71f06214454b5d17af52808`:
+  `.github/ISSUE_TEMPLATE/1-bug-report.md`,
+  `.github/ISSUE_TEMPLATE/2-feature-request.md`,
+  `.github/PULL_REQUEST_TEMPLATE.md`,
+  `.github/CONTRIBUTING.md`,
+  `CLA.md`,
+  `.github/SECURITY.md`,
+  `readme.md` and `AUTHORS`.
+- The issue body follows the Bug report template in its order:
+  environment,
+  steps,
+  observed results,
+  expected results,
+  relevant code,
+  then reproduction and suggested fix.
+  There is no issue-template config file,
+  so blank issues are not disabled.
+- The PR body follows `.github/PULL_REQUEST_TEMPLATE.md` in its order
+  and adds the AI-assistance disclosure footer.
+  There is no changeset configuration in the repository.
+  The branch name follows `CONTRIBUTING.md`'s `<type>/<short-summary>` for a change without an issue number.
+  `CONTRIBUTING.md` asks contributors to ask first before a significant pull request;
+  the owner directed this one-file bugfix to be filed together with the issue.
+- `CLA.md` is the contributor license agreement and does not route a report elsewhere;
+  it records that contributions are under GPLv3 and become part of the public record.
+- `.github/SECURITY.md` routes a security vulnerability to `security@ivpn.net` or private vulnerability reporting,
+  not to an issue.
+  This report is a functional split-tunnel firewall-rule defect,
+  not a vulnerability disclosure,
+  so it stays a bug report;
+  if a maintainer reads it as a security matter,
+  that address is the route.
+- Both bodies disclose AI assistance,
+  name what the preparing agent checked and what the coordinating session and owner checked,
+  and name what was not checked.
+  They hold no real name,
+  no local path,
+  no address,
+  no host name and no real interface name;
+  `example0` is the reproduction stand-in and `<link>` is a placeholder.
+
 ### Readiness check, 2026-11-29
 
 1. **Reproduce on the latest release and every other maintained line.**
@@ -2092,10 +2283,36 @@ Each item is dated 2026-12-19.
    nothing was posted,
    commented or filed.
 
+### Filed, 2026-12-19T18:11:10-05:00
+
+The coordinating session read both final bodies and the fork commit (one file,
+the account's noreply address as author and committer,
+based on `development`)
+and opened them from the `Aquaticat` account:
+
+- Issue [ivpn/desktop-app#719](https://github.com/ivpn/desktop-app/issues/719),
+  titled "Split tunnel (Linux,
+  inverse):
+  IPv6 rules are built without an interface when the IPv6 default route arrives after startup".
+- Pull request [ivpn/desktop-app#720](https://github.com/ivpn/desktop-app/pull/720),
+  opened as a draft with "Issue number:
+  Fixes #719" in place of the sentence naming the issue,
+  and marked ready for review at 18:17 after five minutes in which only Copilot answered,
+  saying it could not review for lack of quota.
+
+Each body was posted with one line per paragraph and list item,
+joined from the files beside this record,
+whose first heading became the title.
+A maintainer's reply is the owner's to answer.
+
 ### Draft issue, do not file as-is
 
-Marked "do not file as-is" because the reproduction repository is still private
-and item 7 of the readiness check is not complete.
+The final issue body for filing is
+[`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md`](ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-issue.md),
+and the final pull request body is
+[`ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md`](ivpn-3-15-split-tunnel-rules-built-before-an-ipv6-route-send-ipv6-out-with-the-tunnels-source.filing-pull-request.md).
+This earlier draft is kept as the 2026-12-19 readiness snapshot;
+its placeholders are resolved in the final files.
 Nothing in this record was posted,
 commented or filed.
 
@@ -2243,23 +2460,25 @@ What was done and checked:
   was created and pushed,
   two CI runs failed on its asserting step,
   and its files,
-  commit and author line were read.
+  commit and author line were read;
+- on 2026-12-19 the owner answered "File,
+  account name only";
+  the fork branch `bugfix/splittun-ipv6-rules-when-route-is-late`,
+  commit `8fc5cf196ed67ae5f322b654831eab5dfc13252f`,
+  and the two final filing bodies were prepared,
+  and the duplicate,
+  work-in-progress and trust searches were re-run on the day.
 
 What is open:
 
 - the cause of the late IPv6 route;
 - a run against real `ip6tables`,
   on a machine where that is allowed;
-- the public switch of the reproduction repository,
-  after the coordinating session reads every file,
-  commit and author line;
-- the poster-only fields of the bug report:
-  the reporter's OS name and version,
-  and whether their name goes on the report;
-- whether the owner files the draft,
-  and in whose name:
-  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
-  says "Filing anything upstream stays the owner's decision.";
+- the coordinating session opens the prepared issue and pull request;
+  nothing was opened,
+  posted or commented on the upstream tracker here;
+- the issue number is not known until the issue is opened,
+  so the PR body names the issue opened with it instead of a number;
 - the two open questions of `package/firewall/ivpn-ipv6-rule-repair`
   in `doc/handover/questions-for-the-owner.md`,
   waiting off the priority path.

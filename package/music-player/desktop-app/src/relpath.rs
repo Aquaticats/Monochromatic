@@ -64,7 +64,7 @@ const SEPARATOR: &str = "/";
 ///       The UI shows folders,
 ///  not just filenames,
 ///  but the absolute prefix (e.g.
-///           `/home/user/Music`) is noise;
+///           `~/Music`) is noise;
 ///  this strips it once per queue.
 ///
 /// In TS you'd write (pseudocode):

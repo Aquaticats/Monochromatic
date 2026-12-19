@@ -4,6 +4,8 @@
  @module
  */
 
+import { join, } from 'node:path';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { ExtensionAPI, } from '@earendil-works/pi-coding-agent';
 import {
   describe,
@@ -26,7 +28,7 @@ import {
 const CONFIG: LinkupConfig = {
   blocklist: [],
   source: {
-    path: '/home/test/.pi/agent/extensions/pi-search-fetch.json',
+    path: join(scratchRoot(), 'pi-search-fetch-home', '.pi/agent/extensions/pi-search-fetch.json'),
     loaded: false,
   },
 };

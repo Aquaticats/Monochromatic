@@ -24,7 +24,7 @@ Wayland + PipeWire only,
 broad codec support.
 Toy/personal scope.
 Approved plan:
-`/home/user/.claude/plans/build-a-music-player-frolicking-nebula.md`.
+`~/.claude/plans/build-a-music-player-frolicking-nebula.md`.
 
 ## Resolved decisions (do not relitigate)
 

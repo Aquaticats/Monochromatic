@@ -277,9 +277,9 @@ await describe({
           name: 'keeps the scope and origin of the entry so the user can find the file to edit',
           fn: async () => {
             expect(findGitConfigCredentials({
-              entries: [{ scope: 'global', origin: 'file:/home/x/.gitconfig', key: 'lfs.url', value: URL_WITH_PASSWORD, },],
+              entries: [{ scope: 'global', origin: 'file:/stand-in/x/.gitconfig', key: 'lfs.url', value: URL_WITH_PASSWORD, },],
             },),).toEqual([
-              { scope: 'global', origin: 'file:/home/x/.gitconfig', redactedKey: 'lfs.url', reason: 'credential-in-value', },
+              { scope: 'global', origin: 'file:/stand-in/x/.gitconfig', redactedKey: 'lfs.url', reason: 'credential-in-value', },
             ],);
           },
         },),

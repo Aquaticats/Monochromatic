@@ -55,7 +55,7 @@ export type CheckOutcome = {
 
  @example
  ```ts
- replaceHome({ text: '/home/me/bin/tool', home: '/home/me' }); // '~/bin/tool'
+ replaceHome({ text: '/srv/me/bin/tool', home: '/srv/me' }); // '~/bin/tool'
  ```
  */
 function replaceHome(
@@ -133,7 +133,7 @@ function replaceHome(
 
  @example
  ```ts
- abbreviateHome({ text: '/home/me/bin/node', homes: ['/home/me'] }); // '~/bin/node'
+ abbreviateHome({ text: '/srv/me/bin/node', homes: ['/srv/me'] }); // '~/bin/node'
  ```
  */
 export function abbreviateHome(

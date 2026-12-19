@@ -5,7 +5,7 @@ The writer was stopped by the coordinator for context (past the 200,000-token bo
 
 ## Branch and commit
 
-- Worktree: `/home/user/Monochromatic/.claude/worktrees/pi-claude-cpu-cap-daemon-the-watcher-sees-a-sessions-runaway-children-and-memory-running-short`
+- Worktree: `~/Monochromatic/.claude/worktrees/pi-claude-cpu-cap-daemon-the-watcher-sees-a-sessions-runaway-children-and-memory-running-short`
 - Branch: `feat/claude-cpu-cap-daemon-the-watcher-sees-a-sessions-runaway-children-and-memory-running-short`
 - Last commit: `7e1ca6444c`, "types of the session watch only; incomplete, nothing is wired, no control is written, no limit is set".
   It adds only the types `SessionLimits`, `SessionReading`, `MemoryReading`, `NotifyDesktop` at the end of

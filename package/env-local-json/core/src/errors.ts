@@ -290,8 +290,8 @@ export class EnvLocalJsonAgeIdentityMigrationError extends Error {
    @example
    ```ts
    throw new EnvLocalJsonAgeIdentityMigrationError({
-     from: '/home/a/.config/legacy/age.txt',
-     to: '/home/a/.config/monochromatic-dev/age.txt',
+     from: '~/.config/legacy/age.txt',
+     to: '~/.config/monochromatic-dev/age.txt',
      reason: 'legacy-not-a-file',
    });
    ```

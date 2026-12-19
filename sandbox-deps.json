@@ -65,6 +65,10 @@
         "kind": "workspace",
         "path": "package/css/cli"
       },
+      "@monochromatic-dev/environment-launcher": {
+        "kind": "workspace",
+        "path": "package/environment/launcher"
+      },
       "@monochromatic-dev/git-clone-size-cli": {
         "kind": "workspace",
         "path": "package/git-clone-size/cli"
@@ -3523,10 +3527,6 @@
         "kind": "workspace",
         "path": "package/test-harness/core"
       },
-      "@monochromatic-dev/toml-edit-core": {
-        "kind": "workspace",
-        "path": "package/toml-edit/core"
-      },
       "@types/node": {
         "kind": "store",
         "version": "26.6.12"
@@ -5196,6 +5196,44 @@
       "@monochromatic-dev/config-typescript": {
         "kind": "workspace",
         "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/ownership-marker-foreign-borrowed": {
+        "kind": "workspace",
+        "path": "package/ownership-marker/foreign-borrowed"
+      },
+      "@monochromatic-dev/pi-shared-extension-verification": {
+        "kind": "workspace",
+        "path": "package/pi-shared/extension-verification"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      }
+    },
+    "package/pi-plugin/vercel-token-pass": {
+      "@earendil-works/pi-ai": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(undici@8.14.1)(zod@4.6.7)"
+      },
+      "@earendil-works/pi-coding-agent": {
+        "kind": "store",
+        "version": "1.10.0(@smithy/signature-v4@5.7.6)(zod@4.6.7)"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/logger-core": {
+        "kind": "workspace",
+        "path": "package/logger/core"
       },
       "@monochromatic-dev/ownership-marker-foreign-borrowed": {
         "kind": "workspace",
