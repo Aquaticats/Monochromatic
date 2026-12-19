@@ -90,19 +90,26 @@ export async function sidecarLockProblems({ packageDirectory, }: {
 }
 
 /**
- The mise task that owns a directory, named from the repository-relative path every task name holds.
+ The Pants command that runs one target of a package directory, named from the repository-relative path every address
+ holds.
 
  @param directory - absolute package directory inside the repository's `package` folder
 
- @returns the task name, such as `mise run //package/git-policy/cli.fuzz`
+ @param task - the package target's name, such as `lint.types`
+
+ @returns the Pants command, such as `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types`
 
  @example
  ```ts
- const task = miseTaskOf({ directory: '/repo/package/git-policy/cli.fuzz' });
+ const command = pantsTaskCommandOf({ directory: '/repo/package/git-policy/cli.fuzz', task: 'lint.types' });
  ```
  */
-export function miseTaskOf({ directory, }: {
+export function pantsTaskCommandOf({
+  directory,
+  task,
+}: {
   readonly directory: string;
+  readonly task: string;
 },): string {
   /**
    What every task name of the repository separates its `package` folder with.
@@ -118,7 +125,7 @@ export function miseTaskOf({ directory, }: {
   const relative = index === (-1)
     ? basename(directory)
     : directory.slice(index + marker.length);
-  return `mise run //package/${relative}`;
+  return `pants --no-pantsd export-codegen //package/${relative}:${task}`;
 }
 
 /**
@@ -162,6 +169,13 @@ export function describeProblem({
   }
   if (problem.refusal !== '')
     lines.push(`  cargo refused the lock: ${problem.refusal}`);
-  lines.push(`Run \`${miseTaskOf({ directory: problem.directory, })}:lock:members\` to record these versions, then commit its Cargo.lock.`);
+  /**
+   The command that records the sidecar's versions again.
+   */
+  const command = pantsTaskCommandOf({
+    directory: problem.directory,
+    task: 'lock.members',
+  },);
+  lines.push(`Run \`${command}\` to record these versions, then commit its Cargo.lock.`);
   return lines.join('\n');
 }

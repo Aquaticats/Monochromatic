@@ -745,10 +745,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
     the newest written at 01:22:56 that day,
     though Git records them 100644 or 100755 and the umask is 0022.
-    Their list with change times is in the coordinating session's scratch `keep/tracked-files-not-world-readable-2026-12-19.txt`;
-    the read bits were restored at 09:58,
-    the container test then passed on `main`,
-    and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
+    The read bits were restored at 09:58,
+    and the container test then passed on `main`.
+    Agent `tracked-files-are-written-with-their-git-mode` found two causes.
+    `makeThePodmanOfARun` in `package/pi-shared/subagent-driver/src/podman-for-a-run.ts` linked a run's `bin/podman` to the tracked `hand-a-podman-command-to-the-manager.ts`
+    and then called `chmod(link, 0o700)`,
+    which follows the link,
+    so every run start since `15e8835d7ff` (2026-11-16) set that tracked script to `0700` whatever the umask;
+    the fix drops the `chmod`,
+    with a unit test shown red before it,
+    and was landing at 11:27.
+    The other 1,986 files carry Git's mode with `~0077` applied,
+    the umask of the coordinating session that ran before 2026-12-15T14:54:36;
+    no file created after that start was found at `0600`,
+    and at 11:25 that one script was the only tracked file lacking other-read.
     The file-enforcer login service landed at 09:56:37;
     step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
     landed at 10:15:12,

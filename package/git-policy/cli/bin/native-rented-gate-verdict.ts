@@ -7,7 +7,7 @@
  outside the containers (`bin/native-rented-gate-pid-namespace-controls.ts`). The owner's answer of 2026-11-30 makes the
  checks part of a gate's answer: "the command that reads the gate's verdict prints their answer too and exits nonzero if
  any is red" (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
- "Where the wrapper package's TypeScript checks start"). A call of 2026-12-06 printed `check test:unit: exit 1` and
+ "Where the wrapper package's TypeScript checks start"). A call of 2026-12-06 printed `check test.unit: exit 1` and
  answered zero anyway, which is the defect this module exists for.
 
  Each check's answer is the mark its own subshell writes when it ends: `<the machine's epoch second> CHECKS-END: <the
@@ -99,7 +99,7 @@ function isStatusWord({ word, }: { readonly word: string; },): boolean {
 
  @example
  ```ts
- const marks = checkMarksOf({ checksText: '1796091000 CHECKS-END: test:unit 1\n' });
+ const marks = checkMarksOf({ checksText: '1796091000 CHECKS-END: test.unit 1\n' });
  ```
  */
 function checkMarksOf({ checksText, }: { readonly checksText: string; },): readonly CheckMark[] {
@@ -187,7 +187,7 @@ type AnswerLine = {
 
  @example
  ```ts
- answerLineOf({ name: 'test:unit', status: '1', checksDeadlineSeconds: 900 });
+ answerLineOf({ name: 'test.unit', status: '1', checksDeadlineSeconds: 900 });
  ```
  */
 function answerLineOf({

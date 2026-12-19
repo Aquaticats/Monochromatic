@@ -102,7 +102,7 @@ const journalSinceToleranceMilliseconds = 60_000;
 /**
  The versions that are no release this wrapper ever has, each of which an install refuses before its first step.
 
- Every one of them would otherwise be handed to `mise run chromapm:update` as a release name.
+ Every one of them would otherwise be handed to `pants --no-pantsd run //:chromapm.update` as a release name.
  */
 const notReleaseVersions = [
   'latest',
@@ -354,8 +354,8 @@ await describe({
         expect(steps.map(function words(step) {
           return stepNameOf({ step, });
         }),).toEqual([
-          'mise run chromapm:update -- cargo:monochromatic-git-policy-cli',
-          'mise run chromapm:install',
+          'pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli',
+          'pants --no-pantsd export-codegen //:chromapm.install',
           `git commit --message=chore(toolchain): monochromatic-git-policy-cli ${releaseVersion} -- ${lockFileName}`,
         ],);
         expect(steps.every(function checkout(step) {
@@ -576,7 +576,7 @@ await describe({
         });
         expect(printed.status,).toBe(1,);
         expect(printed.stderr,).toContain(`does not name ${releaseVersion}`,);
-        expect(printed.stderr,).toContain('mise run chromapm:install',);
+        expect(printed.stderr,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
         expect(await commitSubjects({ repository: fixture.repository, }),).toEqual(['first',],);
       },
     }),
@@ -663,8 +663,8 @@ await describe({
           args: [releaseVersion,],
         });
         expect(printed.status,).toBe(1,);
-        expect(printed.stderr,).toContain('the step mise run chromapm:update -- cargo:monochromatic-git-policy-cli did not succeed',);
-        expect(printed.stderr,).toContain('mise run failed with status 1',);
+        expect(printed.stderr,).toContain('the step pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli did not succeed',);
+        expect(printed.stderr,).toContain('pants --no-pantsd failed with status 1',);
         expect(printed.stderr,).toContain('the registry refused the resolution',);
         expect(printed.stdout,).not.toContain('git version',);
       },
@@ -685,12 +685,12 @@ await describe({
         });
         expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain('would, in',);
-        expect(printed.stdout,).toContain('mise run chromapm:update',);
-        expect(printed.stdout,).toContain('mise run chromapm:install',);
+        expect(printed.stdout,).toContain('pants --no-pantsd run //:chromapm.update',);
+        expect(printed.stdout,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
         expect(printed.stdout,).toContain('git commit',);
         expect(await recordedCalls({
           directory: fixture.directory,
-          fileName: 'mise.jsonl',
+          fileName: 'pants.jsonl',
         }),).toHaveLength(0,);
         expect(await commitSubjects({ repository: fixture.repository, }),).toEqual(['first',],);
         expect(await fileTextOf({
@@ -776,7 +776,7 @@ await describe({
         // Neither refusal may start a step: a bound that does not bound is found before the first one.
         expect(await recordedCalls({
           directory: fixture.directory,
-          fileName: 'mise.jsonl',
+          fileName: 'pants.jsonl',
         }),).toHaveLength(0,);
         expect(await commitSubjects({ repository: fixture.repository, }),).toEqual(['first',],);
       },

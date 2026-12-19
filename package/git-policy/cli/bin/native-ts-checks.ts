@@ -20,10 +20,6 @@
  failing test is what stopped it (`bin/native-check-scope-bound-lines.ts`).
  */
 import {
-  taskRunnerProgram,
-} from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
-
-import {
   cpuQuotaOption,
   deadlineMillisecondsOption,
   gateOptions,
@@ -69,8 +65,8 @@ import { localStamp } from './native-gate-unit-name.ts';
  Seconds one check is given when the caller names none.
 
  The three checks this command starts by default are the package's unit tests, its type check and its lint; one run of
- the two older members on this host on 2026-11-11 took 91 seconds (13:46:48 to 13:48:19, `mise run
- //package/git-policy/cli:native:ts-checks`), and one run of all three on 2026-11-30 took 126.1 s at the 800% quota
+ the two older members on this host on 2026-11-11 took 91 seconds (13:46:48 to 13:48:19, `pants --no-pantsd
+ export-codegen //package/git-policy/cli:native.ts-checks`), and one run of all three on 2026-11-30 took 126.1 s at the 800% quota
  (`bin/native-capped-scope-command.ts`), of which the unit suite was 126.1 s. Fifteen minutes is 7.1 times that and a
  check still running then is one that will not answer. `--deadline-seconds` overrides it.
  */
@@ -450,9 +446,10 @@ async function main(): Promise<number> {
       outcome: await runInCappedScope({
         name: scope,
         caps,
-        program: taskRunnerProgram,
+        program: 'pants',
         args: [
-          'run',
+          '--no-pantsd',
+          'export-codegen',
           one.task,
         ],
         deadlineMilliseconds,

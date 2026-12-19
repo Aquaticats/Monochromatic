@@ -80,7 +80,7 @@ function passingGateLog(): string {
  from the command itself, in the report of the round that added this file.
  */
 const failingTypeCheckLines: readonly string[] = [
-  '//package/git-policy/cli:lint:types: exit 2',
+  '//package/git-policy/cli:lint.types: exit 2',
   'error TS2322: Type string is not assignable to type number.',
 ];
 
@@ -273,19 +273,19 @@ await describe({
           ended: 2,
           answers: [
             {
-              task: '//package/git-policy/cli:test:unit',
+              task: '//package/git-policy/cli:test.unit',
               passed: true,
-              lines: ['//package/git-policy/cli:test:unit: exit 0'],
+              lines: ['//package/git-policy/cli:test.unit: exit 0'],
             },
             {
-              task: '//package/git-policy/cli:lint:types',
+              task: '//package/git-policy/cli:lint.types',
               passed: false,
               lines: failingTypeCheckLines,
             },
             {
-              task: '//package/git-policy/cli:lint:oxlint',
+              task: '//package/git-policy/cli:lint.oxlint',
               passed: true,
-              lines: ['//package/git-policy/cli:lint:oxlint: exit 0'],
+              lines: ['//package/git-policy/cli:lint.oxlint: exit 0'],
             },
           ],
         });
@@ -300,10 +300,10 @@ await describe({
         // exit status this control pins.
         expect(printed.stdout,).toContain(`${gateExitStatusMarker}0`,);
         expect(printed.status,).toBe(2,);
-        expect(printed.stdout,).toContain('//package/git-policy/cli:test:unit: passed',);
-        expect(printed.stdout,).toContain('//package/git-policy/cli:lint:types: failed',);
+        expect(printed.stdout,).toContain('//package/git-policy/cli:test.unit: passed',);
+        expect(printed.stdout,).toContain('//package/git-policy/cli:lint.types: failed',);
         expect(printed.stdout,).toContain('error TS2322: Type string is not assignable to type number.',);
-        expect(printed.stdout,).toContain('//package/git-policy/cli:lint:oxlint: passed',);
+        expect(printed.stdout,).toContain('//package/git-policy/cli:lint.oxlint: passed',);
       },
     }),
     it({
@@ -325,14 +325,14 @@ await describe({
           unit: checksUnitNameOf({ gateUnit, }),
           answers: [
             {
-              task: '//package/git-policy/cli:test:unit',
+              task: '//package/git-policy/cli:test.unit',
               passed: true,
-              lines: ['//package/git-policy/cli:test:unit: exit 0'],
+              lines: ['//package/git-policy/cli:test.unit: exit 0'],
             },
             {
-              task: '//package/git-policy/cli:lint:types',
+              task: '//package/git-policy/cli:lint.types',
               passed: true,
-              lines: ['//package/git-policy/cli:lint:types: exit 0'],
+              lines: ['//package/git-policy/cli:lint.types: exit 0'],
             },
           ],
         });
@@ -344,8 +344,8 @@ await describe({
           standIn,
         });
         expect(printed.status,).toBe(2,);
-        expect(printed.stdout,).toContain('//package/git-policy/cli:lint:oxlint: still running',);
-        expect(printed.stdout,).toContain('//package/git-policy/cli:test:unit: passed',);
+        expect(printed.stdout,).toContain('//package/git-policy/cli:lint.oxlint: still running',);
+        expect(printed.stdout,).toContain('//package/git-policy/cli:test.unit: passed',);
       },
     }),
     it({
@@ -376,7 +376,7 @@ await describe({
           standIn,
         });
         expect(printed.status,).toBe(2,);
-        expect(printed.stdout,).toContain(`//package/git-policy/cli:test:unit: the run ${checksUnitNameOf({ gateUnit, })} ended with status 2 and left no answer for it`,);
+        expect(printed.stdout,).toContain(`//package/git-policy/cli:test.unit: the run ${checksUnitNameOf({ gateUnit, })} ended with status 2 and left no answer for it`,);
       },
     }),
     it({
@@ -408,7 +408,7 @@ await describe({
         });
         expect(printed.status,).toBe(2,);
         // The run's own last word is read before the manager's answer: a unit that wrote its end record has ended.
-        expect(printed.stdout,).toContain(`//package/git-policy/cli:test:unit: the run ${checksUnitNameOf({ gateUnit, })} ended with status 2 and left no answer for it`,);
+        expect(printed.stdout,).toContain(`//package/git-policy/cli:test.unit: the run ${checksUnitNameOf({ gateUnit, })} ended with status 2 and left no answer for it`,);
         expect(printed.stdout,).not.toContain('still running',);
       },
     }),

@@ -35,7 +35,7 @@
  after it. It makes the state twice, once with `PrivateMounts=yes` alone and once with `PrivateUsers=yes` as well,
  and the arm makes it a third time.
 
- Usage: mise exec -- node e2e/forced-act-guest.ts <create|prepare|build|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts <create|prepare|build|user-manager|run|arm|release|destroy|all> [--name <guest>] [--log-dir <dir>]
         [--image <mvm template>] [--kernel-release <release>] [--keep-guest]
  `--image` names a custom `mvm` template, such as step 23's CachyOS one, and the recipe then checks what the template
  already carries instead of installing OpenZFS into an Ubuntu guest; `--kernel-release` names the release that template
