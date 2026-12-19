@@ -5507,8 +5507,7 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   Whether the release gate should run this package's tests at all is the owner's to decide.
 - The push-checks workflow runs this package's test suite on Linux
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
-  as the package task `//package/cargo-shadow/cli:test:push-check`
-  in the heavy Linux job.
+  as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
   The GitHub-hosted `ubuntu-latest` runner has no user service manager,
   so the tests that need a delegated control group skip there with their own reason line,
   and the suite task runs twice as described above.
@@ -5521,10 +5520,12 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   `bounded_run_end`,
   `contain_counterexample_tests`,
   `containment_record_tests`,
-  `control_group` (`retire`, `sweep`),
+  `control_group` (`retire`,
+  `sweep`),
   `control_group_route_discovery` (`asking_again_tests` and `reexec_tests`),
   `control_group_route_manager_reach`,
-  `control_group_stop` (`leftover_tests`, `report_tests` and `stall`),
+  `control_group_stop` (`leftover_tests`,
+  `report_tests` and `stall`),
   `inherited_limits`,
   `install_step` (its tests of a real run and a real recovery),
   `journal_abandoned_scope`,
@@ -5540,14 +5541,22 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and `scope_start_mark`.
   Each prints `cargo-shadow tests: not run [<name>]: this host cannot give it a delegated control group ...`
   and the task leaves it out of its totals instead of counting it as passed.
-  The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`, `sqlite3`
-  and an unprivileged user and mount namespace;
+  The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1`,
+  so a control whose schedule the runner cannot build prints its `skipped:` reason instead of failing:
+  on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
+  prints `skipped: this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27)) ...`
+  because its file system refuses that sparse length.
+  The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
+  `sqlite3` and an unprivileged user and mount namespace;
   the workflow installs both programs and disables Ubuntu's AppArmor restriction on unprivileged user namespaces
   with `sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0` when the kernel has that setting,
   so those tests run there.
-  Where the runner gives no `XDG_RUNTIME_DIR`,
-  the tests that need a directory outside every catalog repository use `/dev/shm` or `/var/tmp`,
-  and still run instead of skipping.
+  The hosted runner's build directory lies inside the checkout,
+  so where the build directory lies inside a catalog repository the test scratch root falls back to
+  `/dev/shm/cargo-shadow-test-scratch` or `/var/tmp/cargo-shadow-test-scratch`,
+  and the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
+  when the runner gives no `XDG_RUNTIME_DIR`;
+  they still run instead of skipping.
   The check runs `//package/cargo-shadow/cli:test:push-check`
   because Pants reports any nonzero task status as its own failure:
   that task and `test` both run `bin/test-suite.ts`,

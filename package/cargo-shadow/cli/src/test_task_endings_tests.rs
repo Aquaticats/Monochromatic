@@ -877,8 +877,9 @@ fn a_run_that_failed_keeps_the_failure_status() {
 /// `fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests()` drives the arm where this host cannot
 /// give the tests a delegated control group and the push-check task ran.
 /// Why:
-/// Pants maps any nonzero task status to its own failure status, so the push-check task reports success for a degraded
-/// run whose own ending is 69, after printing every test it left out and its reason.
+/// Pants maps any nonzero task status to its own failure status,
+/// so the push-check task reports success for a degraded run whose own ending is 69,
+/// after printing every test it left out and its reason.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

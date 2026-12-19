@@ -29,9 +29,10 @@ timeout = "30m"
 run = "node bin/test-suite.ts"
 
 [tasks."test:push-check"]
-description = "The cargo-shadow test suite for the push-checks workflow: runs the same suite as `test`, and accepts the left-out ending of a degraded run whose tests all passed after printing every left-out test and its reason, reporting status 0; a failed test still ends 100 and the task's own error still ends 1"
+description = "The cargo-shadow test suite for the push-checks workflow: runs the same suite as `test`, and accepts the left-out ending of a degraded run whose tests all passed after printing every left-out test and its reason, reporting status 0; a failed test still ends 100 and the task's own error still ends 1; a test whose schedule the runner cannot build prints its skip reason under CARGO_SHADOW_ALLOW_SKIPS=1"
 # 30 minutes: the release build and two degraded passes took 655 s here on 2026-12-19.
 timeout = "30m"
+env = { CARGO_SHADOW_ALLOW_SKIPS = "1" }
 run = "node bin/test-suite.ts"
 
 [tasks.package]

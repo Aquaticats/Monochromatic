@@ -69,13 +69,37 @@ pub(crate) fn built_executable() -> PathBuf {
 /// an archived test program is extracted under another target directory,
 /// so the directory named at build time may not exist on this machine.
 pub(crate) fn scratch_root() -> PathBuf {
-    let root: PathBuf = test_binary_target_directory()
+    let candidate: PathBuf = test_binary_target_directory()
         .unwrap_or_else(|| {
             return manifest_target_directory();
         })
         .join("tmp");
+    // What: whether an ancestor of the candidate holds this repository's catalog marker.
+    // Why: a build directory inside a catalog repository would put every fixture below the repository's catalog marker,
+    //      which the outside-catalog controls must not see.
+    let inside_catalog: bool = candidate.ancestors().any(|directory| {
+        return directory.join("rust-catalog.toml").is_file();
+    });
+    let root: PathBuf = if inside_catalog {
+        scratch_root_outside_every_catalog()
+    } else {
+        candidate
+    };
     std::fs::create_dir_all(&root).expect("make the scratch root");
     return root;
+}
+
+/// A writable directory outside every catalog repository for a build directory inside one.
+fn scratch_root_outside_every_catalog() -> PathBuf {
+    for parent in ["/dev/shm", "/var/tmp"] {
+        let candidate: PathBuf = Path::new(parent).join("cargo-shadow-test-scratch");
+        if std::fs::create_dir_all(&candidate).is_ok() {
+            return candidate;
+        }
+    }
+    panic!(
+        "this host has no writable directory outside every catalog repository, and the build directory lies inside one"
+    );
 }
 
 /// The target directory of the running test program:
