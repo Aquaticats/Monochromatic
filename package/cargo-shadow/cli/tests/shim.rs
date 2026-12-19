@@ -2409,6 +2409,7 @@ fn started_through_a_launcher_the_shadow_runs_once_and_never_takes_the_launcher_
     command
         .args(["check", "-q"])
         .current_dir(world.repository.join(CRATE_DIR))
+        .env("CARGO_HOME", world.shadow_directory.join("cargo-home"))
         .env("PATH", path)
         .env("CI", "")
         .env("FAKE_CARGO_LOG", &world.log);
