@@ -122,7 +122,7 @@ mod config_decode_rules;
 /// `toml-keys`,
 /// `json-keys`,
 /// `publish-exports`,
-/// `mise-path-list` and `split-lines`;
+/// `directory-path-list` and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -458,18 +458,18 @@ pub mod kind_concat;
 pub mod kind_mode_only;
 
 /// What:
-///  `kind_mise_path_list` implements the `mise-path-list` kind:
-/// a Mise config that lists the existing,
+///  `kind_directory_path_list` implements the `directory-path-list` kind:
+/// a JSON array of the existing,
 /// non-empty directories matching globs.
 /// Why:
-///  Mise needs an explicit list,
+///  The environment launcher needs an explicit list,
 /// and keeping it generated means a new package directory appears without a hand edit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export class MisePathListRule implements Rule { plan(view: View): RulePlan }
+/// export class DirectoryPathListRule implements Rule { plan(view: View): RulePlan }
 /// ```
-pub mod kind_mise_path_list;
+pub mod kind_directory_path_list;
 
 /// What:
 ///  `kind_split_lines` implements the `split-lines` kind:
