@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:18:16-05:00)
+### The coordinating session's open work (2026-12-18T22:23:27-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -373,7 +373,12 @@ Each is landed when it ends:
   now one program,
   `package/fs-id/core/bin/run-host-evidence.ts`,
   in `7dc200030fa`.
-  The push run holding `7dc200030fa` decides task 1148.
+  Push run 50433952095,
+  at `1878b441f76`,
+  no longer showed those nine,
+  but still read `"lint-outcome": "failure"` on two missing line breaks in `doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`,
+  which that page's writer added at 22:15:32 in `10cee2369e6`.
+  The first push run holding `10cee2369e6` decides task 1148.
 - Landed at 20:34:44 as `f9ac5647af8`,
   no longer running,
   `pants-tasks-declare-the-environment-names-they-pass-through`:
