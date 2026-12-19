@@ -33,13 +33,85 @@ fn package_file(name: &str) -> String {
 }
 
 /// What:
-/// `target_block` returns one `adhoc_tool` target block of `BUILD` by its name.
+/// `decode_base64` decodes standard padded base64 text, answering no bytes when the text holds another character.
 /// Why:
-/// the mcp and screenshot target bodies can be checked without reading the rest of the file.
+/// a converted `run_shell_command` target carries its forwarded argument list in base64,
+/// and the target's assertions read the script text inside that list.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function targetBlock(source: string, name: string): string { /* slice the named adhoc_tool block */ }
+/// function decodeBase64(text: string): Uint8Array | undefined { return Buffer.from(text, 'base64'); }
+/// ```
+fn decode_base64(text: &str) -> Option<Vec<u8>> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut buffer: u32 = 0;
+    let mut bits: u32 = 0;
+    for byte in text.bytes() {
+        let value: u32 = match byte {
+            b'A'..=b'Z' => u32::from(byte - b'A'),
+            b'a'..=b'z' => u32::from(byte - b'a') + 26,
+            b'0'..=b'9' => u32::from(byte - b'0') + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            _ => return None,
+        };
+        buffer = (buffer << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push(((buffer >> bits) & 0xFF) as u8);
+        }
+    }
+    return Some(bytes);
+}
+
+/// What:
+/// `decoded_command_payloads` decodes the forwarded arguments a `run_shell_command` target's command carries.
+/// Why:
+/// the script a converted target runs is held base64-encoded in the command line,
+/// and the checks below read its words from the decoded argument list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function decodedCommandPayloads(block: string): string { /* decode the base64 payloads after the helper script */ }
+/// ```
+fn decoded_command_payloads(block: &str) -> String {
+    let Some(command_line): Option<&str> = block
+        .lines()
+        .find(|line: &&str| return line.trim().starts_with("command="))
+    else {
+        return String::new();
+    };
+    let Some((_, after_script)): Option<(&str, &str)> = command_line
+        .trim()
+        .split_once("run-task-with-forwarded-arguments.ts ")
+    else {
+        return String::new();
+    };
+    let mut payloads: String = String::new();
+    for token in after_script.split_whitespace() {
+        let trimmed: &str =
+            token.trim_matches(|character: char| matches!(character, '"' | ',' | '\\'));
+        if let Some(bytes) = decode_base64(trimmed)
+            && let Ok(text) = String::from_utf8(bytes)
+        {
+            payloads.push_str(&text);
+            payloads.push('\n');
+        }
+    }
+    return payloads;
+}
+
+/// What:
+/// `target_block` returns one `adhoc_tool` or `run_shell_command` target block of `BUILD` by its name.
+/// Why:
+/// the mcp and screenshot target bodies can be checked without reading the rest of the file,
+/// including the script a converted target carries in its forwarded arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function targetBlock(source: string, name: string): string { /* slice the named target block */ }
 /// ```
 fn target_block(source: &str, name: &str) -> String {
     let marker: String = format!("    name=\"{name}\",\n");
@@ -48,11 +120,13 @@ fn target_block(source: &str, name: &str) -> String {
         .expect("the target block should exist in BUILD");
     let open: usize = source[..name_at]
         .rfind("adhoc_tool(")
-        .expect("the target block should open with adhoc_tool(");
+        .max(source[..name_at].rfind("run_shell_command("))
+        .expect("the target block should open with adhoc_tool( or run_shell_command(");
     let close_after: usize = source[name_at..]
         .find("\n)")
         .expect("the target block should close on its own line");
-    return source[open..name_at + close_after + 2].to_string();
+    let block: &str = &source[open..name_at + close_after + 2];
+    return format!("{block}{}", decoded_command_payloads(block));
 }
 
 /// What:

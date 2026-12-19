@@ -87,7 +87,7 @@ export type ScanStateFiles = {
 
  @example
  ```ts
- const files = scanStateFiles({ runnerTemp: '/home/runner/work/_temp', });
+ const files = scanStateFiles({ runnerTemp: '~/work/_temp', });
  ```
  */
 export function scanStateFiles({ runnerTemp, }: { readonly runnerTemp: string; },): ScanStateFiles {

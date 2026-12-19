@@ -119,7 +119,7 @@ export function renderUnit({
 
  @example
  ```ts
- await findOnPath('node',); // '/home/user/.local/bin/node'
+ await findOnPath('node',); // '~/.local/bin/node'
  ```
  */
 export async function findOnPath(program: string,): Promise<string> {
@@ -175,7 +175,7 @@ export async function outputOf({
 
  @example
  ```ts
- await requireMainCheckout('/var/home/user/Monochromatic',);
+ await requireMainCheckout('~/Monochromatic',);
  ```
  */
 export async function requireMainCheckout(repository: string,): Promise<void> {

@@ -1466,7 +1466,7 @@ On a file system that refuses such a name the run says which directory it could 
 this development machine's ZFS answers `EILSEQ` for a name that is not valid UTF-8,
 so here the run is that refusal.
 The line names the argument's own bytes with each byte that is not valid UTF-8 written as `\xHH` inside quotes,
-for example `could not link into "/home/you/bin\xFF": Invalid or incomplete multibyte or wide character`.
+for example `could not link into "~/bin\xFF": Invalid or incomplete multibyte or wide character`.
 The same form names a link,
 a repaired link,
 a removed link or an entry left alone whose name holds such a byte,

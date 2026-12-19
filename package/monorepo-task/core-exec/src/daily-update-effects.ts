@@ -347,7 +347,7 @@ export function logLine(line: string,): void {
 
  @example
  ```ts
- const effects = realEffects('/var/home/user/Monochromatic',);
+ const effects = realEffects('~/Monochromatic',);
  ```
  */
 export function realEffects(repository: string,): DailyUpdateEffects {

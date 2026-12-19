@@ -196,7 +196,7 @@ The compiler therefore prevents their static and runtime message templates from 
 
 ## Development
 
-Run package verification through mise:
+Run package verification with Pants:
 
 ```sh
 pants --no-pantsd export-codegen //package/array-at/core:lint.types

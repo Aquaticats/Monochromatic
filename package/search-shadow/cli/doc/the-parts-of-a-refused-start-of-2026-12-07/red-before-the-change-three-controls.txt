@@ -2,7 +2,7 @@
 cargo-shadow: snapshotted 1 lockfiles
 cargo-shadow: package/search-shadow/cli: lockfile already satisfies its manifests
 cargo-shadow: comparing lockfiles with origin/main (882ec1ab4aeb8705f0f76c3b0d004eb8a0751d1c)
-   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (~/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
     Finished `release` profile [optimized] target(s) in 8.83s
 ────────────
  Nextest run ID <nextest run id> with nextest profile: default

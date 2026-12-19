@@ -57,7 +57,7 @@ export function resolveCurrentUser(
 
  @example
  ```ts
- await handBackCacheFolder({ cacheDirectory: '/home/user/.cache/monochromatic-dev/vm-builder', owner: 'user', },);
+ await handBackCacheFolder({ cacheDirectory: '~/.cache/monochromatic-dev/vm-builder', owner: 'user', },);
  ```
  */
 export async function handBackCacheFolder(

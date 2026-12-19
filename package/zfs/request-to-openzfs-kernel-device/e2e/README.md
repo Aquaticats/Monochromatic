@@ -150,7 +150,7 @@ so neither a local guest nor a rented machine can start by omission.
 No task of this package names a backend:
 the `e2e` task's command is the recipe alone,
 so the run's own word decides and nothing decides for it.
-The `e2e` target runs the recipe in the caller's environment,
+Pants hands the run's own environment to that command,
 so the variable a run exports reaches the recipe,
 and the recipe's own command line wins over it.
 Both runs below therefore make one machine on OVHcloud,
@@ -193,7 +193,7 @@ The module holds what each backend answers for the facts a guest step meets:
   whose commands run over SSH as the image's account;
 - where `mvm push` puts a file and where the guest reads it,
   which is the guest's `/mnt/shared` share on `libvirt`
-  and the account's `/home/ubuntu` on `ovh`;
+  and the account's home (`~`) on `ovh`;
 - whether a step may reboot the guest or cut its power,
   which `ovh` cannot do at all:
   `mvm` never stops,
@@ -246,7 +246,7 @@ The first runs of this kind,
 made `b3-16` in `BHS5` from the image `Ubuntu 24.04`
 (the size `mvm`'s own README names as an example of a larger flavour;
 the guest's own processor count and memory were not read before it was destroyed) (the recipe's own run,
-and then a wrapper driver's through its `mise` task with `MVM_BACKEND=ovh`,
+and then a wrapper driver's through its Pants target with `MVM_BACKEND=ovh`,
 which the task passed on then and passes on now:
 the tasks named `libvirt` for one round of that branch and name none since,
 so a run of one on OVHcloud names `MVM_BACKEND=ovh` in the environment the task's command inherits
@@ -811,7 +811,7 @@ The controls read these variables,
 which only this step sets:
 
 - `CLI_GIT_TEST_ROOT`:
- `/home/zfs-step-3-fixture/checkout`,
+ the `checkout` dataset under the fixture root,
  the fixture root the binary controls make their own directories in.
 - `CLI_GIT_ZFS_FIXTURE_GUEST`:
  the guest's hostname.
@@ -1067,8 +1067,8 @@ The combined `zfs-add` step also requires a guest that can be power-cycled.
 ### Which pools these commands can remove
 
 Both setup and cleanup inspect the existing pool before changing its files.
-For `zfsstep10` the only device must be `/home/zfs-step-10-fixture/pool.img`.
-For `zfsstep16` it must be `/home/zfs-step-16-batch-fixture/pool.img`.
+For `zfsstep10` the only device must be `pool.img` under its fixture root.
+For `zfsstep16` it must be `pool.img` under its fixture root.
 A symbolic link at the fixture directory,
 key or image stops the command.
 A missing pool with files still present could be an exported pool.

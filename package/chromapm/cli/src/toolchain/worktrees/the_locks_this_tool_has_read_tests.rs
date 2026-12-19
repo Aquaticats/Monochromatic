@@ -44,12 +44,13 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
     //  does not exist.
     let directory: tempfile::TempDir = scratch();
     let file: PathBuf = the_file_in(directory.path());
+    let lock = directory.path().join("home/a folder/chromapm.lock.json");
     fs::write(
         &file,
-        "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at \
-         that path again\n\
-         lock /home/a folder/chromapm.lock.json\n\
-         something else\n",
+        format!(
+            "# the lock files a run of chromapm has read or written, one to a line; delete a line when no lock will be at that path again\nlock {}\nsomething else\n",
+            lock.display()
+        ),
     )
     .expect("write the record");
     let held: TheLocksThisToolHasRead = read_apart(Some(&file));
@@ -58,7 +59,7 @@ fn a_path_with_a_space_is_read_back_as_the_path_it_names() {
     };
     assert_eq!(locks.len(), 1, "{locks:?}");
     assert!(
-        locks.contains(&PathBuf::from("/home/a folder/chromapm.lock.json")),
+        locks.contains(&lock),
         "the path is everything after the prefix: {locks:?}"
     );
 }
@@ -70,9 +71,10 @@ fn a_text_with_another_header_is_not_this_record() {
     //  answer that lets a removal happen.
     let directory: tempfile::TempDir = scratch();
     let file: PathBuf = the_file_in(directory.path());
+    let lock = directory.path().join("home/x/chromapm.lock.json");
     fs::write(
         &file,
-        "a text of another program\nlock /home/x/chromapm.lock.json\n",
+        format!("a text of another program\nlock {}\n", lock.display()),
     )
     .expect("write the text");
     assert!(

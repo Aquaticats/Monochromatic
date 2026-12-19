@@ -279,7 +279,7 @@ await describe({
         expect(containerfileText,).toContain(['$', '{PANTS_URL}',].join('',),);
         expect(containerfileText,).toContain(['$', '{PANTS_SHA256_LINUX_X64}',].join('',),);
         expect(containerfileText,).toContain('sha256sum --check',);
-        expect(containerfileText,).toContain('/home/user/.local/bin/pants',);
+        expect(containerfileText,).toContain('"$home/.local/bin/pants"',);
       },
     },),
   ],

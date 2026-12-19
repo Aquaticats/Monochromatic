@@ -1,7 +1,7 @@
 # What `pnpm update` does with a version on the command line
 
 Measured on 2026-12-01 with pnpm 12.23.0,
-`/home/user/Monochromatic/.cache/toolchain-bin/pnpm`,
+`~/Monochromatic/.cache/toolchain-bin/pnpm`,
 in disposable folders under a scratch directory,
 each with a `HOME` and a store of its own,
 so nothing of the account's home or store took part.
