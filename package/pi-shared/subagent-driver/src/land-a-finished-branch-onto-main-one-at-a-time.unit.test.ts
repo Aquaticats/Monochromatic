@@ -333,6 +333,9 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
       String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
       'fi',
+      'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE" ]; then',
+      '  chmod 500 "$(dirname "$PWD")"',
+      'fi',
       'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
       String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
       'fi',
@@ -1336,6 +1339,70 @@ await describe({
           folder: fixture.repo,
         },);
         expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'reports a red merge as LANDED, RED even when the checks worktree cannot be removed',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/unremovable-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'unremovable-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'unremovable-checks',
+            subject: 'feat(example): merge a red branch whose checks worktree stays',
+            body: 'The landing verdict must still say the branch is on main.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the line command answered while the checks worktree could not be removed.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: {
+            STAND_IN_FAIL_CHECK: 'example:test:unit',
+            STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
+          },
+        },);
+        await chmod(
+          join(
+            fixture.repo,
+            '.claude',
+            'worktrees',
+          ),
+          0o755,
+        );
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
+        /**
+         What the landing wrote beside the specification.
+         */
+        const log = await readFile(
+          join(
+            fixture.state,
+            'unremovable-spec.log',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(log,).toContain('checks worktree could not be removed:');
       },
     },),
     it({
