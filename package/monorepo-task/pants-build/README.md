@@ -99,6 +99,10 @@ After each arm ends the comparison kills any process whose working directory lie
 in that arm's copy or Pants sandbox directory,
 so a watch task ended at the deadline cannot keep writing into the copy while it
 is snapshotted or removed.
+When the comparison process itself receives `SIGTERM`, `SIGINT` or `SIGHUP`,
+it sends `SIGTERM` to every live arm's process group,
+sends `SIGKILL` to those groups after the same grace period as a deadline,
+and exits with the status a process ended by that signal reports.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`,
 `--log-dir`,
@@ -1460,6 +1464,7 @@ the configuration and catalog batch round of 2026-12-19,
 the aquati.cat probe-again round of 2026-12-19,
 the rented-machine probe-again round of 2026-12-19
 and the ignored-file input round of 2026-12-19
-and the second defined-environment probe round of 2026-12-19;
+and the second defined-environment probe round of 2026-12-19
+and the comparison termination signal round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

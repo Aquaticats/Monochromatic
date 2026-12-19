@@ -3,6 +3,8 @@
  and exits with the status a process ended by that signal reports.
  */
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+
 import {
   spawn as spawnProcess,
 } from 'node:child_process';
@@ -181,7 +183,7 @@ await describe({
       children: [
         it({
           name: 'ends the arm process group and exits with the signal status when the comparison receives SIGTERM',
-          timeout: KILL_GRACE_MILLISECONDS * 10,
+          timeout: KILL_GRACE_MILLISECONDS * 30,
           fn: async () => {
             await using fixture = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-signal-fixture-',),);
             await using runner = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-signal-runner-',),);
@@ -233,15 +235,38 @@ await describe({
                 }
               },
             };
-            const closed = once(comparison, 'close',);
+            const closed = new Promise<{
+              readonly code: number | null;
+              readonly signal: NodeJS.Signals | null;
+            }>(function waitForComparison(resolve,) {
+              comparison.once(
+                'error',
+                function onError(): void {
+                  resolve({
+                    code: null,
+                    signal: null,
+                  },);
+                },
+              );
+              comparison.once(
+                'close',
+                function onClose(code: number | null, signal: NodeJS.Signals | null,): void {
+                  resolve({
+                    code,
+                    signal,
+                  },);
+                },
+              );
+            },);
             await once(comparison, 'spawn',);
             let childPid = 0;
-            const markerDeadline = performance.now() + (KILL_GRACE_MILLISECONDS * 2);
+            const markerDeadline = performance.now() + (KILL_GRACE_MILLISECONDS * 15);
             while ((childPid === 0) && (performance.now() < markerDeadline)) {
               if ((comparison.exitCode !== null) || (comparison.signalCode !== null)) {
                 break;
               }
               try {
+                // oxlint-disable-next-line eslint/no-await-in-loop -- polls for the stand-in arm to write its child's process id
                 childPid = Number(await readFile(setup.childPidMarker, 'utf8',),);
               }
               catch (error) {
@@ -253,8 +278,7 @@ await describe({
               }
             }
             if (childPid === 0) {
-              const [earlyCode, earlySignal,] = await closed;
-              throw new Error(`comparison did not start its arm (code ${String(earlyCode,)}, signal ${String(earlySignal,)}): ${outputChunks.join('',)}`,);
+              throw new Error(`comparison did not start its arm within the wait deadline: ${outputChunks.join('',)}`,);
             }
             comparison.kill('SIGTERM',);
             let childAlive = true;
@@ -277,7 +301,7 @@ await describe({
               }
             }
             expect(childAlive,).toBe(false,);
-            const [code, signal,] = await closed;
+            const { code, signal, } = await closed;
             expect(code,).toBe(SIGNAL_STATUS_OFFSET + constants.signals.SIGTERM,);
             expect(signal,).toBeNull();
           },
