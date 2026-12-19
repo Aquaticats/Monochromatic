@@ -2114,8 +2114,22 @@ No row is certified by this map.
   `a_staged_copy_in_an_ignored_directory_is_left_to_cargo_and_the_tracked_crate_is_not` (a crate in a directory that git ignores has
   no committed lockfile,
   so every locked version counted as newly locked and was refused;
-  such a crate is now left to cargo;
+  such a crate is left to cargo;
   red with the ignore question answering no,
+  planted).
+  `prepare` asks Git whether the crate directory is ignored whenever the call would run the policy check or rewrite lockfiles:
+  the stamp is stale,
+  the remembered pass is missing or for a moved base,
+  or the command is `cargo update` or `cargo generate-lockfile`;
+  only the true fast path skips the question.
+  The later gate review's controls:
+  `a_crate_that_becomes_ignored_after_its_stamp_is_asked_again_when_the_base_moves`,
+  `a_failed_first_git_check_ignore_is_not_pinned_before_a_policy_call`,
+  `cargo_update_asks_git_whether_the_crate_is_ignored_on_a_fresh_stamp`,
+  `a_manifest_or_lockfile_change_asks_git_again_and_an_ignored_copy_is_left_to_cargo`
+  and `a_set_aside_under_a_moved_base_rewrites_the_stamp_for_the_changed_lockfile`
+  pin that condition and the stamp rewrite
+  (each red without it,
   planted).
 - **K1.**
   Production defect:

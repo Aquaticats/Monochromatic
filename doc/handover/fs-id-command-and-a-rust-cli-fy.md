@@ -23,7 +23,13 @@ in pieces (the decision record,
   a direct normal Tokio dependency selects a current-thread Tokio runtime pinned to the crate's locked Tokio,
   a standard-library executor otherwise,
   and plain values run outside any runtime.
-  Its gate review is running.
+  Its gate review led to a fix round (`f5ddc65ece2`):
+  Tokio is now found anywhere in the crate's resolved graph for this platform,
+  my reading of the owner's "among its dependencies",
+  because a crate that gets Tokio through a library otherwise panics
+  and already pays Tokio's build cost.
+  That round made a call of a crate without Tokio 1.30 times as slow as on `main`;
+  `pi-rust-cli-fy-async-cost` removes that cost before the merge.
   Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
@@ -91,11 +97,14 @@ Delete that branch once the `cargo-shadow` change is merged.
 - What `cargo-shadow` adds to each cargo command here:
   the cost was one `git check-ignore` through the Git wrapper on every command,
   not the lock check.
-  `perf/cargo-shadow-cli-per-build-cost` (`6e616d7f898`) skips it while the crate's stamp is fresh:
+  `main` now skips it only on the true fast path (`06d91c3b26e`,
+  after a gate review and a fix round):
   a no-op build went from a median of 144 to 185 ms to 23 ms (the real cargo takes about 10 ms).
-  Its gate review is running;
-  after it merges,
-  `cargo-shadow` gets its next release.
+  Two crate paths that shared one stamp file now get their own (`b7e4b665bc0`).
+  Both ship with the shorter damage line in `cargo-shadow` `0.1.5-alpha.58`,
+  dispatched 2026-12-19T09:49Z as crate-release run `50472746188`
+  and followed by the unit `cargo-shadow-alpha-58-release-wait`;
+  then `mise run chromapm:update -- cargo:monochromatic-cargo-shadow` installs it here.
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
   so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
   every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.
