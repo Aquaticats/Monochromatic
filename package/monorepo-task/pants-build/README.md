@@ -1425,6 +1425,6 @@ the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19
-and the openai-fast manual probe round of 2026-12-19;
+and the configuration and catalog batch round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
