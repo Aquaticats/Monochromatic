@@ -391,8 +391,9 @@ fn text(bytes: &[u8]) -> String {
 /// before a machine with an unreadable process turns a control of the prune red.
 #[test]
 fn the_test_build_enables_the_process_table_seam() {
+    let seam_enabled: bool = cfg!(feature = "test-seams");
     assert!(
-        cfg!(feature = "test-seams"),
+        seam_enabled,
         "the test build has no `test-seams` feature, so the controls here hand the built program a table it ignores \
          and read /proc instead: keep the crate's dev-dependency on itself with `features = [\"test-seams\"]`"
     );
