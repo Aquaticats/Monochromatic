@@ -361,6 +361,9 @@ The per-arm logs go to `--log-dir` when given.
   never reads `.env.local.json`,
   and refuses a name that is not a valid environment variable name with a
   message naming the task;
+  a credential the package can read from `.env.local.json` with
+  `@monochromatic-dev/env-local-json-core` is read in its program instead,
+  and a passthrough name is declared only with its reason beside it;
   `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
   runs,
   adding each as a root `system_binary` target and a `runnable_dependency`
