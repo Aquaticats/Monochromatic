@@ -104,3 +104,4 @@ if (!rejected) {
 }
 process.stdout
   .write(`${REJECTED_MARKER}\n`,);
+process.send?.({ kind: 'rejected', },);
