@@ -606,7 +606,8 @@ system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=
 system_binary(name="loginctl", binary_name="loginctl", fingerprint_args=["--version"])
 system_binary(name="magick", binary_name="magick", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
-system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["--version"])
+# The wrapper answers --version through real Git, and Pants fingerprints a system_binary with no PATH unless its fingerprint_dependencies supply one.
+system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["--version"], fingerprint_dependencies=[":git"])
 system_binary(name="monochromatic-lint", binary_name="monochromatic-lint", fingerprint_args=["--version"])
 system_binary(name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"])
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
