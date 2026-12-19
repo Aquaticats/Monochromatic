@@ -237,6 +237,27 @@ const KEEP_CASES: readonly RetirementCase[] = [
     ],
     expected: [],
   },
+  {
+    name: 'keeps every id of the Vercel Token Pass featured catalog, including dated DeepSeek snapshots beside the rolling alias',
+    entries: [
+      entry({
+        provider: 'vercel-token-pass',
+        modelId: 'deepseek/deepseek-v4.1-flash',
+        api: ANTHROPIC_API,
+      },),
+      entry({
+        provider: 'vercel-token-pass',
+        modelId: 'deepseek/deepseek-v4.1-flash-1017',
+        api: ANTHROPIC_API,
+      },),
+      entry({
+        provider: 'vercel-token-pass',
+        modelId: 'deepseek/deepseek-v4.1-flash-1214',
+        api: ANTHROPIC_API,
+      },),
+    ],
+    expected: [],
+  },
 ];
 
 //endregion Fixtures

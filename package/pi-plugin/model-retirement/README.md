@@ -120,6 +120,14 @@ and routing targets such as `openai/gpt-4o`,
 `auto`,
 and `syn:large:text`.
 
+One provider is left entirely out of the rule:
+`vercel-token-pass` serves a fixed featured subscription catalog,
+where its dated DeepSeek V4.1 Flash snapshots (`1017` and `1214`) are
+separately selectable models beside the rolling alias
+(<https://vercel.com/docs/ai-gateway/token-pass/models-and-routing>,
+last updated 2026-12-17),
+so no id of that provider is retired.
+
 Anything the rule cannot order,
 it leaves alone.
 Abstention is deliberate:
