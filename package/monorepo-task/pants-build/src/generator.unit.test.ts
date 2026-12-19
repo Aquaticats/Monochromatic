@@ -387,7 +387,7 @@ run = "node script.ts \\"$usage_target\\" && echo done"
             expect(text,).toContain('runnable="//:sh"',);
             expect(text,).toContain('"usage_target"',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["-c","true"])',);
           },
         },),
         it({
@@ -873,6 +873,30 @@ run = "node plain.ts"
             expect(checkBlock,).toContain('cache_scope="session"',);
             expect(plainBlock,).not.toContain('runnable_dependencies=',);
             expect(plainBlock,).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'leaves a host program Pants cannot probe on PATH',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/unprobed/package.json', JSON.stringify({
+              name: '@demo/unprobed',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/unprobed/mise.toml', `
+[tasks.check]
+shell = "node --input-type=module-typescript -e"
+run = """
+const { spawnSync } = await import('node:child_process')
+spawnSync('dbus-send', ['--session', '--type=signal', '/x', 'org.example.X.Ping'])
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/unprobed\0check',);
+            expect(plan?.extraBinaries,).toContain('dbus-send',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="dbus-send"',);
+            const text = generation.files.get('package/demo/unprobed/BUILD',) ?? '';
+            expect(text,).not.toContain('//:dbus-send',);
           },
         },),
         it({

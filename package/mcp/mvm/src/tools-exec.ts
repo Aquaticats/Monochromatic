@@ -118,7 +118,7 @@ export const runTool: ToolEntry = defineTool({
         'Fewest virtual CPUs a fresh machine may have; omit both this and memory to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
       ),
       memory: optionalPositiveInteger(
-        'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB; refused beside `from`, because a clone keeps the source size',
+        'Least memory a fresh machine may have, in gibibytes; omit both this and vcpus to be given the default floors of 4 vCPUs and 8 GiB, or 3 GiB for a libvirt reactos guest, whose network works only at 3 GiB or less; refused beside `from`, because a clone keeps the source size',
       ),
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so the command cannot reach a network at all; refused beside `from`, whose clone is defined with the user-mode interface, and on hetzner and ovh, whose machines are instances the provider starts with a network interface',

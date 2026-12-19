@@ -89,10 +89,17 @@ grep that package's `SPEC.md` and `doc/` for the behavior involved.
 Quote the deciding lines and never contradict them.
 
 A1T:
-One agent gets one task;
-a different task goes to a fresh agent,
+One agent gets one task:
+one deliverable one check shows done,
+projected under an hour.
+Building code,
+vetting a dependency and writing a record are separate tasks,
+even when one waits on another.
+
+1FA:
+A different task goes to a fresh agent,
 never a running or resumed one.
-Split a task projected past one hour.
+A resumed author answering the review of its own change keeps its task.
 
 NHX:
 Ask agents for their best work.
