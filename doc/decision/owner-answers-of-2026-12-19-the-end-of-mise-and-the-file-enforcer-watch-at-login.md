@@ -458,6 +458,38 @@ Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
 local resources first,
 external ones once 60% or more of any one resource is in use or the work cannot run locally.
 
+### The design's questions, answered at about 18:40
+
+The design page `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md` put five questions.
+Question 5,
+whether local `run-commit` is built,
+is settled by the owner's own order "local -> Beam -> gcloud",
+so it is built and was not asked.
+Asked in the question tool:
+
+- Network:
+  "IAP and Cloud NAT (Recommended)":
+  no external address,
+  SSH and file transfer through an IAP tunnel,
+  outbound traffic through Cloud NAT;
+  the option named the IAP firewall rule,
+  the IAP tunnel role and the Cloud Router and Cloud NAT it needs.
+- Identity:
+  "Your gcloud login (Recommended)";
+  the machines themselves get no Google credential.
+- Region:
+  "global,
+  everywhere,
+  auto fallback."
+  in place of the three offered:
+  no default region;
+  `mvm` tries regions and zones itself and moves on when one refuses.
+- `run-commit` templates:
+  "A kept disk (Recommended)".
+  Because a persistent disk lives in one zone and the region answer lets a run land in any,
+  the kept template is a global snapshot per worktree,
+  with a disk made from it in the zone a run lands in.
+
 ## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
 
 At about 18:04 the owner wrote:
