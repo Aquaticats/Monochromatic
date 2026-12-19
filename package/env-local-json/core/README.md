@@ -144,7 +144,8 @@ so a key such as `__proto__` stays an ordinary own property.
 
 ## CLI
 
-The package ships an editing entry point, a child launcher and an age identity migration:
+The package ships an editing entry point,
+a child launcher and an age identity migration:
 
 ```bash
 env-local-json edit .env.local.json
