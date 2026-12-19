@@ -230,7 +230,7 @@ async function collectIconCodepoints(
    Concatenated PUA codepoints, one per resolved icon name.
    */
   const codepoints: string[] = [];
-  for (const name of names) {
+  for (const name of [...names,].toSorted()) {
     /**
      Resolved codepoint string for the current icon name, or undefined to fail the build.
      */
@@ -390,7 +390,7 @@ const scan = await readdir(SOURCE_GLOB,);
 /**
  Source file paths discovered by the scan, used as input for charset extraction.
  */
-const sourceFiles = scan.files;
+const sourceFiles = [...scan.files,].toSorted();
 l.info(`scanning ${sourceFiles.length} source files`,);
 
 await Promise.all(
