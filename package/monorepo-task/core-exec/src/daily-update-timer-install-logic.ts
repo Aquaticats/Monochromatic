@@ -1,5 +1,6 @@
 /**
- Logic of `mise run chromapm:timer:install`: renders the versioned systemd unit files of the daily update into
+ Logic of `pants --no-pantsd export-codegen //:chromapm.timer.install`: renders the versioned systemd unit files of the
+ daily update into
  `~/.config/systemd/user` and enables the timer (never the service).
 
  Run it from the main checkout: the units name that checkout's absolute path. Options: `--no-enable` (write and reload,
@@ -118,7 +119,7 @@ export function renderUnit({
 
  @example
  ```ts
- await findOnPath('mise',); // '/home/user/.local/bin/mise'
+ await findOnPath('node',); // '/home/user/.local/bin/node'
  ```
  */
 export async function findOnPath(program: string,): Promise<string> {
@@ -462,7 +463,7 @@ export async function main({
   const placeholders: Readonly<Record<string, string>> = {
     REPOSITORY: repository,
     HOME: homedir(),
-    MISE: await findOnPath('mise',),
+    NODE: await findOnPath('node',),
     ...SERVICE_LIMITS,
   };
 

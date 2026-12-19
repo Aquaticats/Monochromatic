@@ -39,6 +39,11 @@ const TARGET_NAME_SEPARATOR = '.';
 const TASK_PREFIX_LENGTH = 2;
 
 /**
+ Segments a package path `package/<category>/<name>` holds.
+ */
+const PACKAGE_PATH_SEGMENTS = 3;
+
+/**
  The forwarded-argument separator that marks usage words rather than task words.
  */
 const FORWARDED_SEPARATOR = '--';
@@ -116,6 +121,85 @@ export function pantsExportCodegenArgsOf({ task, }: { readonly task: string; },)
     'export-codegen',
     pantsTargetAddressOf({ task, },),
   ];
+}
+
+/**
+ The command line that runs one task target through Pants.
+
+ @param task - task reference such as `//package/logger/core:build`
+
+ @returns command line a person types at the repository root
+
+ @example
+ ```ts
+ pantsCommandLineOf({ task: '//package/logger/core:build' });
+ // 'pants --no-pantsd export-codegen //package/logger/core:build'
+ ```
+ */
+export function pantsCommandLineOf({ task, }: { readonly task: string; },): string {
+  return [
+    PANTS_PROGRAM,
+    ...pantsExportCodegenArgsOf({ task, },),
+  ].join(' ',);
+}
+
+/**
+ Answer of {@link taskReferenceOfPantsAddress} for an address that names no package task target.
+ */
+export const NOT_A_TASK_REFERENCE: unique symbol = Symbol('the address names no package task target',);
+
+/**
+ The task reference a Pants target address names, with every task-name dot back as a colon.
+
+ File targets and targets outside a package folder that holds exactly a category and a name answer
+ {@link NOT_A_TASK_REFERENCE}, because the task listing keeps only package task targets.
+
+ @param address - Pants target address such as `package/a/b:lint.types` or `//:chromapm.update`
+
+ @returns task reference such as `//package/a/b:lint:types` or `//:chromapm:update`, or the sentinel for a file target
+
+ @example
+ ```ts
+ taskReferenceOfPantsAddress({ address: 'package/a/b:lint.types' });
+ // '//package/a/b:lint:types'
+ ```
+ */
+export function taskReferenceOfPantsAddress({ address, }: { readonly address: string; },): string | typeof NOT_A_TASK_REFERENCE {
+  /**
+   Address without a leading double slash.
+   */
+  const normalized = address.startsWith('//',) ? address.slice(TASK_PREFIX_LENGTH,) : address;
+  /**
+   Position of the colon that ends the package path.
+   */
+  const colonAt = normalized.indexOf(TASK_NAME_SEPARATOR,);
+  if (colonAt === (-1)) return NOT_A_TASK_REFERENCE;
+  /**
+   Package path before the colon, empty for a root target.
+   */
+  const packagePath = normalized.slice(
+    0,
+    colonAt,
+  );
+  /**
+   Target name after the colon.
+   */
+  const targetName = normalized.slice(colonAt + TASK_NAME_SEPARATOR.length,);
+  if (targetName === '') return NOT_A_TASK_REFERENCE;
+  /**
+   Package path's segments, which must be `package/<category>/<name>` for a package target.
+   */
+  const segments = packagePath.split('/',);
+  if ((packagePath !== '') && ((segments.length !== PACKAGE_PATH_SEGMENTS) || (segments[0] !== 'package')))
+    return NOT_A_TASK_REFERENCE;
+  /**
+   Task name with its colon separators restored.
+   */
+  const taskName = targetName.replaceAll(
+    TARGET_NAME_SEPARATOR,
+    TASK_NAME_SEPARATOR,
+  );
+  return packagePath === '' ? `//:${taskName}` : `//${packagePath}:${taskName}`;
 }
 
 //endregion The Pants target and its arguments

@@ -2,8 +2,8 @@
  A disposable repository, a recording stand-in for `gh`, and the real daily update run over them.
 
  The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
- move a lock the way the real ones do, and two crates and one TypeScript package are checked through real `mise` tasks.
- Everything else is real: `mise`, `git`, the process groups, the run lock, the pending file and the `gh` call path.
+ move a lock the way the real ones do, and two crates and one TypeScript package are checked through stand-in Pants
+ targets. Everything else is real: `git`, the process groups, the run lock, the pending file and the `gh` call path.
  The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened.
 
  @module
@@ -36,10 +36,7 @@ import {
   parseNotificationLog,
   type RecordedNotification,
 } from './daily-update-notification-recorder-fixture.ts';
-import {
-  directoryOf,
-  run,
-} from './daily-update-whole-path-programs-fixture.ts';
+import { run, } from './daily-update-whole-path-programs-fixture.ts';
 import {
   readCommits,
   readDependencyFileTexts,
@@ -54,6 +51,7 @@ import {
 import {
   FAKE_CARGO_SHADOW,
   FAKE_GH,
+  FAKE_PANTS,
   FAKE_PNPM,
 } from './daily-update-whole-path-scripts-fixture.ts';
 
@@ -148,7 +146,7 @@ export function parseGhCall(line: string,): RecordedGhCall {
 
  @returns what the run printed, which commits it made, what `gh` was asked, and what it kept for later
 
- @throws Error when `mise` or `node` is not on `PATH` or a step of the fixture fails
+ @throws Error when a step of the fixture fails
 
  @example
  ```ts
@@ -266,10 +264,6 @@ export async function runWholePath({
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'Fixture',
     GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-    MISE_TRUSTED_CONFIG_PATHS: base,
-    MISE_CEILING_PATHS: dirname(base,),
-    MISE_TASK_RUN_AUTO_INSTALL: 'false',
-    MISE_YES: '1',
     NO_COLOR: '1',
     // The recorder needs the runtime directory for its own bus socket; it takes it away from the hosted command.
     XDG_RUNTIME_DIR: process.env
@@ -281,40 +275,25 @@ export async function runWholePath({
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
     FIXTURE_GLOBAL_LOCK: globalLock,
   };
-  // Only the program folders the fixture names are on `PATH`: the folder that holds `mise` also holds the repository's
-  // Git wrapper, which needs a user service manager that a disposable repository must not start.
+  // Only the program folders the fixture names are on `PATH`: the folder that holds the node symlink also holds the
+  // repository's Git wrapper, which needs a user service manager that a disposable repository must not start.
   await mkdir(
     bin,
     { recursive: true, },
   );
-  /**
-   The real mise program the fixture links into its bin folder.
-   */
-  const miseProgram = join(
-    await directoryOf('mise',),
-    'mise',
+  await symlink(
+    process.execPath,
+    join(
+      bin,
+      'node',
+    ),
   );
-  /**
-   The path the real mise program lives at, with links resolved.
-   */
-  const miseProgramPath = await realpath(miseProgram,);
   await Promise.all([
-    symlink(
-      miseProgramPath,
-      join(
-        bin,
-        'mise',
-      ),
-    ),
-    symlink(
-      process.execPath,
-      join(
-        bin,
-        'node',
-      ),
-    ),
-  ],);
-  await Promise.all([
+    putExecutable({
+      directory: bin,
+      name: 'pants',
+      content: FAKE_PANTS,
+    },),
     putExecutable({
       directory: bin,
       name: 'gh',

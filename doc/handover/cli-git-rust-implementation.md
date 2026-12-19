@@ -804,10 +804,25 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     3b,
     4,
     9 and 11 are on `main`.
-    Steps 5,
-    7 and 8 have agents since 10:49 (the plan's step 7 records why 7 and 8 run beside 5);
-    step 6 waits for step 5,
-    and step 10 for steps 5 to 9.
+    Step 8 landed at 11:33:06 and step 5 at 11:34:50,
+    step 5 with `monorepo-task/core-exec:test:unit` red on the case
+    `every command of the repository runs its source, a guarded built copy or a committed plugin bundle`
+    (green in every landing up to 10:05);
+    its agent was sent back to fix that on `fix/core-exec-every-command-test-after-build-files-became-the-source`.
+    Step 6 started at 11:36:12 and step 7 runs since 10:49;
+    step 10 waits for the command names of steps 6 and 7.
+    With the plan's remaining steps chained,
+    five issues filed after the old-issue hold and outside it started at 11:38
+    (7022,
+    7030,
+    7053,
+    7054,
+    7055);
+    7025 waits by its own comment until nothing uses the old folder names.
+    Wrapper issues 7010,
+    7019,
+    7034 and 7038 have their fixes on `main` and reach users only with the next wrapper alpha,
+    which is best released once 7054 and 7055 land so it carries them too.
     The `git-clone-size` red came from `package/scratch/parent`,
     not from a Git root:
     it put scratch under the nearest `node_modules/.monochromatic`,

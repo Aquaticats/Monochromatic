@@ -10,9 +10,10 @@
 
 export {
   dailyUpdateGroups,
+  ENVIRONMENT_LAUNCHER_SCRIPT,
   INSTALL_TIMEOUT_MS,
-  miseExec,
-  miseTask,
+  launcherExec,
+  pantsTask,
   type PathSelector,
   type PeerHold,
   RESOLVE_TIMEOUT_MS,
@@ -95,7 +96,10 @@ export {
   isAlive,
   takeRunLock,
 } from './daily-update-lock.ts';
-export { runCommandBounded, } from './daily-update-command.ts';
+export {
+  pantsLoggedStandardOutputOf,
+  runCommandBounded,
+} from './daily-update-command.ts';
 export {
   FILE_NOT_THERE,
   type FileText,
@@ -175,10 +179,8 @@ export {
   movedForkTests,
   runMovedForkTests,
 } from './daily-update-fork-test-packages.ts';
-export {
-  hasTaskName,
-  taskCommandOf,
-} from './daily-update-check-effects.ts';
+export { taskCommandOf, } from './daily-update-pants-tasks.ts';
+export { FETCH_RUST_DEPENDENCIES_PROGRAM, } from './daily-update-fetch-changed-cargo-locks.ts';
 export type {
   CheckComparison,
   CheckEffects,

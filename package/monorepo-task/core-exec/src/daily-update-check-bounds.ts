@@ -58,7 +58,7 @@ const CHECK_PASS_MINUTES = 90;
 const GH_CALL_SECONDS = 60;
 
 /**
- Seconds `mise tasks ls --all` may take.
+ Seconds the Pants target listing may take.
  Measured 2026-11-07: 5.2 seconds cold and 0.5 seconds warm for 3,058 tasks. More than twenty times the cold run.
  */
 const TASK_LISTING_SECONDS = 120;
@@ -106,7 +106,7 @@ export const TYPESCRIPT_CHECK_PARALLEL = 4;
  Minutes a unit test suite of a fuzz package whose original moved may run.
 
  Measured 2026-12-16 in this worktree in scopes capped at `CPUQuota=200%` and `MemoryMax=8G`, one suite at a time:
- `package/upstream-fork/make-asynchronous.fuzz` took 25.0 s wall including mise startup, `matcher.fuzz` 12.8 s,
+ `package/upstream-fork/make-asynchronous.fuzz` took 25.0 s wall including task-runner startup, `matcher.fuzz` 12.8 s,
  `pify.fuzz` 12.0 s, `p-limit.fuzz` 7.5 s, `p-map.fuzz` 7.2 s, `p-memoize.fuzz` 4.3 s and `quick-lru.fuzz` 3.4 s.
  With all seven running two at a time the slowest reported 33.2 s. Six times the longest isolated run, rounded to
  three minutes, as the TypeScript check bound is six times its longest.

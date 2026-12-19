@@ -1,6 +1,6 @@
 # @monochromatic-dev/monorepo-task-core-exec
 
-CLI utilities for mise task orchestration:
+CLI utilities for task orchestration:
 a command executor with `allowFailure` support,
 a file append helper,
 a make-style dependency checker,
@@ -463,8 +463,8 @@ See [the package manager reference](../../chromapm/cli/README.md) for command an
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`mise run chromapm:update:daily` runs it once;
-the systemd user timer installed by `mise run chromapm:timer:install` runs it every day.
+`pants --no-pantsd export-codegen //:chromapm.update.daily` runs it once;
+the systemd user timer installed by `pants --no-pantsd export-codegen //:chromapm.timer.install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -499,7 +499,7 @@ a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
 The dependency group also rewrites `sandbox-deps.json` after the lock and install are final,
 through
-`mise run //package/monorepo-task/pants-build:write:sandbox-deps`,
+`pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
 so the Pants sandbox manifest lands in the same commit
 as a lock move and is restored with the lock when a later step fails.
 The dependency group also rewrites `playwright.Dockerfile`'s `FROM` line in the commit that lands the Playwright move in
@@ -573,11 +573,11 @@ writes the lock and ends `3`
 and "Exit codes").
 The step reads that status and the `held` lines and nothing else,
 so the night's report is read from the command's standard output,
-which is where `chromapm` writes it (`notices::report` in `package/chromapm/cli/src/notices.rs`),
-and never from its two streams together:
-`mise` writes what it says about the task around it on standard error,
-the echo of the command it runs and its sentence that the task failed,
-so those are no lines of the report and a night run through `mise` is read whole.
+which is where `chromapm` writes it (`notices::report` in `package/chromapm/cli/src/notices.rs`):
+Pants logs a target's standard output to its own standard error as an `INFO` chunk and writes its lifecycle
+lines around it,
+so the command runner recovers that standard output from the `INFO` chunks and drops the lifecycle lines,
+and a night run through Pants is read whole.
 A night that held a tool lands the lock it wrote as a whole success does,
 the install and the rest of the step run,
 the checks after the update run,
@@ -610,9 +610,9 @@ because naming two hundred tools would say less than naming the one event.
 A line of a `held` report that the update cannot read is named to the owner whole,
 and the night is counted as one whose report it read only in part,
 never as a clean night.
-That holds for every line that reached the command's standard output,
+That holds for every line that reached the target's standard output,
 so a task runner that printed its own words there would be named rather than dropped in silence;
-only standard error is left out of the reading.
+only the target's standard error and Pants's lifecycle lines are left out of the reading.
 A status `1` still lands nothing from the group and tells the owner as before,
 and a status the update does not know is a failure.
 
@@ -627,17 +627,17 @@ After the groups commit,
 the update tells the owner what the update broke:
 
 - Before anything is updated,
-  every package is checked through its own `mise` task:
+  every package is checked through its own Pants target:
   `lint:clippy`,
   `lint:types`,
   or both where a package carries both.
-  A check's kind comes from what its task runs,
-  never from the task's name:
+  A check's kind comes from what its target runs,
+  never from the target's name:
   a command that names the Rust toolchain anywhere,
-  including in a task it runs through `mise run`,
+  including in a target it depends on,
   is a Rust check with the thirty-minute bound,
   and a command that names only `tsc` or `tsrs` is a TypeScript check with the ten-minute one.
-  A package with neither task is not checked.
+  A package with neither target is not checked.
   The journal names the split:
   `checking 266 package checks before the update: 47 rust and 219 typescript`.
 - A TypeScript check whose package reads a file only a build writes,
@@ -655,15 +655,15 @@ the update tells the owner what the update broke:
   A package publishing only source answers no such name,
   and its check reads source (`AGENTS.md` rule `ST3`).
   What runs first is the package's own declaration too:
-  when its task listing holds `//<package>:buildAndLint:types`,
-  the update runs `mise run //<package>:buildAndLint:types`,
+  when its task listing holds `//<package>:buildAndLint.types`,
+  the update runs `pants --no-pantsd export-codegen //<package>:buildAndLint.types`,
   so a first step that builds another package,
   as two `qwen-token-plan-individual` plugins declare,
   is the build the type check reads.
   A package whose listing holds no such task keeps two commands:
-  the first build task its `test` task runs,
+  the first build task its `test` target depends on or runs,
   and otherwise its `build`,
-  and then `mise run //<package>:lint:types`;
+  and then `pants --no-pantsd export-codegen //<package>:lint.types`;
   a package with neither build task still runs its check alone.
   A Rust check is untouched:
   it compiles its own crate.
@@ -688,7 +688,7 @@ the update tells the owner what the update broke:
   when the update moved anything.
   The commits are never waited on and never undone by this.
   When a Rust check's `Cargo.lock` was committed by this update,
-  `src/daily-update-fetch-changed-cargo-locks.ts` calls `mise run fetch:rust-dependencies`
+  `src/daily-update-fetch-changed-cargo-locks.ts` runs the direct Node fetch entry through the environment launcher
   once for the affected packages before their offline checks.
   An empty set skips the task.
   TypeScript checks start alongside the download.
@@ -696,7 +696,8 @@ the update tells the owner what the update broke:
   the notification names the affected packages and the checks use the available cache.
   This consumes time within the ordinary check deadline.
   To retry for one package,
-  run `mise run fetch:rust-dependencies -- package/git-policy/cli` with its own directory.
+  run `launcher exec -- node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/git-policy/cli`
+  with its own directory.
 - A check that passed before and fails after is newly red;
   one that failed before is already red and is never reported;
   a check stopped at its time bound after printing an error counts as a failure,
@@ -730,7 +731,7 @@ the update tells the owner what the update broke:
   with the same label,
   marker,
   search phrase,
-  "What moved" section and reproduce command `mise run //<package>:test:unit`;
+  "What moved" section and reproduce command `pants --no-pantsd export-codegen //<package>:test.unit`;
   its body says the original moved in the update,
   and a suite stopped at its bound without printing an error is unknown,
   named in the notification and opens no issue.
@@ -796,19 +797,19 @@ behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
 The whole-path suite is opt-in,
 so a plain `test:unit` skips it;
 it needs the recorder binary of `package/nested-wayland-session/cli`
-(`mise run //package/nested-wayland-session/cli:build:debug`).
+(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`).
 
 ```sh
 # Repository root
-mise run chromapm:update:daily
-mise run //package/monorepo-task/core-exec:test:unit -- package/monorepo-task/core-exec/src/daily-update-whole-path.expensive.unit.test.ts
+pants --no-pantsd export-codegen //:chromapm.update.daily
+pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
 
 ### task-daily-update-status
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
-`mise run chromapm:update:daily:status` prints it,
+`pants --no-pantsd export-codegen //:chromapm.update.daily.status` prints it,
 and the Claude Code `SessionStart` hook
 (`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
 so a session starting in this repository reads it without asking.
@@ -2209,7 +2210,7 @@ and a plugin added later is found the same way.
 For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
-the file and `mise run //<package>:build`.
+the file and `pants --no-pantsd export-codegen //<package>:build`.
 A build failure prints the task's output and names the plugin and the same command.
 
 The build is deterministic across folders and machines:

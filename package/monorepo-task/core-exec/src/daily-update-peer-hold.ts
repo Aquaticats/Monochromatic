@@ -95,7 +95,7 @@ export type CommandRun = {
 
  @example
  ```ts
- commandFailureText(command, outcome); // '`mise run deps:update` exited with status 1. Last output: ...'
+ commandFailureText(command, outcome); // '`pants --no-pantsd export-codegen //:deps.update` exited with status 1. Last output: ...'
  ```
  */
 export function commandFailureText({

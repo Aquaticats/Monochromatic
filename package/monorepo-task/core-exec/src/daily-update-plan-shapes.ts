@@ -7,6 +7,16 @@
  @module
  */
 
+import {
+  pantsCommandLineOf,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
+
+/**
+ Repository-relative path of the environment launcher entry the plan runs.
+ */
+export const ENVIRONMENT_LAUNCHER_SCRIPT = 'package/environment/launcher/src/bin/launcher.ts';
+
 /**
  Milliseconds in one second.
  */
@@ -59,7 +69,8 @@ export type PathSelector = {
 };
 
 /**
- One command the update runs, always through `mise run` or `mise exec` so the repository's own tasks and shadows apply.
+ One command the update runs, through Pants for a task or through the environment launcher for a tool that needs the
+ repository environment.
  */
 export type UpdateCommand = {
   /**
@@ -216,62 +227,35 @@ export function selects({
 }
 
 /**
- Builds a mise task command.
+ Builds a command that runs one program with the repository environment the environment launcher computes.
 
- @param task - task name, for example `chromapm:update`
-
- @param timeoutMs - longest the task may run
-
- @returns the command
-
- @example
- ```ts
- miseTask({ task: 'chromapm:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
- ```
- */
-export function miseTask({
-  task,
-  timeoutMs,
-}: {
-  readonly task: string;
-  readonly timeoutMs: number;
-},): UpdateCommand {
-  return {
-    label: `mise run ${task}`,
-    argv: [
-      'mise',
-      'run',
-      task,
-    ],
-    timeoutMs,
-  };
-}
-
-/**
- Builds a command that runs inside the mise environment, so the repository's `.cache` shadows are on `PATH`.
-
- @param words - program and arguments
+ @param words - program and arguments the launcher starts
 
  @param timeoutMs - longest the command may run
 
+ @param label - command line a person reads, defaulting to the launcher command
+
  @returns the command
 
  @example
  ```ts
- miseExec({ words: ['cargo-shadow', 'update',], timeoutMs: INSTALL_TIMEOUT_MS, },);
+ launcherExec({ words: ['cargo-shadow', 'update',], timeoutMs: INSTALL_TIMEOUT_MS, },);
  ```
  */
-export function miseExec({
+export function launcherExec({
   words,
   timeoutMs,
+  label = `launcher exec -- ${words.join(' ',)}`,
 }: {
   readonly words: readonly string[];
   readonly timeoutMs: number;
+  readonly label?: string;
 },): UpdateCommand {
   return {
-    label: `mise exec -- ${words.join(' ',)}`,
+    label,
     argv: [
-      'mise',
+      process.execPath,
+      ENVIRONMENT_LAUNCHER_SCRIPT,
       'exec',
       '--',
       ...words,
@@ -281,18 +265,48 @@ export function miseExec({
 }
 
 /**
+ Builds a command that runs one task target through Pants under the repository environment.
+
+ @param task - task reference, for example `chromapm:update`
+
+ @param timeoutMs - longest the task may run
+
+ @returns the command
+
+ @example
+ ```ts
+ pantsTask({ task: 'chromapm:update', timeoutMs: RESOLVE_TIMEOUT_MS, },);
+ ```
+ */
+export function pantsTask({
+  task,
+  timeoutMs,
+}: {
+  readonly task: string;
+  readonly timeoutMs: number;
+},): UpdateCommand {
+  return launcherExec({
+    words: [
+      'pants',
+      ...pantsExportCodegenArgsOf({ task, },),
+    ],
+    timeoutMs,
+    label: pantsCommandLineOf({ task, },),
+  },);
+}
+
+/**
  The command that puts the machine's install back in step with the lock a failed step's files were put back from.
 
- Built through {@link miseExec} like every other install the plan runs, so it runs inside the repository's mise
- environment: `mise.toml:1530-1541` records that an install outside it leaves `link:` overrides that dangle, because the
- environment is what supplies `PNPM_CONFIG_STORE_DIR` with the canonical spelling of this machine's home.
+ Built through {@link launcherExec} how every other install the plan runs is, so it runs with the repository environment
+ the launcher computes, including the pnpm shadow that supplies the store directory.
 
  @example
  ```ts
  await effects.runCommand(INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,);
  ```
  */
-export const INSTALL_AGAIN_FROM_THE_RESTORED_LOCK: UpdateCommand = miseExec({
+export const INSTALL_AGAIN_FROM_THE_RESTORED_LOCK: UpdateCommand = launcherExec({
   words: [
     'pnpm',
     'install',
