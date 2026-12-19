@@ -48,7 +48,7 @@ function isBashToolInput(input: Readonly<Record<string, unknown>>,): input is Ba
  
  @example
  ```ts
- posixShellQuotedWord("/home/My Name/filter.mjs");
+ posixShellQuotedWord("~/My Name/filter.mjs");
  ```
  */
 function posixShellQuotedWord(word: string,): string {

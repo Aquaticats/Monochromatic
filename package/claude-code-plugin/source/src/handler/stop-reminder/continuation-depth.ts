@@ -408,7 +408,7 @@ function continuationDepth(transcriptLines: readonly string[],): number {
  
  @example
  ```ts
- await continuationDepthAt('/home/user/.claude/projects/x/y.jsonl');
+ await continuationDepthAt('~/.claude/projects/x/y.jsonl');
  ```
  */
 async function continuationDepthAt(transcriptPath: string,): Promise<number> {
