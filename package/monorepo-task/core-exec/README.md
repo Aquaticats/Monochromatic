@@ -1165,10 +1165,14 @@ The wrapper removes only cycle warnings whose every loop passes through a develo
 ## Lint suppressions for the unit-test discovery and Oxlint config helpers
 
 `src/root-unit-test-discovery.ts` and `src/ensure-oxlint-config.ts` are scripts
-run directly by `node` from generated Pants target bodies. They use synchronous
-filesystem calls for short repository-root and staleness checks, one-pass
-parsing, and named local values beside their code. Their scoped oxlint disable
-directives name the rules and the reason at the top of each file; the type check
+run directly by `node` from generated Pants target bodies.
+They use synchronous
+filesystem calls for short repository-root and staleness checks,
+one-pass parsing,
+and named local values beside their code.
+Their scoped oxlint disable
+directives name the rules and the reason at the top of each file;
+the type check
 and tests run without those directives.
 
 ## The push-checks plan
@@ -2389,9 +2393,13 @@ because the ledger it tests reads every tracked file.
 
 ## Lint suppressions for the unit-test discovery and Oxlint config helpers
 
- and  are scripts
-run directly by  from generated Pants target bodies. They use synchronous
-filesystem calls for the short repository-root and staleness checks, one-pass
-parsing, and named local values beside their code. Their scoped oxlint disable
-directives name the rules and the reason at the top of each file; the type check
+and  are scripts
+run directly by  from generated Pants target bodies.
+They use synchronous
+filesystem calls for the short repository-root and staleness checks,
+one-pass parsing,
+and named local values beside their code.
+Their scoped oxlint disable
+directives name the rules and the reason at the top of each file;
+the type check
 and tests run without those directives.
