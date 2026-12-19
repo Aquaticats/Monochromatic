@@ -12,7 +12,8 @@ and updating this page only where that re-check moved a claim.
 Later that day the owner chose the direction in the options:
 "Full backend,
 Beam overflows to gcloud."
-and then: "mvm should have a virtual provider that's local -> Beam -> gcloud."
+and then:
+"mvm should have a virtual provider that's local -> Beam -> gcloud."
 That choice is recorded in
 `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "Google Cloud joins mvm behind the local machine and Beam".
