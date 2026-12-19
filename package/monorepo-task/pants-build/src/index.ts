@@ -26,6 +26,7 @@ export {
   createFreshCopy,
   DEFAULT_WATCH_TIMEOUT_SECONDS,
   formatCompareReport,
+  KILL_GRACE_MILLISECONDS,
   normalizeTimestamps,
   parseCompareCli,
   removeFreshCopy,

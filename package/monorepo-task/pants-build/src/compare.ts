@@ -142,7 +142,7 @@ export const DEFAULT_WATCH_TIMEOUT_SECONDS = 15;
 /**
  Grace period after a timeout signal before the process group is killed, in milliseconds.
  */
-const KILL_GRACE_MILLISECONDS = 2_000;
+export const KILL_GRACE_MILLISECONDS = 2_000;
 
 /**
  Largest file read for path and timestamp classification, in bytes.
