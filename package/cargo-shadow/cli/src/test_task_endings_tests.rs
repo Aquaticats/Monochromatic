@@ -557,20 +557,28 @@ fn run_the_task_for(
     // command.cwd(folder.path());
     // ```
     command.current_dir(folder.path());
-    // What:     `env` sets the four variables the run reads, `env_remove` takes the session bus away, and `state` is the
-    //           stand-in's own answer.
+    // What:     `env` sets the four variables the run reads, marks whether this is the push-check task, `env_remove`
+    //           takes the session bus away, and `state` is the stand-in's own answer.
     // Why:      The bus address would let anything the task started ask this machine's session bus, even with a `HOME` of
     //           its own, which the driver's rules forbid for this machine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // command.env('HOME', home).env('XDG_RUNTIME_DIR', runtime).env('PATH', path)
+    //   .env('CARGO_SHADOW_PUSH_CHECK', task === PUSH_CHECK_TASK ? '1' : '0')
     //   .env('CARGO_SHADOW_TEST_TASK_STANDIN', state).env('CARGO_SHADOW_TEST_TASK_CALLS', calls)
     //   .env('CARGO_SHADOW_TEST_TASK_MANAGER_CALLS', managerCalls).envDelete('DBUS_SESSION_BUS_ADDRESS');
     // ```
     command.env("HOME", &home);
     command.env("XDG_RUNTIME_DIR", &runtime);
-    command.env("MISE_TASK_NAME", task);
+    command.env(
+        "CARGO_SHADOW_PUSH_CHECK",
+        if task == "//package/cargo-shadow/cli:test:push-check" {
+            "1"
+        } else {
+            "0"
+        },
+    );
     command.env("PATH", &path);
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);

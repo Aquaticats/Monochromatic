@@ -34,10 +34,9 @@ const TESTS_LEFT_OUT_STATUS = 69
 // every capture that is not streamed says how much it may hold.
 const CAPTURE = { encoding: 'utf8', maxBuffer: 256 * 1024 * 1024 }
 const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_delegated_scope'
-// The task the push-checks workflow runs through Pants: Pants answers any nonzero task status with its own failure
+// The BUILD task `test.push-check` sets this marker: Pants answers any nonzero task status with its own failure
 // status, so this one task accepts the left-out ending itself after printing every left-out test and its reason.
-const PUSH_CHECK_TASK = '//package/cargo-shadow/cli:test:push-check'
-const acceptsLeftOut = process.env.MISE_TASK_NAME === PUSH_CHECK_TASK
+const acceptsLeftOut = process.env.CARGO_SHADOW_PUSH_CHECK === '1'
 
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
 const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', ...args], CAPTURE)

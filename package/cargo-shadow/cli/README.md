@@ -5508,10 +5508,21 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
 - The push-checks workflow runs this package's test suite on Linux
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
   as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
-  The GitHub-hosted `ubuntu-latest` runner has no user service manager,
-  so the tests that need a delegated control group skip there with their own reason line,
-  and the suite task runs twice as described above.
-  On that runner the skipped tests are the ones that call `delegated_route`,
+  Nextest counts 202 skipped tests on the GitHub-hosted `ubuntu-latest` runner,
+  of which 172 are left out by the task because that host cannot give them a delegated control group,
+  and 30 are marked `#[ignore]`.
+  The job log puts the reason for the 172 as:
+  `this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is`
+  `(systemctl failed (Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and`
+  `$XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)));`
+  `no user manager can be reached (neither $XDG_RUNTIME_DIR nor $DBUS_SESSION_BUS_ADDRESS is set));`
+  `it runs where a user manager answers on a cgroup v2 mount, for example inside`
+  `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`.
+  The runner starts the job with no logind session bus or runtime directory,
+  and the workflow starts no user manager for it,
+  so no manager answers and a delegated scope cannot be made there;
+  those 172 therefore cannot run on the runner and the task leaves them out instead of counting them as passed.
+  They are the tests that call `delegated_route`,
   `this_test_needs_a_delegated_scope` or `start_in_scope`:
   `cgroup_probe_tests`,
   `bounded_contain_tests`,
@@ -5541,7 +5552,16 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   and `scope_start_mark`.
   Each prints `cargo-shadow tests: not run [<name>]: this host cannot give it a delegated control group ...`
   and the task leaves it out of its totals instead of counting it as passed.
-  The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1`,
+  The other 30 skipped tests are marked `#[ignore]`:
+  29 are helper processes that a parent control starts as a child.
+  27 say `the helper process of ...`,
+  one is the armed reader of a recycled time namespace,
+  and one starts as a child of the control beside it,
+  so running any of them alone does nothing.
+  One test is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
+  which starts thousands of threads and is run by hand.
+  None of the 30 is work the suite runs on any host.
+  The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1` and `CARGO_SHADOW_PUSH_CHECK=1`,
   so a control whose schedule the runner cannot build prints its `skipped:` reason instead of failing;
   on the hosted runner the suite's `/var/tmp` scratch lets the huge sparse-length control run instead of skipping.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
