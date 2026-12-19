@@ -124,6 +124,7 @@ fn target(folder: &Path) -> CrateTarget {
         workspace_lock_path: folder.join("Cargo.lock"),
         target_directory: folder.join("target"),
         build_directory: None,
+        tokio_requirement: None,
     };
 }
 

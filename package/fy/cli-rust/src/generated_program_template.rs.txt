@@ -41,6 +41,18 @@ use std::fmt::{Debug, Display};
 /// // Built in: paths are plain strings.
 /// ```
 use std::path::{Path, PathBuf};
+/// What:
+///     `Future` is Rust's trait for a value that produces its result when polled later.
+///     Its siblings are `Stream` (many values over time) and `Iterator` (many values now).
+/// Why:
+///     A call whose value implements `Future` is awaited before printing,
+///     while any other value prints directly outside a runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `Promise<T>`.
+/// ```
+use std::future::Future;
 
 /// What:
 ///     `FAILURE_EXIT_STATUS` is the status a failed argument conversion uses.
@@ -673,6 +685,138 @@ pub fn argument<'a, T: FromCliArgument<'a>>(word: &'a str) -> Result<T, String> 
 struct Wrap<T>(T);
 
 /// What:
+///     `AwaitWrap<T>` is a transparent newtype around one value held in `std::cell::Cell<Option<T>>`.
+///     Its sibling `Wrap<T>` owns its value directly but cannot hand it out while borrowed.
+///     `Option<T>` is a present or absent slot; its sibling `Result<T, E>` also carries an error.
+///     `Cell` allows one mutation through a shared reference; its siblings `RefCell` track borrows at run time
+///     and `Mutex` synchronizes across threads.
+/// Why:
+///     The compiler selects the awaiting or plain method through references to this wrapper,
+///     and `Cell<Option<T>>` lets the selected method take the one owned value out through `&`.
+///     `Option` is enough because the value is absent only after that one take, and `Cell` is cheapest
+///     because the generated program uses one thread before awaiting and never shares the slot.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type AwaitWrap<T> = { value: { current: T | undefined } };
+/// ```
+struct AwaitWrap<T>(std::cell::Cell<Option<T>>);
+
+/// What:
+///     `RustCliFyAwait` is the trait whose associated `Output` type is the printable value after awaiting when needed.
+///     Its sibling shape returns one fixed type, which cannot return both `T` and a future's output.
+/// Why:
+///     Two implementations let the compiler choose between waiting on a `Future` and returning a plain value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface RustCliFyAwait {
+///   // TypeScript spells the conditional type at the call site: T extends Promise<infer U> ? U : T.
+/// }
+/// ```
+trait RustCliFyAwait {
+    /// What:
+    ///     `Output` is the type this implementation returns to the printer.
+    /// Why:
+    ///     A future yields its `Future::Output` while a plain value yields itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Output = Awaited<T>;
+    /// ```
+    type Output;
+    /// What:
+    ///     `rust_cli_fy_await` returns the owned evaluated value, awaiting it when it is a future.
+    /// Why:
+    ///     The generated run function receives one printable value from either call shape.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// awaitOrReturn(): Output;
+    /// ```
+    fn rust_cli_fy_await(self) -> Self::Output;
+}
+
+/// What:
+///     `impl<T> RustCliFyAwait for &AwaitWrap<T>` returns a plain value without touching any runtime.
+/// Why:
+///     A function that is not async runs outside a runtime,
+///     and a plain value needs no executor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Fallback when T is not a Promise.
+/// ```
+impl<T> RustCliFyAwait for &AwaitWrap<T> {
+    /// What:
+    ///     `Output` is the plain value type `T`.
+    /// Why:
+    ///     No await happens, so the value keeps its own type.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Output = T;
+    /// ```
+    type Output = T;
+    /// What:
+    ///     Takes the value out of the `Cell` and returns it unchanged.
+    /// Why:
+    ///     The printer owns the value so the Result and Display specializations can consume it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const value = cell.current; cell.current = undefined; return value!;
+    /// ```
+    fn rust_cli_fy_await(self) -> T {
+        // `take` moves the `Option<T>` out and leaves `None` in the cell.
+        let stored: Option<T> = self.0.take();
+        // `expect` unwraps the present value and reports a message if the one-shot wrapper was empty.
+        return stored.expect("the evaluated value is stored once");
+    }
+}
+
+/// What:
+///     `impl<T: Future> RustCliFyAwait for &&AwaitWrap<T>` awaits a future and returns its output.
+/// Why:
+///     The extra reference layer makes method lookup choose this implementation only when `T` implements `Future`;
+///     otherwise lookup falls back to the plain implementation on `&AwaitWrap<T>`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // More specific overload chosen when T is a Promise.
+/// ```
+impl<T: Future> RustCliFyAwait for &&AwaitWrap<T> {
+    /// What:
+    ///     `Output` is the future's output type `T::Output`.
+    /// Why:
+    ///     The printer prints the resolved value, not the future itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// type Output = Awaited<T>;
+    /// ```
+    type Output = T::Output;
+    /// What:
+    ///     Takes the future out of the cell and blocks until it resolves.
+    /// Why:
+    ///     A command line call has one result to print,
+    ///     so the generated program waits on its executor for the future to finish.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return await cell.current!;
+    /// ```
+    fn rust_cli_fy_await(self) -> T::Output {
+        // `take` moves the future out of the shared cell.
+        let stored: Option<T> = self.0.take();
+        // `expect` unwraps the one-shot stored future.
+        let future: T = stored.expect("the evaluated future is stored once");
+        // `crate::rust_cli_fy_block_on` runs the future on the runtime selected for the called crate.
+        return crate::rust_cli_fy_block_on(future);
+    }
+}
+
+/// What:
 ///     `RustCliFyOutput` is the trait whose `rust_cli_fy_print` method performs the selected formatting.
 /// Why:
 ///     Each reference level and type-bound combination implements it,
@@ -885,6 +1029,10 @@ impl<T: Display, E: Display> RustCliFyOutput for &&&&&&Wrap<Result<T, E>> {
     }
 }
 
+// The runtime executor for this generated program: Tokio for a crate with a direct normal Tokio dependency,
+// or the standard library executor for every other crate.
+__RUST_CLI_FY_RUNTIME_SUPPORT__
+
 /// What:
 ///     `main` runs the generated call and turns an argument conversion error into stderr and exit 1.
 /// Why:
@@ -916,7 +1064,7 @@ fn main() {
 ///     evaluates the generated call or expression and hands its return value to the selected printer.
 /// Why:
 ///     Keeping the evaluation in a `Result` function lets `?` return conversion errors to `main`,
-///     and keeps one place ready for a later async runtime wait around the evaluated value.
+///     and keeps one place that awaits a future or returns a plain value before printing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -937,12 +1085,12 @@ fn run() -> Result<(), String> {
     __RUST_CLI_FY_EVALUATION_OPEN__
     // What:     `match` evaluates the generated call or expression and prints its value in one statement.
     // Why:      A temporary borrowed by the expression, such as `String::from("hello").as_str()`,
-    //           stays alive through the printer call; a separate `let` binding would drop it too early.
+    //           stays alive through the await and printer call; a separate `let` binding would drop it too early.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // match (evaluateGeneratedCallOrExpression()) {
-    //   case value: printValue(value);
+    //   case value: printValue(awaitIfPromise(value));
     // }
     // ```
     match (
@@ -950,6 +1098,11 @@ fn run() -> Result<(), String> {
     ) {
         // `rust_cli_fy_value` owns or borrows the single evaluated result for this arm.
         rust_cli_fy_value => {
+            // `AwaitWrap` holds the value so the compiler can choose the future or plain await method.
+            let rust_cli_fy_awaiting = crate::AwaitWrap(std::cell::Cell::new(Some(rust_cli_fy_value)));
+            // `&&rust_cli_fy_awaiting` picks the future implementation only when the value is a `Future`,
+            // and falls back to the plain implementation that touches no runtime otherwise.
+            let rust_cli_fy_value = (&&rust_cli_fy_awaiting).rust_cli_fy_await();
             // `Wrap` carries the value to the autoref printer without naming its type here.
             let rust_cli_fy_wrapped = crate::Wrap(rust_cli_fy_value);
             // `&&&&&&rust_cli_fy_wrapped` supplies the six reference levels autoref specialization reads;

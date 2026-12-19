@@ -36,7 +36,7 @@ use crate::toml_string::escape_toml_string;
 
 /// What:
 ///     The fixed Rust source of the generated program,
-///     with three placeholders filled in by `render_generated_program`.
+///     with its placeholders filled in by `render_generated_program`.
 /// Why:
 ///     Keeping the adapter and printing code in one file keeps this module short.
 ///
@@ -45,6 +45,29 @@ use crate::toml_string::escape_toml_string;
 /// import template from './generated_program_template.rs.txt?raw';
 /// ```
 const PROGRAM_TEMPLATE: &str = include_str!("generated_program_template.rs.txt");
+/// What:
+///     `STD_RUNTIME_SUPPORT` is the Rust source of the standard-library executor inserted into the generated program.
+///     Its sibling `TOKIO_RUNTIME_SUPPORT` builds a Tokio runtime instead.
+/// Why:
+///     A crate without Tokio needs no new dependency,
+///     while a crate with Tokio must await its future on the called crate's locked Tokio runtime.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import stdRuntime from './generated_program_std_runtime.rs.txt?raw';
+/// import tokioRuntime from './generated_program_tokio_runtime.rs.txt?raw';
+/// ```
+const STD_RUNTIME_SUPPORT: &str = include_str!("generated_program_std_runtime.rs.txt");
+/// What:
+///     `TOKIO_RUNTIME_SUPPORT` is the Rust source that runs a future on a current-thread Tokio runtime.
+/// Why:
+///     Choosing this snippet adds only a Tokio dependency with the `rt` feature and no extra runtime source file.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const tokioRuntime = await import('./generated_program_tokio_runtime.rs.txt?raw');
+/// ```
+const TOKIO_RUNTIME_SUPPORT: &str = include_str!("generated_program_tokio_runtime.rs.txt");
 
 /// What:
 ///     `GeneratedInput` is what the generated program evaluates:
@@ -112,6 +135,7 @@ pub(crate) enum GeneratedInput<'a> {
 ///   libraryName: string;
 ///   crateDirectory: string;
 ///   input: GeneratedInput;
+///   tokioVersion: string | undefined;
 /// };
 /// ```
 pub(crate) struct GeneratedCall<'a> {
@@ -124,6 +148,8 @@ pub(crate) struct GeneratedCall<'a> {
     /// Function call with words,
     /// or a Rust expression.
     pub(crate) input: GeneratedInput<'a>,
+    /// Exact locked Tokio version when the called crate declares a direct normal Tokio dependency.
+    pub(crate) tokio_version: Option<&'a str>,
 }
 
 /// What:
@@ -147,11 +173,39 @@ pub(crate) struct GeneratedCall<'a> {
 /// ```
 pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
     // `escape_toml_string` keeps quotes and backslashes inside the dependency path string.
-    let dependency: String = format!(
+    let mut dependency: String = format!(
         "{} = {{ path = \"{}\" }}",
         call.package_name,
         escape_toml_string(call.crate_directory)
     );
+    // `runtime_support` holds the executor source chosen by the called crate's Tokio dependency.
+    let runtime_support: &str = match call.tokio_version {
+        // What:     A locked Tokio version adds one exact dependency with only the `rt` feature,
+        //           so Cargo resolves the same locked Tokio and adds no dependency entries.
+        // Why:      A future using Tokio timers or tasks needs a Tokio runtime from the crate's own locked Tokio.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // dependency += `\ntokio = { version = "=${version}", default-features = false, features = ["rt"] }`;
+        // const runtimeSupport = tokioRuntime;
+        // ```
+        Some(version) => {
+            dependency.push_str(&format!(
+                "\ntokio = {{ version = \"={}\", default-features = false, features = [\"rt\"] }}",
+                escape_toml_string(version)
+            ));
+            TOKIO_RUNTIME_SUPPORT
+        }
+        // What:     No Tokio version leaves the manifest with only the called crate
+        //           and inserts the standard-library executor.
+        // Why:      A crate without Tokio needs no new dependency and no Tokio build cost.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const runtimeSupport = stdRuntime;
+        // ```
+        None => STD_RUNTIME_SUPPORT,
+    };
     // What:     The five strings hold the generated words binding, argument declarations,
     //           expression scope open and close, and the call or expression text.
     // Why:      A word call fills argument declarations and a function call,
@@ -228,12 +282,12 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // const open = `{\n        use ::${libraryName}::*;\n        use crate::RustCliFyOutput;`;
+        // const open = `{\n        use ::${libraryName}::*;\n        use crate::RustCliFyOutput;\n        use crate::RustCliFyAwait;`;
         // return ['', '', open, expression, '}'];
         // ```
         GeneratedInput::Expression(expression) => {
             let evaluation_open: String = format!(
-                "{{\n        #[allow(unused_imports)]\n        use ::{}::*;\n        #[allow(unused_imports)]\n        use crate::RustCliFyOutput;",
+                "{{\n        #[allow(unused_imports)]\n        use ::{}::*;\n        #[allow(unused_imports)]\n        use crate::RustCliFyOutput;\n        #[allow(unused_imports)]\n        use crate::RustCliFyAwait;",
                 call.library_name
             );
             let call_expression: String = if expression_needs_block(expression) {
@@ -254,8 +308,9 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
     // cannot be substituted a second time.
     let mut output: String = String::new();
     let mut remaining: &str = PROGRAM_TEMPLATE;
-    let replacements: [(&str, &str); 6] = [
+    let replacements: [(&str, &str); 7] = [
         ("__RUST_CLI_FY_DEPENDENCY__", dependency.as_str()),
+        ("__RUST_CLI_FY_RUNTIME_SUPPORT__", runtime_support),
         ("__RUST_CLI_FY_WORDS__", words_line.as_str()),
         ("__RUST_CLI_FY_ARGUMENTS__", argument_lines.as_str()),
         ("__RUST_CLI_FY_EVALUATION_OPEN__", evaluation_open.as_str()),

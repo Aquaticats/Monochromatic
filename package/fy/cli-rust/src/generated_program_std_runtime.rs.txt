@@ -1,0 +1,99 @@
+// What:
+//     The standard-library executor the generated program uses when the called crate has no direct Tokio dependency.
+// Why:
+//     A future from a crate without Tokio needs no runtime dependency,
+//     so a short block-until-ready loop in this program is enough.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// function blockOn<T>(promise: Promise<T>): T {
+//   // Wait for the event loop to settle the promise, then return its value.
+// }
+// ```
+
+/// What:
+///     `RustCliFyThreadWaker` wakes the thread blocked in `rust_cli_fy_block_on` when a pending future becomes ready.
+///     Its siblings are Tokio's waker inside its runtime and a no-op waker that would never wake the thread.
+/// Why:
+///     A `Future` receives a waker and calls it when another thread such as a timer makes progress,
+///     and parking the blocked thread needs that wake to continue polling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ThreadWaker = { thread: Thread };
+/// ```
+struct RustCliFyThreadWaker {
+    /// What:
+    ///     `thread` is the standard-library handle of the thread waiting inside `rust_cli_fy_block_on`.
+    ///     Its sibling `std::thread::ThreadId` only names a thread and cannot wake it.
+    /// Why:
+    ///     The wake method may run on another thread, and `Thread::unpark` is the safe cross-thread wake handle.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// thread: Thread;
+    /// ```
+    thread: std::thread::Thread,
+}
+
+/// What:
+///     `impl std::task::Wake for RustCliFyThreadWaker` turns the stored thread into a standard task wake callback.
+/// Why:
+///     `std::task::Waker::from` accepts any safe `Wake` implementation,
+///     so the executor needs no hand-written unsafe wake table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Callback passed to the pending operation: wake the waiting thread.
+/// ```
+impl std::task::Wake for RustCliFyThreadWaker {
+    /// What:
+    ///     `wake` receives the waker as a shared `std::sync::Arc<Self>` and unparks its waiting thread.
+    ///     The sibling `std::rc::Rc` cannot cross threads, so it cannot hold a waker called from a timer thread.
+    /// Why:
+    ///     The `Arc` shares ownership between this thread and whichever thread calls the waker.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// wake(self: Shared<ThreadWaker>): void { self.thread.unpark(); }
+    /// ```
+    fn wake(self: std::sync::Arc<Self>) {
+        // `unpark` wakes the thread blocked in `std::thread::park` or stores a token for its next park call.
+        self.thread.unpark();
+    }
+}
+
+/// What:
+///     `rust_cli_fy_block_on` polls a future on the command's single thread until it returns its output.
+///     The `Future` bound is Rust's trait for a value producing its result when polled later;
+///     its siblings are `Stream` (many values over time) and `Iterator` (many values now).
+/// Why:
+///     A crate without Tokio needs a fresh executor and no new dependency,
+///     and a pending future can be woken by another thread while this thread sleeps in `park`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function blockOn<F extends Future>(future: F): F['Output'] {
+///   while (true) { const result = future.poll(); if (result.ready) return result.value; park(); }
+/// }
+/// ```
+fn rust_cli_fy_block_on<F: Future>(future: F) -> F::Output {
+    // `std::pin::pin!` pins the future on this stack frame so `poll` can accept its pinned location.
+    let mut pinned_future = std::pin::pin!(future);
+    // `Waker::from` wraps the wake implementation in the standard task waker a future receives.
+    let waker: std::task::Waker = std::task::Waker::from(std::sync::Arc::new(RustCliFyThreadWaker {
+        thread: std::thread::current(),
+    }));
+    // `Context` bundles the waker the future calls when it wants another poll.
+    let mut context: std::task::Context<'_> = std::task::Context::from_waker(&waker);
+    // `loop` polls until the future returns a ready value.
+    loop {
+        // `poll` advances the future once; `as_mut` reuses the pinned future on each pass.
+        match pinned_future.as_mut().poll(&mut context) {
+            // `Poll::Ready` carries the future's finished output.
+            std::task::Poll::Ready(output) => return output,
+            // `Poll::Pending` leaves the future waiting for its waker, so this thread sleeps until then.
+            std::task::Poll::Pending => std::thread::park(),
+        }
+    }
+}

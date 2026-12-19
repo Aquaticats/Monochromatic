@@ -169,6 +169,35 @@ pub(crate) fn make_standalone_crate_at(
 }
 
 /// What:
+///     Writes a standalone library crate with extra manifest sections such as `[dependencies]` and generates its lock.
+/// Why:
+///     Async controls need a fixture that declares Tokio for its library,
+///     and a crate whose Tokio dependency is only a dev or build dependency.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeStandaloneCrateWithDependencies(label: string, packageName: string, source: string, extraManifest: string): TempDir
+/// ```
+pub(crate) fn make_standalone_crate_with_dependencies(
+    label: &str,
+    package_name: &str,
+    source: &str,
+    extra_manifest: &str,
+) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    fs::create_dir_all(folder.path()).expect("create the fixture crate folder");
+    let manifest: String = format!(
+        "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n{extra_manifest}"
+    );
+    let manifest_path: PathBuf = folder.path().join("Cargo.toml");
+    fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
+    fs::create_dir_all(folder.path().join("src")).expect("create the fixture src folder");
+    fs::write(folder.path().join("src/lib.rs"), source).expect("write the fixture library source");
+    generate_lockfile(&manifest_path);
+    return folder;
+}
+
+/// What:
 ///     Writes a fixture crate with only a binary target and its Cargo.lock.
 /// Why:
 ///     The tool must refuse a package whose library target is absent.

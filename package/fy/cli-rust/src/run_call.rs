@@ -102,17 +102,19 @@ use crate::generated_program::{
     render_generated_program,
 };
 /// What:
-///     `parse_lockfile` and `verify_generated_lock_matches_source` enforce the copied lock.
+///     `locked_dependency_version`, `parse_lockfile` and `verify_generated_lock_matches_source` enforce the copied lock.
 /// Why:
 ///     Generated resolution may add only the script root package,
-///     never a dependency version outside the crate's lock.
+///     never a dependency version outside the crate's lock,
+///     and a Tokio runtime must use the pinned Tokio version.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
+/// import { lockedDependencyVersion, parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
 /// ```
 use crate::lockfile_policy::{
     lockfile_has_generated_root,
+    locked_dependency_version,
     parse_lockfile,
     verify_generated_lock_matches_source,
 };
@@ -221,6 +223,8 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
     let source_lock: Vec<u8> = read_source_lock(&target)?;
+    // `tokio_version` is the crate's locked Tokio version when its manifest declares a direct normal Tokio dependency.
+    let tokio_version: Option<String> = locked_tokio_version(&target, &source_lock)?;
     // `&target` lends the crate facts to build the entry paths; `paths` owns the entry file paths.
     let paths: EntryPaths = entry_paths(&target);
     create_entry_directory(&paths)?;
@@ -240,18 +244,80 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         library_name: &target.library_name,
         crate_directory,
         input: call_input,
+        tokio_version: tokio_version.as_deref(),
     };
     let source: String = render_generated_program(&generated);
     // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
     write_if_changed(&paths.script_path, source.as_bytes())?;
+    // `expected_root_dependencies` names the packages the generated script's root record must list.
+    let mut expected_root_dependencies: Vec<&str> = Vec::new();
+    // The called package is always a direct dependency of the generated script.
+    expected_root_dependencies.push(target.package_name.as_str());
+    if tokio_version.is_some() {
+        // A Tokio runtime build also lists Tokio as a direct root dependency.
+        expected_root_dependencies.push("tokio");
+    }
     // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
-    ensure_lockfile(&target, &paths, &source_lock)?;
+    ensure_lockfile(&target, &paths, &source_lock, &expected_root_dependencies)?;
     // `&target` and `&paths` lend the build inputs; `?` returns a build error before starting.
     build_generated_call(&target, &paths, cli.release, is_expression)?;
     // `&target` and `&paths` lend the path inputs; the returned binary path is owned.
     let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
     // The guard moves into the start helper, which releases it after `spawn` returns.
     return run_generated_binary(&binary_path, &cli.words, guard);
+}
+
+/// What:
+///     `locked_tokio_version` reads the Tokio version the called crate's lockfile pins for its Tokio requirement.
+/// Why:
+///     The generated program must depend on the exact locked Tokio version,
+///     and a direct Tokio dependency with no matching locked version needs the lock update fix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockedTokioVersion(target: CrateTarget, sourceLock: Uint8Array): string | undefined {
+///   if (!target.tokioRequirement) return undefined;
+///   const version = lockedDependencyVersion(decodeUtf8(sourceLock), target.workspaceLockPath, 'tokio', target.tokioRequirement);
+///   if (version === undefined) throw new Error('... update Cargo.lock ...');
+///   return version;
+/// }
+/// ```
+fn locked_tokio_version(
+    target: &CrateTarget,
+    source_lock: &[u8],
+) -> Result<Option<String>, CliError> {
+    // `tokio_requirement` is absent when the crate has no direct normal Tokio dependency.
+    let requirement = match &target.tokio_requirement {
+        Some(requirement) => requirement,
+        None => return Ok(None),
+    };
+    // `from_utf8` reads the lockfile text Cargo wrote so its package records can be parsed.
+    let lock_text: &str = match std::str::from_utf8(source_lock) {
+        Ok(text) => text,
+        Err(error) => {
+            return Err(CliError::new(format!(
+                "the Cargo.lock at {} is not UTF-8: {error}",
+                target.workspace_lock_path.display()
+            )));
+        }
+    };
+    // `?` returns a lock parse error or an ambiguous Tokio version refusal from the helper.
+    let locked_version: Option<String> = locked_dependency_version(
+        lock_text,
+        &target.workspace_lock_path,
+        "tokio",
+        requirement,
+    )?;
+    match locked_version {
+        Some(version) => return Ok(Some(version)),
+        None => {
+            return Err(CliError::new(format!(
+                "the called crate's Cargo.toml depends on tokio, but its Cargo.lock at {} pins no tokio version matching `{requirement}`; update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update` in {} and retry",
+                target.workspace_lock_path.display(),
+                target.crate_directory.display()
+            )));
+        }
+    }
 }
 
 /// What:
@@ -304,8 +370,8 @@ fn call_input_from_cli(cli: &Cli) -> Result<GeneratedInput<'_>, CliError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ensureLockfile(target: CrateTarget, paths: EntryPaths, source: Uint8Array): void {
-///   if (readFileSync(paths.snapshotPath) equals source && exists(paths.lockPath)) return;
+/// function ensureLockfile(target: CrateTarget, paths: EntryPaths, source: Uint8Array, expectedRootDependencies: string[]): void {
+///   if (readFileSync(paths.snapshotPath) equals source && exists(paths.lockPath) && rootLockMatches(expectedRootDependencies)) return;
 ///   const result = (() => {
 ///     unlinkSync(paths.snapshotPath); // ignore missing
 ///     writeAtomic(paths.lockPath, source);
@@ -320,6 +386,7 @@ fn ensure_lockfile(
     target: &CrateTarget,
     paths: &EntryPaths,
     source_lock: &[u8],
+    expected_root_dependencies: &[&str],
 ) -> Result<(), CliError> {
     // A matching snapshot and an existing entry lock with this script's root record mean the lock is verified.
     let snapshot_matches: bool = match fs::read(&paths.snapshot_path) {
@@ -330,7 +397,12 @@ fn ensure_lockfile(
         && paths.lock_path.exists()
         && match fs::read_to_string(&paths.lock_path) {
             Ok(text) => {
-                lockfile_has_generated_root(&text, &paths.lock_path, &paths.script_package_name)
+                lockfile_has_generated_root(
+                    &text,
+                    &paths.lock_path,
+                    &paths.script_package_name,
+                    expected_root_dependencies,
+                )
             }
             Err(_) => false,
         };

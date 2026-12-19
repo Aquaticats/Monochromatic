@@ -41,9 +41,13 @@ fn a_no_argument_call_fills_every_placeholder() {
             function_path: "version",
             word_count: 0,
         },
+        tokio_version: None,
     });
     assert!(source.contains("some-package = { path = \"/tmp/some-crate\" }"));
     assert!(source.contains("    match (\n        some_library::version()\n    ) {"));
+    assert!(source.contains("(&&rust_cli_fy_awaiting).rust_cli_fy_await()"));
+    assert!(source.contains("fn rust_cli_fy_block_on<F: Future>(future: F) -> F::Output"));
+    assert!(!source.contains("tokio = { version ="));
     assert!(!source.contains("__RUST_CLI_FY_"));
 }
 
@@ -69,6 +73,7 @@ fn each_word_declares_an_argument_and_passes_it_in_order() {
             function_path: "add",
             word_count: 2,
         },
+        tokio_version: None,
     });
     assert!(source.contains("    let argument_0 = argument(&words[0])?;\n"));
     assert!(source.contains("    let argument_1 = argument(&words[1])?;\n"));
@@ -94,6 +99,7 @@ fn a_crate_directory_with_quotes_and_backslashes_is_escaped() {
             function_path: "value",
             word_count: 0,
         },
+        tokio_version: None,
     });
     assert!(source.contains("path = \"/tmp/with\\\\slash\\\"quote\""));
 }
@@ -120,6 +126,7 @@ fn marker_text_in_the_crate_folder_is_not_substituted_again() {
             function_path: "value",
             word_count: 0,
         },
+        tokio_version: None,
     });
     assert!(source.contains("path = \"/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__\""));
     assert!(source.contains("        quoted::value()\n"));
@@ -146,11 +153,13 @@ fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
         library_name: "math",
         crate_directory: "/tmp/math",
         input: GeneratedInput::Expression("add(1, 2)"),
+        tokio_version: None,
     });
     assert!(source.contains("math = { path = \"/tmp/math\" }"));
     assert!(source.contains("        use ::math::*;"));
     assert!(source.contains("        use crate::RustCliFyOutput;"));
     assert!(source.contains("    match (\n        add(1, 2)\n    ) {"));
+    assert!(source.contains("        use crate::RustCliFyAwait;"));
     assert!(!source.contains("let argument_"));
     assert!(!source.contains("let words:"));
 }
@@ -175,6 +184,7 @@ fn an_expression_with_block_body_syntax_is_wrapped_in_a_block() {
         library_name: "math",
         crate_directory: "/tmp/math",
         input: GeneratedInput::Expression("let x = 5; x + 1"),
+        tokio_version: None,
     });
     assert!(source.contains("match (\n        {\nlet x = 5; x + 1\n}\n    ) {"));
 }
@@ -196,12 +206,13 @@ fn an_expression_with_block_body_syntax_is_wrapped_in_a_block() {
 /// ```
 #[test]
 fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
-    let expression: &str = r#"{ let text = "quotes \" ' */ } __RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_WORDS__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_EVALUATION_OPEN__ __RUST_CLI_FY_CALL__ __RUST_CLI_FY_EVALUATION_CLOSE__"; text }"#;
+    let expression: &str = r#"{ let text = "quotes \" ' */ } __RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_RUNTIME_SUPPORT__ __RUST_CLI_FY_WORDS__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_EVALUATION_OPEN__ __RUST_CLI_FY_CALL__ __RUST_CLI_FY_EVALUATION_CLOSE__"; text }"#;
     let source: String = render_generated_program(&GeneratedCall {
         package_name: "quoted",
         library_name: "quoted",
         crate_directory: "/tmp/quoted",
         input: GeneratedInput::Expression(expression),
+        tokio_version: None,
     });
     assert!(source.contains(expression));
     assert!(source.contains("quoted = { path = \"/tmp/quoted\" }"));
@@ -209,9 +220,44 @@ fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
     assert_eq!(source.matches("__RUST_CLI_FY_WORDS__").count(), 1);
     assert_eq!(source.matches("__RUST_CLI_FY_ARGUMENTS__").count(), 1);
     assert_eq!(source.matches("__RUST_CLI_FY_DEPENDENCY__").count(), 1);
+    assert_eq!(source.matches("__RUST_CLI_FY_RUNTIME_SUPPORT__").count(), 1);
     assert_eq!(source.matches("__RUST_CLI_FY_EVALUATION_OPEN__").count(), 1);
     assert_eq!(
         source.matches("__RUST_CLI_FY_EVALUATION_CLOSE__").count(),
         1
     );
+}
+
+/// What:
+///     Checks that a locked Tokio version adds one exact dependency with only the `rt` feature,
+///     and that the standard executor stays out of a Tokio build.
+/// Why:
+///     The generated program must await on the crate's own locked Tokio when it uses Tokio.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const source = renderGeneratedProgram({ tokioVersion: '1.54.2', ... });
+/// expect(source).toContain('tokio = { version = "=1.54.2", default-features = false, features = ["rt"] }');
+/// expect(source).toContain('tokio::runtime::Builder::new_current_thread');
+/// expect(source).not.toContain('RustCliFyThreadWaker');
+/// ```
+#[test]
+fn a_locked_tokio_version_renders_exact_tokio_runtime_support() {
+    let source: String = render_generated_program(&GeneratedCall {
+        package_name: "math",
+        library_name: "math",
+        crate_directory: "/tmp/math",
+        input: GeneratedInput::Words {
+            function_path: "value",
+            word_count: 0,
+        },
+        tokio_version: Some("1.54.2"),
+    });
+    assert!(source.contains(
+        "tokio = { version = \"=1.54.2\", default-features = false, features = [\"rt\"] }"
+    ));
+    assert!(source.contains("tokio::runtime::Builder::new_current_thread"));
+    assert!(source.contains("rust_cli_fy_block_on"));
+    assert!(!source.contains("RustCliFyThreadWaker"));
+    assert!(!source.contains("__RUST_CLI_FY_"));
 }

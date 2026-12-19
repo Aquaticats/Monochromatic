@@ -181,8 +181,8 @@ fn an_unpinned_or_changed_dependency_is_refused() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(lockfileHasGeneratedRoot(rootLock, 'root')).toBe(true);
-/// expect(lockfileHasGeneratedRoot(oldRootLock, 'root')).toBe(false);
+/// expect(lockfileHasGeneratedRoot(rootLock, 'root', [])).toBe(true);
+/// expect(lockfileHasGeneratedRoot(oldRootLock, 'root', [])).toBe(false);
 /// ```
 #[test]
 fn the_fast_root_check_names_the_scripts_root_record() {
@@ -191,18 +191,93 @@ fn the_fast_root_check_names_the_scripts_root_record() {
     assert!(lockfile_has_generated_root(
         &root_lock,
         Path::new("Cargo.lock"),
-        "root"
+        "root",
+        &[],
     ));
     assert!(!lockfile_has_generated_root(
         &root_lock,
         Path::new("Cargo.lock"),
-        "other_root"
+        "other_root",
+        &[],
     ));
     assert!(!lockfile_has_generated_root(
         "version = 4\n",
         Path::new("Cargo.lock"),
-        "root"
+        "root",
+        &[],
     ));
+}
+
+/// What:
+///     Checks that the fast root check compares the root dependency names with the generated manifest.
+/// Why:
+///     An entry lock made before the generated program added Tokio must re-resolve on the next call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lockfileHasGeneratedRoot(tokioRootLock, 'root', ['called', 'tokio'])).toBe(true);
+/// expect(lockfileHasGeneratedRoot(calledOnlyRootLock, 'root', ['called', 'tokio'])).toBe(false);
+/// ```
+#[test]
+fn the_fast_root_check_requires_the_expected_root_dependencies() {
+    let tokio_root_lock: String = String::from(
+        "version = 4\n\n[[package]]\nname = \"root\"\nversion = \"0.0.0\"\ndependencies = [\n \"called\",\n \"tokio\",\n]\n",
+    );
+    assert!(lockfile_has_generated_root(
+        &tokio_root_lock,
+        Path::new("Cargo.lock"),
+        "root",
+        &["called", "tokio"],
+    ));
+    let called_only_root_lock: String = String::from(
+        "version = 4\n\n[[package]]\nname = \"root\"\nversion = \"0.0.0\"\ndependencies = [\n \"called\",\n]\n",
+    );
+    assert!(!lockfile_has_generated_root(
+        &called_only_root_lock,
+        Path::new("Cargo.lock"),
+        "root",
+        &["called", "tokio"],
+    ));
+}
+
+/// What:
+///     Checks that the locked dependency version helper matches the requirement and refuses ambiguous locks.
+/// Why:
+///     The generated program needs the one locked Tokio version the called crate's manifest allows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lockedDependencyVersion(lock, 'Cargo.lock', 'tokio', '^1.54.2')).toBe('1.54.2');
+/// expect(lockedDependencyVersion(lock, 'Cargo.lock', 'tokio', '^2')).toBeUndefined();
+/// expect(() => lockedDependencyVersion(twoVersions, 'Cargo.lock', 'tokio', '^1')).toThrow();
+/// ```
+#[test]
+fn the_locked_dependency_version_matches_its_requirement() {
+    let lock: String = String::from(
+        "version = 4\n\n[[package]]\nname = \"tokio\"\nversion = \"1.54.2\"\nsource = \"registry+x\"\n",
+    );
+    let matching = cargo_metadata::semver::VersionReq::parse("^1.54.2").expect("parse req");
+    assert_eq!(
+        locked_dependency_version(&lock, Path::new("Cargo.lock"), "tokio", &matching)
+            .expect("the lock parses"),
+        Some(String::from("1.54.2"))
+    );
+    let other = cargo_metadata::semver::VersionReq::parse("^2").expect("parse req");
+    assert_eq!(
+        locked_dependency_version(&lock, Path::new("Cargo.lock"), "tokio", &other)
+            .expect("the lock parses"),
+        None
+    );
+    let two_versions: String = String::from(
+        "version = 4\n\n[[package]]\nname = \"tokio\"\nversion = \"1.54.2\"\nsource = \"registry+x\"\n\n[[package]]\nname = \"tokio\"\nversion = \"1.55.0\"\nsource = \"registry+x\"\n",
+    );
+    assert!(locked_dependency_version(
+        &two_versions,
+        Path::new("Cargo.lock"),
+        "tokio",
+        &matching
+    )
+    .is_err());
 }
 
 /// What:

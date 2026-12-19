@@ -117,6 +117,7 @@ use std::path::{
 ///   workspaceLockPath: string;
 ///   targetDirectory: string;
 ///   buildDirectory: string | undefined;
+///   tokioRequirement: string | undefined;
 /// };
 /// ```
 pub(crate) struct CrateTarget {
@@ -135,6 +136,9 @@ pub(crate) struct CrateTarget {
     /// Cargo build directory named by metadata,
     /// when the Cargo version reports it.
     pub(crate) build_directory: Option<PathBuf>,
+    /// Version requirement of the crate's direct normal `tokio` dependency,
+    /// when its manifest declares one.
+    pub(crate) tokio_requirement: Option<cargo_metadata::semver::VersionReq>,
 }
 
 /// What:
@@ -504,6 +508,19 @@ fn crate_target_from_package(
     let target_directory: PathBuf = PathBuf::from(metadata.target_directory.as_str());
     // Older Cargo versions do not report a separate build directory.
     let build_directory: Option<PathBuf> = metadata.build_directory.clone().map(PathBuf::from);
+    // `tokio_requirement` records only a direct normal dependency named `tokio`:
+    // dev and build dependencies never enter the library, and a transitive Tokio was chosen by another crate.
+    let mut tokio_requirement: Option<cargo_metadata::semver::VersionReq> = None;
+    for dependency in &package.dependencies {
+        // `matches!` treats a normal dependency kind as the one Cargo links into the library.
+        if dependency.name == "tokio"
+            && matches!(dependency.kind, cargo_metadata::DependencyKind::Normal)
+        {
+            // `clone` copies the version requirement so it outlives the metadata document.
+            tokio_requirement = Some(dependency.req.clone());
+            break;
+        }
+    }
     // `Ok(...)` wraps the collected facts as the successful answer.
     return Ok(CrateTarget {
         manifest_path,
@@ -513,5 +530,6 @@ fn crate_target_from_package(
         workspace_lock_path,
         target_directory,
         build_directory,
+        tokio_requirement,
     });
 }
