@@ -570,8 +570,7 @@ declares the fixture package in `pants.inputs`,
 and matched all fifteen tasks.
 On the root Beam guest its `test:unit` exits 1 in both arms because its podman
 block-weight control expects the io controller,
-and its `test:integration` exits 1 in both arms because podman storage sits on
-the Beam root overlay.
+and its `test:integration` exits 1 in both arms.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
