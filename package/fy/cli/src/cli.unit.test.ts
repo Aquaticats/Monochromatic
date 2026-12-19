@@ -16,12 +16,12 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   findRootCached,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import spawn, { type SubprocessError, } from 'nano-spawn';
 
-/** Mise monorepo root for the spawn cwd, so the bin path is invariant to the task's launch directory. */
-const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+/** Workspace root for the spawn cwd, so the bin path is invariant to the task's launch directory. */
+const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /** Built cli-fy entry point, named absolutely so a fixture's working directory can sit anywhere. */
 const CLI_ENTRY = join(

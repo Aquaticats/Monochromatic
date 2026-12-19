@@ -83,7 +83,7 @@ Without `path`,
 discovery runs in this order:
 
 1. The nearest repository root,
-   either a Git repository or a mise monorepo,
+   either a Git repository or a pnpm workspace,
    that contains `.env.local.json`.
    Outer repository roots are checked when the nearest one has no store.
 2. A bounded upward walk from `realpath(cwd)` that stops at the nearest of:

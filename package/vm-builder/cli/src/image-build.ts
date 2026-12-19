@@ -5,8 +5,8 @@
 
 import {
   findRootCached,
-  MISE_MONOREPO,
   packageNamed,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 
 import { buildDevVmImage, } from './dev-vm-image.ts';
@@ -20,9 +20,9 @@ const PACKAGE_DIR = await findRootCached({
 },);
 
 /**
- Absolute path to the monorepo root whose dotfiles the Containerfile copies.
+ Absolute path to the workspace root whose dotfiles the Containerfile copies.
  */
-const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+const MONOREPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 await buildDevVmImage({
   packageDirectory: PACKAGE_DIR,

@@ -52,7 +52,7 @@ so `--dist dist` names this package's build;
 a path typed against the shell's own folder also works,
 because a relative `--dist` is tried against the task's folder,
 then the caller's,
-then the monorepo root,
+then the pnpm workspace root,
 and the first folder that holds it wins
 (`--dist package/ssg/aquati.cat/dist` from a shell at the repository root,
 for example).

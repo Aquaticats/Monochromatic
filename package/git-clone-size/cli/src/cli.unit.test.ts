@@ -24,7 +24,7 @@ import { join, } from 'node:path';
 
 import {
   findRootCached,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import {
   describe,
@@ -37,7 +37,7 @@ import type { EstimateSnapshot, } from '../dist/final/node/exports-for-built-art
 /**
  Monorepo root so the built bin path is invariant to the launch directory.
  */
-const REPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+const REPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Path to the built node bin.
