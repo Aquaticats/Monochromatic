@@ -293,10 +293,14 @@ the command retries once with the standard-library executor.
 When the retry works it prints one standard-error line naming the crate,
 Tokio version,
 failure,
-standard-executor outcome and repair paths,
-and stores the standard-executor decision and line with the entry under the same key;
-a repeat call prints that line without rewriting the script or rebuilding the program.
+standard-executor outcome and repair paths.
 The call is refused only when the standard-executor retry also fails.
+A fallback is kept with the entry under the same key only when the lock decides its cause:
+that is an unpinned runtime-feature package (`UnpinnedPackage`) that a manifest or lock change invalidates.
+A repeat call on that kept fallback prints the line without rewriting the script or rebuilding the program.
+Any other failure caches nothing,
+so the next call tries Tokio again.
+Such failures include a package missing from an offline registry or index.
 A crate whose graph has no crates.io Tokio 1.x gets a small standard-library `block_on` and no new dependency.
 That includes a path,
 git,
@@ -765,9 +769,14 @@ an `async fn` returning a future and non-`Unpin` boxed futures,
 libraries exporting `Some` or a `std` module,
 a park inside `poll` not losing the standard executor wakeup,
 a workspace root excluded by `default-members` and a selected sibling feature keeping the root current-thread,
-an old-shaped Tokio whose `rt` feature adds an unpinned package to a vendor folder without it,
+an old-shaped Tokio whose `rt` feature adds an unpinned package,
 falling back to the standard executor with one line,
 and keeping the cached fallback across a repeat call without rewriting the script or rebuilding the program,
+an old-shaped Tokio whose fallback came from a package missing in the offline registry,
+caching nothing and retrying,
+and an old Tokio whose lock pins `once_cell`,
+first falling back while the offline registry lacks it,
+then running on Tokio once it is present,
 a stale lock that only lost entries running on the standard executor,
 a stale lock that needs new packages refusing the call,
 a timeout control that sees the hung generated program before the kill and leaves no process after it,
@@ -818,7 +827,8 @@ revised by Pi on 2026-12-19 to cache the Tokio decision in the entry
 so repeat calls pay no extra metadata or `rustc` lookup,
 revised by Pi on 2026-12-19 to answer the second gate review of async calls,
 revised by Pi on 2026-12-19 to answer the third gate review of async calls,
-and revised by Pi on 2026-12-19 to answer the fourth gate review of async calls.
+revised by Pi on 2026-12-19 to answer the fourth gate review of async calls,
+and revised by Pi on 2026-12-19 to cache only fallbacks the lock decides.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

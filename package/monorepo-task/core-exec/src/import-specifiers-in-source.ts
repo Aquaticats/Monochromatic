@@ -67,7 +67,7 @@ type SourceToken = {
   /**
    Token class.
    */
-  readonly kind: 'identifier' | 'string' | 'punctuation' | 'template';
+  readonly kind: 'identifier' | 'regex' | 'string' | 'punctuation' | 'template';
   /**
    Identifier name, string value, or punctuation character.
    */
@@ -115,7 +115,43 @@ function isIdentifierPart(code: number,): boolean {
 }
 
 /**
- Split a source text into the tokens this scan reads, skipping comments and template contents.
+ Whether a slash after the given token can start a regular expression literal rather than a division.
+
+ @param previous - token directly before the slash, absent at the start of the source
+
+ @returns true when the slash can start a regular expression literal
+
+ @example
+ ```ts
+ slashStartsRegexLiteral(undefined); // true
+ ```
+ */
+function slashStartsRegexLiteral(previous: SourceToken | undefined,): boolean {
+  if (previous === undefined) return true;
+  if (previous.kind === 'identifier') {
+    return [
+      'return',
+      'throw',
+      'case',
+      'delete',
+      'void',
+      'typeof',
+      'instanceof',
+      'in',
+      'of',
+      'new',
+      'do',
+      'else',
+      'yield',
+      'await',
+    ].includes(previous.text,);
+  }
+  if (previous.kind !== 'punctuation') return false;
+  return ![')', ']', '}',].includes(previous.text,);
+}
+
+/**
+ Split a source text into the tokens this scan reads, skipping comments, regex literals and template contents.
 
  @param sourceText - whole source text
 
@@ -244,6 +280,66 @@ function tokenizeSource({
       },);
       state.index = cursor + 1;
       continue;
+    }
+    if ((character === '/')
+      && slashStartsRegexLiteral(tokens.at((-1),),)) {
+      /**
+       Line the candidate regular expression literal starts on.
+       */
+      const tokenLine = state.line;
+      /**
+       Cursor walking the regular expression body.
+       */
+      let cursor = state.index + 1;
+      /**
+       Whether the cursor stands inside a character class, where a slash does not end the literal.
+       */
+      let inCharacterClass = false;
+      /**
+       Whether a closing slash was found.
+       */
+      let closed = false;
+      while (cursor < sourceText.length) {
+        /**
+         Character under the regular expression cursor.
+         */
+        const current = sourceText.charAt(cursor,);
+        if (current === '\\') {
+          cursor += 2;
+          continue;
+        }
+        if (current === '\n') break;
+        if (current === '[') {
+          inCharacterClass = true;
+          cursor += 1;
+          continue;
+        }
+        if (current === ']') {
+          inCharacterClass = false;
+          cursor += 1;
+          continue;
+        }
+        if ((current === '/') && (!inCharacterClass)) {
+          cursor += 1;
+          closed = true;
+          break;
+        }
+        cursor += 1;
+      }
+      if (closed) {
+        while ((cursor < sourceText.length)
+          && isIdentifierPart(sourceText.codePointAt(cursor,) ?? 0,)) cursor += 1;
+        tokens.push({
+          kind: 'regex',
+          text: sourceText.slice(
+            state.index,
+            cursor,
+          ),
+          line: tokenLine,
+        },);
+        state.index = cursor;
+        continue;
+      }
     }
     /**
      UTF-16 code unit of the current character.

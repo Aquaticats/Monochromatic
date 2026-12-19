@@ -19,9 +19,9 @@ extends = "watch:build:js:browser"
 [tasks.lint]
 description = "Type check this package and lint it, each after the build both read"
 # Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
-# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent. The linting
-# step runs first so the build it depends on finishes before the type check reads `dist`, under Pants as under task-run.
-run = ["mise run lint:oxlint", "mise run lint:types"]
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent. The build
+# runs first, then the type check and the linter one after the other, under Pants as under task-run.
+run = ["mise run build", "mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"

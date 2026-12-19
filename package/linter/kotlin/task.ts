@@ -48,6 +48,6 @@ export default {
   },
   "lint:detekt": {
     "description": "Run detekt over the Kotlin sources",
-    "run": "./gradlew detektCheck -PdetektInput=./src/main/kotlin --no-daemon --console=plain"
+    "run": "./gradlew detektCheck -PdetektInput=src/main/kotlin --no-daemon --console=plain"
   }
 } satisfies PackageTaskFile;

@@ -523,7 +523,7 @@ public or private,
 in any account;
 the brief forbids that without the owner's permission,
 and this run has none.
-The draft below is kept for a future human filing and marked do not file as-is.
+The draft under "Draft issue" is kept for a future human filing and marked do not file as-is.
 
 ### Exemption and duplicate search
 

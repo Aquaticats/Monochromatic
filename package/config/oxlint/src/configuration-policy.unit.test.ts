@@ -179,6 +179,7 @@ await describe({
     it({
       name: 'the KWin runtime script has a narrow documented exclusion',
       fn: async () => {
+        // @monochromatic-dev/kwin-key-helper is a workspace dependency so Pants carries this README and script.
         const kwinPath = 'package/kwin/key-helper/kwin-script/contents/code/main.js';
         const ignorePatterns = config.ignorePatterns ?? [];
         const coveringPatterns = ignorePatterns.filter(function covers(pattern,) {

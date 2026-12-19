@@ -569,7 +569,7 @@ Readiness check on 2026-12-18:
 4. Automation:
    read the labeler,
    needs-info,
-   stale and assign workflows named above.
+   stale and assign workflows read on 2026-12-18.
 5. Re-run duplicate,
    work-in-progress and trust searches on the day:
    done with the commands above;
@@ -585,7 +585,7 @@ Readiness check on 2026-12-18:
    The duplicate #17903 already holds the symptom and root cause,
    the repository LLM policy fails constraint 4,
    no reproduction repository or older-line run was made,
-   and filing is the poster's decision with the LLM-policy risk stated above.
+   and filing is the poster's decision with the repository's LLM-policy risk.
    No recommendation to file is made.
 
 Draft additive comment,

@@ -178,6 +178,9 @@ const TRANSIENT_PHRASES: readonly string[] = [
   'upstream request failed',
   'upstream_connect',
   'unable to forward upstream',
+  // Not in Pi's own list: a run of 2026-12-19 ended on "An error occurred in model serving, error message is: [Inference engine
+  // abort. Finish reason: [UNKNOWN].]" after 5 turns, with no attempt made again; its continuation went on with no change.
+  'inference engine abort',
 ];
 
 /**

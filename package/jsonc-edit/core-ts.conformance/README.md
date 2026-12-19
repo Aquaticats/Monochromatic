@@ -21,3 +21,8 @@ mise run //package/jsonc-edit/core-ts.conformance:test:conformance
 
 The corpus file is also a `*.unit.test.ts`,
 so `test:unit` runs it as well.
+
+The package declares `@monochromatic-dev/jsonc-edit-core-rust` as a workspace dependency
+so Pants carries the Rust crate's copy of the shared fixture into its sandbox
+for `test:shared-fixtures`,
+which compares the two copies.
