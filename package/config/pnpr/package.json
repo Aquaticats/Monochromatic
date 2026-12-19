@@ -9,7 +9,8 @@
   },
   "pants": {
     "inputs": [
-      "package/mvm/cli/doc/what-the-mvm-command-runs.md"
+      "package/mvm/cli/doc/what-the-mvm-command-runs.md",
+      "package/claude-code-plugin/hook-type"
     ],
     "tasks": {
       "build:image": {
