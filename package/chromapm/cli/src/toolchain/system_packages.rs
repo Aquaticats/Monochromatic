@@ -35,6 +35,37 @@ use std::path::{
 #[cfg(target_os = "linux")]
 mod linux;
 
+/// Install a missing distribution package on a mutable Linux.
+#[cfg(target_os = "linux")]
+mod distribution_installs;
+
+/// Remove managed copies of rows the distribution supplies.
+mod managed_copies;
+
+/// What:
+/// Installs the distribution package of every missing `options.systemPackage` row,
+/// returning the failures that stop the install.
+/// Why:
+/// A missing row never falls back to the locked archive on a mutable Linux;
+/// another host keeps the managed installer.
+pub(super) fn install_missing_distribution_packages(ctx: &Context) -> Vec<(String, String)> {
+    #[cfg(target_os = "linux")]
+    return distribution_installs::install_missing(ctx);
+    #[cfg(not(target_os = "linux"))]
+    {
+        let _ = ctx;
+        return Vec::new();
+    }
+}
+
+/// The cleanup outcome for managed copies of system-supplied rows.
+pub(super) fn retire_system_managed_copies(
+    ctx: &Context,
+    failed: &[(String, String)],
+) -> super::old_copy_apply::OldCopyOutcome {
+    return managed_copies::retire_managed_copies(ctx, failed);
+}
+
 /// A tool with aliases must use the same primary executable for both verification and linking.
 pub(super) fn primary<'a>(
     tool: &'a LockedTool,

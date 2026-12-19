@@ -128,7 +128,12 @@ pub fn run_sync_with_named(
     let mut report: SyncReport = sync_tools(&context, None);
     report.resolved = prepared.resolved;
     report.rewritten = prepared.rewritten;
-    retire_after_install(&context, &mut report);
+    let selected = super::super::system_packages::for_install_or_list(&context);
+    let cleanup = Context {
+        scope: selected.as_ref(),
+        ..context
+    };
+    retire_after_install(&cleanup, &mut report);
     return Ok(report);
 }
 

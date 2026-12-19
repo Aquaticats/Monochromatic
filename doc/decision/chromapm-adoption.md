@@ -573,7 +573,9 @@ and commands that pnpm or uv have already placed on `PATH`.
 A full `chromapm install` and `chromapm list` read the installed package index once per invocation.
 This choice is local to the machine.
 It changes neither the plan nor the lock.
-The commands do no distribution package installation and need no elevated privileges.
+Until 2026-12-19 the commands did no distribution package installation and needed no elevated privileges.
+Since that day a row declaring `"options": { "systemPackage": "<package>" }` installs the distribution package itself,
+as described under "Node comes from the distribution on 2026-12-19" below.
 The smaller install that supports an `update` retry keeps its prerequisites in the managed store.
 
 - On Linux,
@@ -581,20 +583,37 @@ The smaller install that supports an `update` retry keeps its prerequisites in t
   Read the ALPM version 9 local database,
   dpkg status and installed file lists,
   or the apk installed database.
-  Unsupported systems and unreadable records use the managed installer.
+  Unsupported systems and unreadable records use the managed installer unless a row declares `options.systemPackage`.
 - Match the upstream version exactly after removing the packaging revision and any numeric epoch.
   Keep repack suffixes such as `+dfsg`.
+  A row declaring `options.systemPackage` instead takes the named distribution package at any version,
+  and its package name is data in the plan and lock rather than a code list.
   Require every primary executable under `/usr/bin` to belong to the same matching package.
   An alias uses its primary executable.
   Accept `fd` for `fd-find` and `harper` for `harper-cli`.
   A missing companion,
   an ambiguous owner or a dpkg diversion rules out the package for that tool.
-- Keep the verified archives for project releases.
+- Keep the verified archives for project releases,
+  and keep the locked archive for every tool on macOS and on immutable or read-only Linux.
   Keep the dedicated installers for SDKs,
   requested toolchain components,
   feature selections,
   environment definitions,
   bootstraps and postinstall commands.
+- A `options.systemPackage` row on a mutable Linux never falls back to the locked archive.
+  When its commands are missing,
+  `chromapm install` installs the named package with the detected package manager:
+  directly when chromapm was launched with `sudo` (when `SUDO_UID` and `SUDO_GID` are set),
+  else when `sudo --non-interactive` works,
+  else through the desktop authorization prompt such as `pkexec`,
+  else prints the exact command to copy and stops.
+  The desktop prompt is skipped inside an agent run or without a desktop session.
+  Each command is named in the output before it runs.
+  An install launched with `sudo` drops to that user for every link,
+  cache,
+  record and lock file,
+  and returns to root only for the package install.
+  The install's cleanup removes the managed copies of a row the distribution supplies.
 - In both scopes,
   report stale or missing links even when a matching system package exists.
   A frozen install repairs them and can reuse an existing managed copy when the system version moves.
@@ -610,6 +629,37 @@ All six links reached `/usr/bin` with no downloads.
 The two input files and three competing executables kept their SHA-256 hashes.
 The Ubuntu and Alpine checks used installed package records from local images and stand-in executables.
 The [command reference](../../package/chromapm/cli/README.md#using-installed-linux-packages) describes repairs in both scopes.
+
+### Node comes from the distribution on 2026-12-19
+
+The owner wrote on 2026-12-19
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Node comes from the distribution on a distribution that is not immutable"):
+"Picking up system node rather than locked node is good behavior:
+We're supposed to prefer system pms on non-immutable distros
+and we aren't even supposed to install locked latest node at all
+and we are supposed to remove it too."
+The owner also said:
+"We don't need npm and npx at all.
+Like,
+just think about it."
+So the repository plan and lock list `node` alone in the `node` row,
+and declare `"options": { "systemPackage": "nodejs" }` beside it.
+On a mutable Linux the distribution's `nodejs` package supplies `node` at any version,
+no locked archive is downloaded,
+and the install's cleanup removes the managed copies under the toolchain folder.
+macOS and immutable systems keep the locked archive.
+When a mutable Linux has no system `node`,
+chromapm installs `nodejs`,
+without a silent fallback to the archive,
+using the owner's order from the same record:
+directly from an install launched with `sudo`,
+else password-free `sudo`,
+else the desktop authorization prompt outside an agent run and with a desktop session,
+else printed commands to copy.
+The install names each command before it runs it,
+and an install launched with `sudo` does everything else as the user `SUDO_UID` and `SUDO_GID` name.
+The new controls stand in `package/chromapm/cli/src/toolchain/system_packages_tests.rs`.
 
 ### Earlier pnpm example
 
