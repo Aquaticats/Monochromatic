@@ -1021,7 +1021,7 @@ These fuzz and conformance sidecars stay on the task CLI:
   the Pants sandbox fails with `ENOENT` while the task CLI passes.
 - `package/toml-edit/core.conformance`:
   `test:conformance` builds the runtime package through
-  `package/monorepo-task/cli/src/run.ts`,
+  its task runner,
   which the package's `package.json`
   does not declare;
   the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,

@@ -12,6 +12,17 @@ the runner of the lock's `chromapm`,
 and the daily update of every lock,
 which checks every package before and after it and opens a fix-forward issue for each package it breaks.
 
+## Processor allowance
+
+`src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
+it,
+caps it at the affinity mask and returns at least one processor.
+The root `mise.toml` variable `processor_allowance`
+imports it for the fanout and test-file runner,
+and the generated `BUILD` files embed that variable.
+`src/processor-allowance.unit.test.ts` covers the quota,
+fallback and malformed-file cases.
+
 ## Fetching locked Rust dependencies together
 
 `mise run fetch:rust-dependencies` overlaps up to four directories on the same Cargo home.
@@ -175,15 +186,6 @@ Relative imports supply test-only fixture helpers.
 through the real `dprint` binary on a multi-line TOML 1.1 inline table and on a
 single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
-
-`src/package-task-file-mirror.unit.test.ts` checks every package that has both a
-`mise.toml` and a package task file:
-each shared task reaches the same task references and
-dependencies in both files,
-an explicit test file list matches the files mise runs,
-and every plain command step mise declares appears in the task file.
-It reads mise's resolved task listing and loads each package task file,
-so a test file added to one list and not the other fails the guard.
 
 `src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` reads every active package's
 `mise.toml` and the root task templates without starting `mise`.

@@ -800,6 +800,28 @@ a disposable store and child prove stdout,
 stderr and error redaction,
 and no test or log prints a value.
 
+### 3b. Move the age identity under `~/.config/monochromatic-dev/`
+
+The owner chose this on 2026-12-19.
+`env-local-json-core`'s reader,
+the agent driver's mask and the docs read the identity from `~/.config/monochromatic-dev/age.txt`,
+fall back to reading `~/.config/mise/age.txt` when the new file is missing,
+and a migration step copies the old file to the new path with the same mode,
+leaving the old copy in place for rollback.
+The `MISE_*` environment fallbacks in `env-local-json` and the driver go.
+This step can run in parallel with steps 1,
+2 and 4,
+and touches `env-local-json-core` beside step 3,
+so the later of the two merges the other.
+
+Check:
+a disposable home with only the old file,
+only the new file,
+and both,
+decrypts a disposable store in each case;
+the migration copies the file with mode `0600` and leaves the old one;
+and no test or log prints the identity or a value.
+
 ### 4. Move root environment variables into programs that own them
 
 Make the forbidden-strings CLI and the Git wrapper find the repository's two
@@ -1084,12 +1106,24 @@ the live-tree search is clean,
 the clean-checkout exercise passes without Mise,
 and this workstation has no Mise binary,
 activation or installed unit that starts it.
-If the owner keeps Mise on the Mac under the `Open questions` answer,
-this plan treats that copy as the one remaining exception only if the owner says so;
-until that answer or its removal,
-the hold stays.
+The owner keeps Mise on the Mac for now and chose "Wait for the Mac too" on 2026-12-19,
+so the hold also stays until Mise is gone from the Mac.
 
 ## Open questions
+
+The owner answered every question here on 2026-12-19:
+[the record](../decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md)
+quotes each chosen option.
+In short:
+the new launcher package,
+an explicit command with no shell hook,
+`env-local-json exec`,
+the age identity moved under `~/.config/monochromatic-dev/` with a fallback read of the old path and the old copy kept,
+the `BUILD` files as the task source,
+Mise kept on the Mac for now,
+and the old issues held until the Mac is clear too;
+the last two questions were settled by the owner's answers of 2026-12-18.
+The options stay below as written when they were asked.
 
 ### Which program injects the repository environment
 

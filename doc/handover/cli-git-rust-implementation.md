@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T07:55:23-05:00)
+### The coordinating session's open work (2026-12-19T09:30:16-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -672,10 +672,29 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `pants-build-comparison-arm-removed` (step 26's second half),
     `mvm-beam-machines-run-tasks-through-pants` (the Beam backend still writes a `task-run` shim)
     and `leftover-live-task-run-mentions-reworded` (comments and READMEs the plan's inventory missed).
-    Left after them:
-    step 28's second half (delete 168 `task.ts` files and their mirror tests,
-    regenerate the `BUILD` files),
-    then step 29.
+    The end of `task-run` is done:
+    step 28's halves landed at 08:17:24 and 08:46:57,
+    and step 29 (`package/monorepo-task/cli` deleted) at 09:27:42;
+    the main checkout's ignored launcher was removed and `command -v task-run` finds nothing in a fresh shell.
+    Eleven finished agent worktrees under `.claude/worktrees/` still hold an ignored launcher;
+    they go when those worktrees are removed,
+    and the two of other sessions (`pi-ci-cargo-shadow-tests`,
+    `pi-ci-rust-cli-fy-tests`) are left to them.
+    The owner answered the end-of-Mise questions on 2026-12-19
+    (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+    `05ac559d3c2`),
+    so from 09:28 agents run Mise steps 1,
+    2,
+    3,
+    3b and 4 and step 9 in three parts,
+    plus `file-enforcer-watch-runs-at-login`;
+    `mvm-unit-tests-pass-as-a-whole-run` was sent back to point at the moved `processor-allowance.ts`.
+    Issue 1658 and the branches held "until Pants" stay held:
+    the owner's later "Hold all old issues" covers them,
+    and on 2026-12-19 the owner chose to hold old issues until Mise is gone from the Mac too.
+    No push-checks run holding the runner fixes has finished yet:
+    each push to `main` cancels the run before it,
+    and a wait for a finished run started at 09:23.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

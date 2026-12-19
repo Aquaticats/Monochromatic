@@ -4,7 +4,7 @@
   "description": "Neutral tool-output truncation and size formatting with pi-identical semantics.",
   "type": "module",
   "private": true,
-  "version": "0.0.2",
+  "version": "0.0.3",
   "module": "dist/final/node/index.mjs",
   "exports": {
     ".": {
