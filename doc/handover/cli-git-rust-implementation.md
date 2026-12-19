@@ -652,12 +652,13 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     and `monochromatic-lint`'s semantic test got `core/processing-failure`.
     Local landing checks could not see any of them,
     because this workstation has every one of those programs.
-    The step 23 agent was sent back at 08:15 to mend each in a shell shaped like the runner.
-    At 07:39 `landing-checks-run-through-pants` was queued
+    The step 23 agent was sent back at 07:42:49 to mend each in a shell shaped like the runner.
+    `landing-checks-run-through-pants` started at 07:34:00
     (the landing command still runs package checks through `task-run`,
     which the plan had not named),
-    and at 08:00 `task-ts-readers-move-off-task-ts`,
-    step 28's first half.
+    and `task-ts-readers-move-off-task-ts`,
+    step 28's first half,
+    at 07:39:10.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,
