@@ -3,7 +3,16 @@
 Status:
 proposal of 2026-12-18,
 written by the Claude Code session that ported the package to Rust.
-The owner has not answered it.
+
+The owner's words so far:
+
+- Asked what should happen to the TypeScript package,
+  the owner chose "Keep both,
+  shared examples" in the question tool on 2026-12-18.
+- The owner then asked "And what about letting js consumers embed in the rust one?"
+  Nothing had been built yet.
+  This page now compares that,
+  and the choice between the two is open.
 
 ## The question
 
@@ -15,13 +24,12 @@ and can every program use the Rust one?
 
 ## Recommendation
 
-Delete the TypeScript package,
-and let its CI checks run the Rust one.
+Keep the package `@monochromatic-dev/fs-id-core` and its functions,
+and have them run the Rust code through a native add-on.
 
-No program loses anything:
-none uses the TypeScript package.
-No program uses the Rust one yet either,
-so the first real caller still has to come.
+TypeScript programs keep their import,
+and every rule and every call to the operating system exists once.
+No program uses either package yet.
 
 ## Who uses the TypeScript package
 
@@ -42,13 +50,11 @@ because nothing called it any more.
 A Rust program can:
 it adds a `path` dependency.
 
-A TypeScript program cannot import a Rust library.
-It would have to start a program that prints the identity.
-A native add-on would also work,
-but this repository has none to copy from.
-WebAssembly would not,
-because the library starts programs and asks the kernel.
-No TypeScript program needs this today.
+A TypeScript program can too,
+when the Rust code is embedded in a package for it.
+Two ways were built and run on 2026-12-18,
+and both gave the same answers as the TypeScript package for the same paths on Linux.
+They are described under "The options".
 
 Other code answers a question that sounds alike.
 None of it can switch as it stands:
@@ -70,75 +76,100 @@ None of it can switch as it stands:
 
 ## The options
 
-### Delete the TypeScript package (recommended)
+### A native add-on (recommended)
 
-The CI checks run `cargo test` and the `print_filesystem_identity` example of the Rust package instead.
+The Rust crate is compiled into a file Node loads like a module (`.node`).
+The TypeScript package shrinks to its types and one function that calls it.
+The work runs on Node's own background threads,
+so the caller gets a promise and nothing waits.
 
 - For:
-  one implementation to keep right.
-  The defect under "A defect found in the TypeScript package" had to be handled in both.
+  one implementation.
+  Both defects of this port,
+  the FUSE zero and the macOS device number,
+  would have had one place to be.
 - For:
-  the Rust package's macOS and Windows code then runs on every change to it.
-  No check runs it there today.
+  a call took about 3 ms where the TypeScript package took about 8 ms,
+  in three rounds that alternated the two
+  (40 calls each,
+  medians 2.8 to 3.3 ms against 7.8 to 8.6 ms),
+  because it starts fewer programs.
 - Against:
-  a future TypeScript caller has to start a program,
-  or bring the package back from Git history.
+  each system needs its own file,
+  half a megabyte each.
+  They have to be built for Linux,
+  macOS and Windows before a program on that system can use the package,
+  and a bundler cannot fold them into one JavaScript file.
+- Against:
+  the package's tests need a Rust build first.
+- Open:
+  only the Linux file was built and run.
 
-### Keep both, held together by one shared list of examples
+### WebAssembly
 
-`package/jsonc-edit` does this:
-its TypeScript and Rust packages read the same examples
+The rules are compiled into one file that runs on every system.
+WebAssembly cannot start a program or ask the kernel,
+so JavaScript answers those questions for it.
+The crate already asks them all through one trait.
+
+- For:
+  one file of 59 kB for all systems,
+  which a bundler can fold in.
+- Against:
+  the answers about the operating system stay in JavaScript,
+  some forty lines,
+  beside the Rust ones.
+  The macOS defect of this port was in that part.
+- Against:
+  it is no faster than the TypeScript package,
+  because it starts the same programs.
+- Against:
+  it needs a Node that can pause WebAssembly while JavaScript works.
+  Node 26.15.1 can without a flag;
+  no other version was tried.
+  Calls that overlap each need a fresh copy of the module.
+
+### Two implementations and one shared list of examples
+
+Both packages read the same inputs and expected outputs,
+as `package/jsonc-edit` does
 ([decision](../decision/jsonc-edit-rust-foundation.md)).
 
+- For:
+  nothing to build or ship.
 - For:
   the two cannot drift apart in how they read and write text.
 - Against:
   both defects of this port were in what the operating system answers,
   which a list of examples does not reach.
 - Against:
-  `jsonc-edit` keeps its TypeScript package because TypeScript programs import it,
-  and so does `package/dependency-catalog`,
-  the other pair in this repository.
-  Nothing imports this one.
+  every other fix is still made twice.
 
-### Keep both as they are
+### Delete the TypeScript package
 
-- For:
-  a TypeScript caller could start at once.
-- Against:
-  every fix is made and tested twice,
-  for a caller that does not exist.
-  Calling the package deprecated would change nothing,
-  because it is private and nobody imports it.
-- Against:
-  its `README.md` still names the Git wrapper as its user and would have to be rewritten.
-
-### Keep the TypeScript functions and have them start the Rust program
-
-- For:
-  one implementation,
-  and TypeScript callers keep their import.
-- Against:
-  the program has to be built and shipped for each system before the first TypeScript caller exists.
+This was the first recommendation,
+because nothing imports the package.
+The owner chose to keep it.
 
 Ranking:
-delete > keep both with shared examples > keep both as they are > start the Rust program.
-Deleting beats shared examples because the second copy costs work and serves nobody.
-Shared examples beat keeping both as they are because they at least catch one kind of drift.
-Keeping both as they are beats starting the Rust program because it needs nothing new built and shipped.
+native add-on > WebAssembly > shared examples.
+The add-on beats WebAssembly because it leaves nothing written twice and is faster.
+WebAssembly beats shared examples because the rules then exist once.
 
-## What a deletion touches
+## What the add-on touches
 
-- `package/fs-id/core`.
-- The `fs-id-*` checks in `.github/workflows/push-checks.yml` and
-  `package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts`,
-  with the tests beside the catalogue that name the old path.
-- Generated files:
-  `pnpm-lock.yaml`,
-  `package/config/pnpr/config.yaml`,
-  `sandbox-deps.json` and the `BUILD` files.
-- Links in `doc/decision/cli-git-policies-platform.md`,
-  `doc/troubleshooting/macos-diskutil-info-subpath.md` and `slopo.ignore.txt`.
+- A new crate,
+  `package/fs-id/core-node-addon`,
+  which only translates between Node and `package/fs-id/core-rust`.
+  It adds the crates `napi`,
+  `napi-derive` and `napi-build`.
+- `package/fs-id/core`:
+  its parsers and resolvers go,
+  its types and its function stay,
+  and `@monochromatic-dev/fs-id-core/testing` goes with the code it opens up.
+- The `fs-id-*` CI checks build and run the Rust code on Linux,
+  macOS and Windows.
+  Nothing runs it on the last two today.
 
 ## What the port was checked against
 
