@@ -141,7 +141,7 @@ the shadow checks Cargo's SQLite last-use database in its own process,
 This check runs before a Pi run enters its private Cargo namespace,
 and a process inside that namespace carries `CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE`
 and skips the check,
-so it never reads the private `.global-cache` bound there.
+so it never reads the private `.global-cache` inside the private tmpfs Cargo home.
 
 A missing database is left missing,
 without creating its lock file.
@@ -214,6 +214,8 @@ A later command whose database has the same identity skips the SQLite read and C
 A write or replacement that changes any of those fields runs the check again;
 a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
 The record is removed with the database.
+A command that enters the private Cargo namespace neither writes nor removes this record,
+so it leaves the shared Cargo home unchanged.
 The measurement of what the check adds to a cargo command is in
 [the cost of the last-use database check](./doc/the-cost-of-the-cargo-last-use-database-check-2026-12-19.md).
 

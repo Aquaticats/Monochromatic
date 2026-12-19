@@ -49,6 +49,16 @@ use super::super::removal::{
     remove_database_with_journal,
 };
 /// What:
+/// `use super::super::verified_record::record_path;` imports the record name beside Cargo's database.
+/// Why:
+/// The record controls write and check the record path beside each fixture Cargo home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordPath } from './global-cache-repair/verified-record.ts';
+/// ```
+use super::super::verified_record::record_path;
+/// What:
 /// `use super::*;` imports the parent test helpers and the check under test.
 /// Why:
 /// Every control reuses the healthy-database and damage fixtures beside this file.

@@ -218,7 +218,7 @@ fn make_world() -> World {
     fs::write(
         &fake_cargo,
         format!(
-            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_CARGO_LOG\"\nprintf 'MARKER=%s\\n' \"${{{PRIVATE_NAMESPACE_ACTIVE_VARIABLE}-unset}}\"\nexit 0\n"
+            "#!/bin/sh\nprintf '%s\\n' \"$*\" >> \"$FAKE_CARGO_LOG\"\nprintf 'MARKER=%s\\n' \"${{{PRIVATE_NAMESPACE_ACTIVE_VARIABLE}-unset}}\"\nif [ -e \"$CARGO_HOME/.cargo-shadow-global-cache-verified\" ]; then printf 'RECORD=yes\\n'; else printf 'RECORD=no\\n'; fi\nif [ -e \"$CARGO_HOME/.global-cache\" ]; then printf 'GLOBAL=yes\\n'; else printf 'GLOBAL=no\\n'; fi\nexit 0\n"
         ),
     )
     .expect("write the stand-in cargo");
@@ -254,6 +254,22 @@ fn write_damaged_database(world: &World) {
     let mut journal_name = database_path.as_os_str().to_os_string();
     journal_name.push(SQLITE_JOURNAL_SUFFIX);
     fs::write(PathBuf::from(journal_name), b"").expect("write the empty journal");
+}
+
+/// What:
+/// `fn write_healthy_database(world: &World)` writes a valid SQLite last-use database into the fixture Cargo home.
+/// Why:
+/// A clean check of a healthy database must leave the shared Cargo home's listing unchanged when the command enters
+/// the private Cargo namespace.
+fn write_healthy_database(world: &World) {
+    let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    let connection: rusqlite::Connection =
+        rusqlite::Connection::open(&database_path).expect("open the healthy fixture database");
+    connection
+        .execute_batch(
+            "PRAGMA journal_mode=DELETE;\nCREATE TABLE healthy_control (id INTEGER PRIMARY KEY, payload TEXT NOT NULL);\nINSERT INTO healthy_control (payload) VALUES ('healthy-row');",
+        )
+        .expect("seed the healthy fixture database");
 }
 
 /// What:
@@ -395,6 +411,60 @@ fn the_check_runs_before_the_private_namespace_and_deletes_the_shared_database()
     assert!(
         stderr.contains("removed damaged Cargo last-use database"),
         "{stderr}"
+    );
+}
+
+#[test]
+fn the_private_namespace_skips_the_private_database_and_leaves_the_shared_home_unchanged() {
+    require_user_namespace();
+    let world: World = make_world();
+    write_healthy_database(&world);
+    let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    let before: Vec<u8> =
+        fs::read(&database_path).expect("read the healthy shared database before the run");
+    let state_folder: PathBuf = world._guard.path().join("private-cargo-state");
+
+    let output: Output = shadow_command(&world)
+        .env(PRIVATE_STATE_VARIABLE, &state_folder)
+        .output()
+        .expect("start the shadow in the private Cargo namespace");
+
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("MARKER=1"),
+        "the private namespace did not carry its marker to cargo: {stdout}"
+    );
+    assert!(
+        stdout.contains("RECORD=no"),
+        "the private namespace checked its private database and wrote a record: {stdout}"
+    );
+    assert!(
+        stdout.contains("GLOBAL=yes"),
+        "the private namespace changed its private database: {stdout}"
+    );
+    assert_eq!(
+        stderr, "",
+        "a healthy shared database or the private namespace printed a line: {stderr}"
+    );
+    assert_eq!(
+        fs::read(&database_path).expect("read the healthy shared database after the run"),
+        before,
+        "the namespaced run changed the shared database"
+    );
+    assert!(
+        !world
+            .cargo_home
+            .join(".cargo-shadow-global-cache-verified")
+            .exists(),
+        "a namespaced command wrote the verified record into the shared Cargo home"
+    );
+    assert!(
+        !database_path
+            .with_file_name(".global-cache-journal")
+            .exists(),
+        "a namespaced command left a shared journal"
     );
 }
 

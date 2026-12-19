@@ -121,7 +121,7 @@ pub const REEXECUTED_AS_CARGO_VARIABLE: &str = "CARGO_SHADOW_REEXECUTED_AS_CARGO
 /// What:
 /// The variable that marks a process running inside a Pi run's private Cargo namespace.
 /// Why:
-/// Inside that namespace `.global-cache` is a private file of the run,
+/// Inside that namespace `.global-cache` is a private file of the run's tmpfs Cargo home,
 /// so the shadow must not check or lock the shared last-use database there,
 /// and the marker stays through every child command of the namespace.
 ///
@@ -136,7 +136,7 @@ pub const PRIVATE_NAMESPACE_ACTIVE_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESP
 /// namespace.
 /// Why:
 /// The last-use database check runs in the shadow's own process before the namespace starts,
-/// and reading the private `.global-cache` bound inside the namespace would check a file that belongs to that run.
+/// and reading the private `.global-cache` inside the private Cargo home would check a file that belongs to that run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -62,6 +62,16 @@ use std::path::{
 /// ```
 use super::removal::journal_path_of;
 /// What:
+/// `use super::verified_record::record_path;` imports the record name beside Cargo's database.
+/// Why:
+/// The controls check and clear the record path beside each fixture Cargo home.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { recordPath } from './global-cache-repair/verified-record.ts';
+/// ```
+use super::verified_record::record_path;
+/// What:
 /// `use super::*;` imports this module's parent,
 /// the database check under test.
 /// Why:

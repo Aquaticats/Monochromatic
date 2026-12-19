@@ -63,7 +63,7 @@ use self::removal::{
     remove_database_with_journal,
 };
 /// What:
-/// `use self::verified_record::{matches, record_path, remove, write};` imports the healthy-check record helpers.
+/// `use self::verified_record::{matches, remove, write};` imports the healthy-check record helpers.
 /// Why:
 /// The record lets a repeat command skip the SQLite check and its lock while the database identity is unchanged.
 ///
@@ -73,7 +73,6 @@ use self::removal::{
 /// ```
 use self::verified_record::{
     matches,
-    record_path,
     remove,
     write,
 };
@@ -126,20 +125,17 @@ use std::fs::{
     File,
 };
 /// What:
-/// `use std::io::{ErrorKind, Write};` imports the names of operating-system errors and the trait that writes bytes.
+/// `use std::io::ErrorKind;` imports the names of operating-system errors.
 /// Why:
 /// A missing database,
 /// lock or journal is told from a real error,
-/// and a failed write of the one stderr line is ignored so it cannot abort the shadow.
+/// and a failed write of the one stderr line is ignored elsewhere so it cannot abort the shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { writeSync } from 'node:fs';
 /// ```
-use std::io::{
-    ErrorKind,
-    Write,
-};
+use std::io::ErrorKind;
 /// What:
 /// `use std::os::unix::fs::MetadataExt;` imports the Unix device and inode fields.
 /// Why:
@@ -381,12 +377,33 @@ pub fn repair_cargo_global_cache(
     cargo_home: &Path,
     record: &Path,
 ) -> GlobalCacheOutcome {
+    return repair_cargo_global_cache_updating(cargo_home, record, true);
+}
+
+/// What:
+/// `fn repair_cargo_global_cache_updating(cargo_home, record, update_record)` checks one Cargo home and records the
+/// database identity only when `update_record` is true.
+/// Why:
+/// A command that enters the private Cargo namespace must leave the shared Cargo home unchanged,
+/// so it reads the existing record but neither writes nor removes one there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repairCargoGlobalCacheUpdating(cargoHome: string, recordPath: string, updateRecord: boolean): GlobalCacheOutcome { ... }
+/// ```
+fn repair_cargo_global_cache_updating(
+    cargo_home: &Path,
+    record: &Path,
+    update_record: bool,
+) -> GlobalCacheOutcome {
     let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     let journal_path: PathBuf = journal_path_of(&database_path);
     let first_file: File = match open_database_file(&database_path) {
         Ok(Some(file)) => file,
         Ok(None) => {
-            remove(record);
+            if update_record {
+                remove(record);
+            }
             return GlobalCacheOutcome::Missing {
                 database_path,
             };
@@ -443,7 +460,9 @@ pub fn repair_cargo_global_cache(
     let locked_file: File = match open_database_file(&database_path) {
         Ok(Some(file)) => file,
         Ok(None) => {
-            remove(record);
+            if update_record {
+                remove(record);
+            }
             return GlobalCacheOutcome::Missing {
                 database_path,
             };
@@ -490,7 +509,9 @@ pub fn repair_cargo_global_cache(
     // ```
     match assess_database(&database_path) {
         DatabaseAssessment::Healthy => {
-            write(record, &locked_metadata);
+            if update_record {
+                write(record, &locked_metadata);
+            }
             return GlobalCacheOutcome::Healthy {
                 database_path,
             };
@@ -534,7 +555,9 @@ pub fn repair_cargo_global_cache(
                         locked_metadata.ino(),
                     ) {
                         Ok(()) => {
-                            remove(record);
+                            if update_record {
+                                remove(record);
+                            }
                             return GlobalCacheOutcome::Removed {
                                 database_path,
                                 reason,
@@ -554,38 +577,27 @@ pub fn repair_cargo_global_cache(
 }
 
 /// What:
-/// `pub fn repair_and_report_cargo_global_cache()` checks Cargo's shared database before cargo runs and prints the one
-/// line a deletion or refusal earned.
+/// `pub use self::report::repair_and_report_cargo_global_cache;` re-exports the shadow-start check and report from its
+/// split module.
 /// Why:
-/// The shim calls this before it enters a private Cargo namespace,
-/// and inside that namespace the private `.global-cache` belongs to that run and must not be read or locked.
+/// The parent file stays under the crate's code-line limit and the shim keeps one path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairAndReportCargoGlobalCache(): void {
-///   if (process.env.CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE) return;
-///   const home = cargoHomeFromEnvironment();
-///   if (home === undefined) return;
-///   const line = outcomeLine(repairCargoGlobalCache(home));
-///   if (line !== undefined) try { writeSync(2, line + '\n'); } catch {}
-/// }
+/// export { repairAndReportCargoGlobalCache } from './global-cache-repair/report.ts';
 /// ```
-pub fn repair_and_report_cargo_global_cache() {
-    if crate::private_build_home::inside_private_namespace() {
-        return;
-    }
-    // `let Some(..) else` binds the Cargo home when both variables allow one and returns otherwise.
-    let Some(cargo_home) = cargo_home_from_environment() else {
-        return;
-    };
-    let record: PathBuf = record_path(&cargo_home);
-    let outcome: GlobalCacheOutcome = repair_cargo_global_cache(&cargo_home, &record);
-    // `if let Some(..)` prints only when the outcome earned a line.
-    if let Some(line) = outcome_line(&outcome) {
-        // `write_all` returns an error for a closed stderr, and ignoring it keeps cargo running.
-        let _ = std::io::stderr().write_all(format!("{line}\n").as_bytes());
-    }
-}
+pub use self::report::repair_and_report_cargo_global_cache;
+
+/// What:
+/// `mod report;` declares the check-and-report entry point for one shadow start.
+/// Why:
+/// The parent file would exceed the crate's code-line limit without this split.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as report from './global-cache-repair/report.ts';
+/// ```
+mod report;
 
 /// What:
 /// `pub use self::outcome_line::outcome_line;` re-exports the line builder from its split module.
