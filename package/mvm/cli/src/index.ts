@@ -336,6 +336,7 @@ export * from './reactos-shell.ts';
 export * from './reactos-templates.ts';
 export * from './reactos-image-files.ts';
 export * from './reactos-template-removal.ts';
+export * from './machine-disks-and-their-backing-files.ts';
 export * from './screen-mode.ts';
 export { parser, } from './index-parsers.ts';
 export * from './screenshot.ts';

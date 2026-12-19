@@ -33,6 +33,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { FixedImageSpec, } from '../dist/final/node/index.mjs';
+import { qcow2Header, } from './fixture.qcow2-header.ts';
 
 //region Disposable home and stand-in host tools
 
@@ -87,6 +88,17 @@ const FIXED_IMAGE_ENTRIES: readonly (readonly [string, FixedImageSpec,])[] = Obj
 const FIXED_IMAGES: readonly FixedImageSpec[] = FIXED_IMAGE_ENTRIES.map(function specOf([, spec,],) {
   return spec;
 },);
+
+/**
+ Folder mvm keeps each machine's folder and disk in.
+ */
+const MACHINES_DIR = join(
+  home,
+  '.local',
+  'share',
+  'mvm',
+  'vms',
+);
 
 /**
  Folder mvm caches downloaded images and baked templates in.
@@ -552,6 +564,97 @@ await describe({
               VIRTIO_WIN_FILENAME,
             ),);
             expect(virtioText,).toBe(newBytesOf(VIRTIO_WIN_FILENAME,),);
+          },
+        },),
+        it({
+          name: 'keeps every template a guest disk is an overlay on, renews the rest, and names the guests',
+          fn: async ctx => {
+            await seedOldCache();
+            await writeScenario(join(
+              home,
+              'virsh-state-templates-kept',
+            ),);
+            /**
+             Stand-in `qemu-img` that would write a whole template, so a template
+             the update did not keep would show the new bytes.
+             */
+            const qemuImg = await writeQemuImg({
+              content: WHOLE_TEMPLATE,
+              status: 0,
+            },);
+            process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([qemuImg,],);
+            ctx.sinon
+              .stub(globalThis, 'fetch',)
+              .value(registryFetch({},),);
+            /**
+             One guest per fixed image, its disk an overlay on that image's template.
+             */
+            const guests = FIXED_IMAGE_ENTRIES.map(function guestOf([name, spec,],) {
+              return {
+                machine: `guest-on-${name}`,
+                template: join(
+                  IMAGES_DIR,
+                  spec.templateFileName,
+                ),
+              };
+            },);
+            await Promise.all(guests.map(async function writeGuest({ machine, template, },): Promise<void> {
+              /**
+               The guest's folder under the machines folder.
+               */
+              const folder = join(
+                MACHINES_DIR,
+                machine,
+              );
+              await mkdir(
+                folder,
+                { recursive: true, },
+              );
+              await writeFile(
+                join(
+                  folder,
+                  'disk.qcow2',
+                ),
+                qcow2Header(template,),
+              );
+            },),);
+
+            /**
+             What the update threw once it renewed everything else.
+             */
+            let caught: unknown;
+            try {
+              await update();
+            }
+            catch (error) {
+              caught = error;
+            }
+            await rm(
+              MACHINES_DIR,
+              {
+                force: true,
+                recursive: true,
+              },
+            );
+
+            expect(String(caught,),).toContain('mvm update renewed everything else and kept',);
+            for (const { machine, } of guests)
+              expect(String(caught,),).toContain(machine,);
+            await Promise.all(FIXED_IMAGES
+              .map(async function checkImage(spec,): Promise<void> {
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.templateFileName,
+                  ),),
+                ).toBe(oldBytesOf(spec.templateFileName,),);
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.fileName,
+                  ),),
+                ).toBe(newBytesOf(spec.fileName,),);
+              },),);
           },
         },),
       ],
