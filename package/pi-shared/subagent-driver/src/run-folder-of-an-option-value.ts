@@ -4,7 +4,7 @@
 
  `--session-of` takes a finished run's folder. The value is read the way a name is read under the runs folder: an absolute path
  stands as itself, and a relative one is read under the runs folder. The folder's own name (`copy-route-4`) and its path
- (`/home/user/temp/agent/pi-runs/copy-route-4`), either of them ending with a separator or not, name the same folder. A value that
+ (`~/temp/agent/pi-runs/copy-route-4`), either of them ending with a separator or not, name the same folder. A value that
  names a folder below a run folder, a folder beside the runs folder, the runs folder itself, or nothing at all names no run folder,
  and is refused before anything is made.
 

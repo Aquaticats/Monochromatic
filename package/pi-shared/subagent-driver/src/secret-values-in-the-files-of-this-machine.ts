@@ -86,7 +86,7 @@ const SHELL_START_FILE_NAMES: readonly string[] = [
 
  @example
  ```ts
- const read = await textOfAFile({ path: '/home/a/.pi/agent/auth.json', },);
+ const read = await textOfAFile({ path: '~/.pi/agent/auth.json', },);
  ```
  */
 export async function textOfAFile({ path, }: { readonly path: string },): Promise<TextOfAFile> {
@@ -117,7 +117,7 @@ export async function textOfAFile({ path, }: { readonly path: string },): Promis
 
  @example
  ```ts
- const read = await readJSONFile({ path: '/home/a/.pi/agent/auth.json', },);
+ const read = await readJSONFile({ path: '~/.pi/agent/auth.json', },);
  ```
  */
 export async function readJSONFile({ path, }: { readonly path: string },): Promise<
@@ -261,7 +261,7 @@ export function valuesUnderCredentialFields({
 
  @example
  ```ts
- const read = await valuesInOnePiCredentialFile({ home: '/home/a', fileName: 'auth.json', },);
+ const read = await valuesInOnePiCredentialFile({ home: '~', fileName: 'auth.json', },);
  ```
  */
 async function valuesInOnePiCredentialFile({
@@ -305,7 +305,7 @@ async function valuesInOnePiCredentialFile({
 
  @example
  ```ts
- const read = await valuesInPiCredentialFiles({ home: '/home/a', },);
+ const read = await valuesInPiCredentialFiles({ home: '~', },);
  ```
  */
 export async function valuesInPiCredentialFiles({ home, }: { readonly home: string },): Promise<ValuesAndTheirSources> {
@@ -374,7 +374,7 @@ export async function valuesInPiCredentialFiles({ home, }: { readonly home: stri
 
  @example
  ```ts
- const read = await valuesInOneShellStartFile({ path: '/home/a/.bashrc', fileName: '.bashrc', },);
+ const read = await valuesInOneShellStartFile({ path: '~/.bashrc', fileName: '.bashrc', },);
  ```
  */
 async function valuesInOneShellStartFile({
@@ -432,7 +432,7 @@ async function valuesInOneShellStartFile({
 
  @example
  ```ts
- const read = await valuesInShellStartFiles({ home: '/home/a', },);
+ const read = await valuesInShellStartFiles({ home: '~', },);
  ```
  */
 export async function valuesInShellStartFiles({

@@ -169,7 +169,7 @@ type TheReport =
 
  @example
  ```ts
- const report = await theReportOf({ keptFolder: '/home/a/temp/agent/a-scratch/keep' },);
+ const report = await theReportOf({ keptFolder: '~/temp/agent/a-scratch/keep' },);
  ```
  */
 export async function theReportOf({ keptFolder, }: { readonly keptFolder: string },): Promise<TheReport> {

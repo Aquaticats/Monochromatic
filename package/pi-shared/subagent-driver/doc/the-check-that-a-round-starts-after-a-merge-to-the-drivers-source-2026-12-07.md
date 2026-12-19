@@ -12,7 +12,7 @@ What was done and checked is below;
 what is open is section 8.
 
 The worktree is
-`/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-merge-to-the-driver-is-checked-by-one-start-against-a-stand-in-pi`,
+`~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-merge-to-the-driver-is-checked-by-one-start-against-a-stand-in-pi`,
 and the branch carries the same name.
 It was made from `main` at `78bc14069b`,
 whose commit time is `2026-12-07T11:29:13-05:00`,
@@ -40,7 +40,7 @@ src/main-checkout-guard-words.ts:101:      `this Pi loads the main-checkout guar
 src/index.ts:2: Library surface of the Pi subagent driver. The bin is `drive-pi-subagent.ts`.
 src/drive-pi-subagent.ts:3: `drive-pi-subagent`: runs one Pi agent unattended over RPC. See `README.md` for the options and the files a run writes.
 src/parse-driver-options.ts:29:  'drive-pi-subagent --run-folder=<folder> --working-folder=<folder> --prompt-file=<file> --provider=<name> --model=<name> --wall-seconds=<n> --turn-cap=<n> [--scratch-folder=<folder>] [--idle-seconds=<n>] [--session=<file>] [--retry-cap=<n>] [--retry-base-seconds=<n>] [--start-pause-seconds=<n>] [--pi-argument=<word>]...';
-src/unit-command-of-a-run.ts:168: const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, },);
+src/unit-command-of-a-run.ts:168: const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '~', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '~/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, },);
 src/sibling-command-entry.ts:36: const there = await isThere('/pkg/src/drive-pi-subagent.ts',);
 src/start-pi-run-in-a-worktree.ts:401:    command: 'drive-pi-subagent',
 ```
