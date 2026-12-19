@@ -6524,3 +6524,47 @@ The [read and write checks](helium-agent-html-reports.md) cover the allowed HTML
 a denied log,
 a denied file outside `keep` and a denied append.
 No owner assessment after the reload is recorded.
+
+## `mkfs.vfat` and `mtools` on images in agent scratch, loaded 2026-12-19T03:23:46-05:00
+
+A Pi run preparing a ReactOS upstream report built a FAT floppy image
+and listed a raw disk image in its scratch folder `~/temp/agent/reactos-setupapi-report-2-scratch/work/`.
+The audit log (`/var/log/audit/audit.log.1`) recorded `apparmor="DENIED"` for two profiles,
+with owner and reader both UID 1000:
+
+- `mtools`:
+  `operation="open"` with `requested_mask="r"` from `comm="mdir"`,
+  on `template.raw` and `test.img`.
+- `mkfs-fat`:
+  `operation="open"` with `requested_mask="wr"`
+  and `operation="mknod"` with `requested_mask="c"`,
+  from `comm="mkfs.vfat"`,
+  on `test.img` and `test-floppy.img`.
+
+Both profiles let their programs reach images only through `owner @{user_img_dirs}/{,**} rwk,`
+(`/etc/apparmor.d/mkfs-fat:20`,
+`/etc/apparmor.d/mtools:29`),
+and `@{user_img_dirs}` names the XDG pictures folder
+(`/etc/apparmor.d/tunables/home.d/apparmor.d:67`).
+Neither `local/mkfs-fat` nor `local/mtools` existed before.
+The coordinating Claude Code session wrote both with the same rule:
+
+```apparmor
+# /etc/apparmor.d/local/mkfs-fat and /etc/apparmor.d/local/mtools
+owner @{HOME}/temp/agent/{,**} rwk,
+```
+
+It grants the access the profiles already give the pictures folder,
+for files the user owns under agent scratch only.
+Each file was installed `root:root` with mode `0644`,
+parsed with `apparmor_parser --skip-kernel-load`,
+and loaded with `apparmor_parser --replace --skip-read-cache --write-cache`;
+`/sys/kernel/security/apparmor/profiles` then listed `mkfs-fat (enforce)` and `mtools (enforce)`.
+After the load,
+`mkfs.vfat -C -F 12` made an image under `~/temp/agent/reactos-report-review-2026-12-19/aa-check/`,
+`mcopy` wrote a file into it
+and `mdir` listed it,
+each with exit status 0.
+
+To reverse it,
+delete the two local files and reload both profiles with `apparmor_parser --replace`.

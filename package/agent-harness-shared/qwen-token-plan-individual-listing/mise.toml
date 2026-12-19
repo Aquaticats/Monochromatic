@@ -63,7 +63,7 @@ run = ["mise run build", "mise run test:unit"]
 
 [tasks."refresh-snapshot"]
 description = "Regenerate the checked-in listing snapshot from the live Qwen Token Plan listing and the models.dev alibaba-token-plan slice, printing the drift it would change"
-depends = ["build"]
+depends = ["//package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate", "build"]
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}

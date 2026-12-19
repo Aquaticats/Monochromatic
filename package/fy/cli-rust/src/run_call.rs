@@ -1,8 +1,8 @@
 //! What:
-//!     Runs one plain-word call from crate lookup through the generated program to its exit status.
+//!     Runs one plain-word or expression call from crate lookup through the generated program to its exit status.
 //! Why:
 //!     The steps share one entry lock and one sequence:
-//!     check the function path,
+//!     check the input,
 //!     write the script,
 //!     pin its lock,
 //!     build it with Cargo,
@@ -66,6 +66,17 @@ use crate::entry_files::{
 /// ```
 use crate::error::CliError;
 /// What:
+///     `validate_expression` refuses empty,
+///     comment-only and unterminated-comment expressions.
+/// Why:
+///     Expression source enters the generated program raw and must not swallow its closing text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateExpression } from './expression_source.ts';
+/// ```
+use crate::expression_source::validate_expression;
+/// What:
 ///     `validate_function_path` refuses characters that could change generated Rust source.
 /// Why:
 ///     Only identifier segments separated by `::` may enter the generated call.
@@ -76,10 +87,10 @@ use crate::error::CliError;
 /// ```
 use crate::function_path::validate_function_path;
 /// What:
-///     `render_generated_program` fills the Cargo script template for one call.
+///     `render_generated_program` fills the Cargo script template for one call or expression.
 /// Why:
 ///     The script names the crate dependency,
-///     argument declarations and function call.
+///     argument declarations and function call or expression.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,6 +98,7 @@ use crate::function_path::validate_function_path;
 /// ```
 use crate::generated_program::{
     GeneratedCall,
+    GeneratedInput,
     render_generated_program,
 };
 /// What:
@@ -122,6 +134,16 @@ use crate::run_program::{
     run_generated_binary,
 };
 /// What:
+///     `read_source_lock` reads the called crate's workspace Cargo.lock before entry setup.
+/// Why:
+///     A missing or unreadable lock is refused with a fix before any entry guard file is created.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSourceLock } from './source_lock.ts';
+/// ```
+use crate::source_lock::read_source_lock;
+/// What:
 ///     `escape_toml_string` protects the lock path inside Cargo's `--config` value.
 /// Why:
 ///     The config value is a TOML string holding the lockfile path.
@@ -132,8 +154,7 @@ use crate::run_program::{
 /// ```
 use crate::toml_string::escape_toml_string;
 /// What:
-///     `fs` reads the called crate's lockfile,
-///     removes refused entry files and borrows paths,
+///     `fs` removes refused entry files,
 ///     while `File` is the open entry-lock descriptor kept until the program starts.
 /// Why:
 ///     The lock bytes are copied into the entry and compared with the snapshot,
@@ -185,14 +206,17 @@ use std::process::{
 /// function runCall(cli: Cli): number { ... }
 /// ```
 pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
-    // What:     `?` returns early from `run_call` when the called step returns `Err`.
-    // Why:      Each failing step already built a plain message for standard error.
+    // What:     `call_input` holds either the validated word call or the Rust expression.
+    // Why:      Both input forms share the entry lock, lock policy, build and program start,
+    //           while only the generated call line differs.
+    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const value = step(); // throws CliError instead of returning early
+    // const input = callInputFromCli(cli);
     // ```
-    validate_function_path(&cli.function)?;
-    // `&cli.function` lends the parsed function path to the validator without moving it.
+    let call_input: GeneratedInput<'_> = call_input_from_cli(&cli)?;
+    // `is_expression` selects the word-form compiler note and the expression scope in the generated body.
+    let is_expression: bool = matches!(&call_input, GeneratedInput::Expression(_));
     let target: CrateTarget = locate_crate(&cli.crate_argument)?;
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
@@ -215,8 +239,7 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         package_name: &target.package_name,
         library_name: &target.library_name,
         crate_directory,
-        function_path: &cli.function,
-        word_count: cli.words.len(),
+        input: call_input,
     };
     let source: String = render_generated_program(&generated);
     // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
@@ -224,7 +247,7 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
     ensure_lockfile(&target, &paths, &source_lock)?;
     // `&target` and `&paths` lend the build inputs; `?` returns a build error before starting.
-    build_generated_call(&target, &paths, cli.release)?;
+    build_generated_call(&target, &paths, cli.release, is_expression)?;
     // `&target` and `&paths` lend the path inputs; the returned binary path is owned.
     let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
     // The guard moves into the start helper, which releases it after `spawn` returns.
@@ -232,32 +255,43 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
 }
 
 /// What:
-///     `read_source_lock` reads the called crate's workspace Cargo.lock before entry setup.
+///     `call_input_from_cli` chooses the word call or expression from the parsed command line.
 /// Why:
-///     A missing or unreadable lock is refused with a fix before any entry guard file is created.
+///     The CLI keeps both fields optional for clap,
+///     so this function turns exactly one present input into the generated program's input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readSourceLock(target: CrateTarget): Uint8Array {
-///   try { return readFileSync(target.workspaceLockPath); }
-///   catch (error) { throw new Error(`... run \`cargo generate-lockfile\` ...`); }
+/// function callInputFromCli(cli: Cli): GeneratedInput {
+///   if (cli.function && cli.expression) throw new CliError('...');
+///   if (!cli.function && !cli.expression) throw new CliError('...');
+///   if (cli.function) return { kind: 'words', functionPath: cli.function, wordCount: cli.words.length };
+///   return { kind: 'expression', expression: cli.expression };
 /// }
 /// ```
-fn read_source_lock(target: &CrateTarget) -> Result<Vec<u8>, CliError> {
-    // `fs::read` reads the whole lockfile or reports the operating system error.
-    match fs::read(&target.workspace_lock_path) {
-        Ok(bytes) => return Ok(bytes),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Err(CliError::new(format!(
-                "the called crate at {} has no Cargo.lock; run `cargo generate-lockfile` there (or in its workspace root) and retry",
-                target.crate_directory.display()
-            )));
+fn call_input_from_cli(cli: &Cli) -> Result<GeneratedInput<'_>, CliError> {
+    match (cli.function.as_deref(), cli.expression.as_deref()) {
+        // `Some` function and `None` expression is the plain-word call.
+        (Some(function), None) => {
+            // `function` borrows the parsed path so the validator can refuse characters before source generation.
+            validate_function_path(function)?;
+            return Ok(GeneratedInput::Words {
+                function_path: function,
+                word_count: cli.words.len(),
+            });
         }
-        Err(error) => {
-            return Err(CliError::new(format!(
-                "cannot read the called crate's Cargo.lock at {}: {error}; check its permissions or run `cargo generate-lockfile` there and retry",
-                target.workspace_lock_path.display()
-            )));
+        // `None` function and `Some` expression is the Rust expression call.
+        (None, Some(expression)) => {
+            validate_expression(expression)?;
+            return Ok(GeneratedInput::Expression(expression));
+        }
+        // Both fields present would ignore one caller-chosen input.
+        (Some(_), Some(_)) => {
+            return Err(CliError::new("pass either FUNCTION or --expr, not both"));
+        }
+        // Both fields absent leaves nothing to evaluate.
+        (None, None) => {
+            return Err(CliError::new("pass FUNCTION or --expr"));
         }
     }
 }
@@ -478,25 +512,29 @@ fn run_metadata_lock_update(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildGeneratedCall(target: CrateTarget, paths: EntryPaths, release: boolean): void {
+/// function buildGeneratedCall(target: CrateTarget, paths: EntryPaths, release: boolean, isExpression: boolean): void {
 ///   const command = cargoScriptCommand(target, paths);
 ///   command.args(['--locked', '--quiet', 'build']);
 ///   if (release) command.arg('--release');
 ///   command.args(['--manifest-path', paths.scriptPath]);
-///   if (spawnSync(...).status !== 0) throw buildFailure(output.status, output.stderr);
+///   if (spawnSync(...).status !== 0) throw buildFailure(output.status, output.stderr, isExpression);
 /// }
 /// ```
 fn build_generated_call(
     target: &CrateTarget,
     paths: &EntryPaths,
     release: bool,
+    is_expression: bool,
 ) -> Result<(), CliError> {
     let mut command: Command = cargo_script_command(target, paths)?;
     command.arg("--locked").arg("--quiet").arg("build");
     if release {
         command.arg("--release");
     }
-    command.arg("--manifest-path").arg(&paths.script_path);
+    command
+        .arg("--message-format=json")
+        .arg("--manifest-path")
+        .arg(&paths.script_path);
     // `output` captures Cargo's streams so a clean build stays silent and diagnostics are kept on failure.
     let output = match command.output() {
         Ok(output) => output,
@@ -507,8 +545,15 @@ fn build_generated_call(
         }
     };
     if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(build_failure_message(target, output.status, stderr.trim()));
+        return Err(build_failure_message(
+            target,
+            output.status,
+            &stdout,
+            stderr.trim(),
+            is_expression,
+        ));
     }
     return Ok(());
 }
@@ -546,6 +591,8 @@ fn cargo_script_command(
     let mut command: Command = Command::new("cargo");
     // `&target.crate_directory` lends the called crate folder so its Cargo config is read.
     command.current_dir(&target.crate_directory);
+    // Cargo diagnostics and errors keep their plain text so the classifier sees the same lines on every terminal.
+    command.env("CARGO_TERM_COLOR", "never");
     // The called crate's metadata target directory receives the built program and dependencies.
     command.env("CARGO_TARGET_DIR", &target.target_directory);
     // Metadata reports the build directory when the Cargo version knows that setting.

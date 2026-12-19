@@ -52,6 +52,7 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import {
+  constants as osConstants,
   homedir,
 } from 'node:os';
 import {
@@ -144,7 +145,21 @@ export const DEFAULT_WATCH_TIMEOUT_SECONDS = 15;
 /**
  Grace period after a timeout signal before the process group is killed, in milliseconds.
  */
-const KILL_GRACE_MILLISECONDS = 2_000;
+export const KILL_GRACE_MILLISECONDS = 2_000;
+
+/**
+ Signals that end a comparison and the process groups of the arms it started.
+ */
+const ENDING_SIGNALS = [
+  'SIGTERM',
+  'SIGINT',
+  'SIGHUP',
+] as const;
+
+/**
+ Offset a shell adds to the signal number that ended a process.
+ */
+const SIGNAL_STATUS_OFFSET = 128;
 
 /**
  Largest file read for path and timestamp classification, in bytes.
@@ -1197,6 +1212,127 @@ export function classifyTextDifference({
 //region Process execution
 
 /**
+ Processes of live comparison arms, so an ending signal can end their process groups.
+ */
+const liveArms = new Set<ReturnType<typeof spawn>>();
+
+/**
+ Signal that ended the running comparison, or null before one ends it.
+ */
+const comparisonEndingState: {
+  signal: NodeJS.Signals | null;
+} = {
+  signal: null,
+};
+
+/**
+ Raised when a termination signal ends a running comparison.
+ */
+class ComparisonEndedError extends Error {
+  /**
+   Signal that ended the comparison.
+   */
+  readonly signal: NodeJS.Signals;
+
+  /**
+   @param signal - signal that ended the comparison
+   */
+  constructor({ signal }: { readonly signal: NodeJS.Signals },) {
+    super(`comparison ended by ${signal}`,);
+    this.name = 'ComparisonEndedError';
+    this.signal = signal;
+  }
+}
+
+/**
+ Throw when a termination signal has ended the running comparison.
+
+ @returns nothing
+
+ @throws ComparisonEndedError when a termination signal has ended the comparison
+ */
+function throwIfComparisonEnded(): void {
+  /**
+   Signal that ended the comparison.
+   */
+  const { signal, } = comparisonEndingState;
+  if (signal !== null) {
+    throw new ComparisonEndedError({ signal, },);
+  }
+}
+
+/**
+ Install handlers that end every live arm's process group when a termination signal
+ reaches the comparison.
+
+ @returns guard removing the handlers when the comparison ends
+ */
+function installTerminationHandlers(): Disposable {
+  /**
+   Handlers installed by this comparison, so they can be removed again.
+   */
+  const installed = ENDING_SIGNALS.map(function install(signal,) {
+    /**
+     End every live arm's process group and mark the comparison as ended by this signal.
+
+     @returns nothing
+     */
+    function endComparison(): void {
+      if (comparisonEndingState.signal !== null) {
+        return;
+      }
+      comparisonEndingState.signal = signal;
+      /**
+       Live arm processes whose groups are ended by this signal.
+       */
+      const arms = [...liveArms,];
+      for (const child of arms) {
+        killChildGroup({
+          child,
+          signal: 'SIGTERM',
+        },);
+      }
+      if (arms.length === 0) {
+        return;
+      }
+      setTimeout(
+        function forceKillArms(): void {
+          for (const child of arms) {
+            killChildGroup({
+              child,
+              signal: 'SIGKILL',
+            },);
+          }
+        },
+        KILL_GRACE_MILLISECONDS,
+      );
+    }
+    process.on(
+      signal,
+      endComparison,
+    );
+    return {
+      signal,
+      handler: endComparison,
+    };
+  },);
+  return {
+    [Symbol.dispose](): void {
+      for (const {
+        signal,
+        handler,
+      } of installed) {
+        process.removeListener(
+          signal,
+          handler,
+        );
+      }
+      comparisonEndingState.signal = null;
+    },
+  };
+}
+
+/**
  Kill a child and its process group.
 
  @param child - started child process
@@ -1264,6 +1400,7 @@ async function runCommand({
   readonly logPath: string;
   readonly timeoutSeconds: number | null;
 },): Promise<CommandRun> {
+  throwIfComparisonEnded();
   await mkdir(
     dirname(logPath,),
     { recursive: true, },
@@ -1275,6 +1412,10 @@ async function runCommand({
     logPath,
     'w',
   );
+  if (comparisonEndingState.signal !== null) {
+    await log.close();
+    throwIfComparisonEnded();
+  }
   /**
    child value computed for this task.
    */
@@ -1292,6 +1433,7 @@ async function runCommand({
       ],
     },
   );
+  liveArms.add(child,);
   /**
    timedOut value computed for this task.
    */
@@ -1358,7 +1500,9 @@ async function runCommand({
   if (killTimer !== undefined) {
     clearTimeout(killTimer,);
   }
+  liveArms.delete(child,);
   await log.close();
+  throwIfComparisonEnded();
   return {
     exit: timedOut ? TIMED_OUT_STATUS : exit,
     timedOut,
@@ -6023,15 +6167,28 @@ export async function runCompareCli(args: readonly string[],): Promise<number> {
     return 0;
   }
   /**
-   result value computed for this task.
+   Removes the termination signal handlers when the comparison ends.
    */
-  const result = await compareRunners({
-    ...parsed.options,
-    reportProgress: writeProgressLine,
-  },);
-  process.stdout
-    .write(formatCompareReport(result,),);
-  return result.mismatched ? 1 : 0;
+  using _terminationHandlers = installTerminationHandlers();
+  try {
+    /**
+     result value computed for this task.
+     */
+    const result = await compareRunners({
+      ...parsed.options,
+      reportProgress: writeProgressLine,
+    },);
+    throwIfComparisonEnded();
+    process.stdout
+      .write(formatCompareReport(result,),);
+    return result.mismatched ? 1 : 0;
+  }
+  catch (error) {
+    if (error instanceof ComparisonEndedError) {
+      return SIGNAL_STATUS_OFFSET + (osConstants.signals[error.signal] ?? 0);
+    }
+    throw error;
+  }
 }
 
 export {

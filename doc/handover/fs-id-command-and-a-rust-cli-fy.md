@@ -15,12 +15,13 @@ in pieces (the decision record,
   the plain-word call,
   is merged into `main` (`d88f1281ac5`) after a gate review on Claude Sonnet and a round that answered it.
 - The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
-- `--expr` (`feat/fy-cli-rust-expr`) answered its gate review (`7cb488a9c65`) and is merging `main`;
-  a second,
-  narrower gate review reads what the answers added,
-  then it merges.
-- `--list` (`feat/fy-cli-rust-list`) is answering its gate review,
-  told to merge `main` before it reports.
+- `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
+- `--expr` is merged into `main` (`81cc7a4f1bd`) after two gate reviews and three fix rounds.
+- Async calls (owner's answer 5) are being built by `pi-rust-cli-fy-async`
+  (branch `feat/fy-cli-rust-async-calls`,
+  worktree `.claude/worktrees/pi-rust-cli-fy-async`);
+  a gate review follows,
+  then the merge.
   Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
@@ -56,13 +57,12 @@ It shouldn't be its own package!"
 and "We have cargo shadow."
 Delete that branch once the `cargo-shadow` change is merged.
 
-- The repair in `cargo-shadow` is on `fix/cargo-shadow-damaged-global-cache`
-  (worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache`).
-  Its gate review found that its read-write retry deletes a healthy database beside a foreign journal,
-  that it takes Cargo's locks on every command,
-  and that it can stop cargo;
-  the same session answered it (`3ebbe46cdf8`),
-  and a second gate review reads the answers.
+- The repair in `cargo-shadow` is merged into `main` (`b9f869c7062`) after three gate reviews:
+  a read-only SQLite check,
+  deletion only under Cargo's `.package-cache` lock and only of the file it assessed,
+  and a per-home record so a database that has not changed costs three system calls.
+  1,720 `cargo-shadow` tests,
+  `clippy` and `rustfmt` pass.
 - A cause in `cargo-shadow` itself,
   reproduced on disposable Cargo homes
   (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
@@ -71,21 +71,22 @@ Delete that branch once the `cargo-shadow` change is merged.
   so SQLite writes `.global-cache-journal` into the shared Cargo home,
   and an outside Cargo rolls it into the shared database.
   Whether it caused the damage of 2026-12-19 is not proven.
-  The first fix (`1bbabdd7e93` on `fix/cargo-shadow-private-global-cache-journal`) overlaid the whole Cargo home,
-  and its gate review blocked it
-  (report `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/cargo-shadow-private-journal-gate-review.md`):
-  in a user namespace the kernel refuses to bind or overlay a folder with mounts below it,
-  and this machine's `~/.cargo/registry` and `~/.cargo/build` are such mounts,
-  so every namespaced build here would fail.
-  A second design,
-  a private tmpfs Cargo home holding binds of the shared entries (`cde1f13d1ec`),
-  passed on this machine's layout,
-  and its second gate review found a saved bind left reachable,
-  top-level links and special files that stop every namespaced build,
-  and tests that cannot fail;
-  the same session answers that as `pi-cargo-shadow-private-journal-review-fixes-2`.
-  Both `cargo-shadow` changes reach this machine only through a release,
-  its own task after both merge.
+  The fix is merged into `main` (`43549d4ae5d`) after three gate reviews:
+  each namespaced build gets a private tmpfs Cargo home holding binds of the shared entries,
+  so the database and its journal stay private.
+- Both reached this machine in `cargo-shadow` `0.1.5-alpha.57`,
+  published 2026-12-19T08:21Z to this repository's GitHub release (an alpha never goes to crates.io)
+  and installed here with `mise run chromapm:update -- cargo:monochromatic-cargo-shadow`.
+  On a scratch Cargo home holding the kept damaged copy,
+  the installed shim removed it with one line,
+  Cargo made a fresh database that passes `quick_check`,
+  and the next run printed nothing.
+  That one line carried every `quick_check` row (4,796 characters);
+  `pi-cargo-shadow-short-damage-line` (branch `fix/cargo-shadow-cli-short-damage-line`) shortens it,
+  to ship with the per-build cost work in the next release.
+- What `cargo-shadow` adds to each cargo command here (about a second,
+  measured by a gate review) is being measured and cut by `pi-cargo-shadow-per-build-cost`
+  (branch `perf/cargo-shadow-cli-per-build-cost`).
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
   so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
   every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.

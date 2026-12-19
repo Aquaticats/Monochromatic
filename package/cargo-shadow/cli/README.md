@@ -133,6 +133,92 @@ Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
 
+### The last-use database check
+
+Before a cargo command runs,
+the shadow checks Cargo's SQLite last-use database in its own process,
+`$CARGO_HOME/.global-cache` or `$HOME/.cargo/.global-cache`.
+This check runs before a Pi run enters its private Cargo namespace,
+and a process inside that namespace carries `CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE`
+and skips the check,
+so it never reads the private `.global-cache` inside the private tmpfs Cargo home.
+
+A missing database is left missing,
+without creating its lock file.
+An existing database is opened only when it is a regular file,
+without waiting,
+so a named pipe or device at `.global-cache` is left alone with a warning line.
+A journal beside the database is opened by SQLite only when it is absent or a regular file;
+a named pipe or link at `.global-cache-journal` is refused with a warning before SQLite can open it.
+The read-only SQLite open leaves a journal and database byte-for-byte untouched;
+a database SQLite will not read because its journal needs rolling back is left alone with no line,
+and Cargo's next open rolls it back.
+
+Otherwise the check compares the database's device,
+inode,
+size,
+modification time and change time with the record at `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+A match skips the SQLite read and takes no lock.
+On a mismatch it takes only Cargo's `.package-cache` lock,
+the `DownloadExclusive` lock Cargo's global cache tracker requires
+(`src/workspace/global_cache_tracker.rs:364` at `9b86efbd066fbc0df009f59a90147484d8bb00af`),
+without waiting,
+and checks again under that lock.
+A held lock is the normal state of a running Cargo and prints nothing.
+Unsupported locking,
+an NFS mount and a read-only Cargo home are treated as Cargo's own `src/util/flock.rs` and `src/util/cache_lock.rs`
+treat them:
+the check runs without taking the lock and prints no lock warning.
+When such a skipped lock meets a healthy database it prints nothing;
+when it meets a damaged database it leaves the database in place and prints one warning line,
+because deletion happens only under the held lock.
+
+The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
+SQLite errors are never turned into a read-write open.
+Only `SQLITE_CORRUPT`,
+`SQLITE_NOTADB`,
+or a `PRAGMA quick_check` row other than `ok` removes the database.
+When it is removed,
+the journal `.global-cache-journal` goes first and the database second,
+only while the lock is held and only when the path still names the assessed device and inode,
+so a replacement file is not deleted unseen and a stop between the removals leaves the damaged database
+for the next check.
+Neither a healthy,
+missing,
+locked,
+busy nor recovering database is deleted.
+A database that cannot be opened,
+a non-damage SQLite error and a failed journal removal leave the database in place.
+The check does not stop cargo and does not wait on a pipe,
+a device or a held lock.
+
+The check prints one line on standard error when it removes a database,
+beginning `cargo-shadow: removed damaged Cargo last-use database`,
+and one warning line when it refuses with a non-damage failure,
+a failed deletion or a damaged database without a lock,
+beginning `cargo-shadow: warning: left`,
+naming the database path and the condition or SQLite's words.
+A healthy or missing database,
+a held Cargo lock and a journal waiting for rollback print nothing,
+and SQLite's multi-line report is joined into that single line.
+A closed standard error is ignored so writing the line cannot abort the shadow.
+
+After a healthy check the shadow records the database's device,
+inode,
+size,
+modification time and change time in `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+The record is read only when it is a regular file,
+within the length of its identity line,
+and is written only to a regular file and never through a symbolic link.
+A later command whose database has the same identity skips the SQLite read and Cargo's lock.
+A write or replacement that changes any of those fields runs the check again;
+a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
+The record is removed with the database.
+A command that enters the private Cargo namespace neither writes nor removes this record,
+so it leaves the shared Cargo home unchanged.
+The measurement of what the check adds to a cargo command is in
+[the cost of the last-use database check](./doc/the-cost-of-the-cargo-last-use-database-check-2026-12-19.md).
+
 ### A private package-cache lock for a run's build commands
 
 When `CARGO_SHADOW_PRIVATE_CARGO_STATE` names a folder,
@@ -145,15 +231,17 @@ build-like verbs such as `build`,
 `metadata`,
 `nextest`,
 `rustc`,
-`rustdoc` and `dylint`
-re-execute inside a user and mount namespace under
+`rustdoc` and `dylint` re-execute inside a user and mount namespace under
 `unshare --user --map-current-user --keep-caps --mount --propagation unchanged`,
 then drop capabilities with `setpriv`.
 The shared Cargo home keeps its path,
 so build folder fingerprints stay the same,
-while `.package-cache`,
-`.package-cache-mutate` and `.global-cache` are bound to empty files on a tmpfs mounted over the state folder,
-and `registry` and `git` are overlays over recursive bind copies of their shared mounts.
+while inside the namespace a private tmpfs is mounted at that path:
+first a recursive bind of the shared Cargo home is saved under a tmpfs mounted over the state folder,
+then the shared path becomes a tmpfs home holding empty private `.package-cache`,
+`.package-cache-mutate` and `.global-cache` files.
+SQLite's rollback journal for the private `.global-cache` database is created in that tmpfs beside the private database,
+so no database or journal write reaches the shared Cargo home.
 Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
 `fetch`,
 `update`,
@@ -163,13 +251,65 @@ Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
 `package`,
 `publish`,
 `info` and other online or registry-writing verbs stay on the shared Cargo home and its lock.
-The overlay upper layers live in the tmpfs and leave no files in the state folder after the command ends.
+The state tmpfs and private home leave no files in the state folder after the command ends.
 
-Only a mount that is shared and holds a target of the view is made private,
-with `MS_PRIVATE` and no recursive descent;
+The private home is populated from a plan resolved on the real shared path before the tmpfs hides it,
+and the saved recursive bind is detached with `MNT_DETACH` once the view is built,
+so no namespaced path can reach the shared home through it.
+A folder named `registry` or `git`,
+whether a child mount,
+a plain folder,
+or a symbolic link to a folder,
+becomes a copy-on-write overlay over its resolved shared copy;
+every other shared folder,
+including `build` whether it is a child mount or a plain folder,
+is recursively bound live at the same path so Cargo's build output reaches the shared build folder;
+and every top-level shared regular file is copied into the private home so Cargo can read `config.toml` and `credentials.toml` without writing them shared.
+Top-level symbolic links are recreated with the same target,
+including dangling,
+relative and into-home links;
+FIFOs,
+sockets and other special entries are omitted from the view.
+
+A configured build directory under the shared home creates its literal top-level folder in the shared home before the view is planned.
+`CARGO_BUILD_BUILD_DIR` takes precedence over the shared Cargo config,
+and a `CARGO_HOME` spelled through a symbolic link resolves to its real path.
+A build folder that does not exist is created only when that configured directory points under it.
+
+Limits of this view:
+
+- The recursive bind is a snapshot of the shared Cargo home's top-level entries:
+  entries created there after the namespace starts are invisible to the namespaced command,
+  and changes to a copied top-level file after the snapshot are not seen.
+  New top-level entries written by a namespaced Cargo command land in the private tmpfs and disappear when it ends.
+- A missing top-level build folder is created before the view only when the configured build directory resolves under the shared home with a literal first folder name;
+  a relative build directory or a first component holding Cargo's placeholder is not pre-created.
+  An absent `CARGO_TARGET_DIR` or another new folder under the home is not pre-created and its writes land in the private tmpfs.
+- When `build` is a plain folder under the home,
+  `build` is a separate bind mount in the namespace,
+  so Cargo's uplift into the target directory may copy instead of hard-link and a no-op build may change the executable's inode;
+  on a host where the build folder is its own filesystem,
+  both plain and namespaced builds report one link.
+- The private home is a tmpfs mounted with mode `700`,
+  not the shared home's original mount and permissions.
+- The `registry` and `git` overlays read their lower layer from the shared folder;
+  changing a lower layer while an overlay is mounted has undefined behaviour in overlayfs
+  (`Documentation/filesystems/overlayfs.rst`,
+  "Changes to underlying filesystems").
+- Every path placed into overlay mount options,
+  the state folder and the overlay lower,
+  upper and work folders,
+  is refused with a message naming the path and the character when it holds `:`,
+  `,` or `\`.
+- Writes to shared folders other than `registry` and `git`,
+  including `build`,
+  reach the shared folder.
+
+If mountinfo reports the deepest mount holding the state folder or the shared Cargo home as shared,
+the shadow calls `MS_PRIVATE` on that mount without recursive descent.
+In a user namespace inherited shared mounts normally arrive as slaves,
+so this is defensive;
 inherited worktree mounts keep their propagation and follow the host's unmounts (issue 6992).
-The shadow first binds `registry` and `git` onto recursive copies of their own mounts,
-so the overlays do not add mounts to the shared parent peer group.
 Without the variable,
 or with `--help` or `--version`,
 the shadow keeps the shared Cargo home and its old behaviour.

@@ -3,20 +3,23 @@
 //! Parses Linux `/proc/self/mountinfo` and picks the deepest shared mount holding each target,
 //! so mounts made in the new namespace never propagate to the host's shared peers.
 
-/// File-system path operations for canonicalizing mount targets.
-use std::fs;
 /// Operating-system string type for decoded mount paths.
 use std::ffi::OsString;
+/// File-system path operations for canonicalizing mount targets.
+use std::fs;
 /// Unix byte-vector conversion for decoded mount paths.
 use std::os::unix::ffi::OsStringExt;
 /// Borrowed and owned path types for mount points and targets.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// What:
 /// A record of one mount in `/proc/self/mountinfo`:
 /// its mount point,
-/// its unique mount id and whether its propagation
-/// word names shared.
+/// its unique mount id,
+/// and whether its propagation word names shared.
 /// Why:
 /// The private view makes only the mount that holds each of its targets private,
 /// through the mount point the kernel gave,

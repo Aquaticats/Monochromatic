@@ -164,8 +164,7 @@ The owner replaced that on 2026-12-19 with dated template names:
 new guests use the newest,
 and an old template is removed once no guest's disk names it,
 with the same header check
-(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`)
-keeping any template a disk names or may name,
+(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`) keeping any template a disk names or may name,
 and keeping every old template when a disk cannot be read.
 An undated template an earlier mvm baked
 (`template-<image>.qcow2`) counts as the oldest and is removed the same way
@@ -229,6 +228,11 @@ Measured 2026-12-18 between 21:20 and 21:25 EST on this machine.
   the call returns success with `ERROR_INVALID_PARAMETER` left set,
   and `AddService=,2,` is the form that fails
   (`doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`).
+  A probe the same day installed the three devices through `UpdateDriverForPlugAndPlayDevicesW` with `AddService=,2`,
+  with `AddService=,2,`
+  and with no services section,
+  so the empty section mvm uses is one working form,
+  not the only one.
   An INF in `C:\ReactOS\inf` matching the first three devices to an empty section
   let all three install with no wizard on the next start,
   and the agent still answered.

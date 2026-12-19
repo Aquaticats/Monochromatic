@@ -83,7 +83,7 @@ jobs:
         if: ${{ !inputs.rebuild_check }}
         env:
           PNPR_PUBLISH_ONLY: ${{ inputs.only }}
-        run: task-run //package/config/pnpr:publish
+        run: pants --no-pantsd export-codegen //package/config/pnpr:publish
 
       - name: Start empty registry for the rebuild check
         if: inputs.rebuild_check
@@ -120,7 +120,7 @@ jobs:
         env:
           PNPR_REGISTRY_ORIGIN: http://127.0.0.1:17677
           PNPR_PUBLISH_ONLY: ${{ inputs.only }}
-        run: task-run //package/config/pnpr:publish:dry-run
+        run: pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run
 
       - name: Stop empty registry
         if: ${{ always() && inputs.rebuild_check }}

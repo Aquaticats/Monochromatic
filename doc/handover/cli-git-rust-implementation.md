@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T02:22:01-05:00)
+### The coordinating session's open work (2026-12-19T03:22:48-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -544,8 +544,35 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Since the landing at 02:18:17 the generator builds `BUILD` files from `git ls-files` only,
     so ignored files such as `mutants.out/` and `tsconfig.tsbuildinfo` no longer change them,
     and after `10b8970dea2` regenerated `config/pnpr`'s file
-    `generate.ts --check` on `main` reads no differing file and only the 11 packages not cut over as missing.
-    `mutation-test/cli-cargo-mutants` (01:55:49) and `config/pnpr` (02:19:52) were cut over since 01:48.
+    `generate.ts --check` on `main` reads no differing file and only the packages not cut over as missing.
+    `mutation-test/cli-cargo-mutants` (01:55:49),
+    `config/pnpr` (02:19:52),
+    `pi-shared/subagent-driver` (02:50:00),
+    `config/tofu` and `agent-harness-shared/qwen-token-plan-individual-listing` (02:56:36) were cut over since 01:48,
+    leaving 8 missing at 02:57:
+    the two Android packages (agent running),
+    `ssg/aquati.cat`,
+    `done/app` and `done/variant-postcss` (after the probe fix),
+    and the three `monorepo-task` packages (the plan's last steps).
+    `done/app` and `done/variant-postcss` declare their environment names but stay on task-run until the probe fix lands:
+    their `dev:site` probe reads `task-run 0 commands, pants 1 commands`.
+    With `config/pnpr` cut over,
+    the `npm-publish` and `pnpr-publish` half of step 24 was ready;
+    the agent `npm-and-pnpr-publish-workflows-call-pants` was queued at 02:48.
+    It returned at 03:14 with the workflows on Pants,
+    and was sent back:
+    its `publish` task passes `PNPR_PUBLISH_TOKEN` and GitHub's `ACTIONS_ID_TOKEN_REQUEST_*` through by name with no written reason.
+    `publish-steps.ts` calls `PNPR_PUBLISH_TOKEN` a local-test token never set in CI,
+    so the program can read it the `env-local-json-core` way;
+    GitHub mints the OIDC request pair per job,
+    so those two keep a written reason.
+    At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
+    a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
+    the probe was ended by process number and the agent steered to pass `--timeout`.
+    Ending it left the `dev` arm running,
+    so `fix/an-ended-comparison-ends-the-task-arms-it-started` made the comparison end every live arm on `SIGTERM`,
+    `SIGINT` or `SIGHUP` (landed 03:22:24,
+    its unit test red before and green after).
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.

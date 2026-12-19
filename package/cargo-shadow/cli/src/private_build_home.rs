@@ -5,8 +5,10 @@
 //! Every Cargo command on one machine shares `.package-cache`,
 //! so a build waits behind another agent's fetch or resolution.
 //! A Pi run is given a state folder of its own by the subagent driver,
-//! and its local Cargo commands enter a user and mount namespace where the package-cache lock files are private,
+//! and its local Cargo commands enter a user and mount namespace where a private tmpfs Cargo home keeps the
+//! package-cache lock files and the SQLite database and journal private,
 //! the shared registry and git trees are copy-on-write overlays,
+//! the shared build folder is bound live,
 //! and Cargo runs offline.
 //! The shared home's paths stay the ones Cargo sees,
 //! so the shared build folder keeps its fingerprints,
@@ -115,6 +117,36 @@ pub const REENTER_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESPACE_STAGE";
 /// export const REEXECUTED_AS_CARGO_VARIABLE = 'CARGO_SHADOW_REEXECUTED_AS_CARGO';
 /// ```
 pub const REEXECUTED_AS_CARGO_VARIABLE: &str = "CARGO_SHADOW_REEXECUTED_AS_CARGO";
+
+/// What:
+/// The variable that marks a process running inside a Pi run's private Cargo namespace.
+/// Why:
+/// Inside that namespace `.global-cache` is a private file of the run's tmpfs Cargo home,
+/// so the shadow must not check or lock the shared last-use database there,
+/// and the marker stays through every child command of the namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const PRIVATE_NAMESPACE_ACTIVE_VARIABLE = 'CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE';
+/// ```
+pub const PRIVATE_NAMESPACE_ACTIVE_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE";
+
+/// What:
+/// `pub fn inside_private_namespace() -> bool` says whether this process runs inside a Pi run's private Cargo
+/// namespace.
+/// Why:
+/// The last-use database check runs in the shadow's own process before the namespace starts,
+/// and reading the private `.global-cache` inside the private Cargo home would check a file that belongs to that run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function insidePrivateNamespace(): boolean {
+///   return process.env[PRIVATE_NAMESPACE_ACTIVE_VARIABLE] !== undefined;
+/// }
+/// ```
+pub fn inside_private_namespace() -> bool {
+    return env::var_os(PRIVATE_NAMESPACE_ACTIVE_VARIABLE).is_some();
+}
 
 /// What:
 /// The stage that creates the namespace mounts and then starts the second stage without capabilities.
@@ -433,6 +465,9 @@ fn start_inside_without_capabilities(arguments: &[OsString]) -> i32 {
     command.env_remove(crate::guard::GUARD_VARIABLE);
     command.env_remove(crate::shadow_identity::ARRIVAL_VARIABLE);
     command.env(REEXECUTED_AS_CARGO_VARIABLE, "1");
+    // This marker stays for the whole namespace, including nested cargo commands, so none of them reads the private
+    // `.global-cache` (`global_cache_repair.rs`).
+    command.env(PRIVATE_NAMESPACE_ACTIVE_VARIABLE, "1");
     command.env("CARGO_NET_OFFLINE", "true");
     match command.status() {
         Ok(status) => return crate::shim::exit_code_of(status),
