@@ -8255,7 +8255,9 @@ A landing:
    one second is the smallest whole number of seconds the setting accepts,
    so a per-worktree file-enforcer server exits about a second after its check's last client;
    before removing the worktree,
-   it waits, bounded, until no `file-enforcer serve --root <that worktree>` process remains,
+   it waits,
+   bounded,
+   until no `file-enforcer serve --root <that worktree>` process remains,
    finding their PIDs in `/proc` and waiting on each PID,
    then removes the worktree once the checks end,
    whether they passed or failed,
