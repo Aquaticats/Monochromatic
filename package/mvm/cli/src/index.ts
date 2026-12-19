@@ -191,6 +191,7 @@ export {
   guestAllocation,
   guestOfImage,
   type GuestAllocation,
+  reactosMemoryNotes,
 } from './guest-allocation.ts';
 /**
  The local backend's size listing, exposed for built-artifact verification.
@@ -275,6 +276,7 @@ export {
   DEFAULT_VCPUS,
   IMAGES_DIR,
   MEBIBYTES_PER_GIBIBYTE,
+  REACTOS_MEMORY_MIB,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
 } from './config.ts';
@@ -338,6 +340,7 @@ export * from './reactos-image-files.ts';
 export * from './reactos-template-removal.ts';
 export * from './machine-disks-and-their-backing-files.ts';
 export * from './screen-mode.ts';
+export * from './reactos-device-slots.ts';
 export { parser, } from './index-parsers.ts';
 export * from './screenshot.ts';
 export {

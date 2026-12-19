@@ -27,10 +27,11 @@ the identity may change after a reboot,
 and a warning is logged.
 
 - `emitDiagnostics: false` leaves all logging to the caller.
-- `preserveTargetPath: true` asks about the path as it is,
-  without following links.
-  It is meant for paths such as `/proc/<pid>/fd/<number>`,
-  which name an open file.
+- `preserveTargetPath: true` skips canonicalizing the path.
+  A relative path is made absolute without resolving links,
+  and the operating system may still follow a link when it is asked.
+  It is meant for paths such as `/proc/<pid>/fd/<number>` of a deleted file,
+  which cannot be canonicalized.
 
 A path that cannot be read and a volume without any usable identity throw `FsIdResolutionError`.
 An operating system other than Linux,

@@ -1129,6 +1129,44 @@ Its successor got the hooks of three shells and their tests as one task and was 
 A shorter task commits sooner,
 reports sooner and can be looked at before the next one builds on it.
 
+#### Before briefing an agent: why code, vetting and records are separate tasks (A1T, 1FA)
+
+The owner,
+2026-11-13,
+as a brief was being written with a merge,
+a test fix and a possible second branch in it
+(`doc/decision/cli-git-wrapper-owner-answers-2026-11-13.md`):
+"Avoid giving any one agent 2 things at once,
+or giving them one different thing after another."
+That became `A1T` in `AGENTS.md`,
+and the size pass of 2026-12-17 (`538353edbb2`) moved it into the skill that briefing sessions load.
+
+On 2026-12-19 a session briefed a Pi writer with "piece one" of a new command:
+the call path,
+vetting `cargo_metadata` for `rust-catalog.toml`,
+and a note in the design proposal.
+Another brief asked for a repair package and a troubleshooting record together.
+The skill was loaded when both were written,
+so the rule was in view;
+its words let "one task" stretch to a bundle with a shared name.
+The owner,
+2026-12-19T05:06:22+00:00:
+"Hey what happened to one thing per subagent?
+Your "Piece one" is more than one thing."
+and then:
+"Can you tighten AGENTS.md ?"
+
+`A1T` now says what one task is,
+a deliverable that one check shows done,
+and names the three kinds that slipped into one brief.
+A dependency's vetting decides whether the code may use it,
+and a record says what the code does,
+so each has a check of its own and finishes at its own time.
+The half about fresh agents became `1FA`,
+because the tightened `A1T` would pass the length limit of `RLM`.
+`1FA` also says what the 2026-11-13 record already did:
+an author sent back to answer the review of its own change is still on its one task.
+
 #### Pre-response checklist: why code may change under its reviewers (MWR)
 
 The owner,

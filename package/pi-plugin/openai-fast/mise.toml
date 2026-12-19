@@ -114,15 +114,8 @@ console.log('PASS global replacement: unrelated settings, defaults, model scope,
 {{vars.forwarded_arguments_marker}}
 '''
 
-[tasks."verify:installed"]
-description = "Verify the globally declared replacement through native package discovery in disposable state"
-run = "PI_OPENAI_FAST_VERIFY_INSTALLED=1 mise run //package/pi-plugin/openai-fast:verify:live"
-
-[tasks."verify:live"]
-description = "Verify normal and priority requests in disposable pi state using only the existing Codex access token"
-shell = "node --input-type=module-typescript -e"
-run = '''
-{{vars.refuse_forwarded_words_without_usage}}
+[vars]
+verify_live_script = '''
 import { readFile, writeFile, mkdtemp, rm } from 'node:fs/promises'
 import { homedir } from 'node:os'
 import { join, resolve, dirname, relative } from 'node:path'
@@ -227,6 +220,25 @@ export default function observe(pi) {
   }
 } finally {
   await rm(root, { recursive: true, force: true })
-}
+}'''
+
+[tasks."verify:installed"]
+description = "Verify the globally declared replacement through native package discovery in disposable state"
+shell = "node --input-type=module-typescript -e"
+run = '''
+{{vars.refuse_forwarded_words_without_usage}}
+{{vars.verify_live_script}}
+{{vars.forwarded_arguments_marker}}
+'''
+
+[tasks."verify:installed".env]
+PI_OPENAI_FAST_VERIFY_INSTALLED = "1"
+
+[tasks."verify:live"]
+description = "Verify normal and priority requests in disposable pi state using only the existing Codex access token"
+shell = "node --input-type=module-typescript -e"
+run = '''
+{{vars.refuse_forwarded_words_without_usage}}
+{{vars.verify_live_script}}
 {{vars.forwarded_arguments_marker}}
 '''

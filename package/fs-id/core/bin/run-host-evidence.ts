@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- Runs the filesystem identity host evidence on this system: the tests of both Rust crates,
+ Runs the filesystem identity host evidence on this system: the tests of all three Rust crates,
  the build of the native library, and the TypeScript host check, one after another,
  stopping at the first that fails.
  The push checks' `fs-id-linux`, `fs-id-macos` and `fs-id-windows` jobs call it,
@@ -82,6 +82,15 @@ await runStep({
     '--locked',
     '--manifest-path',
     'package/fs-id/c-library/Cargo.toml',
+  ],
+},);
+await runStep({
+  program: 'cargo',
+  args: [
+    'test',
+    '--locked',
+    '--manifest-path',
+    'package/fs-id/cli/Cargo.toml',
   ],
 },);
 await runStep({

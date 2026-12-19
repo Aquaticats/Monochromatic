@@ -999,8 +999,13 @@ the hash is never placed in a `gh --jq` program.
   `cli.unit.test.ts` starts the real executables with stand-in `cargo`,
   `git`,
   `gh`,
-  `curl` and `systemd-run` programs first on the search path,
+  `curl` and `systemd-run` programs in the fixture's `.cache/chromapm-bin`
+  exposure directory and first on the search path,
   in a disposable directory under `<home>/temp/agent`.
+  `program-executable.ts` resolves each program from the checkout's own
+  `.cache/chromapm-bin` exposure directory and the system program directories,
+  never from the runner's `PATH`;
+  `node` resolves to the running executable.
 - `release-workflow.unit.test.ts` reads the workflow files and the repository:
   it compares the `crate` choices of `crate-release.yml` with the registry and with `cargo-publish.yml`,
   checks that each registry entry names real manifests,
@@ -1018,6 +1023,8 @@ Run one with `mise run //package/crate-release/cli:<task>`:
 `release:wait` follows a release,
 `release:run` and `release:push` run the release and push commands,
 and `release:wait:commit` waits for the publish run of a commit.
+The package's Pants declarations mark `test:unit` workspace and session and
+pass the repository Mise environment names to the release tasks.
 
 ## Owner answers of 2026-11-10
 

@@ -46,8 +46,9 @@ const path = require('node:path');
 const name = path.basename(process.argv[1]);
 const args = process.argv.slice(2);
 const home = path.dirname(process.argv[1]);
+const fixtureRoot = path.basename(path.dirname(home)) === '.cache' ? path.dirname(path.dirname(home)) : path.dirname(home);
 const key = name === 'gh' ? name + '.' + args[0] + '-' + String(args[1]).replaceAll('/', '_') : name === 'git' ? name + '.' + args[0] : name;
-fs.appendFileSync(path.join(home, '..', 'calls.jsonl'), JSON.stringify({ program: name, args, cwd: process.cwd() }) + '\\n');
+fs.appendFileSync(path.join(fixtureRoot, 'calls.jsonl'), JSON.stringify({ program: name, args, cwd: process.cwd() }) + '\\n');
 const out = path.join(home, key + '.out');
 if (fs.existsSync(out)) process.stdout.write(fs.readFileSync(out, 'utf8'));
 const status = path.join(home, key + '.status');
@@ -173,9 +174,13 @@ export async function createStubFixture(): Promise<StubFixture> {
    */
   const stubDirectory = join(
     directory,
-    'stubs'
+    '.cache',
+    'chromapm-bin'
   );
-  await mkdir(stubDirectory);
+  await mkdir(
+    stubDirectory,
+    { recursive: true, },
+  );
   /**
    Path of the call log, which starts empty so a read never meets a missing file.
    */

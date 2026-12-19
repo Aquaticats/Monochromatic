@@ -22,6 +22,25 @@
     "directory": "package/claude-cpu-cap/daemon"
   },
   "private": true,
+  "pants": {
+    "tasks": {
+      "install": {
+        "manual": true,
+        "workspace": true,
+        "session": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "check:installed-unit": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  },
   "sideEffects": true,
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",

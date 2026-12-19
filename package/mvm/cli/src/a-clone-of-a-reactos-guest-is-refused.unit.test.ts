@@ -95,6 +95,18 @@ await describe({
       },
     },),
     it({
+      name: 'is not the only ReactOS refusal: a create without a screen is refused before anything is made',
+      fn: async () => {
+        await using sandbox = await createSandbox({},);
+        const made = await runCli({ args: ['create', '--image', 'reactos', '--screen', 'off', 'headless',], env: fakeVirshEnv(sandbox,), sandbox, },);
+        expect(made.exitCode,).toBe(1,);
+        expect(made.stderr,).toContain('a ReactOS guest needs its screen',);
+        expect(
+          await exists(join(sandbox.vms, 'headless',),),
+        ).toBe(false,);
+      },
+    },),
+    it({
       name: 'is the only source refused: a Linux source gets past to the disk copy',
       fn: async () => {
         await using sandbox = await createSandbox({},);

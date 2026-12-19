@@ -22,5 +22,24 @@
   },
   "private": true,
   "sideEffects": false,
-  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/garage-file-sync/linux-client"
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/garage-file-sync/linux-client",
+  "pants": {
+    "tasks": {
+      "install": {
+        "manual": true,
+        "workspace": true,
+        "session": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "check:installed": {
+        "workspace": true,
+        "session": true
+      }
+    }
+  }
 }

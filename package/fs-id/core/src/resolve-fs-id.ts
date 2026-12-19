@@ -103,7 +103,7 @@ export function resolutionFrom(answer: string,): FsIdResolution {
  
  @param emitDiagnostics - whether this package logs degraded and failed resolution
  
- @param preserveTargetPath - whether special handle-backed path is asked about without following links
+ @param preserveTargetPath - whether to skip canonicalizing the path; relative paths are made absolute without resolving links, and the operating system may still follow a link when asked
  
  @returns Stable preferred or explicitly caller-reported degraded identity
  
