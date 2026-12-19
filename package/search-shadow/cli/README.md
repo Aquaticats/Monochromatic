@@ -1143,7 +1143,7 @@ such as the build folder of a machine without ZFS,
 stays as it is and is walked.
 A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
 a folder holding one walks its entries,
-and a root of a file system that holds one below it is left to the real `du`.
+and a root of a file system that holds one below it is left to the real `du` when the bind mount's file system is not already one of the file systems counted at or below that root.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,

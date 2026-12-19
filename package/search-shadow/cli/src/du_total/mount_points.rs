@@ -27,6 +27,9 @@ use std::fs;
 /// Imports `io` for the error type the system readers answer with.
 use std::io;
 
+/// Imports the unordered set type for the devices already counted under an operand.
+use std::collections::HashSet;
+
 /// Imports `Path` (borrowed) and `PathBuf` (owned) path types.
 /// `Path` is right for a folder we only inspect;
 /// `PathBuf` owns a resolved mount point we keep in a list.
@@ -204,23 +207,62 @@ pub(crate) fn is_partial_mount(
 }
 
 /// What:
-/// `pub(crate) fn has_partial_mount_below(place, mounts) -> io::Result<bool>` answers whether any bind mount of a
-/// subfolder lies strictly below the place.
+/// `pub(crate) fn has_uncounted_partial_mount_below(place, mounts) -> io::Result<bool>` answers whether any bind
+/// mount of a subfolder below the place lies on a file system that is not already one of the whole file systems at
+/// or below the place.
 /// Why:
-/// A root operand is answered without walking,
-/// so it would miss such a mount's entries;
-/// the caller declines to the real `du` when this is true.
+/// A root operand is answered from the used bytes of each whole file system under it,
+/// so a bind mount whose own file system is already counted adds no bytes the answer misses;
+/// a bind mount from a file system outside that set would hide its entries from the answer,
+/// and the caller declines to the real `du` when this is true.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export function hasPartialMountBelow(place: Place, mounts: MountEntry[]): boolean {
-///   return mounts.some((entry) => !entry.wholeFilesystem && realpath(entry.path).startsWith(place.canonical + '/'));
+/// export function hasUncountedPartialMountBelow(place: Place, mounts: MountEntry[]): boolean {
+///   const counted = new Set<number>([place.device]);
+///   for (const entry of mounts) {
+///     if (!entry.wholeFilesystem) continue;
+///     const path = realpath(entry.path);
+///     if (path !== place.canonical && path.startsWith(place.canonical + '/')) counted.add(statSync(path).dev);
+///   }
+///   return mounts.some((entry) => {
+///     if (entry.wholeFilesystem) return false;
+///     const path = realpath(entry.path);
+///     return path !== place.canonical && path.startsWith(place.canonical + '/') && !counted.has(statSync(path).dev);
+///   });
 /// }
 /// ```
-pub(crate) fn has_partial_mount_below(
+pub(crate) fn has_uncounted_partial_mount_below(
     place: &Place,
     mounts: &[MountEntry],
 ) -> io::Result<bool> {
+    // What:     `counted_devices` holds the devices of the place and every whole file system mounted below it.
+    // Why:      A bind mount of a subfolder on one of those file systems is already counted by that file system's
+    //           used bytes, while one from another file system would be missed without a walk.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const countedDevices: Set<number> = new Set([place.device]);
+    // ```
+    let mut counted_devices: HashSet<u64> = HashSet::new();
+    counted_devices.insert(place.device);
+    for entry in mounts {
+        if !entry.whole_filesystem {
+            continue;
+        }
+        let canonical_mount: PathBuf = match fs::canonicalize(&entry.path) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if canonical_mount != place.canonical && canonical_mount.starts_with(&place.canonical) {
+            let metadata: fs::Metadata = match fs::metadata(&canonical_mount) {
+                Ok(value) => value,
+                Err(_) => continue,
+            };
+            counted_devices.insert(metadata.dev());
+        }
+    }
+
     for entry in mounts {
         if entry.whole_filesystem {
             continue;
@@ -229,9 +271,17 @@ pub(crate) fn has_partial_mount_below(
             Ok(value) => value,
             Err(_) => continue,
         };
-        if canonical_mount != place.canonical && canonical_mount.starts_with(&place.canonical) {
-            return Ok(true);
+        if canonical_mount == place.canonical || !canonical_mount.starts_with(&place.canonical) {
+            continue;
         }
+        let metadata: fs::Metadata = match fs::metadata(&canonical_mount) {
+            Ok(value) => value,
+            Err(_) => return Ok(true),
+        };
+        if counted_devices.contains(&metadata.dev()) {
+            continue;
+        }
+        return Ok(true);
     }
     return Ok(false);
 }
