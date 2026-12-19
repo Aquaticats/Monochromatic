@@ -3,6 +3,10 @@
 ## Status
 
 Unapproved and non-final.
+On 2026-12-19 the owner answered "I will post it (Recommended)" for the CORE-20869 comment draft in the question tool,
+after a summary that quoted its opening text,
+its checks before posting and the risk to the poster;
+the owner posts it.
 Done and checked:
 the `pciidex.sys` screen at 8 GiB and the `fastfat.sys` screen at 4 GiB were mapped
 to instructions in the boot CD's two drivers and traced to source at commit `a9f9b6b3564265852255ed984eca1db303a785bb`;
