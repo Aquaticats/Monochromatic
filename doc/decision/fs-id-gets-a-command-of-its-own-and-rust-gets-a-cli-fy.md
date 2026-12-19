@@ -182,8 +182,9 @@ Claude Code merged the branch into `main` as `9b6a5283074`,
 after the command's tests,
 the library's tests,
 `clippy` and the TypeScript type check passed on the merged tree on Linux.
-macOS and Windows build it first in the daily push checks
-([`doc/handover/fs-id-on-macos-and-windows-in-the-daily-run.md`](../handover/fs-id-on-macos-and-windows-in-the-daily-run.md)).
+macOS and Windows built and tested it in a dispatched run of the push checks on 2026-12-19
+([`doc/decision/the-typescript-filesystem-identity-package-calls-the-rust-one.md`](the-typescript-filesystem-identity-package-calls-the-rust-one.md),
+"Checked on macOS and Windows in CI").
 
 Piece one of the Rust `cli-fy`,
 the plain-word call,
