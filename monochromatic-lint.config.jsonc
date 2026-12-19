@@ -1,5 +1,5 @@
 // monochromatic-lint.config.jsonc
-// Repository configuration for `mise run lint` and `mise run format`, from the draft in
+// Repository configuration for `pants --no-pantsd export-codegen //:lint` and `//:format`, from the draft in
 // doc/planning/unified-linter.md (`Draft repository configuration`).
 [
   {
@@ -364,7 +364,7 @@
   // checked only by the manual `native:lint:rust` task, which the gate never ran (see
   // doc/handover/cli-git-native-policy-engine.md, section "The repository's Rust linter is not part of
   // the gate"). No package task covers `doc/troubleshooting`: the root `lint:rust` fanout visits only
-  // `//package/` tasks (main mise.toml, `fanout_packages`). `doc/audit/**/*.rs` is already exempt above.
+  // `//package/` targets (the committed `BUILD` files and root lint fanout). `doc/audit/**/*.rs` is already exempt above.
   {
     "name": "old-gate-scope",
     "files": [
