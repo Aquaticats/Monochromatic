@@ -37,6 +37,9 @@ import {
   requireOption,
   switchGiven,
 } from './options.ts';
+import {
+  environmentWithStoredValues,
+} from './task-environment.ts';
 
 //region Names
 
@@ -345,9 +348,17 @@ async function readManifestBuild({ build }: { readonly build: string; },): Promi
 
  @param arguments_ - the publisher's own words for this step
 
+ @param env - child environment carrying the token when the task environment lacks it
+
  @throws Error when the CLI cannot be started, or answers nonzero
  */
-async function runStep({ arguments_ }: { readonly arguments_: readonly string[]; },): Promise<void> {
+async function runStep({
+  arguments_,
+  env,
+}: {
+  readonly arguments_: readonly string[];
+  readonly env: NodeJS.ProcessEnv;
+},): Promise<void> {
   /**
    The publisher step this call makes, which every failure below names.
    */
@@ -356,7 +367,10 @@ async function runStep({ arguments_ }: { readonly arguments_: readonly string[];
     await spawn(
       CLI,
       arguments_,
-      { stdio: 'inherit', },
+      {
+        stdio: 'inherit',
+        env,
+      },
     );
   }
   catch (error) {
@@ -378,6 +392,18 @@ const parsed = parseOptions({
   argv: process.argv
     .slice(2,),
   spec: FASTLY_OPTIONS,
+},);
+
+/**
+ Child environment holding the token and service from the task environment or
+ the encrypted store when the task environment lacks them.
+ */
+const publishEnvironment = await environmentWithStoredValues({
+  keys: [
+    'FASTLY_API_TOKEN',
+    'FASTLY_SERVICE',
+  ],
+  env: process.env,
 },);
 
 /**
@@ -411,7 +437,7 @@ const [
  The repository variable that names the service to purge, when the command line
  names none.
  */
-const { FASTLY_SERVICE: declaredService, } = process.env;
+const { FASTLY_SERVICE: declaredService, } = publishEnvironment;
 
 /**
  The repository variable's value, or nothing when it names no service.
@@ -517,7 +543,10 @@ for (const arguments_ of steps) {
   const [stepName,] = arguments_;
   console.log(`Running publish:fastly step: ${String(stepName,)}`,);
   // oxlint-disable-next-line no-await-in-loop -- the three steps are one order: promote reads what publish-content wrote, and clean deletes only what promotion left
-  await runStep({ arguments_, },);
+  await runStep({
+    arguments_,
+    env: publishEnvironment,
+  },);
 }
 
 console.log(
