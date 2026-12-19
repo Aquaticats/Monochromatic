@@ -212,7 +212,7 @@ impl ProcessesUsingCopies {
                 return path.starts_with(copy)
                     || resolved
                         .as_ref()
-                        .is_some_and(|resolved| return path.starts_with(resolved));
+                        .is_some_and(|resolved_path| return path.starts_with(resolved_path));
             });
             if holds {
                 count += 1;

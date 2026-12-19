@@ -1382,10 +1382,10 @@ fn an_older_archive_copy_a_running_process_maps_is_kept_and_a_later_removal_remo
         .expect("one line names the kept copy and how many processes hold it");
     assert!(kept_line.contains("later install"), "{kept_line}");
     table.remove_the_process(701);
-    let (removed, kept) =
+    let (removed_later, kept_later) =
         super::published_archive::remove_older_archives_with_kept(&root, ID, BIN).expect("removed");
-    assert_eq!(removed, vec![earlier_directory.clone()]);
-    assert!(kept.is_empty(), "{kept:?}");
+    assert_eq!(removed_later, vec![earlier_directory.clone()]);
+    assert!(kept_later.is_empty(), "{kept_later:?}");
     assert!(!earlier_directory.exists(), "a later install removes it");
 }
 

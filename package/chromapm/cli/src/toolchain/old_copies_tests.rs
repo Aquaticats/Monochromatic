@@ -1221,8 +1221,8 @@ fn an_old_copy_a_running_process_executes_is_kept_and_a_later_removal_removes_it
         .expect("one line names the kept copy and how many processes hold it");
     assert!(kept_line.contains("later install"), "{kept_line}");
     table.remove_the_process(801);
-    let outcome = apply_old_copies(&scene.context(), &plan_old_copies(&scene.context(), &[]));
-    assert!(outcome.failed.is_empty(), "{outcome:?}");
+    let later = apply_old_copies(&scene.context(), &plan_old_copies(&scene.context(), &[]));
+    assert!(later.failed.is_empty(), "{later:?}");
     assert!(!scene.old_copy().exists(), "a later install removes it");
 }
 
