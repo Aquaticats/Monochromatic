@@ -4145,11 +4145,11 @@ appendFileSync(capturePath, JSON.stringify({ command, args, cwd: process.cwd(), 
 
  @param name - executable name
 
- @returns absolute path of the program
+ @returns absolute path of the program, or undefined when no directory holds it
  */
 async function findProbeHostProgram({ name, }: {
   readonly name: string;
-},): Promise<string> {
+},): Promise<string | undefined> {
   /**
    PATH name in the host environment.
    */
@@ -4208,7 +4208,7 @@ async function findProbeHostProgram({ name, }: {
       throw error;
     }
   }
-  throw new Error(`probe shims need an executable ${name} on PATH`,);
+  return undefined;
 }
 
 /**
@@ -4531,12 +4531,23 @@ async function installProbeShims({
    Host bash that shell shims run task bodies with.
    */
   const shellPath = await findProbeHostProgram({ name: 'bash', },);
+  if (shellPath === undefined) {
+    throw new Error('probe shims need an executable bash on PATH',);
+  }
+  /**
+   Host bash path after the presence check, so the nested installer sees a string.
+   */
+  const shellProgram: string = shellPath;
   /**
    Host mise that lets the task-run handover wrapper run its task body.
    */
-  const misePath = commandNames.includes('mise',)
-    ? await findProbeHostProgram({ name: 'mise', },)
-    : undefined;
+  const misePath = await findProbeHostProgram({ name: 'mise', },);
+  if (commandNames.includes('mise',) && (misePath === undefined)) {
+    throw new Error('probe shims need an executable mise on PATH',);
+  }
+  if (misePath !== undefined) {
+    wanted.add('mise',);
+  }
   /**
    one node_modules bin directory's shadowing entries.
 
@@ -4571,7 +4582,7 @@ async function installProbeShims({
       const shimSource = probeShimSource({
         name,
         binDirectory: rootBin,
-        shellPath,
+        shellPath: shellProgram,
         misePath,
         nodePath: process.execPath,
         handlerPath,
@@ -4590,7 +4601,7 @@ async function installProbeShims({
   }
   await installInto({
     binDir: rootBin,
-    names: commandNames,
+    names: [...wanted,],
   },);
   for (const binDir of otherBins) {
     /**
