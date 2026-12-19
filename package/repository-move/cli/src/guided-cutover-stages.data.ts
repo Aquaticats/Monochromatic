@@ -564,7 +564,7 @@ ${link}/check.mjs`,
       id: 'c20c-refresh-checkouts',
       title: 'Refresh the moved checkouts',
       window: true,
-      says: `The move gave every file a new inode, so each checkout's index keeps the stat data of the files as they were before it: a commit there is stopped at the wrapper's 3-second scratch ceiling, on every retry, until a status has rewritten the index (measured after the move). The relative links of node_modules reach the pnpm store through the checkout's physical path, so they point nowhere after the move, and the main checkout's dangling links broke pi; mise exec -- pnpm install --offline --frozen-lockfile repaired that checkout in 7.6 s. This stage runs a status in every registered checkout, which rewrites the index and changes no file (a --no-optional-locks status does not rewrite it, measured on 2026-11-08), and repairs every node_modules that holds a dangling link. It runs after the through-the-link checks, which compare the index hashes with the frozen baseline, and before the release, because commits resume there. A checkout with no node_modules is left as it is and named.`,
+      says: `The move gave every file a new inode, so each checkout's index keeps the stat data of the files as they were before it: a commit there is stopped at the wrapper's 3-second scratch ceiling, on every retry, until a status has rewritten the index (measured after the move). The relative links of node_modules reach the pnpm store through the checkout's physical path, so they point nowhere after the move, and the main checkout's dangling links broke pi; pnpm install --offline --frozen-lockfile repaired that checkout in 7.6 s. This stage runs a status in every registered checkout, which rewrites the index and changes no file (a --no-optional-locks status does not rewrite it, measured on 2026-11-08), and repairs every node_modules that holds a dangling link. It runs after the through-the-link checks, which compare the index hashes with the frozen baseline, and before the release, because commits resume there. A checkout with no node_modules is left as it is and named.`,
       command: `/usr/bin/git --no-optional-locks -C ${c.repo} worktree list --porcelain > ${c.wiz}/checkouts-moved.txt
 awk '/^worktree /{ print substr($0, 10) }' ${c.wiz}/checkouts-moved.txt > ${c.wiz}/checkout-paths.txt
 : > ${c.wiz}/checkout-indexes.txt
@@ -588,7 +588,7 @@ while IFS= read -r path; do
     continue
   fi
   printf 'dangling links before the install: %s %s\\n' "$links" "$path" >> ${c.wiz}/checkout-installs.txt
-  if ( cd "$path" && mise exec -- pnpm install --offline --frozen-lockfile ) >> ${c.wiz}/checkout-install.log 2>&1; then
+  if ( cd "$path" && pnpm install --offline --frozen-lockfile ) >> ${c.wiz}/checkout-install.log 2>&1; then
     printf 'repaired: %s\\n' "$path" >> ${c.wiz}/checkout-installs.txt
   else
     printf 'the install failed: %s\\n' "$path" >> ${c.wiz}/checkout-installs.txt
@@ -645,22 +645,6 @@ echo "window length: $(( $(cat ${c.wiz}/window-end) - $(cat ${c.wiz}/window-star
       rollback: 'read-only',
       root: 'no',
       unprivileged: 'not needed: the check only reads',
-    },
-    {
-      id: 'c24-mise-trust',
-      title: 'After the cut-over: mise trust',
-      says: 'W14: mise keys trust by the canonical path, so the 860 path starts untrusted. Trust the repository through mise itself (nothing is written into mise state by hand), then show the trust of the root, of one package and of one worktree.',
-      command: `cd ${c.repo} && mise trust --all
-cd ${c.repo} && mise trust --show
-cd ${c.repo}/package/repository-move/cli && mise trust --show
-worktree=$(awk '/^worktree /{ print $2 }' ${c.wiz}/porcelain-through-link.txt | sed --quiet 2p)
-if [ -n "$worktree" ]; then cd "$worktree" && mise trust --show; fi`,
-      check: `test "$(grep --count ': trusted' "$OUTPUT_FILE")" -ge 3 && ! grep --fixed-strings 'untrusted' "$OUTPUT_FILE"`,
-      checkText: 'the root, a package and a worktree show trusted and nothing shows untrusted',
-      rollback: 'mise trust --untrust (the trust links of the old path stay as stale files)',
-      timeoutSeconds: afterSeconds,
-      root: 'no',
-      unprivileged: 'not needed: mise state is the user\'s',
     },
     {
       id: 'c25-pnpm-links',

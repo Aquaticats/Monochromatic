@@ -1051,16 +1051,17 @@ await describe({
             await withConfig(async ({ config, },) => {
               const stages = await cutoverStages({ c: config, stamp: 'S', },);
               const ids = stages.map((s,) => s.id,);
-              const after = ['c23-link-check', 'c24-mise-trust', 'c25-pnpm-links', 'c26-kopia-snapshot', 'c27-container-bind', 'c28-ide-through-link',];
+              const after = ['c23-link-check', 'c25-pnpm-links', 'c26-kopia-snapshot', 'c27-container-bind', 'c28-ide-through-link',];
               for (const id of after) {
                 expect(ids.indexOf(id,),).toBeGreaterThan(ids.indexOf('c21-release',),);
               }
+              expect(ids.some(function namesMise(id,) {
+                return id.includes('mise',);
+              },),).toBe(false,);
               const stageOf = (id: string,) => stages.find((s,) => s.id === id,) as Stage;
               const text = async (id: string,) => await resolvedCommand({ stage: stageOf(id,), config, },);
               expect(await text('c23-link-check',),).toContain('check.mjs',);
               expect(stageOf('c23-link-check',).check,).toContain('ready (on the 860)',);
-              expect(await text('c24-mise-trust',),).toContain('mise trust --all',);
-              expect(await text('c24-mise-trust',),).toContain('mise trust --show',);
               expect(await text('c25-pnpm-links',),).toContain('find node_modules -xtype l',);
               expect(stageOf('c25-pnpm-links',).check,).toContain('test ! -s',);
               expect(await text('c26-kopia-snapshot',),).toContain('kopia snapshot create',);
@@ -1074,6 +1075,23 @@ await describe({
                 expect(stageOf(id,).root,).toBe('no',);
                 expect(texts[index],).not.toContain('sudo',);
               }
+            },);
+          },
+        },),
+        it({
+          name: 'the link-check install uses Pants targets and the checkout refresh starts pnpm directly',
+          fn: async () => {
+            await withConfig(async ({ config, },) => {
+              const prepare = await prepareStages({ c: config, fixtureFolder: '/x', },);
+              const install = prepare.find((s,) => s.id === 'i1-install-link-check') as Stage;
+              const installCommand = await resolvedCommand({ stage: install, config, },);
+              expect(installCommand,).toContain('pants --no-pantsd export-codegen //package/repository-link/check:build',);
+              expect(installCommand,).toContain('pants --no-pantsd export-codegen //package/repository-link/check:install.outside-repository',);
+              const cutover = await cutoverStages({ c: config, stamp: 'S', },);
+              const refresh = cutover.find((s,) => s.id === 'c20c-refresh-checkouts') as Stage;
+              const refreshCommand = await resolvedCommand({ stage: refresh, config, },);
+              expect(refreshCommand,).toContain('pnpm install --offline --frozen-lockfile',);
+              expect(refreshCommand,).not.toContain('mise',);
             },);
           },
         },),
