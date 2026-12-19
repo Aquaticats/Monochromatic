@@ -625,7 +625,7 @@ and says nothing about the two streams:
 The command it names is:
 
 ```sh
-find /var/home/user/temp/agent -maxdepth 5 -path /var/home/user/temp/agent/module-test-logs -prune -o -name '*.log.jsonl' -newermt '2026-10-31T19:15:08Z' -print 2>&1 | rg --invert-match 'Permission denied' .
+find ~/temp/agent -maxdepth 5 -path ~/temp/agent/module-test-logs -prune -o -name '*.log.jsonl' -newermt '2026-10-31T19:15:08Z' -print 2>&1 | rg --invert-match 'Permission denied' .
 ```
 
 In that command `find`'s standard error goes into the pipe,
