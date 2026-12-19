@@ -3,7 +3,7 @@
 # made again (a reboot takes the tty2 login away, and with it that account's user
 # manager).
 set -u
-S=/home/user/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
+S=~/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
 export ZP_VM=zp-polkit-third-read
 zp() { timeout 200 "$S/zp.sh" "$@" 2>&1 | grep --invert-match '^Running as unit:'; }
 boot() { timeout 30 "$S/zp.sh" sh 'cat /proc/sys/kernel/random/boot_id' | tail -1; }

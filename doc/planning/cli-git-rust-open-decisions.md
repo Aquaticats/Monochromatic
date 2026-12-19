@@ -1336,7 +1336,7 @@ and the command would pass through a shell.
 
 ### Options: the hook entry on Unix
 
-The example wrapper path is `/home/user/project/node_modules/.bin/git`
+The example wrapper path is `~/project/node_modules/.bin/git`
 and the hook is `pre-commit` in a transaction directory `<tx>`.
 
 #### Option A: a first line that names the wrapper
@@ -1349,7 +1349,7 @@ and the hook's arguments,
 so the dispatch enters through the management namespace.
 
 ```text
-#!/home/user/project/node_modules/.bin/git cli-git
+#!~/project/node_modules/.bin/git cli-git
 ```
 
 For:
@@ -1368,7 +1368,7 @@ the wrapper has to refuse such an install path with a clear message.
 ```sh
 #!/bin/sh
 # <tx>/hooks/pre-commit
-exec '/home/user/project/node_modules/.bin/git' cli-git hook-dispatch pre-commit "$@"
+exec '~/project/node_modules/.bin/git' cli-git hook-dispatch pre-commit "$@"
 ```
 
 For:
@@ -1390,7 +1390,7 @@ the wrapper acts as the dispatcher,
 the way Git acts on the name it is started under.
 
 ```text
-<tx>/hooks/pre-commit -> /home/user/project/node_modules/.bin/git
+<tx>/hooks/pre-commit -> ~/project/node_modules/.bin/git
 ```
 
 For:

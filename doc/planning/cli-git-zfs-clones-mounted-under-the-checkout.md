@@ -238,7 +238,7 @@ and one with an early mount.**
 Anywhere in dataset terms,
 as long as it is not a child of the checkout dataset.
 The probe used a sibling of the checkout,
-`checkoutprobe/home/git-worktree-clone-datasets`,
+`checkoutprobe/~/git-worktree-clone-datasets`,
 and clones inherited `mountpoint=legacy` and `canmount=off` from it (`guest-exact-zfs.log:18` to `:25`):
 
 ```text
@@ -360,8 +360,8 @@ Root owns `.claude/worktrees` in the decided design,
 which stops a link planted **inside** it,
 but the account can rename `.claude` and put a link where `.claude` or `.claude/worktrees` was.
 Measured on this machine:
-`/home/user/Monochromatic/.claude` and
-`/home/user/Monochromatic/.claude/worktrees` are both owned by the account today,
+`~/Monochromatic/.claude` and
+`~/Monochromatic/.claude/worktrees` are both owned by the account today,
 mode 0755,
 and `.claude` is ignored by Git (`.gitignore:192`,
 `git check-ignore --verbose` names it),
@@ -564,10 +564,10 @@ one recursive snapshot of the `home` dataset covered both and every clone (`gues
 
 ```text
 checkoutprobe/home@home-recursive
-checkoutprobe/home/git-checkout@home-recursive
-checkoutprobe/home/git-worktree-clone-datasets@home-recursive
-checkoutprobe/home/git-worktree-clone-datasets/from-with-mount@home-recursive
-checkoutprobe/home/git-worktree-clone-datasets/registered@home-recursive
+checkoutprobe/~/git-checkout@home-recursive
+checkoutprobe/~/git-worktree-clone-datasets@home-recursive
+checkoutprobe/~/git-worktree-clone-datasets/from-with-mount@home-recursive
+checkoutprobe/~/git-worktree-clone-datasets/registered@home-recursive
 ```
 
 So the recursive home snapshot covers each dataset once,
@@ -761,7 +761,7 @@ and it should state that `rg` with
 
 During the original investigation,
 the Kopia executable in the user unit was missing and the recorded hostname differed from the workstation name.
-The exclusion command in the historical record named `user@bazzite:/home/user/Monochromatic`.
+The exclusion command in the historical record named `user@bazzite:~/Monochromatic`.
 The [November decision][exclude-checkout] excludes this checkout.
 
 At 2026-12-13T07:45:54+00:00 Codex verified the installed executable and read the [effective policy][kopia-check].

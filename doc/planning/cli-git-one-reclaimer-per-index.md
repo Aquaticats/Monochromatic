@@ -284,7 +284,7 @@ the controls for the backed-off reclaimer and the landing's wait fail;
 with the inode comparison always true,
 the controls for a replaced file fail.
 
-Added after the cross-vendor review of `9db8794047` (`/var/home/user/temp/agent/reviews/one-reclaimer-sol-1.txt`,
+Added after the cross-vendor review of `9db8794047` (`~/temp/agent/reviews/one-reclaimer-sol-1.txt`,
 verdict "correct after named fixes"):
 the three fixes in the next sections.
 The sweep of aside files that was added with them is removed again (see the last section);
@@ -555,7 +555,7 @@ since `Unguarded` is what remains when neither the `flock` nor a claim is possib
 
 ### The cross-vendor review of the claim chain
 
-`/var/home/user/temp/agent/reviews/claim-chain-sol-1.txt` (2026-11-04):
+`~/temp/agent/reviews/claim-chain-sol-1.txt` (2026-11-04):
 no break of the core interleavings;
 a backed-off claim,
 a slot read as gone long before,
@@ -671,7 +671,7 @@ the machine ID is the only evidence.
 
 ## The third cross-vendor review (2026-11-04)
 
-`/var/home/user/temp/agent/reviews/claims-always-sol-3.txt`,
+`~/temp/agent/reviews/claims-always-sol-3.txt`,
 verdict "Merge after named fixes".
 What was done for each finding.
 
@@ -817,7 +817,7 @@ and **nothing removes the ones already there**.
 An automatic sweep was built and removed again (the coordinator's pick under the owner's delegation,
 veto open;
 the second cross-vendor review,
-`/var/home/user/temp/agent/reviews/one-reclaimer-sol-2.txt`):
+`~/temp/agent/reviews/one-reclaimer-sol-2.txt`):
 a scan of the processes this process can see does not prove that no process holds the file (another account,
 another PID namespace),
 and deleting the only name of a live holder's lock loses it;

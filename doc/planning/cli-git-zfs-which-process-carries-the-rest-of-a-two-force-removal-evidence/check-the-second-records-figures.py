@@ -159,9 +159,9 @@ CHECKS = [
     Check("unit's order in run 9", r"takes (?P<low>1,273) to (?P<high>1,287) milliseconds in the kept runs", "within", RUN_9, r"from-start-to-not-active-ms=Some\((\d+)\)"),
     # Measurement 5, lingering off.
     Check("lingering off begin", r"the begin phase, (?P<value>2026-12-02T03:04:11\+00:00)", "equal", OFF_BEGIN, r"date (?P<value>2026-12-02T03:04:11\+00:00)"),
-    Check("lingering off clock's third line", r"3 /home/ubuntu/ud-clock\.txt (?P<value>2026-12-02T03:04:13\+00:00)", "equal", OFF_BEGIN, r"3 /home/ubuntu/ud-clock\.txt (?P<value>2026-12-02T03:04:13\+00:00)"),
+    Check("lingering off clock's third line", r"3 ~/ud-clock\.txt (?P<value>2026-12-02T03:04:13\+00:00)", "equal", OFF_BEGIN, r"3 ~/ud-clock\.txt (?P<value>2026-12-02T03:04:13\+00:00)"),
     Check("lingering off session end", r"the begin phase ends, and this session with it, at (?P<value>2026-12-02T03:04:13\+00:00)", "equal", OFF_BEGIN, r"date (?P<value>2026-12-02T03:04:13\+00:00)"),
-    Check("lingering off clock lines", r"13 /home/ubuntu/ud-clock\.txt 2026-12-02T03:04:21\+00:00 2026-12-02T03:04:22\+00:00 (?P<value>2026-12-02T03:04:23\+00:00)", "equal", OFF_READ, r"13 /home/ubuntu/ud-clock\.txt 2026-12-02T03:04:21\+00:00 2026-12-02T03:04:22\+00:00 (?P<value>2026-12-02T03:04:23\+00:00)"),
+    Check("lingering off clock lines", r"13 ~/ud-clock\.txt 2026-12-02T03:04:21\+00:00 2026-12-02T03:04:22\+00:00 (?P<value>2026-12-02T03:04:23\+00:00)", "equal", OFF_READ, r"13 ~/ud-clock\.txt 2026-12-02T03:04:21\+00:00 2026-12-02T03:04:22\+00:00 (?P<value>2026-12-02T03:04:23\+00:00)"),
     Check("lingering off service uptime", r"uptime_ms=(?P<value>12484)", "equal", OFF_READ, r"uptime_ms=(?P<value>12484)"),
     Check("lingering off read phase", r"was taken at (?P<value>03:05:52)", "equal", OFF_READ, r"date 2026-12-02T(?P<value>03:05:52)\+00:00"),
     # Measurement 5, lingering on.
@@ -169,7 +169,7 @@ CHECKS = [
     Check("lingering on session end", r"the begin phase ends … at (?P<value>03:06:37)", "equal", ON_BEGIN, r"date 2026-12-02T(?P<value>03:06:37)\+00:00"),
     Check("lingering on read phase", r"the read phase, (?P<value>2026-12-02T03:08:43\+00:00)", "equal", ON_READ, r"date (?P<value>2026-12-02T03:08:43\+00:00)"),
     Check("lingering on manager pid", r"MainPID=(?P<value>151498)", "equal", ON_READ, r"MainPID=(?P<value>151498)"),
-    Check("lingering on clock lines", r"128 /home/ubuntu/ud-clock\.txt 2026-12-02T03:08:40\+00:00 2026-12-02T03:08:41\+00:00 (?P<value>2026-12-02T03:08:42\+00:00)", "equal", ON_READ, r"128 /home/ubuntu/ud-clock\.txt 2026-12-02T03:08:40\+00:00 2026-12-02T03:08:41\+00:00 (?P<value>2026-12-02T03:08:42\+00:00)"),
+    Check("lingering on clock lines", r"128 ~/ud-clock\.txt 2026-12-02T03:08:40\+00:00 2026-12-02T03:08:41\+00:00 (?P<value>2026-12-02T03:08:42\+00:00)", "equal", ON_READ, r"128 ~/ud-clock\.txt 2026-12-02T03:08:40\+00:00 2026-12-02T03:08:41\+00:00 (?P<value>2026-12-02T03:08:42\+00:00)"),
     # The manuals the record quotes.
     Check("UserStopDelaySec default", r"Defaults to (?P<value>10s)\.", "equal", MANUALS, r"Defaults to (?P<value>10s)\."),
     Check("KillUserProcesses default", r"Defaults to \"(?P<value>no)\", but see the options KillOnlyUsers=", "equal", MANUALS, r"Defaults to \"(?P<value>no)\", but see the options KillOnlyUsers="),

@@ -452,7 +452,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   The transcripts of the four earlier runs were not kept,
   so the four values quoted from them above and below rest on that revision's report,
   which the third gate read checked against them.
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
   three times by the revision before this one
   (on the unedited tree and once with each after-stop drawing) and twice by this one,
   on the unedited tree and on the option C tree,

@@ -437,7 +437,7 @@ The issue's own evidence:
 an agent's commands from its feed
 (`~/temp/agent/pi-runs/optique-two-remaining-copies-prototype-1/feed.jsonl`),
 run in
-`/home/user/temp/agent/upstream-prototype.3lsGY9v7/optique` with `HOME=$PWD/home` and `XDG_RUNTIME_DIR=$PWD/xdg`;
+`~/temp/agent/upstream-prototype.3lsGY9v7/optique` with `HOME=$PWD/home` and `XDG_RUNTIME_DIR=$PWD/xdg`;
 afterwards `systemctl --user list-units 'monochromatic-git-policy-cli@*'` listed
 `monochromatic-git-policy-cli@<32 hex digits, masked>.service` and its socket active in the account's manager,
 with its journal under the real `~/.local/state/...` and a push plan at attempt 6.

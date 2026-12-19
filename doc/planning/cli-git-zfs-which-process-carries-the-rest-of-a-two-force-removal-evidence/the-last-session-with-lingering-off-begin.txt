@@ -20,9 +20,9 @@ monochromatic-git-policy-cli@.socket  static -
  151080       1  151080  151080 /usr/lib/systemd/systemd --user
  151081  151080  151080  151080 (sd-pam)
  151197  151150  151150  151150 sshd: ubuntu@notty
- 151198  151197  151198  151198 sh /home/ubuntu/ud-service-under-a-session.sh begin 2026-12-02T03:05:00+00:00 /opt/removal-force-guest/package/git-policy/cli/target/release/monochromatic-git-policy-cli
+ 151198  151197  151198  151198 sh ~/ud-service-under-a-session.sh begin 2026-12-02T03:05:00+00:00 /opt/removal-force-guest/package/git-policy/cli/target/release/monochromatic-git-policy-cli
  151230  151080  151230  151230 /usr/bin/dbus-daemon --session --address=systemd: --nofork --nopidfile --systemd-activation --syslog-only
- 151233  151080  151233  151233 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 151233  151080  151233  151233 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal ~/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
  151274  151198  151198  151198 ps --format pid=,ppid=,sid=,pgid=,args= -u ubuntu
  151275  151198  151198  151198 head -40
 ==== the service's own record from the manager
@@ -33,17 +33,17 @@ KillMode=mixed
 Id=monochromatic-git-policy-cli@<digest>.service
 ActiveState=active
 SubState=running
- 151233  151080  151233  151233 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 151233  151080  151233  151233 /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal ~/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
 ==== the unit that stands in for a removal under way, its clock every second
 Running as unit: ud-removal-under-way.service; invocation ID: <digest>
 active
 MainPID=151288
 ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/ud-removal-under-way.service
- 151288  151080  151288  151288 /bin/sh /home/ubuntu/ud-clock.sh
+ 151288  151080  151288  151288 /bin/sh ~/ud-clock.sh
  151297  151288  151288  151288 sleep 1
 ==== the clock has written
-3 /home/ubuntu/ud-clock.txt
+3 ~/ud-clock.txt
 2026-12-02T03:04:13+00:00
 ==== the begin phase ends here, and this session with it
 ==== date
-2026-12-02T03:04:13+00:00rm: cannot remove '/home/ubuntu/ud-service-scene/repo/.git/objects/a1/dbf992be1c04c7b8223a982c05be6747fb4d13': Permission denied
+2026-12-02T03:04:13+00:00rm: cannot remove '~/ud-service-scene/repo/.git/objects/a1/dbf992be1c04c7b8223a982c05be6747fb4d13': Permission denied

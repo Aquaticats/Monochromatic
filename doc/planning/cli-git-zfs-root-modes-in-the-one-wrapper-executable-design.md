@@ -906,7 +906,7 @@ because the root-mode arm does not exist yet
 (replay keep/today-lines.log):
 
 ```text
-$ ./target/release/monochromatic-git-policy-cli monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
+$ ./target/release/monochromatic-git-policy-cli monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic
 Usage: git monochromatic-git-policy-cli check (--all | -- <pathspec>...) [--policy <id>]...
        git monochromatic-git-policy-cli fix (--all | -- <pathspec>...) [--policy <id>]...
        git monochromatic-git-policy-cli doctor
@@ -1025,13 +1025,13 @@ with a transient service and a transient scope
 ```text
 Running as unit: zfs-root-modes-fourth-service.service
 PROBE argc=2
-PROBE argv[0]=/home/user/temp/agent/zfs-root-modes-fourth-revision-2026-11-24/scratch/names-probe/argv_view
+PROBE argv[0]=~/temp/agent/zfs-root-modes-fourth-revision-2026-11-24/scratch/names-probe/argv_view
 PROBE argv[1]=boot-reconcile
           Finished with result: success
 
 Running as unit: zfs-root-modes-fourth-scope.scope
 PROBE argc=2
-PROBE argv[0]=/home/user/temp/agent/zfs-root-modes-fourth-revision-2026-11-24/scratch/names-probe/argv_view
+PROBE argv[0]=~/temp/agent/zfs-root-modes-fourth-revision-2026-11-24/scratch/names-probe/argv_view
 PROBE argv[1]=boot-reconcile
 ```
 
@@ -2752,7 +2752,7 @@ ExecStart=/usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_work
 ```sh
 sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
   monochromatic-git-policy-cli zfs-root adopt-worktree-parent \
-  --checkout /home/user/Monochromatic --device 66306 --inode 1234567
+  --checkout ~/Monochromatic --device 66306 --inode 1234567
 ```
 
 (proposal for the lines as written,
@@ -3160,7 +3160,7 @@ Option A's start,
 which is the one this design builds:
 
 ```text
-$ cd /home/user/Monochromatic
+$ cd ~/Monochromatic
 $ <the installed file> monochromatic-git-policy-cli zfs-root boot-reconcile
    the mode's own line, exit=0 or 2
    .git/cli-git-lock-holders: no marker this start made
@@ -3402,8 +3402,8 @@ and nothing else is installed where `sudo` would find it:
 ```text
 $ sudo /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
     monochromatic-git-policy-cli zfs-root adopt-worktree-parent \
-    --checkout /home/user/Monochromatic --device 66306 --inode 1234567
-   decides: root-mode grammar="adopt-worktree-parent --checkout /home/user/Monochromatic --device 66306 --inode 1234567"
+    --checkout ~/Monochromatic --device 66306 --inode 1234567
+   decides: root-mode grammar="adopt-worktree-parent --checkout ~/Monochromatic --device 66306 --inode 1234567"
             (the compiled module under `git` with these words, run keep/names-starts-fourth.log;
             dispatch case 25 has the same verdict)
 ```
@@ -3602,15 +3602,15 @@ and the second reads what the first wrote.
 
 ```text
 $ /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-    monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
-recorded: /home/user/Monochromatic is <its dataset> (GUID <number>), in pool <pool>,
+    monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic
+recorded: ~/Monochromatic is <its dataset> (GUID <number>), in pool <pool>,
 beside container <container>; the record is <the record's path>
 ```
 
 The line's words are this revision's,
 and no build prints it (proposal).
 What the module decides is measured:
-the words hand the grammar exactly `["record-checkout", "--checkout", "/home/user/Monochromatic"]`
+the words hand the grammar exactly `["record-checkout", "--checkout", "~/Monochromatic"]`
 (replay keep/names-starts-fourth.log),
 and cases 27 and 28 of the dispatch probe show the same for both modes
 (replay keep/dispatch-cases.log).
@@ -3713,7 +3713,7 @@ printing both values and naming the exact command to run,
 which is choice 9's answer:
 
 ```text
-$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
+$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic
 monochromatic-git-policy-cli zfs-root: checkout-record-differs: the record's GUID is 1234567890123456789 and the kernel
 shows 9876543210987654321. Nothing was written. Ways forward: run this command again with
 `--replace 9876543210987654321` to record this dataset, or restore the dataset the record names, which answers the
@@ -3725,15 +3725,15 @@ the old value and the new,
 and writes:
 
 ```text
-$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic --replace 9876543210987654321
-replaced: /home/user/Monochromatic keeps its path, dataset, container and pool; its GUID was
+$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic --replace 9876543210987654321
+replaced: ~/Monochromatic keeps its path, dataset, container and pool; its GUID was
 1234567890123456789 and is now 9876543210987654321. The record is <the record's path>.
 ```
 
 A value that is not the kernel's GUID refuses rather than writing:
 
 ```text
-$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic --replace 1
+$ sudo <file> monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic --replace 1
 monochromatic-git-policy-cli zfs-root: replace-token-differs: the kernel shows 9876543210987654321, and `--replace`
 was given 1. Nothing was written. Ways forward: read the kernel's GUID from this refusal and pass it whole, or run
 the command without `--replace` to read the difference again.
@@ -3750,12 +3750,12 @@ run keep/host-facts-seventh.log)
 ```text
 $ /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
     monochromatic-git-policy-cli zfs-root mount-path-descendant --dataset zpcachyos/nosnap/vm-builder-output
-mounted: zpcachyos/nosnap/vm-builder-output at /home/user/Monochromatic/package/vm-builder/cli/output
+mounted: zpcachyos/nosnap/vm-builder-output at ~/Monochromatic/package/vm-builder/cli/output
 ```
 
 ```text
 $ … mount-path-descendant --dataset zpcachyos/nosnap/vm-builder-output
-already mounted: zpcachyos/nosnap/vm-builder-output at /home/user/Monochromatic/package/vm-builder/cli/output
+already mounted: zpcachyos/nosnap/vm-builder-output at ~/Monochromatic/package/vm-builder/cli/output
 ```
 
 No build prints either line (proposal).
@@ -4076,8 +4076,8 @@ one line of the usage and one of the help,
 and the command is:
 
 ```text
-$ git monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
-   decides: root-mode grammar="record-checkout --checkout /home/user/Monochromatic"
+$ git monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic
+   decides: root-mode grammar="record-checkout --checkout ~/Monochromatic"
             (measured for `record-checkout` only: run keep/names-starts-fourth.log,
             which starts the compiled module under `git` with these words)
    prints:  the `recorded:` line of "The two modes these answers add" (proposal)
@@ -5067,7 +5067,7 @@ and the order is this:
 1.  the checkout migration of plan step 19 runs,
     which is the act that makes the checkout a dataset of its own.
     On this host the checkout is a subtree of `zpcachyos/ROOT/cos/home` today,
-    with no dataset mounted at `/home/user/Monochromatic`
+    with no dataset mounted at `~/Monochromatic`
     (replay keep/host-facts-fourth.log),
     and the step 10 record says so before the migration
     (record doc/decision/cli-git-zfs-step-10-reach-plan-text-grants-and-migration-timing.md,
@@ -5076,7 +5076,7 @@ and the order is this:
     which is the owner's act on an existing dataset in the step 19 record,
     and the property is `on` and the dataset mounted today
     (replay keep/host-facts-fourth.log);
-2.  `record-checkout --checkout /home/user/Monochromatic` runs as root.
+2.  `record-checkout --checkout ~/Monochromatic` runs as root.
     It cannot run before the migration:
     it refuses `checkout-not-a-mount-point` for a path that is not a dataset's own mount point,
     which is the precondition step 10's design states;
@@ -5311,7 +5311,7 @@ and why the design cannot leave it implicit:
   and a rule that names the symlink instead would fail closed and be visible there;
 - the rule carries what the sweep needs on top of exec:
   `capability dac_read_search`,
-  and the mount rules for `/home/user/Monochromatic` and the clone container,
+  and the mount rules for `~/Monochromatic` and the clone container,
   because ZED's profile holds `capability sys_admin` and `/dev/zfs rw` already
   (replay keep/apparmor-and-folders.txt,
   which shows both lines);
@@ -5673,7 +5673,7 @@ kept because a reader will ask:
 ## Appendix: where the probe transcripts are
 
 This round's folder,
-`/home/user/temp/agent/zfs-root-modes-seventh-revision-2026-11-24/keep/`
+`~/temp/agent/zfs-root-modes-seventh-revision-2026-11-24/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -5793,7 +5793,7 @@ the fourth round's `guards-replay-fourth.log`,
 and the third round's variant logs.
 
 The sixth read's folder,
-`/home/user/temp/agent/gate-review-zfs-root-modes-sixth-revision-2026-11-24/keep/`
+`~/temp/agent/gate-review-zfs-root-modes-sixth-revision-2026-11-24/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -5812,7 +5812,7 @@ each cited where it is used:
 with its `work/keep/variants/` beside them.
 
 The fourth read's folder,
-`/home/user/temp/agent/gate-review-zfs-root-modes-fourth-revision-2026-11-24/keep/`
+`~/temp/agent/gate-review-zfs-root-modes-fourth-revision-2026-11-24/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
