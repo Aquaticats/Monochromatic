@@ -230,22 +230,31 @@ pub(crate) fn worktree_without_index_is_clean(
             String::from_utf8_lossy(listed.stderr.as_slice()).trim()
         )));
     }
-    let Some(first) = listed
-        .stdout
-        .split(is_nul_byte)
-        .find(|entry| !entry.is_empty())
-    else {
+    // An untracked file is named before a missing tracked one: a folder left by an add cut off before its checkout
+    //  lacks every tracked file, and the person's file beside the `.git` pointer is the entry the refusal must name.
+    let mut first_tracked_change: Option<String> = None;
+    for entry in listed.stdout.split(is_nul_byte) {
+        if entry.is_empty() {
+            continue;
+        }
+        let text: String = String::from_utf8_lossy(entry).into_owned();
+        let code: &str = text.get(0..2).unwrap_or("");
+        let path: &str = text.get(3..).unwrap_or(text.as_str());
+        if code == "??" {
+            return Err(CleanRefusal::new(
+                CleanRefusalKind::Untracked,
+                format!("{path} is untracked and not ignored"),
+            ));
+        }
+        if first_tracked_change.is_none() {
+            first_tracked_change = Some(text);
+        }
+    }
+    let Some(text) = first_tracked_change else {
         return Ok(());
     };
-    let text: String = String::from_utf8_lossy(first).into_owned();
     let code: &str = text.get(0..2).unwrap_or("");
     let path: &str = text.get(3..).unwrap_or(text.as_str());
-    if code == "??" {
-        return Err(CleanRefusal::new(
-            CleanRefusalKind::Untracked,
-            format!("{path} is untracked and not ignored"),
-        ));
-    }
     if code.contains('U') {
         return Err(CleanRefusal::new(
             CleanRefusalKind::Unmerged,
