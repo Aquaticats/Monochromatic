@@ -183,6 +183,16 @@ pub enum RuleConfig {
         /// Text written before the `[env]` table.
         header: Option<ValueExpr>,
     },
+    /// Write a JSON array listing the existing non-empty directories that match the globs.
+    DirectoryPathList {
+        /// Unique rule id.
+        id: String,
+        /// Repo-relative output path.
+        output: String,
+        /// Directory globs,
+        /// for example `package/*/*/node_modules/.bin`.
+        directories: Vec<String>,
+    },
     /// Split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
     /// optionally skipping a leading byte prefix already covered elsewhere,
     /// and prune stale files matching the rule's prefix and suffix.
@@ -310,6 +320,10 @@ impl RuleConfig {
                 id,
                 ..
             } => return id,
+            RuleConfig::DirectoryPathList {
+                id,
+                ..
+            } => return id,
             RuleConfig::SplitLines {
                 id,
                 ..
@@ -364,6 +378,9 @@ impl RuleConfig {
             RuleConfig::MisePathList {
                 ..
             } => return "mise-path-list",
+            RuleConfig::DirectoryPathList {
+                ..
+            } => return "directory-path-list",
             RuleConfig::SplitLines {
                 ..
             } => return "split-lines",

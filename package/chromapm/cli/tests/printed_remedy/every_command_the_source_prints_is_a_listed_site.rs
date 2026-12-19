@@ -115,7 +115,7 @@ const LISTED: &[ListedSite] = &[
         file: "toolchain/tool_env.rs",
         command: "chromapm install --lockfile-only",
         how_many: 1,
-        why: "the mise fragment is written only for a checkout (`Scope::mise_env_file` is `None` for the machine), so this\n              sentence is printed by a repository run only",
+        why: "the tool environment declaration is written only for a checkout (`Scope::tool_env_file` is `None` for the machine), so this\n              sentence is printed by a repository run only",
     },
     ListedSite {
         file: "toolchain/tool_env.rs",
