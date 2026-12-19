@@ -200,7 +200,9 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
   `.*` stays ignored except `.claude-plugin/` at the root and in plugin packages,
-  whose catalog and plugin manifests the Claude Code plugin source tests declare as inputs;
+  whose catalog and plugin manifests the Claude Code plugin source tests declare as inputs,
+  and except any other dot directory a `pants.inputs` entry needs,
+  which `pants.toml` re-includes with a `!` pattern;
   `node_modules/`,
   `target/` and the retired package folders stay ignored.
 - Workspace dependency entries include `package.json` workspace links and
@@ -218,6 +220,12 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   sandboxed tasks depend on them,
   and workspace tasks invalidate on
   them.
+  A declared input under a dot directory reaches Pants only when `pants.toml`
+  re-includes that directory in `pants_ignore`,
+  because the `.*/` entry ignores every dot directory;
+  `package/mutation-test/cli-cargo-mutants` declares
+  `package/forbidden-strings/core/.cargo/mutants.toml`
+  this way.
   A declared path outside the tracked tree is kept as an explicit ignored
   runtime input,
   as a file or as a folder when its declaration ends with a
