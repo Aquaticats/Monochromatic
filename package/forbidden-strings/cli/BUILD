@@ -749,7 +749,7 @@ adhoc_tool(
 adhoc_tool(
     name="scan.all",
     runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\n// No --rules flag: the root mise [env] exports FORBIDDEN_STRINGS_RULES\n// pointing at the two appendixes (.config/mise/conf.d/20-env.toml; the retired\n// root forbidden-strings.local.txt no longer exists). --builtin-rules\n// mirrors how the commit gate and CI invoke the scanner.\nconst child = spawn(\n  './package/forbidden-strings/cli/target/release/forbidden-strings',\n  ['--builtin-rules', '--all'],\n  { cwd: '../../..', stdio: 'inherit' },\n)\nawait once(child, 'exit')\nif (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(child.exitCode)}`)"],
+    args=["--input-type=module-typescript", "-e", "\nconst { spawn } = await import('node:child_process')\nconst { once } = await import('node:events')\n// No --rules flag: the root environment exports FORBIDDEN_STRINGS_RULES\n// pointing at the two appendixes (the retired root\n// forbidden-strings.local.txt no longer exists). --builtin-rules\n// mirrors how the commit gate and CI invoke the scanner.\nconst child = spawn(\n  './package/forbidden-strings/cli/target/release/forbidden-strings',\n  ['--builtin-rules', '--all'],\n  { cwd: '../../..', stdio: 'inherit' },\n)\nawait once(child, 'exit')\nif (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(child.exitCode)}`)"],
     execution_dependencies=[":sources", "//:gitignore", ":build"],
     workdir=".",
     environment="workspace",
