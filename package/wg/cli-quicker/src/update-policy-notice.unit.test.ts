@@ -205,7 +205,7 @@ await describe({
         for (
           const phrase of [
             'what can imitate it',
-            'the executable\'s file name (mise, chromapm, node)',
+            'the executable\'s file name (pants, chromapm, node)',
             'the tail of a toolchain script path',
             'inside a home directory the user can write',
             'Any program the user can run from such a path, or under such a name, leaves outside the tunnel too',
@@ -228,7 +228,7 @@ await describe({
         const notice = updatePolicyNotice({ hosts: UPDATE_HOSTS, providerHosts: PROVIDER_HOSTS, },);
         for (
           const phrase of [
-            'the executable\'s file name (mise, chromapm, node)',
+            'the executable\'s file name (pants, chromapm, node)',
             'another pid namespace',
             'shared CDN address',
             'without any switch',
@@ -376,7 +376,7 @@ await describe({
             '/repo/a/wg-quicker-exempt, /usr/bin/wg-quicker-exempt',
             'this config sets ExemptMark',
             'The start stops here and is rolled back',
-            'mise run //package/wg/cli-quicker-exempt:build',
+            'pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build',
             'secure_path',
             'The caller\'s own PATH is never searched',
             'A config without ExemptMark does not need the program',
