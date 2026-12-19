@@ -141,6 +141,7 @@ export function trashSteps(
  */
 export function emptySteps(): readonly AndroidStep[] {
   return [
+    { does: 'refusePermissionDialog', },
     {
       does: 'waitFor',
       label: text('Allow access',),

@@ -266,6 +266,18 @@ export async function applySetup(
     tag: applySetup.name,
     l: logger,
   },);
+  // The cover stayed sideways after the tabletop rotation. Return the private guest to its natural cover
+  // orientation before opening the player. Free the rotation for the inner display and the tabletop turn.
+  if (setup.device === 'fold') {
+    await adbShell({
+      target: adb,
+      args: [
+        'wm',
+        'user-rotation',
+        ...setup.display === 'cover' ? ['lock', '0',] : ['free',],
+      ],
+    },);
+  }
   if (setup.baseState !== undefined) {
     await adbShell({
       target: adb,
