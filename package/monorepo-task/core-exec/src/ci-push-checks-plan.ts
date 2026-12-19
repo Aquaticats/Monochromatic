@@ -19,6 +19,7 @@ import {
 import type { DependencyGraph, } from './ci-push-checks-manifests.ts';
 import { decideOxlintCheck, } from './ci-push-checks-oxlint-package-selection.ts';
 import { OXLINT_PACKAGES_CHECK_ID, } from './ci-push-checks-oxlint-record-state.ts';
+import { oxlintShardMatrixOf, } from './ci-push-checks-oxlint-shards.ts';
 import {
   type ChangedPaths,
   type CheckDecision,
@@ -196,6 +197,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         graph: input.graph,
       },);
       /**
+       The matrix of shards the workflow expands this Oxlint check into.
+       */
+      const matrix = oxlintShardMatrixOf({ packages: decision.packages, },);
+      /**
        The carry token the quick job writes for this Oxlint check.
        */
       const carry = carryTokenOf({
@@ -205,9 +210,10 @@ export async function planOf(input: PlanInput,): Promise<readonly CheckDecision[
         record,
         headCommit: input.headCommit,
       },);
-      decisions.push(carry === '' ? decision : {
+      decisions.push({
         ...decision,
-        carry,
+        matrix,
+        ...(carry === '' ? {} : { carry, }),
       },);
       continue;
     }
@@ -384,6 +390,9 @@ export function outputLinesOf({
     );
     if (decision.packages !== undefined) {
       lines.push(`check-${decision.id}-packages=${decision.packages}`,);
+    }
+    if (decision.matrix !== undefined) {
+      lines.push(`check-${decision.id}-matrix=${decision.matrix}`,);
     }
   }
   return lines;
