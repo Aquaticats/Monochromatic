@@ -211,7 +211,9 @@ pub enum Command {
 /// ```
 #[derive(Debug, Subcommand)]
 pub enum WatchServiceCommand {
-    /// Write the user unit, link it into `default.target.wants` without a reload, and start it.
+    /// Write the user unit,
+    /// link it into `default.target.wants` without a reload,
+    /// and start it.
     Install {
         /// Write the unit without enabling or starting it.
         #[arg(long)]

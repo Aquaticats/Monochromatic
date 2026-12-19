@@ -1,7 +1,8 @@
 //! What:
 //!  Tests for the watch service unit and its install.
 //! Why:
-//!  The unit's paths, limits and measurement citation are the shipped behavior,
+//!  The unit's paths,
+//!  limits and measurement citation are the shipped behavior,
 //! and writing it without enabling it must touch only the unit file.
 //!
 //! In TS you'd write (pseudocode):

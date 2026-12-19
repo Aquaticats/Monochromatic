@@ -223,15 +223,20 @@ section "file-enforcer's watch at login").
 The session-start hooks of Claude Code (`package/claude-code-plugin/session-start-housekeeping`)
 and Pi (`package/pi-plugin/refresh-before-load`) stay as backstops,
 and so does the push checks' file check
-(`.github/workflows/push-checks.yml`, steps `committed-file-drift` and `local-file-drift`).
+(`.github/workflows/push-checks.yml`,
+steps `committed-file-drift` and `local-file-drift`).
 
 The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
 `WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
-which finds `notify-send`, and asks the login target to start it (`WantedBy=default.target`).
+which finds `notify-send`,
+and asks the login target to start it (`WantedBy=default.target`).
 It carries two limits sized from the 18-hour overnight trial of `watch`
-(`package/file-enforcer/core-rust/README.md`, section "Running watch all day"):
-`MemoryMax=32M`, about eight times the measured peak resident memory of 4,084 kB,
-and `CPUQuota=25%`, a quarter of one core against the measured 2.2 s of processor time
+(`package/file-enforcer/core-rust/README.md`,
+section "Running watch all day"):
+`MemoryMax=32M`,
+about eight times the measured peak resident memory of 4,084 kB,
+and `CPUQuota=25%`,
+a quarter of one core against the measured 2.2 s of processor time
 (1.41 s user and 0.79 s system) over the night.
 The measurement is written in comments beside the values in the unit.
 `Restart=on-failure` starts a failed watch again at the manager's default pace;
@@ -244,7 +249,8 @@ and `~/.config/systemd/user` otherwise.
 `--binary <path>` names another executable,
 and `--no-enable` writes the unit without asking the manager.
 On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
-linked in `default.target.wants`, and active over `/home/user/Monochromatic`
+linked in `default.target.wants`,
+and active over `/home/user/Monochromatic`
 with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
 To stop the service without removing it:
@@ -262,12 +268,14 @@ systemctl --user --no-ask-password reset-failed file-enforcer-watch.service
 ```
 
 A manager that started with the unit enabled keeps its copy until the next boot on this account,
-which lingers (`Linger=yes`), or until a reload a person runs;
+which lingers (`Linger=yes`),
+or until a reload a person runs;
 no step of this package asks for that reload
 (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 `file-enforcer watch-service install` runs again the same way to restore it.
 
-Unapproved and non-final: the owner accepted the service on 2026-12-19;
+Unapproved and non-final:
+the owner accepted the service on 2026-12-19;
 the `file-enforcer-watch-runs-at-login` run wrote and checked this section and the install on this workstation,
 with no separate reviewer.
 

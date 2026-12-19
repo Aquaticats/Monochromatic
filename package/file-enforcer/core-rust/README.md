@@ -402,11 +402,14 @@ Those last two are the defects the first trial showed.
 The watch's resident memory peaked at 4,084 kB,
 and it used 1.41 s of user and 0.79 s of system processor time over the night.
 The owner chose on 2026-12-19 to start `file-enforcer watch` over the main checkout as a systemd user
-service at login, with the session-start hook and the push checks' file check as backstops
+service at login,
+with the session-start hook and the push checks' file check as backstops
 (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 section "file-enforcer's watch at login").
-The command line installs it and records its limits, stop and removal in
-`package/file-enforcer/cli/README.md`, section "Running watch at login".
+The command line installs it and records its limits,
+stop and removal in
+`package/file-enforcer/cli/README.md`,
+section "Running watch at login".
 
 ### Whole sources and waiting
 

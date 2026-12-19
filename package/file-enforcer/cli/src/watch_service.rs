@@ -3,7 +3,8 @@
 //! and the command that installs it.
 //! Why:
 //!  The owner chose on 2026-12-19 that a systemd user service starts `file-enforcer watch`
-//! over the main checkout at login, with the session-start hook and the push checks' file check
+//! over the main checkout at login,
+//!  with the session-start hook and the push checks' file check
 //! as backstops
 //! (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
 //! section "file-enforcer's watch at login").
@@ -70,7 +71,8 @@ pub const MEMORY_MAX: &str = "32M";
 /// a quarter of one core is far above that measured average and still caps a runaway loop
 /// without slowing a hand edit's single-file write,
 /// which is a small fraction of the 0.81 to 1.00 s of CPU a full repository check took
-/// (`package/file-enforcer/core-rust/README.md`, section "Cost at rest").
+/// (`package/file-enforcer/core-rust/README.md`,
+/// section "Cost at rest").
 pub const CPU_QUOTA: &str = "25%";
 
 /// How long one manager command may take to answer.
