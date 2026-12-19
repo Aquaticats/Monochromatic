@@ -50,33 +50,20 @@ use truepeak_core::Decision;
 use std::path::PathBuf;
 
 /// What:
-///      `use tokio::sync::mpsc::UnboundedSender;`.
-///  The cloneable write end of an unbounded channel;
-///  `send` is synchronous.
+///      `use std::sync::mpsc;`.
+///  Built-in single-value reply channel (`sync_channel(1)`).
 /// Why:
-///       The handle enqueues requests without entering the runtime.
+///       Read calls create a reply pair and block on the receiver with no async runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // a sync-push queue sender
+/// // a one-shot resolve/wait pair
 /// ```
-use tokio::sync::mpsc::UnboundedSender;
+use std::sync::mpsc;
 
 /// What:
-///      `use tokio::sync::oneshot;`.
-///  A single-value reply channel.
-/// Why:
-///       Read calls create a reply pair and block on the receiver.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // a one-shot resolve/await pair
-/// ```
-use tokio::sync::oneshot;
-
-/// What:
-///      `use super::service::{self, Read, Upsert, Write};`.
-///  The actor module plus its three request types.
+///      `use super::service::{self, Read, ReadSender, Upsert, Write, WriteSender};`.
+///  The actor module plus its sender and request types.
 /// Why:
 ///       The handle spawns the actor and builds the requests it serves,
 ///           reading with `Read` and writing with a `Write` that wraps one `Upsert`.
@@ -88,8 +75,10 @@ use tokio::sync::oneshot;
 use super::service::{
     self,
     Read,
+    ReadSender,
     Upsert,
     Write,
+    WriteSender,
 };
 
 /// What:
@@ -120,9 +109,9 @@ pub(crate) struct CacheHandle {
     /// ```ts
     /// readTx: Sender<Read>;
     /// ```
-    read_tx: UnboundedSender<Read>,
+    read_tx: ReadSender,
     /// What:
-    ///      `write_tx: UnboundedSender<Write>`.
+    ///      `write_tx: WriteSender`.
     ///  The write-request sender.
     /// Why:
     ///       Carries fire-and-forget `Write` requests to the actor's write arm;
@@ -132,7 +121,7 @@ pub(crate) struct CacheHandle {
     /// ```ts
     /// writeTx: Sender<Write>;
     /// ```
-    write_tx: UnboundedSender<Write>,
+    write_tx: WriteSender,
 }
 
 /// What:
@@ -273,32 +262,14 @@ impl CacheHandle {
         // ```ts
         // const [replyTx, replyRx] = oneshot();
         // ```
-        let (reply_tx, reply_rx) = oneshot::channel();
-        // What:     Send the request; a closed actor => treat as a miss.
-        // Why:      Never hang or panic if the cache thread is gone.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!readTx.send({ kind: "get", fingerprint, reply: replyTx })) return null;
-        // ```
-        if self
-            .read_tx
-            .send(Read::Get {
-                fingerprint,
-                reply: reply_tx,
-            })
-            .is_err()
-        {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::Get {
+            fingerprint,
+            reply: reply_tx,
+        }) {
             return None;
         }
-        // What:     Block for the answer; flatten send/recv failure into `None`.
-        // Why:      `blocking_recv` is valid here (the caller is NOT inside the runtime).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return (await replyRx) ?? null;
-        // ```
-        return reply_rx.blocking_recv().ok().flatten();
+        return reply_rx.recv().ok().flatten();
     }
 
     /// What:
@@ -348,30 +319,12 @@ impl CacheHandle {
         // ```ts
         // const [replyTx, replyRx] = oneshot();
         // ```
-        let (reply_tx, reply_rx) = oneshot::channel();
-        // What:     Send; a closed actor => empty set (skip-check finds nothing cached).
-        // Why:      Degrade to "re-measure everything", never hang.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // if (!readTx.send({ kind: "known", reply: replyTx })) return new Set();
-        // ```
-        if self
-            .read_tx
-            .send(Read::Known {
-                reply: reply_tx,
-            })
-            .is_err()
-        {
+        let (reply_tx, reply_rx) = mpsc::sync_channel(1);
+        if !self.read_tx.send(Read::Known {
+            reply: reply_tx,
+        }) {
             return HashSet::new();
         }
-        // What:     Block for the snapshot; any failure => empty set.
-        // Why:      The skip-check tolerates an empty snapshot (it just re-measures).
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // return (await replyRx) ?? new Set();
-        // ```
-        return reply_rx.blocking_recv().unwrap_or_default();
+        return reply_rx.recv().unwrap_or_default();
     }
 }

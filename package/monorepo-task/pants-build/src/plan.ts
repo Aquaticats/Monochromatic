@@ -92,9 +92,20 @@ function directFanoutChildren({
 
  @param task - resolved task
 
+ @param declaredOutputs - package-relative outputs the manifest declares for the task
+
  @returns true for formatters, generators and other side-effect tasks
  */
-export function isWriterTask(task: TaskDefinition,): boolean {
+export function isWriterTask({
+  task,
+  declaredOutputs = [],
+}: {
+  readonly task: TaskDefinition;
+  readonly declaredOutputs?: readonly string[];
+},): boolean {
+  if (declaredOutputs.length > 0) {
+    return true;
+  }
   /**
    Segments value computed for this task.
    */
@@ -1622,7 +1633,10 @@ export function planTask({
         ? DEFAULT_WATCH_TIMEOUT_SECONDS
         : 900,
       extraEnv: {},
-      writer: isWriterTask(task,),
+      writer: isWriterTask({
+        task,
+        declaredOutputs: declaredPlacement?.outputs ?? [],
+      },),
       usage: task.merged
         .usage
         !== undefined,
@@ -1668,7 +1682,10 @@ export function planTask({
     timeout: watchTask && (timeoutOverride === undefined)
       ? DEFAULT_WATCH_TIMEOUT_SECONDS
       : settings.timeout,
-    writer: isWriterTask(task,),
+    writer: isWriterTask({
+      task,
+      declaredOutputs: declaredPlacement?.outputs ?? [],
+    },),
     usage: task.merged
       .usage
       !== undefined,
@@ -1755,21 +1772,27 @@ export function planTask({
      */
     let session = base.session;
     /**
+     Whether any step writes the checkout or declares an output there.
+     */
+    let writer = base.writer;
+    /**
      Workspace reason inherited from a privileged step, when the task has none.
      */
     let sequenceWorkspaceReason = base.workspaceReason;
     for (const step of steps) {
-      if (session && (sequenceWorkspaceReason !== undefined)) {
-        break;
-      }
-      if ((step.kind === 'plan') && (step.plan !== undefined)) {
-        if (step.plan
-          .session
-          === true) {
+      /**
+       Plan of the step, when the step carries one.
+       */
+      const stepPlan = step.plan;
+      if ((step.kind === 'plan') && (stepPlan !== undefined)) {
+        if (stepPlan.session === true) {
           session = true;
-          sequenceWorkspaceReason ??= step.plan
-            .workspaceReason;
         }
+        if (stepPlan.writer) {
+          writer = true;
+        }
+        sequenceWorkspaceReason ??= stepPlan
+          .workspaceReason;
         continue;
       }
       /**
@@ -1791,6 +1814,9 @@ export function planTask({
           session = true;
           sequenceWorkspaceReason ??= childPlan.workspaceReason;
         }
+        if (childPlan?.writer === true) {
+          writer = true;
+        }
         continue;
       }
       if ((step.kind === 'fanout') && (step.address !== undefined)) {
@@ -1807,11 +1833,15 @@ export function planTask({
             session = true;
             sequenceWorkspaceReason ??= childPlan.workspaceReason;
           }
+          if (childPlan?.writer === true) {
+            writer = true;
+          }
         }
       }
     }
     return {
       ...base,
+      writer,
       ...(sequenceWorkspaceReason === undefined ? {} : { workspaceReason: sequenceWorkspaceReason, }),
       session,
       kind: 'sequence',

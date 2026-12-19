@@ -75,9 +75,10 @@ export function installedLoaderMenu(): string {
 /**
  An INF that matches three QEMU devices to an install section with no service,
  so ReactOS installs them with no driver instead of asking on the screen.
- ReactOS's `SetupDiInstallDevice` tolerates the missing services section it is
- told of, while the usual `AddService=,2` returns success with
- `ERROR_INVALID_PARAMETER` left set
+ ReactOS's `SetupDiInstallDevice` accepts an install section with no services
+ section. Windows's documented form, `AddService=,2`, also let these devices
+ install in a probe, though the services call beneath it returns success with
+ `ERROR_INVALID_PARAMETER` still set
  (`doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`).
  With this file in place all three installed quietly on 2026-12-18.
 

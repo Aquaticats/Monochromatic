@@ -60,24 +60,14 @@ ringbuf = { workspace = true }
 # src/service.rs (the native true-peak service handle) drives. A path dependency (not a
 # version) because it is an unpublished in-repo crate; it carries its own empty [workspace]
 # table, so this path dep does not pull this Gradle-island crate into a shared cargo
-# workspace. The `service` feature pulls Turso (the pure-Rust SQLite rewrite: no C, so it
-# cross-compiles for the Android ABIs; the Stage-0 spike proved arm64-v8a + x86_64 builds
-# and an in-process round-trip to an app-private path) and Tokio transitively; the cache
-# schema, its exact-over-probe precedence, and the gain math all live in the shared crate,
-# so Kotlin no longer owns a JSON peak cache or the gain calculation. The `fingerprint` feature
-# adds the shared `track_fingerprint` (XXH3-64 through `twox-hash`, run-time AVX2/SSE2/NEON
-# selection, no `-C target-feature` flag) behind src/fingerprint.rs, the same function the
-# desktop crate calls. See ../../../doc/decision/music-player-fingerprint-hash.md.
+# workspace. The `service` feature pulls `rusqlite` with `bundled` SQLite 3 (synchronous,
+# no async runtime needed); the cache schema, its exact-over-probe precedence, and the gain
+# math all live in the shared crate, so Kotlin no longer owns a JSON peak cache or the gain
+# calculation. The `fingerprint` feature adds the shared `track_fingerprint` (XXH3-64 through
+# `twox-hash`, run-time AVX2/SSE2/NEON selection, no `-C target-feature` flag) behind
+# src/fingerprint.rs, the same function the desktop crate calls. See
+# ../../../doc/decision/music-player-fingerprint-hash.md.
 truepeak-core = { path = "../../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
-
-# Async runtime for the native true-peak service (src/service.rs): a dedicated thread runs a
-# current-thread Tokio runtime that drives the shared `DecisionCache`'s Turso futures, and the
-# JNI threads reach it through an `mpsc` request channel + `oneshot` replies. Same feature set
-# as the desktop crate's cache actor: `rt` (build the current-thread runtime), `sync` (the
-# channels), `macros` (`select!` to bias reads ahead of a warming write backlog). NOT
-# `rt-multi-thread`: one actor thread is enough. Tokio is pure Rust, so it cross-compiles for
-# the Android ABIs with nothing extra to clear.
-tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 
 # The logging facade, its subscriber, and the Android logcat layer (src/logging.rs). Android
 # stderr never reaches logcat, so tracing events (this crate's and truepeak-core's, now
@@ -107,7 +97,6 @@ opus = ">=0.4"
 paranoid-android = ">=0.2.2"
 ringbuf = ">=0.6.0"
 symphonia = ">=0.6.1"
-tokio = ">=1.54.2"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 

@@ -1,0 +1,945 @@
+---cargo
+[package]
+edition = "2024"
+
+[dependencies]
+__RUST_CLI_FY_DEPENDENCY__
+---
+//! What:
+//!     The generated Cargo script that calls one function of the called crate.
+//! Why:
+//!     Cargo compiles this single file as its own package,
+//!     with the called crate as a path dependency,
+//!     and the compiler infers each word's type from the called signature.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // One generated module that imports the called library and calls one function.
+//! ```
+
+/// What:
+///     `Debug` and `Display` are Rust's two formatting traits:
+///     `Debug` is the developer-facing `{:?}` form and `Display` is the `{}` form.
+///     Their siblings are `LowerHex` and `Octal`, which format numbers in other bases.
+/// Why:
+///     A returned value uses `Display` when its type implements it and `Debug` otherwise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `String(value)` and `util.inspect(value)` are the two forms.
+/// ```
+use std::fmt::{Debug, Display};
+/// What:
+///     `Path` is a borrowed filesystem path and `PathBuf` is the sibling that owns one.
+///     Its other sibling `&str` holds text rather than a path but is accepted as a word too.
+/// Why:
+///     The word converter accepts both borrowed and owned path types for function parameters.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: paths are plain strings.
+/// ```
+use std::path::{Path, PathBuf};
+
+/// What:
+///     `FAILURE_EXIT_STATUS` is the status a failed argument conversion uses.
+/// Why:
+///     A named status avoids a bare number in the exit call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAILURE_EXIT_STATUS = 1;
+/// ```
+const FAILURE_EXIT_STATUS: i32 = 1;
+
+/// What:
+///     `FromCliArgument` converts one runtime word into the parameter type the called
+///     function declares.
+///     `Sized` is the bound that lets a function return `Self` by value.
+/// Why:
+///     The compiler picks the implementation from the called function's signature,
+///     so the caller needs no type annotation on the command line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface FromCliArgument<T> {
+///   fromCliArgument(word: string): T;
+/// }
+/// ```
+pub trait FromCliArgument<'a>: Sized {
+    /// What:
+    ///     Converts one borrowed word into `Self`, or returns a plain error text.
+    /// Why:
+    ///     A bad word becomes a message on standard error instead of a panic.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// fromCliArgument(word: string): T; // throws on a bad word
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String>;
+}
+
+/// What:
+///     `impl FromCliArgument for &str` returns the borrowed word unchanged.
+/// Why:
+///     A function taking `&str` needs no allocation and the word already lives as long as `words`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A `&str` is already the word; no conversion is needed.
+/// ```
+impl<'a> FromCliArgument<'a> for &'a str {
+    /// What:
+    ///     Returns a success result wrapping the same borrowed word.
+    /// Why:
+    ///     `Result::Ok` is the success variant of Rust's result type.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return word;
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `Ok(word)` wraps the borrowed word as a successful conversion.
+        return Ok(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for &Path` borrows the word as a filesystem path.
+/// Why:
+///     A function taking `&Path` can read `Path::new(word)` without copying the text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // A path is the same string value.
+/// ```
+impl<'a> FromCliArgument<'a> for &'a Path {
+    /// What:
+    ///     Builds a borrowed `Path` view over the word.
+    /// Why:
+    ///     `Path::new` creates the borrow without owning or copying the text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return Path(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `Path::new` borrows the word as a path view.
+        return Ok(Path::new(word));
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for String` copies the word into an owned string.
+/// Why:
+///     A function taking `String` owns its parameter, so the conversion allocates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // JS strings are immutable values; no ownership distinction exists.
+/// ```
+impl<'a> FromCliArgument<'a> for String {
+    /// What:
+    ///     Copies the borrowed word into a new owned `String`.
+    /// Why:
+    ///     The converted value must outlive the borrowed word.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return String(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `to_owned` allocates an owned copy of the borrowed text.
+        return Ok(word.to_owned());
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for PathBuf` copies the word into an owned path buffer.
+/// Why:
+///     A function taking `PathBuf` owns its path, so the conversion allocates.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Paths are plain strings.
+/// ```
+impl<'a> FromCliArgument<'a> for PathBuf {
+    /// What:
+    ///     Builds an owned `PathBuf` from the word.
+    /// Why:
+    ///     `Path::new(word).to_path_buf()` owns the path text without borrowing `word`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return word;
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `Path::new(word).to_path_buf()` allocates an owned path.
+        return Ok(Path::new(word).to_path_buf());
+    }
+}
+
+/// What:
+///     `parse_word` parses a word into a number or other type implementing `FromStr`.
+///     `FromStr` is Rust's trait for parsing text into a type; its sibling `TryFrom` converts
+///     between existing values instead of text.
+/// Why:
+///     Primitives share one parse-and-format error path instead of repeating it for each type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseWord<T>(word: string): T {
+///   const value = codec.parse(word);
+///   if (!ok) throw new Error(`cannot parse ${JSON.stringify(word)} as ${T.name}: ${error}`);
+///   return value;
+/// }
+/// ```
+fn parse_word<T>(word: &str) -> Result<T, String>
+where
+    // `FromStr` gives the `parse` call its conversion for every primitive type.
+    T: std::str::FromStr,
+    // `Display` lets the parse error be formatted into the plain message.
+    T::Err: Display,
+{
+    // `word.parse` reads the text into `T`; `map_err` transforms a parse failure into a message.
+    return word
+        .parse::<T>()
+        // What:     The closure captures `word` and receives the parse error.
+        // Why:      The message names the word and the requested type.
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // .catch((error) => `cannot parse ${JSON.stringify(word)} as ${T.name}: ${error}`)
+        // ```
+        .map_err(|error| {
+            return format!(
+                "cannot parse {word:?} as {}: {error}",
+                std::any::type_name::<T>()
+            );
+        });
+}
+
+// What:     Each primitive below implements the word converter by calling `parse_word`.
+// Why:      Numbers, booleans and characters all parse from text through `FromStr`.
+// In TS you'd write (pseudocode):
+// ```ts
+// for (const primitive of [Boolean, Number, ...]) {}
+// ```
+/// What:
+///     `impl FromCliArgument for bool` turns `true` or `false` into a boolean.
+/// Why:
+///     A function taking a boolean parameter can receive a plain word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Boolean(word)
+/// ```
+impl<'a> FromCliArgument<'a> for bool {
+    /// What:
+    ///     Parses the word as `bool`.
+    /// Why:
+    ///     The shared parser gives the parse error message.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<boolean>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for char` turns a one-character word into `char`.
+/// Why:
+///     A function taking a character parameter can receive a one-character word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // word.length === 1 ? word : throw
+/// ```
+impl<'a> FromCliArgument<'a> for char {
+    /// What:
+    ///     Parses the word as `char`.
+    /// Why:
+    ///     The shared parser rejects words that are not one character.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<string>(word)[0];
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for i8` parses a signed eight-bit integer.
+///     Its sibling `u8` is the unsigned variant and `i16` is the wider signed variant.
+/// Why:
+///     A function taking `i8` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for i8 {
+    /// What:
+    ///     Parses the word as `i8`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for i16` parses a signed sixteen-bit integer.
+/// Why:
+///     A function taking `i16` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for i16 {
+    /// What:
+    ///     Parses the word as `i16`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for i32` parses a signed thirty-two-bit integer.
+/// Why:
+///     A function taking `i32` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for i32 {
+    /// What:
+    ///     Parses the word as `i32`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for i64` parses a signed sixty-four-bit integer.
+/// Why:
+///     A function taking `i64` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for i64 {
+    /// What:
+    ///     Parses the word as `i64`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for i128` parses a signed 128-bit integer.
+/// Why:
+///     A function taking `i128` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // BigInt(word)
+/// ```
+impl<'a> FromCliArgument<'a> for i128 {
+    /// What:
+    ///     Parses the word as `i128`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<bigint>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for isize` parses a pointer-width signed integer.
+/// Why:
+///     A function taking `isize` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for isize {
+    /// What:
+    ///     Parses the word as `isize`.
+    /// Why:
+    ///     The shared parser gives the signed range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for u8` parses an unsigned eight-bit integer.
+/// Why:
+///     A function taking `u8` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for u8 {
+    /// What:
+    ///     Parses the word as `u8`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for u16` parses an unsigned sixteen-bit integer.
+/// Why:
+///     A function taking `u16` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for u16 {
+    /// What:
+    ///     Parses the word as `u16`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for u32` parses an unsigned thirty-two-bit integer.
+/// Why:
+///     A function taking `u32` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for u32 {
+    /// What:
+    ///     Parses the word as `u32`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for u64` parses an unsigned sixty-four-bit integer.
+/// Why:
+///     A function taking `u64` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for u64 {
+    /// What:
+    ///     Parses the word as `u64`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for u128` parses an unsigned 128-bit integer.
+/// Why:
+///     A function taking `u128` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // BigInt(word)
+/// ```
+impl<'a> FromCliArgument<'a> for u128 {
+    /// What:
+    ///     Parses the word as `u128`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<bigint>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for usize` parses a pointer-width unsigned integer.
+/// Why:
+///     A function taking `usize` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for usize {
+    /// What:
+    ///     Parses the word as `usize`.
+    /// Why:
+    ///     The shared parser gives the unsigned range error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for f32` parses a thirty-two-bit floating-point number.
+/// Why:
+///     A function taking `f32` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for f32 {
+    /// What:
+    ///     Parses the word as `f32`.
+    /// Why:
+    ///     The shared parser gives the float parse error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `impl FromCliArgument for f64` parses a sixty-four-bit floating-point number.
+/// Why:
+///     A function taking `f64` can receive its decimal word.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Number(word)
+/// ```
+impl<'a> FromCliArgument<'a> for f64 {
+    /// What:
+    ///     Parses the word as `f64`.
+    /// Why:
+    ///     The shared parser gives the float parse error.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return parseWord<number>(word);
+    /// ```
+    fn from_cli_argument(word: &'a str) -> Result<Self, String> {
+        // `parse_word` parses and formats any parse error.
+        return parse_word::<Self>(word);
+    }
+}
+
+/// What:
+///     `argument` converts one word into whatever type the call site's function expects.
+/// Why:
+///     `T` is inferred from where the returned value is passed,
+///     so callers never write the parameter type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function argument<T>(word: string): T {
+///   return T.fromCliArgument(word);
+/// }
+/// ```
+pub fn argument<'a, T: FromCliArgument<'a>>(word: &'a str) -> Result<T, String> {
+    // `T::from_cli_argument` runs the implementation the compiler chose from the call site.
+    return T::from_cli_argument(word);
+}
+
+/// What:
+///     `Wrap<T>` is a transparent newtype around a returned value.
+///     Its sibling shape is printing the value directly, which would force one trait bound.
+/// Why:
+///     Autoref specialization below uses the number of reference layers around `Wrap`
+///     to select `Display` over `Debug` and to handle the six `Result` type pairs at fixed ranks.
+///
+/// Autoref specialization, explained here where it stands:
+///     Rust method lookup tries the receiver's exact reference type first,
+///     then automatically dereferences one `&` at a time until it finds a `Print` implementation
+///     whose trait bounds the concrete type satisfies.
+///     Stage 1: `&Wrap<T>` is implemented for every `T: Debug`, so it is always the fallback.
+///     Stage 2: `&&Wrap<T>` is implemented for `T: Display`;
+///     for a `Display` type the receiver `&&Wrap<T>` matches this more specific implementation,
+///     while a `Debug`-only type falls back one dereference to stage 1.
+///     Stages 3 to 6 handle a returned `Result<T, E>`:
+///     the combinations of `Debug`/`Display` for `T` and `E` sit on `&&&` to `&&&&&&Wrap<Result<T, E>>`;
+///     the call site always builds six references,
+///     and method lookup falls back through the reference levels until it reaches the
+///     most specific combination whose bounds hold.
+///     A `Result::Err` arm prints the error on standard error and exits nonzero instead of printing a value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type Wrap<T> = { value: T };
+/// // There is no static method-resolution equivalent; a union tag would select the printer at runtime.
+/// ```
+struct Wrap<T>(T);
+
+/// What:
+///     `Print` is the trait whose `print` method performs the selected formatting.
+/// Why:
+///     Each reference level and type-bound combination implements it,
+///     giving the compiler a way to choose one printer without reading the function's return type.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// interface Print { print(): void; }
+/// ```
+trait Print {
+    /// What:
+    ///     Consumes the receiver and prints or reports the wrapped value.
+    /// Why:
+    ///     The selected implementation writes the final output and never returns a value.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// print(): void;
+    /// ```
+    fn print(self);
+}
+
+/// What:
+///     `impl Print for &Wrap<T>` is the `Debug` fallback for every `T: Debug`.
+/// Why:
+///     A type with no `Display` reaches this stage after trying the higher reference levels.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Fallback: print util.inspect(value).
+/// ```
+impl<T: Debug> Print for &Wrap<T> {
+    /// What:
+    ///     Prints the wrapped value with `Debug` formatting on standard output.
+    /// Why:
+    ///     `Debug` is the last formatting choice when no `Display` implementation applies.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// console.log(inspect(this.value));
+    /// ```
+    fn print(self) {
+        // `println!` writes the Debug text and a newline to standard output.
+        println!("{:?}", self.0);
+    }
+}
+
+/// What:
+///     `impl Print for &&Wrap<T>` is the `Display` printer for every `T: Display`.
+/// Why:
+///     The extra reference level outranks the `Debug` fallback when `T` implements both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Display wins over Debug when both exist.
+/// ```
+impl<T: Display> Print for &&Wrap<T> {
+    /// What:
+    ///     Prints the wrapped value with `Display` formatting on standard output.
+    /// Why:
+    ///     `Display` is the human-facing text the owner chose when a type provides it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// console.log(String(this.value));
+    /// ```
+    fn print(self) {
+        // `println!` writes the Display text and a newline to standard output.
+        println!("{}", self.0);
+    }
+}
+
+/// What:
+///     `impl Print for &&&Wrap<Result<T, E>>` handles a `Result` whose `T` and `E` only implement `Debug`.
+/// Why:
+///     The lowest `Result` stage keeps `Result::Ok` printing `Debug` and `Result::Err` failing on stderr.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (result.ok) console.log(inspect(result.value)); else { console.error(inspect(result.error)); process.exit(1); }
+/// ```
+impl<T: Debug, E: Debug> Print for &&&Wrap<Result<T, E>> {
+    /// What:
+    ///     Prints `Ok` with `Debug` or prints `Err` on stderr and exits with the failure status.
+    /// Why:
+    ///     Both payload and error can only use `Debug` at this stage.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// match (result) { ok => console.log(inspect(ok)); err => fail(inspect(err)); }
+    /// ```
+    fn print(self) {
+        // `match` looks inside the Result: `Ok` carries the value and `Err` the error.
+        match &self.0 {
+            // `Ok(value)` matches a successful result and borrows its payload.
+            Ok(value) => println!("{:?}", value),
+            // `Err(error)` matches a failed result and borrows its error.
+            Err(error) => {
+                // `eprintln!` writes the Debug error to standard error.
+                eprintln!("{:?}", error);
+                // `exit` ends the generated program with the failure status.
+                std::process::exit(FAILURE_EXIT_STATUS);
+            }
+        }
+    }
+}
+
+/// What:
+///     `impl Print for &&&&Wrap<Result<T, E>>` handles `T: Debug` with `E: Display`.
+/// Why:
+///     A higher reference level selects this stage when only the error has `Display`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (result.ok) console.log(inspect(result.value)); else { console.error(String(result.error)); process.exit(1); }
+/// ```
+impl<T: Debug, E: Display> Print for &&&&Wrap<Result<T, E>> {
+    /// What:
+    ///     Prints `Ok` with `Debug` or `Err` with `Display` on stderr and exits nonzero.
+    /// Why:
+    ///     The error type implements `Display` even though the value type does not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// match (result) { ok => console.log(inspect(ok)); err => fail(String(err)); }
+    /// ```
+    fn print(self) {
+        // `match` selects the success or error branch.
+        match &self.0 {
+            // `Ok(value)` borrows the Debug-only payload.
+            Ok(value) => println!("{:?}", value),
+            // `Err(error)` borrows the Display error.
+            Err(error) => {
+                // `eprintln!` writes the Display error to standard error.
+                eprintln!("{}", error);
+                // `exit` ends the generated program with the failure status.
+                std::process::exit(FAILURE_EXIT_STATUS);
+            }
+        }
+    }
+}
+
+/// What:
+///     `impl Print for &&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Debug`.
+/// Why:
+///     A higher reference level selects this stage when only the success value has `Display`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (result.ok) console.log(String(result.value)); else { console.error(inspect(result.error)); process.exit(1); }
+/// ```
+impl<T: Display, E: Debug> Print for &&&&&Wrap<Result<T, E>> {
+    /// What:
+    ///     Prints `Ok` with `Display` or `Err` with `Debug` on stderr and exits nonzero.
+    /// Why:
+    ///     The value type implements `Display` even though the error type does not.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// match (result) { ok => console.log(String(ok)); err => fail(inspect(err)); }
+    /// ```
+    fn print(self) {
+        // `match` selects the success or error branch.
+        match &self.0 {
+            // `Ok(value)` borrows the Display payload.
+            Ok(value) => println!("{}", value),
+            // `Err(error)` borrows the Debug error.
+            Err(error) => {
+                // `eprintln!` writes the Debug error to standard error.
+                eprintln!("{:?}", error);
+                // `exit` ends the generated program with the failure status.
+                std::process::exit(FAILURE_EXIT_STATUS);
+            }
+        }
+    }
+}
+
+/// What:
+///     `impl Print for &&&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Display`.
+/// Why:
+///     The highest `Result` reference level wins when both payload and error have `Display`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// if (result.ok) console.log(String(result.value)); else { console.error(String(result.error)); process.exit(1); }
+/// ```
+impl<T: Display, E: Display> Print for &&&&&&Wrap<Result<T, E>> {
+    /// What:
+    ///     Prints `Ok` with `Display` or `Err` with `Display` on stderr and exits nonzero.
+    /// Why:
+    ///     Both payload and error have the human-facing `Display` implementation.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// match (result) { ok => console.log(String(ok)); err => fail(String(err)); }
+    /// ```
+    fn print(self) {
+        // `match` selects the success or error branch.
+        match &self.0 {
+            // `Ok(value)` borrows the Display payload.
+            Ok(value) => println!("{}", value),
+            // `Err(error)` borrows the Display error.
+            Err(error) => {
+                // `eprintln!` writes the Display error to standard error.
+                eprintln!("{}", error);
+                // `exit` ends the generated program with the failure status.
+                std::process::exit(FAILURE_EXIT_STATUS);
+            }
+        }
+    }
+}
+
+/// What:
+///     `main` runs the generated call and turns an argument conversion error into stderr and exit 1.
+/// Why:
+///     A single entry point owns the exit status for conversion failures while the Print impls own result errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): number {
+///   try { run(); return 0; } catch (error) { console.error(error); return 1; }
+/// }
+/// ```
+fn main() {
+    // `match` looks inside `run`'s result.
+    match run() {
+        // `Ok(())` means the call finished and the value or error was already printed.
+        Ok(()) => {}
+        // `Err(error)` means a word could not be converted.
+        Err(error) => {
+            // `eprintln!` writes the conversion error to standard error.
+            eprintln!("{error}");
+            // `exit` ends the program with the failure status.
+            std::process::exit(FAILURE_EXIT_STATUS);
+        }
+    }
+}
+
+/// What:
+///     `run` collects the runtime words, converts them to the parameter types,
+///     calls the named function and hands its return value to the selected printer.
+/// Why:
+///     Keeping the call in a `Result` function lets `?` return conversion errors to `main`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function run(): void {
+///   const words = process.argv.slice(2);
+///   const result = library.function(convert(words[0]));
+///   new Wrap(result).print();
+/// }
+/// ```
+fn run() -> Result<(), String> {
+    // `std::env::args` yields the program arguments; `skip(1)` drops the program's own name.
+    // `collect` gathers the remaining words into a growable `Vec<String>`.
+    let words: Vec<String> = std::env::args().skip(1).collect();
+    // Each generated line below converts one word with `argument`:
+    // the `?` operator returns a conversion error from `run` before printing anything.
+    // The compiler infers each `T` from the call expression below.
+    __RUST_CLI_FY_ARGUMENTS__
+    // `result` receives the called function's return value;
+    // the call uses the library target name and validated function path from the request.
+    let result = __RUST_CLI_FY_CALL__;
+    // `Wrap` carries the value to the autoref printer without naming its type here.
+    let wrapped = Wrap(result);
+    // `&&&&&&wrapped` supplies the six reference levels autoref specialization reads;
+    // `print` selects Display or Debug, or a Result stage, at compile time.
+    (&&&&&&wrapped).print();
+    // `Ok(())` reports that `run` finished without a conversion error.
+    return Ok(());
+}

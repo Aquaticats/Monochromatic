@@ -104,6 +104,9 @@ run = "FOO=1 node x.js"
 `,);
   await writeFixtureFile(root, 'package/demo/ts/package.json', `${JSON.stringify({
     name: '@demo/ts',
+    dependencies: {
+      '@demo/dep': 'workspace:*',
+    },
     pants: {
       tasks: {
         'publish:match': { env: ['TASK_DEFINED_ONLY'], },
@@ -176,6 +179,15 @@ run = "node engine.js"
 [tasks.targetcopied]
 run = "node target.js"
 
+[tasks.depcopied]
+run = "node dep.js"
+
+[tasks.unrelatedabsent]
+run = "node unrelated.js"
+
+[tasks.crossdep]
+depends = ["//package/demo/tool:build"]
+
 [tasks.cacheonly]
 run = "node cache.js"
 
@@ -222,6 +234,12 @@ run = "node --input-type=module-typescript -e 'const x = 1'"
 [tasks."probe:sequence"]
 depends = ["probe:nodeinline"]
 `,);
+  await writeFixtureFile(root, 'package/demo/dep/package.json', '{"name":"@demo/dep"}\n',);
+  await writeFixtureFile(root, 'package/demo/dep/mise.toml', '[tasks.build]\nrun = "node dep.js"\n',);
+  await writeFixtureFile(root, 'package/demo/tool/package.json', '{"name":"@demo/tool"}\n',);
+  await writeFixtureFile(root, 'package/demo/tool/mise.toml', '[tasks.build]\nrun = "node tool.js"\n',);
+  await writeFixtureFile(root, 'package/unrelated/other/package.json', '{"name":"@demo/unrelated"}\n',);
+  await writeFixtureFile(root, 'package/unrelated/other/mise.toml', '[tasks.build]\nrun = "node other.js"\n',);
   await writeFixtureFile(root, '.config/mise/conf.d/20-env.toml', `
 [env]
 TASK_DEFINED_ONLY = "from-repository-mise-config"
@@ -384,6 +402,18 @@ if (task === 'commitwrite') {
     process.exit(7)
   }
   writeFileSync(join(cwd, 'target-seen.txt'), 'yes\\n')
+} else if (task === 'depcopied') {
+  if (!existsSync(join(cwd, 'package/demo/dep/target/prebuilt.txt')) || !existsSync(join(cwd, 'package/demo/dep/dist/built.txt'))) {
+    process.exit(13)
+  }
+} else if (task === 'unrelatedabsent') {
+  if (existsSync(join(cwd, 'package/unrelated/other/target/prebuilt.txt')) || existsSync(join(cwd, 'package/unrelated/other/dist/built.txt'))) {
+    process.exit(14)
+  }
+} else if (task === 'crossdep') {
+  if (!existsSync(join(cwd, 'package/demo/tool/dist/built.txt'))) {
+    process.exit(15)
+  }
 } else if (task === 'cacheonly') {
   mkdirSync(join(cwd, '.cache/tool'), { recursive: true })
   writeFileSync(join(cwd, '.cache/tool/state'), ARM === 'task-run' ? '1\\n' : '2\\n')
@@ -462,6 +492,12 @@ if (task === 'commitwrite') {
     '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
+    'package/demo/dep/package.json',
+    'package/demo/dep/mise.toml',
+    'package/demo/tool/package.json',
+    'package/demo/tool/mise.toml',
+    'package/unrelated/other/package.json',
+    'package/unrelated/other/mise.toml',
   ],);
   await runGit([
     '-c',
@@ -480,6 +516,12 @@ if (task === 'commitwrite') {
     '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
+    'package/demo/dep/package.json',
+    'package/demo/dep/mise.toml',
+    'package/demo/tool/package.json',
+    'package/demo/tool/mise.toml',
+    'package/unrelated/other/package.json',
+    'package/unrelated/other/mise.toml',
   ],);
   await writeFixtureFile(
     root,
@@ -512,6 +554,11 @@ if (task === 'commitwrite') {
   );
   await writeFixtureFile(root, 'package/demo/ts/dist/built.txt', 'built\n',);
   await writeFixtureFile(root, 'package/demo/ts/target/prebuilt.txt', 'prebuilt\n',);
+  await writeFixtureFile(root, 'package/demo/dep/dist/built.txt', 'dependency build\n',);
+  await writeFixtureFile(root, 'package/demo/dep/target/prebuilt.txt', 'dependency target\n',);
+  await writeFixtureFile(root, 'package/demo/tool/dist/built.txt', 'tool build\n',);
+  await writeFixtureFile(root, 'package/unrelated/other/dist/built.txt', 'unrelated build\n',);
+  await writeFixtureFile(root, 'package/unrelated/other/target/prebuilt.txt', 'unrelated target\n',);
   return {
     root,
     taskRunCommand,
@@ -683,6 +730,29 @@ await describe({
             expect(result.mismatched,).toBe(false,);
             expect(result.tasks[0]?.taskRunExit,).toBe(0,);
             expect(result.tasks[0]?.pantsExit,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'copies build outputs only for the compared package and packages its tasks depend on',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['depcopied', 'crossdep', 'unrelatedabsent',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            const byName = new Map(result.tasks.map((task) => [task.taskName, task,],),);
+            for (const name of ['depcopied', 'crossdep', 'unrelatedabsent',]) {
+              const task = byName.get(name,);
+              expect(task?.status,).toBe('compared',);
+              expect(task?.taskRunExit,).toBe(0,);
+              expect(task?.pantsExit,).toBe(0,);
+            }
           },
         },),
         it({
@@ -926,6 +996,7 @@ await describe({
             await createFreshCopy({
               sourceRoot: fixture.root,
               destRoot,
+              packagePaths: ['package/config/oxlint',],
             },);
             const copied = await readFile(
               join(destRoot, 'package/config/oxlint/dist/final/node/index.mjs',),

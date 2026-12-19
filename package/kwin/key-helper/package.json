@@ -17,6 +17,20 @@
   },
   "pants": {
     "tasks": {
+      "lint": {
+        "workspace": true,
+        "session": true
+      },
+      "build:generate": {
+        "outputs": [
+          "kwin-script/contents/code/main.js"
+        ]
+      },
+      "sea": {
+        "outputs": [
+          "key-helper-service"
+        ]
+      },
       "install": {
         "workspace": true,
         "session": true,

@@ -72,27 +72,9 @@ run = "node src/publish-missing-versions.ts --dry-run"
 [tasks."build:image"]
 description = "Build the pnpr registry image locally with bounded podman resources (2 GiB memory, 2 CPUs)"
 env = { TMPDIR = "/dev/shm" }
-shell = "node --input-type=module-typescript -e"
-run = '''
-{{vars.refuse_forwarded_words_without_usage}}
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprImageBuildArguments: imageBuildLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['build', ...imageBuildLimitArguments(), '--tag', 'localhost/config-pnpr:dev', '--file', 'Containerfile', '.'], { stdio: 'inherit' });
-{{vars.forwarded_arguments_marker}}
-'''
+run = "node src/build-image.ts"
 
 [tasks."start:image"]
 description = "Run the locally built image on 127.0.0.1:17677 with a throwaway secret and bounded resources"
 depends = ["build:image"]
-shell = "node --input-type=module-typescript -e"
-run = '''
-{{vars.refuse_forwarded_words_without_usage}}
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprContainerLimitArguments: containerLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['run', '--rm', '--init', '--name', 'config-pnpr', ...containerLimitArguments(), '--publish', '127.0.0.1:17677:7677', '--env', 'PNPR_SECRET=local-throwaway-secret-0123456789abcdef', '--env', 'PNPR_PUBLIC_URL=http://127.0.0.1:17677', 'localhost/config-pnpr:dev'], { stdio: 'inherit' });
-{{vars.forwarded_arguments_marker}}
-'''
+run = "node src/start-image.ts"

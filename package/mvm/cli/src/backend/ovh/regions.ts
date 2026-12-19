@@ -35,6 +35,10 @@ import {
   resolveEndpointRoot,
   SERVICE_STATUS_UP,
 } from './config.ts';
+import {
+  credentialValueOf,
+  NO_CREDENTIAL_VALUE,
+} from '../credentials-from-the-store.ts';
 import type { OvhRegion, } from './types.ts';
 
 //region Selection
@@ -200,7 +204,16 @@ export async function listDefaultRegions(): Promise<readonly string[]> {
   /**
    API root this project is read through, which decides which continent is nearest.
    */
-  const endpointRoot = resolveEndpointRoot(process.env[ENDPOINT_ENV],);
+  /**
+   Endpoint name or root the environment or store supplies, when either does.
+   */
+  const endpointValue = credentialValueOf({ name: ENDPOINT_ENV, },);
+  /**
+   API root resolved from the supplied endpoint, or the default host when absent.
+   */
+  const endpointRoot = resolveEndpointRoot(
+    endpointValue === NO_CREDENTIAL_VALUE ? undefined : endpointValue,
+  );
   /**
    Default list built from the fields that decide it, never from a name.
    */

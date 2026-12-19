@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T00:54:34-05:00)
+### The coordinating session's open work (2026-12-19T02:57:01-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -216,12 +216,26 @@ the older sections are history this page has not yet been cut down from.
 
 Each is landed when it ends:
 
-- `the-generator-runs-tasks-that-write-tracked-files-in-the-workspace`,
-  started at about 22:17:
-  `music-player/design`'s `build:*` tasks and `kwin/key-helper`'s `build` rewrite tracked files in the workspace,
-  and `kwin/key-helper`'s `sea` and `binary` leave an undeclared `key-helper-service` in the package;
-  it routes them as the plan's step 1 and step 4 say
-  and cuts both packages over.
+- Landed on 2026-12-19,
+  no longer running:
+  the workspace writers with `kwin/key-helper` and `music-player/design` (00:58:50),
+  `aquati.cat`'s declarations without a cut-over (01:08:41),
+  the comparison's fresh copy at 4 to 9 times the old speed (01:12:37),
+  and `test-harness/core`,
+  `jsonc-edit/core-ts` and `toml-edit/core` (01:13:19).
+  `kwin/key-helper:run:dev` and `aquati.cat`'s five publish tasks still read
+  `task-run 0 commands, pants 1 commands` in the probe,
+  which `the-probe-sees-the-commands-task-run-runs-through-bash` (queued 01:00) fixes;
+  a task its package's `task.ts` names gets a prelude under task-run that the comparison does not normalize,
+  left alone because the plan deletes every `task.ts`.
+- `probe-again-the-machine-renting-tools` cut `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli` over at 0 mismatched,
+  and `mvm/cli` reads its provider credentials from the encrypted `.env.local.json` when the environment lacks them;
+  it landed at 01:18:20 after one send-back.
+  Its landing read RED only on `//:check:files`,
+  because the ignored `.config/mise/conf.d/10-bin.local.toml` lacked the new `package/mvm/cli/node_modules/.bin`;
+  `file-enforcer write` regenerated it with no tracked change and the check passed.
+  A landing that gives a package its first dependency reads RED the same way until that write runs.
 - Landed at 22:45:20 as `6335257ec1c`,
   no longer running,
   `ci-setup-puts-pants-on-path-beside-task-run`:
@@ -314,18 +328,6 @@ Each is landed when it ends:
   `repository-link/check`'s last normal comparison read 1 mismatched only on `format:dprint`,
   which failed in both arms because the fresh Beam template had no `dprint`,
   and its earlier comparison with the tools installed read 0 mismatched.
-- `the-comparison-copies-only-the-build-outputs-it-needs`,
-  queued at 00:24 on 2026-12-19:
-  `createFreshCopy` in `package/monorepo-task/pants-build/src/compare.ts` copied every package's build outputs,
-  file by file,
-  into each fresh copy.
-  At 00:19 the `config/tofu` probe comparison sat 20 minutes without CPU,
-  waiting on ZFS writes with a file of `package/ide/app/target` open,
-  while eight other comparisons ran;
-  the main checkout's `target` folders alone hold about 5 GiB.
-  The fix copies only the compared package's own and dependencies' outputs,
-  with `COPYFILE_FICLONE`,
-  since the pool's `feature@block_cloning` is active.
 - Queued at 23:39 by `queue-probe-again-after-the-probe-fix-lands.py` in the state folder,
   the eight `probe-again-…` agents probe again,
   in parallel,
@@ -513,16 +515,50 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  Beam refuses this machine's saved login:
-    `beam whoami` and `mvm --backend beam list` both answered `NOT_AUTHENTICATED`,
-    "Invalid auth token",
-    twice at 00:58 on 2026-12-19,
-    after the `openai-fast` agent first met a spot CPU-quota refusal there.
-    No work moves to Beam until the owner signs in again with `beam login`;
-    the host meanwhile ran at a load of 46 on 30 threads.
-2.  `sandbox-deps.json` records pnpm store hash folders that differ between checkouts of one lockfile,
-    so `generate.ts --check` on `main` reads 9 differing files and each agent's merge rewrites them;
-    the agent `the-sandbox-deps-file-holds-only-what-the-lockfile-decides` was queued at 00:57.
+1.  Beam was down from about 00:45 to 01:41:51 on 2026-12-19
+    (`beam whoami`:
+    `NOT_AUTHENTICATED`,
+    "Invalid auth token";
+    the owner:
+    "It looks like a Beam outage.
+    I can't sign in.
+    And my already signed in browser shows everything unavailable.").
+    Agents that ended during the outage could not delete their machines:
+    the `aquati.cat` re-probe's and the workspace writers' were destroyed by hand at 01:45.
+    Beam prints no account vCPU limit
+    (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`,
+    section "What is open"),
+    and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
+    at 02:27 no machine of this session's agents ran there.
+2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
+    pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
+    so every checkout had its own store folders
+    (`doc/troubleshooting/pnpm-global-virtual-store-hash-includes-workspace-link-path.md`).
+    The Git wrapper's rebuild of a conflicted `sandbox-deps.json` works since then,
+    after AppArmor's `git` profile was widened at 01:03
+    (`doc/troubleshooting/apparmor-git-profile-denies-the-wrappers-built-file-rebuild-folder.md`).
+    That landing also added `BUILD` files for 13 packages not cut over,
+    because the coordinating session's brief invited it to regenerate every `BUILD` file;
+    commit `8298fb2d2c8` took them back,
+    and the root `BUILD` was unchanged by both.
+    Since the landing at 02:18:17 the generator builds `BUILD` files from `git ls-files` only,
+    so ignored files such as `mutants.out/` and `tsconfig.tsbuildinfo` no longer change them,
+    and after `10b8970dea2` regenerated `config/pnpr`'s file
+    `generate.ts --check` on `main` reads no differing file and only the packages not cut over as missing.
+    `mutation-test/cli-cargo-mutants` (01:55:49),
+    `config/pnpr` (02:19:52),
+    `pi-shared/subagent-driver` (02:50:00),
+    `config/tofu` and `agent-harness-shared/qwen-token-plan-individual-listing` (02:56:36) were cut over since 01:48,
+    leaving 8 missing at 02:57:
+    the two Android packages (agent running),
+    `ssg/aquati.cat`,
+    `done/app` and `done/variant-postcss` (after the probe fix),
+    and the three `monorepo-task` packages (the plan's last steps).
+    `done/app` and `done/variant-postcss` declare their environment names but stay on task-run until the probe fix lands:
+    their `dev:site` probe reads `task-run 0 commands, pants 1 commands`.
+    With `config/pnpr` cut over,
+    the `npm-publish` and `pnpr-publish` half of step 24 was ready;
+    the agent `npm-and-pnpr-publish-workflows-call-pants` was queued at 02:48.
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.
@@ -536,15 +572,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `abae94f`),
     and the library built from `abae94f` is installed in `/usr/local/lib` since 00:47:01,
     with the drive mounted one second after the restart.
-    The libraries it replaced are in
-    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`.
+    The backup snapshot of 01:28 succeeded with the new build,
+    and the file held 24,574 bytes after it
+    (`doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
+    section "Verification").
+    The owner's option named errors only or a log on disk;
+    the coordinating session kept warnings in `/tmp` instead,
+    because errors only would also switch off the client's assert checks,
+    and told the owner so.
     Open:
-    read what the backup snapshot of 01:28 left in the file,
-    add it to the section "Verification" of
-    `doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
-    and copy the kept libraries into the repository's records or let them expire once a day passes with the new build.
-    The owner chose warnings and errors in `/tmp` over errors only:
-    errors only would also switch off the client's assert checks.
+    the snapshot showed the library's own `FOREIGN KEY constraint failed` and rolled-back transactions on `.tmp` files,
+    and whether they lose anything on pCloud is not established.
+    The libraries the new build replaced stay in
+    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`
+    until that scratch folder expires.
 4.  The connection retry is finished:
     the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
     is installed for the account and root since 2026-12-18 at 18:21:55,
