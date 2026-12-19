@@ -328,25 +328,10 @@ async function runAndroidStep(
     return [];
   }
   if (step.does === 'refusePermissionDialog') {
-    /**
-     The Fold can return to its launcher after a second denial. Reopen the same guest activity to show the choice.
-     */
-    const refused = await refusePermissionDialog({
+    await refusePermissionDialog({
       adb,
       sessionLabel: entry.label,
     },);
-    if (refused) {
-      await wait(START_SETTLE_MS,);
-      await adbShell({
-        target: adb,
-        args: [
-          'am',
-          'start',
-          '-n',
-          MAIN_COMPONENT,
-        ],
-      },);
-    }
     return [];
   }
   if (step.does === 'shot') {

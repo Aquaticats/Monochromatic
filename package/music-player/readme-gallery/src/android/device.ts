@@ -274,7 +274,12 @@ export async function applySetup(
       args: [
         'wm',
         'user-rotation',
-        ...setup.display === 'cover' ? ['lock', '0',] : ['free',],
+        ...setup.display === 'cover'
+          ? [
+            'lock',
+            '0',
+          ]
+          : ['free',],
       ],
     },);
   }
