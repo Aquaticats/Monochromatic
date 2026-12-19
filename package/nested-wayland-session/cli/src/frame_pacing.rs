@@ -483,12 +483,9 @@ fn on_fallback_frame_timer(
         render::send_frame_callbacks(timer_state);
     }
     let finished = Instant::now();
-    let next = timer_state.frame_pacing.tick_completed(
-        deadline,
-        finished,
-        due,
-        answered,
-    );
+    let next = timer_state
+        .frame_pacing
+        .tick_completed(deadline, finished, due, answered);
     return TimeoutAction::ToInstant(next);
 }
 
