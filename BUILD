@@ -1817,91 +1817,21 @@ adhoc_tool(
 )
 
 # task //:prepareAndBuild
-# Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
-    name="_prepareAndBuild_step_0",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":prepare"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
-    name="_prepareAndBuild_step_1",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild_step_0", ":build"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
+# Workspace: root task runs in the checkout
+run_shell_command(
     name="prepareAndBuild",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild_step_1"],
+    command="pants --no-pantsd export-codegen //:prepare && pants --no-pantsd export-codegen //:build",
+    execution_dependencies=["//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //:prepareAndBuild--allowFailure
-# Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
-    name="_prepareAndBuild--allowFailure_step_0",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":prepare"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
-    name="_prepareAndBuild--allowFailure_step_1",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_0", ":build"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
+# Workspace: root task runs in the checkout
+run_shell_command(
     name="prepareAndBuild--allowFailure",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_1"],
+    command="pants --no-pantsd export-codegen //:prepare || true; pants --no-pantsd export-codegen //:build || true",
+    execution_dependencies=["//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //:sync:files

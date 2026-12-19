@@ -229,7 +229,7 @@ pants --no-pantsd export-codegen //:prepare.pnpm
 export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 # bash; in fish run: ./node_modules/.bin/launcher shell --shell fish | source
 eval "$(./node_modules/.bin/launcher shell --shell bash)"
-pants --no-pantsd export-codegen //:prepareAndBuild
+pants --no-pantsd run //:prepareAndBuild
 ```
 
 The build's Android,
