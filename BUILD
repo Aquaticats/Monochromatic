@@ -1218,7 +1218,7 @@ adhoc_tool(
 )
 
 # mise task //:lint
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_lint_step_0",
     runnable="//:node",
@@ -1566,7 +1566,7 @@ adhoc_tool(
 )
 
 # mise task //:validate
-# Workspace: root task runs in the checkout
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_validate_step_0",
     runnable="//:node",
@@ -1671,7 +1671,7 @@ adhoc_tool(
 )
 
 # mise task //:prepare:pnpm
-# Workspace: reads host session variables or host state from the workspace
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_prepare.pnpm_step_0",
     runnable="//:pnpm",
@@ -1900,7 +1900,7 @@ adhoc_tool(
 )
 
 # mise task //:prepareAndBuild--allowFailure
-# Workspace: root task runs in the checkout
+# Workspace: runs try with fixed forwarded arguments, so it reads that task from the checkout
 adhoc_tool(
     name="_prepareAndBuild--allowFailure_step_0",
     runnable="//:node",
