@@ -414,7 +414,9 @@
       }
     },
     // Bootstrap chromapm from a checked release archive on a fresh host.
-    // Each lock entry carries a digest for every supported Linux target.
+    // Each lock entry carries a digest for every supported Linux target. The current release names no macOS
+    // archive, so this row keeps `os` linux until a release carries one (the next release must carry a
+    // `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` archive).
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
