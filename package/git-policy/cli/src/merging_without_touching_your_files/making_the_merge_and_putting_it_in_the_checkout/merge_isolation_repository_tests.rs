@@ -2258,7 +2258,8 @@ fn a_merge_on_main_raises_a_changed_package_and_its_dependent() {
 }
 
 /// A package `main` changed and raised after the branch point stays at its raised version when a branch that did not touch it merges into `main`.
-/// The merge changes nothing of that package against its first parent, so no version rises again.
+/// The merge changes nothing of that package against its first parent,
+/// so no version rises again.
 #[test]
 fn a_package_changed_on_main_does_not_rise_again_in_a_merge() {
     let (parent, repo): (PathBuf, PathBuf) =
