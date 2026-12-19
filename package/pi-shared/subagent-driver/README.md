@@ -8236,7 +8236,8 @@ A landing:
 1. Finds the one local branch whose name holds `find`,
    and reads the key the session's state files name it by from `--runs-folder` and `--state-folder`.
 2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts and prints them on the branch line,
-   but does not refuse on them: only the wrapper's merge decides whether every conflict is a listed built file it rebuilds
+   but does not refuse on them: only the wrapper's merge decides whether every conflict is a listed built file
+   it rebuilds
    (`monochromatic-git-policy-cli.config.jsonc`, `builtFiles`).
    A conflict that rebuilds lands; any other conflict parks or aborts and is taken back, prints `NOT merged: conflicts`
    and leaves `main` untouched.
