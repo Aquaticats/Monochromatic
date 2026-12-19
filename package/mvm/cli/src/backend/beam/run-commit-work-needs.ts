@@ -237,7 +237,7 @@ function isPackagePathCharacter(character: string,): boolean {
 
  @example
  ```ts
- wordTokensOf('task-run //package/logger/core:build');
+ wordTokensOf('pants --no-pantsd export-codegen //package/logger/core:build');
  ```
  */
 function wordTokensOf(text: string,): readonly string[] {
@@ -306,7 +306,7 @@ function namesAnyWord({
 
  @example
  ```ts
- packagePathsOf('task-run //package/logger/core:build'); // ['package/logger/core']
+ packagePathsOf('pants --no-pantsd export-codegen //package/logger/core:build'); // ['package/logger/core']
  ```
  */
 function packagePathsOf(text: string,): readonly string[] {
@@ -361,7 +361,7 @@ function packagePathsOf(text: string,): readonly string[] {
 
  @example
  ```ts
- await runCommitNeedsOf({ root: process.cwd(), words: ['task-run', '//package/logger/core:build'] });
+ await runCommitNeedsOf({ root: process.cwd(), words: ['pants', '--no-pantsd', 'export-codegen', '//package/logger/core:build'] });
  ```
  */
 export async function runCommitNeedsOf({

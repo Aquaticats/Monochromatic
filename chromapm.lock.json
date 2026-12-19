@@ -167,18 +167,7 @@
         "npx"
       ],
       "env": {},
-      "options": {
-        "postinstall": {
-          "when": "always",
-          "run": {
-            "sourceBin": "node",
-            "args": [
-              "--disable-warning=ExperimentalWarning",
-              "package/monorepo-task/cli/src/install-task-run.ts"
-            ]
-          }
-        }
-      },
+      "options": {},
       "artifacts": {
         "linux-arm64": {
           "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-arm64.tar.gz",
@@ -1569,5 +1558,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:0ad27f9f5877610e16d0e201d32a7708291768272f498062beb0e001aa94cc13"
+  "digest": "sha256:478df818e73d23260cfffdc79ba9baebd38ee7644a2667ee0e46bdbe42e2455d"
 }

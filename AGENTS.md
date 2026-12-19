@@ -893,23 +893,23 @@ never `ydotool` from an agent command.
 ### Essential commands
 
 CM3:
-Run package tasks with `task-run`,
-root ones with `mise run`,
+Run package tasks with `pants --no-pantsd export-codegen <target>`,
+root:
+`mise run`;
 never `pnpm exec`,
-package scripts or raw tools (`tsc`).
+scripts or raw tools (`tsc`).
 None fits:
-add one to `mise.toml` and `task.ts`.
+add one to `mise.toml`.
 Tests may use `node <file>`.
 
 CM5:
-Find tasks in the root and package `mise.toml`.
-For one package's work run its own task,
-`task-run //package/<path>:<task>`,
-never `mise run --cd` or a reflexive root `mise run test`.
+Find tasks in root and package `mise.toml`.
+Run a package task with `pants --no-pantsd export-codegen //package/<path>:<target>` (`a:b` is `a.b`).
+Never `mise run --cd` or reflexive `mise run test`.
 
 CM6:
 After editing TypeScript,
-run `task-run //package/<path>:lint:types`.
+run `pants --no-pantsd export-codegen //package/<path>:lint.types`.
 
 CM7:
 Install tools only with `mise run chromapm:install` (CI and containers use locked archive and sha256).

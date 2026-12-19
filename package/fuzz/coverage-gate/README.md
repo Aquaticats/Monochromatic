@@ -82,7 +82,7 @@ await runLineCoverageGate({
 Run package validation from the repository root:
 
 ```sh
-task-run //package/fuzz/coverage-gate:build
-task-run //package/fuzz/coverage-gate:test:unit
-task-run //package/fuzz/coverage-gate:lint
+pants --no-pantsd export-codegen //package/fuzz/coverage-gate:build
+pants --no-pantsd export-codegen //package/fuzz/coverage-gate:test.unit
+pants --no-pantsd export-codegen //package/fuzz/coverage-gate:lint
 ```

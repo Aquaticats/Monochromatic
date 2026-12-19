@@ -8256,7 +8256,8 @@ A landing:
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
    `node_modules` and no relink record,
    and runs each check the settings name there,
-   adding a package's `build` task before its first check when that worktree's `mise.toml` declares one,
+   adding a package's `build` task before its first check when that worktree's `mise.toml` declares one and the package's
+   `BUILD` target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
    one second is the smallest whole number of seconds the setting accepts,
@@ -8270,7 +8271,7 @@ A landing:
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
    and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
-   Package tasks run through `task-run` and root tasks through `mise run`;
+   Package tasks run through `pants --no-pantsd export-codegen` and root tasks through `mise run`;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
 6. On any failing check prints
@@ -8304,7 +8305,7 @@ and the removed `podman system migrate` line.
 The command's unit tests are in `src/land-a-finished-branch-onto-main-one-at-a-time.unit.test.ts`.
 They run against a throwaway Git repository with its own `HOME`,
 `runs` and `state` folders,
-with stand-ins for `task-run`,
+with stand-ins for `pants`,
 `mise`,
 `gh` and a merge that rebuilds a conflicted built file;
 the real Git creates the merge and the worktree,
