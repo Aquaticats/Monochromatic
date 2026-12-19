@@ -248,6 +248,49 @@ pub(crate) fn make_workspace_with_members(
 }
 
 /// What:
+///     Makes a disposable repository root carrying the `[monorepo]` marker this tool searches for.
+/// Why:
+///     Repository name-search controls need a root that stops the walk inside Cargo's test directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeRepositoryRoot(label: string): TempDir {
+///   const folder = fixtureFolder(label);
+///   writeFileSync(join(folder.path, 'mise.toml'), '[monorepo]\nroot = true\n');
+///   return folder;
+/// }
+/// ```
+pub(crate) fn make_repository_root(label: &str) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    // The marker matches the header this repository's root-discovery tools accept.
+    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
+        .expect("write the fixture mise.toml marker");
+    return folder;
+}
+
+/// What:
+///     Adds one library crate at the repository's fixed `package/<category>/<folder>` depth.
+/// Why:
+///     The repository search looks exactly two folders below `package/` by manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addRepositoryPackage(repo: string, category: string, folder: string, packageName: string, source: string): string {
+///   return makeStandaloneCrateAt(join(repo, 'package', category, folder), packageName, undefined, source);
+/// }
+/// ```
+pub(crate) fn add_repository_package(
+    repository: &Path,
+    category: &str,
+    folder: &str,
+    package_name: &str,
+    source: &str,
+) -> PathBuf {
+    let crate_folder: PathBuf = repository.join("package").join(category).join(folder);
+    return make_standalone_crate_at(&crate_folder, package_name, None, source);
+}
+
+/// What:
 ///     Runs `cargo generate-lockfile --offline` on a fixture manifest.
 /// Why:
 ///     The tool copies the called crate's Cargo.lock,

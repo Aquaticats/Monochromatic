@@ -22,6 +22,8 @@ The built binary is `package/fy/cli-rust/target/release/rust-cli-fy`.
 ```sh
 # run from the repository root using the built binary
 ./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml resolve_fs_id /
+# or find the crate by its package name in this repository
+./package/fy/cli-rust/target/release/rust-cli-fy monochromatic-fs-id resolve_fs_id /
 ```
 
 The printed answer has the library value's own `Debug` or `Display` text;
@@ -42,14 +44,27 @@ rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
 
 - a path to a crate's `Cargo.toml`;
 - a path to a crate folder holding `Cargo.toml`;
-- a bare package name found by `cargo metadata` in the current folder's Cargo workspace.
+- a bare package name found by `cargo metadata` in the current folder's Cargo workspace;
+- a bare package name found in this repository's `package/*/*/Cargo.toml` manifests.
 
 A bare package name is tried in the current workspace first,
-so a workspace package wins over a same-named folder in the current directory;
-an existing folder falls back to path lookup when no workspace package has that name.
-A bare package name works only inside a Cargo workspace that contains that package;
-the repository root has no `Cargo.toml`,
-so calls from there name a path.
+then in this repository's `package/*/*/Cargo.toml` manifests,
+then as an existing folder on disk.
+A workspace package therefore wins over a repository package of the same name,
+and a repository package wins over a same-named folder in the current directory.
+An existing folder falls back to path lookup when no package has that name.
+
+Repository search walks up from the current folder to the nearest ancestor holding a `mise.toml`
+with a `[monorepo]` table header,
+the same root marker the repository's own tools use,
+then reads each manifest exactly two folders below its `package/` folder.
+It matches the manifest's `[package] name` exactly.
+A bare name from the repository root now works;
+the root has no `Cargo.toml`,
+so the workspace lookup is skipped there.
+
+Two repository packages with one name are refused with a message naming both manifests.
+A repository manifest that cannot be parsed is refused with its path.
 The Rust path in generated code comes from the library target name in Cargo metadata,
 not from the package name,
 so a crate whose library name differs from its package name still works.
@@ -231,6 +246,32 @@ The prebuilt crate's shared target and build directories lowered its first call 
 Repeated calls inside the repository are slower because `cargo-shadow` runs on each build;
 outside the repository they are about 70 ms.
 
+### Repository name search
+
+Measured on 2026-12-19 on this machine with 24 interleaved rounds of three arms:
+
+- last-release binary,
+  path call from the repository root:
+  median 205.4 ms,
+  range 185.4 to 497.6 ms;
+- new binary,
+  path call from the repository root:
+  median 218.8 ms,
+  range 187.7 to 479.6 ms;
+- new binary,
+  bare repository name from the repository root:
+  median 214.8 ms,
+  range 193.0 to 360.4 ms.
+
+The paired bare-name over same-binary path-call ratio had median 1.005 and range 0.46 to 1.48;
+over the last-release path call it had median 1.009 and range 0.40 to 1.75.
+The search therefore added less than the run-to-run spread on this host.
+The bare-name lookup that finds no package,
+which performs the root walk and manifest scan before returning,
+took 5 to 10 ms end to end over separate runs.
+It reads `package/*/*/Cargo.toml` directly without a Git file listing or a cache,
+far below the 160.8 ms the design proposal measured for a search without an index.
+
 ## Checks
 
 ```text
@@ -246,6 +287,8 @@ every `Display`/`Debug` and `Result` printer combination,
 exit codes and signals,
 a renamed library target and an `rlib` target,
 workspace package lookup and a same-named folder,
+repository package-name lookup from the root and its precedence,
+duplicate names and malformed manifests,
 opposing concurrent calls,
 lock cleanup and stale-lock messages,
 the snapshot fast path,
@@ -258,6 +301,7 @@ release builds and refusal paths.
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-19;
 revised after a Claude Sonnet gate review on 2026-12-19;
+revised by Pi on 2026-12-19 to add repository name search;
 no cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

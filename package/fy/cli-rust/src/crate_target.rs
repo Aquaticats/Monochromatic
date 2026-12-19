@@ -21,6 +21,16 @@
 /// ```
 use crate::error::CliError;
 /// What:
+///     `find_package_manifests_in_repository` searches this repository's `package/*/*/Cargo.toml` manifests by name.
+/// Why:
+///     A bare package name missing from the current workspace can name a crate elsewhere in this checkout.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findPackageManifestsInRepository } from './repository_crate_search.ts';
+/// ```
+use crate::repository_crate_search::find_package_manifests_in_repository;
+/// What:
 ///     `Metadata`,
 ///     `MetadataCommand`,
 ///     `Package` and `TargetKind` are the typed view of `cargo metadata` output and its command builder.
@@ -91,18 +101,49 @@ pub(crate) struct CrateTarget {
 }
 
 /// What:
+///     `WorkspaceLookup` is the current Cargo workspace's answer for one bare package name.
+/// Why:
+///     A missing package or unreadable workspace lets repository lookup run,
+///     while an ambiguous workspace is refused at once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WorkspaceLookup =
+///   | { kind: 'found'; target: CrateTarget }
+///   | { kind: 'no-match'; error: CliError };
+/// ```
+enum WorkspaceLookup {
+    /// The workspace holds exactly one package with the requested name.
+    Found(
+        /// The resolved crate facts.
+        CrateTarget,
+    ),
+    /// The workspace has no such package,
+    /// or could not be read at all.
+    NoMatch(
+        /// The refusal to return when no repository package or folder matches.
+        CliError,
+    ),
+}
+
+/// What:
 ///     `locate_crate` resolves the positional crate argument.
 /// Why:
 ///     A path looks like a path by its shape;
-///     a bare word is tried in the current Cargo workspace first,
+///     a bare word is tried in the current Cargo workspace,
+///     then in this repository's `package/*/*/Cargo.toml` manifests,
 ///     and an existing folder falls back to path lookup when no package has that name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function locateCrate(argument: string): CrateTarget {
 ///   if (looksLikePath(argument)) return locateByPath(argument);
-///   try { return locateInWorkspace(argument); }
-///   catch (error) { if (existsSync(argument)) return locateByPath(argument); throw error; }
+///   const workspace = locateInCurrentWorkspace(argument);
+///   if (workspace.kind === 'found') return workspace.target;
+///   const repository = locateInRepository(argument);
+///   if (repository !== undefined) return repository;
+///   if (existsSync(argument)) return locateByPath(argument);
+///   throw workspace.error;
 /// }
 /// ```
 pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
@@ -123,16 +164,37 @@ pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
             )));
         }
     };
-    // A workspace package wins over a same-named folder in the current directory.
-    match locate_in_current_workspace(package_name) {
-        Ok(target) => return Ok(target),
+    // The working folder anchors both the workspace lookup and the repository-root walk.
+    let current_directory: PathBuf = match std::env::current_dir() {
+        Ok(directory) => directory,
         Err(error) => {
             if argument.exists() {
                 return locate_by_path(argument);
             }
-            return Err(error);
+            return Err(CliError::new(format!(
+                "cannot read the current directory: {error}"
+            )));
         }
+    };
+    // A workspace package wins over a repository package and over a same-named folder.
+    let workspace_error: CliError =
+        match locate_in_current_workspace(package_name, &current_directory) {
+            Ok(WorkspaceLookup::Found(target)) => return Ok(target),
+            // An ambiguous workspace has packages of that name, so it is refused without searching elsewhere.
+            Err(error) => return Err(error),
+            Ok(WorkspaceLookup::NoMatch(error)) => error,
+        };
+    // A single repository package is resolved through its manifest; ambiguity is refused with both paths.
+    match locate_in_repository(package_name, &current_directory) {
+        Ok(Some(target)) => return Ok(target),
+        Ok(None) => {}
+        Err(error) => return Err(error),
     }
+    // A folder on disk keeps its old fallback when neither workspace nor repository has the name.
+    if argument.exists() {
+        return locate_by_path(argument);
+    }
+    return Err(workspace_error);
 }
 
 /// What:
@@ -235,25 +297,38 @@ fn locate_by_path(argument: &Path) -> Result<CrateTarget, CliError> {
 /// What:
 ///     `locate_in_current_workspace` finds a package by name in the current workspace.
 /// Why:
-///     Cargo's own metadata answers which packages the current folder's workspace holds.
+///     Cargo's own metadata answers which packages the current folder's workspace holds,
+///     and a folder with no ancestor `Cargo.toml` has no workspace to ask.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function locateInCurrentWorkspace(name: string): CrateTarget {
+/// function locateInCurrentWorkspace(name: string, cwd: string): WorkspaceLookup {
+///   if (!ancestors(cwd).some(dir => existsSync(join(dir, 'Cargo.toml')))) return { kind: 'no-match', error };
 ///   const metadata = cargoMetadata({ noDeps: true });
 ///   const matches = metadata.packages.filter(package => workspaceMembers.includes(package.id) && package.name === name);
-///   if (matches.length !== 1) throw new Error(...);
-///   return crateTarget(metadata, matches[0]);
+///   if (matches.length === 0) return { kind: 'no-match', error };
+///   if (matches.length > 1) throw new Error(...);
+///   return { kind: 'found', target: crateTarget(metadata, matches[0]) };
 /// }
 /// ```
-fn locate_in_current_workspace(name: &str) -> Result<CrateTarget, CliError> {
+fn locate_in_current_workspace(
+    name: &str,
+    current_directory: &Path,
+) -> Result<WorkspaceLookup, CliError> {
+    // Without an ancestor manifest there is no Cargo workspace to ask, so skip the metadata process.
+    if !has_cargo_manifest_ancestor(current_directory) {
+        return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
+            "cannot find package {name:?}: the current folder is not in a readable Cargo workspace (no Cargo.toml at or above {})",
+            current_directory.display()
+        ))));
+    }
     // Metadata without dependencies reads the workspace Cargo finds from the current folder.
     let metadata: Metadata = match MetadataCommand::new().no_deps().exec() {
         Ok(metadata) => metadata,
         Err(error) => {
-            return Err(CliError::new(format!(
+            return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
                 "cannot find package {name:?}: the current folder is not in a readable Cargo workspace ({error})"
-            )));
+            ))));
         }
     };
     // Only workspace members count; metadata can list other packages in dependency graphs.
@@ -266,16 +341,80 @@ fn locate_in_current_workspace(name: &str) -> Result<CrateTarget, CliError> {
     // `match` picks the empty, single and ambiguous cases.
     match matches.as_slice() {
         [] => {
-            return Err(CliError::new(format!(
+            return Ok(WorkspaceLookup::NoMatch(CliError::new(format!(
                 "no package named {name:?} is in the Cargo workspace at {}",
                 metadata.workspace_root
-            )));
+            ))));
         }
-        [package] => return crate_target_from_package(&metadata, package),
+        [package] => {
+            // The workspace match is resolved through the same metadata reader as path lookup.
+            return Ok(WorkspaceLookup::Found(crate_target_from_package(
+                &metadata, package,
+            )?));
+        }
         _ => {
             return Err(CliError::new(format!(
                 "more than one package named {name:?} is in the Cargo workspace at {}",
                 metadata.workspace_root
+            )));
+        }
+    }
+}
+
+/// What:
+///     `has_cargo_manifest_ancestor` says whether `start` or an ancestor holds a `Cargo.toml` file.
+/// Why:
+///     `cargo metadata` can only answer inside a workspace,
+///     and skipping it outside one keeps the repository search off that failed process.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function hasCargoManifestAncestor(start: string): boolean {
+///   return ancestors(start).some(dir => statSync(join(dir, 'Cargo.toml'), { throwIfNoEntry: false })?.isFile() === true);
+/// }
+/// ```
+fn has_cargo_manifest_ancestor(start: &Path) -> bool {
+    for directory in start.ancestors() {
+        if directory.join("Cargo.toml").is_file() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `locate_in_repository` resolves one repository package or refuses two packages with that name.
+/// Why:
+///     The owner asked for a bare package name to work from the repository root,
+///     and an ambiguous name must name every manifest rather than pick one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function locateInRepository(name: string, cwd: string): CrateTarget | undefined {
+///   const manifests = findPackageManifestsInRepository(cwd, name);
+///   if (manifests.length === 0) return undefined;
+///   if (manifests.length > 1) throw new Error(`more than one package named ${name} is in the repository: ...`);
+///   return locateByPath(manifests[0]);
+/// }
+/// ```
+fn locate_in_repository(
+    name: &str,
+    current_directory: &Path,
+) -> Result<Option<CrateTarget>, CliError> {
+    let manifests: Vec<PathBuf> = find_package_manifests_in_repository(current_directory, name)?;
+    // `match` picks no repository package, one package and an ambiguous pair.
+    match manifests.as_slice() {
+        [] => return Ok(None),
+        [manifest] => return Ok(Some(locate_by_path(manifest)?)),
+        _ => {
+            // Every matching manifest is named so the caller can choose one by path.
+            let mut paths: Vec<String> = Vec::new();
+            for manifest in manifests {
+                paths.push(manifest.display().to_string());
+            }
+            return Err(CliError::new(format!(
+                "more than one package named {name:?} is in the repository: {}",
+                paths.join(", ")
             )));
         }
     }

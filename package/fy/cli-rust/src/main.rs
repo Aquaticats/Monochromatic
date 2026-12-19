@@ -17,6 +17,8 @@
 //!   checks function paths before they enter generated Rust source.
 //! - `toml_string.rs`:
 //!   escapes paths for TOML strings in the manifest and Cargo config value.
+//! - `repository_crate_search.rs`:
+//!   finds a package name in this repository's `package/*/*/Cargo.toml` manifests.
 //! - `crate_target.rs`:
 //!   finds the crate and reads its library target and directories from Cargo metadata.
 //! - `generated_program.rs`:
@@ -112,6 +114,16 @@ mod generated_program;
 /// import { verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
 /// ```
 mod lockfile_policy;
+/// What:
+///     Finds a bare package name in this repository's `package/*/*/Cargo.toml` manifests.
+/// Why:
+///     The repository root has no Cargo workspace for Cargo metadata to search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { findPackageManifestsInRepository } from './repository_crate_search.ts';
+/// ```
+mod repository_crate_search;
 /// What:
 ///     Runs one call end to end.
 /// Why:
