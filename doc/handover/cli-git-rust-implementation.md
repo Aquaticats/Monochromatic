@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T03:33:13-05:00)
+### The coordinating session's open work (2026-12-19T04:00:16-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -573,6 +573,16 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     The probe fix landed at 03:32:51:
     `kwin/key-helper` `run:dev` and the `aquati.cat` publish tasks now record the same command in both arms.
     Agents `cut-aquati-cat-over-to-pants-after-the-probe-fix` and `cut-the-two-done-packages-over-after-the-probe-fix` were queued at 03:34.
+    `linter/kotlin` and `music-player/android-app` were cut over at 03:59:18
+    (probes 8 and 16 at 0 mismatched;
+    Gradle and `jniLibs` outputs that embed the copy root are masked in `pants-compare.json`),
+    leaving 6 missing:
+    `ssg/aquati.cat`,
+    the two `done` packages and the three `monorepo-task` packages.
+    That made the `kotlin-linter-publish.yml` part of step 25 ready (its one `task-run` line;
+    `ide-release.yml` and `music-player-release.yml` hold none);
+    the agent `kotlin-linter-publish-workflow-calls-pants` was queued at 04:01,
+    briefed that the step's two signing secrets need declaring and a written reason under Pants.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
