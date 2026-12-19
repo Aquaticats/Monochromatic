@@ -526,8 +526,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.
-    The owner chose "Empty it and fix logging" and wrote
-    "We own the pcloud client.
+    The owner chose "Empty it and fix logging" and wrote "We own the pcloud client.
     It's in my Aquaticat gh account.
     Fix it."
     The file was emptied,
