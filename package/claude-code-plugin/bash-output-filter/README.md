@@ -81,20 +81,15 @@ then these transformations run in order:
    `Unpacking objects`,
     `Delta compression`,
     and their `remote:` prefixed variants
-3. **Mise and sandbox noise**:
-    strips `[//:bootstrap] $` echoes,
-    `mise all tools are installed` and `mise All tools are up to date` summaries,
-    `minimum_release_age` warnings,
-    and the sandbox's read-only `mise WARN failed to write cache file` warnings
-4. **Repeated character collapsing**:
+3. **Repeated character collapsing**:
     runs of 10 or more identical non-word,
     non-whitespace characters become three copies of the character followed by `(xN repeated characters)`
-5. **Path collapsing**:
+4. **Path collapsing**:
     a line-initial path under the working directory becomes relative,
     and a line-initial path under the user's home directory becomes `~/...`
-6. **Long line truncation**:
+5. **Long line truncation**:
     lines over 500 characters are truncated with a `... [N chars]` marker
-7. **Consecutive duplicate collapsing**:
+6. **Consecutive duplicate collapsing**:
     3+ identical consecutive lines become `line (xN repeated lines)` notation
 
 ## Denylist
@@ -140,7 +135,7 @@ No manual configuration is needed beyond installing the plugin.
 
 `bundle/node/index.mjs` and `bundle/node/filter.mjs` are committed,
 because every session on this machine runs them straight from the checkout,
-and `mise run //package/claude-code-plugin/bash-output-filter:check:bundle` is what keeps them equal to their build:
+and `pants --no-pantsd export-codegen //package/claude-code-plugin/bash-output-filter:check.bundle` is what keeps them equal to their build:
 it runs this package's own build and fails,
 naming each file with the digest the commit holds and the digest the build writes,
 when a committed file under `bundle/node` differs from what that build writes.
