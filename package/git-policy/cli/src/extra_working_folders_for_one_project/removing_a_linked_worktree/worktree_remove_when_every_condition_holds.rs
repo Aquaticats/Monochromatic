@@ -308,6 +308,7 @@ pub fn remove_with(
         false
     } else {
         match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+            request.context,
             target,
             registration.admin.as_path(),
             request.common_dir,
@@ -316,9 +317,8 @@ pub fn remove_with(
             Err(reason) => return RemoveOutcome::Refused(reason),
         }
     };
-    let subvolume: bool = operations.is_subvolume_root(target);
-    let destroy: bool = subvolume && operations.removal_allowed(target);
-    if subvolume && !destroy {
+    let destroy: bool = operations.is_subvolume_root(target) && operations.removal_allowed(target);
+    if !destroy && operations.is_subvolume_root(target) {
         debug(
             TAG,
             format!(
@@ -482,6 +482,7 @@ pub fn remove_with(
     }
     if cut_off
         && let Some(outcome) = no_cut_off_add_changed_before_the_destroy(
+            request.context,
             target,
             registration.admin.as_path(),
             request.common_dir,
