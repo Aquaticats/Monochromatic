@@ -3525,13 +3525,14 @@ and a ninth Pi round on 2026-12-19 prepared the filing without opening it.
   neither was opened.
 
 Builds run on 2026-12-19:
-- `ebpf_prog/opensnitch-procs.c` with the patch built in an Ubuntu 26.04 container
-  against Linux 6.0 headers, compiling the pre-6.16 `signal->live` form, exit 0.
-  Upstream's `utils/packaging/build_modules.sh 6.0` first failed on its GitHub download
-  with `ERROR 429: Too Many Requests`,
-  so the Linux 6.0 source came from kernel.org and the same steps ran by hand.
-- The patched file built with the local kernel 7.3.9 headers,
-  LLVM 22 and `-DCC_USING_FENTRY`, exit 0;
+- Upstream's `utils/packaging/build_modules.sh 6.0` failed in an Ubuntu 26.04 container
+  on its GitHub download with `ERROR 429: Too Many Requests`;
+  the Linux 6.0 source came from kernel.org and the container prepared its headers.
+  Its `make` then failed because `KERNEL_VER` was unset and `/lib/modules` was empty in the container;
+  the patched file then built in the throwaway folder with LLVM 22 and those headers,
+  compiling the pre-6.16 `signal->live` form, exit 0.
+- The patched file built in the throwaway folder with the local kernel 7.3.9 headers,
+  LLVM 22 and `-DCC_USING_FENTRY`, exit 0, compiling the `group_dead` tracepoint form;
   the stock file built in the same configuration, exit 0.
 - No kernel program was loaded and no firewall rule changed.
 - All 36 links in the two filing texts were opened in `agent-browser` on 2026-12-19:
