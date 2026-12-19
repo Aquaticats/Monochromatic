@@ -529,6 +529,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
           "sha256": "228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-apple-darwin.zip",
+          "sha256": "8314c340c0fa8c14e86cc3f7201dbb06b6be9a6a734a40b1dbf0e2f8260594c4"
         }
       }
     },
@@ -1624,5 +1628,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:2aaccc4dc62279f445ebf66f1cf8562df0e52d82596fc3575d6cabc6ee68cd80"
+  "digest": "sha256:7872537627fac0a10a8c45f6231f85950610364011178d3842589dd5cfa04038"
 }
