@@ -436,6 +436,8 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/the-containers-a-podman-command-reaches.ts',
     // This module names the containers a command line reaches; it starts none.
     'package/pi-shared/subagent-driver/src/the-containers-of-a-podman-command.ts',
+    // This module reads the account podman path from the launcher's record and names podman in prose only.
+    'package/pi-shared/subagent-driver/src/the-account-podman-of-a-run.ts',
     // This is the linter's copy of the release workflow of the music player, read as text by its tests.
     'package/linter/monochromatic-lint/fixtures/music-player-release.yml',
     // This module links the run's `podman` name and names the handler entry; it runs no command.
