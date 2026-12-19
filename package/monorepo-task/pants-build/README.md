@@ -330,7 +330,8 @@ and a stopped run names the last task it started.
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
   Package entries and root configuration files are decided from the paths Git
-  tracks, never from whether a Git-ignored file happens to exist in the
+  tracks,
+  never from whether a Git-ignored file happens to exist in the
   checkout;
   outside a Git checkout every file beside the fixture is treated as tracked,
   because the fixture has no ignore state.
@@ -434,7 +435,8 @@ and a stopped run names the last task it started.
   and workspace tasks invalidate on
   them.
   A declared path outside the tracked tree is kept as an explicit ignored
-  runtime input, as a file or as a folder when its declaration ends with a
+  runtime input,
+  as a file or as a folder when its declaration ends with a
   slash,
   so its presence in one checkout never changes the generated `BUILD` text.
   `pants.tasks.<task>` with `workspace: true` places that task in the checkout
