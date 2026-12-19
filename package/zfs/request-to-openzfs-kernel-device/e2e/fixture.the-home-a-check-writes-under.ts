@@ -312,7 +312,7 @@ export async function useTheHomeACheckWritesUnder({ name, }: {
 
  @example
  ```ts
- machineStoreUnder({ home: '/a/home' }); // '/a/home/.local/share/mvm/vms'
+ machineStoreUnder({ home: '~' }); // '~/.local/share/mvm/vms'
  ```
  */
 export function machineStoreUnder({ home, }: { readonly home: string },): string {
@@ -334,7 +334,7 @@ export function machineStoreUnder({ home, }: { readonly home: string },): string
 
  @example
  ```ts
- machineNamesUnder({ home: '/a/home' }); // ['guest-a']
+ machineNamesUnder({ home: '~' }); // ['guest-a']
  ```
  */
 export async function machineNamesUnder({ home, }: {
@@ -359,7 +359,7 @@ export async function machineNamesUnder({ home, }: {
 
  @example
  ```ts
- pathsUnder({ folder: '/a/home/.local/share/mvm/vms' }); // ['guest-a', 'guest-a/shared']
+ pathsUnder({ folder: '~/.local/share/mvm/vms' }); // ['guest-a', 'guest-a/shared']
  ```
  */
 export async function pathsUnder({ folder, }: {
