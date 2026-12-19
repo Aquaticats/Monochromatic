@@ -1250,11 +1250,19 @@ function quotedStringsIn(text: string,): readonly string[] {
  */
 function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>> {
   const tasks: Record<string, { depends?: string[]; run?: string; }> = {};
-  const openMarker = 'adhoc_tool(';
+  const openMarkers = ['adhoc_tool(', 'run_shell_command(',];
   const closeMarker = '\n)';
   let from = 0;
   while (from < source.length) {
-    const open = source.indexOf(openMarker, from,);
+    let open = -1;
+    let openMarker = '';
+    for (const marker of openMarkers) {
+      const at = source.indexOf(marker, from,);
+      if ((at !== (-1)) && ((open === (-1)) || (at < open))) {
+        open = at;
+        openMarker = marker;
+      }
+    }
     if (open === (-1)) break;
     const close = source.indexOf(closeMarker, open + openMarker.length,);
     if (close === (-1)) break;
@@ -1263,12 +1271,17 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     let name = '';
     let runnable = '';
     let argsText = '';
+    let command = '';
     let dependsText = '';
     for (const line of lines) {
       const trimmed = line.trim();
       if (trimmed.startsWith('name="',)) name = trimmed.slice('name="'.length, -2,);
       else if (trimmed.startsWith('runnable="',)) runnable = trimmed.slice('runnable="'.length, -2,);
       else if (trimmed.startsWith('args=[',)) argsText = trimmed.slice('args=['.length,);
+      else if (trimmed.startsWith('command=',)) {
+        const parsed: unknown = JSON.parse(trimmed.slice('command='.length, -1,),);
+        if ((typeof parsed) === 'string') command = parsed;
+      }
       else if (trimmed.startsWith('execution_dependencies=[',)) dependsText = trimmed.slice('execution_dependencies=['.length,);
     }
     if (name === '') {
@@ -1297,6 +1310,16 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
     const firstArg = args[0] ?? '';
     if ((runnable === '//:node') && firstArg.endsWith('.ts',))
       declaration.run = `node ${firstArg}`;
+    let commandWords = command.split(' ').filter(function isWord(word: string,): boolean {
+      return word !== '';
+    },);
+    if (commandWords[0] === 'exec')
+      commandWords = commandWords.slice(1);
+    if (commandWords.at(-1,) === '"$@"')
+      commandWords = commandWords.slice(0, -1);
+    const commandScript = commandWords[1] ?? '';
+    if ((commandWords[0] === 'node') && commandScript.endsWith('.ts',))
+      declaration.run = `node ${commandScript}`;
     tasks[taskName] = declaration;
     from = close + closeMarker.length;
   }
