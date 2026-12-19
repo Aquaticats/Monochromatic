@@ -209,6 +209,8 @@ scans `src/**/*.{ts,mdx,md}` for the characters actually in use,
 runs each font through the three-stage `wawoff2` (WOFF2 decode) → `hb-subset-wasm`
 (harfbuzz subset) → `woff2-encode-wasm` (WOFF2 re-encode) pipeline,
 and writes the result to `public/` where `build:site` picks it up as a regular static asset.
+The source scan and icon-name list are sorted before subsetting,
+so the same source tree produces identical WOFF2 bytes in every checkout.
 Variable axes (`wght`,
 `opsz`,
 `FILL`,
@@ -444,3 +446,38 @@ The page shares the posts' folder,
 so the build refuses a post named like it
 (`PostNamedLikeTheSitesPageError`);
 `INTERESTING_SITES_PAGE_NAME` in `src/lib/interesting-sites-page-name.ts` holds the name.
+
+## Pants task environment declarations
+
+Unapproved and non-final:
+written while cutting this package over to Pants on 2026-12-19.
+
+`package.json` `pants.tasks` lists the environment names Pants copies into
+the package's tasks,
+because a generated `BUILD` target receives only its `extra_env_vars` names.
+Every task declares
+`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO`
+and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+the repository Mise environment names every task inherits.
+
+`publish:fastly` also declares `FASTLY_API_TOKEN` and `FASTLY_SERVICE`.
+`publish/fastly-task.ts` reads them from its environment or from the encrypted
+`.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+handing the values only to the publisher child process.
+The workflow's `fastly` job supplies them from the environment secret
+`site-publish-fastly` and the repository variable `FASTLY_SERVICE`,
+so a GitHub Actions run has no stored copy in `.env.local.json` and passes
+the names through by name.
+
+`publish:aws` declares `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY`,
+`AWS_SESSION_TOKEN`,
+`AWS_REGION` and `AWS_DEFAULT_REGION`.
+`publish/aws-task.ts` reads them from its environment or the encrypted store
+and hands them only to each `aws` child process.
+The workflow's `configure-aws-credentials` step mints ephemeral OIDC credentials
+for the `aws` job and exports these names,
+so no stored copy exists in `.env.local.json` for CI and they pass through by
+name.

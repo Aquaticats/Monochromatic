@@ -155,3 +155,27 @@ a ZFS dataset is `zfs-fsid_<number>` and stable
 ([why](the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md)),
 and a Windows volume mounted in a folder gets its own serial instead of that of the drive
 ([why](windows-reads-the-volume-serial-of-the-file-itself.md)).
+
+## Checked on macOS and Windows in CI
+
+A push runs `package/fs-id` only on Linux;
+the daily run and a manual dispatch of `push-checks` also run it on macOS and Windows.
+Those runs never run a check's record step
+(`recordInstructionOf` in `package/monorepo-task/core-exec/src/ci-push-checks-decision.ts`),
+so the evidence below is each job's log,
+read through the jobs API as `doc/troubleshooting/gh-completed-job-logs.md` describes.
+
+- The daily run of 2026-12-19,
+  run `50473600576` on `01857bb8251`:
+  macOS passed;
+  Windows failed `a_preserved_path_is_not_canonicalized`,
+  a test of the `fs-id` command's work that expected a Linux path on a Windows host.
+  `bcec33d43fc` fixed the test;
+  the library was not at fault.
+- A manual dispatch on `bcec33d43fc`,
+  run `50474799855` of 2026-12-19,
+  passed on both systems:
+  every Rust test result line of the library and the command read `ok`,
+  and the `node:ffi` call printed
+  `{"platform":"darwin","architecture":"arm64","source":"volume-uuid","stable":true}` on macOS and
+  `{"platform":"win32","architecture":"x64","source":"volume-serial","stable":true}` on Windows.

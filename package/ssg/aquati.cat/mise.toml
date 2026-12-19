@@ -74,7 +74,9 @@ run = "node src/build/favicon.ts"
 
 [tasks.format]
 description = "Run all format tasks: fonts, images. Run manually when source changes affect either."
-run = [{ tasks = ["format:fonts", "format:images"] }]
+# One task per run entry: mise starts the tasks of one entry concurrently, and images fails on a
+# non-raster input before fonts finishes writing, so the fonts output depended on which task ended first.
+run = [{ tasks = ["format:fonts"] }, { tasks = ["format:images"] }]
 
 [tasks."format:fonts"]
 description = "Subset fonts-source/*.woff2 to public/*.woff2 based on glyph usage in src/. Slow (~5s); run manually."
@@ -92,7 +94,8 @@ dir = "{{config_root}}"
 run = "mise run //:page:weight -- package/ssg/aquati.cat/dist"
 
 [tasks.lint]
-extends = "lint"
+description = "Lint this package: type check, then Oxlint"
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"

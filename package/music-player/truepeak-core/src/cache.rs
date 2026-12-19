@@ -53,8 +53,8 @@ use crate::policy::{
 ///  `OptionalExtension` adds `.optional()` so a missing row becomes `Ok(None)` instead of an error;
 ///  `params!` packs values of mixed types (integers and floats) into statement parameters.
 /// Why:
-///       This file stores and reads decision rows synchronously on one owning thread
-///  against bundled SQLite 3, with no async runtime.
+///       This file stores and reads decision rows synchronously on one owning thread against bundled SQLite 3,
+///      with no async runtime.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -366,7 +366,9 @@ pub struct DecisionCache {
     ///      `conn: Connection`.
     ///  The open `rusqlite` connection.
     /// Why:
-    ///       Runs the select, upsert, and delete statements.
+    ///       Runs the select,
+    ///      upsert,
+    ///      and delete statements.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
