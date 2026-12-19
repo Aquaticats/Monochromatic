@@ -18,6 +18,10 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::claim_time::ClaimTime;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_ids_and_names::is_valid_id;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::{
+    GivenUpNotice,
+    NoNotice,
+};
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
     FAILED,
@@ -317,60 +321,6 @@ pub(crate) fn requeue_with(
     return requeue_with_telling(work_dir, now, max_tries, expired, &NoNotice);
 }
 
-/// What:
-///  Who a recovery tells about the items it gives up on,
-///  and what it takes back once the record is where nothing reads it again.
-///  A `trait` is a named set of methods that different types can each supply,
-/// like a TypeScript `interface`.
-/// Why:
-///   The notice that names an abandoned push needs the Git directory and writes a file,
-/// and a control stands in for it to see when it is called;
-/// a value keeps that step out of the recovery itself.
-/// The answer says whether the person was told:
-/// a push is not settled while its notice could not be written.
-///  A word kept for a later telling outlives the words themselves,
-///  because a pass killed between the notice and the move is told again by the next one;
-///  it is taken back only here,
-///  after the record is in `failed`,
-///  so a kill at that instruction costs one file nothing reads.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// interface GivenUpNotice { tell(givenUp: WorkItem): boolean; settled(givenUp: WorkItem): void }
-/// ```
-pub(crate) trait GivenUpNotice {
-    /// Tell the person about `given_up`,
-    /// before the record moves to `failed`,
-    /// and answer whether the words are where a command will show them.
-    fn tell(
-        &self,
-        given_up: &WorkItem,
-    ) -> bool;
-
-    /// Take back whatever was kept only for that telling,
-    /// after `given_up` reached `failed` and no later pass will tell again.
-    ///  Most notices keep nothing,
-    /// so the nothing here is the whole answer for them.
-    fn settled(
-        &self,
-        _given_up: &WorkItem,
-    ) {
-    }
-}
-
-/// The step of a recovery that tells nobody about the items it gives up,
-/// which is every caller that writes no notice.
-struct NoNotice;
-
-impl GivenUpNotice for NoNotice {
-    fn tell(
-        &self,
-        _given_up: &WorkItem,
-    ) -> bool {
-        return true;
-    }
-}
-
 // A control's own kill, set for the pass that runs on this thread: the pass writes the person's words and then stops,
 //  which is the state a process killed at that instruction leaves. The window between the words and the move to `failed`
 //  is the one a notice must survive, and no control can kill the process exactly there; a pass that returns instead of
@@ -490,7 +440,19 @@ fn recover(
             } else {
                 PENDING
             };
-            if std::fs::write(rewritten.as_path(), item.encode()).is_err()
+            // What: the last try's answer when this attempt gives the record up, and nothing while it waits for another try.
+            // Why:  only the failed record is read after its worktree and reason file are gone.
+            // In TS: `const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) : undefined;`
+            let last_failure: Option<String> = if destination == FAILED {
+                tell.last_failure_for_the_record(&item)
+            } else {
+                None
+            };
+            if std::fs::write(
+                rewritten.as_path(),
+                item.encode_with_last_failure(last_failure.as_deref()),
+            )
+            .is_err()
                 || std::fs::rename(rewritten.as_path(), owned.as_path()).is_err()
             {
                 return None;

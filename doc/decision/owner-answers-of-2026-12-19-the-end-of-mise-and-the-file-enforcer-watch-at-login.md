@@ -206,6 +206,20 @@ This answers the owner's words of 2026-12-16,
 "we'll enable it and run it as a service at login once we are more confident in it",
 recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.
 
+## Other open work goes before the held issues
+
+At about 16:16 on 2026-12-19,
+with Mise gone from this workstation and the Mac and only the clean-checkout check left of the gate,
+the owner wrote:
+"I'm still seeing you have lots of tasks and initiatives and whatever that aren't relevant to the held issues?
+Why don't you handle them first?
+I'm doing this because splitting your attention is bad for everyone."
+So before the held issues start,
+the coordinating session finishes,
+hands to its own record,
+or puts to the owner every open task and initiative outside them,
+and starts no new initiative of its own meanwhile.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
