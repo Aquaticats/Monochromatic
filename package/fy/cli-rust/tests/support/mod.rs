@@ -337,10 +337,35 @@ pub(crate) fn run_tool(
     cwd: &Path,
     arguments: &[&str],
 ) -> Output {
-    return Command::new(BIN)
+    return run_tool_with_environment(cwd, arguments, &[]);
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command with extra environment variables.
+/// Why:
+///     Controls for forced Cargo colour and custom tool search paths need to change one variable without changing others.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithEnvironment(cwd: string, args: string[], envs: [string, string][]): Output {
+///   return spawnSync(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true', ...Object.fromEntries(envs) }, encoding: 'utf8' });
+/// }
+/// ```
+pub(crate) fn run_tool_with_environment(
+    cwd: &Path,
+    arguments: &[&str],
+    environment: &[(&str, &str)],
+) -> Output {
+    // `command` is built once so each extra variable overrides the inherited process value.
+    let mut command: Command = Command::new(BIN);
+    command
         .current_dir(cwd)
         .args(arguments)
-        .env("CARGO_NET_OFFLINE", "true")
+        .env("CARGO_NET_OFFLINE", "true");
+    for (name, value) in environment {
+        command.env(name, value);
+    }
+    return command
         .output()
         .expect("start the built rust-cli-fy program");
 }

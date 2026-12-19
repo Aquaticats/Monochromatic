@@ -202,6 +202,8 @@ pub(crate) fn run_rustdoc(target: &CrateTarget) -> Result<PathBuf, CliError> {
     let mut command: Command = Command::new("cargo");
     // `&` borrows the crate folder so Cargo reads its own `.cargo/config.toml`.
     command.current_dir(&target.crate_directory);
+    // Cargo's diagnostic lines keep plain text so the lock classifier sees the same text on every terminal.
+    command.env("CARGO_TERM_COLOR", "never");
     // The called crate's target directory receives rustdoc's doc folder and JSON file.
     command.env("CARGO_TARGET_DIR", &target.target_directory);
     // Metadata reports the build directory when the Cargo version knows that setting.
