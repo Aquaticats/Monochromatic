@@ -31,6 +31,9 @@
       },
       "build:image": {
         "manual": true,
+        "binaries": [
+          "podman"
+        ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",
@@ -39,6 +42,9 @@
         ]
       },
       "start:image": {
+        "binaries": [
+          "podman"
+        ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",
