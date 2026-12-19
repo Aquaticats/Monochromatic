@@ -11,25 +11,20 @@
     "tasks": {
       "init": {
         "manual": true,
-        "session": true,
-        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
+        "session": true
       },
       "plan": {
         "manual": true,
-        "session": true,
-        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
+        "session": true
       },
       "apply": {
         "manual": true,
-        "session": true,
-        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
-      },
-      "test:external-caches": {
-        "env": ["IPINFO_TOKEN"]
+        "session": true
       }
     }
   },
   "dependencies": {
+    "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/null-record-core": "workspace:*",
     "@monochromatic-dev/type-guard-core": "workspace:*",
