@@ -249,25 +249,27 @@ Each is landed when it ends:
   and its finished branch waited about forty minutes until a check of the slots found it.
   Until this lands,
   name a new agent so its first 40 characters differ from every earlier run's.
-- `landing-checks-read-only-the-merged-commit`,
-  sent back a second time at 21:00.
-  Its first change landed at 20:25:51 and runs a landing's checks in a fresh worktree of the merged commit,
-  with three defects the first real landing showed:
-  the worktree's `node_modules` links resolve one folder off,
-  so every check fails in under two seconds;
-  the verdict reads `DID NOT LAND` for a branch that reached `main`;
-  and the worktree stays,
-  because `//:check:files` leaves a `file-enforcer serve` that exits only after its 120-second idle time.
-  Its second pass fixed all three with tests shown red first,
-  but added 1,829 lines,
-  832 of them a socket client to shut the server down;
-  it now uses the setting `package/file-enforcer/cli/README.md` documents for this,
-  `FILE_ENFORCER_IDLE_SECONDS`,
-  instead.
-  Until it lands again,
-  a landing's verdict is read from `git merge-base --is-ancestor <branch> origin/main`,
-  the agent's own reported checks stand for the after-merge checks,
-  and each landing's `.claude/worktrees/landing-checks-*` is removed once its server exits.
+- Landed at 21:18,
+  no longer running,
+  `landing-checks-read-only-the-merged-commit`:
+  a landing's checks run in a fresh worktree of the merged commit,
+  so another writer's uncommitted files in the main checkout no longer decide the verdict.
+  Its first version,
+  landed at 20:25:51,
+  failed every check on unresolved package links,
+  printed `DID NOT LAND` for merged branches
+  and left its worktree held by a `file-enforcer serve`;
+  the version landed at 21:18 waits for the wrapper's relink,
+  runs the checks with `FILE_ENFORCER_IDLE_SECONDS=1`,
+  the setting `package/file-enforcer/cli/README.md` documents,
+  and waits for the server's PID before removing the worktree.
+  The first landing on it,
+  at 21:30,
+  ran `pi-shared/subagent-driver:build`,
+  `:lint:types` and `//:check:files` in the worktree,
+  all exit 0,
+  read `LANDED`
+  and left no worktree.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - The retries of the packages earlier steps left on task-run,
@@ -301,6 +303,9 @@ Each is landed when it ends:
   compares one frozen source copy
   and mends the `qwen-token-plan-individual` and `ask-user-question` regressions
   (the Qwen plugin's `lint` exits 1 under both runners);
+  `upstream-fork/conf` and `music-player/readme-gallery`,
+  cut over at 21:30
+  (`ssg/aquati.cat` differs only in its publish probes and is in the probe follow-ups);
   and the music player's Rust lint fix,
   at 20:43,
   whose push run at `083f4e25ea4` decides task 1148.
