@@ -394,15 +394,19 @@ and a stopped run names the last task it started.
   which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
   The manifest records each importer's direct dependencies from
-  `pnpm-lock.yaml` alone: workspace links by target path and store packages by
-  name and lockfile version, never the store's graph-hash folder.
-  The hash folder is pnpm's global virtual store graph hash, which includes the
-  absolute path of every workspace link in the package's dependency graph, so
-  it differs between checkouts of one lockfile.
+  `pnpm-lock.yaml` alone:
+  workspace links by target path and store packages by
+  name and lockfile version,
+  never the store's graph-hash folder.
+  The hash folder is pnpm's global virtual store graph hash,
+  which includes the
+  absolute path of every workspace link in the package's dependency graph,
+  so it differs between checkouts of one lockfile.
   `sandbox-setup.ts` resolves the installed hash folder from the shared store
   when a task starts and reads each package's bin map there.
   The manifest is written by `write:builds` or `write:sandbox-deps` from the
-  lockfile, even without an installed `node_modules`;
+  lockfile,
+  even without an installed `node_modules`;
   `check:builds` reports it when it differs from the lockfile.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
