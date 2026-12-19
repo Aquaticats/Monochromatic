@@ -856,7 +856,8 @@ non-deterministic:
   workspace and session,
   with the programs they run outside this package declared as `binaries`,
   `test:unit` is declared workspace and session with
-  `sops`, `age` and `age-keygen` because it reads the checkout's `.git` and runs
+  `sops`,
+  `age` and `age-keygen` because it reads the checkout's `.git` and runs
   those fixtures,
   and the manifest declares `package/git-policy/cli/src` and its README in
   `pants.inputs` for the wrapper-source test.
