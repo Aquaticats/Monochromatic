@@ -3618,7 +3618,7 @@ The owner's standing words for this session:
   A round wrote the question out and ranked the sweep first,
   "because the sweep keeps a killed run's `keep/` for a reader while the expiry keeps nothing of it".
   That reason does not hold:
-  `/etc/tmpfiles.d/temp.conf` reads `d /home/user/temp - - - 24h -`,
+  `/etc/tmpfiles.d/temp.conf` reads `d ~/temp - - - 24h -`,
   and a file under it survives only if it changed in the last 24 hours
   (`doc/decision/scratch-expires-after-a-day-and-the-coordinator-keeps-what-lasts.md`),
   so a `keep/` the sweep leaves is taken a day after its last change all the same.

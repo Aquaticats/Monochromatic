@@ -476,16 +476,16 @@ from the brief and the plan:
 
 ### W6 and W7 edits to apply
 
-Run through the installed `/home/user/.local/share/monochromatic-dev/repository-link/repository-link-run`
+Run through the installed `~/.local/share/monochromatic-dev/repository-link/repository-link-run`
 (the absolute path;
 the manager and Claude do not read the shell's PATH):
 
 - `~/.claude/settings.json`,
   `hooks.PreToolUse[0].hooks[0].command`:
-  `/home/user/.local/share/monochromatic-dev/repository-link/repository-link-run node /var/home/user/Monochromatic/package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs`
+  `~/.local/share/monochromatic-dev/repository-link/repository-link-run node ~/Monochromatic/package/claude-code-plugin/bash-output-filter/bundle/node/index.mjs`
 - `~/.claude/settings.json`,
   `statusLine.command`:
-  `/home/user/.local/share/monochromatic-dev/repository-link/repository-link-run node /var/home/user/Monochromatic/package/claude-code-plugin/statusline/src/statusline.ts`
+  `~/.local/share/monochromatic-dev/repository-link/repository-link-run node ~/Monochromatic/package/claude-code-plugin/statusline/src/statusline.ts`
 - `~/.claude.json`,
   `mcpServers.mvm` and `mcpServers["search-fetch"]`:
   `command` becomes the `repository-link-run` path and `args`
@@ -493,7 +493,7 @@ the manager and Claude do not read the shell's PATH):
 - `~/.codex/config.toml`,
   `[mcp_servers.search_fetch]`:
   `command` becomes the `repository-link-run` path and `args` becomes
-  `["--wait-seconds=20", "/home/user/.local/bin/mise", "--cd", "/home/user/Monochromatic", "exec", "--", "node", "/home/user/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs"]`.
+  `["--wait-seconds=20", "~/.local/bin/mise", "--cd", "~/Monochromatic", "exec", "--", "node", "~/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs"]`.
 - Cost measured:
   `repository-link-run true` takes about 0.03 s on this host,
   added to every Bash hook and status line start.

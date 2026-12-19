@@ -72,7 +72,7 @@ so mount only the sidecar and disable label confinement instead:
 
 ```bash
 podman run --rm --memory=2g --cpus=2 --security-opt label=disable \
-  -v /var/home/user/Monochromatic/package/rust-module/jsonc-edit.fuzz:/work -w /work \
+  -v ~/Monochromatic/package/rust-module/jsonc-edit.fuzz:/work -w /work \
   localhost/mise-rust-test:fedora44 \
   sh -c 'for t in fuzz_parse_emit_roundtrip fuzz_reject_and_recover fuzz_depth_envelope fuzz_edit_invariants; do
     mkdir -p corpus/$t seed/$t

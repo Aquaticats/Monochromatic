@@ -15,7 +15,7 @@
   "sharedHarnessFileUnchanged": true,
   "positives": {
     "native": {
-      "source": "/home/user/temp/agent/depot-ci-source-truepeak-20261016",
+      "source": "~/temp/agent/depot-ci-source-truepeak-20261016",
       "initial": {
         "head": "cb95cf6d785c3073c192b95f0632cdae7b910894",
         "status": ""
@@ -124,7 +124,7 @@
       }
     },
     "desktop": {
-      "source": "/home/user/temp/agent/depot-ci-source-desktop-20261016",
+      "source": "~/temp/agent/depot-ci-source-desktop-20261016",
       "initial": {
         "head": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "status": ""

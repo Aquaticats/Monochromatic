@@ -91,8 +91,7 @@ Unrelated dirty worktree state observed before creating this file:
 - Official pnpm 11 settings docs say `pmOnFail` replaces `managePackageManagerVersions`,
   `packageManagerStrict`,
    and `packageManagerStrictVersion`.
-- Installed pnpm source at
-  `/var/home/user/.local/share/mise/installs/pnpm/11.8.0/dist/pnpm.mjs` contains `pmOnFail` handling
+- Installed pnpm source at `~/.local/share/mise/installs/pnpm/11.8.0/dist/pnpm.mjs` contains `pmOnFail` handling
   and no active `managePackageManagerVersions` handling.
 - Installed pnpm source shows default `minimum-release-age` is `24 * 60` minutes and
   `minimum-release-age-strict` gates resolution when `minimumReleaseAge` is truthy.
@@ -148,7 +147,7 @@ Unrelated dirty worktree state observed before creating this file:
 - `pnpm-workspace.yaml:355` forces `packageImportMethod: hardlink`.
   pnpm docs describe `clone` as safer because edits in `node_modules` do not modify the central store.
   The repo and pnpm store are on Btrfs,
-   and a reflink test under `/var/home/user` succeeded,
+   and a reflink test under `~` succeeded,
    so `auto` should be able to use clone semantics on this host.
 - `pnpm-workspace.yaml:356` and `pnpm-workspace.yaml:360` combine `preferWorkspacePackages: true`
   with `saveWorkspaceProtocol: false`.

@@ -1,6 +1,6 @@
 {
   "jsPlugins": [
-    "file:///var/home/user/Monochromatic/package/config/oxlint/dist/final/node/plugin-no-restricted-syntax.mjs"
+    "../../../package/config/oxlint/dist/final/node/plugin-no-restricted-syntax.mjs"
   ],
   "ignorePatterns": [],
   "categories": {

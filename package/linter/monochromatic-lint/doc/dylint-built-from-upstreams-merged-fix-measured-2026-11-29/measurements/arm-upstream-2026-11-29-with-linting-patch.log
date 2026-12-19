@@ -1,13 +1,13 @@
 Running as unit: run-p1278370-i5497689.scope; invocation ID: ecb8600482324f318c0f10997550681d
 arm: upstream-2026-11-29-with-linting-patch
 started: 2026-11-29T19:32:37-05:00
-working directory: /home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
-library: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch
-config: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-with-linting-patch.jsonc
-tool directory: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin
-driver cache: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
+working directory: ~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
+library: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch
+config: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-with-linting-patch.jsonc
+tool directory: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin
+driver cache: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
 channel from the library file: nightly-2026-11-29
-PATH: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin:/usr/bin:/usr/local/bin:/bin
+PATH: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin:/usr/bin:/usr/local/bin:/bin
 cargo dylint --version: cargo-dylint 6.4.0
 cargo: cargo 1.102.0-nightly (39eba940b 2026-11-27)
 rustc: rustc 1.102.0-nightly (6181cc4f0 2026-11-28)
@@ -29,20 +29,20 @@ dylint_testing = { workspace = true }
 
 [package.metadata.rust-analyzer]
 [patch.crates-io]
-dylint_linting = { path = "/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting" }
+dylint_linting = { path = "~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting" }
 === warm, in its own scope ===
 Running as unit: run-p1278455-i5518277.scope; invocation ID: 6bff1a9d5eeb42c6b02f594663f78e02
 warm starts: 2026-11-29T19:32:37-05:00
-working directory: /home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
+working directory: ~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
 RUSTUP_TOOLCHAIN: nightly-2026-11-29
-DYLINT_DRIVER_PATH: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
-CARGO_HOME: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/cargo-home
-TMPDIR: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
-PATH: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin:/usr/bin:/usr/local/bin:/bin
+DYLINT_DRIVER_PATH: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
+CARGO_HOME: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/cargo-home
+TMPDIR: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
+PATH: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tools-upstream/bin:/usr/bin:/usr/local/bin:/bin
 Building workspace metadata entry `monochromatic-lint-closure`
      Locking 2 packages to highest Rust 1.102.0-nightly compatible versions
-      Adding dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
-      Adding dylint_linting v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting)
+      Adding dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+      Adding dylint_linting v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting)
    Compiling libc v0.2.191
    Compiling serde_core v1.0.229
    Compiling shlex v2.0.1
@@ -79,7 +79,7 @@ Building workspace metadata entry `monochromatic-lint-closure`
    Compiling indexmap v2.14.2
    Compiling fastrand v2.5.0
    Compiling serde_json v1.0.154
-   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+   Compiling dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
    Compiling log v0.4.35
    Compiling pastey v0.2.3
    Compiling camino v1.2.6
@@ -98,8 +98,8 @@ Building workspace metadata entry `monochromatic-lint-closure`
    Compiling paste v1.0.15
    Compiling rustversion v1.0.23
    Compiling cargo_metadata v0.23.1
-   Compiling dylint_linting v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting)
-   Compiling monochromatic-lint-closure v0.0.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch)
+   Compiling dylint_linting v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/utils/linting)
+   Compiling monochromatic-lint-closure v0.0.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch)
     Finished `release` profile [optimized] target(s) in 18.97s
 Warning: `DYLINT_DRIVER_PATH` is deprecated; set `DYLINT_HOME` to relocate the drivers directory to `$DYLINT_HOME/drivers`
 Building driver for toolchain `nightly-2026-11-29-x86_64-unknown-linux-gnu`
@@ -140,7 +140,7 @@ Building driver for toolchain `nightly-2026-11-29-x86_64-unknown-linux-gnu`
    Compiling jobserver v0.1.35
    Compiling indexmap v2.14.2
    Compiling cc v1.12.0
-   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+   Compiling dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
    Compiling once_cell v1.21.4
    Compiling rustversion v1.0.23
    Compiling fastrand v2.5.0
@@ -171,12 +171,12 @@ Building driver for toolchain `nightly-2026-11-29-x86_64-unknown-linux-gnu`
    Compiling cargo_metadata v0.23.1
    Compiling env_logger v0.11.12
    Compiling git2 v0.21.0
-   Compiling dylint_driver v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)
-   Compiling dylint_driver-nightly-2026-11-29-x86_64-unknown-linux-gnu v0.1.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F/.tmplfpsfe)
+   Compiling dylint_driver v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)
+   Compiling dylint_driver-nightly-2026-11-29-x86_64-unknown-linux-gnu v0.1.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F/.tmplfpsfe)
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 1m 05s
 Checking with toolchain `nightly-2026-11-29-x86_64-unknown-linux-gnu`
    Compiling libc v0.2.191
-    Checking wg-quicker-exempt v0.0.1 (/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/wg/cli-quicker-exempt)
+    Checking wg-quicker-exempt v0.0.1 (~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/wg/cli-quicker-exempt)
 warning: this closure captures `directory`, `application`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
    --> src/application_targets.rs:202:33
     |
@@ -235,20 +235,20 @@ warning: `wg-quicker-exempt` (bin "wg-quicker-exempt") generated 6 warnings
 warm ends: 2026-11-29T19:34:30-05:00, status 0
 === crates the warm put in the cargo registry cache (none means the cache already held them) ===
 === what the warm left in TMPDIR, where the driver build clones rust-clippy ===
-14K	/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
+14K	~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
 warm.log
 warm.milliseconds
 warm.status
 === the driver directory after the warm ===
-d 3 /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
-d 3 /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch/nightly-2026-11-29-x86_64-unknown-linux-gnu
-f 14492192 /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch/nightly-2026-11-29-x86_64-unknown-linux-gnu/dylint-driver
+d 3 ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
+d 3 ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch/nightly-2026-11-29-x86_64-unknown-linux-gnu
+f 14492192 ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch/nightly-2026-11-29-x86_64-unknown-linux-gnu/dylint-driver
 find: unknown predicate `--quit'
 === lint, in its own scope ===
 Running as unit: run-p1307781-i5550664.scope; invocation ID: f4d5efa4a1bc436db22aae3502e52077
 lint starts: 2026-11-29T19:34:30-05:00
-working directory: /home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
-config: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-with-linting-patch.jsonc
+working directory: ~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly
+config: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/configs/config-library-with-linting-patch.jsonc
 package: package/wg/cli-quicker-exempt
 lint ends: 2026-11-29T19:34:33-05:00, status 0
 === the linter's records ===
@@ -261,8 +261,8 @@ lint ends: 2026-11-29T19:34:33-05:00, status 0
 === the linter's standard error ===
 summary: arm=upstream-2026-11-29-with-linting-patch channel=nightly-2026-11-29 warm_ms=112290 warm_status=0 warm_scope_status=0 driver="absent" lint_ms=2738 lint_status=0 lint_scope_status=0 records=6 closure_records=6 skip_lines=0 processing_failures=0
 === sizes this arm left in the scratch folder ===
-17K	/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
-18K	/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
-du: cannot access '/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch/target': No such file or directory
+17K	~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-arms/tmp.vr5BQkew8F
+18K	~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/driver-cache-upstream-2026-11-29-with-linting-patch
+du: cannot access '~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/libraries/library-at-lock-nightly-with-linting-patch/target': No such file or directory
 === every process this arm started, whose command line names its own TMPDIR ===
 finished: 2026-11-29T19:34:33-05:00

@@ -125,7 +125,7 @@ instead of all but the first failing on `index.lock` `EEXIST` (issue #560 was a 
   do the changes in a new worktree,
   then merge to `main` after verification.
 - Worktree:
-  `/var/home/user/worktrees/cli-git-concurrent-commits`,
+  `~/worktrees/cli-git-concurrent-commits`,
   branch `feat/cli-git-concurrent-commits`,
   created from `4044f7d40`.
   `mise run prepare:pnpm:install` completed there.
@@ -203,13 +203,13 @@ instead of all but the first failing on `index.lock` `EEXIST` (issue #560 was a 
       native semantics for hooks that restage files,
       e2e kill-phase markers,
       and syncing `SPEC.md` with slices 2 and 3;
-    - slice 6 in `/var/home/user/worktrees/cli-git-concurrent-commits-index-lock-classification`
+    - slice 6 in `~/worktrees/cli-git-concurrent-commits-index-lock-classification`
       (branch `feat/cli-git-concurrent-commits-index-lock-classification`):
       `core.lockfilePid` injection,
       foreign `index.lock` classification and waits,
       index-writer coordination,
       and the narrowed worktree-copy settlement lock;
-    - slice 8 finished in `/var/home/user/worktrees/cli-git-concurrent-commits-single-flight-auto-push`
+    - slice 8 finished in `~/worktrees/cli-git-concurrent-commits-single-flight-auto-push`
       (branch `feat/cli-git-concurrent-commits-single-flight-auto-push`,
       through `b6860a9e8`):
       single-flight auto-push,
@@ -295,7 +295,7 @@ and `createManualPushCandidates` in `package/git-policy/cli/src/policy-engine/ma
       subsumption replay,
       slice 5 reservation,
       and the amended-history checker expectation;
-    - `/var/home/user/worktrees/cli-git-concurrent-commits-policy-read-sets`
+    - `~/worktrees/cli-git-concurrent-commits-policy-read-sets`
       (branch `feat/cli-git-concurrent-commits-policy-read-sets`):
       slice 4 read sets and `inputs`.
   Slice 4 finished at `96d96533d`,
@@ -328,7 +328,7 @@ and `createManualPushCandidates` in `package/git-policy/cli/src/policy-engine/ma
       and re-measuring the latency baseline.
     - A `git worktree add` from a linked worktree stalled after copying about 2 GB of ignored files,
       blocking every wrapped command in linked worktrees until an agent deleted the copy journal by hand.
-      Investigation and fix in `/var/home/user/worktrees/cli-git-worktree-copy-stalls-and-blocks-linked-worktrees`
+      Investigation and fix in `~/worktrees/cli-git-worktree-copy-stalls-and-blocks-linked-worktrees`
       (branch `fix/cli-git-worktree-copy-stalls-and-blocks-linked-worktrees`).
   Update 2026-09-26 evening:
     - Trust registry lock,

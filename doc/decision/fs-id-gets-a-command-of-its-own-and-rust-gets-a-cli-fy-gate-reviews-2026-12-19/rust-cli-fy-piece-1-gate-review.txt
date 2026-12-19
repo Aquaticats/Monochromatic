@@ -1,6 +1,6 @@
-**Gate verdict: hold the merge.** Findings 1 to 4 below are real defects that I reproduced; finding 5 is a README claim the repository example contradicts. 46 of 46 tests pass, and clippy, `monochromatic-lint` and `cargo fmt --check` are clean. I edited nothing and committed nothing. The only repository changes are the ignored `target/` folders under `package/fs-id/core-rust` and `package/fy/cli-rust`. Scratch and fixtures are in `/home/user/temp/agent/rust-cli-fy-piece-1-gate-review-scratch` (fixtures in `fx/`, the mutated copy in `mut/`).
+**Gate verdict: hold the merge.** Findings 1 to 4 below are real defects that I reproduced; finding 5 is a README claim the repository example contradicts. 46 of 46 tests pass, and clippy, `monochromatic-lint` and `cargo fmt --check` are clean. I edited nothing and committed nothing. The only repository changes are the ignored `target/` folders under `package/fs-id/core-rust` and `package/fy/cli-rust`. Scratch and fixtures are in `~/temp/agent/rust-cli-fy-piece-1-gate-review-scratch` (fixtures in `fx/`, the mutated copy in `mut/`).
 
-Paths below are relative to `/home/user/Monochromatic/.claude/worktrees/pi-rust-cli-fy/package/fy/cli-rust/` unless noted.
+Paths below are relative to `~/Monochromatic/.claude/worktrees/pi-rust-cli-fy/package/fy/cli-rust/` unless noted.
 
 ## Important
 

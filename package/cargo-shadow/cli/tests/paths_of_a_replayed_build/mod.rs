@@ -69,13 +69,66 @@ pub(crate) fn built_executable() -> PathBuf {
 /// an archived test program is extracted under another target directory,
 /// so the directory named at build time may not exist on this machine.
 pub(crate) fn scratch_root() -> PathBuf {
-    let root: PathBuf = test_binary_target_directory()
+    let candidate: PathBuf = test_binary_target_directory()
         .unwrap_or_else(|| {
             return manifest_target_directory();
         })
         .join("tmp");
+    // What: whether an ancestor of the candidate holds this repository's catalog marker.
+    // Why: a build directory inside a catalog repository would put every fixture below the repository's catalog marker,
+    //      which the outside-catalog controls must not see.
+    let inside_catalog: bool = candidate.ancestors().any(|directory| {
+        return directory.join("rust-catalog.toml").is_file();
+    });
+    let root: PathBuf = if inside_catalog {
+        // The build directory's device, so the fallback stays on the same file system for hard links.
+        let build_device: u64 = candidate
+            .ancestors()
+            .find_map(|directory| {
+                return std::fs::metadata(directory)
+                    .ok()
+                    .map(|metadata| return std::os::unix::fs::MetadataExt::dev(&metadata));
+            })
+            .unwrap_or(0);
+        scratch_root_outside_every_catalog(build_device)
+    } else {
+        candidate
+    };
     std::fs::create_dir_all(&root).expect("make the scratch root");
     return root;
+}
+
+/// A writable directory outside every catalog repository,
+/// on `build_device` when possible.
+fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf {
+    let mut fallback: Option<PathBuf> = None;
+    let name: String = format!(
+        "cargo-shadow-test-scratch-{}",
+        rustix::process::geteuid().as_raw()
+    );
+    for parent in ["/var/tmp", "/dev/shm"] {
+        let candidate: PathBuf = Path::new(parent).join(&name);
+        if std::fs::create_dir_all(&candidate).is_err() {
+            continue;
+        }
+        let same_device: bool = std::fs::metadata(parent)
+            .map(|metadata| {
+                return std::os::unix::fs::MetadataExt::dev(&metadata) == build_device;
+            })
+            .unwrap_or(false);
+        if same_device {
+            return candidate;
+        }
+        if fallback.is_none() {
+            fallback = Some(candidate);
+        }
+    }
+    if let Some(candidate) = fallback {
+        return candidate;
+    }
+    panic!(
+        "this host has no writable directory outside every catalog repository, and the build directory lies inside one"
+    );
 }
 
 /// The target directory of the running test program:

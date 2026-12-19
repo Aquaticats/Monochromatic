@@ -535,7 +535,7 @@ fn the_exemption_sentence_names_the_variable_that_exempted_the_repository() {
     assert!(notice.ends_with('\n'), "{notice}");
     assert_ne!(
         notice,
-        exemption_notice("UV_CACHE_DIR", std::path::Path::new("/work/repo"))
+        exemption_notice("XDG_CACHE_HOME", std::path::Path::new("/work/repo"))
     );
 }
 

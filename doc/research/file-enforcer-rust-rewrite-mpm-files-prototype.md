@@ -29,7 +29,7 @@ Not merged anywhere.
 Setup notes (facts):
 - `git-policy-cli` refused `git switch --create` in my worktree,
   so the branch lives in a second worktree,
-  `/var/home/user/temp/agent/fe-rust/proto/wt`,
+  `~/temp/agent/fe-rust/proto/wt`,
   made with `git worktree add -b`.
 - Auto-push sent the branch to `origin` on the first commit (GitHub printed the "Create a pull request" hint).
   Nothing else was published.

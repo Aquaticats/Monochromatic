@@ -14,7 +14,7 @@
 
 set -o nounset -o errexit -o pipefail
 
-SCRATCH="${SCRATCH:-/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
+SCRATCH="${SCRATCH:-~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
 CLONE="${CLONE:-$SCRATCH/dylint-upstream-clone}"
 INSTALL_ROOT="${INSTALL_ROOT:-$SCRATCH/install-root}"
 CARGO_HOME_DIR="${CARGO_HOME_DIR:-$SCRATCH/cargo-home}"

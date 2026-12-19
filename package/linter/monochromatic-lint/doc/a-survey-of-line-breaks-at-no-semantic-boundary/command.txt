@@ -26,9 +26,9 @@ The three temporary changes, all reverted after the run and never committed:
 The command, run from package/linter/monochromatic-lint:
 
 SURVEY_LIST="$PWD/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt" \
-  SURVEY_ROOT=/home/user/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again \
-  SURVEY_M13_DIR=/home/user/temp/agent/line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again-scratch/survey-fix-copies \
-  SURVEY_LINT_BIN=/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+  SURVEY_ROOT=~/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again \
+  SURVEY_M13_DIR=~/temp/agent/line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again-scratch/survey-fix-copies \
+  SURVEY_LINT_BIN=~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
   cargo nextest run --locked --lib --no-capture survey_
 
 The command was run under:
