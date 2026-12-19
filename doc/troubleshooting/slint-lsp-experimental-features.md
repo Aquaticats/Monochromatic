@@ -268,7 +268,7 @@ then choose one injection method.
 
     ```text
     Slint-lsp path: /usr/bin/env
-    Arguments:      SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 /home/user/.local/share/mise/shims/slint-lsp
+    Arguments:      SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 ~/.local/share/mise/shims/slint-lsp
     ```
 
     The plugin runs `env SLINT_ENABLE_EXPERIMENTAL_FEATURES=1 <slint-lsp> <its own -I/--style/...>`;
@@ -283,7 +283,7 @@ then choose one injection method.
 2.  mise launcher so a mise `[env]` is the source of truth.
 
     ```text
-    Slint-lsp path: /home/user/.local/bin/mise
+    Slint-lsp path: ~/.local/bin/mise
     Arguments:      exec -- slint-lsp
     ```
 

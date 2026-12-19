@@ -2,7 +2,7 @@
 # Third pass: the ARCH-only arm with its arguments in the right order, and the flag
 # probe done as a real compile (a preprocessing run does not reach the option check).
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 LOG=$XP/logs
 OUT=$XP/out
 

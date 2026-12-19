@@ -1811,7 +1811,7 @@ and a run of it says the two arms agreed without having compared two behaviours.
 A run on 2026-11-27 reports `"route": "Git's checkout"`,
 where the rows of 2026-11-21 say `"route": "clones"`:
 the wrapper's own line says `clone: Some("the filesystem does not share data blocks between files")`,
-so the clone rung does not apply under `/home/user/temp` today.
+so the clone rung does not apply under `~/temp` today.
 A run of `adds loose 1` still writes its rows and prints its summary,
 and a row file it wrote holds the keys,
 in the order,

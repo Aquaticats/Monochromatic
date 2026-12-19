@@ -301,7 +301,7 @@ This verifies that upward config discovery honors the shared `options.typeAware`
 The original disposable harness reproduced the distinction between type-aware rules and type checking:
 
 ```bash
-repo=/var/home/user/Monochromatic
+repo=~/Monochromatic
 oxlint="$repo/node_modules/.bin/oxlint"
 mkdir --parents /tmp/agent
 chmod 700 /tmp/agent
@@ -348,7 +348,7 @@ The duplicate syntax messages come from the regular Oxc parser and the enabled T
 A second disposable harness reproduced the file-selection difference with the same `tsconfig.json`:
 
 ```bash
-repo=/var/home/user/Monochromatic
+repo=~/Monochromatic
 oxlint="$repo/node_modules/.bin/oxlint"
 tsc="$repo/node_modules/.bin/tsc"
 mkdir --parents /tmp/agent

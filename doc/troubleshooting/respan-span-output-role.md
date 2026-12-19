@@ -73,7 +73,7 @@ The executed corrected command was:
 # Historical canary, invoked from the main repository root
 MISE_AUTO_INSTALL=false mise --no-hooks exec --no-deps --fresh-env \
   --allow-env AUTO_MODE_RESPAN_API_KEY -- node --max-old-space-size=128 \
-  /home/user/temp/agent/respan-auto-mode-eval-2026-09-28/corrected/run-pilot.mjs
+  ~/temp/agent/respan-auto-mode-eval-2026-09-28/corrected/run-pilot.mjs
 ```
 
 These controllers intentionally create new evidence files and refuse to overwrite them.

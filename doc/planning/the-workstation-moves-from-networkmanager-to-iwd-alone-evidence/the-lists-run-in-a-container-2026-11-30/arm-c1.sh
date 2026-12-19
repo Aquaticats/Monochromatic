@@ -4,7 +4,7 @@
 # left.  A cell that needs the next boot gets one: the container's own systemd reboots with the fixture's
 # wireless device, which is the only way /run is emptied and the timer fires as the machine's does.
 set -u
-S=/home/user/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
+S=~/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
 . "$S/lib.sh"
 
 for f in state.sh check.sh kill-at.sh wait-guard.sh fingerprint.sh 00-reset.sh after-boot.sh; do

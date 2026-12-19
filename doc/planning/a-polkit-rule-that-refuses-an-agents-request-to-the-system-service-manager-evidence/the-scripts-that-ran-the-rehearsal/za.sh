@@ -3,8 +3,8 @@
 # is one `mvm exec`; the guest-side work is in the scripts pushed beside this one.
 set -u
 VM=${ZA_VM:-the-rented-machine}
-HERE=/home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
-W=/home/user/Monochromatic/.claude/worktrees/pi-planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session
+HERE=~/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
+W=~/Monochromatic/.claude/worktrees/pi-planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session
 export MVM_BACKEND=ovh
 mvm() { ( cd -- "$W" && mise exec -- mvm "$@" ); }
 case "${1:-}" in

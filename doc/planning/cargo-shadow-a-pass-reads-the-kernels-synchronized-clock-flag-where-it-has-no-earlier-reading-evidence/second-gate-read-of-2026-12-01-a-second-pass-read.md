@@ -76,7 +76,7 @@ not run or measured":
   `podman` 6.2.1).
 - `libc` at tag `0.2.191` for the page's three `libc` citations.
 
-Copies are in `/home/user/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/`.
+Copies are in `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/`.
 Nothing under the repository was changed;
 `git status --short` shows the three entries it showed at the start.
 
@@ -1530,7 +1530,7 @@ and that release fails the bar.
   `doc/planning/lean-build-dirs.md:1318-1321` says a persisted reference "is the owner's decision and is not built";
   it predates the clock record and I did not read further.
 - The scratch copies of upstream files under
-  `/home/user/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/` are scratch,
+  `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/` are scratch,
   outside `keep/`,
   and re-fetchable at the refs named in "What I read".
 - Line width:

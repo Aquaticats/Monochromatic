@@ -2,7 +2,7 @@
 # G: an older/newer wrapper meeting a settings file that names a policy id it does not know.
 # Fixture: <scratch>/fixture/two (main checkout).
 set -u
-S=/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
+S=~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
 export HOME="$S/run-home"
 export XDG_RUNTIME_DIR="$S/run-runtime"
 unset DBUS_SESSION_BUS_ADDRESS
@@ -18,5 +18,5 @@ git status --short 2>&1
 printf 'G2 exit %s\n' "$?"
 
 printf '\n== G3: remove the settings file ==\n'
-rm -- /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc
+rm -- ~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc
 printf 'G3 exit %s\n' "$?"

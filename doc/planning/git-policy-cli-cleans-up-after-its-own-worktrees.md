@@ -875,7 +875,7 @@ The coordinator's integration pass 12 merged finished branches with the installe
 0.6.1-alpha.10 from `.claude/worktrees/integrate-jam-fixes-after-alpha-9`.
 Two of those merges printed,
 at 2026-11-11T20:19:13Z and 20:20:06Z
-(`/var/home/user/temp/agent/pi-runs/integrate-jam-fixes-after-alpha-9.jsonl`):
+(`~/temp/agent/pi-runs/integrate-jam-fixes-after-alpha-9.jsonl`):
 
 ```text
 monochromatic-git-policy-cli: still waiting for git worktree remove /var/mnt/.../pi-kimi-review-alpha-10-audit-sweep-keeps-an-unmerged-held-commit-round-210, a bulk step (process 253135) after 20 seconds; it is a step that may not be run twice, so it is waited for as long as it lives (CLI_GIT_CHILD_WAIT_SECONDS changes this).

@@ -501,8 +501,8 @@ leading to the empty folder underneath.
   which is `~/.img`):
 
   ```text
-  apparmor="DENIED" operation="open" class="file" profile="mke2fs" name="/home/user/temp/agent/strata-sata-ssd-missing-from-sidebar-2026-12-08/probe.img" comm="mkfs.ext4" requested_mask="r" denied_mask="r"
-  apparmor="DENIED" operation="open" class="file" profile="losetup" name="/home/user/temp/agent/strata-sata-ssd-missing-from-sidebar-2026-12-08/probe.img" comm="losetup" requested_mask="wr" denied_mask="wr"
+  apparmor="DENIED" operation="open" class="file" profile="mke2fs" name="~/temp/agent/strata-sata-ssd-missing-from-sidebar-2026-12-08/probe.img" comm="mkfs.ext4" requested_mask="r" denied_mask="r"
+  apparmor="DENIED" operation="open" class="file" profile="losetup" name="~/temp/agent/strata-sata-ssd-missing-from-sidebar-2026-12-08/probe.img" comm="losetup" requested_mask="wr" denied_mask="wr"
   ```
 
   No rule was added for this,

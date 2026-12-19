@@ -123,7 +123,7 @@ and runs all 629 test-entry processes against a copy of the actual sealed artifa
 The manifest digest is `c6375af734890a5f224e472c5e5e25bb2bd5ed73ee1635cd58a380f3ed742273`.
 The normal artifact is restored by asynchronous disposal after the sealed test run.
 
-A second main-created worktree at `/var/home/user/temp/agent/translation-repair-sealed-location-20260913`
+A second main-created worktree at `~/temp/agent/translation-repair-sealed-location-20260913`
 uses source `382dfe702` and the same bounded build environment.
 `sealed-location-comparison-20260913.out` confirms identical names and bytes for all 192 emitted files,
 including the manifest and declarations.
@@ -135,12 +135,12 @@ target,
 loader environment and every runtime file before importing the application.
 It then reproduces all semantic-input checks with no workspace or `node_modules` mount
 and default-path libatomic rather than an `LD_LIBRARY_PATH` override.
-Its report is `/var/home/user/temp/agent/runtime-closure-standalone-e3Yxki/report.json`.
+Its report is `~/temp/agent/runtime-closure-standalone-e3Yxki/report.json`.
 This remains a probe of the owning gate contract,
 not a production pre-import gate.
 Final package lint reports zero warnings and errors across 1485 files.
 
-The durable proof is `/var/home/user/temp/agent/sealed-runtime-proof-20260913`:
+The durable proof is `~/temp/agent/sealed-runtime-proof-20260913`:
 744 hash-checked retained copies,
 66926586 copied bytes,
 151 executable/native files,

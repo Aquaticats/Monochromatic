@@ -169,10 +169,10 @@ That made the ARC and ZIO scheduler advantage difficult to see.
 
 - OpenZFS source:
   commit `58d73c90dcdd77cdd07fc0b53d12d1b7339d2fe7`,
-  cloned at `/var/home/user/temp/agent/openzfs-zfs-20260829`.
+  cloned at `~/temp/agent/openzfs-zfs-20260829`.
 - Third-party CachyOS ZFS installer:
   commit `9d587de2d34a35ea33094735002d8599afed7eac`,
-  cloned at `/var/home/user/temp/agent/cachyos-zfs-installer-20260829`.
+  cloned at `~/temp/agent/cachyos-zfs-installer-20260829`.
 - Host:
   Fedora 44 derivative,
   x86-64,
@@ -189,7 +189,7 @@ The following read-only harness checks the decisive source boundaries:
 ```python
 from pathlib import Path
 
-root = Path("/var/home/user/temp/agent/openzfs-zfs-20260829")
+root = Path("~/temp/agent/openzfs-zfs-20260829")
 arc = (root / "module/zfs/arc.c").read_text()
 dsl = (root / "module/zfs/dsl_pool.c").read_text()
 dmu = (root / "module/zfs/dmu_tx.c").read_text()

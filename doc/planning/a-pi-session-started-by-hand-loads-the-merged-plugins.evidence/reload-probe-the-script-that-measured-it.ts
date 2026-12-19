@@ -18,7 +18,7 @@ import { join, } from 'node:path';
 /**
  The round's scratch folder.
  */
-const SCRATCH = '/home/user/temp/agent/pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch';
+const SCRATCH = '~/temp/agent/pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch';
 
 /**
  The fixture checkout.
@@ -33,7 +33,7 @@ const HOME = join(SCRATCH, 'control', 'home',);
 /**
  Pi, the installed 1.7.0 the driver's own runs use.
  */
-const PI = '/home/user/Monochromatic/.claude/worktrees/pi-pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt/package/agent-harness-shared/advisor/node_modules/.bin/pi';
+const PI = '~/Monochromatic/.claude/worktrees/pi-pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt/package/agent-harness-shared/advisor/node_modules/.bin/pi';
 
 /**
  The stand-in plugin's built file, which the probe rewrites behind the session's back.

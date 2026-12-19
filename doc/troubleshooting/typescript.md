@@ -787,7 +787,7 @@ The tsgo LSP crashes with a panic when a non-source file exists in a directory c
 
 ```txt
 panic: ScriptKind must be specified when parsing source file:
-  /var/home/user/Monochromatic/package/test-harness/core/architecture.svg
+  ~/Monochromatic/package/test-harness/core/architecture.svg
 ```
 
 ### Root cause

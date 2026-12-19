@@ -33,7 +33,7 @@ which the proposal recommends for the after-stop action.
 ## The two runs, and what they printed
 
 Both ran in the worktree
-`/home/user/Monochromatic/.claude/worktrees/pi-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
+`~/Monochromatic/.claude/worktrees/pi-crate-split-round-4-proposal-third-revision-one-mechanism-per-option-what-compiled-and-the-merge-red-question`,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
@@ -46,7 +46,7 @@ and whose last line reads ``Finished `dev` profile [unoptimized + debuginfo] tar
 with no warning.
 
 The linter:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli` from the worktree's root,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/git-policy/cli` from the worktree's root,
 once without the drawing and once with it.
 Both printed 26 findings,
 and the two files here are identical by rule and severity:

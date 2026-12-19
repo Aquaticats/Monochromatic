@@ -1339,7 +1339,7 @@ Remaining:
     and single runs on 2026-10-29 took 481 ms (load 28),
     6.9 s (load 59) and over 10 s (load 31,
       failed).
-    A helper agent also saw it fail with `TMPDIR` under the symlinked `/var/home/user/temp`
+    A helper agent also saw it fail with `TMPDIR` under the symlinked `~/temp`
       (unreproduced here);
     `e655dcad15` (another session) moved its fixtures to `scratchRoot()`,
     whose `~/.cache` default is not a symlink here;

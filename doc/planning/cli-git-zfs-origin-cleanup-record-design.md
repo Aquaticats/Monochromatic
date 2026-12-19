@@ -1108,7 +1108,7 @@ Its kept log was written at 2026-11-22T18:28:25-05:00:
 ```sh
 git init --quiet repo4
 git worktree add ../wt4
-rm -rf /home/user/temp/agent/zfs-origin-cleanup-record-design-2026-11-22/scratch/git-probe/wt4
+rm -rf ~/temp/agent/zfs-origin-cleanup-record-design-2026-11-22/scratch/git-probe/wt4
 git worktree add ../wt4
 git worktree prune --verbose
 git worktree add ../wt4
@@ -1144,7 +1144,7 @@ Command,
 in this worktree:
 
 ```sh
-/home/user/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/0.5.2-alpha.8/monochromatic-lint-0.5.2-alpha.8-x86_64-unknown-linux-gnu/monochromatic-lint doc/planning/cli-git-zfs-origin-cleanup-record-design.md
+~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-lint/0.5.2-alpha.8/monochromatic-lint-0.5.2-alpha.8-x86_64-unknown-linux-gnu/monochromatic-lint doc/planning/cli-git-zfs-origin-cleanup-record-design.md
 ```
 
 What it showed:
@@ -1770,7 +1770,7 @@ originDatasetGuid=12039048377182978123
 originSnapshot=git-worktree-clone-origin-4f0c1d3ae5b28c6907df1a2b3c4d5e6f
 originSnapshotGuid=3745620968172523788
 originSnapshotCreatetxg=93823
-cloneDataset=zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/add-cache-layer
+cloneDataset=zpcachyos/ROOT/cos/~/add-cache-layer
 cloneGuid=9012873465091283655
 slotPath=2f686f6d652f757365722f4d6f6e6f6368726f6d617469632f2e636c617564652f776f726b74726565732f6164642d63616368652d6c61796572
 ```
@@ -2535,7 +2535,7 @@ and never removes a record or a staging name (V8).
 A record that no attempt has ended:
 
 ```text
-git monochromatic-git-policy-cli doctor: origin cleanup: zpcachyos/ROOT/cos/home/monochromatic-git-checkout@git-worktree-clone-origin-4f0c1d3ae5b28c6907df1a2b3c4d5e6f is owed; recorded 2026-11-22T18:28:41-05:00 before the clone zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/add-cache-layer was destroyed; the next `git worktree` command (add or remove or list or prune or repair) attempts it.
+git monochromatic-git-policy-cli doctor: origin cleanup: zpcachyos/ROOT/cos/home/monochromatic-git-checkout@git-worktree-clone-origin-4f0c1d3ae5b28c6907df1a2b3c4d5e6f is owed; recorded 2026-11-22T18:28:41-05:00 before the clone zpcachyos/ROOT/cos/~/add-cache-layer was destroyed; the next `git worktree` command (add or remove or list or prune or repair) attempts it.
 ```
 
 It names the snapshot,
@@ -3356,7 +3356,7 @@ the inner name and the store together.
 - A The wrapper's own folder in the repository's common Git directory,
 with the record's folder `origin-cleanups` directly under it.
   Example.
-  A blocked removal in `/home/user/Monochromatic` leaves
+  A blocked removal in `~/Monochromatic` leaves
   `.git/monochromatic-git-policy-cli/origin-cleanups/git-worktree-clone-origin-4f0c1d3ae5b28c6907df1a2b3c4d5e6f`,
   and a worktree command of that repository prints the cleanup line.
   Pros:

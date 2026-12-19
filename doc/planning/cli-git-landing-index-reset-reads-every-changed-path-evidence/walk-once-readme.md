@@ -29,7 +29,7 @@ Every file here is unapproved and non-final.
   which is what a second run needs once both builds stand:
   the socket of a service is bound under the runtime directory,
   and that directory must be short
-  (`/home/ubuntu/rt`,
+  (`~/rt` on the rented machine,
   because `monochromatic-git-policy-cli` plus an instance name is already 65 bytes).
 - `walk-once-measure.py` is the measurement.
   The page's own script is TypeScript and a rented machine has no Node,

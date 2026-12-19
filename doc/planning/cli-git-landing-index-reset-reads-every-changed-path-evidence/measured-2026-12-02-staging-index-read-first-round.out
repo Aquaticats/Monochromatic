@@ -1,6 +1,6 @@
 MEASURE: 2026-12-02T17:20:33+00:00 starts arm=fifth-run
 MEASURE: the harness is appended to the controls' file
-MEASURE: the test binary is /home/ubuntu/git-policy-cli-rented/target/release/build/monochromatic-git-policy-cli/a4ebc6729d254bf0/out/git_policy_cli-a4ebc6729d254bf0
+MEASURE: the test binary is ~/git-policy-cli-rented/target/release/build/monochromatic-git-policy-cli/a4ebc6729d254bf0/out/git_policy_cli-a4ebc6729d254bf0
 
 running 1 test
 test index::index_reset_file::carried_stat_tests::scratch_measure_the_carries_staging_index_read_for_one_path_and_for_many has been running for over 60 seconds
@@ -73,7 +73,7 @@ test index::index_reset_file::carried_stat_tests::scratch_measure_the_carries_st
 
 test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 12166 filtered out; finished in 645.61s
 
-MEASURE: 2026-12-02T17:35:02+00:00 ends arm=fifth-run   Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+MEASURE: 2026-12-02T17:35:02+00:00 ends arm=fifth-run   Compiling monochromatic-git-policy-cli v0.6.1-alpha.60 (~/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `release` profile [optimized] target(s) in 3m 42s
 monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 76 ms at_ms=1796232422763
 monochromatic-git-policy-cli-service: the background sync of 1 records of a landing took 5 ms at_ms=1796232422988

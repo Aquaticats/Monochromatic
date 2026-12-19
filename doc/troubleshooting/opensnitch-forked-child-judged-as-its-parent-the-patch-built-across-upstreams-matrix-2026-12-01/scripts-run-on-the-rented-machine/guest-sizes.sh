@@ -1,7 +1,7 @@
 #!/bin/bash
 # The objects each cell kept, read into one table with named columns.
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 OUT=$XP/out
 LOG=$XP/logs
 printf 'dir\traw_procs_bytes\tstripped_procs_bytes\tstripped_opensnitch_bytes\tstripped_dns_bytes\tsha_opensnitch\tsha_procs\tsha_dns\n' > "$LOG/sizes-fixed.tsv"

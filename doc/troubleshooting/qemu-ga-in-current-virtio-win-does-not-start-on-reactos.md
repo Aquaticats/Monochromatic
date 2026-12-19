@@ -469,7 +469,7 @@ The release-by-release import differences measured with `objdump -p` are:
 The real run created one guest through mvm and destroyed it through mvm:
 
 ```sh
-# /home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/mvm/cli:run -- --backend libvirt create --image reactos qemu-ga-ne-a
 mise run //package/mvm/cli:run -- --backend libvirt exec qemu-ga-ne-a -- 'ver'
 mise run //package/mvm/cli:run -- --backend libvirt exec qemu-ga-ne-a -- 'mkdir C:\qa-current'

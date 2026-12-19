@@ -20,7 +20,7 @@ Nothing of the wrapper's crate was compiled,
 and no source file of the repository was changed by any run.
 Every run used the installed wrapper,
 which is what `command -v git` answers with in the run's shell,
-`/home/user/Monochromatic/.cache/monochromatic-git-policy-cli-bin/git`.
+`~/Monochromatic/.cache/monochromatic-git-policy-cli-bin/git`.
 
 ## The environment every run had
 
@@ -45,7 +45,7 @@ and inside it:
   whose output is then the wrapper's notices and Git's own.
 
 `<scratch>` is
-`/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch`,
+`~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch`,
 which expires with the run.
 
 A commit made through the wrapper in that environment is refused:
