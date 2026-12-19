@@ -62,6 +62,13 @@
     "@types/sinon-chai": "catalog:",
     "typescript": "catalog:"
   },
+  "pants": {
+    "tasks": {
+      "test:browser": {
+        "manual": true
+      }
+    }
+  },
   "publishConfig": {
     "exports": {
       ".": {
