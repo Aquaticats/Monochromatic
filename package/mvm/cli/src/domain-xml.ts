@@ -3,6 +3,7 @@ import { hXml as h, } from '@monochromatic-dev/hyperscript-core/ts';
 import {
   DEFAULT_MEMORY_MIB,
   DEFAULT_VCPUS,
+  REACTOS_MEMORY_MIB,
   VM_PREFIX,
 } from './config.ts';
 import {
@@ -333,12 +334,13 @@ export function domainXml(
     ...commonDevices({
       memoryBalloon,
       network,
-      osFamily,
       // A ReactOS guest on SATA keeps the slots its template was proven in; the
       // install machine on IDE is left as libvirt places it
       pinnedSlots: (osFamily === 'reactos') && (diskBus === 'sata'),
       screen: screen ?? defaultScreenOf(osFamily,),
       serialConsole,
+      // ReactOS reaches no USB device above 4 GiB (`REACTOS_MEMORY_MIB`)
+      tablet: (osFamily !== 'reactos') || (memoryMiB <= REACTOS_MEMORY_MIB),
     },)
   );
 

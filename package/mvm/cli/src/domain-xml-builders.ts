@@ -258,7 +258,8 @@ export function memoryBalloon(): string {
  at all; a create that names no mode gets the user-mode interface every guest got
  before the switch existed
 
- @param osFamily - Guest OS family, which decides the screen devices a screen brings
+ @param tablet - whether a screen brings the USB tablet; every guest's does but a
+ ReactOS guest's with more than `REACTOS_MEMORY_MIB`
 
  @param screen - whether the guest gets a video card
 
@@ -269,26 +270,26 @@ export function memoryBalloon(): string {
 
  @example
  ```ts
- commonDevices({ osFamily: 'linux', screen: 'off' }); // => [network, channel, serial, console, memballoon]
- commonDevices({ network: 'none', osFamily: 'linux', screen: 'off' }); // => [channel, serial, console, memballoon]
- commonDevices({ osFamily: 'windows', screen: 'on' }); // => [network, channel, serial, console, memballoon, video, tablet]
+ commonDevices({ screen: 'off' }); // => [network, channel, serial, console, memballoon]
+ commonDevices({ network: 'none', screen: 'off' }); // => [channel, serial, console, memballoon]
+ commonDevices({ screen: 'on' }); // => [network, channel, serial, console, memballoon, video, tablet]
  ```
  */
 export function commonDevices(
   {
     memoryBalloon: withBalloon = true,
     network = DEFAULT_NETWORK_MODE,
-    osFamily,
     pinnedSlots = false,
     screen,
     serialConsole = true,
+    tablet = true,
   }: {
     readonly memoryBalloon?: boolean;
     readonly network?: NetworkMode;
-    readonly osFamily: OsFamily;
     readonly pinnedSlots?: boolean;
     readonly screen: ScreenMode;
     readonly serialConsole?: boolean;
+    readonly tablet?: boolean;
   },
 ): readonly string[] {
   return [
@@ -317,8 +318,8 @@ export function commonDevices(
     ...(withBalloon ? [pinnedSlots ? memoryBalloonInItsSlot() : memoryBalloon(),] : [noMemoryBalloon(),]),
     ...((screen === 'on')
       ? screenDevices({
-        osFamily,
         pinnedSlots,
+        tablet,
       },)
       : []),
   ];
@@ -433,26 +434,28 @@ function memoryBalloonInItsSlot(): string {
  and OOBE need and `virsh screenshot` reads, and a USB tablet so the mouse
  pointer is not offset.
 
- A ReactOS guest gets no tablet: with mvm's default 8 GiB, ReactOS hands the USB
- controller buffers above 4 GiB, so every USB device reads as
+ A ReactOS guest with more than `REACTOS_MEMORY_MIB` gets no tablet: ReactOS then
+ hands the USB controller buffers above 4 GiB, so every USB device reads as
  `USB\Vid_0000&Pid_0000` and asks for a driver on the screen; a 3 GiB guest
  recognised the tablet (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
 
- @param osFamily - the guest's family
+ @param pinnedSlots - whether the video card carries its ReactOS slot
+
+ @param tablet - whether the guest gets the USB tablet as its pointer
 
  @returns Array of XML strings for the screen devices
 
  @example
  ```ts
- screenDevices({ osFamily: 'windows', pinnedSlots: false }); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
+ screenDevices({ pinnedSlots: false, tablet: true }); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
  ```
  */
 function screenDevices({
-  osFamily,
   pinnedSlots,
+  tablet,
 }: {
-  readonly osFamily: OsFamily;
   readonly pinnedSlots: boolean;
+  readonly tablet: boolean;
 },): readonly string[] {
   /**
    The VGA card every screen has, in its own slot on a guest whose slots are written down.
@@ -470,7 +473,7 @@ function screenDevices({
       ...(pinnedSlots ? [pciAddress(REACTOS_PCI_SLOTS.video,),] : []),
     ],
   },);
-  if (osFamily === 'reactos')
+  if (!tablet)
     return [video,];
   return [
     video,

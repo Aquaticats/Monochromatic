@@ -1125,6 +1125,101 @@ run = "node plain.ts"
             expect(plainBlock,).not.toContain('"UNDECLARED_NAME"',);
           },
         },),
+        it({
+          name: 'marks declared outputs as workspace session writers, excludes them from package sources, and carries the writer through sequences',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/out/package.json', JSON.stringify({
+              name: '@demo/out',
+              pants: {
+                tasks: {
+                  'write:review': {
+                    outputs: ['key-helper-service', './key-helper-service', 'questions/current.html', 'questions/evidence/gboard-*', 'logs/',],
+                  },
+                  sea: { outputs: ['key-helper-service',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/out/mise.toml', `
+[tasks."write:review"]
+run = "node write-review.mjs build"
+
+[tasks.sea]
+run = "node src/sea.ts"
+
+[tasks.binary]
+run = ["mise run sea"]
+`,);
+            const generation = generateRepository(fixture.root,);
+            const reviewPlan = generation.packagePlans.get('package/demo/out\0write:review',);
+            const seaPlan = generation.packagePlans.get('package/demo/out\0sea',);
+            const binaryPlan = generation.packagePlans.get('package/demo/out\0binary',);
+            expect(reviewPlan?.writer,).toBe(true,);
+            expect(seaPlan?.writer,).toBe(true,);
+            expect(binaryPlan?.writer,).toBe(true,);
+            const text = generation.files.get('package/demo/out/BUILD',) ?? '';
+            expect(text,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!key-helper-service", "!logs/**", "!questions/current.html", "!questions/evidence/gboard-*"])',);
+            const reviewBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="write.review"',),) ?? '';
+            expect(reviewBlock,).toContain('environment="workspace"',);
+            expect(reviewBlock,).toContain('cache_scope="session"',);
+            expect(reviewBlock,).not.toContain('workspace_invalidation_sources=',);
+            const seaBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="sea"',),) ?? '';
+            expect(seaBlock,).toContain('environment="workspace"',);
+            expect(seaBlock,).toContain('cache_scope="session"',);
+            expect(seaBlock,).not.toContain('sandbox-setup.ts',);
+            const binaryBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="binary"',),) ?? '';
+            expect(binaryBlock,).toContain('environment="workspace"',);
+            expect(binaryBlock,).toContain('cache_scope="session"',);
+            expect(binaryBlock,).not.toContain('workspace_invalidation_sources=',);
+          },
+        },),
+        ...([
+          {
+            label: 'non-array',
+            outputs: 'questions/current.html',
+            expected: /pants\.tasks\.check\.outputs must be a list of package-relative paths/u,
+          },
+          {
+            label: 'non-string entry',
+            outputs: [42,],
+            expected: /pants\.tasks\.check\.outputs has a non-string entry 42/u,
+          },
+          {
+            label: 'absolute path',
+            outputs: ['/abs.html',],
+            expected: /pants\.tasks\.check\.outputs names invalid path "\/abs\.html"/u,
+          },
+          {
+            label: 'parent path',
+            outputs: ['../up.html',],
+            expected: /pants\.tasks\.check\.outputs names invalid path "\.\.\/up\.html"/u,
+          },
+          {
+            label: 'empty path',
+            outputs: [' '],
+            expected: /pants\.tasks\.check\.outputs names invalid path " "/u,
+          },
+        ] as const).map(function invalidOutputCase(testCase,) {
+          return it({
+            name: `refuses a declared output ${testCase.label} and names the task`,
+            fn: async () => {
+              const fixture = await makeFixture();
+              await writeFixtureFile(fixture.root, 'package/demo/out/package.json', JSON.stringify({
+                name: '@demo/out',
+                pants: {
+                  tasks: {
+                    check: { outputs: testCase.outputs, },
+                  },
+                },
+              },),);
+              await writeFixtureFile(fixture.root, 'package/demo/out/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+`,);
+              expect(() => generateRepository(fixture.root,),).toThrow(testCase.expected,);
+            },
+          },);
+        },),
         ...([
           {
             label: 'invalid name',

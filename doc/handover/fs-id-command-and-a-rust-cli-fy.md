@@ -13,18 +13,16 @@ in pieces (the decision record,
 
 - Piece one,
   the plain-word call by path,
-  narrowed on 2026-12-19 to that one task (rule `A1T`):
-  Pi writer `pi-rust-cli-fy-piece-1`,
-  run folder `~/temp/agent/pi-runs/rust-cli-fy-piece-1`,
-  worktree `.claude/worktrees/pi-rust-cli-fy` on `feat/fy-cli-rust`.
-  It codes against `cargo_metadata` but leaves `rust-catalog.toml` alone;
-  when the vetting of `cargo_metadata` is merged into `main`,
-  tell it through `~/temp/agent/pi-runs/rust-cli-fy-piece-1/inbox/` to merge `main`,
-  or what to use instead if the vetting refused it.
-  When it ends:
-  Claude Sonnet reviews it as a gate,
-  findings go back to the same session,
-  then it merges into `main`.
+  is built on `feat/fy-cli-rust` (worktree `.claude/worktrees/pi-rust-cli-fy`).
+  Its gate review held the merge
+  (report `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/rust-cli-fy-piece-1-gate-review.md`):
+  one call could run another call's program,
+  a refused lock stayed trusted,
+  guards had no failing test,
+  negative numbers were refused,
+  and the README's timings do not hold inside this repository.
+  The same session answers it as `pi-rust-cli-fy-piece-1-review-fixes`;
+  then merge.
 - `cargo_metadata` and `rustdoc-types` are vetted
   (`doc/audit/tech-cargo-metadata-vet-2026-12-19.md` on `chore/rust-catalog-add-cargo-metadata`,
   `doc/audit/tech-rustdoc-types-0-61-0-vet-2026-12-19.md` and its catalog entry on `chore/rust-catalog-add-rustdoc-types`).
@@ -59,20 +57,26 @@ It shouldn't be its own package!"
 and "We have cargo shadow."
 Delete that branch once the `cargo-shadow` change is merged.
 
-- The repair in `cargo-shadow`:
-  Pi writer `pi-cargo-shadow-damaged-global-cache`,
-  run folder `~/temp/agent/pi-runs/cargo-shadow-damaged-global-cache-1`,
-  worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache` on `fix/cargo-shadow-damaged-global-cache`.
-  When it ends:
-  gate review on Claude Sonnet,
-  merge,
-  then a release of `cargo-shadow` as its own task,
-  since the shadow this machine runs is installed from a release.
-- A possible cause in `cargo-shadow` itself:
-  its private Cargo namespace for Pi runs binds `.global-cache` but not `.global-cache-journal`,
-  which SQLite writes in the same folder.
-  Pi writer `pi-cargo-shadow-journal-repro`,
-  run folder `~/temp/agent/pi-runs/cargo-shadow-journal-repro-1`,
-  tests that on disposable Cargo homes and records it in `package/cargo-shadow/cli/doc/`.
-  If it reproduces,
-  the namespace's fix is a further task.
+- The repair in `cargo-shadow` is built on `fix/cargo-shadow-damaged-global-cache` (`1a0ed094a80`,
+  worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache`);
+  a gate review on Claude Sonnet reads it.
+- A cause in `cargo-shadow` itself,
+  reproduced on disposable Cargo homes
+  (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
+  `6af2f668edb`):
+  the private namespace binds `.global-cache` but not its folder,
+  so SQLite writes `.global-cache-journal` into the shared Cargo home,
+  and an outside Cargo rolls it into the shared database.
+  Whether it caused the damage of 2026-12-19 is not proven.
+  The first fix (`1bbabdd7e93` on `fix/cargo-shadow-private-global-cache-journal`) overlaid the whole Cargo home,
+  and its gate review blocked it
+  (report `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/cargo-shadow-private-journal-gate-review.md`):
+  in a user namespace the kernel refuses to bind or overlay a folder with mounts below it,
+  and this machine's `~/.cargo/registry` and `~/.cargo/build` are such mounts,
+  so every namespaced build here would fail.
+  The same session answers it as `pi-cargo-shadow-private-journal-review-fixes`.
+  Both `cargo-shadow` changes reach this machine only through a release,
+  its own task after both merge.
+- `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
+  so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
+  every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.

@@ -3,15 +3,9 @@
 //           `use super::*` reaches the actor's private items because this module is its child.
 // Why:      The write drain decides how many rows share one commit; it is tested here without a database.
 
-// What:     `use super::*;`. Bring the actor module's items (`drain_writes`, `Write`, `Upsert`) into scope.
-// Why:      The tests call the drain directly.
 use super::*;
-// What:     `use truepeak_core::DecisionKind;`. The decision tag.
-// Why:      The fixture builds a `Decision`.
 use truepeak_core::DecisionKind;
 
-// What:     `fn put(fingerprint: u64) -> Write`. One queued write for the given key.
-// Why:      Each test fills a queue with distinct, recognisable keys.
 fn put(fingerprint: u64) -> Write {
     let decision = Decision {
         gain: 0.5,
@@ -25,8 +19,6 @@ fn put(fingerprint: u64) -> Write {
     });
 }
 
-// What:     `fn keys(batch: &[Upsert]) -> Vec<u64>`. The fingerprints of a batch, in order.
-// Why:      Assertions compare order and membership by key.
 fn keys(batch: &[Upsert]) -> Vec<u64> {
     return batch
         .iter()
@@ -37,53 +29,44 @@ fn keys(batch: &[Upsert]) -> Vec<u64> {
 // A lone write with nothing queued behind it is a batch of one: the drain never waits for more.
 #[test]
 fn a_lone_write_is_a_batch_of_one() {
-    let (_write_tx, mut write_rx) = mpsc::unbounded_channel::<Write>();
-    let batch = drain_writes(put(7), &mut write_rx);
+    let mut queue = VecDeque::new();
+    let batch = drain_writes(put(7), &mut queue);
     assert_eq!(keys(&batch), vec![7]);
 }
 
 // Writes already queued join the batch in arrival order, after the one just received.
 #[test]
 fn queued_writes_join_the_batch_in_order() {
-    let (write_tx, mut write_rx) = mpsc::unbounded_channel::<Write>();
+    let mut queue = VecDeque::new();
     for key in 2..=5 {
-        assert!(
-            write_tx.send(put(key)).is_ok(),
-            "queue should accept a write"
-        );
+        queue.push_back(put(key));
     }
-    let batch = drain_writes(put(1), &mut write_rx);
+    let batch = drain_writes(put(1), &mut queue);
     assert_eq!(keys(&batch), vec![1, 2, 3, 4, 5]);
-    assert!(
-        write_rx.try_recv().is_err(),
-        "the drain should leave the queue empty"
-    );
+    assert!(queue.is_empty(), "the drain should leave the queue empty");
 }
 
 // A backlog larger than the limit is split: the first batch stops at the limit and the rest stays queued.
 #[test]
 fn a_backlog_is_cut_at_the_batch_limit() {
-    let (write_tx, mut write_rx) = mpsc::unbounded_channel::<Write>();
+    let mut queue = VecDeque::new();
     let backlog = u64::try_from(WRITE_BATCH_LIMIT).expect("limit fits u64") + 10;
     for key in 1..=backlog {
-        assert!(
-            write_tx.send(put(key)).is_ok(),
-            "queue should accept a write"
-        );
+        queue.push_back(put(key));
     }
-    let first = write_rx
-        .try_recv()
+    let first = queue
+        .pop_front()
         .expect("positive control: the backlog is queued");
-    let batch = drain_writes(first, &mut write_rx);
+    let batch = drain_writes(first, &mut queue);
     assert_eq!(batch.len(), WRITE_BATCH_LIMIT);
     assert_eq!(
         batch.first().map(|upsert| return upsert.fingerprint),
         Some(1)
     );
-    let next = write_rx
-        .try_recv()
+    let next = queue
+        .pop_front()
         .expect("the rows past the limit should stay queued");
-    let rest = drain_writes(next, &mut write_rx);
+    let rest = drain_writes(next, &mut queue);
     assert_eq!(rest.len(), 10);
     assert_eq!(
         rest.last().map(|upsert| return upsert.fingerprint),
@@ -91,12 +74,10 @@ fn a_backlog_is_cut_at_the_batch_limit() {
     );
 }
 
-// What:     A real actor over a real database file: more writes than one batch holds all become visible, and the
-//           exact-decision snapshot a read returns matches what was sent.
-// Why:      `drain_writes` is tested above without a database; this shows the actor wiring (drain, one
-//           `put_batch` per batch, read-biased loop) stores every row.
-#[tokio::test]
-async fn the_actor_stores_a_backlog_larger_than_one_batch() {
+// A real actor over a real database file: more writes than one batch holds all become visible,
+// and the exact-decision snapshot a read returns matches what was sent.
+#[test]
+fn the_actor_stores_a_backlog_larger_than_one_batch() {
     let rows = u64::try_from(WRITE_BATCH_LIMIT).expect("limit fits u64") * 2 + 37;
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
@@ -107,23 +88,21 @@ async fn the_actor_stores_a_backlog_larger_than_one_batch() {
     let (read_tx, write_tx) = spawn(Some(dir.join("decisions.db")));
     for fingerprint in 1..=rows {
         assert!(
-            write_tx.send(put(fingerprint)).is_ok(),
+            write_tx.send(put(fingerprint)),
             "the actor should accept a write"
         );
     }
     let mut seen = HashSet::new();
     for _ in 0..20_000 {
-        let (reply, answer) = oneshot::channel();
+        let (reply, answer) = std::sync::mpsc::sync_channel(1);
         assert!(
-            read_tx
-                .send(Read::Known {
-                    reply
-                })
-                .is_ok(),
+            read_tx.send(Read::Known {
+                reply
+            }),
             "the actor should accept a read"
         );
         seen = answer
-            .await
+            .recv()
             .expect("the actor should answer a snapshot read");
         if u64::try_from(seen.len()).expect("length fits u64") == rows {
             break;

@@ -242,7 +242,7 @@ files(name="workspace_sources_package_logger_core", sources=["package/async-time
 
 files(name="workspace_sources_package_logger_core.fuzz", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/fuzz/coverage-gate/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_mcp_mvm", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/mcp/stdio/**", "package/mvm/cli/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/scratch/parent/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
+files(name="workspace_sources_package_mcp_mvm", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/mcp/stdio/**", "package/mvm/cli/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
 files(name="workspace_sources_package_mcp_stdio", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -268,7 +268,7 @@ files(name="workspace_sources_package_mutation-test_cli-unused-export", sources=
 
 files(name="workspace_sources_package_mutation-test_cli.fixture", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
-files(name="workspace_sources_package_mvm_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/named-error/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/scratch/parent/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
+files(name="workspace_sources_package_mvm_cli", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/container-limit/core/**", "package/env-local-json/core/**", "package/fs-path/core/**", "package/hyperscript/core/**", "package/logger/core/**", "package/named-error/core/**", "package/null-record/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/repository-link/check/**", "package/scratch/parent/**", "package/shell-argument/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-matrix/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
 files(name="workspace_sources_package_named-error_core", sources=["package/async-time/core/**", "package/caught-value/core/**", "package/config/rolldown/**", "package/config/typescript/**", "package/const/core/**", "package/fs-path/core/**", "package/logger/core/**", "package/numeric-format/core/**", "package/or-throw/core/**", "package/test-harness/core/**", "package/test-harness/core-diagnostic/**", "package/test-harness/core-expect/**", "package/test-harness/core-sandbox/**", "package/type-guard/core/**"])
 
@@ -1220,7 +1220,7 @@ adhoc_tool(
 )
 
 # mise task //:lint
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_lint_step_0",
     runnable="//:node",
@@ -1568,7 +1568,7 @@ adhoc_tool(
 )
 
 # mise task //:validate
-# Workspace: root task runs in the checkout
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_validate_step_0",
     runnable="//:node",
@@ -1673,7 +1673,7 @@ adhoc_tool(
 )
 
 # mise task //:prepare:pnpm
-# Workspace: reads host session variables or host state from the workspace
+# Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
     name="_prepare.pnpm_step_0",
     runnable="//:pnpm",
@@ -1902,7 +1902,7 @@ adhoc_tool(
 )
 
 # mise task //:prepareAndBuild--allowFailure
-# Workspace: root task runs in the checkout
+# Workspace: runs try with fixed forwarded arguments, so it reads that task from the checkout
 adhoc_tool(
     name="_prepareAndBuild--allowFailure_step_0",
     runnable="//:node",

@@ -7,8 +7,10 @@
  seeing is still committed, and the loss appears only once the file is deleted
  and recreated, so nothing fails visibly without this guard.
 
- Git is asked rather than the pattern text parsed: a moved package or an edited
- pattern fails here instead of in a fresh clone.
+ Git is asked in a disposable repository holding the root `.gitignore`, rather
+ than the checkout's Git metadata: a moved package or an edited pattern fails
+ here instead of in a fresh clone, and the sandbox needs only the `.gitignore`
+ file itself.
 
  @module
  */
@@ -18,8 +20,13 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import { execFileSync, } from 'node:child_process';
-import { existsSync, } from 'node:fs';
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+} from 'node:fs';
 import {
   dirname,
   join,
@@ -27,35 +34,31 @@ import {
 } from 'node:path';
 
 //region Repository root
-// The root is found by walking the filesystem rather than by asking Git, so the
-// failure that walk can reach gets a class of its own.
+// The root is found by walking the filesystem for the `.gitignore` under guard,
+// which Pants carries into a sandbox, rather than for `.git`, which it does not.
 
-/** Raised when the walk from this file reaches the filesystem root without a `.git` entry. */
+/** Raised when the walk from this file reaches the filesystem root without a `.gitignore` entry. */
 class RepositoryRootNotFoundError extends Error {
   /**
    @param startDirectory - directory the search started in
    */
   constructor(startDirectory: string,) {
-    super(`no .git entry in any directory above ${startDirectory}`,);
+    super(`no .gitignore entry in any directory above ${startDirectory}`,);
     this.name = 'RepositoryRootNotFoundError';
   }
 }
 
 /**
- Finds the repository root by walking up to the nearest entry named `.git`.
-
- A plain filesystem walk, not `git rev-parse`: this repository's Git policy
- refuses a subdirectory as the working directory, so a Git call to find the root
- would need the root it is looking for.
+ Finds the repository root by walking up to the nearest `.gitignore` file.
 
  @param startDirectory - directory to search from, this test file's own by default
 
- @returns absolute path of the directory holding `.git`, a file in a worktree
+ @returns absolute path of the directory holding the root `.gitignore`
 
- @throws {@link RepositoryRootNotFoundError} when no ancestor holds `.git`
+ @throws {@link RepositoryRootNotFoundError} when no ancestor holds `.gitignore`
  */
 function repositoryRootFrom(startDirectory: string,): string {
-  if (existsSync(join(startDirectory, '.git',),)) {
+  if (existsSync(join(startDirectory, '.gitignore',),)) {
     return startDirectory;
   }
   const parent = dirname(startDirectory,);
@@ -98,18 +101,20 @@ const filesTheBlanketPatternsMatch = ['contents/code/main.js', 'metadata.json',]
 
  @param repositoryPath - path relative to the repository root
 
+ @param cwd - disposable repository holding the root `.gitignore`
+
  @returns the pattern Git reports for the path
 
  @example
  ```ts
- expect(reportedPattern('package/kwin/key-helper/kwin-script/metadata.json')).toBe('!/package/kwin/key-helper/kwin-script/metadata.json');
+ expect(reportedPattern('package/kwin/key-helper/kwin-script/metadata.json', cwd)).toBe('!/package/kwin/key-helper/kwin-script/metadata.json');
  ```
  */
-function reportedPattern(repositoryPath: string,): string {
+function reportedPattern(repositoryPath: string, cwd: string,): string {
   const [verdict,] = execFileSync(
     'git',
     ['check-ignore', '--no-index', '--verbose', '--', repositoryPath,],
-    { cwd: repositoryRoot, encoding: 'utf8', },
+    { cwd, encoding: 'utf8', },
   ).split('\t',);
   // `<source>:<line>:<pattern>`; a pattern may itself hold a colon, so only the
   // first two separators are dropped.
@@ -127,15 +132,57 @@ await describe({
   children: filesTheBlanketPatternsMatch.map((file,) => it({
     name: `re-includes ${file}`,
     fn: async () => {
-      const repositoryPath = relative(repositoryRoot, join(kwinScriptDirectory, file,),);
-      // Git tracks the file, so the repository relies on it staying addable; an
-      // untracked one here means the package has no script left to ship.
+      await using disposable = await usingTempDirectory({ prefix: 'kwin-script-tracking-', },);
+      const repositoryPath = relative(
+        repositoryRoot,
+        join(
+          kwinScriptDirectory,
+          file,
+        ),
+      );
+      execFileSync(
+        'git',
+        ['init', '--quiet',],
+        { cwd: disposable.path, stdio: 'ignore', },
+      );
+      copyFileSync(
+        join(
+          repositoryRoot,
+          '.gitignore',
+        ),
+        join(
+          disposable.path,
+          '.gitignore',
+        ),
+      );
+      const targetPath = join(
+        disposable.path,
+        repositoryPath,
+      );
+      mkdirSync(
+        dirname(targetPath,),
+        { recursive: true, },
+      );
+      copyFileSync(
+        join(
+          kwinScriptDirectory,
+          file,
+        ),
+        targetPath,
+      );
+      // Git adds the file without `--force` only while the negation keeps it
+      // addable, and the index then lists it as the fresh clone needs.
+      expect(() => execFileSync(
+        'git',
+        ['add', '--', repositoryPath,],
+        { cwd: disposable.path, stdio: 'ignore', },
+      ),).not.toThrow();
       expect(() => execFileSync(
         'git',
         ['ls-files', '--error-unmatch', '--', repositoryPath,],
-        { cwd: repositoryRoot, stdio: 'ignore', },
+        { cwd: disposable.path, stdio: 'ignore', },
       ),).not.toThrow();
-      const pattern = reportedPattern(repositoryPath,);
+      const pattern = reportedPattern(repositoryPath, disposable.path,);
       // The negation has to name this repository-relative path, so moving the
       // package fails here instead of silently re-ignoring the files.
       expect(pattern,).toBe(`!/${repositoryPath}`,);

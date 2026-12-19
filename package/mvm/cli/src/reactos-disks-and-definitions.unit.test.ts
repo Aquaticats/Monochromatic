@@ -27,6 +27,7 @@ import {
   domainXml,
   NO_BACKING_FILE,
   pciAddress,
+  REACTOS_MEMORY_MIB,
   REACTOS_PCI_SLOTS,
   qcow2BackingFileName,
   reactosInstallTemplateDefinition,
@@ -116,6 +117,14 @@ await describe({
               expect(xml,).toContain(`<controller type="sata" index="0">${pciAddress(REACTOS_PCI_SLOTS.sata,)}</controller>`,);
             },
           },);
+        },),
+        it({
+          name: 'gives a ReactOS guest of 3 GiB the tablet, and one of more none',
+          fn: async () => {
+            expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', memoryMiB: REACTOS_MEMORY_MIB, name: 'r3', osFamily: 'reactos', },),).toContain('tablet',);
+            expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', memoryMiB: REACTOS_MEMORY_MIB + 1, name: 'r8', osFamily: 'reactos', },),).not.toContain('tablet',);
+            expect(reactosVerifyTemplateDefinition({ diskPath: '/p.qcow2', name: 'bake', },),).toContain('tablet',);
+          },
         },),
         it({
           name: 'leaves the install machine and every other family where libvirt places them',
