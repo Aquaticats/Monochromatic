@@ -55,7 +55,7 @@ const l = tagged({ tag: 'mvm', },);
 
  @example
  ```ts
- await copyIntoPlace({ from: '/home/somebody/.local/share/mvm/images/template-ubuntu.qcow2', to: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2' });
+ await copyIntoPlace({ from: '~/.local/share/mvm/images/template-ubuntu.qcow2', to: '~/.cache/mvm/images/template-ubuntu.qcow2' });
  ```
  */
 export async function copyIntoPlace({
@@ -135,7 +135,7 @@ export async function copyIntoPlace({
 
  @example
  ```ts
- await flush({ path: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2', rl });
+ await flush({ path: '~/.cache/mvm/images/template-ubuntu.qcow2', rl });
  ```
  */
 async function flush({
@@ -175,7 +175,7 @@ async function flush({
 
  @example
  ```ts
- await replaceWithLinkTo({ from: '/home/somebody/.local/share/mvm/images/template-ubuntu.qcow2', rl, to: '/home/somebody/.cache/mvm/images/template-ubuntu.qcow2' });
+ await replaceWithLinkTo({ from: '~/.local/share/mvm/images/template-ubuntu.qcow2', rl, to: '~/.cache/mvm/images/template-ubuntu.qcow2' });
  ```
  */
 export async function replaceWithLinkTo({

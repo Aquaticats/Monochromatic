@@ -15,6 +15,7 @@ import { once, } from 'node:events';
 import {
   access,
   mkdir,
+  mkdtempDisposable,
   readFile,
   writeFile,
 } from 'node:fs/promises';
@@ -30,6 +31,7 @@ import {
   fixtureGitEnvironment,
   standingGitProgram,
 } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   anonymousRemoteUrlOf,
@@ -597,8 +599,10 @@ await describe({
         it({
           name: 'refuses local paths, file URLs and empty text',
           fn: async () => {
-            expect(anonymousRemoteUrlOf('/home/someone/repo',),).toEqual({ kind: 'refused', },);
-            expect(anonymousRemoteUrlOf('file:///home/someone/repo',),).toEqual({ kind: 'refused', },);
+            await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'mvm-run-commit-home-',),);
+            const repository = join(homeDirectory.path, 'repo',);
+            expect(anonymousRemoteUrlOf(repository,),).toEqual({ kind: 'refused', },);
+            expect(anonymousRemoteUrlOf(`file://${repository}`,),).toEqual({ kind: 'refused', },);
             expect(anonymousRemoteUrlOf('   ',),).toEqual({ kind: 'refused', },);
             expect(anonymousRemoteUrlOf('https://example.invalid/',),).toEqual({ kind: 'refused', },);
             expect(anonymousRemoteUrlOf('example.invalid:owner/repo.git',),)

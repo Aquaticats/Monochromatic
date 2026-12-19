@@ -18,6 +18,7 @@
 import {
   chmod,
   mkdir,
+  mkdtempDisposable,
   readdir,
   writeFile,
 } from 'node:fs/promises';
@@ -28,6 +29,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   createSandbox,
@@ -52,9 +54,14 @@ const UNDEFINE_REFUSED = [
  delete a volume of the machine, which is the second failure mode a destroy can
  meet inside one step.
  */
+/**
+ The fixture home this test builds under the harness scratch root.
+ */
+await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'mvm-destroy-home-',),);
+
 const STORAGE_REFUSED = [
   'error: Failed to undefine domain \'mvm-clone-one\'',
-  'error: Failed to remove volume \'/home/someone/.local/share/mvm/vms/clone-one/disk.qcow2\': Device or resource busy',
+  `error: Failed to remove volume '${join(homeDirectory.path, '.local/share/mvm/vms/clone-one/disk.qcow2',)}': Device or resource busy`,
 ].join('\n',);
 
 /**

@@ -10,11 +10,15 @@
  @module
  */
 
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   ovhConnectionTarget,
@@ -23,6 +27,11 @@ import {
   ovhSshBaseOpts,
   ovhSshExecArgs,
 } from '../../../dist/final/node/index.mjs';
+
+/**
+ The fixture home this test builds under the harness scratch root.
+ */
+await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'mvm-ssh-home-',),);
 
 /**
  Adversarial fragments: shell metacharacters, quotes, substitution, a newline,
@@ -100,30 +109,32 @@ await describe({
     it({
       name: 'ovhScpPushArgs keeps the remote target one verbatim, unquoted argv element',
       fn: async () => {
+        const localPath = join(homeDirectory.path, 'local',);
         for (const guestPath of ADVERSARIAL) {
           const args = ovhScpPushArgs({
             guestPath,
-            hostPath: '/home/user/local',
+            hostPath: localPath,
             ip: IP,
             user: USER,
           },);
           expect(args.at(-1,),).toBe(`debian@192.0.2.10:${guestPath}`,);
-          expect(args.at(-2,),).toBe('/home/user/local',);
+          expect(args.at(-2,),).toBe(localPath,);
         }
       },
     },),
     it({
       name: 'ovhScpPullArgs keeps the remote source one verbatim, unquoted argv element',
       fn: async () => {
+        const localPath = join(homeDirectory.path, 'out',);
         for (const guestPath of ADVERSARIAL) {
           const args = ovhScpPullArgs({
             guestPath,
             ip: IP,
-            localPath: '/home/user/out',
+            localPath,
             user: USER,
           },);
           expect(args.at(-2,),).toBe(`debian@192.0.2.10:${guestPath}`,);
-          expect(args.at(-1,),).toBe('/home/user/out',);
+          expect(args.at(-1,),).toBe(localPath,);
         }
       },
     },),
