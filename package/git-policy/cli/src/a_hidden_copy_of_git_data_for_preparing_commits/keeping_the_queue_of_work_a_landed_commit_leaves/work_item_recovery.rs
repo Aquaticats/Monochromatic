@@ -336,7 +336,7 @@ pub(crate) fn requeue_with(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface GivenUpNotice { tell(givenUp: WorkItem): boolean; settled(givenUp: WorkItem): void }
+/// interface GivenUpNotice { tell(givenUp: WorkItem): boolean; lastFailureForTheRecord(givenUp: WorkItem): string | undefined; settled(givenUp: WorkItem): void }
 /// ```
 pub(crate) trait GivenUpNotice {
     /// Tell the person about `given_up`,
@@ -346,6 +346,27 @@ pub(crate) trait GivenUpNotice {
         &self,
         given_up: &WorkItem,
     ) -> bool;
+
+    /// What:
+    ///  The last try's answer a record moved to `failed` should carry in its own bytes,
+    ///  or nothing for a kind that keeps no answer there.
+    /// Why:
+    ///   The record outlives the worktree's notice and the reason file beside the queue,
+    ///  so a reader of `failed` learns what stopped the work from the record itself.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lastFailureForTheRecord(givenUp: WorkItem): string | undefined;
+    /// ```
+    fn last_failure_for_the_record(
+        &self,
+        _given_up: &WorkItem,
+    ) -> Option<String> {
+        // What: no answer for a kind whose notices keep none in the record.
+        // Why:  only a relink has a tool answer worth naming in its failed record.
+        // In TS: `return undefined;`
+        return None;
+    }
 
     /// Take back whatever was kept only for that telling,
     /// after `given_up` reached `failed` and no later pass will tell again.
@@ -490,7 +511,19 @@ fn recover(
             } else {
                 PENDING
             };
-            if std::fs::write(rewritten.as_path(), item.encode()).is_err()
+            // What: the last try's answer when this attempt gives the record up, and nothing while it waits for another try.
+            // Why:  only the failed record is read after its worktree and reason file are gone.
+            // In TS: `const lastFailure = destination === FAILED ? tell.lastFailureForTheRecord(item) : undefined;`
+            let last_failure: Option<String> = if destination == FAILED {
+                tell.last_failure_for_the_record(&item)
+            } else {
+                None
+            };
+            if std::fs::write(
+                rewritten.as_path(),
+                item.encode_with_last_failure(last_failure.as_deref()),
+            )
+            .is_err()
                 || std::fs::rename(rewritten.as_path(), owned.as_path()).is_err()
             {
                 return None;

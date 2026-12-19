@@ -164,6 +164,41 @@ fn a_record_round_trips() {
 }
 
 /// What:
+///  A record encoded with a last failure carries it as `lastFailure`,
+///  and encoding one without it carries no such field;
+///  a record with the field decodes to the same item.
+/// Why:
+///   A failed relink's record is read after the worktree's notice and the reason beside the queue are gone,
+///  so the record itself must say what the last try failed with,
+///  while every older record without the field still decodes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(!item.encode().includes('lastFailure'));
+/// const text = item.encodeWithLastFailure('the tool failed');
+/// assert(JSON.parse(text).lastFailure === 'the tool failed');
+/// assert.deepEqual(WorkItem.decode(text), item);
+/// ```
+#[test]
+fn a_record_names_its_last_failure_without_changing_how_it_decodes() {
+    let original: WorkItem = item(WorkKind::Relink, "abc");
+    let plain: String = original.encode();
+    assert!(
+        !plain.contains("lastFailure"),
+        "a record with no last answer names none: {plain}"
+    );
+    let failed: String = original.encode_with_last_failure(Some("the tool failed"));
+    let parsed: serde_json::Value =
+        serde_json::from_str(failed.as_str()).expect("the record is JSON");
+    assert_eq!(parsed["lastFailure"], "the tool failed");
+    assert_eq!(
+        WorkItem::decode(failed.as_str()),
+        Ok(original),
+        "the field a reader may show is no part of the item's identity"
+    );
+}
+
+/// What:
 ///  A record keeps the directories of a repository whose path is not UTF-8,
 /// byte for byte.
 /// Why:

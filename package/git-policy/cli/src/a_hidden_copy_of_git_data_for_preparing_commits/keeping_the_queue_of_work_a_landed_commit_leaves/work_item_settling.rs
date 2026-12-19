@@ -19,8 +19,13 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     stamp_modification_time,
 };
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
+/// Import the record shape whose last answer the failed record carries.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::WorkItem;
+/// Import the one-rename publisher of a rewritten record.
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_storage_replacing_a_record::replace_private_file_unsynced;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
     CLAIMED,
+    FAILED,
     PENDING,
     claim_file_name,
     entries_oldest_first,
@@ -60,6 +65,39 @@ pub fn settle(
     state: &str,
 ) -> Result<(), String> {
     return settle_named(work_dir, claimed.name.as_str(), state);
+}
+
+/// What:
+///  Write `reason` into the failed record of `item` as `lastFailure`,
+///  replacing the file's bytes in one rename.
+/// Why:
+///   A failed record is read after the worktree's notice and the reason beside the queue are gone,
+///  so its own bytes must say why the wrapper gave up.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nameTheLastFailure = (workDir, item, reason) => replaceFileSync(join(workDir, 'failed', item.id()), item.encodeWithLastFailure(reason));
+/// ```
+pub(crate) fn name_the_last_failure(
+    work_dir: &Path,
+    item: &WorkItem,
+    reason: &str,
+) -> Result<(), String> {
+    // What: the failed record's own name, filed by the item's id.
+    // Why:  every state directory files a record under the id its name carries.
+    // In TS: `const path = join(workDir, FAILED, item.id());`
+    let path: PathBuf = state_directory(work_dir, FAILED).join(item.id());
+    // What: the record encoded with the reason in its own field.
+    // Why:  the bytes a reader sees after the move name the last try's answer.
+    // In TS: `const bytes = item.encodeWithLastFailure(reason);`
+    let bytes: String = item.encode_with_last_failure(Some(reason));
+    return replace_private_file_unsynced(path.as_path(), bytes.as_bytes()).map_err(|error| {
+        return format!(
+            "the reason the record {} failed could not be written into {} ({error})",
+            item.id(),
+            path.display()
+        );
+    });
 }
 
 /// `settle` for the claim file `name`,

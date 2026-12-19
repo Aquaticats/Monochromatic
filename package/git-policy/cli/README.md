@@ -5030,7 +5030,9 @@ For a relink the report names the record and the commit service's journal.
 Look for the record in `<git-common-dir>/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}`.
 In `done` the service finished the record.
 In `pending` or `claimed` it still has work to do.
-In `failed` it gave up.
+In `failed` it gave up,
+and its `lastFailure` field names the last try's answer,
+so the record itself says why after the worktree's notice and the reason beside the queue are gone.
 The notice for a failed record has the same ID.
 When no service can answer,
 for instance in a container without a user service manager,

@@ -203,6 +203,31 @@ impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_o
     }
 
     /// What:
+    ///  The answer the last try of a relink gave,
+    ///  which the failed record names as `lastFailure`.
+    /// Why:
+    ///   The reason file is taken away once the record settles,
+    ///  and the worktree's notice goes with the worktree,
+    ///  so the record in `failed` is the one place a later reader can find why.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// lastFailureForTheRecord(item) { return item.kind === 'relink' ? recall(item.gitDir, item.id()) : undefined; }
+    /// ```
+    fn last_failure_for_the_record(
+        &self,
+        given_up: &WorkItem,
+    ) -> Option<String> {
+        if given_up.kind != WorkKind::Relink {
+            return None;
+        }
+        return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_failure::recall(
+            given_up.git_dir.as_path(),
+            given_up.id().as_str(),
+        );
+    }
+
+    /// What:
     ///  Take a relink's kept reason back,
     ///  now that its record is in `failed` and no later pass will tell again,
     ///  and give up the programs and transport settings a push given up on held.
