@@ -277,3 +277,73 @@ fn all_with_positional_files_exits_with_usage_error() {
     );
     let _ = fs::remove_dir_all(&dir);
 }
+
+/// What:
+///  With no `--rules` and no `FORBIDDEN_STRINGS_RULES`, a repository holding the shared appendix
+///  loads both `forbidden-strings.append.txt` and `forbidden-strings.append.local.txt`.
+/// Why:
+///  The repository no longer exports the variable from Mise; the scanner must find both appendixes itself.
+#[test]
+fn default_resolution_loads_both_repository_appendixes_without_the_variable() {
+    let dir = unique_tmp("default-appendices");
+    fs::write(
+        dir.join("forbidden-strings.append.txt"),
+        "SHARED_APPENDIX_NEEDLE_LONG\n",
+    )
+    .expect("write shared appendix");
+    fs::write(
+        dir.join("forbidden-strings.append.local.txt"),
+        "LOCAL_APPENDIX_NEEDLE_LONG\n",
+    )
+    .expect("write local appendix");
+    fs::write(
+        dir.join("target.txt"),
+        "SHARED_APPENDIX_NEEDLE_LONG\nLOCAL_APPENDIX_NEEDLE_LONG\n",
+    )
+    .expect("write target");
+    let output = Command::configured(BIN)
+        .current_dir(&dir)
+        .env_remove("FORBIDDEN_STRINGS_RULES")
+        .arg("target.txt")
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+    assert!(
+        stderr.contains("target.txt:1 rule=0") && stderr.contains("target.txt:2 rule=1"),
+        "both appendixes must supply rules: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
+
+/// What:
+///  The local appendix is optional, so a clean clone with only the shared appendix scans with it alone.
+/// Why:
+///  `forbidden-strings.append.local.txt` is gitignored and absent from fresh checkouts.
+#[test]
+fn default_resolution_tolerates_an_absent_local_appendix() {
+    let dir = unique_tmp("default-shared-only");
+    fs::write(
+        dir.join("forbidden-strings.append.txt"),
+        "SHARED_APPENDIX_NEEDLE_LONG\n",
+    )
+    .expect("write shared appendix");
+    fs::write(
+        dir.join("target.txt"),
+        "SHARED_APPENDIX_NEEDLE_LONG\n",
+    )
+    .expect("write target");
+    let output = Command::configured(BIN)
+        .current_dir(&dir)
+        .env_remove("FORBIDDEN_STRINGS_RULES")
+        .arg("target.txt")
+        .output()
+        .expect("spawn binary");
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
+    assert!(
+        stderr.contains("target.txt:1 rule=0"),
+        "the shared appendix must still apply: {stderr}",
+    );
+    let _ = fs::remove_dir_all(&dir);
+}
