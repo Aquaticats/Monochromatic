@@ -11787,10 +11787,9 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   which replaced the answer "Start them after Pants wave 2").
   That hold covers every old review issue,
   not only the numbered ones:
-  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues
+  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues may fill free agent slots before Mise is removed
   (for example 1618,
-  1649 and 1762)
-  may fill free agent slots before Mise is removed,
+  1649 and 1762),
   the owner chose "Hold all old issues (Recommended)",
   so free slots go to the Pants and Mise work;
   and the music player is still not released;
