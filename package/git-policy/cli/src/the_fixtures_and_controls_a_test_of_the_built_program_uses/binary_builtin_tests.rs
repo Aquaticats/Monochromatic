@@ -277,18 +277,18 @@ fn a_tool_cache_checkout_is_exempt_from_the_linked_worktree_rule() {
     remove(&fixture);
 }
 
-/// A plugin clone inside mise's data directory is exempt from linked-worktree-only,
-///  so `mise plugins update` can force-checkout its own clone;
+/// A plugin clone inside uv's cache directory is exempt from linked-worktree-only,
+///  so a tool update can force-checkout its own clone;
 ///  a sibling directory with a similar name and an ordinary repository are not.
 #[test]
-fn a_mise_plugin_clone_is_exempt_from_the_linked_worktree_rule() {
-    let fixture: Fixture = fixture("builtin-mise");
-    // The fixture's home directory is the caller's `HOME`; mise keeps plugin clones below its data directory.
-    std::fs::create_dir_all(fixture.root.join("home/.local/share/mise/plugins"))
-        .expect("mise data");
-    std::fs::create_dir_all(fixture.root.join("home/.local/share/mise-other")).expect("sibling");
-    let plugin: PathBuf = repository(&fixture, OsStr::new("home/.local/share/mise/plugins/cmake"));
-    let sibling: PathBuf = repository(&fixture, OsStr::new("home/.local/share/mise-other/cmake"));
+fn a_uv_cache_clone_is_exempt_from_the_linked_worktree_rule() {
+    let fixture: Fixture = fixture("builtin-uv-cache");
+    // The fixture's home directory is the caller's `HOME`; uv keeps tool clones below its cache directory.
+    std::fs::create_dir_all(fixture.root.join("home/.cache/uv/plugins"))
+        .expect("uv cache");
+    std::fs::create_dir_all(fixture.root.join("home/.cache/uv-other")).expect("sibling");
+    let plugin: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv/plugins/cmake"));
+    let sibling: PathBuf = repository(&fixture, OsStr::new("home/.cache/uv-other/cmake"));
     let ordinary: PathBuf = repository(&fixture, OsStr::new("ordinary"));
     for repo in [&plugin, &sibling, &ordinary] {
         std::fs::write(repo.join("tracked.txt"), b"one\n").expect("tracked file");
@@ -300,7 +300,7 @@ fn a_mise_plugin_clone_is_exempt_from_the_linked_worktree_rule() {
         );
         std::fs::write(repo.join("tracked.txt"), b"two\n").expect("modify tracked file");
     }
-    // The form mise runs on a plugin: a forced checkout that discards local changes, and the line that says which
+    // The form a tool runs on its clone: a forced checkout that discards local changes, and the line that says which
     //  variable exempted the clone.
     assert_exempted(
         &run_wrapped(
@@ -309,8 +309,8 @@ fn a_mise_plugin_clone_is_exempt_from_the_linked_worktree_rule() {
             &["checkout", "--force", "--quiet", "HEAD"],
         ),
         "HOME",
-        fixture.root.join("home/.local/share/mise").as_path(),
-        "mise data directory",
+        fixture.root.join("home/.cache/uv").as_path(),
+        "uv cache directory",
     );
     assert_eq!(
         std::fs::read(plugin.join("tracked.txt")).expect("tracked file"),

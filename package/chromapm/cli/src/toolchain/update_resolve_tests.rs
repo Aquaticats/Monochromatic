@@ -47,6 +47,7 @@ use super::update_registry::{
 };
 use super::update_resolve::{
     LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     resolve_tool,
@@ -316,7 +317,7 @@ fn pypi_and_crates_io_give_their_newest_version_and_exact_ranges_need_no_lookup(
 }
 
 #[test]
-fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_four_linux_platforms() {
+fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_recorded_platforms() {
     let mut rig = Rig::new();
     rig.lock.tools[9].declaration.options.bootstrap = Some(super::model::Bootstrap {
         requires_tool: Some("uv".to_string()),
@@ -336,8 +337,9 @@ fn a_wheel_bootstrap_records_the_wheel_url_and_hash_for_the_four_linux_platforms
     let resolution =
         resolve_pypi(rig.context().http, &declaration, "slopo", Some("8.2.0")).expect("resolved");
     assert_eq!(resolution.version, "8.2.0");
-    assert_eq!(platforms(&resolution.artifacts), LINUX_PLATFORMS.to_vec());
+    assert_eq!(platforms(&resolution.artifacts), PLATFORMS.to_vec());
     assert_eq!(row(&resolution.artifacts, "linux-x64").sha256, wheel_hash);
+    assert_eq!(row(&resolution.artifacts, "macos-arm64").sha256, wheel_hash);
     rig.http.serve(
         "https://pypi.org/pypi/slopo/json",
         b"{\"info\": {\"version\": \"1.0.0\"}, \"urls\": []}",
@@ -451,6 +453,10 @@ fn official_node_rows(
             sha256_hex(format!("official-{arch}").as_bytes())
         ));
     }
+    text.push_str(&format!(
+        "{}  node-v{version}-darwin-arm64.tar.gz\n",
+        sha256_hex(b"official-darwin-arm64")
+    ));
     if keep_musl_x64 {
         text.push_str(&format!(
             "{}  node-v{version}-linux-x64-musl.tar.gz\n",
@@ -523,16 +529,24 @@ fn serve_node_without_unofficial_musl_arm64(
 }
 
 #[test]
-fn node_follows_the_latest_stable_release_and_builds_the_four_rows_from_the_version_alone() {
+fn node_follows_the_latest_stable_release_and_builds_the_recorded_rows_from_the_version_alone() {
     let rig = Rig::new();
     rig.http.serve("https://nodejs.org/dist/index.json", b"[{\"version\": \"v27.0.0-rc.1\"}, {\"version\": \"v26.14.0\"}, {\"version\": \"v26.13.0\"}]");
     serve_node(&rig.http, "26.14.0");
     let resolution = resolve_node(&rig.context(), None).expect("resolved");
     assert_eq!(resolution.version, "26.14.0");
-    assert_eq!(platforms(&resolution.artifacts), LINUX_PLATFORMS.to_vec());
+    assert_eq!(platforms(&resolution.artifacts), PLATFORMS.to_vec());
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").url,
         "https://nodejs.org/dist/v26.14.0/node-v26.14.0-linux-x64.tar.gz"
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").url,
+        "https://nodejs.org/dist/v26.14.0/node-v26.14.0-darwin-arm64.tar.gz"
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").sha256,
+        sha256_hex(b"official-darwin-arm64")
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").sha256,
@@ -762,6 +776,7 @@ fn rustup_takes_the_stable_release_and_a_checksum_per_target() {
         b"schema-version = '1'\nversion = '1.29.2'\n",
     );
     for triple in [
+        "aarch64-apple-darwin",
         "aarch64-unknown-linux-gnu",
         "aarch64-unknown-linux-musl",
         "x86_64-unknown-linux-gnu",
@@ -785,6 +800,10 @@ fn rustup_takes_the_stable_release_and_a_checksum_per_target() {
         row(&resolution.artifacts, "linux-arm64").sha256,
         sha256_hex(b"aarch64-unknown-linux-gnu")
     );
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").sha256,
+        sha256_hex(b"aarch64-apple-darwin")
+    );
 }
 
 //endregion rust and node
@@ -800,10 +819,12 @@ fn the_go_runtime_is_the_newest_stable_release_with_the_indexs_own_checksums() {
           {\"version\": \"go1.27.3\", \"stable\": true, \"files\": [\
             {\"filename\": \"go1.27.3.linux-amd64.tar.gz\", \"os\": \"linux\", \"arch\": \"amd64\", \"kind\": \"archive\", \"sha256\": \"aa\"}, \
             {\"filename\": \"go1.27.3.linux-arm64.tar.gz\", \"os\": \"linux\", \"arch\": \"arm64\", \"kind\": \"archive\", \"sha256\": \"bb\"}, \
+            {\"filename\": \"go1.27.3.darwin-arm64.tar.gz\", \"os\": \"darwin\", \"arch\": \"arm64\", \"kind\": \"archive\", \"sha256\": \"bf\"}, \
             {\"filename\": \"go1.27.3.windows-amd64.zip\", \"os\": \"windows\", \"arch\": \"amd64\", \"kind\": \"archive\", \"sha256\": \"cc\"}]}, \
           {\"version\": \"go1.26.9\", \"stable\": true, \"files\": [\
             {\"filename\": \"go1.26.9.linux-amd64.tar.gz\", \"os\": \"linux\", \"arch\": \"amd64\", \"kind\": \"archive\", \"sha256\": \"dd\"}, \
-            {\"filename\": \"go1.26.9.linux-arm64.tar.gz\", \"os\": \"linux\", \"arch\": \"arm64\", \"kind\": \"archive\", \"sha256\": \"ee\"}]}]",
+            {\"filename\": \"go1.26.9.linux-arm64.tar.gz\", \"os\": \"linux\", \"arch\": \"arm64\", \"kind\": \"archive\", \"sha256\": \"ee\"}, \
+            {\"filename\": \"go1.26.9.darwin-arm64.tar.gz\", \"os\": \"darwin\", \"arch\": \"arm64\", \"kind\": \"archive\", \"sha256\": \"ef\"}]}]",
     );
     let latest = resolve_go_runtime(&rig.context(), None).expect("resolved");
     assert_eq!(latest.version, "1.27.3");
@@ -812,8 +833,10 @@ fn the_go_runtime_is_the_newest_stable_release_with_the_indexs_own_checksums() {
         "https://go.dev/dl/go1.27.3.linux-amd64.tar.gz"
     );
     assert_eq!(row(&latest.artifacts, "linux-arm64").sha256, "bb");
+    assert_eq!(row(&latest.artifacts, "macos-arm64").sha256, "bf");
     let older = resolve_go_runtime(&rig.context(), Some("1.26.9")).expect("resolved");
     assert_eq!(row(&older.artifacts, "linux-x64").sha256, "dd");
+    assert_eq!(row(&older.artifacts, "macos-arm64").sha256, "ef");
     assert!(resolve_go_runtime(&rig.context(), Some("1.0.0")).is_err());
 }
 
@@ -847,10 +870,12 @@ fn zig_takes_the_newest_stable_key_and_records_the_tarballs_of_the_index() {
         "https://ziglang.org/download/index.json",
         b"{\"master\": {}, \"0.16.0-dev.1\": {}, \"0.15.2\": {\
             \"x86_64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.2/zig-x86_64-linux-0.15.2.tar.xz\", \"shasum\": \"11\"}, \
-            \"aarch64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.2/zig-aarch64-linux-0.15.2.tar.xz\", \"shasum\": \"22\"}}, \
+            \"aarch64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.2/zig-aarch64-linux-0.15.2.tar.xz\", \"shasum\": \"22\"}, \
+            \"aarch64-macos\": {\"tarball\": \"https://ziglang.org/download/0.15.2/zig-aarch64-macos-0.15.2.tar.xz\", \"shasum\": \"23\"}}, \
           \"0.9.1\": {}, \"0.15.10\": {\
             \"x86_64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.10/zig-x86_64-linux-0.15.10.tar.xz\", \"shasum\": \"33\"}, \
-            \"aarch64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.10/zig-aarch64-linux-0.15.10.tar.xz\", \"shasum\": \"44\"}}}",
+            \"aarch64-linux\": {\"tarball\": \"https://ziglang.org/download/0.15.10/zig-aarch64-linux-0.15.10.tar.xz\", \"shasum\": \"44\"}, \
+            \"aarch64-macos\": {\"tarball\": \"https://ziglang.org/download/0.15.10/zig-aarch64-macos-0.15.10.tar.xz\", \"shasum\": \"45\"}}}",
     );
     let newest = resolve_zig(&rig.context(), None).expect("resolved");
     assert_eq!(
@@ -858,6 +883,7 @@ fn zig_takes_the_newest_stable_key_and_records_the_tarballs_of_the_index() {
         "versions compare numerically, not as text"
     );
     assert_eq!(row(&newest.artifacts, "linux-arm64-musl").sha256, "44");
+    assert_eq!(row(&newest.artifacts, "macos-arm64").sha256, "45");
     let pinned = resolve_zig(&rig.context(), Some("0.15.2")).expect("resolved");
     assert_eq!(
         row(&pinned.artifacts, "linux-x64").url,
@@ -875,6 +901,7 @@ fn java_follows_the_adoptium_release_and_picks_each_archive_by_name() {
         "OpenJDK21U-jdk_aarch64_linux_hotspot_21.0.13_9.tar.gz",
         "OpenJDK21U-jdk_x64_alpine-linux_hotspot_21.0.13_9.tar.gz",
         "OpenJDK21U-jdk_aarch64_alpine-linux_hotspot_21.0.13_9.tar.gz",
+        "OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13_9.tar.gz",
         "OpenJDK21U-jdk_x64_linux_hotspot_21.0.13_9.tar.gz.sha256.txt",
     ];
     rig.http.serve(
@@ -891,6 +918,11 @@ fn java_follows_the_adoptium_release_and_picks_each_archive_by_name() {
     assert_eq!(
         row(&resolution.artifacts, "linux-arm64").sha256,
         sha256_hex(names[1].as_bytes())
+    );
+    assert!(
+        row(&resolution.artifacts, "macos-arm64")
+            .url
+            .ends_with("OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13_9.tar.gz")
     );
     let exact = resolve_java(&rig.context(), "21.0.13+9")
         .expect("an exact release skips the Adoptium query");
@@ -1337,11 +1369,11 @@ fn a_github_tool_resolves_from_its_repository_alone() {
     );
     let resolution = resolve_github(&rig.context(), &declaration, "o/r", None).expect("resolved");
     assert_eq!(resolution.version, "1.3.0");
-    // The release names no musl build, so the two musl keys are left out of the lock
-    // and the two gnu keys keep their assets.
+    // The release names no musl build, so the two musl keys are left out of the lock,
+    // while the two gnu keys and the macOS key keep their assets.
     assert_eq!(
         platforms(&resolution.artifacts),
-        vec!["linux-arm64", "linux-x64"]
+        vec!["linux-arm64", "linux-x64", "macos-arm64"]
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").url,
@@ -1350,6 +1382,10 @@ fn a_github_tool_resolves_from_its_repository_alone() {
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").sha256,
         sha256_hex(names[0].as_bytes())
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").sha256,
+        sha256_hex(names[2].as_bytes())
     );
     assert_eq!(
         rig.http.requests(),
@@ -1368,7 +1404,7 @@ fn a_github_asset_without_a_digest_is_downloaded_and_hashed() {
     assert_eq!(
         platforms(&resolution.artifacts),
         vec!["linux-x64"],
-        "arm64 has no asset, and the release names no musl build, so three keys are left out"
+        "arm64 has no asset, and the release names no musl or macOS build, so four keys are left out"
     );
     assert_eq!(
         row(&resolution.artifacts, "linux-x64").sha256,
@@ -1416,7 +1452,12 @@ fn a_release_with_no_linux_asset_or_a_malformed_repository_fails_with_a_diagnost
     );
     let error =
         resolve_github(&rig.context(), &declaration, "o/r", None).expect_err("no linux asset");
-    assert!(error.message().contains("has no Linux asset"), "{error:?}");
+    assert!(
+        error
+            .message()
+            .contains("has no asset for any recorded platform"),
+        "{error:?}"
+    );
     assert!(resolve_github(&rig.context(), &declaration, "o", None).is_err());
     assert!(resolve_github(&rig.context(), &declaration, "o/r/x", None).is_err());
 }
@@ -1946,7 +1987,7 @@ fn a_brand_new_downloaded_tool_resolves_with_no_lock_at_all() {
     let resolution =
         resolve_tool(&rig.context(), &declaration, None).expect("no previous lock row is needed");
     assert_eq!(resolution.version, "2.0.0");
-    // The release names a glibc build per CPU and no musl build, so two of the four keys are recorded.
+    // The release names a glibc build per CPU and no musl or macOS build, so two of the five keys are recorded.
     assert_eq!(
         platforms(&resolution.artifacts),
         vec!["linux-arm64", "linux-x64"]
@@ -2189,6 +2230,105 @@ fn the_lookup_whose_warning_a_control_reads() {
     let resolution = resolve_github(&rig.context(), &declaration, "o/r", None)
         .expect("the older release carries the archive");
     assert_eq!(resolution.version, "2.8.0");
+}
+
+#[test]
+fn an_exact_github_pin_gains_a_new_platform_row_and_keeps_the_rows_it_held() {
+    let mut rig = Rig::new();
+    let mut declaration = github_declaration(&mut rig, None);
+    declaration.request = Request::parse("github:o/r@1.0.0").expect("the exact request parses");
+    let old_artifact = |platform: &str| {
+        return Artifact {
+            url: format!("https://example.invalid/old-{platform}.tar.gz"),
+            sha256: sha256_hex(platform.as_bytes()),
+        };
+    };
+    let current = LockedTool {
+        declaration: declaration.clone(),
+        version: "1.0.0".to_string(),
+        artifacts: vec![
+            ("linux-arm64".to_string(), old_artifact("linux-arm64")),
+            (
+                "linux-arm64-musl".to_string(),
+                old_artifact("linux-arm64-musl"),
+            ),
+            ("linux-x64".to_string(), old_artifact("linux-x64")),
+            ("linux-x64-musl".to_string(), old_artifact("linux-x64-musl")),
+        ],
+    };
+    declaration.options.asset = Some("tool-*".to_string());
+    let names = [
+        "tool-1.0.0-linux-x64.tar.gz",
+        "tool-1.0.0-linux-arm64.tar.gz",
+        "tool-1.0.0-macos-arm64.tar.gz",
+    ];
+    rig.http.serve(
+        "https://api.github.com/repos/o/r/releases/tags/v1.0.0",
+        release_json("v1.0.0", &names).as_bytes(),
+    );
+    let resolution = resolve_tool(&rig.context(), &declaration, Some(&current)).expect("resolved");
+    assert_eq!(resolution.version, "1.0.0");
+    assert_eq!(platforms(&resolution.artifacts), PLATFORMS.to_vec());
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").url,
+        "https://github.com/o/r/releases/download/v1.0.0/tool-1.0.0-macos-arm64.tar.gz"
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "linux-x64-musl").url,
+        "https://example.invalid/old-linux-x64-musl.tar.gz",
+        "a pre-guard row the lock held is kept beside the rows the release now gives"
+    );
+}
+
+#[test]
+fn the_chooser_adds_macos_arm64_and_refuses_intel_and_a_mac_name_with_no_cpu() {
+    let names = [
+        "tool-1.3.0-aarch64-apple-darwin.tar.gz",
+        "tool-1.3.0-x86_64-apple-darwin.tar.gz",
+        "tool-1.3.0-universal-apple-darwin.tar.gz",
+        "tool-1.3.0-linux-x64.tar.gz",
+    ];
+    let assets = assets_of(&names);
+    let picked = pick_asset(&assets, "macos-arm64", None, "o/r", "v1.3.0")
+        .expect("no tie")
+        .expect("a macos asset");
+    assert_eq!(picked["name"], "tool-1.3.0-aarch64-apple-darwin.tar.gz");
+    let caddy = assets_of(&[
+        "caddy_2.11.9_mac_arm64.tar.gz",
+        "caddy_2.11.9_mac_amd64.tar.gz",
+        "caddy_2.11.9_linux_arm64.tar.gz",
+    ]);
+    assert_eq!(
+        pick_asset(&caddy, "macos-arm64", None, "o/r", "v1")
+            .expect("no tie")
+            .expect("the mac arm64 asset")["name"],
+        "caddy_2.11.9_mac_arm64.tar.gz"
+    );
+    let universal = assets_of(&[
+        "cmake-4.5.2-macos-universal.tar.gz",
+        "cmake-4.5.2-macos10.10-universal.tar.gz",
+        "cmake-4.5.2-linux-aarch64.tar.gz",
+    ]);
+    assert_eq!(
+        pick_asset(&universal, "macos-arm64", None, "o/r", "v1")
+            .expect("no tie")
+            .expect("the universal macos asset")["name"],
+        "cmake-4.5.2-macos-universal.tar.gz"
+    );
+    let intel = assets_of(&["tools-macos-x86_64.tar.gz", "tools-macos-intel.tar.gz"]);
+    assert!(
+        pick_asset(&intel, "macos-arm64", None, "o/r", "v1")
+            .expect("no tie")
+            .is_none(),
+        "an Intel mac asset is never chosen for macos-arm64"
+    );
+    let unnamed = assets_of(&["marksman-macos"]);
+    assert!(
+        pick_asset(&unnamed, "macos-arm64", None, "o/r", "v1")
+            .expect("no tie")
+            .is_none(),
+        "a mac asset whose name says no CPU is not guessed to be Apple silicon"
+    );
 }
 
 //endregion github

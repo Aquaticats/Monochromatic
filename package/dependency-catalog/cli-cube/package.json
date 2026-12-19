@@ -41,7 +41,7 @@
     "rolldown": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.66",
+  "version": "0.0.68",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

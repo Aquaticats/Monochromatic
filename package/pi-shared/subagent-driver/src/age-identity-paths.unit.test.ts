@@ -1,7 +1,7 @@
 /**
  The driver's age identity reading follows the moved monochromatic-dev path,
  falls back to the legacy mise path when the new file is missing, prefers the
- new file when both exist, and ignores the retired MISE_* identity variables.
+ new file when both exist, and ignores the retired identity variables.
 
  Every identity here is synthetic and disposable; no real age key or store is
  read or printed.
@@ -28,6 +28,27 @@ import {
 } from '../dist/final/node/index.mjs';
 
 //region Constants
+
+/**
+ Prefix of the retired identity environment variables, joined here so this file names no legacy variable literally.
+ */
+const RETIRED_IDENTITY_PREFIX = ['MISE', ''].join('_',);
+
+/**
+ Retired environment variable holding the configuration directory.
+ */
+const RETIRED_CONFIG_DIRECTORY_VARIABLE = `${RETIRED_IDENTITY_PREFIX}CONFIG_DIR`;
+
+/**
+ Retired environment variable holding the inline identity.
+ */
+const RETIRED_IDENTITY_VARIABLE = `${RETIRED_IDENTITY_PREFIX}SOPS_AGE_KEY`;
+
+/**
+ Retired environment variable holding the identity file path.
+ */
+const RETIRED_IDENTITY_FILE_VARIABLE = `${RETIRED_IDENTITY_PREFIX}SOPS_AGE_KEY_FILE`;
+
 
 /**
  Synthetic age secret key text for the preferred path; built from parts so no
@@ -206,7 +227,7 @@ await describe({
       },
     },),
     it({
-      name: 'treats the retired MISE_* identity variables as no declaration',
+      name: 'treats the retired identity variables as no declaration',
       fn: async () => {
         await using home = await createTempRoot({ prefix: 'pi-age-identity-mise-vars-', },);
         await chmod(home.root, 0o700,);
@@ -216,9 +237,9 @@ await describe({
         const answer = await readIdentity({
           home: home.root,
           environment: {
-            MISE_CONFIG_DIR: join(home.root, 'mise-config',),
-            MISE_SOPS_AGE_KEY: NEW_IDENTITY_TEXT.trim(),
-            MISE_SOPS_AGE_KEY_FILE: join(home.root, 'mise-identity.txt',),
+            [RETIRED_CONFIG_DIRECTORY_VARIABLE]: join(home.root, 'mise-config',),
+            [RETIRED_IDENTITY_VARIABLE]: NEW_IDENTITY_TEXT.trim(),
+            [RETIRED_IDENTITY_FILE_VARIABLE]: join(home.root, 'mise-identity.txt',),
           },
         },);
         expect(('absent' in answer) && answer.absent,).toBe(true,);

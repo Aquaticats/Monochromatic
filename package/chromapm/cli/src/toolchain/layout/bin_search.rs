@@ -49,6 +49,20 @@ use super::super::scope::{
     EnvMap,
     Scope,
 };
+/// Imports the text of one entry's file name,
+/// which is compared case-sensitively.
+/// What:
+///     `file_name_text` returns the final path component of a directory entry.
+/// Why:
+///     macOS volumes are case-insensitive,
+/// so `Contents/MacOS/CMake` would otherwise answer a search for `cmake`,
+///     while the real command is `Contents/bin/cmake`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { basename } from 'node:path';
+/// ```
+use super::super::util::file_name_text;
 /// Imports the install directory of one tool version.
 use super::install_directories::tool_install_dir;
 /// Imports the package managers' directories the search also looks in.
@@ -59,7 +73,13 @@ use super::manager_homes::{
 };
 
 /// How many directory levels below a search root `find_bin_under` descends.
-const MAX_BIN_SEARCH_DEPTH: usize = 3;
+/// What:
+///     Four levels,
+/// so a macOS app bundle (`CMake.app/Contents/bin/cmake`) and a macOS JDK
+///     (`jdk-.../Contents/Home/bin/java`) reach their program below the archive's top folder.
+/// Why:
+///     The deepest Linux archive layout here is three levels below the version root.
+const MAX_BIN_SEARCH_DEPTH: usize = 4;
 
 /// What:
 /// The `sdkmanager` build-tools directory name of an Android tool,
@@ -219,6 +239,7 @@ fn sorted_child_directories(directory: &Path) -> Vec<PathBuf> {
 /// the first hit in sorted order wins.
 /// Why:
 /// Archives unpack to `node-v26.13.0-linux-x64/bin/node`;
+/// macOS archives also unpack `CMake.app/Contents/bin/cmake` and `jdk-.../Contents/Home/bin/java`;
 /// the farm links the real file without knowing the archive's inner layout.
 /// Level by level (not depth first) so a shallow hit beats a deep one.
 ///
@@ -236,9 +257,14 @@ pub fn find_bin_under(
             return None;
         }
         for directory in &level {
-            let direct: PathBuf = directory.join(name);
-            if is_executable(&direct) {
-                return Some(direct);
+            let Ok(entries) = fs::read_dir(directory) else {
+                continue;
+            };
+            for entry in entries.flatten() {
+                let path: PathBuf = entry.path();
+                if file_name_text(&path) == name && is_executable(&path) {
+                    return Some(path);
+                }
             }
         }
         let mut next: Vec<PathBuf> = Vec::new();

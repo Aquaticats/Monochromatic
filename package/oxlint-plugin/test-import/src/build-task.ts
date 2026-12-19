@@ -1,10 +1,10 @@
 /**
- Build-task detection for the buildless-package exemption.
+ Build-target detection for the buildless-package exemption.
  
- A package defining no build task ships no artifact, so requiring its tests to
+ A package defining no build target ships no artifact, so requiring its tests to
  import one would be vacuous rather than merely inconvenient. Keying the
- exemption on the task rather than on file layout makes it self-healing: adding
- a build task re-arms the rule with no change here.
+ exemption on the target rather than on file layout makes it self-healing:
+ adding a build target re-arms the rule with no change here.
  
  @module
  */
@@ -15,19 +15,19 @@ import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 /**
- Logger for build-task probing.
+ Logger for build-target probing.
  */
 const l = tagged({ tag: 'build-task', },);
 
 /**
- Task file every package declares its mise tasks in.
+ Pants target file every package declares its targets in.
  */
-const TASK_FILE = 'mise.toml';
+const TASK_FILE = 'BUILD';
 
 /**
- Prefix of a TOML table header naming a task.
+ Prefix of a `name="..."` target-name line in a Pants BUILD file.
  */
-const TASK_TABLE_PREFIX = 'tasks.';
+const TARGET_NAME_PREFIX = 'name="';
 
 /**
  Task name that produces the package's artifact.
@@ -35,77 +35,60 @@ const TASK_TABLE_PREFIX = 'tasks.';
 const BUILD_TASK = 'build';
 
 /**
- Prefix of narrower build task names such as `build:js:node`.
+ Prefix of narrower build target names such as `build.js.node`.
  */
-const BUILD_TASK_PREFIX = 'build:';
+const BUILD_TASK_PREFIX = 'build.';
 
 /**
- Extracts the task name from one TOML table header line.
- 
- Recognizes both `[tasks.build]` and the quoted `[tasks."build:js"]` spelling
- that names containing colons require.
+ Extracts the target name from one `name="..."` line.
  
  @param line - already-trimmed line from the task file
  
- @returns task name, or an empty string when the line is not a task header
+ @returns target name, or an empty string when the line names no target
  
  @example
  ```ts
- taskNameOfHeader({ line: '[tasks."build:js"]' });
+ targetNameOfLine({ line: 'name="build.js",' });
  ```
  
  @internal
  */
-export function taskNameOfHeader({ line, }: {
+export function targetNameOfLine({ line, }: {
   /**
-   Already-trimmed line from the task file.
+   Already-trimmed line from the target file.
    */
   readonly line: string;
 },): string {
-  if ((!line.startsWith('[',)) || (!line.endsWith(']',)))
+  if (!line.startsWith(TARGET_NAME_PREFIX,))
     return '';
   /**
-   Header contents between the brackets.
+   Text after the opening quote marker.
    */
-  const header = line.slice(
-    1,
-    -1,
-  );
-  if (!header.startsWith(TASK_TABLE_PREFIX,))
-    return '';
-  /**
-   Task name, still carrying quotes when the name needed them.
-   */
-  const quoted = header.slice(TASK_TABLE_PREFIX.length,);
-  if (quoted.startsWith('"',)
-    && quoted.endsWith('"',)
-    && (quoted.length >= 2))
-    {
-    return quoted.slice(
-      1,
-      -1,
-    );
-  }
-  return quoted;
+  const afterPrefix = line.slice(TARGET_NAME_PREFIX.length,);
+  if (afterPrefix.endsWith('",',))
+    return afterPrefix.slice(0, -2,);
+  if (afterPrefix.endsWith('"',))
+    return afterPrefix.slice(0, -1,);
+  return '';
 }
 
 /**
- Tests whether a task name produces build output.
+ Tests whether a target name produces build output.
  
- @param name - task name from a table header
+ @param name - target name from a `name="..."` line
  
- @returns true for `build` and for any `build:` scoped task
+ @returns true for `build` and for any `build.` scoped target
  
  @example
  ```ts
- isBuildTaskName({ name: 'build:js:node' });
+ isBuildTaskName({ name: 'build.js.node' });
  ```
  
  @internal
  */
 export function isBuildTaskName({ name, }: {
   /**
-   Task name from a table header.
+   Target name from a target line.
    */
   readonly name: string;
 },): boolean {
@@ -113,23 +96,23 @@ export function isBuildTaskName({ name, }: {
 }
 
 /**
- Reads one package's task file, treating an unreadable file as empty.
+ Reads one package's target file, treating an unreadable file as empty.
  
- A package without a task file declares no tasks at all, which is exactly the
- buildless case the exemption targets, so absence needs no separate signal.
+ A package without a target file declares no targets at all, which is exactly
+ the buildless case the exemption targets, so absence needs no separate signal.
  
- @param taskFile - absolute path of the task file to read
+ @param taskFile - absolute path of the target file to read
  
  @returns file contents, or an empty string when the file cannot be read
  
  @example
  ```ts
- readTaskFile({ taskFile: '/repo/package/module/x/mise.toml' });
+ readTaskFile({ taskFile: '/repo/package/module/x/BUILD' });
  ```
  */
 function readTaskFile({ taskFile, }: {
   /**
-   Absolute path of the task file to read.
+   Absolute path of the target file to read.
    */
   readonly taskFile: string;
 },): string {
@@ -148,11 +131,11 @@ function readTaskFile({ taskFile, }: {
 }
 
 /**
- Reads a package's task file and reports whether it declares any build task.
+ Reads a package's target file and reports whether it declares any build target.
  
  @param packageRoot - absolute package root to probe
  
- @returns true when the task file declares `build` or any `build:` task
+ @returns true when the target file declares `build` or any `build.` target
  
  @example
  ```ts
@@ -168,7 +151,7 @@ export function declaresBuildTask({ packageRoot, }: {
   readonly packageRoot: string;
 },): boolean {
   /**
-   Task file contents for this package, empty when the package declares no tasks.
+   Target file contents for this package, empty when the package declares no targets.
    */
   const text = readTaskFile({
     taskFile: join(
@@ -180,7 +163,7 @@ export function declaresBuildTask({ packageRoot, }: {
   return text.split('\n',)
     .some(function declaresBuild(rawLine,): boolean {
       return isBuildTaskName({
-        name: taskNameOfHeader({ line: rawLine.trim(), },),
+        name: targetNameOfLine({ line: rawLine.trim(), },),
       },);
     },);
 }

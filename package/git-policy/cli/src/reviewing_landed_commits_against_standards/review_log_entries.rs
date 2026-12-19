@@ -1,6 +1,6 @@
 //! What:
 //!  The log entries of the standards-review shadow run,
-//! rendered as the root `mise.toml` task `shadow-review` writes them.
+//! rendered as the root `BUILD` task `shadow-review` writes them.
 //! Why:
 //!  `doc/audit/standards-review-gate-shadow.md` already holds that task's entries,
 //! and readers and scorers parse them,

@@ -1,5 +1,5 @@
 /**
- The install task's entry: `mise run //package/garage-file-sync/linux-client:install` and
+ The install task's entry: `pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:install` and
  `... :check:installed`.
 
  `--home` installs into another home folder, which is how the tests run it without

@@ -367,7 +367,7 @@ export type MoveOptions = {
    */
   readonly groupPath?: string;
   /**
-   Folders beside the crate whose TypeScript and `mise.toml` name source paths, each read for rewrites.
+   Folders beside the crate whose TypeScript and `BUILD` name source paths, each read for rewrites.
    */
   readonly besideTheCrate?: readonly string[];
   /**

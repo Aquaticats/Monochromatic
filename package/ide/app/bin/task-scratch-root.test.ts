@@ -1,5 +1,5 @@
 // Checks that the task declaration uses one private agent scratch root for the inspect tasks.
-// What: mise.toml places the listview, layout, search-accessibility, and native scratch directories and the
+// What: BUILD places the listview, layout, search-accessibility, and native scratch directories and the
 //       IDE_NATIVE_PROJECT boundary below homedir/temp/agent, and does not name tmpdir().
 // Why: a scratch folder outside the private agent root or a check that behaves differently for the same caller
 //      breaks the IDE_NATIVE_PROJECT boundary.
@@ -9,7 +9,7 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 
 // The task declaration of the package, beside this test at ../.
-const taskFiles = ['mise.toml'];
+const taskFiles = ['BUILD'];
 // The scratch folder names the four inspect tasks create below homedir/temp/agent.
 const scratchNames = ['ide-listview-algorithm-', 'ide-layout-constraints-', 'ide-search-accessibility-', 'monochromatic-ide-native-'];
 

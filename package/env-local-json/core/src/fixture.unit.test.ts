@@ -123,7 +123,7 @@ const STAND_IN_FAILURE_STATUS = 3;
 const STDOUT_MARKER = 'plaintext kept out of failures';
 const STDERR_MARKER = 'stand-in diagnostic: café';
 const STDERR_AFTER_CAP = 'diagnostic tail kept out of failures';
-const INSTALL_COMMAND = 'mise install sops age';
+const INSTALL_COMMAND = 'pants --no-pantsd export-codegen //:chromapm.install';
 
 /** Large enough to fill the operating system's pipe if the reader stops draining after retaining its prefix. */
 const FLOOD_PADDING_BYTES = (2 ** 10) * (2 ** 10);

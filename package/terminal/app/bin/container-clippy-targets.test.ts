@@ -7,12 +7,12 @@ import { test, } from 'node:test';
 
 const files = [
   [
-    'mise.toml',
-    readFileSync(new URL('../mise.toml', import.meta.url,), 'utf8',),
+    'BUILD',
+    readFileSync(new URL('../BUILD', import.meta.url,), 'utf8',),
   ],
 ] as const;
 
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in mise.toml; one linear scan per line
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in BUILD; one linear scan per line
 const containerClippy = /containerCargo\(\[\s*'clippy'/u;
 
 await test('every container clippy invocation includes --all-targets', function everyContainerClippyHasAllTargets(): void {

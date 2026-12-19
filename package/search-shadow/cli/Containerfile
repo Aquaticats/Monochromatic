@@ -1,4 +1,4 @@
-# Test image for `mise run //package/search-shadow/cli:test:container`: the real tools that the host lacks (ag, ack, ugrep,
+# Test image for `pants --no-pantsd export-codegen //package/search-shadow/cli:test.container`: the real tools that the host lacks (ag, ack, ugrep,
 # bfs, ncdu, cloc, ...) next to the ones it has, plus the release binary, so every shadow can be checked against its real
 # tool without installing anything on the host. The binary is copied in (no mounts) and was built on a Fedora 44 host, so the
 # base image must have the same or a newer glibc; the task checks the image runs it.

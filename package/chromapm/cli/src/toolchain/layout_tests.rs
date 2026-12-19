@@ -537,11 +537,52 @@ fn the_search_stops_below_the_depth_limit() {
             .join("b")
             .join("c")
             .join("d")
+            .join("e")
             .join("tool"),
     );
     assert_eq!(find_bin_under(directory.path(), "tool"), None);
-    write_executable(&directory.path().join("a").join("b").join("c").join("tool"));
+    write_executable(
+        &directory
+            .path()
+            .join("a")
+            .join("b")
+            .join("c")
+            .join("d")
+            .join("tool"),
+    );
     assert!(find_bin_under(directory.path(), "tool").is_some());
+}
+
+#[test]
+fn the_search_finds_a_macos_app_or_jdk_program_below_its_bundle_folders() {
+    let directory = scratch();
+    write_executable(
+        &directory
+            .path()
+            .join("cmake-4.5.2-macos-universal")
+            .join("CMake.app")
+            .join("Contents")
+            .join("bin")
+            .join("cmake"),
+    );
+    assert!(
+        find_bin_under(directory.path(), "cmake").is_some(),
+        "a macOS app bundle's Contents/bin program is found"
+    );
+    let java = scratch();
+    write_executable(
+        &java
+            .path()
+            .join("jdk-21.0.13.1+2")
+            .join("Contents")
+            .join("Home")
+            .join("bin")
+            .join("java"),
+    );
+    assert!(
+        find_bin_under(java.path(), "java").is_some(),
+        "a macOS JDK's Contents/Home/bin program is found"
+    );
 }
 
 #[test]

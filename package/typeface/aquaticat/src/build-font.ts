@@ -2,7 +2,7 @@
  Build script that reads the master glyph strip SVG, extracts individual
  letter shapes, and assembles them into an OpenType font file using opentype.js.
  
- Run: `mise run //package/typeface/aquaticat:build:font`
+ Run: `pants --no-pantsd export-codegen //package/typeface/aquaticat:build.font`
  */
 
 import {

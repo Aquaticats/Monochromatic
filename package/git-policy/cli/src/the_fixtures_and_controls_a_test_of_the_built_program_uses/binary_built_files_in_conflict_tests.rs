@@ -42,13 +42,14 @@ fn conflicting_built_file_repository(
 ) -> PathBuf {
     let repo: PathBuf = repository(fixture, std::ffi::OsStr::new("repo"));
     std::fs::create_dir_all(repo.join("plugin")).expect("plugin folder");
-    std::fs::write(
-        repo.join("mise.toml"),
-        format!(
-            "monorepo_root = true\n\n[monorepo]\nconfig_roots = [\"package/*/*\"]\n\n[tasks.{TASK_NAME}]\nrun = \"{task_command_line}\"\n"
-        ),
+    let pants_path: PathBuf = fixture.root.join("bin/pants");
+    std::fs::write(pants_path.as_path(), format!("#!/bin/sh\n{task_command_line}\n"))
+        .expect("pants stand-in");
+    std::fs::set_permissions(
+        pants_path.as_path(),
+        <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755),
     )
-    .expect("mise.toml");
+    .expect("make the pants stand-in executable");
     std::fs::write(repo.join("plugin/src.txt"), b"base source\n").expect("source");
     std::fs::write(repo.join("plugin/built.txt"), b"base built\n").expect("built");
     std::fs::write(repo.join("other.txt"), b"base other\n").expect("other");
@@ -59,8 +60,7 @@ fn conflicting_built_file_repository(
         ),
     )
     .expect("configuration");
-    let paths: [&str; 5] = [
-        "mise.toml",
+    let paths: [&str; 4] = [
         "plugin/src.txt",
         "plugin/built.txt",
         "other.txt",
@@ -150,20 +150,6 @@ fn a_built_file_conflict_is_built_again_and_taken_into_the_merge() {
         .stdout,
         b"1\n",
         "one merge commit landed"
-    );
-    let trusted_configs: PathBuf = fixture.root.join("home/.local/state/mise/trusted-configs");
-    let trusted_names: Vec<String> = std::fs::read_dir(trusted_configs.as_path())
-        .map(|entries| {
-            return entries
-                .flatten()
-                .map(|entry| return entry.file_name().to_string_lossy().into_owned())
-                .filter(|name| return name.contains("built-files-"))
-                .collect();
-        })
-        .unwrap_or_default();
-    assert!(
-        trusted_names.is_empty(),
-        "the task's build folder was not added to the person's trusted-configs list: {trusted_names:?}"
     );
     let scratch: PathBuf = fixture
         .root

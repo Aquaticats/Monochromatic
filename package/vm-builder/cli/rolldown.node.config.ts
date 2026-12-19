@@ -11,7 +11,7 @@ import {
  emits `dist/final/node/build-and-import.mjs` (shebang preserved). Uses
  `node:child_process`/`node:fs` and shells out to sudo/podman/virsh, so
  the bundle is node-only. The auxiliary `import.ts`/`sign-and-push.ts`
- dev scripts are not bins and stay source-run via their mise tasks.
+ dev scripts are not bins and stay source-run through Pants.
 
  `src/exec.ts` is a second entry only so that `dist/final/node/exec.mjs`
  exists for the unit tests, which import built output; the bin bundle

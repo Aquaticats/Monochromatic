@@ -36,7 +36,7 @@ const caught = await (async function captureMissingBundleError(): Promise<unknow
 assert.ok(Error.isError(caught,), 'missing bundle throws an error',);
 const { message, } = caught;
 assert.ok(
-  message.includes('mise run //package/dom/core:build:js:browser',),
+  message.includes('pants --no-pantsd export-codegen //package/dom/core:build.js.browser',),
   'the error names the build command to run',
 );
 assert.ok(message.includes(MISSING_BUNDLE_PATH,), 'the error names the missing bundle path',);

@@ -8,8 +8,8 @@
  itself skipped, never failed.
 
  Local podman run only until a browser CI job exists:
- `mise run //package/fs-path/core:build`, then
- `mise run test:browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts`.
+ `pants --no-pantsd export-codegen //package/fs-path/core:build`, then
+ `pants --no-pantsd export-codegen //package/fs-path/core:test.browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts`.
 
  @module
  */

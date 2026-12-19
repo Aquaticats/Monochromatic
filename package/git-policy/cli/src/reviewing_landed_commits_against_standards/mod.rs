@@ -33,7 +33,7 @@
 //!   one.
 //! - `review_log_entries.rs`:
 //!   The log entries of the standards-review shadow run,
-//!   rendered as the root `mise.toml` task.
+//!   rendered as the root `BUILD` task.
 //! - `standards_review_append.rs`
 //! - `the_one_https_call_of_a_review.rs`:
 //!   The one HTTPS call of the standards-review shadow run,

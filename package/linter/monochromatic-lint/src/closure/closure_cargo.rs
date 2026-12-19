@@ -221,7 +221,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
         Ok(done) => done,
         Err(error) => {
             return Err(ProbeFailure::Absent(format!(
-                "cargo does not run ({error}); install the Rust toolchain, cargo-dylint and dylint-link with mise install"
+                "cargo does not run ({error}); install the Rust toolchain, cargo-dylint and dylint-link with `pants --no-pantsd export-codegen //:chromapm.install`"
             )));
         }
     };
@@ -231,7 +231,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
         //  the machine the owner's decision skips with a message.
         if standard_error.contains(NO_SUCH_COMMAND) && standard_error.contains("dylint") {
             return Err(ProbeFailure::Absent(format!(
-                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `mise run chromapm:install`",
+                "`cargo dylint --version` failed ({}) because cargo-dylint is not installed; install cargo-dylint and dylint-link with `pants --no-pantsd export-codegen //:chromapm.install`",
                 output.status
             )));
         }
@@ -250,7 +250,7 @@ pub fn dylint_probe(cargo: &Path) -> Result<String, ProbeFailure> {
             )
         };
         return Err(ProbeFailure::Broken(format!(
-            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag chromapm.lock.json cause this; run `mise run chromapm:install` in this checkout.",
+            "{diagnosis} Its standard error was:\n{}\nInstalled tools that lag chromapm.lock.json cause this; run `pants --no-pantsd export-codegen //:chromapm.install` in this checkout.",
             standard_error.trim_end()
         )));
     }
@@ -292,7 +292,7 @@ pub fn rustc_dev_missing_in(sysroot: &Path) -> Option<String> {
         }
     }
     return Some(String::from(
-        "the active compiler lacks the rustc-dev component; add it with `rustup component add rustc-dev` or mise install",
+        "the active compiler lacks the rustc-dev component; add it with `rustup component add rustc-dev` or run `pants --no-pantsd export-codegen //:chromapm.install`",
     ));
 }
 
@@ -410,7 +410,7 @@ pub(crate) fn compiler_check(rustc: &Path) -> CompilerCheck {
         // ```
         Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
             return CompilerCheck::Missing(format!(
-                "`{} --print sysroot` does not run ({error}); install the Rust toolchain with `mise run chromapm:install`",
+                "`{} --print sysroot` does not run ({error}); install the Rust toolchain with `pants --no-pantsd export-codegen //:chromapm.install`",
                 rustc.display()
             ));
         }

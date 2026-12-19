@@ -1448,7 +1448,7 @@ await describe({
             expect(check.task,).toBe('//package/git-policy/cli:test:unit',);
             for (const path of [
               'package/git-policy/cli/bin/native-source-folder-move.unit.test.ts',
-              'package/git-policy/cli.fuzz/mise.toml',
+              'package/git-policy/cli.fuzz/BUILD',
               'package/linter/monochromatic-lint.fuzz/bin/build-image.ts',
               'package/crate-release/cli/releasable-crates.json',
               'doc/planning/cli-git-source-layout-groups.json',
@@ -1553,7 +1553,7 @@ await describe({
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
               'package/monorepo-task/core-exec/src/tsrs-filter.expensive.unit.test.ts',
-              'package/monorepo-task/core-exec/mise.toml',
+              'package/monorepo-task/core-exec/BUILD',
               'tsconfig.json',
             ]) {
               expect(coverageOf({

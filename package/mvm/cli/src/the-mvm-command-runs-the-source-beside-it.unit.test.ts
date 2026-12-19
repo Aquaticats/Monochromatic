@@ -9,7 +9,7 @@
  (issue 6655). Nothing said so, and a decision recorded as shipped did not reach a guest
  for two days.
 
- So the manifest's `bin` names `src/cli.ts`, which is the file `mise run
+ So the manifest's `bin` names `src/cli.ts`, which is the file `pants --no-pantsd export-codegen
  //package/mvm/cli:run` already runs, and Node strips its types on the way in. No build
  output sits between the command and its source, so no build can be older than the code a
  person's `mvm` runs.
@@ -210,7 +210,7 @@ function sourceTheBuiltEntryRuns(builtEntryText: string,): string {
   const importLine = lines.find((line,) => line.startsWith(IMPORT_LINE_PREFIX,),);
   if (importLine === undefined) {
     throw new Error(
-      `the built entry ${BUILT_ENTRY_PATH} holds no ${IMPORT_LINE_PREFIX}...${IMPORT_LINE_SUFFIX} line, so it holds a program of its own and no source change reaches it: run \`mise run //package/mvm/cli:build\` to write the launcher the build makes now`,
+      `the built entry ${BUILT_ENTRY_PATH} holds no ${IMPORT_LINE_PREFIX}...${IMPORT_LINE_SUFFIX} line, so it holds a program of its own and no source change reaches it: run \`pants --no-pantsd export-codegen //package/mvm/cli:build\` to write the launcher the build makes now`,
     );
   }
   /**
@@ -229,7 +229,7 @@ function sourceTheBuiltEntryRuns(builtEntryText: string,): string {
         .slice(
           0,
           60,
-        )}"), so a source change may never reach the command: run \`mise run //package/mvm/cli:build\` to write the launcher the build makes now`,
+        )}"), so a source change may never reach the command: run \`pants --no-pantsd export-codegen //package/mvm/cli:build\` to write the launcher the build makes now`,
     );
   }
   /**

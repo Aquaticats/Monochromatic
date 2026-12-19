@@ -6,7 +6,7 @@
  2. CSS is compiled from `src/client/styles.css` -\> `dist/css/styles.css`
  3. Start h3 HTTP server with page routes and API routes
  
- Client JS bundles are built separately via `mise run build:js:client` (tsdown).
+ Client JS bundles are built separately via `pants --no-pantsd export-codegen //package/done/variant-postcss:build.js.client` (tsdown).
  */
 import { buildCss, } from '@monochromatic-dev/css-cli/ts';
 import { HTTP_BAD_REQUEST, } from '@monochromatic-dev/const-core/ts';

@@ -125,30 +125,31 @@ const CREATE_STEP_TEXT = readFileSync(
   'utf8',
 );
 
-/** The task that starts this recipe, read once, so the words a person's run is given are what the claims below are about. */
-const PACKAGE_MISE_TOML = readFileSync(
+/** The task definitions of this package, read once, so the words a person's run is given are what the claims below are about. */
+const PACKAGE_BUILD = readFileSync(
   join(
     import.meta.dirname,
     '..',
-    'mise.toml',
+    'BUILD',
   ),
   'utf8',
 );
 
-/** The task lines of this package's `mise.toml`, one command line each. */
-const TASK_RUN_LINES: readonly string[] = PACKAGE_MISE_TOML
+/** The argument lines of this package's `BUILD` targets, one command's arguments each. */
+const TASK_ARG_LINES: readonly string[] = PACKAGE_BUILD
   .split('\n',)
-  .filter((line: string,): boolean => line.startsWith('run = ',));
+  .map((line: string,): string => line.trim(),)
+  .filter((line: string,): boolean => line.startsWith('args=[',));
 
 /**
- The task lines whose program is this recipe, found whatever else the line says.
+ The argument lines whose program is this recipe, found whatever else the line says.
 
- The words before and after the recipe stay in what this reading finds, so a task that named a backend beside the recipe
- is still found and fails the claim below instead of dropping out of the reading. A `run` written over several lines
- (`run = [`, `run = """`) is read by nothing here, and neither is a task that starts a guest without naming this recipe.
+ The words before and after the recipe stay in what this reading finds, so a target that named a backend beside the recipe
+ is still found and fails the claim below instead of dropping out of the reading. A target that starts a guest without
+ naming this recipe is read by nothing here.
  */
-const RECIPE_TASK_LINES: readonly string[] = TASK_RUN_LINES
-  .filter((line: string,): boolean => /^run = ".*node e2e\/run-fixture\.ts.*"$/.test(line,));
+const RECIPE_TASK_LINES: readonly string[] = TASK_ARG_LINES
+  .filter((line: string,): boolean => line.includes('e2e/run-fixture.ts',));
 
 /** The flag every backend names itself on, read from one backend's own argument words rather than written a second time. */
 const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
@@ -159,12 +160,12 @@ hold(
 );
 hold(
   'the task that starts this recipe is the recipe alone, so the run names the backend and no task decides for it',
-  RECIPE_TASK_LINES.every((line: string,): boolean => line === 'run = "node e2e/run-fixture.ts"'),
+  RECIPE_TASK_LINES.every((line: string,): boolean => line === 'args=["e2e/run-fixture.ts"],'),
 );
 hold(
   'no task of this package names a backend or sets the backend variable in its command',
-  TASK_RUN_LINES.length > 0
-    && TASK_RUN_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
+  TASK_ARG_LINES.length > 0
+    && TASK_ARG_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
       && !line.includes(BACKEND_FLAG,)),
 );
 

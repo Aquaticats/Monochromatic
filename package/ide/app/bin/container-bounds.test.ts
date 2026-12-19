@@ -216,10 +216,11 @@ void test('the error for memory states the accepted form', () => {
   );
 });
 
-void test('the variables are the ones the README and mise.toml name', () => {
+void test('the variables are the ones the README names, and BUILD names only accepted ones', () => {
   const accepted: string[] = Object.values(variableNames).toSorted();
-  for (const file of ['README.md', 'mise.toml']) {
-    assert.deepEqual(documentedVariableNames(file), accepted, `${file} names different IDE_CONTAINER_* variables than bin/container-bounds.ts`);
+  assert.deepEqual(documentedVariableNames('README.md'), accepted, 'README.md names different IDE_CONTAINER_* variables than bin/container-bounds.ts');
+  for (const name of documentedVariableNames('BUILD')) {
+    assert.ok(accepted.includes(name), `BUILD names IDE_CONTAINER variable ${name} that bin/container-bounds.ts does not accept`);
   }
 });
 

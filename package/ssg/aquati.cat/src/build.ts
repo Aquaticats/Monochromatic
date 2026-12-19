@@ -9,7 +9,7 @@
  5. Generate RSS feeds per language
  6. Copy static assets from public/
  
- Run via `mise run build:site` or `node src/build.ts`.
+ Run via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.site` or `node src/build.ts`.
  Post-processing (pagefind and fingerprinting) and zstd compression run in the
  separate `build:postprocess` and `build:compress` tasks.
  */

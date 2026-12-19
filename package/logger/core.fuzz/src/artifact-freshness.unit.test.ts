@@ -188,7 +188,7 @@ function buildFreshness(
       new Date(artifactModifiedAt,).toISOString()
     }) is older than the runtime source it is built from (${newest.name}, modified ${
       new Date(newest.modifiedAt,).toISOString()
-    }), so the properties would compare the reference model with code that build does not contain. Build it before running this suite: mise run //package/logger/core:build`,
+    }), so the properties would compare the reference model with code that build does not contain. Build it before running this suite: pants --no-pantsd export-codegen //package/logger/core:build`,
   };
 }
 

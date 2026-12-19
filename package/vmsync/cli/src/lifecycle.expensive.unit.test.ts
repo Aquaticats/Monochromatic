@@ -9,7 +9,7 @@
  entry point via virtiofs, installs mise and Node inside each guest,
  and exercises subcommands against real disk images.
  
- Run via: `mise run //package/vmsync/cli:test:e2e`
+ Run via: `pants --no-pantsd export-codegen //package/vmsync/cli:test.e2e`
  
  @module
  */
@@ -384,7 +384,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
   const BUNDLE = String.raw`Z:\index.mjs`;
 
   /** Full path to mise binary installed at test runtime. */
-  const MISE_BIN = String.raw`C:\Users\Administrator\.local\bin\mise.exe`;
+  const TOOL_INSTALLER_BIN = String.raw`C:\Users\Administrator\.local\bin\mise.exe`;
 
   /**
    PowerShell preamble to activate mise-managed Node.
@@ -393,7 +393,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
    Guest agent runs as SYSTEM so mise installs to systemprofile, which is fine.
    */
   const MISE =
-    `$env:PATH = ((& "${MISE_BIN}" which node 2>$null) | Split-Path) + ";" + $env:PATH`;
+    `$env:PATH = ((& "${TOOL_INSTALLER_BIN}" which node 2>$null) | Split-Path) + ";" + $env:PATH`;
 
   /** Guest command to run vmsync via mise-managed Node on Windows. */
   const VMSYNC = `${MISE}; node ${BUNDLE}`;
@@ -453,7 +453,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
   await execInVm({
     vmName: VM,
     command:
-      `$ErrorActionPreference = "Continue"; & "${MISE_BIN}" use -g node@latest 2>$null; exit $LASTEXITCODE`,
+      `$ErrorActionPreference = "Continue"; & "${TOOL_INSTALLER_BIN}" use -g node@latest 2>$null; exit $LASTEXITCODE`,
     timeout: EXEC_TIMEOUT_MS,
   },);
 

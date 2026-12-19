@@ -99,7 +99,7 @@ await describe({
         const linkedWorktree = join(mainCheckout, '.claude', 'worktrees', 'linked',);
         await mkdir(join(mainCheckout, '.claude', 'worktrees',), { recursive: true, },);
         await runFixtureGit(['-C', mainCheckout, 'init', '--initial-branch=main',],);
-        await writeFile(join(mainCheckout, 'mise.toml',), '[monorepo]\n',);
+        await writeFile(join(mainCheckout, 'BUILD',), '[monorepo]\n',);
         await writeFile(join(mainCheckout, 'pnpm-workspace.yaml',), 'packages:\n  - package/*\n',);
         await runFixtureGit([
           '-C',

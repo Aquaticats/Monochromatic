@@ -9,8 +9,8 @@
  rewrites the paths its children stand under. The tree holds one loop of folders, and no order can satisfy a loop: a
  folder already on the walk's own stack is left where the walk found it, and the run prints the order it took.
 
- The `mise` task that starts it is `native:move:every-source-folder` in `package/git-policy/cli/mise.toml`, and the
- task for one folder is `native:move:source-folder`.
+ The Pants target that starts it is `native.move.every-source-folder` in `package/git-policy/cli/BUILD`, and the
+ target for one folder is `native.move.source-folder`.
 
  One folder's move is whole or undone (`bin/native-source-folder-move.ts`): it refuses before its first write when a path
  it will write holds an uncommitted change, it puts every path it wrote back to the commit it started from when it stops,
@@ -28,7 +28,7 @@
 
  The words are `--dry-run`, `--check-command <words>`, the five paths a fixture names (`--crate-root`,
  `--repository-root`, `--data`, `--decided`, `--target-tree-files`, and `--lifts`), `--beside-the-crate <path>` for a
- folder beside the crate whose TypeScript and `mise.toml` name source paths, and `--message-prefix <text>` for the words
+ folder beside the crate whose TypeScript and `BUILD` name source paths, and `--message-prefix <text>` for the words
  each folder's commit message begins with.
 
  ## The files this module's code stands in

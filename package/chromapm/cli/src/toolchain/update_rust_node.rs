@@ -35,13 +35,14 @@ use super::model::{
 };
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     by_name,
     get_json,
     get_text,
     is_arm64,
+    is_macos,
     is_musl,
     text_at,
 };
@@ -272,9 +273,10 @@ fn newest_node_version(ctx: &Context) -> Result<String, ResolveError> {
 }
 
 /// What:
-/// The newest stable Node.js release (or the wanted one) and its archives for the four Linux platforms:
-/// the official host's builds for glibc and for `x64` musl,
-/// the unofficial host's build for `arm64` musl,
+/// The newest stable Node.js release (or the wanted one) and its archives for the recorded platforms:
+/// the official host's builds for Linux glibc,
+/// `x64` musl and macOS arm64,
+/// the unofficial host's build for Linux `arm64` musl,
 /// each row carrying the digest from the checksum file of the host its URL names.
 /// Why:
 /// Nothing is guessed:
@@ -299,8 +301,14 @@ pub fn resolve_node(
         ChecksumFile::read(ctx, NODE_UNOFFICIAL_MUSL_HOST, &version),
     ];
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
-    for platform in LINUX_PLATFORMS {
-        let arch: &str = if is_arm64(platform) { "arm64" } else { "x64" };
+    for platform in PLATFORMS {
+        let name: String = if is_macos(platform) {
+            format!("node-v{version}-darwin-arm64.tar.gz")
+        } else {
+            let arch: &str = if is_arm64(platform) { "arm64" } else { "x64" };
+            let suffix: &str = if is_musl(platform) { "-musl" } else { "" };
+            format!("node-v{version}-linux-{arch}{suffix}.tar.gz")
+        };
         let index: usize = if node_archive_is_unofficial(platform) {
             1
         } else {
@@ -308,8 +316,6 @@ pub fn resolve_node(
         };
         let file: &ChecksumFile = &files[index];
         let other: &ChecksumFile = &files[1 - index];
-        let suffix: &str = if is_musl(platform) { "-musl" } else { "" };
-        let name: String = format!("node-v{version}-linux-{arch}{suffix}.tar.gz");
         let digest: &String = match &file.rows {
             Ok(rows) => match rows.get(&name) {
                 Some(digest) => digest,
@@ -352,6 +358,9 @@ pub fn resolve_node(
 
 /// The rustup target triple of a platform id.
 fn rustup_triple(platform: &str) -> String {
+    if is_macos(platform) {
+        return "aarch64-apple-darwin".to_string();
+    }
     let arch: &str = if is_arm64(platform) {
         "aarch64"
     } else {
@@ -364,7 +373,7 @@ fn rustup_triple(platform: &str) -> String {
 /// What:
 /// Resolves rustup itself:
 /// the version in `release-stable.toml` (or the wanted one),
-/// and for each Linux platform the `rustup-init` URL with the hash from the `.sha256` file beside it.
+/// and for each recorded platform the `rustup-init` URL with the hash from the `.sha256` file beside it.
 /// Why:
 /// The `rustup` tool of the machine-global lock is an archive of `rustup-init` per target.
 ///
@@ -392,7 +401,7 @@ pub fn resolve_rustup(
         }
     };
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
-    for platform in LINUX_PLATFORMS {
+    for platform in PLATFORMS {
         let triple: String = rustup_triple(platform);
         let url: String =
             format!("https://static.rust-lang.org/rustup/archive/{version}/{triple}/rustup-init");

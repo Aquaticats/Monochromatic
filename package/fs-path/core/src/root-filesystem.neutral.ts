@@ -8,7 +8,7 @@
  neutral artifact.
 
  Paths are absolute POSIX strings rooted at the OPFS root directory, so
- `/repo/mise.toml` names the file `mise.toml` in the directory `repo`
+ `/repo/BUILD` names the file `BUILD` in the directory `repo`
  under `navigator.storage.getDirectory()`.
 
  @module
@@ -45,7 +45,7 @@ const neutralFilesystemLogger = tagged({ tag: 'rootFilesystem', },);
 
  @example
  ```ts
- pathSegments('/repo/pkg/../mise.toml'); // ['repo', 'mise.toml']
+ pathSegments('/repo/pkg/../BUILD'); // ['repo', 'BUILD']
  ```
  */
 function pathSegments(path: string,): readonly string[] {
@@ -82,7 +82,7 @@ type OpfsHandle = FileSystemDirectoryHandle | FileSystemFileHandle;
 
  @example
  ```ts
- const handle = await opfsHandleAt({ root, path: '/repo/mise.toml' });
+ const handle = await opfsHandleAt({ root, path: '/repo/BUILD' });
  ```
  */
 async function opfsHandleAt({
@@ -208,7 +208,7 @@ function opfsRootFilesystem({ root, }: { readonly root: FileSystemDirectoryHandl
 
  @example
  ```ts
- await emptyReadTextFile('/repo/mise.toml');
+ await emptyReadTextFile('/repo/BUILD');
  ```
  */
 function emptyReadTextFile(_path: string,): Promise<typeof ABSENT> {

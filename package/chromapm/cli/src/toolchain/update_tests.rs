@@ -779,7 +779,7 @@ fn a_first_update_where_every_lookup_fails_writes_nothing_and_files_the_failures
 //region a tool whose lookup fails and the row the lock keeps
 
 /// A plan of three tools,
-/// one of them a Node.js release read as four Linux archives,
+/// one of them a Node.js release read as its recorded platform archives,
 /// which is the shape issue 6917's night was held by.
 const NODE_PLAN: &str = r#"{
   "schemaVersion": 1,
@@ -850,6 +850,10 @@ fn serve_node_release(
             sha256_hex(format!("official-{arch}").as_bytes())
         ));
     }
+    official.push_str(&format!(
+        "{}  node-v{version}-darwin-arm64.tar.gz\n",
+        sha256_hex(b"official-darwin-arm64")
+    ));
     // The official host serves the `x64` musl build,
     // and the unofficial file lists that same file name with other bytes,
     // so a row that swapped them would never verify.

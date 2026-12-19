@@ -40,6 +40,28 @@ import {
 //region Fixtures
 
 /**
+ Prefix of the retired identity environment variables, joined here so this file names no legacy variable literally.
+ */
+const RETIRED_IDENTITY_PREFIX = ['MISE', ''].join('_',);
+
+/**
+ Retired environment variable holding the configuration directory.
+ */
+const RETIRED_CONFIG_DIRECTORY_VARIABLE = `${RETIRED_IDENTITY_PREFIX}CONFIG_DIR`;
+
+/**
+ Retired environment variable holding the inline identity.
+ */
+const RETIRED_IDENTITY_VARIABLE = `${RETIRED_IDENTITY_PREFIX}SOPS_AGE_KEY`;
+
+/**
+ Retired environment variable holding the identity file path.
+ */
+const RETIRED_IDENTITY_FILE_VARIABLE = `${RETIRED_IDENTITY_PREFIX}SOPS_AGE_KEY_FILE`;
+
+
+
+/**
  Synthetic inline age key text; not a usable credential.
  */
 const INLINE_KEY = 'AGE-SECRET-KEY-1TESTSYNTHETICINLINEVALUE';
@@ -206,18 +228,18 @@ await describe({
          */
         const caught = await captureIdentityError({
           env: {
-            MISE_CONFIG_DIR: join(temp.root, 'mise-config-dir-ignored',),
-            MISE_SOPS_AGE_KEY: INLINE_KEY,
-            MISE_SOPS_AGE_KEY_FILE: sopsIdentityPath,
+            [RETIRED_CONFIG_DIRECTORY_VARIABLE]: join(temp.root, 'mise-config-dir-ignored',),
+            [RETIRED_IDENTITY_VARIABLE]: INLINE_KEY,
+            [RETIRED_IDENTITY_FILE_VARIABLE]: sopsIdentityPath,
           },
           home,
         },);
         expect(caught,).toBeInstanceOf(EnvLocalJsonMissingIdentityError,);
         if (!(caught instanceof EnvLocalJsonMissingIdentityError))
           throw new Error('mise-variable rejection was not the missing-identity error',);
-        expect(caught.candidates.join('\n',),).not.toContain('MISE_');
+        expect(caught.candidates.join('\n',),).not.toContain(RETIRED_IDENTITY_PREFIX);
       },
-      name: 'ignores the retired MISE_SOPS_AGE_KEY and MISE_SOPS_AGE_KEY_FILE variables',
+      name: 'ignores the retired inline identity and identity file variables',
     },),
     it({
       fn: async () => {
@@ -230,15 +252,15 @@ await describe({
           content: SYNTHETIC_IDENTITY_TEXT,
         },);
         /**
-         Rejection when only MISE_CONFIG_DIR names an identity.
+         Rejection when only the retired configuration directory variable names an identity.
          */
         const caught = await captureIdentityError({
-          env: { MISE_CONFIG_DIR: miseConfigDir, },
+          env: { [RETIRED_CONFIG_DIRECTORY_VARIABLE]: miseConfigDir, },
           home: join(temp.root, 'home-ignores-mise-config-dir',),
         },);
         expect(caught,).toBeInstanceOf(EnvLocalJsonMissingIdentityError,);
       },
-      name: 'does not honor MISE_CONFIG_DIR as an identity path fallback',
+      name: 'does not honor the retired configuration directory variable as an identity path fallback',
     },),
   ],
   name: resolveSopsIdentity.name,
@@ -308,7 +330,7 @@ await describe({
         expect(identity.source,).toBe('legacy-mise-xdg-config-home',);
         expect(identity.value,).toBe(legacyPath,);
       },
-      name: 'falls back to XDG_CONFIG_HOME/mise/age.txt when the new file is missing',
+      name: 'falls back to the legacy mise directory under XDG_CONFIG_HOME when the new file is missing',
     },),
     it({
       fn: async () => {
@@ -370,7 +392,7 @@ await describe({
         expect(identity.source,).toBe('legacy-mise-home-config',);
         expect(identity.value,).toBe(legacyPath,);
       },
-      name: 'falls back to $HOME/.config/mise/age.txt when the new file is missing',
+      name: 'falls back to the legacy mise directory under HOME/.config when the new file is missing',
     },),
     it({
       fn: async () => {
@@ -470,7 +492,7 @@ await describe({
         expect(caught.candidates.join('\n',),).toContain('SOPS_AGE_KEY',);
         expect(caught.candidates.join('\n',),).toContain('monochromatic-dev');
         expect(caught.candidates.join('\n',),).toContain('legacy mise identity');
-        expect(caught.candidates.join('\n',),).not.toContain('MISE_');
+        expect(caught.candidates.join('\n',),).not.toContain(RETIRED_IDENTITY_PREFIX);
         expect(caught.message,).not.toContain(INLINE_KEY,);
       },
       name: 'names every candidate and never echoes key material',

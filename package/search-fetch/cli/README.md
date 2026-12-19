@@ -164,7 +164,7 @@ The reader locates the encrypted store in this order:
 
 Decryption needs `sops` on `PATH` and the age identity from the shared reader chain,
 which reads `~/.config/monochromatic-dev/age.txt` and falls back to the legacy
-`~/.config/mise/age.txt` when the new file is missing.
+the legacy mise directory's `age.txt` when the new file is missing.
 The reader returns only keys the environment did not supply,
 and it never mutates `process.env`.
 

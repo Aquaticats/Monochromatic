@@ -7,7 +7,7 @@
 #        arrives with the base image, and the layers below fetch the two crates'
 #        locked dependencies, once, at image-build time.
 # Build: GATE_BASE_IMAGE is the gate base image the wrapper's resolver prints
-#        (`mise run //package/git-policy/cli:test:git-image` names the tag).
+#        (`pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` names the tag).
 #        It is never typed here: a CachyOS update or a change to the wrapper's
 #        gate Containerfile moves it (rule BXD,
 #        doc/decision/container-base-distro.md).

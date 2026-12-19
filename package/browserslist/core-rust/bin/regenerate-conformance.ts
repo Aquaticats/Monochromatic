@@ -5,7 +5,7 @@
  Steps: export the verified tarballs with the Rust binary, copy the four data files into `fixtures/data`,
  run npm browserslist 4.29.5 in a bounded container over `conformance/cases.json`, and write the answers to
  `conformance/expected.json`.
- Run it from the package directory after every lock change: `mise run //package/browserslist/core-rust:conformance:regenerate`.
+ Run it from the package directory after every lock change: `pants --no-pantsd export-codegen //package/browserslist/core-rust:conformance.regenerate`.
  */
 import {
   copyFile,

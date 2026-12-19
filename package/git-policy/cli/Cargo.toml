@@ -33,7 +33,6 @@ exclude = [
   "/e2e",
   "/layout-allow-list",
   "/layout-placement",
-  "/mise.toml",
   "/native-test-base",
   "/native-test-base.Containerfile",
   "/package.json",

@@ -111,7 +111,7 @@ export class PnprConfigDriftError extends Error {
         ? []
         : [`Packages the file lists that should not publish (${unexpectedPackages.length}): ${unexpectedPackages.join(', ',)}`,],
       detail,
-      'Regenerate it with `mise run //package/config/pnpr:generate:config` (or `mise run sync:files`) and commit the result.',
+      'Regenerate it with `pants --no-pantsd export-codegen //package/config/pnpr:generate.config` (or `pants --no-pantsd export-codegen //:sync.files`) and commit the result.',
     ].join('\n',),);
     this.name = 'PnprConfigDriftError';
     this.configPath = configPath;

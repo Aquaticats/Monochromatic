@@ -287,7 +287,7 @@ pub fn notification_recorder(repository: &std::path::Path) -> PathBuf {
         }
     }
     panic!(
-        "the notification recorder is not built (looked for {}); build it with `mise run //package/nested-wayland-session/cli:build:debug`",
+        "the notification recorder is not built (looked for {}); build it with `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`",
         candidates
             .iter()
             .map(|path| return path.display().to_string())

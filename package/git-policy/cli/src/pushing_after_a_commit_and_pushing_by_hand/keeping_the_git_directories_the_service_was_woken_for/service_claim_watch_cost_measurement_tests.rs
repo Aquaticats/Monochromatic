@@ -6,7 +6,7 @@
 //! `wait_ceilings.rs`'s `LANDING_WATCH_NOTE_CEILING` cites the first arm's spread,
 //! and the report of the change that bounded that wait cites the ratio between the arms.
 //! Run:
-//! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture the_note_a_landing_writes`.
+//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture the_note_a_landing_writes`.
 //!
 //! Measured on 2026-11-14 on this host,
 //! 2,000 notes per arm in each of six runs,

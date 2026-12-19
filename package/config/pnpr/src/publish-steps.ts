@@ -34,13 +34,11 @@ import {
 const moduleLogger = tagged({ tag: 'pnpr-publish-steps', },);
 
 /**
- Builds a package through its Pants `build` target when `mise.toml` declares one.
+ Builds a package through its Pants `build` target when its `BUILD` declares one.
 
  @param entry - Workspace package to build.
 
- @throws {@link MiseTomlParseError} when the package's `mise.toml` is not valid TOML.
-
- @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `mise.toml` declares no build task.
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `BUILD` declares no build target.
 
  @example
  ```ts

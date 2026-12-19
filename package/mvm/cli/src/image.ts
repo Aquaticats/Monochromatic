@@ -19,7 +19,7 @@ import { pathExists, } from './path-exists.ts';
 import { writeWithProgress, } from './download-progress.ts';
 import {
   type FixedImageSpec,
-  MISE_WINDOWS_FILENAME,
+  WINDOWS_TOOL_RUNNER_FILENAME,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
   WINFSP_FILENAME,
@@ -383,7 +383,7 @@ export async function ensureMiseWindows(): Promise<string> {
    */
   const destPath = join(
     IMAGES_DIR,
-    MISE_WINDOWS_FILENAME,
+    WINDOWS_TOOL_RUNNER_FILENAME,
   );
 
   if (await pathExists(destPath,)) {
@@ -508,7 +508,7 @@ export async function ensureMiseWindows(): Promise<string> {
       await rename(
         join(
           unpackDir,
-          MISE_WINDOWS_FILENAME,
+          WINDOWS_TOOL_RUNNER_FILENAME,
         ),
         temporaryPath,
       );

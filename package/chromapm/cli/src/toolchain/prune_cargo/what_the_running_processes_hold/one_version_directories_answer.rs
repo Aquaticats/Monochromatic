@@ -45,18 +45,20 @@
 /// import { shownInASentence } from '../../a-path-in-a-printed-line.ts';
 /// ```
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
-/// Imports the `statx(2)` call that reads a directory's birth,
+/// Imports the Linux `statx(2)` call that reads a directory's birth,
 /// with the flags it is given.
 /// Why:
 /// The birth time is the one fact about a version directory that no other read of it gives,
 /// and `rustix` is the safe wrapper this crate already depends on.
-/// `rustix`'s `fs` feature is the one that holds `statx`,
-/// and the same call is the one `package/cargo-shadow/cli/src/control_group_machine_identity.rs` makes.
+/// `rustix`'s `fs` feature is the one that holds `statx` on Linux,
+/// and the same call is the one `package/cargo-shadow/cli/src/control_group_machine_identity.rs` makes;
+/// macOS takes its birth time from `std::fs::Metadata::created` below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { statxSync } from 'rustix/fs'; // stands for the Rust call; TS has no such module
 /// ```
+#[cfg(target_os = "linux")]
 use rustix::fs::{
     AtFlags,
     StatxFlags,
@@ -392,31 +394,57 @@ impl WhatTheRunningProcessesHold {
                 return forced;
             }
         }
-        // What: the facts `statx(2)` reports for the directory, asked for its birth alone.
-        // Why: the birth is one field of that record and no other call reports it.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // const found = statx(CWD, directory, [], BTIME); // throws
-        // ```
-        let found = match statx(
-            rustix::fs::CWD,
-            version_directory,
-            AtFlags::empty(),
-            StatxFlags::BTIME,
-        ) {
-            Ok(facts) => facts,
-            Err(_) => return None,
-        };
-        // What: whether the file system filled the birth field, which its mask says.
-        // Why: a file system without birth times answers the rest of the record and leaves this field at zero.
-        if found.stx_mask & StatxFlags::BTIME.bits() == 0 {
-            return None;
+        #[cfg(target_os = "linux")]
+        {
+            // What: the facts `statx(2)` reports for the directory, asked for its birth alone.
+            // Why: the birth is one field of that record and no other call reports it.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const found = statx(CWD, directory, [], BTIME); // throws
+            // ```
+            let found = match statx(
+                rustix::fs::CWD,
+                version_directory,
+                AtFlags::empty(),
+                StatxFlags::BTIME,
+            ) {
+                Ok(facts) => facts,
+                Err(_) => return None,
+            };
+            // What: whether the file system filled the birth field, which its mask says.
+            // Why: a file system without birth times answers the rest of the record and leaves this field at zero.
+            if found.stx_mask & StatxFlags::BTIME.bits() == 0 {
+                return None;
+            }
+            // What: the birth's whole seconds, which is the reading the comparison is made in.
+            // Why: the ticks a process's start is counted in are coarser than a nanosecond, so the seconds of both are
+            //  what can be compared without a figure.
+            return Some(found.stx_btime.tv_sec);
         }
-        // What: the birth's whole seconds, which is the reading the comparison is made in.
-        // Why: the ticks a process's start is counted in are coarser than a nanosecond, so the seconds of both are
-        //  what can be compared without a figure.
-        return Some(found.stx_btime.tv_sec);
+        #[cfg(not(target_os = "linux"))]
+        {
+            // What: macOS reports a directory's creation time through `metadata().created()`.
+            // Why: there is no `statx(2)` there, and a missing creation time keeps the version rather than guessing.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // const stat = fs.statSync(directory); return stat.birthtimeMs / 1000;
+            // ```
+            let metadata = match std::fs::metadata(version_directory) {
+                Ok(metadata) => metadata,
+                Err(_) => return None,
+            };
+            let created = match metadata.created() {
+                Ok(created) => created,
+                Err(_) => return None,
+            };
+            let duration = match created.duration_since(std::time::UNIX_EPOCH) {
+                Ok(duration) => duration,
+                Err(_) => return None,
+            };
+            return Some(i64::try_from(duration.as_secs()).unwrap_or(i64::MAX));
+        }
     }
 
     /// What:

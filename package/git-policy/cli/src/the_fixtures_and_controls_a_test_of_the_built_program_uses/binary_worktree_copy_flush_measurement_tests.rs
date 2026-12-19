@@ -13,7 +13,7 @@
 //!  so the arms alternate in one process and one binary,
 //!  and the same arm measured twice is the control for the spread the host alone adds.
 //!  Run:
-//! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_what_a_flush_of_one_record_costs`.
+//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture measure_what_a_flush_of_one_record_costs`.
 #![cfg(unix)]
 
 use crate::support_fixture_directories::{
