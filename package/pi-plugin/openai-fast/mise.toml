@@ -116,10 +116,7 @@ console.log('PASS global replacement: unrelated settings, defaults, model scope,
 
 [tasks."verify:installed"]
 description = "Verify the globally declared replacement through native package discovery in disposable state"
-extends = "verify:live"
-
-[tasks."verify:installed".env]
-PI_OPENAI_FAST_VERIFY_INSTALLED = "1"
+run = "PI_OPENAI_FAST_VERIFY_INSTALLED=1 mise run //package/pi-plugin/openai-fast:verify:live"
 
 [tasks."verify:live"]
 description = "Verify normal and priority requests in disposable pi state using only the existing Codex access token"
