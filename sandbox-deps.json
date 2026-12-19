@@ -3422,24 +3422,6 @@
         "version": "1.6.0(typescript@7.1.0-beta)"
       }
     },
-    "package/monorepo-task/cli": {
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
-      }
-    },
     "package/monorepo-task/core-exec": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",

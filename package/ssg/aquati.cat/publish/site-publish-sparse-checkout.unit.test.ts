@@ -69,8 +69,6 @@ const SETUP_FOLDERS = [
   'patches',
   // .pnpmfile.mjs links js-yaml and sax to a stub here; without it ERR_PNPM_LOCAL_SUBDEP_NOT_ALLOWED (run 47647684844).
   'package/pnpm-override',
-  // task-cli-setup's shim step reads package/monorepo-task/cli/src/run.ts (run 47646777948 failed without it).
-  'package/monorepo-task/cli',
   // repo-tools-setup runs package/monorepo-task/core-exec/src/repo-tools-setup.ts.
   'package/monorepo-task/core-exec',
 ] as const;
@@ -86,12 +84,11 @@ const WHOLE_CHECKOUT_JOB = 'build';
 const NARROW_CHECKOUT_JOB = 'release';
 
 /**
- The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action, and the task folder that action reads;
+ The folders {@link NARROW_CHECKOUT_JOB} reads: the pinned Node setup action;
  cone mode keeps `chromapm.lock.json` with every file at the root.
  */
 const NARROW_CHECKOUT_FOLDERS = [
   '.github/actions/task-cli-setup',
-  'package/monorepo-task/cli',
 ] as const;
 
 /**

@@ -1,13 +1,7 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
-  "compilerOptions": {
-    "rootDir": "../..",
-  },
-  // The Rust crate has no TypeScript under src; the helper scripts in bin and the task scripts are the package's
-  // TypeScript, and the task scripts import their shared type from the task CLI package.
+  // The Rust crate has no TypeScript under src; the helper scripts in bin are the package's TypeScript.
   "include": [
     "bin/**/*.ts",
-    "tasks_*.ts",
-    "../../monorepo-task/cli/src/types.ts",
   ],
 }

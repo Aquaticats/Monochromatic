@@ -2,7 +2,7 @@
  Controls for the push check that builds every committed plugin bundle and compares it with its commit.
 
  The discovery, selection, report and build-order cases use stand-in Git and task runners, so no case needs a checkout or a
- bundler. One end-to-end case runs the step's checked-in program against a real Git repository and a stand-in `task-run`.
+ bundler. One end-to-end case runs the step's checked-in program against a real Git repository and a stand-in task runner.
  */
 
 import {
@@ -368,7 +368,7 @@ async function runCheck({
 //region The real-checkout fixture
 
 /**
- The stand-in `task-run` that writes the replacement bytes into the fixture's committed bundle.
+ The stand-in task runner that writes the replacement bytes into the fixture's committed bundle.
 
  It is a stand-in and no claim about a real bundler rests on it: it always exits zero unless asked otherwise, and records
  the task it was given.

@@ -802,7 +802,7 @@ function resolveTask(
 }
 
 /**
- Every task reference a task body writes after `mise run` or `task-run`.
+ Every task reference a task body writes after `mise run`.
 
  @param text - one task body or command
 
@@ -815,7 +815,7 @@ function resolveTask(
  */
 function taskReferencesIn(text: string,): readonly string[] {
   const references: string[] = [];
-  for (const marker of ['mise run ', 'task-run ',] as const) {
+  for (const marker of ['mise run ',] as const) {
     let at = text.indexOf(marker,);
     while (at !== (-1)) {
       let end = at + marker.length;
