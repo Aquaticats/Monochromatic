@@ -526,7 +526,7 @@ files(name="external_inputs_package_music-player_readme-gallery", sources=["mono
 
 files(name="external_inputs_package_mutation-test_cli", sources=["package/mutation-test/cli.fixture/**"])
 
-files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md"])
+files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md", "package/monorepo-task/cli/src/processor-allowance.ts"])
 
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
