@@ -111,13 +111,51 @@ pub fn refuse() -> Result<String, String> {
     return Err(String::from("refused"));
 }
 
+pub fn fallible_string() -> Result<String, String> {
+    return Ok(String::from("fallible"));
+}
+
 #[derive(Debug)]
 pub struct DebugOnly;
 
 pub fn debug_only() -> DebugOnly {
     return DebugOnly;
 }
+
+pub struct Named;
+
+impl Named {
+    pub fn new() -> Named {
+        return Named;
+    }
+
+    pub fn name(&self) -> &'static str {
+        return "named";
+    }
+}
 "#;
+
+/// What:
+///     The exit status the brace-escape expression chooses through `std::process::exit`.
+/// Why:
+///     The hostile expression leaves its generated block and ends the program with this code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BRACE_ESCAPE_EXIT_STATUS = 5;
+/// ```
+const BRACE_ESCAPE_EXIT_STATUS: i32 = 5;
+
+/// What:
+///     The prefix the generated call binaries share in a crate's profile folder.
+/// Why:
+///     The release control looks for the generated binary under `target/release`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const GENERATED_BINARY_PREFIX = 'rust_cli_fy_call_';
+/// ```
+const GENERATED_BINARY_PREFIX: &str = "rust_cli_fy_call_";
 
 /// What:
 ///     Runs the tool with one UTF-8 fixture path converted to text.
@@ -173,7 +211,7 @@ fn expressions_reach_structs_generics_methods_and_closures() {
         EXPRESSION_FIXTURE_SOURCE,
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    let cases: [(&str, &str); 4] = [
+    let cases: [(&str, &str); 7] = [
         (
             "describe(Options { prefix: String::from(\"value\"), suffix: '!' }, 42)",
             "value:42!\n",
@@ -184,6 +222,9 @@ fn expressions_reach_structs_generics_methods_and_closures() {
             "42\n",
         ),
         ("apply(40, |value| value + 2)", "42\n"),
+        ("String::from(\"hello\").as_str()", "hello\n"),
+        ("Named::new().name()", "named\n"),
+        ("fallible_string()?", "fallible\n"),
     ];
     for (expression, expected_stdout) in cases {
         let output: Output = run_expression(folder.path(), &manifest, expression);
@@ -213,7 +254,7 @@ fn expressions_reach_structs_generics_methods_and_closures() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(runExpression(folder, manifest, 'expression_shapes::identity::<u32>(7)').stdout).toBe('7\n');
+/// expect(runExpression(folder, manifest, 'expression_qualified::identity::<u32>(7)').stdout).toBe('7\n');
 /// ```
 #[test]
 fn an_expression_can_name_the_crate_by_its_library_target_name() {
@@ -288,9 +329,11 @@ fn expression_values_and_results_use_the_word_call_printers() {
 ///     Checks that quotes,
 ///     braces,
 ///     comments,
-///     closing braces and template markers in an expression reach Rust intact.
+///     trailing comments,
+///     literals and template markers in an expression reach Rust intact.
 /// Why:
-///     Expression text is caller-chosen Rust source inserted at a syntax boundary and must not be escaped or substituted again.
+///     Expression text is caller-chosen Rust source inserted at a syntax boundary and must not be escaped,
+///     substituted again or allowed to swallow the generated closing brace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -307,7 +350,7 @@ fn hostile_expression_text_is_compiled_as_source() {
         "pub fn value() -> u32 {\n    return 42;\n}\n",
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    let cases: [(&str, &str); 6] = [
+    let cases: [(&str, &str); 11] = [
         (
             "String::from(\"quote \\\" apostrophe '\")",
             "quote \" apostrophe '\n",
@@ -318,11 +361,19 @@ fn hostile_expression_text_is_compiled_as_source() {
         ),
         ("{ let value = 40; value + 2 }", "42\n"),
         (
-            "String::from(\"__RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_CALL__\")",
-            "__RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_CALL__\n",
+            "String::from(\"__RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_WORDS__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_EVALUATION_OPEN__ __RUST_CLI_FY_CALL__ __RUST_CLI_FY_EVALUATION_CLOSE__\")",
+            "__RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_WORDS__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_EVALUATION_OPEN__ __RUST_CLI_FY_CALL__ __RUST_CLI_FY_EVALUATION_CLOSE__\n",
         ),
         ("{ let closing = \"}\"; format!(\"{closing}/*\") }", "}/*\n"),
         ("{ value() }", "42\n"),
+        ("value() // trailing comment", "42\n"),
+        ("value() /* closed comment */", "42\n"),
+        (
+            "String::from(\"// not a comment /* nor this\")",
+            "// not a comment /* nor this\n",
+        ),
+        ("r#\"/* raw text */\"#", "/* raw text */\n"),
+        ("'\"'", "\"\n"),
     ];
     for (expression, expected_stdout) in cases {
         let output: Output = run_expression(folder.path(), &manifest, expression);
@@ -342,6 +393,323 @@ fn hostile_expression_text_is_compiled_as_source() {
             "",
             "{expression} stderr"
         );
+    }
+}
+
+/// What:
+///     Checks that closing braces in an expression can leave the generated match and block as trusted source.
+/// Why:
+///     The expression is caller-chosen Rust source,
+///     so real stray braces must run following statements rather than being escaped by the tool.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const expression = `1) { _ => { std::process::exit(${BRACE_ESCAPE_EXIT_STATUS}); } } }; { match (`;
+/// expect(runExpression(folder, manifest, expression).status).toBe(BRACE_ESCAPE_EXIT_STATUS);
+/// ```
+#[test]
+fn a_closing_brace_in_an_expression_can_leave_the_generated_block() {
+    let folder = make_standalone_crate(
+        "expression-brace-escape",
+        "expression-brace-escape",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let expression: String = format!(
+        "1) {{ _ => {{ std::process::exit({BRACE_ESCAPE_EXIT_STATUS}); }} }} }}; {{ match ("
+    );
+    let output: Output = run_expression(folder.path(), &manifest, &expression);
+    assert_eq!(
+        output.status.code(),
+        Some(BRACE_ESCAPE_EXIT_STATUS),
+        "the stray closing brace ran the injected exit: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+}
+
+/// What:
+///     Checks that an expression which fails to compile shows the compiler error and no mismatched explanation.
+/// Why:
+///     Caller strings quoted by rustc must never make the tool report a lock,
+///     nightly-Cargo or word-converter explanation instead of the compiler's own error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const trigger of triggers) {
+///   const output = runExpression(folder, manifest, `String::from("${trigger}") + 1`);
+///   expect(output.stderr).toContain('mismatched types');
+///   expect(output.stderr).not.toContain('does not match its Cargo.toml');
+/// }
+/// ```
+#[test]
+fn an_expression_that_fails_to_compile_shows_the_compiler_error() {
+    let folder = make_standalone_crate(
+        "expression-compile-failure",
+        "expression-compile-failure",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let triggers: [&str; 6] = [
+        "--locked",
+        "cannot update the lock file",
+        "needs to be updated",
+        "FromCliArgument",
+        "requires -Zscript",
+        "-Z flag is only accepted on nightly",
+    ];
+    for trigger in triggers {
+        let expression: String = format!("String::from(\"{trigger}\") + 1");
+        let output: Output = run_expression(folder.path(), &manifest, &expression);
+        assert_eq!(output.status.code(), Some(FAILURE_STATUS), "{expression}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(
+            stderr.contains("mismatched types"),
+            "{expression} shows the compiler error: {stderr}"
+        );
+        assert!(
+            !stderr.contains("does not match its Cargo.toml"),
+            "{expression} does not report a lock mismatch: {stderr}"
+        );
+        assert!(
+            !stderr.contains("cargo on PATH is not a nightly Cargo"),
+            "{expression} does not report a nightly Cargo refusal: {stderr}"
+        );
+        assert!(
+            !stderr.contains("plain-word form supports only"),
+            "{expression} does not report a word-converter explanation: {stderr}"
+        );
+    }
+}
+
+/// What:
+///     Checks that `--release` with `--expr` builds and runs in both option orders.
+/// Why:
+///     The release flag must reach Cargo and the binary path for expression calls too.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runTool(folder, ['--release', manifest, '--expr', 'value()']).stdout).toBe('42\n');
+/// expect(runTool(folder, [manifest, '--expr', 'value()', '--release']).stdout).toBe('42\n');
+/// expect(profileHasGeneratedBinary('target/release')).toBe(true);
+/// ```
+#[test]
+fn release_builds_and_runs_an_expression_in_both_argument_orders() {
+    let folder = make_standalone_crate(
+        "expression-release",
+        "expression-release",
+        None,
+        "pub fn value() -> u32 {\n    return 42;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let manifest_text: &str = path_text(&manifest);
+    let argument_orders: [[&str; 4]; 2] = [
+        ["--release", manifest_text, "--expr", "value()"],
+        [manifest_text, "--expr", "value()", "--release"],
+    ];
+    for arguments in argument_orders {
+        let output: Output = run_tool(folder.path(), &arguments);
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "release expression failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "42\n");
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    }
+    assert!(
+        profile_has_generated_binary(&folder.path().join("target/release")),
+        "the release binary was built under the crate target"
+    );
+    assert!(
+        !profile_has_generated_binary(&folder.path().join("target/debug")),
+        "the debug profile was not used"
+    );
+}
+
+/// What:
+///     Reports whether a profile folder holds a generated call binary.
+/// Why:
+///     The release control looks for the shared generated binary prefix in the profile folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function profileHasGeneratedBinary(dir: string): boolean {
+///   return existsSync(dir) && readdirSync(dir).some(name => name.startsWith(GENERATED_BINARY_PREFIX) && !name.endsWith('.d'));
+/// }
+/// ```
+fn profile_has_generated_binary(profile_folder: &Path) -> bool {
+    let entries = match std::fs::read_dir(profile_folder) {
+        Ok(entries) => entries,
+        Err(_) => return false,
+    };
+    for entry in entries {
+        let path: PathBuf = entry.expect("read profile entry").path();
+        let name: String = path
+            .file_name()
+            .expect("profile entry has a name")
+            .to_string_lossy()
+            .into_owned();
+        if name.starts_with(GENERATED_BINARY_PREFIX) && !name.ends_with(".d") && path.is_file() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     Checks that switching expressions on one crate rewrites the single generated program.
+/// Why:
+///     The entry cache key covers the manifest path,
+///     so each expression change must replace the script and next call must rebuild.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, 'alpha()').stdout).toBe('alpha\n');
+/// expect(runExpression(folder, manifest, 'beta()').stdout).toBe('beta\n');
+/// expect(runExpression(folder, manifest, 'alpha()').stdout).toBe('alpha\n');
+/// ```
+#[test]
+fn switching_expressions_rewrites_the_single_generated_program() {
+    let source: &str = "pub fn alpha() -> String {\n    return String::from(\"alpha\");\n}\n\npub fn beta() -> String {\n    return String::from(\"beta\");\n}\n";
+    let folder = make_standalone_crate("expression-switch", "expression-switch", None, source);
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let cases: [(&str, &str); 3] = [
+        ("alpha()", "alpha\n"),
+        ("beta()", "beta\n"),
+        ("alpha()", "alpha\n"),
+    ];
+    for (expression, expected_stdout) in cases {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "{expression} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
+        let script: String = generated_script_source(folder.path());
+        assert!(
+            script.contains(expression),
+            "the generated script holds {expression}: {script}"
+        );
+    }
+}
+
+/// What:
+///     Reads the single generated script under a crate's entry directory.
+/// Why:
+///     The switching control checks that the entry script changed to the current expression.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generatedScriptSource(crateRoot: string): string {
+///   const entry = readdirSync(join(crateRoot, 'target/rust-cli-fy'))[0];
+///   const script = readdirSync(join(crateRoot, 'target/rust-cli-fy', entry)).find(name => name.endsWith('.rs'));
+///   return readFileSync(..., 'utf8');
+/// }
+/// ```
+fn generated_script_source(crate_root: &Path) -> String {
+    let entries_root: PathBuf = crate_root.join("target/rust-cli-fy");
+    let mut entries = std::fs::read_dir(&entries_root).expect("list generated entry folders");
+    let entry: PathBuf = entries
+        .next()
+        .expect("one generated entry exists")
+        .expect("read the generated entry")
+        .path();
+    assert!(
+        entries.next().is_none(),
+        "one crate keeps one generated entry"
+    );
+    for file in std::fs::read_dir(&entry).expect("list generated entry files") {
+        let path: PathBuf = file.expect("read generated entry file").path();
+        if path
+            .extension()
+            .is_some_and(|extension| return extension == "rs")
+        {
+            return std::fs::read_to_string(&path).expect("read the generated script");
+        }
+    }
+    panic!("the generated entry has a script");
+}
+
+/// What:
+///     Checks that an expression works when a module has the same name as the library.
+/// Why:
+///     The glob import uses the crate root path so the module name does not make the import ambiguous,
+///     while the crate root stays reachable through a leading `::`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, 'top()').stdout).toBe('1\n');
+/// expect(runExpression(folder, manifest, 'expression_shadow::nested()').stdout).toBe('2\n');
+/// expect(runExpression(folder, manifest, '::expression_shadow::top()').stdout).toBe('1\n');
+/// ```
+#[test]
+fn an_expression_works_when_a_module_has_the_librarys_name() {
+    let source: &str = "pub mod expression_shadow {\n    pub fn nested() -> u32 {\n        return 2;\n    }\n}\n\npub fn top() -> u32 {\n    return 1;\n}\n";
+    let folder = make_standalone_crate(
+        "expression-shadow-module",
+        "expression-shadow",
+        None,
+        source,
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let cases: [(&str, &str); 3] = [
+        ("top()", "1\n"),
+        ("expression_shadow::nested()", "2\n"),
+        ("::expression_shadow::top()", "1\n"),
+    ];
+    for (expression, expected_stdout) in cases {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "{expression} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    }
+}
+
+/// What:
+///     Checks that crate items named like the template's old names do not shadow the template printer.
+/// Why:
+///     The expression keeps crate names in scope while the template refers to its own Wrap and output trait explicitly;
+///     a crate blanket trait named Print must not take over printing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, 'value()').stdout).toBe('42\n');
+/// expect(runExpression(folder, manifest, 'Wrap(5)').stdout).toBe('Wrap(5)\n');
+/// ```
+#[test]
+fn crate_items_named_like_template_names_do_not_shadow_the_printer() {
+    let source: &str = "#[derive(Debug)]\npub struct Wrap(pub u32);\n\npub trait Print {\n    fn print(self);\n}\n\nimpl<T> Print for T {\n    fn print(self) {}\n}\n\npub fn value() -> u32 {\n    return 42;\n}\n";
+    let folder = make_standalone_crate(
+        "expression-template-names",
+        "expression-template-names",
+        None,
+        source,
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let cases: [(&str, &str); 2] = [("value()", "42\n"), ("Wrap(5)", "Wrap(5)\n")];
+    for (expression, expected_stdout) in cases {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "{expression} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
     }
 }
 
@@ -374,6 +742,80 @@ fn an_empty_expression_is_refused_before_building() {
         assert!(
             stderr.contains("expression cannot be empty"),
             "the refusal names the empty expression: {stderr}"
+        );
+        assert!(
+            !fixture_folder_entry_exists(folder.path()),
+            "no generated entry was created before expression validation"
+        );
+    }
+}
+
+/// What:
+///     Checks that comment-only expressions are refused like empty ones before an entry is created.
+/// Why:
+///     A comment-only block would compile and print `()` instead of reporting a missing expression.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, '// only').stderr).toContain('expression cannot be empty');
+/// expect(existsSync(join(crate, 'target/rust-cli-fy'))).toBe(false);
+/// ```
+#[test]
+fn comment_only_expressions_are_refused_before_building() {
+    let folder = make_standalone_crate(
+        "comment-only-expression",
+        "comment-only-expression",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    for expression in [
+        "// only a comment",
+        "/* only a comment */",
+        "/* outer /* inner */ outer */",
+    ] {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(output.status.code(), Some(FAILURE_STATUS));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(
+            stderr.contains("expression cannot be empty"),
+            "the refusal names the empty or comment-only expression: {stderr}"
+        );
+        assert!(
+            !fixture_folder_entry_exists(folder.path()),
+            "no generated entry was created before expression validation"
+        );
+    }
+}
+
+/// What:
+///     Checks that an unterminated block comment is refused before an entry is created.
+/// Why:
+///     An open block comment must not swallow the generated program's closing text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, '/* open').stderr).toContain('unterminated block comment');
+/// expect(existsSync(join(crate, 'target/rust-cli-fy'))).toBe(false);
+/// ```
+#[test]
+fn an_unterminated_block_comment_is_refused_before_building() {
+    let folder = make_standalone_crate(
+        "unterminated-comment-expression",
+        "unterminated-comment-expression",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    for expression in ["/* unterminated", "value() /* unterminated"] {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(output.status.code(), Some(FAILURE_STATUS));
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(
+            stderr.contains("unterminated block comment"),
+            "the refusal names the unterminated comment: {stderr}"
         );
         assert!(
             !fixture_folder_entry_exists(folder.path()),

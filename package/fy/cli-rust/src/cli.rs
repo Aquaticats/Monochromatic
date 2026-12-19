@@ -74,6 +74,7 @@ use std::path::PathBuf;
     name = "rust-cli-fy",
     version,
     about = "Calls a function or evaluates an expression in a local Rust library crate from the command line.",
+    override_usage = "rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...\n       rust-cli-fy [--release] <CRATE> --expr '<EXPRESSION>'",
     long_about = None
 )]
 pub struct Cli {
@@ -113,8 +114,7 @@ pub struct Cli {
     #[arg(
         value_name = "FUNCTION",
         required_unless_present = "expression",
-        conflicts_with = "expression",
-        help = "Function path inside the crate's library, for example resolve_fs_id or module::function",
+        help = "Function path inside the crate's library, for example resolve_fs_id or module::function (omit with --expr)",
         long_help = None
     )]
     pub function: Option<String>,
@@ -135,7 +135,6 @@ pub struct Cli {
     #[arg(
         value_name = "WORD",
         allow_hyphen_values = true,
-        conflicts_with = "expression",
         help = "Argument word converted to the function's parameter type by the compiler",
         long_help = None
     )]

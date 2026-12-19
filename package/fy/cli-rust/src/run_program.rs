@@ -125,6 +125,161 @@ const SUPPORTED_WORD_TYPES: &str =
     "&str, &Path, String, PathBuf, bool, char, and the Rust integer and float types";
 
 /// What:
+///     `is_cargo_error_line` recognizes a top-level `error:` line written by Cargo itself.
+/// Why:
+///     Caller text can appear in rustc's quoted source lines and diagnostics,
+///     so only Cargo's own error header may choose which explanation a build failure gets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isCargoErrorLine(lines: string[], index: number): boolean {
+///   const line = lines[index];
+///   if (!(line === 'error:' || line.startsWith('error: '))) return false;
+///   return !nextNonBlankStartsWithArrow(lines, index);
+/// }
+/// ```
+fn is_cargo_error_line(
+    lines: &[&str],
+    index: usize,
+) -> bool {
+    let line: &str = lines[index];
+    if !(line == "error:" || line.starts_with("error: ")) {
+        return false;
+    }
+    // Rustc errors without an error code also start `error:` but place `-->` on the next non-blank line.
+    return !next_nonblank_line_starts_with_location(lines, index);
+}
+
+/// What:
+///     `next_nonblank_line_starts_with_location` says whether rustc's source-location arrow follows a line.
+/// Why:
+///     Rustc emits `error:` followed by `--> path:line:column`,
+///     while Cargo's own errors do not.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function nextNonBlankStartsWithArrow(lines: string[], index: number): boolean {
+///   for (let i = index + 1; i < lines.length; i++) {
+///     if (lines[i].trim() !== '') return lines[i].trimStart().startsWith('-->');
+///   }
+///   return false;
+/// }
+/// ```
+fn next_nonblank_line_starts_with_location(
+    lines: &[&str],
+    index: usize,
+) -> bool {
+    let mut cursor: usize = index + 1;
+    while cursor < lines.len() && lines[cursor].trim().is_empty() {
+        cursor += 1;
+    }
+    if cursor >= lines.len() {
+        return false;
+    }
+    return lines[cursor].trim_start().starts_with("-->");
+}
+
+/// What:
+///     `cargo_error_contains` checks only Cargo's own error headers for any listed phrase.
+/// Why:
+///     Caller strings in rustc source excerpts and error text must not trigger a Cargo explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cargoErrorContains(lines: string[], phrases: string[]): boolean {
+///   return lines.some((line, i) => isCargoErrorLine(lines, i) && phrases.some(p => line.includes(p)));
+/// }
+/// ```
+fn cargo_error_contains(
+    lines: &[&str],
+    phrases: &[&str],
+) -> bool {
+    for (index, line) in lines.iter().enumerate() {
+        if !is_cargo_error_line(lines, index) {
+            continue;
+        }
+        for phrase in phrases {
+            if line.contains(phrase) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `is_rustc_error_line` recognizes a compiler error header from rustc.
+/// Why:
+///     The compiler's own error must be shown when present,
+///     and the word-converter explanation belongs only to a real compiler diagnostic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function isRustcErrorLine(lines: string[], index: number): boolean {
+///   const line = lines[index];
+///   if (line.startsWith('error[')) return true;
+///   return line.startsWith('error: ') && nextNonBlankStartsWithArrow(lines, index);
+/// }
+/// ```
+fn is_rustc_error_line(
+    lines: &[&str],
+    index: usize,
+) -> bool {
+    let line: &str = lines[index];
+    if line.starts_with("error[") {
+        return true;
+    }
+    if line.starts_with("error: ") {
+        return next_nonblank_line_starts_with_location(lines, index);
+    }
+    return false;
+}
+
+/// What:
+///     `compiler_error_present` says whether rustc emitted any error header in the stderr text.
+/// Why:
+///     A classified build failure still shows the compiler's error whenever one is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compilerErrorPresent(lines: string[]): boolean {
+///   return lines.some((_, i) => isRustcErrorLine(lines, i));
+/// }
+/// ```
+fn compiler_error_present(lines: &[&str]) -> bool {
+    for index in 0..lines.len() {
+        if is_rustc_error_line(lines, index) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///     `compiler_error_mentions` checks rustc error headers only for a phrase.
+/// Why:
+///     The word-converter note must follow the compiler's trait error,
+///     not a matching string quoted from the caller's source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compilerErrorMentions(lines: string[], phrase: string): boolean {
+///   return lines.some((line, i) => isRustcErrorLine(lines, i) && line.includes(phrase));
+/// }
+/// ```
+fn compiler_error_mentions(
+    lines: &[&str],
+    phrase: &str,
+) -> bool {
+    for (index, line) in lines.iter().enumerate() {
+        if is_rustc_error_line(lines, index) && line.contains(phrase) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///     `nightly_cargo_refusal` recognizes Cargo's stable-toolchain refusal of `-Z` flags.
 /// Why:
 ///     The user needs to know nightly Cargo is required and how to select it,
@@ -133,15 +288,21 @@ const SUPPORTED_WORD_TYPES: &str =
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function nightlyRefusal(stderr: string): Error | undefined {
-///   if (!stderr.includes('-Z flag is only accepted on nightly')) return;
+///   const lines = stderr.split('\n');
+///   if (!cargoErrorContains(lines, ['-Z flag is only accepted on nightly', 'requires `-Zscript`'])) return;
 ///   return new Error('... select a nightly toolchain ...');
 /// }
 /// ```
 pub(crate) fn nightly_cargo_refusal(stderr: &str) -> Option<CliError> {
-    if stderr.contains("-Z flag is only accepted on nightly")
-        || stderr.contains("requires `-Zscript`")
-        || stderr.contains("requires -Zscript")
-    {
+    let lines: Vec<&str> = stderr.lines().collect();
+    if cargo_error_contains(
+        &lines,
+        &[
+            "-Z flag is only accepted on nightly",
+            "requires `-Zscript`",
+            "requires -Zscript",
+        ],
+    ) {
         return Some(CliError::new(format!(
             "the cargo on PATH is not a nightly Cargo; rust-cli-fy needs nightly Cargo for Cargo scripts. Install or select a nightly toolchain, for example with `rustup default nightly`, then retry.\n\n{stderr}"
         )));
@@ -153,14 +314,15 @@ pub(crate) fn nightly_cargo_refusal(stderr: &str) -> Option<CliError> {
 ///     `build_failure_message` turns Cargo's build failure into a plain explanation and its diagnostics.
 /// Why:
 ///     A stale called-crate lock,
-///     stable Cargo and an unsupported word type each need a plain fix.
+///     stable Cargo and an unsupported word type each need a plain fix,
+///     while every failure keeps the compiler's own error when there is one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildFailure(target: CrateTarget, status: ExitStatus, stderr: string): Error {
-///   if (stderr includes lock refusal) return new Error('update the called crate Cargo.lock ...');
-///   if (stderr includes -Z refusal) return new Error('use nightly Cargo ...');
-///   if (stderr includes FromCliArgument) return new Error('supported types ...');
+/// function buildFailure(target: CrateTarget, status: ExitStatus, stderr: string, isExpression: boolean): Error {
+///   if (stderr includes classified Cargo lock refusal) return new Error('update the called crate Cargo.lock ...');
+///   if (stderr includes classified Cargo -Z refusal) return new Error('use nightly Cargo ...');
+///   if (!isExpression && compilerErrorMentions(stderr, 'FromCliArgument')) return new Error('supported types ...');
 ///   return new Error(`cargo build failed ...\n${stderr}`);
 /// }
 /// ```
@@ -168,22 +330,32 @@ pub(crate) fn build_failure_message(
     target: &CrateTarget,
     status: std::process::ExitStatus,
     stderr: &str,
+    is_expression: bool,
 ) -> CliError {
     if let Some(error) = nightly_cargo_refusal(stderr) {
         return error;
     }
-    if stderr.contains("--locked")
-        || stderr.contains("cannot update the lock file")
-        || stderr.contains("needs to be updated")
-    {
-        return CliError::new(format!(
+    let lines: Vec<&str> = stderr.lines().collect();
+    if cargo_error_contains(
+        &lines,
+        &[
+            "--locked",
+            "cannot update the lock file",
+            "needs to be updated",
+        ],
+    ) {
+        let mut message: String = format!(
             "the called crate's Cargo.lock at {} does not match its Cargo.toml; Cargo refused to change the copied lock while building. Update the called crate's lockfile with `cargo generate-lockfile` or `cargo update` in {} and retry.",
             target.workspace_lock_path.display(),
             target.crate_directory.display()
-        ));
+        );
+        if compiler_error_present(&lines) {
+            message.push_str(&format!("\n\n{stderr}"));
+        }
+        return CliError::new(message);
     }
     let mut message: String = format!("cargo build failed for the generated call ({status})\n");
-    if stderr.contains("FromCliArgument") {
+    if !is_expression && compiler_error_mentions(&lines, "FromCliArgument") {
         message.push_str(&format!(
             "the plain-word form supports only function parameters of these types: {SUPPORTED_WORD_TYPES}. `FromCliArgument` in the compiler output is the generated call's word converter, which has no implementation for this parameter type; use a wrapper function with supported parameter types, then retry.\n\n"
         ));

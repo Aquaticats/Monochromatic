@@ -154,3 +154,32 @@ fn function_words_and_expression_cannot_be_mixed() {
     );
     assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--expr", "value()", "word"]).is_err());
 }
+
+/// What:
+///     Checks that the usage line and the missing-function error name the expression form.
+/// Why:
+///     A caller who forgets the function positional must see that `--expr` is the alternative.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const missing = parseCliError(['rust-cli-fy', 'crate']);
+/// expect(missing).toContain('--expr');
+/// expect(helpText).toContain('--expr');
+/// ```
+#[test]
+fn help_and_missing_function_errors_mention_the_expression_form() {
+    let missing = Cli::try_parse_from(["rust-cli-fy", "crate"])
+        .expect_err("a crate without a function or expression is refused");
+    let missing_text: String = missing.to_string();
+    assert!(
+        missing_text.contains("--expr"),
+        "the missing-function error names --expr: {missing_text}"
+    );
+    let help = Cli::try_parse_from(["rust-cli-fy", "--help"])
+        .expect_err("clap returns the help text as a display error");
+    let help_text: String = help.to_string();
+    assert!(
+        help_text.contains("--expr"),
+        "the usage and help name --expr: {help_text}"
+    );
+}

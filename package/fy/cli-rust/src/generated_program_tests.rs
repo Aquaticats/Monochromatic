@@ -43,7 +43,7 @@ fn a_no_argument_call_fills_every_placeholder() {
         },
     });
     assert!(source.contains("some-package = { path = \"/tmp/some-crate\" }"));
-    assert!(source.contains("let result = some_library::version();"));
+    assert!(source.contains("    match (\n        some_library::version()\n    ) {"));
     assert!(!source.contains("__RUST_CLI_FY_"));
 }
 
@@ -72,7 +72,7 @@ fn each_word_declares_an_argument_and_passes_it_in_order() {
     });
     assert!(source.contains("    let argument_0 = argument(&words[0])?;\n"));
     assert!(source.contains("    let argument_1 = argument(&words[1])?;\n"));
-    assert!(source.contains("let result = math::add(argument_0, argument_1);"));
+    assert!(source.contains("        math::add(argument_0, argument_1)\n"));
 }
 
 /// What:
@@ -122,7 +122,7 @@ fn marker_text_in_the_crate_folder_is_not_substituted_again() {
         },
     });
     assert!(source.contains("path = \"/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__\""));
-    assert!(source.contains("let result = quoted::value();"));
+    assert!(source.contains("        quoted::value()\n"));
 }
 
 /// What:
@@ -130,11 +130,14 @@ fn marker_text_in_the_crate_folder_is_not_substituted_again() {
 /// Why:
 ///     The caller can name crate types,
 ///     functions and traits without qualification,
-///     and no argument declarations are generated in expression mode.
+///     the expression sits on its own lines inside the match parentheses,
+///     and no argument declarations or runtime words binding are generated in expression mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(source).toContain('let result = { use math::*; add(1, 2) };');
+/// expect(source).toContain('use ::math::*;');
+/// expect(source).toContain('match (\n        add(1, 2)\n    ) {');
+/// expect(source).not.toContain('let argument_');
 /// ```
 #[test]
 fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
@@ -145,8 +148,11 @@ fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
         input: GeneratedInput::Expression("add(1, 2)"),
     });
     assert!(source.contains("math = { path = \"/tmp/math\" }"));
-    assert!(source.contains("let result = { use math::*; add(1, 2) };"));
+    assert!(source.contains("        use ::math::*;"));
+    assert!(source.contains("        use crate::RustCliFyOutput;"));
+    assert!(source.contains("    match (\n        add(1, 2)\n    ) {"));
     assert!(!source.contains("let argument_"));
+    assert!(!source.contains("let words:"));
 }
 
 /// What:
@@ -160,13 +166,13 @@ fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const expression = '{ let text = "quotes \\" */ } __RUST_CLI_FY_CALL__"; text }';
+/// const expression = '{ let text = "quotes \\" */ } __RUST_CLI_FY_EVALUATION_CLOSE__"; text }';
 /// expect(source).toContain(expression);
-/// expect(source.match(/__RUST_CLI_FY_CALL__/g)).toHaveLength(1);
+/// expect(source.match(/__RUST_CLI_FY_EVALUATION_CLOSE__/g)).toHaveLength(1);
 /// ```
 #[test]
 fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
-    let expression: &str = r#"{ let text = "quotes \" ' */ } __RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_CALL__"; text }"#;
+    let expression: &str = r#"{ let text = "quotes \" ' */ } __RUST_CLI_FY_DEPENDENCY__ __RUST_CLI_FY_WORDS__ __RUST_CLI_FY_ARGUMENTS__ __RUST_CLI_FY_EVALUATION_OPEN__ __RUST_CLI_FY_CALL__ __RUST_CLI_FY_EVALUATION_CLOSE__"; text }"#;
     let source: String = render_generated_program(&GeneratedCall {
         package_name: "quoted",
         library_name: "quoted",
@@ -176,6 +182,12 @@ fn hostile_expression_text_is_inserted_verbatim_without_marker_replacement() {
     assert!(source.contains(expression));
     assert!(source.contains("quoted = { path = \"/tmp/quoted\" }"));
     assert_eq!(source.matches("__RUST_CLI_FY_CALL__").count(), 1);
+    assert_eq!(source.matches("__RUST_CLI_FY_WORDS__").count(), 1);
     assert_eq!(source.matches("__RUST_CLI_FY_ARGUMENTS__").count(), 1);
     assert_eq!(source.matches("__RUST_CLI_FY_DEPENDENCY__").count(), 1);
+    assert_eq!(source.matches("__RUST_CLI_FY_EVALUATION_OPEN__").count(), 1);
+    assert_eq!(
+        source.matches("__RUST_CLI_FY_EVALUATION_CLOSE__").count(),
+        1
+    );
 }

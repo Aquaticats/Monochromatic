@@ -102,8 +102,9 @@ when the compiler reports the generated converter.
 ### Expressions
 
 `--expr '<Rust expression>'` compiles the expression in the generated program with the called crate in scope.
-Its public items can be named directly,
-and the crate itself can be named by its library target name.
+Its public items are imported unqualified,
+and the crate root is reachable through `::<library>::...`;
+that leading `::` also avoids ambiguity when the crate has a public item named like its library.
 The expression can therefore use structs,
 generics,
 methods and closures that the word form cannot express.
@@ -120,10 +121,40 @@ It is not escaped or sandboxed:
 the generated program compiles it as source and runs whatever it does,
 the same as writing a test or calling the crate directly.
 Shell quoting applies as usual when passing it on the command line.
-An empty or whitespace-only expression is refused before building.
+An expression with no Rust tokens,
+including one with only whitespace or comments,
+is refused before building,
+and an unterminated block comment is refused with a message naming it.
+A trailing `//` comment after code is allowed because the generated program puts the expression on its own lines.
 
 The expression's value is printed with the same `Display`-else-`Debug` rule as a word call,
 and a returned `Result::Err` prints on standard error and exits nonzero in the same way.
+
+#### Sharp edges
+
+- `return` and `?` belong to the generated `run() -> Result<(), String>` function.
+  A `return` inside a braced block such as `{ return Ok(()); 5 }` exits without printing a value,
+  and `?` works only when the error converts to `String`,
+  not for every `Result` error or an `Option`.
+- A diverging expression such as `panic!("boom")`,
+  `std::process::exit(3)` or a bare `return Ok(())` fails to compile with type inference E0282,
+  because the generated value has no type to print;
+  give it a printable result or call a function returning one.
+- The text must be one Rust expression;
+  a trailing `;` or a bare `let x = 5;` is not an expression.
+  Put statements in a braced block expression such as `{ let x = 5; x }`,
+  whose final value is printed;
+  a block ending in `;` such as `{ 1; }` prints `()`.
+- The called crate's own dependencies are not nameable unless the crate re-exports them;
+  the generated program depends only on the called crate and `std`.
+- The generated Cargo script uses Rust edition 2024.
+- A returned value needs `Display` or `Debug`;
+  a type with neither gives a compiler error about a missing printing method,
+  as it does for the word form.
+- The expression text is kept in the generated script under
+  `<target_directory>/rust-cli-fy/<hash>/rust_cli_fy_call_<hash>.rs`.
+  Each new expression rewrites that single per-crate program and relinks its binary;
+  a repeated expression reuses the build only when it was the last call on that crate.
 
 ### Output and errors
 
@@ -139,6 +170,10 @@ and on Unix a signal death becomes 128 plus the signal number.
 
 A tool failure prints a message starting `rust-cli-fy:` on standard error and exits 1;
 a build failure can be several lines because it includes Cargo's compiler diagnostics.
+The tool bases a lockfile,
+nightly-Cargo or word-converter explanation only on Cargo's own `error:` lines,
+so caller text quoted by the compiler never chooses the explanation,
+and the compiler's own error stays in the output whenever it is there.
 A command-line usage error is reported by `clap` and exits 2.
 
 ### Builds and the crate's lockfile
@@ -181,8 +216,9 @@ the `target_directory` from `cargo metadata`:
 The called crate's source is never modified.
 
 The entry cache key covers the manifest path,
-not the called function:
-changing the function or argument count rewrites the generated script and relinks the binary,
+not the called function or expression:
+changing the function,
+argument count or expression rewrites the generated script and relinks the binary,
 so the repeated-call measurements below are for an identical call.
 
 ## Measurements on this machine
@@ -285,17 +321,25 @@ structs,
 generics,
 methods,
 closures,
+borrowed temporaries,
 qualified and in-scope crate names,
+a module named like the library,
+template-name collisions,
 shared `Display`/`Debug` and `Result` printing,
 hostile source text at the expression boundary,
-and empty-expression refusal.
+empty,
+comment-only and unterminated-comment refusal,
+compiler errors whose caller text looks like a tool explanation,
+release builds,
+and switching expressions on one crate.
 
 ## Status
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-19;
 revised after a Claude Sonnet gate review on 2026-12-19;
-the `--expr` form was added by Pi on 2026-12-19.
+the `--expr` form was added by Pi on 2026-12-19,
+and its gate review fixes were applied by Pi on 2026-12-19.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

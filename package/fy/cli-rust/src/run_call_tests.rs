@@ -87,6 +87,80 @@ fn the_binary_path_follows_the_chosen_profile() {
 }
 
 /// What:
+///     Builds a parsed command line for direct input-selection checks.
+/// Why:
+///     Clap prevents missing or combined inputs from normal parsing,
+///     so the selection helper's refusal branches need a constructed value.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function cli(functionPath: string | null, expression: string | null): Cli { ... }
+/// ```
+fn cli(
+    function_path: Option<&str>,
+    expression: Option<&str>,
+) -> Cli {
+    return Cli {
+        crate_argument: PathBuf::from("crate"),
+        function: function_path.map(String::from),
+        words: Vec::new(),
+        expression: expression.map(String::from),
+        release: false,
+    };
+}
+
+/// What:
+///     Checks that each input form becomes its generated input and invalid paths are refused.
+/// Why:
+///     The word form validates function paths and the expression form validates expression source.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(callInputFromCli(cli('module::f', null))).toMatchObject({ kind: 'words' });
+/// expect(callInputFromCli(cli(null, 'value()'))).toMatchObject({ kind: 'expression' });
+/// expect(() => callInputFromCli(cli('bad;path', null))).toThrow();
+/// expect(() => callInputFromCli(cli(null, '// only'))).toThrow();
+/// ```
+#[test]
+fn call_input_chooses_and_validates_the_word_or_expression_form() {
+    let words_cli = cli(Some("module::function"), None);
+    let words = call_input_from_cli(&words_cli).expect("a function path is a valid word call");
+    assert!(matches!(words, GeneratedInput::Words { .. }));
+    let expression_cli = cli(None, Some("value()"));
+    let expression =
+        call_input_from_cli(&expression_cli).expect("an expression is a valid expression call");
+    assert!(matches!(expression, GeneratedInput::Expression("value()")));
+    let bad_path_cli = cli(Some("bad;path"), None);
+    assert!(call_input_from_cli(&bad_path_cli).is_err());
+    let comment_cli = cli(None, Some("// only a comment"));
+    assert!(call_input_from_cli(&comment_cli).is_err());
+}
+
+/// What:
+///     Checks that missing and combined inputs are refused with plain messages.
+/// Why:
+///     A programmatic caller must not silently evaluate the wrong input or nothing.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => callInputFromCli(cli(null, null))).toThrow('pass FUNCTION or --expr');
+/// expect(() => callInputFromCli(cli('f', 'value()'))).toThrow('not both');
+/// ```
+#[test]
+fn call_input_refuses_missing_or_combined_inputs() {
+    let missing_cli = cli(None, None);
+    let missing = call_input_from_cli(&missing_cli)
+        .err()
+        .expect("neither input form is refused");
+    assert!(missing.to_string().contains("pass FUNCTION or --expr"));
+    let combined_cli = cli(Some("function"), Some("value()"));
+    let combined = call_input_from_cli(&combined_cli)
+        .err()
+        .expect("both input forms are refused");
+    assert!(combined.to_string().contains("not both"));
+}
+
+/// What:
 ///     Checks that starting a missing binary returns a message naming the path.
 /// Why:
 ///     A failed start must report the path instead of panicking.

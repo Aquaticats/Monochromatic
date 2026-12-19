@@ -139,22 +139,33 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         call.package_name,
         escape_toml_string(call.crate_directory)
     );
-    // What:     `(argument_lines, call_expression)` holds the two generated body pieces.
+    // What:     The five strings hold the generated words binding, argument declarations,
+    //           expression scope open and close, and the call or expression text.
     // Why:      A word call fills argument declarations and a function call,
-    //           while an expression leaves the argument declarations empty and fills the call with source.
+    //           while an expression imports the crate's public items and stays on its own lines.
     //
     // In TS you'd write (pseudocode):
     // ```ts
+    // let wordsLine = '';
     // let argumentLines = '';
+    // let evaluationOpen = '';
     // let callExpression = '';
+    // let evaluationClose = '';
     // ```
-    let (argument_lines, call_expression): (String, String) = match call.input {
-        // What:     `Words { function_path, word_count }` builds one declaration per word
-        //           and passes the converted names to the named library function.
+    let (words_line, argument_lines, evaluation_open, call_expression, evaluation_close): (
+        String,
+        String,
+        String,
+        String,
+        String,
+    ) = match call.input {
+        // What:     `Words { function_path, word_count }` collects runtime words,
+        //           builds one declaration per word and passes the converted names to the named library function.
         // Why:      The compiler infers each argument type from the function signature.
         //
         // In TS you'd write (pseudocode):
         // ```ts
+        // const wordsLine = 'let words: Vec<String> = std::env::args().skip(1).collect();';
         // const names = Array.from({ length: wordCount }, (_, i) => {
         //   argumentLines += `    let argument_${i} = argument(&words[${i}])?;\n`;
         //   return `argument_${i}`;
@@ -164,6 +175,8 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
             function_path,
             word_count,
         } => {
+            let words_line: String =
+                String::from("let words: Vec<String> = std::env::args().skip(1).collect();");
             // `String::new()` is an empty growable string for the generated argument declarations.
             let mut argument_lines: String = String::new();
             // `Vec::new()` is an empty growable list of argument variable names.
@@ -185,32 +198,54 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
                     argument_names.join(", ")
                 )
             };
-            (argument_lines, call_expression)
+            (
+                words_line,
+                argument_lines,
+                String::new(),
+                call_expression,
+                String::new(),
+            )
         }
-        // What:     `Expression(expression)` places the caller's Rust source in a block
-        //           with the called crate's public items imported.
+        // What:     `Expression(expression)` opens a block that imports the called crate's public items,
+        //           then inserts the caller's Rust source as the match scrutinee.
         // Why:      The crate's types,
         //           functions and traits can be named without qualification,
-        //           and the raw source stays caller-chosen Rust code compiled by the compiler.
+        //           the explicit printer trait keeps template names unshadowed,
+        //           and the newlines around the source keep a trailing `//` comment from swallowing the closing text.
         //
         // In TS you'd write (pseudocode):
         // ```ts
-        // return ['', `{ use ${libraryName}::*; ${expression} }`];
+        // const open = `{\n        use ::${libraryName}::*;\n        use crate::RustCliFyOutput;`;
+        // return ['', '', open, expression, '}'];
         // ```
         GeneratedInput::Expression(expression) => {
-            let scoped_expression: String =
-                format!("{{ use {}::*; {expression} }}", call.library_name);
-            (String::new(), scoped_expression)
+            let evaluation_open: String = format!(
+                "{{\n        use ::{}::*;\n        use crate::RustCliFyOutput;",
+                call.library_name
+            );
+            (
+                String::new(),
+                String::new(),
+                evaluation_open,
+                String::from(expression),
+                String::from("}"),
+            )
         }
     };
     // Fill each placeholder in one pass over the template so a path containing a marker
     // cannot be substituted a second time.
     let mut output: String = String::new();
     let mut remaining: &str = PROGRAM_TEMPLATE;
-    let replacements: [(&str, &str); 3] = [
+    let replacements: [(&str, &str); 6] = [
         ("__RUST_CLI_FY_DEPENDENCY__", dependency.as_str()),
+        ("__RUST_CLI_FY_WORDS__", words_line.as_str()),
         ("__RUST_CLI_FY_ARGUMENTS__", argument_lines.as_str()),
+        ("__RUST_CLI_FY_EVALUATION_OPEN__", evaluation_open.as_str()),
         ("__RUST_CLI_FY_CALL__", call_expression.as_str()),
+        (
+            "__RUST_CLI_FY_EVALUATION_CLOSE__",
+            evaluation_close.as_str(),
+        ),
     ];
     for (marker, replacement) in replacements {
         // `split_once` finds the marker in the template only, never inside an inserted value.

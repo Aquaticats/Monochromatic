@@ -15,6 +15,9 @@
 //!   the command line and clap's derive declaration.
 //! - `function_path.rs`:
 //!   checks function paths before they enter generated Rust source.
+//! - `expression_source.rs`:
+//!   refuses empty,
+//!   comment-only and unterminated-comment expressions before source generation.
 //! - `toml_string.rs`:
 //!   escapes paths for TOML strings in the manifest and Cargo config value.
 //! - `crate_target.rs`:
@@ -81,6 +84,16 @@ mod entry_files;
 /// import { CliError } from './error.ts';
 /// ```
 mod error;
+/// What:
+///     Refuses expressions that would print nothing or swallow generated closing braces.
+/// Why:
+///     Expression source is inserted into the generated program as Rust text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateExpression } from './expression_source.ts';
+/// ```
+mod expression_source;
 /// What:
 ///     Validates a function path as identifier segments joined by `::`.
 /// Why:

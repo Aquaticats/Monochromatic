@@ -6,15 +6,16 @@ edition = "2024"
 __RUST_CLI_FY_DEPENDENCY__
 ---
 //! What:
-//!     The generated Cargo script that calls one function of the called crate.
+//!     The generated Cargo script that calls one function or evaluates one expression of the called crate.
 //! Why:
 //!     Cargo compiles this single file as its own package,
 //!     with the called crate as a path dependency,
-//!     and the compiler infers each word's type from the called signature.
+//!     and the compiler infers each word's type from the called signature
+//!     or type-checks a caller-chosen expression.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // One generated module that imports the called library and calls one function.
+//! // One generated module that imports the called library and evaluates one call or expression.
 //! ```
 
 /// What:
@@ -651,7 +652,7 @@ pub fn argument<'a, T: FromCliArgument<'a>>(word: &'a str) -> Result<T, String> 
 ///
 /// Autoref specialization, explained here where it stands:
 ///     Rust method lookup tries the receiver's exact reference type first,
-///     then automatically dereferences one `&` at a time until it finds a `Print` implementation
+///     then automatically dereferences one `&` at a time until it finds a `RustCliFyOutput` implementation
 ///     whose trait bounds the concrete type satisfies.
 ///     Stage 1: `&Wrap<T>` is implemented for every `T: Debug`, so it is always the fallback.
 ///     Stage 2: `&&Wrap<T>` is implemented for `T: Display`;
@@ -672,16 +673,16 @@ pub fn argument<'a, T: FromCliArgument<'a>>(word: &'a str) -> Result<T, String> 
 struct Wrap<T>(T);
 
 /// What:
-///     `Print` is the trait whose `print` method performs the selected formatting.
+///     `RustCliFyOutput` is the trait whose `rust_cli_fy_print` method performs the selected formatting.
 /// Why:
 ///     Each reference level and type-bound combination implements it,
 ///     giving the compiler a way to choose one printer without reading the function's return type.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// interface Print { print(): void; }
+/// interface RustCliFyOutput { print(): void; }
 /// ```
-trait Print {
+trait RustCliFyOutput {
     /// What:
     ///     Consumes the receiver and prints or reports the wrapped value.
     /// Why:
@@ -691,11 +692,11 @@ trait Print {
     /// ```ts
     /// print(): void;
     /// ```
-    fn print(self);
+    fn rust_cli_fy_print(self);
 }
 
 /// What:
-///     `impl Print for &Wrap<T>` is the `Debug` fallback for every `T: Debug`.
+///     `impl RustCliFyOutput for &Wrap<T>` is the `Debug` fallback for every `T: Debug`.
 /// Why:
 ///     A type with no `Display` reaches this stage after trying the higher reference levels.
 ///
@@ -703,7 +704,7 @@ trait Print {
 /// ```ts
 /// // Fallback: print util.inspect(value).
 /// ```
-impl<T: Debug> Print for &Wrap<T> {
+impl<T: Debug> RustCliFyOutput for &Wrap<T> {
     /// What:
     ///     Prints the wrapped value with `Debug` formatting on standard output.
     /// Why:
@@ -713,14 +714,14 @@ impl<T: Debug> Print for &Wrap<T> {
     /// ```ts
     /// console.log(inspect(this.value));
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `println!` writes the Debug text and a newline to standard output.
         println!("{:?}", self.0);
     }
 }
 
 /// What:
-///     `impl Print for &&Wrap<T>` is the `Display` printer for every `T: Display`.
+///     `impl RustCliFyOutput for &&Wrap<T>` is the `Display` printer for every `T: Display`.
 /// Why:
 ///     The extra reference level outranks the `Debug` fallback when `T` implements both.
 ///
@@ -728,7 +729,7 @@ impl<T: Debug> Print for &Wrap<T> {
 /// ```ts
 /// // Display wins over Debug when both exist.
 /// ```
-impl<T: Display> Print for &&Wrap<T> {
+impl<T: Display> RustCliFyOutput for &&Wrap<T> {
     /// What:
     ///     Prints the wrapped value with `Display` formatting on standard output.
     /// Why:
@@ -738,14 +739,14 @@ impl<T: Display> Print for &&Wrap<T> {
     /// ```ts
     /// console.log(String(this.value));
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `println!` writes the Display text and a newline to standard output.
         println!("{}", self.0);
     }
 }
 
 /// What:
-///     `impl Print for &&&Wrap<Result<T, E>>` handles a `Result` whose `T` and `E` only implement `Debug`.
+///     `impl RustCliFyOutput for &&&Wrap<Result<T, E>>` handles a `Result` whose `T` and `E` only implement `Debug`.
 /// Why:
 ///     The lowest `Result` stage keeps `Result::Ok` printing `Debug` and `Result::Err` failing on stderr.
 ///
@@ -753,7 +754,7 @@ impl<T: Display> Print for &&Wrap<T> {
 /// ```ts
 /// if (result.ok) console.log(inspect(result.value)); else { console.error(inspect(result.error)); process.exit(1); }
 /// ```
-impl<T: Debug, E: Debug> Print for &&&Wrap<Result<T, E>> {
+impl<T: Debug, E: Debug> RustCliFyOutput for &&&Wrap<Result<T, E>> {
     /// What:
     ///     Prints `Ok` with `Debug` or prints `Err` on stderr and exits with the failure status.
     /// Why:
@@ -763,7 +764,7 @@ impl<T: Debug, E: Debug> Print for &&&Wrap<Result<T, E>> {
     /// ```ts
     /// match (result) { ok => console.log(inspect(ok)); err => fail(inspect(err)); }
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `match` looks inside the Result: `Ok` carries the value and `Err` the error.
         match &self.0 {
             // `Ok(value)` matches a successful result and borrows its payload.
@@ -780,7 +781,7 @@ impl<T: Debug, E: Debug> Print for &&&Wrap<Result<T, E>> {
 }
 
 /// What:
-///     `impl Print for &&&&Wrap<Result<T, E>>` handles `T: Debug` with `E: Display`.
+///     `impl RustCliFyOutput for &&&&Wrap<Result<T, E>>` handles `T: Debug` with `E: Display`.
 /// Why:
 ///     A higher reference level selects this stage when only the error has `Display`.
 ///
@@ -788,7 +789,7 @@ impl<T: Debug, E: Debug> Print for &&&Wrap<Result<T, E>> {
 /// ```ts
 /// if (result.ok) console.log(inspect(result.value)); else { console.error(String(result.error)); process.exit(1); }
 /// ```
-impl<T: Debug, E: Display> Print for &&&&Wrap<Result<T, E>> {
+impl<T: Debug, E: Display> RustCliFyOutput for &&&&Wrap<Result<T, E>> {
     /// What:
     ///     Prints `Ok` with `Debug` or `Err` with `Display` on stderr and exits nonzero.
     /// Why:
@@ -798,7 +799,7 @@ impl<T: Debug, E: Display> Print for &&&&Wrap<Result<T, E>> {
     /// ```ts
     /// match (result) { ok => console.log(inspect(ok)); err => fail(String(err)); }
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `match` selects the success or error branch.
         match &self.0 {
             // `Ok(value)` borrows the Debug-only payload.
@@ -815,7 +816,7 @@ impl<T: Debug, E: Display> Print for &&&&Wrap<Result<T, E>> {
 }
 
 /// What:
-///     `impl Print for &&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Debug`.
+///     `impl RustCliFyOutput for &&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Debug`.
 /// Why:
 ///     A higher reference level selects this stage when only the success value has `Display`.
 ///
@@ -823,7 +824,7 @@ impl<T: Debug, E: Display> Print for &&&&Wrap<Result<T, E>> {
 /// ```ts
 /// if (result.ok) console.log(String(result.value)); else { console.error(inspect(result.error)); process.exit(1); }
 /// ```
-impl<T: Display, E: Debug> Print for &&&&&Wrap<Result<T, E>> {
+impl<T: Display, E: Debug> RustCliFyOutput for &&&&&Wrap<Result<T, E>> {
     /// What:
     ///     Prints `Ok` with `Display` or `Err` with `Debug` on stderr and exits nonzero.
     /// Why:
@@ -833,7 +834,7 @@ impl<T: Display, E: Debug> Print for &&&&&Wrap<Result<T, E>> {
     /// ```ts
     /// match (result) { ok => console.log(String(ok)); err => fail(inspect(err)); }
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `match` selects the success or error branch.
         match &self.0 {
             // `Ok(value)` borrows the Display payload.
@@ -850,7 +851,7 @@ impl<T: Display, E: Debug> Print for &&&&&Wrap<Result<T, E>> {
 }
 
 /// What:
-///     `impl Print for &&&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Display`.
+///     `impl RustCliFyOutput for &&&&&&Wrap<Result<T, E>>` handles `T: Display` with `E: Display`.
 /// Why:
 ///     The highest `Result` reference level wins when both payload and error have `Display`.
 ///
@@ -858,7 +859,7 @@ impl<T: Display, E: Debug> Print for &&&&&Wrap<Result<T, E>> {
 /// ```ts
 /// if (result.ok) console.log(String(result.value)); else { console.error(String(result.error)); process.exit(1); }
 /// ```
-impl<T: Display, E: Display> Print for &&&&&&Wrap<Result<T, E>> {
+impl<T: Display, E: Display> RustCliFyOutput for &&&&&&Wrap<Result<T, E>> {
     /// What:
     ///     Prints `Ok` with `Display` or `Err` with `Display` on stderr and exits nonzero.
     /// Why:
@@ -868,7 +869,7 @@ impl<T: Display, E: Display> Print for &&&&&&Wrap<Result<T, E>> {
     /// ```ts
     /// match (result) { ok => console.log(String(ok)); err => fail(String(err)); }
     /// ```
-    fn print(self) {
+    fn rust_cli_fy_print(self) {
         // `match` selects the success or error branch.
         match &self.0 {
             // `Ok(value)` borrows the Display payload.
@@ -887,7 +888,7 @@ impl<T: Display, E: Display> Print for &&&&&&Wrap<Result<T, E>> {
 /// What:
 ///     `main` runs the generated call and turns an argument conversion error into stderr and exit 1.
 /// Why:
-///     A single entry point owns the exit status for conversion failures while the Print impls own result errors.
+///     A single entry point owns the exit status for conversion failures while the RustCliFyOutput impls own result errors.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -920,33 +921,42 @@ fn main() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function run(): void {
-///   const words = process.argv.slice(2);
-///   const result = library.function(convert(words[0]));
-///   new Wrap(result).print();
+///   const result = evaluateGeneratedCallOrExpression();
+///   printValue(result);
 /// }
 /// ```
 fn run() -> Result<(), String> {
     // `std::env::args` yields the program arguments; `skip(1)` drops the program's own name.
     // `collect` gathers the remaining words into a growable `Vec<String>`.
-    let words: Vec<String> = std::env::args().skip(1).collect();
+    __RUST_CLI_FY_WORDS__
     // Each generated line below converts one word with `argument`:
     // the `?` operator returns a conversion error from `run` before printing anything.
     // The compiler infers each `T` from the call expression below.
     __RUST_CLI_FY_ARGUMENTS__
-    // What:     `result` receives the called function's return value or the caller's expression value.
-    // Why:      One binding lets both input forms share the same printer and `Result` handling,
-    //           and an async form can wait for the same expression before wrapping it.
+    __RUST_CLI_FY_EVALUATION_OPEN__
+    // What:     `match` evaluates the generated call or expression and prints its value in one statement.
+    // Why:      A temporary borrowed by the expression, such as `String::from("hello").as_str()`,
+    //           stays alive through the printer call; a separate `let` binding would drop it too early.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const result = evaluateGeneratedCallOrExpression();
+    // match (evaluateGeneratedCallOrExpression()) {
+    //   case value: printValue(value);
+    // }
     // ```
-    let result = __RUST_CLI_FY_CALL__;
-    // `Wrap` carries the value to the autoref printer without naming its type here.
-    let wrapped = Wrap(result);
-    // `&&&&&&wrapped` supplies the six reference levels autoref specialization reads;
-    // `print` selects Display or Debug, or a Result stage, at compile time.
-    (&&&&&&wrapped).print();
+    match (
+        __RUST_CLI_FY_CALL__
+    ) {
+        // `value` owns or borrows the single evaluated result for this arm.
+        value => {
+            // `Wrap` carries the value to the autoref printer without naming its type here.
+            let wrapped = crate::Wrap(value);
+            // `&&&&&&wrapped` supplies the six reference levels autoref specialization reads;
+            // `rust_cli_fy_print` selects Display or Debug, or a Result stage, at compile time.
+            (&&&&&&wrapped).rust_cli_fy_print();
+        }
+    }
+    __RUST_CLI_FY_EVALUATION_CLOSE__
     // `Ok(())` reports that `run` finished without a conversion error.
     return Ok(());
 }
