@@ -31,9 +31,6 @@ in pieces (the decision record,
 - Vetting `rustdoc-types`:
   Pi writer `pi-vet-rustdoc-types`,
   worktree `.claude/worktrees/pi-vet-rustdoc-types` on `chore/rust-catalog-add-rustdoc-types`.
-- Marking the proposal as answered:
-  Pi writer `pi-rust-cli-fy-proposal-sync`,
-  on `main`.
 - Finding a crate by bare name across the repository (answer 7):
   a fresh agent once piece one is merged.
 - Piece two,
