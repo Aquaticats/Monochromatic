@@ -289,10 +289,10 @@ jobs:
     # The IDE release image is built FROM localhost/monochromatic/terminal-release, which only the terminal package's
     # image:release task builds (the ide tasks build the ide image on demand but not its base).
     - name: Build the base image (terminal release)
-      run: task-run //package/terminal/app:image:release
+      run: pants --no-pantsd export-codegen //package/terminal/app:image.release
 
     - name: Build the IDE release build image
-      run: task-run //package/ide/app:image:release
+      run: pants --no-pantsd export-codegen //package/ide/app:image.release
 
     # A bounded container with the same kinds of limits the tasks pass (CPU, memory, processes, open files), so a
     # runner that refuses one of them fails here and not an hour into the build. The Alpine jobs of
@@ -325,7 +325,7 @@ jobs:
     - name: Build and bundle the single executable
       run: |
         set -euo pipefail
-        task-run //package/ide/app:bundle
+        pants --no-pantsd export-codegen //package/ide/app:bundle
         ls -l "$PROGRAM"
         df --human-readable /
 
@@ -377,7 +377,7 @@ jobs:
         fi
 
     - name: Check that no software renderer is linked
-      run: task-run //package/ide/app:inspect:no-software-renderer
+      run: pants --no-pantsd export-codegen //package/ide/app:inspect.no-software-renderer
 
     # The checks of inspect:bundle that need no window: the executable embeds every runtime file and license text byte
     # for byte (inventory, license-texts) and --licenses covers every linked crate (crate-licenses). The other checks
@@ -385,7 +385,9 @@ jobs:
     - name: Check the single executable
       run: |
         set -euo pipefail
-        task-run //package/ide/app:inspect:bundle \
+        pants --no-pantsd export-codegen //package/ide/app:linked-crates
+        cd package/ide/app
+        pants --no-pantsd run //:node -- bin/inspect-bundle.ts \
           dist/monochromatic-ide target/release/runtime inventory,license-texts,crate-licenses
 
     # The notices file is what the verified executable prints. An empty environment is how the bundle check runs it.
