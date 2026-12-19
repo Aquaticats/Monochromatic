@@ -32,7 +32,6 @@
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",
           "PNPR_PUBLISH_ONLY",
-          "PNPR_PUBLISH_TOKEN",
           "PNPR_REGISTRY_ORIGIN",
           "SLINT_EMIT_DEBUG_INFO",
           "SLINT_ENABLE_EXPERIMENTAL_FEATURES",
@@ -78,6 +77,7 @@
   "dependencies": {
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
+    "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/scratch-parent": "workspace:*",
     "@monochromatic-dev/toml-edit-core": "workspace:*",

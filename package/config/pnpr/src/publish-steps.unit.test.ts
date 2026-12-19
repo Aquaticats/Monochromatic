@@ -14,6 +14,10 @@ import {
   it,
   type TestContext,
 } from '@monochromatic-dev/test-harness-core/ts';
+import type {
+  ReadEnvLocalJsonOptions,
+  ReadEnvLocalJsonResult,
+} from '@monochromatic-dev/env-local-json-core/ts';
 
 import { requestPublishToken, } from '../dist/final/node/index.mjs';
 
@@ -88,15 +92,6 @@ const GITHUB_REQUEST_VARIABLES: readonly (readonly [string, string])[] = [
 ];
 
 /**
- Every variable a case may install, so clearing one case's environment is one list.
- */
-const TOKEN_ENVIRONMENT_NAMES = [
-  REQUEST_URL_ENV,
-  REQUEST_TOKEN_ENV,
-  OVERRIDE_ENV,
-] as const;
-
-/**
  Captures the error an async call rejects with.
 
  @param call - Operation expected to reject.
@@ -137,35 +132,46 @@ function errorMessage(caught: unknown,): string {
 }
 
 /**
- Puts one case's token environment in place, clearing whatever an earlier case left.
+ Builds one case's environment object without touching the shared process environment.
 
- The cases share one process and every variable below is process-global, so the
- suite runs them one at a time and each case installs its whole environment.
+ @param variables - Values to set, keyed by variable name.
 
- @param variables - Values to set, keyed by variable name; a variable left out stays unset.
+ @returns A fresh environment mapping for the case.
 
  @example
  ```ts
- installTokenEnvironment([...GITHUB_REQUEST_VARIABLES, [OVERRIDE_ENV, LOCAL_OVERRIDE]]);
+ tokenEnvironment(GITHUB_REQUEST_VARIABLES);
  ```
  */
-function installTokenEnvironment(variables: readonly (readonly [string, string])[],): void {
-  for (const name of TOKEN_ENVIRONMENT_NAMES) {
-    // `process.env` is an exotic object whose delete trap is the only way to unset a variable, so a computed name is the API here.
-    Reflect.deleteProperty(
-      process.env,
-      name,
-    );
-  }
+function tokenEnvironment(variables: readonly (readonly [string, string])[],): NodeJS.ProcessEnv {
+  const environment: NodeJS.ProcessEnv = {};
   for (const [name, value,] of variables)
-    process.env[name] = value;
+    environment[name] = value;
+  return environment;
+}
+
+/**
+ Reader that finds no stored token, so no case decrypts the repository's real encrypted store.
+
+ @returns An absent store result.
+
+ @example
+ ```ts
+ await noStoredToken();
+ ```
+ */
+async function noStoredToken(): Promise<ReadEnvLocalJsonResult> {
+  return {
+    loaded: false,
+    values: {},
+  };
 }
 
 //endregion Fixtures
 
 await describe({
   name: requestPublishToken.name,
-  // Every case replaces `globalThis.fetch` and the process environment, which the next case would see.
+  // Every case replaces `globalThis.fetch`, which the next case would see.
   concurrency: 1,
   children: [
     it({
@@ -179,9 +185,12 @@ await describe({
               headers: { 'content-type': 'text/html', },
             },
           ),);
-        installTokenEnvironment(GITHUB_REQUEST_VARIABLES,);
         const caught = await caughtBy(async () => {
-          await requestPublishToken({ audience: AUDIENCE, },);
+          await requestPublishToken({
+            audience: AUDIENCE,
+            env: tokenEnvironment(GITHUB_REQUEST_VARIABLES,),
+            readStore: noStoredToken,
+          },);
         },);
         expect(caught,).not.toBeInstanceOf(SyntaxError,);
         expect(errorMessage(caught,),).toBe(`GitHub ID token request failed with HTTP ${PROXY_ERROR_STATUS}`,);
@@ -193,8 +202,11 @@ await describe({
         const printed = sinon.stub(console, 'log',);
         sinon.stub(globalThis, 'fetch',)
           .resolves(Response.json({ value: GITHUB_TOKEN_VALUE, },),);
-        installTokenEnvironment(GITHUB_REQUEST_VARIABLES,);
-        expect(await requestPublishToken({ audience: AUDIENCE, },),).toBe(`${WORKLOAD_PREFIX}${GITHUB_TOKEN_VALUE}`,);
+        expect(await requestPublishToken({
+          audience: AUDIENCE,
+          env: tokenEnvironment(GITHUB_REQUEST_VARIABLES,),
+          readStore: noStoredToken,
+        },),).toBe(`${WORKLOAD_PREFIX}${GITHUB_TOKEN_VALUE}`,);
         expect(printed.calledWith(`::add-mask::${GITHUB_TOKEN_VALUE}`,),).toBe(true,);
       },
     },),
@@ -203,9 +215,12 @@ await describe({
       fn: async ({ sinon, }: TestContext,) => {
         sinon.stub(globalThis, 'fetch',)
           .resolves(Response.json({ value: [GITHUB_TOKEN_VALUE,], },),);
-        installTokenEnvironment(GITHUB_REQUEST_VARIABLES,);
         const caught = await caughtBy(async () => {
-          await requestPublishToken({ audience: AUDIENCE, },);
+          await requestPublishToken({
+            audience: AUDIENCE,
+            env: tokenEnvironment(GITHUB_REQUEST_VARIABLES,),
+            readStore: noStoredToken,
+          },);
         },);
         expect(errorMessage(caught,),).toBe('GitHub ID token response carries no string value',);
       },
@@ -214,9 +229,12 @@ await describe({
       name: 'throws outside Actions without requesting a token when the request variables are absent',
       fn: async ({ sinon, }: TestContext,) => {
         const requested = sinon.stub(globalThis, 'fetch',);
-        installTokenEnvironment([],);
         const caught = await caughtBy(async () => {
-          await requestPublishToken({ audience: AUDIENCE, },);
+          await requestPublishToken({
+            audience: AUDIENCE,
+            env: tokenEnvironment([],),
+            readStore: noStoredToken,
+          },);
         },);
         expect(errorMessage(caught,),).toContain('no GitHub OIDC request environment',);
         expect(requested.called,).toBe(false,);
@@ -226,12 +244,40 @@ await describe({
       name: 'returns the local override without requesting a token',
       fn: async ({ sinon, }: TestContext,) => {
         const requested = sinon.stub(globalThis, 'fetch',);
-        installTokenEnvironment([
-          ...GITHUB_REQUEST_VARIABLES,
-          [OVERRIDE_ENV, LOCAL_OVERRIDE,],
-        ],);
-        expect(await requestPublishToken({ audience: AUDIENCE, },),).toBe(LOCAL_OVERRIDE,);
+        expect(await requestPublishToken({
+          audience: AUDIENCE,
+          env: tokenEnvironment([
+            ...GITHUB_REQUEST_VARIABLES,
+            [OVERRIDE_ENV, LOCAL_OVERRIDE,],
+          ],),
+          readStore: noStoredToken,
+        },),).toBe(LOCAL_OVERRIDE,);
         expect(requested.called,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'reads the local override from the encrypted store through env-local-json-core when the environment lacks it',
+      fn: async ({ sinon, }: TestContext,) => {
+        const requested = sinon.stub(globalThis, 'fetch',);
+        const environment = tokenEnvironment([],);
+        const reads: ReadEnvLocalJsonOptions[] = [];
+        expect(await requestPublishToken({
+          audience: AUDIENCE,
+          env: environment,
+          readStore: async function storedToken(options,) {
+            reads.push(options,);
+            return {
+              loaded: true,
+              values: { [OVERRIDE_ENV]: LOCAL_OVERRIDE, },
+            } satisfies ReadEnvLocalJsonResult;
+          },
+        },),).toBe(LOCAL_OVERRIDE,);
+        expect(requested.called,).toBe(false,);
+        const seenRead = reads.at(0,);
+        if (seenRead === undefined)
+          throw new Error('the encrypted store reader was not called',);
+        expect(seenRead.keys,).toEqual([OVERRIDE_ENV,],);
+        expect(seenRead.env,).toBe(environment,);
       },
     },),
     it({
@@ -239,11 +285,14 @@ await describe({
       fn: async ({ sinon, }: TestContext,) => {
         sinon.stub(globalThis, 'fetch',)
           .resolves(Response.json({ value: GITHUB_TOKEN_VALUE, },),);
-        installTokenEnvironment([
-          ...GITHUB_REQUEST_VARIABLES,
-          [OVERRIDE_ENV, EMPTY_OVERRIDE,],
-        ],);
-        expect(await requestPublishToken({ audience: AUDIENCE, },),).toBe(`${WORKLOAD_PREFIX}${GITHUB_TOKEN_VALUE}`,);
+        expect(await requestPublishToken({
+          audience: AUDIENCE,
+          env: tokenEnvironment([
+            ...GITHUB_REQUEST_VARIABLES,
+            [OVERRIDE_ENV, EMPTY_OVERRIDE,],
+          ],),
+          readStore: noStoredToken,
+        },),).toBe(`${WORKLOAD_PREFIX}${GITHUB_TOKEN_VALUE}`,);
       },
     },),
   ],

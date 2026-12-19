@@ -187,9 +187,10 @@ Run a named subset from **Actions**,
 **Run workflow**,
 with a comma-separated **only** input.
 Locally,
-`PNPR_REGISTRY_ORIGIN`,
-`PNPR_PUBLISH_TOKEN`,
+`PNPR_REGISTRY_ORIGIN`
 and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
+`PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
+through `@monochromatic-dev/env-local-json-core`;
 `mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing or probing trust.
 
 The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
@@ -217,6 +218,31 @@ pack,
 inspect and smoke invocations ran for `fs-path/core`;
 the npm publish line and the pnpr publish and dry-run lines were not run,
 because they publish or build against a registry.
+
+## Pants task environment declarations
+
+`package/config/pnpr/package.json` lists the environment names Pants copies into the package's tasks,
+because a generated `BUILD` target receives only its `extra_env_vars` names.
+`inspect:tarballs` and `smoke:tarballs` declare `NPM_PACK_DIR` and `RUNNER_TEMP`
+for the packed-tarball locations the workflow and runner provide.
+`publish` and `publish:dry-run` declare `PNPR_PUBLISH_ONLY`,
+`PNPR_REGISTRY_ORIGIN`
+and `pnpm_config_dedupe_direct_deps`
+for the workflow's filters,
+registry origin and pnpm setting.
+`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO`
+and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` are repository task settings that the existing package tasks already declare.
+`PNPR_PUBLISH_TOKEN` is not in that list:
+`src/publish-steps.ts` reads it from the environment or the repository's encrypted `.env.local.json`
+through `@monochromatic-dev/env-local-json-core`.
+`ACTIONS_ID_TOKEN_REQUEST_TOKEN` comes from the GitHub Actions job minting an OIDC request bearer
+for its `id-token: write` permission,
+so no stored copy exists in `.env.local.json` for the program to read.
+`ACTIONS_ID_TOKEN_REQUEST_URL` comes from the GitHub Actions job assigning its OIDC request endpoint
+beside that bearer,
+so no stored copy exists in `.env.local.json` for the program to read.
 
 ## Deploy and operate
 
