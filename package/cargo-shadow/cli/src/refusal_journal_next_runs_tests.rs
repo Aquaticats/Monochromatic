@@ -949,55 +949,46 @@ fn cargo_calls(fixture: &Fixture) -> Vec<String> {
 /// Why:
 /// A run outside any catalog repository leaves a kept journal alone because it never reads one,
 /// and every directory under this build output has this repository's own `rust-catalog.toml` above it,
-/// so the session's runtime directory is the only place that can stand for one without `/tmp`,
-/// which this repository bans.
+/// so the session's runtime directory is preferred and the shared writable places are tried otherwise,
+/// because this repository bans `/tmp`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function outsideEveryCatalogRepository(): TempDir
 /// ```
 fn outside_every_catalog_repository() -> tempfile::TempDir {
-    // What:     `XDG_RUNTIME_DIR` is the session's own private directory on a memory file system.
-    // Why:      It is the one writable place this account owns whose ancestors are not inside a catalog repository.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const runtime = process.env.XDG_RUNTIME_DIR;
-    // ```
-    let runtime: PathBuf = match std::env::var_os("XDG_RUNTIME_DIR") {
-        Some(found) => PathBuf::from(found),
-        None => panic!(
-            "this host sets no XDG_RUNTIME_DIR, and every directory under the build output has this repository's rust-catalog.toml above it, so a run outside every catalog repository cannot be made here without /tmp, which this repository bans"
-        ),
-    };
-    // What:     `tempfile::tempdir_in(&runtime)` makes an empty directory inside the runtime directory and removes it when the guard drops.
-    // Why:      The leg must not leave a directory behind, however the test ends.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const made = mkdtempSync(join(runtime, 'dir-'));
-    // ```
-    let made: tempfile::TempDir =
-        tempfile::tempdir_in(&runtime).expect("make a directory outside every catalog repository");
-    // What:     `.ancestors()` walks the new directory and every directory above it; `.any(...)` is true when one holds the catalog marker.
-    // Why:      This is the positive control of the leg: a directory that did have a catalog repository above it would settle a journal
-    //           and the leg would show nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const inside = ancestors(made.path()).some((dir) => existsSync(join(dir, 'rust-catalog.toml')));
-    // ```
-    let inside: bool = made
-        .path()
-        .ancestors()
-        .any(|directory| return directory.join(CATALOG_MARKER).is_file());
-    assert!(
-        !inside,
-        "{} has a catalog repository above it, so it is not outside every catalog repository: {:?}",
-        made.path().display(),
-        made.path().ancestors().collect::<Vec<&Path>>()
+    // What: the candidate parents, the runtime directory first when this host sets one, then the shared writable places.
+    // Why: neither `/dev/shm` nor `/var/tmp` has a catalog repository above it, and a host may have only one of them.
+    let mut candidates: Vec<PathBuf> = Vec::new();
+    if let Some(runtime) = std::env::var_os("XDG_RUNTIME_DIR") {
+        candidates.push(PathBuf::from(runtime));
+    }
+    candidates.push(PathBuf::from("/dev/shm"));
+    candidates.push(PathBuf::from("/var/tmp"));
+    for candidate in &candidates {
+        // What: `tempdir_in` makes a directory of its own below the candidate, or fails and passes to the next one.
+        // Why: a host need not have every candidate, and the directory is removed when the guard drops.
+        let Ok(made) = tempfile::tempdir_in(candidate) else {
+            continue;
+        };
+        // What: `.ancestors()` walks the new directory and every directory above it; `.any(...)` is true when one holds the catalog marker.
+        // Why: a directory that did have a catalog repository above it would settle a journal and the leg would show nothing.
+        let inside: bool = made
+            .path()
+            .ancestors()
+            .any(|directory| return directory.join(CATALOG_MARKER).is_file());
+        if !inside {
+            return made;
+        }
+    }
+    panic!(
+        "this host has no writable directory outside every catalog repository (tried {}), and every directory under this build output has this repository's rust-catalog.toml above it while this repository bans /tmp",
+        candidates
+            .iter()
+            .map(|candidate| return candidate.display().to_string())
+            .collect::<Vec<String>>()
+            .join(", ")
     );
-    return made;
 }
 
 /// The control of a plain `cargo-shadow install`:
