@@ -278,7 +278,7 @@ Rerun a reviewer's reproduction before believing a finding.
 
 `pi` is in `~/Monochromatic`;
 `command -v pi` finds nothing there without the repository environment,
-and `launcher exec -- pi` run from `~/Monochromatic` works.
+and `./node_modules/.bin/launcher exec -- pi` run from `~/Monochromatic` works.
 A systemd user unit does not inherit the shell's `PATH`;
 launches without `--setenv=PATH` fail in seconds with `spawn pi ENOENT`.
 The driver asks the `git` that `PATH` resolves in the folder the run works in whether it is this repository's Git policy wrapper,
@@ -289,7 +289,7 @@ which `pants --no-pantsd export-codegen //:chromapm.install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit.
 
 1.  From `~/Monochromatic`,
-    check that `launcher exec -- pi --version` prints a version.
+    check that `./node_modules/.bin/launcher exec -- pi --version` prints a version.
 2.  Make a new run folder under `${HOME}/temp/agent`,
     one per run;
     the driver writes everything there.
@@ -337,8 +337,8 @@ which `pants --no-pantsd export-codegen //:chromapm.install` makes.
     # run from ~/Monochromatic
     systemd-run --user --wait --unit=pi-<task> --collect --slice=agent-work.slice \
       --property=RuntimeMaxSec=2500 --property=MemoryMax=3G --property=CPUQuota=200% --property=TasksMax=300 --property=IOWeight=1 \
-      --setenv=PATH="$(launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
-      "$(launcher exec -- bash --noprofile --norc -c 'command -v node')" \
+      --setenv=PATH="$(./node_modules/.bin/launcher exec -- printenv PATH)" --setenv=HOME="$HOME" \
+      "$(./node_modules/.bin/launcher exec -- bash --noprofile --norc -c 'command -v node')" \
       "$PWD/package/pi-shared/subagent-driver/src/drive-pi-subagent.ts" \
       --run-folder=<run> --working-folder=<its worktree, or "$PWD"> --prompt-file=<prompt-file> \
       --provider=rate-limit-fallback --model=writer \

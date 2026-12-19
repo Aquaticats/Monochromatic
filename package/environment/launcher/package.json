@@ -7,7 +7,12 @@
   "version": "0.0.5",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "launcher": "dist/final/node/bin.mjs"
+    "launcher": "src/bin/launcher.ts"
+  },
+  "publishConfig": {
+    "bin": {
+      "launcher": "dist/final/node/bin.published.mjs"
+    }
   },
   "exports": {
     ".": {

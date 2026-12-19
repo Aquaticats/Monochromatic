@@ -17,9 +17,34 @@ remove them.
 
 ## Use
 
+From the checkout root, a person runs the environment launcher through the pnpm shim the documented install writes:
+
 ```sh
+./node_modules/.bin/launcher exec -- node --version
+```
+
+That shim exists because the root `package.json` depends on this package and this package's `bin` names the TypeScript source `src/bin/launcher.ts`.
+The package build also writes `dist/final/node/bin.mjs` as a launcher for that source beside the build,
+and `dist/final/node/bin.published.mjs` as the bundled program a packed archive carries through `publishConfig.bin`.
+
+A shell with `node_modules/.bin` and `.cache/chromapm-bin` on `PATH` runs the same command as:
+
+```sh
+export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 launcher exec -- node --version
 ```
+
+A systemd user unit uses absolute paths and needs no shell `PATH` or `node_modules/.bin` entry:
+set `WorkingDirectory` to the checkout and start the checkout's locked Node on the source entry.
+
+```ini
+[Service]
+WorkingDirectory=/path/to/Monochromatic
+ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+```
+
+`launcher exec -- node --version` from a shell in the checkout root works when `node_modules/.bin` is on `PATH`;
+from any other directory, name the checkout's absolute shim or source entry.
 
 The command requires `--` after `exec` and then one program name followed by its
 arguments.

@@ -207,9 +207,7 @@ The initial install provides Node,
 `file-enforcer`,
 Pants and the managed `chromapm` executable.
 Its checkout link lives in `.cache/chromapm-bin`.
-Put that folder on `PATH` for the checkout's tools,
-or run one program through the environment launcher,
-`launcher exec -- <program>`.
+Put that folder on `PATH` for the checkout's tools.
 In an existing checkout,
 run the following command to install the locked versions.
 
@@ -227,6 +225,19 @@ Then install dependencies and build all packages:
 ```sh
 pants --no-pantsd export-codegen //:prepareAndBuild
 ```
+
+That install writes the environment launcher's pnpm shim at `node_modules/.bin/launcher`.
+From the checkout root,
+run one program with the checkout's computed `PATH` and variables through it:
+
+```sh
+./node_modules/.bin/launcher exec -- node --version
+```
+
+A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
+A systemd user unit uses an absolute path for the checkout's Node and the launcher source,
+with `WorkingDirectory` naming the checkout;
+the exact form is in the [launcher README](package/environment/launcher/README.md).
 
 ### Tool inventory and drift
 
@@ -257,8 +268,11 @@ installation routes and cleanup previews.
 ## Essential commands
 
 All builds and tasks use Pants over the committed `BUILD` files.
-Run one program with the checkout's computed `PATH` and variables through the environment launcher:
-`launcher exec -- <program>`.
+From the checkout root,
+run one program with the checkout's computed `PATH` and variables through the environment launcher:
+`./node_modules/.bin/launcher exec -- <program>`.
+A systemd user unit sets `WorkingDirectory=<absolute checkout>` and starts its own Node on the source entry:
+`ExecStart=<absolute checkout>/.cache/chromapm-bin/node <absolute checkout>/package/environment/launcher/src/bin/launcher.ts exec -- <program>`.
 Never invoke raw tools (`tsc`,
 `tsdown`,
 `bun test`,
