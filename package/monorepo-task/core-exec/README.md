@@ -781,6 +781,11 @@ the update tells the owner what the update broke:
 - The owner gets at most one desktop notification per run,
   with the issue addresses;
   the journal has the details.
+- The notification step runs `notify-send` on `PATH`,
+  or the program named by the environment variable `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`.
+  The variable belongs to the machine,
+  never to repository configuration;
+  tests point it at a stand-in that records what the update would have shown.
 
 Tests never reach a real desktop or a real GitHub:
 `src/daily-update-package-checks.unit.test.ts` scripts every effect,
@@ -791,13 +796,11 @@ a red suite,
 a suite that does not end,
 and a declaration-reading failure that keeps the update,
 so a build and the check behind it are shown in order with no build run and no wait,
-and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with a
-recording stand-in for `gh` and the real `notify-send` on a private session bus,
-behind a guard (`assertHostedOnPrivateBus`) that refuses any other bus.
+and `src/daily-update-whole-path.expensive.unit.test.ts` runs the real entry point over a disposable repository with
+recording stand-ins for `gh` and the notification program,
+the latter named by `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER` and recording what the update would have shown.
 The whole-path suite is opt-in,
-so a plain `test:unit` skips it;
-it needs the recorder binary of `package/nested-wayland-session/cli`
-(`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build.debug`).
+so a plain `test:unit` skips it.
 
 ```sh
 # Repository root
