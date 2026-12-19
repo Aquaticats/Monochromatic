@@ -204,7 +204,8 @@ Evidence date 2026-12-19,
 and `nightly-2026-12-19`.
 Pants copies only the environment names a target declares,
 so the `RUSTUP_TOOLCHAIN` Mise exported from the lock to package tasks does not reach a Pants target.
-On `main`, `pants --no-pantsd export-codegen //package/linter/monochromatic-lint-closure:build`,
+On `main`,
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint-closure:build`,
 `:lint.clippy` and `:test` failed with the symptom above;
 the same three passed after the wrapper below was added.
 
