@@ -150,7 +150,7 @@ so neither a local guest nor a rented machine can start by omission.
 No task of this package names a backend:
 the `e2e` task's command is the recipe alone,
 so the run's own word decides and nothing decides for it.
-`mise` hands the run's own environment to that command,
+Pants hands the run's own environment to that command,
 so the variable a run exports reaches the recipe,
 and the recipe's own command line wins over it.
 Both runs below therefore make one machine on OVHcloud,
@@ -246,7 +246,7 @@ The first runs of this kind,
 made `b3-16` in `BHS5` from the image `Ubuntu 24.04`
 (the size `mvm`'s own README names as an example of a larger flavour;
 the guest's own processor count and memory were not read before it was destroyed) (the recipe's own run,
-and then a wrapper driver's through its `mise` task with `MVM_BACKEND=ovh`,
+and then a wrapper driver's through its Pants target with `MVM_BACKEND=ovh`,
 which the task passed on then and passes on now:
 the tasks named `libvirt` for one round of that branch and name none since,
 so a run of one on OVHcloud names `MVM_BACKEND=ovh` in the environment the task's command inherits
