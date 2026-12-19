@@ -22,6 +22,7 @@
  mount is denied under an enforcing SELinux (`ERR_INVALID_PACKAGE_CONFIG ... permission denied`).
  */
 
+import { realpathSync, } from 'node:fs';
 import { homedir, } from 'node:os';
 import {
   join,
@@ -47,9 +48,29 @@ export const STORE_DIRECTORY_FROM_HOME: string = join(
 );
 
 /**
- Environment variable that names the physical store directory; mise supplies it.
+ Resolves symbolic links in an existing home directory synchronously, falling back to the supplied spelling when the
+ directory cannot be resolved.
+
+ The mount arguments and their callers are synchronous, so an asynchronous resolution would change this module's
+ contract; see `DECISION.synchronous-canonical-home-in-pnpm-store-mount.md`.
+
+ @param home - home directory spelling to resolve
+
+ @returns physical spelling when it resolves, else the given spelling
  */
-export const STORE_DIRECTORY_VARIABLE = 'PNPM_CONFIG_STORE_DIR';
+function canonicalHome(home: string,): string {
+  try {
+    /* oxlint-disable-next-line no-restricted-syntax/no-sync -- Synchronously resolves the home spelling so pnpmStoreMountArguments keeps its synchronous contract; see DECISION.synchronous-canonical-home-in-pnpm-store-mount.md. */
+    return realpathSync(home,);
+  }
+  catch (error) {
+    if (Error.isError(error,) && ('code' in error)
+      && ((error.code === 'ENOENT') || (error.code === 'ENOTDIR'))) {
+      return home;
+    }
+    throw error;
+  }
+}
 
 /**
  The path where the links of a checkout mounted shallower than on the host find the store.
@@ -153,7 +174,7 @@ export function pnpmStoreDirectory({
 
  @param home - current user's home directory; taken from the runtime unless a caller supplies one
 
- @param physicalStoreDirectory - physical store spelling, read from {@link STORE_DIRECTORY_VARIABLE} unless supplied
+ @param physicalStoreDirectory - physical store spelling; derived from the canonical home directory unless supplied
 
  @returns `--volume` options, one per distinct store spelling at the same path on both sides, then one that puts the
    store below the container's root
@@ -167,20 +188,29 @@ export function pnpmStoreDirectory({
  */
 export function pnpmStoreMountArguments({
   home,
-  physicalStoreDirectory = process.env[STORE_DIRECTORY_VARIABLE],
+  physicalStoreDirectory,
 }: {
   readonly home?: string;
   readonly physicalStoreDirectory?: string;
 } = {},): readonly string[] {
   /**
+   Home directory the mount spells first, from the runtime unless a caller supplies one.
+   */
+  const resolvedHome = home ?? homedir();
+  /**
    Store directory spelled from the home directory, which is where pnpm installs, and where a link lands while the
    checkout keeps its host depth.
    */
-  const logicalDirectory = pnpmStoreDirectory(home === undefined ? {} : { home, },);
+  const logicalDirectory = pnpmStoreDirectory({ home: resolvedHome, },);
   /**
-   Physical spelling this host installs into, from mise; empty when nothing supplies one.
+   Physical spelling this host installs into, from the canonical home directory unless the caller names one.
    */
-  const physicalDirectory = (physicalStoreDirectory ?? '').trim();
+  const physicalDirectory = (
+    physicalStoreDirectory ?? join(
+      canonicalHome(resolvedHome,),
+      STORE_DIRECTORY_FROM_HOME,
+    )
+  ).trim();
   /**
    Every directory to mount, deduplicated so a host whose home is not a symbolic link gets one mount.
    */
