@@ -80,6 +80,12 @@ jobs:
       check-build-toml-edit-core-carry: ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
       check-build-toml-edit-core-fail: ${{ steps.plan.outputs.check-build-toml-edit-core-fail }}
       check-build-toml-edit-core-reason: ${{ steps.plan.outputs.check-build-toml-edit-core-reason }}
+      check-cargo-shadow-suite-runs: ${{ steps.plan.outputs.check-cargo-shadow-suite-runs }}
+      check-cargo-shadow-suite-since: ${{ steps.plan.outputs.check-cargo-shadow-suite-since }}
+      check-cargo-shadow-suite-record: ${{ steps.plan.outputs.check-cargo-shadow-suite-record }}
+      check-cargo-shadow-suite-carry: ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
+      check-cargo-shadow-suite-fail: ${{ steps.plan.outputs.check-cargo-shadow-suite-fail }}
+      check-cargo-shadow-suite-reason: ${{ steps.plan.outputs.check-cargo-shadow-suite-reason }}
       check-bash-poke-tui-runs: ${{ steps.plan.outputs.check-bash-poke-tui-runs }}
       check-bash-poke-tui-since: ${{ steps.plan.outputs.check-bash-poke-tui-since }}
       check-bash-poke-tui-record: ${{ steps.plan.outputs.check-bash-poke-tui-record }}
@@ -304,6 +310,9 @@ jobs:
       - name: record build-toml-edit-core ci-push-checks-task-v1 ${{ steps.plan.outputs.check-build-toml-edit-core-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-build-toml-edit-core-carry != '' }}
         run: echo build-toml-edit-core carried forward its last pass at this commit
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1 ${{ steps.plan.outputs.check-cargo-shadow-suite-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-cargo-shadow-suite-carry != '' }}
+        run: echo cargo-shadow-suite carried forward its last pass at this commit
       - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1 ${{ steps.plan.outputs.check-bash-poke-tui-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-bash-poke-tui-carry != '' }}
         run: echo bash-poke-tui carried forward its last pass at this commit
@@ -557,10 +566,11 @@ jobs:
     needs: quick
 # It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
 # last job instead of failing on one.
-    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' || needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
+      cargo-shadow-suite-outcome: ${{ steps.cargo-shadow-suite.outcome }}
       bash-poke-tui-outcome: ${{ steps.bash-poke-tui.outcome }}
       build-forbidden-strings-cli-outcome: ${{ steps.tasks.outputs.build-forbidden-strings-cli-outcome }}
       build-logger-core-outcome: ${{ steps.tasks.outputs.build-logger-core-outcome }}
@@ -674,6 +684,25 @@ jobs:
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-frozen-lockfile-record == 'on-success' && needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' && steps.rust-frozen-lockfile.outcome == 'success' }}
         run: echo Every Cargo lock matched its manifests at this commit
+      - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The private Cargo namespace tests drive strace and sqlite3; the image may install neither.
+        run: sudo apt-get install -y --no-install-recommends strace sqlite3
+      - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
+# tests re-execute under `unshare --user` and skip with their own reason where the host lets no unprivileged user namespace.
+        continue-on-error: true
+        run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Run the cargo-shadow Rust test suite
+        id: cargo-shadow-suite
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+        continue-on-error: true
+        timeout-minutes: 30
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
+      - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
+        run: echo cargo-shadow-suite passed at this commit
       - name: Run the logger burst-capacity guard, fuzz smoke and its coverage gate
         id: logger-fuzz
         if: ${{ !cancelled() && needs.quick.outputs.check-logger-fuzz-runs == 'true' }}

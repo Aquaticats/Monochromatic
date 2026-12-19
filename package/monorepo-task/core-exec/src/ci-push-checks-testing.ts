@@ -165,6 +165,14 @@ export {
   wordsOf,
 } from './ci-push-checks-task-list-logic.ts';
 export {
+  acceptedCargoShadowSuiteStatus,
+  CARGO_SHADOW_SUITE_TASK,
+  CARGO_SHADOW_TESTS_LEFT_OUT_LINE,
+  CARGO_SHADOW_TESTS_LEFT_OUT_STATUS,
+  runCargoShadowSuite,
+  type CargoShadowSuiteProgramRunner,
+} from './ci-push-checks-cargo-shadow-suite-logic.ts';
+export {
   checkNamed,
   DRIFT_CHECKS,
   runDriftCheck,

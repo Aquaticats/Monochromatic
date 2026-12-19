@@ -1515,6 +1515,53 @@ await describe({
           },
         },),
         it({
+          name: 'starts the cargo-shadow Rust test suite when a push changes the package, its siblings or the packages its source guards read',
+          fn: async () => {
+            const check = checkOfCatalogue('cargo-shadow-suite',);
+            expect(check.task,).toBe('//package/cargo-shadow/cli:test',);
+            expect(check.reads,).toStrictEqual([
+              'package/cargo-shadow/cli/',
+              'package/pnpm-shadow/cli/',
+              'package/search-shadow/cli/',
+              'package/git-policy/cli/',
+              'package/git-policy/cli.fuzz/',
+              'package/linter/monochromatic-lint/',
+              'package/linter/monochromatic-lint.fuzz/',
+              'package/forbidden-strings/cli/',
+              'package/forbidden-strings/cli.fuzz/',
+              'package/forbidden-strings/core/',
+            ],);
+            expect(check.job,).toBe('heavy-linux',);
+            expect(check.wholeTree,).toBe(false,);
+            expect(check.alwaysRun,).toBe(false,);
+            for (const path of [
+              'package/cargo-shadow/cli/src/lib.rs',
+              'package/cargo-shadow/cli/mise.toml',
+              'package/cargo-shadow/cli/README.md',
+              'package/pnpm-shadow/cli/src/shadow_identity.rs',
+              'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/git-policy/cli/mise.toml',
+              'package/git-policy/cli.fuzz/mise.toml',
+              'package/linter/monochromatic-lint/mise.toml',
+              'package/linter/monochromatic-lint.fuzz/mise.toml',
+              'package/forbidden-strings/cli/mise.toml',
+              'package/forbidden-strings/cli.fuzz/mise.toml',
+              'package/forbidden-strings/core/mise.toml',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            expect(coverageOf({
+              check,
+              changed: rangeOf({ start: RECORDED, paths: ['package/unrelated/core/src/index.ts',], }),
+              graph: GRAPH,
+            },).changeCount,).toBe(0,);
+          },
+        },),
+        it({
           name: 'keeps every check of another operating system out of the push jobs the plan selects',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {

@@ -14,7 +14,7 @@
 //! "cargo-shadow's test task on a machine with no user service manager:
 //! 'Its own non-zero status (Recommended)'",
 //! issue 6439).
-//! The script the task runs is read out of `mise.toml` itself rather than copied here,
+//! The script the tasks run is read out of `bin/test-suite.ts` rather than copied here,
 //! so a control drives the words a person's run runs.
 //! Nothing here starts a service manager or a test:
 //! `cargo` and the two manager programs are stand-ins,
@@ -256,96 +256,26 @@ struct Ran {
 }
 
 /// What:
-/// `fn the_test_tasks_script() -> String` reads this package's `mise.toml` and answers the program its `test` task runs.
+/// `fn the_test_tasks_script() -> String` reads this package's `bin/test-suite.ts` and answers the program its `test`
+/// and `test:push-check` tasks run.
 /// Why:
 /// The controls must drive the words a person's run runs,
 /// and a copy of the script here would pass after the task had changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theTestTasksScript(): string  // reads mise.toml and slices out the run = ''' ... ''' value
+/// function theTestTasksScript(): string  // reads bin/test-suite.ts, dropping its shebang for --eval
 /// ```
 fn the_test_tasks_script() -> String {
-    // What: Read the task from the checkout nextest chose for this run.
-    // Why:      The task lives beside this crate's manifest, and a test's working directory is not that folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const file = path.join(PACKAGE_DIR, 'mise.toml');
-    // ```
-    let file: PathBuf = crate::test_scratch::crate_folder().join("mise.toml");
-    // What:     `fs::read_to_string(&file)` reads the whole file as UTF-8 and `expect` panics with our message on any error.
-    // Why:      A control that could not read the task would assert against nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = fs.readFileSync(file, 'utf8');
-    // ```
-    let text: String = fs::read_to_string(&file).expect("read this package's mise.toml");
-    // What:     `find` answers the byte offset of the section header, `expect` turns its absence into a panic, and the
-    //           `+` steps past the header's own line.
-    // Why:      The script is read from the `test` section alone, so a run of another task cannot be mistaken for it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sectionStart = text.indexOf('\n[tasks.test]\n') + '\n[tasks.test]\n'.length;
-    // ```
-    let section_start: usize = text
-        .find("\n[tasks.test]\n")
-        .expect("a [tasks.test] section in mise.toml")
-        + "\n[tasks.test]\n".len();
-    // What:     `&text[section_start..]` is the borrowed tail of the file from that header on.
-    // Why:      The script's delimiters are searched for in the text that follows the section's own header.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tail = text.slice(sectionStart);
-    // ```
-    let tail: &str = &text[section_start..];
-    // What:     `section` is that same tail: the first delimited program after the `test` header is the test task's.
-    // Why:      The file's other tasks state their programs in one line, and a section that is last in the file has no
-    //           next header to stop at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const section = tail;
-    // ```
-    let section: &str = tail;
-    // What:     `find` answers where the delimited value opens, `expect` panics when the task states its program another
-    //           way, and the offset is stepped past the delimiter and its newline.
-    // Why:      A task that stopped holding a delimited program would leave the controls driving nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const opens = section.indexOf("run = '''\n") + "run = '''\n".length;
-    // ```
-    let opens: usize = section
-        .find("run = '''\n")
-        .expect("a `run = '''` value in the test task")
-        + "run = '''\n".len();
-    // What:     `find` inside the opened region answers where the delimiter closes.
-    // Why:      The script's own text follows, up to that line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const closes = section.slice(opens).indexOf("\n'''");
-    // ```
-    let closes: usize = section[opens..]
-        .find("\n'''")
-        .expect("the closing ''' of the test task's program");
-    // What:     Every line is kept but those that hold nothing but a `{{vars.NAME}}` placeholder, and the kept lines are
-    //           joined into an owned `String`.
-    // Why:      mise fills those placeholders in before it starts the program.
-    //           They guard the words a person adds after the task's name, and a control adds none.
-    //           Handed to Node as they stand, they are code that ends with an error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return section.slice(opens, opens + closes).split('\n').filter((line) => !/^{{vars\..*}}$/.test(line)).join('\n');
-    // ```
-    return section[opens..opens + closes]
+    // What: Read the shared task program from the checkout nextest chose for this run.
+    // Why: The program lives beside this crate's manifest, and a test's working directory is not that folder.
+    let file: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
+    let text: String = fs::read_to_string(&file).expect("read this package's bin/test-suite.ts");
+    // What: Drop the shebang line, which `node --eval` refuses as source.
+    // Why: The task runs the file directly, while this control passes its text to `node --eval`.
+    return text
         .lines()
-        .filter(|line| return !(line.starts_with("{{vars.") && line.ends_with("}}")))
+        .filter(|line| return !line.starts_with("#!"))
         .collect::<Vec<&str>>()
         .join("\n");
 }
@@ -485,19 +415,34 @@ fn write_a_program(
 }
 
 /// What:
-/// `fn run_the_task(state: &str) -> Ran` makes a folder of its own,
-/// writes the three stand-ins and the two directories a program of this account expects,
-/// and runs the task's own script with `PATH` beginning at the stand-ins.
+/// `fn run_the_task(state: &str) -> Ran` runs the plain `test` task in the named stand-in state.
 /// Why:
-/// Every control differs only in the state it names,
+/// The controls of the plain task name only the state they vary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheTask(state: string): Ran  // runTheTaskFor(TEST_TASK, state)
+/// ```
+fn run_the_task(state: &str) -> Ran {
+    return run_the_task_for("//package/cargo-shadow/cli:test", state);
+}
+
+/// `fn run_the_task_for(task: &str, state: &str) -> Ran` makes a folder of its own,
+/// writes the three stand-ins and the two directories a program of this account expects,
+/// and runs the task's own script under the named task with `PATH` beginning at the stand-ins.
+/// Why:
+/// Every control differs only in the task and state it names,
 /// so the fixture lives here once,
 /// and a control that forgot one of these settings would write under the account's `HOME` or reach a real manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheTask(state: string): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
+/// function runTheTaskFor(task: string, state: string): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
 /// ```
-fn run_the_task(state: &str) -> Ran {
+fn run_the_task_for(
+    task: &str,
+    state: &str,
+) -> Ran {
     // What:     `scratch()` is the empty folder this control owns, removed when the guard drops.
     // Why:      The stand-ins, a `HOME` and the task's kept output all live in it, and none of them outlives the run.
     //
@@ -625,6 +570,7 @@ fn run_the_task(state: &str) -> Ran {
     // ```
     command.env("HOME", &home);
     command.env("XDG_RUNTIME_DIR", &runtime);
+    command.env("MISE_TASK_NAME", task);
     command.env("PATH", &path);
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);
@@ -924,6 +870,47 @@ fn a_run_that_failed_keeps_the_failure_status() {
     // ```ts
     // assertTheEnding(ran, FAILED_TEST_STATUS);
     // ```
+    assert_the_ending(&ran, FAILED_TEST_STATUS);
+}
+
+/// What:
+/// `fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests()` drives the arm where this host cannot
+/// give the tests a delegated control group and the push-check task ran.
+/// Why:
+/// Pants maps any nonzero task status to its own failure status, so the push-check task reports success for a degraded
+/// run whose own ending is 69, after printing every test it left out and its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reports status 0 for the push-check task on a degraded run', () => { const ran = runTheTaskFor(PUSH_CHECK_TASK, 'left-out'); assertTheEnding(ran, 0); expect(ran.stderr).toContain('2 tests will not run here'); });
+/// ```
+#[test]
+fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
+    let ran: Ran = run_the_task_for("//package/cargo-shadow/cli:test:push-check", "left-out");
+    assert_the_ending(&ran, 0);
+    assert!(
+        ran.stderr.contains("2 tests will not run here")
+            && ran.stderr.contains("the push-check task accepts"),
+        "the push-check task did not name the tests it left out and say it accepted them; the run wrote:\n{}",
+        ran.stderr
+    );
+}
+
+/// What:
+/// `fn the_push_check_task_keeps_a_failed_test_status()` drives the push-check task where one test that ran failed.
+/// Why:
+/// Accepting the left-out ending must never turn a failed test into success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps 100 for the push-check task when a test failed', () => { assertTheEnding(runTheTaskFor(PUSH_CHECK_TASK, 'left-out-and-failed'), 100); });
+/// ```
+#[test]
+fn the_push_check_task_keeps_a_failed_test_status() {
+    let ran: Ran = run_the_task_for(
+        "//package/cargo-shadow/cli:test:push-check",
+        "left-out-and-failed",
+    );
     assert_the_ending(&ran, FAILED_TEST_STATUS);
 }
 

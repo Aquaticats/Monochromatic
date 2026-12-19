@@ -1407,6 +1407,33 @@ await describe({
             expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends tmux',);
           },
         },),
+        it({
+          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools and enabling user namespaces',
+          fn: async () => {
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
+              return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
+            },);
+            expect(step,).toBeDefined();
+            expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
+            expect(step?.fields.get('continue-on-error',),).toBe('true',);
+            expect(step?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts',);
+            const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Install strace and sqlite3 for the cargo-shadow private-namespace tests';
+            },);
+            const namespaceAt = steps.findIndex(function isNamespace(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Disable AppArmor\'s unprivileged user namespace restriction for the cargo-shadow namespace tests';
+            },);
+            const suiteAt = steps.findIndex(function isSuite(candidate: WorkflowStep,): boolean {
+              return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
+            },);
+            expect(toolsAt,).toBeGreaterThanOrEqual(0,);
+            expect(namespaceAt,).toBeGreaterThan(toolsAt,);
+            expect(suiteAt,).toBeGreaterThan(namespaceAt,);
+            expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends strace sqlite3',);
+            expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
+          },
+        },),
       ],
     },),
     //endregion The slow suites wired into the heavy Linux job
