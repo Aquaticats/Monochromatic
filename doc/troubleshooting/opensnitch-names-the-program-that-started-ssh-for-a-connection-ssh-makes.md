@@ -3510,16 +3510,22 @@ The owner answered "File issue and pull request" on 2026-12-19
 section "The IVPN and OpenSnitch reports are filed"),
 and a ninth Pi round on 2026-12-19 prepared the filing without opening it.
 
-- Fork: `Aquaticat/opensnitch`, created on 2026-12-19.
-- Branch: `fix/ebpf-exec-table-key-and-exit`,
+- Fork:
+  `Aquaticat/opensnitch`,
+  created on 2026-12-19.
+- Branch:
+  `fix/ebpf-exec-table-key-and-exit`,
   from upstream `master` at `a1353848ba1b660320e90cefea782c3fba272c00`.
-- Commit: `53505518a66c08b0527774286e9411380c216cf2`,
+- Commit:
+  `53505518a66c08b0527774286e9411380c216cf2`,
   author and committer `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
   the record's patch applied to `ebpf_prog/opensnitch-procs.c`,
   70 insertions and 5 deletions.
-- Push: the branch to the fork only;
+- Push:
+  the branch to the fork only;
   the upstream remote's push URL is disabled.
-- Issue and pull request: texts written beside this record,
+- Issue and pull request:
+  texts written beside this record,
   [the filing issue](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md) and
   [the filing pull request](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md);
   neither was opened.
@@ -3530,17 +3536,22 @@ Builds run on 2026-12-19:
   the Linux 6.0 source came from kernel.org and the container prepared its headers.
   Its `make` then failed because `KERNEL_VER` was unset and `/lib/modules` was empty in the container;
   the patched file then built in the throwaway folder with LLVM 22 and those headers,
-  compiling the pre-6.16 `signal->live` form, exit 0.
+  compiling the pre-6.16 `signal->live` form,
+  exit 0.
 - The patched file built in the throwaway folder with the local kernel 7.3.9 headers,
-  LLVM 22 and `-DCC_USING_FENTRY`, exit 0, compiling the `group_dead` tracepoint form;
-  the stock file built in the same configuration, exit 0.
+  LLVM 22 and `-DCC_USING_FENTRY`,
+  exit 0,
+  compiling the `group_dead` tracepoint form;
+  the stock file built in the same configuration,
+  exit 0.
 - No kernel program was loaded and no firewall rule changed.
 - All 36 links in the two filing texts were opened in `agent-browser` on 2026-12-19:
   every upstream and Linux selection landed on the lines quoted and matched the file at its commit,
   every public selection landed on its text,
   and the issue comments and run pages loaded.
 
-The duplicate, work-in-progress and trust searches were run again before writing the texts
+The duplicate,
+work-in-progress and trust searches were run again before writing the texts
 and are recorded under "Re-read before filing on 2026-12-19".
 
 ### Risk to the poster
