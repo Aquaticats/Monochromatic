@@ -441,7 +441,7 @@ export function containerRunArguments({
      user: 'root',
      runtime: 'bun',
    },
-   monorepoRoot: '/var/home/user/Monochromatic',
+   monorepoRoot: '~/Monochromatic',
  });
  ```
  */
