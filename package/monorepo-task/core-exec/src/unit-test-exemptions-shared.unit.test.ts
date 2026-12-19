@@ -17,7 +17,7 @@ const EXEMPTION_LIST_NAME = 'unit_test_exempt_packages.json';
  The unit-test discovery source the root `test:unit` target runs, which reads the exemption list.
  */
 const discoveryText = await readFile(
-  new URL('./root-unit-test-discovery.ts', import.meta.url,),
+  new URL('root-unit-test-discovery.ts', import.meta.url,),
   'utf8',
 );
 

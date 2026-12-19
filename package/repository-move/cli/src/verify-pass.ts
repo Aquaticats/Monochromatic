@@ -245,7 +245,7 @@ type PlaceholderOnLive = {
  ```ts
  import { liveKindOf, } from './verify-pass.ts';
 
- const kind = await liveKindOf({ path: '/var/home/user/Monochromatic/wt/x', inode: 2, },);
+ const kind = await liveKindOf({ path: '~/Monochromatic/wt/x', inode: 2, },);
  ```
  */
 export async function liveKindOf(

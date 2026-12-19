@@ -106,7 +106,7 @@ export const STORE_DIRECTORY_BELOW_CONTAINER_ROOT: string = posix.join(
 
  @example
  ```ts
- const options = mountOptionsOf('/home/user/.local/share/pnpm/store');
+ const options = mountOptionsOf('~/.local/share/pnpm/store');
  ```
  */
 function mountOptionsOf(directory: string,): readonly string[] {
@@ -126,7 +126,7 @@ function mountOptionsOf(directory: string,): readonly string[] {
 
  @example
  ```ts
- const options = mountOptionsBelowContainerRoot('/home/user/.local/share/pnpm/store');
+ const options = mountOptionsBelowContainerRoot('~/.local/share/pnpm/store');
  ```
  */
 function mountOptionsBelowContainerRoot(directory: string,): readonly string[] {
@@ -145,8 +145,8 @@ function mountOptionsBelowContainerRoot(directory: string,): readonly string[] {
 
  @example
  ```ts
- const directory = pnpmStoreDirectory({ home: '/home/user' });
- // '/home/user/.local/share/pnpm/store'
+ const directory = pnpmStoreDirectory({ home: '~' });
+ // '~/.local/share/pnpm/store'
  ```
  */
 export function pnpmStoreDirectory({
@@ -181,9 +181,9 @@ export function pnpmStoreDirectory({
 
  @example
  ```ts
- const options = pnpmStoreMountArguments({ home: '/home/user' });
- // ['--volume', '/home/user/.local/share/pnpm/store:/home/user/.local/share/pnpm/store:ro',
- //  '--volume', '/home/user/.local/share/pnpm/store:/.local/share/pnpm/store:ro']
+ const options = pnpmStoreMountArguments({ home: '~' });
+ // ['--volume', '~/.local/share/pnpm/store:~/.local/share/pnpm/store:ro',
+ //  '--volume', '~/.local/share/pnpm/store:/.local/share/pnpm/store:ro']
  ```
  */
 export function pnpmStoreMountArguments({

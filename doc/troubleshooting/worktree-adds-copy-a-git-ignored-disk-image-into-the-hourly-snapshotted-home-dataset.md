@@ -1676,7 +1676,7 @@ and kept in `zfs-readings-of-2026-11-30.txt` and `scratch-place-total-of-2026-11
   (`ls -d .../worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 | wc --lines`,
   and `find` under each stage folder);
   no file in the evidence folder holds this 06:41:45 reading;
-  the last count a file holds is the 04:08:15 measurement listed above.
+  the last count a file holds is the 04:08:15 measurement in section `The disk image moved out of the checkout at 02:54:48`.
 - the round scratch place holds 33,288,718,848 bytes,
   31.00 GiB,
   over 3,711 top-level entries at 07:00:45,

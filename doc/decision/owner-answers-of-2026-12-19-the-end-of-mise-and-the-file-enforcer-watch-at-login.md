@@ -422,6 +422,96 @@ each question stating the risk to the poster:
 An agent prepares each filing in a fork under the account and posts nothing;
 the coordinating session reads every text and opens the issue and the pull request.
 
+## Google Cloud joins mvm behind the local machine and Beam
+
+At about 17:35 the owner asked:
+"And check if gcloud can substitute Beam."
+Two runs of one brief studied it,
+and the page `doc/planning/google-cloud-in-place-of-beam.md` holds the answer:
+Compute Engine can do most of Beam's work after an `mvm` backend near the Beam or OVHcloud backend's size is built,
+and the project's global `CPUS_ALL_REGIONS` of 32 is about Beam's 30-vCPU plan.
+Asked in the question tool at about 18:14,
+the owner answered "Full backend,
+Beam overflows to gcloud.";
+the option's text was a fifth `mvm` backend for Compute Engine
+(spot first,
+standard on refusal,
+IAP or Cloud NAT,
+quota waiting,
+`run-commit`),
+starting with one probe machine in the project to measure startup,
+disk weight and price.
+Asked when a machine asked of Beam goes to Google Cloud,
+the owner answered "Capacity and outage (Recommended)":
+when Beam refuses for capacity or the account's vCPU limit,
+and when Beam's API fails or times out;
+`mvm` records which provider each machine went to,
+names it in its answer,
+and waits or refuses when Google's quota is also full.
+Minutes later the owner wrote:
+"mvm should have a virtual provider that's local -> Beam -> gcloud."
+So the overflow is a virtual provider that callers name,
+trying this machine first,
+then Beam,
+then Google Cloud.
+Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
+local resources first,
+external ones once 60% or more of any one resource is in use or the work cannot run locally.
+
+## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
+
+At about 18:04 the owner wrote:
+"Split vercel into 2 different vercel in pi:
+AI Gateway and Token Pass.
+This is so I can use token pass for token pass models and general AI gateway key for others."
+A plugin adds the provider `vercel-token-pass` beside Pi's built-in `vercel-ai-gateway`,
+with its own key and Token Pass's featured models.
+Asked whether those models also stay listed under AI Gateway,
+the owner answered "Under both",
+against the recommendation to list them only under Token Pass;
+a general key reaches them through Token Pass first and falls back to paid credits.
+At about 18:17 the owner added:
+"Trial ember 1.1 in vercel AI gateway in Pi too.
+Should have fewer rate limits."
+so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
+
+## What a run costs, and Neuralwatt's free daily energy first
+
+At about 18:20 the owner asked whether Ember is cheaper and faster than DeepSeek
+"(with DeepSeek's subsidization of our DeepSeek providers)",
+then corrected a report that gave the DeepSeek writer's run a cost of zero:
+"You're supposed to calculate DeepSeek's cost by doing the math and not stop at 0."
+and gave the plans:
+Qwen Token Plan Pro at USD 124 a quarter,
+Synthetic Bigger at USD 300 a month,
+OpenCode Go Plus at USD 40 a month,
+and Neuralwatt Max quarterly
+(USD 550 a quarter by Neuralwatt's pricing changelog),
+adding "Be careful with Neuralwatt:
+I have a lot of Overage on that".
+Asked to add a rule that prices a flat-rate plan's usage,
+the owner answered "Don't add".
+The owner then wrote "Of course per run.":
+model trials compare what each run costs.
+A run on a plan costs the plan's share of list price times the run's tokens at list price,
+the share being the plan's fee and overage over the list value it served in the same period;
+over 2026-11-19 to 2026-12-19 that share was about 11% for the Qwen plan,
+14% for OpenCode Go,
+46% for Synthetic and at least 86% for Neuralwatt,
+valued at Qwen Cloud's pay-as-you-go DeepSeek V4.1 Flash prices.
+
+Asked whether the writer should use Neuralwatt's free daily energy
+(825 Wh a day on DeepSeek-V4.1-Flash and GLM-5.3-Flash,
+not `-speed`,
+until 2027-03-31,
+of which 13 Wh was used on 2026-12-19)
+before the paid members,
+the owner answered "Free energy first (Recommended)":
+the writer's router asks Neuralwatt first while the day's free energy lasts,
+read from Neuralwatt's quota API,
+then falls back to its order;
+whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

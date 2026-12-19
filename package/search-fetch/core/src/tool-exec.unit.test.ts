@@ -4,6 +4,8 @@
  @module
  */
 
+import { join, } from 'node:path';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -35,7 +37,7 @@ const CONFIG: LinkupConfig = {
   linkupApiKey: 'linkup-key',
   blocklist: [BLOCKED_HOST,],
   source: {
-    path: '/home/test/.config/search-fetch/config.json',
+    path: join(scratchRoot(), 'search-fetch-home', '.config/search-fetch/config.json'),
     loaded: true,
   },
 };

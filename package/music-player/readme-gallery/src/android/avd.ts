@@ -108,7 +108,7 @@ export const STOP_POLL_MS = 1_000;
 
  @example
  ```ts
- await emulatorSdkRoot(); // '/home/user/Android/Sdk'
+ await emulatorSdkRoot(); // '~/Android/Sdk'
  ```
  */
 export async function emulatorSdkRoot(): Promise<string> {
@@ -149,7 +149,7 @@ export async function emulatorSdkRoot(): Promise<string> {
 
  @example
  ```ts
- ownedAvdHome(); // '/home/user/.android/avd'
+ ownedAvdHome(); // '~/.android/avd'
  ```
  */
 export function ownedAvdHome(): string {

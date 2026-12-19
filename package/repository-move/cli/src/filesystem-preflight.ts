@@ -34,8 +34,8 @@ const FINDMNT = 'findmnt';
  ```ts
  import { nearestExisting, } from './filesystem-preflight.ts';
 
- const folder = await nearestExisting('/var/home/user/not/made/yet',);
- // '/var/home/user'
+ const folder = await nearestExisting('~/not/made/yet',);
+ // '~'
  ```
  */
 export async function nearestExisting(path: string,): Promise<string> {

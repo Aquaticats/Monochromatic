@@ -263,15 +263,15 @@ export const CLOCKSOURCE_TIMEOUT_BUFFER_LINE = '[ 2550.381148] clocksource: Watc
 export const CLOCKSOURCE_TIMEOUT_REPEATED_BUFFER_LINE = '[ 3000.000001] clocksource: Watchdog remote CPU 2 read timed out';
 
 /**
- systemd's record of the transient unit the first watcher's own grep ran in, captured whole from this
- machine's user journal on 2026-11-29: the command line it quotes holds `machine check`, `zfs has detected`
- and `csum failed`.
+ systemd's record of the transient unit the first watcher's own grep ran in, captured from this
+ machine's user journal on 2026-11-29 with the home folder written as `~`: the command line it quotes
+ holds `machine check`, `zfs has detected` and `csum failed`.
  */
 export const QUOTED_COMMAND_LINE_RECORD: JournalRecord = {
   message: [
     "Started [systemd-run] /usr/bin/bash -c \"journalctl --system --follow --lines=0 --output=short-iso | grep --line-buffered --ignore-case --extended-regexp \\\"mce: |machine check|hardware error|edac|segfault at|general protection fault|traps: |invalid opcode|illegal instruction|i",
     "nternal compiler error|BUG: |oops|kernel panic|soft lockup|hard lockup|rcu.*stall|watchdog: |dumped core|class=(checksum|data|io)|csum failed|btrfs (error|critical)|zfs has detected\\\" | grep --line-buffered --invert-match --extended-regexp \\\" sudo\\\\[[0-9]+\\\\]: | systemd\\\\[[0-",
-    "9]+\\\\]: hardware-error-watch\\\" | while IFS= read -r line; do printf \\\"%s\\\\n\\\" \\\"\\$line\\\" >> /home/user/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name=\\\"Hardware error watch\\\" \\\"Possible CPU or memory error\\\" \\\"\\${line:0:400}\\\"; done\".",
+    "9]+\\\\]: hardware-error-watch\\\" | while IFS= read -r line; do printf \\\"%s\\\\n\\\" \\\"\\$line\\\" >> ~/.local/state/hardware-error-watch/matches.log; notify-send --urgency=critical --app-name=\\\"Hardware error watch\\\" \\\"Possible CPU or memory error\\\" \\\"\\${line:0:400}\\\"; done\".",
   ].join('',),
   transport: 'journal',
   at: '2026-11-29T05:28:51.543-05:00',

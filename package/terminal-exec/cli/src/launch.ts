@@ -78,7 +78,7 @@ export async function flushTerminalLogs(): Promise<void> {
  
  @example
  ```ts
- await launchTerminal({ dir: '/home/user/project' });
+ await launchTerminal({ dir: '~/project' });
  await launchTerminal({ dir: '/tmp', command: ['bash', '-l'] });
  ```
  */

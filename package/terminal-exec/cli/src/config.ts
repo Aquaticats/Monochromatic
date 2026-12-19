@@ -85,7 +85,7 @@ export type ConfigResult = {
  
  @example
  ```ts
- const config = await parseConfigFiles({ paths: ['/home/user/.config/xdg-terminals.list'] })
+ const config = await parseConfigFiles({ paths: ['~/.config/xdg-terminals.list'] })
  // config.entryIds === ['com.mitchellh.ghostty.desktop']
  ```
  */

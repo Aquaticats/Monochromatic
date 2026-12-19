@@ -50,8 +50,8 @@ import {
 
  @example
  ```ts
- userCacheDirectory({ home: '/home/somebody', environment: {} });
- // '/home/somebody/.cache'
+ userCacheDirectory({ home: '~', environment: {} });
+ // '~/.cache'
  ```
  */
 function userCacheDirectory({

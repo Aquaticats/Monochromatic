@@ -32,7 +32,7 @@ use std::process::Stdio;
 
 /// The most bytes of one stream a snapshot of a step's output holds,
 /// the last ones.
-///  Measured on this host's real repositories (`/var/home/user/temp/agent/ceiling-measure/measure-output.ts`,
+///  Measured on this host's real repositories (`~/temp/agent/ceiling-measure/measure-output.ts`,
 /// `measure-output.out`,
 ///  2026-11-04):
 /// the largest output of a step the wrapper captures in full was the diffstat `git merge` prints for the merge with the most
