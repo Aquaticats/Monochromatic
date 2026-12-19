@@ -658,6 +658,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "12b7768df41128c69cc7eefe3bbaac277dcb99206182a62f4bf0355bb4e1d311"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-aarch64-apple-darwin.tar.gz",
+          "sha256": "e832adf9a2f6b53ecefe84b8ffa38ac7f3ec333a23596997561330f9cd28e479"
         }
       }
     },
@@ -1628,5 +1632,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:7872537627fac0a10a8c45f6231f85950610364011178d3842589dd5cfa04038"
+  "digest": "sha256:d9e0ef9a2ebe87dab4be3e0957f97e4c2bd14e2e3582f869f177efb7861e7704"
 }
