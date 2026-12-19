@@ -280,7 +280,7 @@ No probe of any kind was run: every line of this report is a reading of a file i
 unit listing, and `gh`'s and `git`'s answers.
 
 The repository's linter was run from the worktree's root on the one file this run wrote
-(`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config /home/user/Monochromatic/monochromatic-lint.config.jsonc`,
+(`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config ~/Monochromatic/monochromatic-lint.config.jsonc`,
 in a `systemd-run --user --scope --slice=agent-work.slice` scope): it reports no rule but
 `markdown/semantic-line-breaks`, 281 times, because this report's prose is wrapped at 120 characters
 (`AGENTS.md`, rule `MD1`) rather than one clause per line.
