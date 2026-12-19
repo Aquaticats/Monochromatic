@@ -207,6 +207,33 @@ export function binaryTargetName(binary: string): string {
 }
 
 /**
+ Host programs whose every probe invocation exits nonzero, so Pants excludes
+ every candidate as a `system_binary` target; workspace tasks still find them
+ on `PATH`.
+ */
+const UNPROBED_HOST_PROGRAMS = new Set([
+  'dbus-monitor',
+  'dbus-send',
+  'gdbus',
+],);
+
+/**
+ Whether the generator declares a `system_binary` target for a host program.
+
+ @param binary - executable name
+
+ @returns false for a program Pants cannot fingerprint
+
+ @example
+ ```ts
+ hasSystemBinaryTarget('dbus-send'); // false
+ ```
+ */
+export function hasSystemBinaryTarget(binary: string,): boolean {
+  return !UNPROBED_HOST_PROGRAMS.has(binary,);
+}
+
+/**
  Resolve a task reference to a Pants address when it exists.
 
  @param reference - local task name or `//package/...:task` spec

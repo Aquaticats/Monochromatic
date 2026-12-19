@@ -9,6 +9,7 @@
 
 import {
   binaryTargetName,
+  hasSystemBinaryTarget,
 } from './words.ts';
 import {
   externalInputsTargetName,
@@ -23,15 +24,17 @@ import type {
 } from './types.ts';
 
 /**
- Version argument Pants passes to probe one system binary, for tools whose
- flag is shorter than the common `--version`.
+ Version arguments for host programs whose version flag differs from `--version`.
  */
 const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
   ffplay: ['-version',],
+  ip: ['-Version',],
+  sh: ['-c', 'true',],
 };
 
 /**
- Next value for the surrounding operation.
+ Version argument Pants passes to probe one system binary, for tools whose
+ flag is shorter than the common `--version`.
 
  @param binary - executable name
 
@@ -370,6 +373,9 @@ export function renderRootBuild({
     'node',
     ...binaries,
   ],)].sort()) {
+    if (!hasSystemBinaryTarget(binary,)) {
+      continue;
+    }
     lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(fingerprintArgsOf(binary,),)})`,);
   }
   /**

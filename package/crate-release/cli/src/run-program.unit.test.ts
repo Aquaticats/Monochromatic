@@ -8,6 +8,7 @@ import {
 
 import { failureExitCode } from './constants.ts';
 import { spawnProgram } from './run-program.ts';
+import { createStubFixture, } from './stub-tools-fixture.ts';
 
 /**
  Directory of this test, used as a working directory the test can recognise.
@@ -100,6 +101,22 @@ await describe({
             expect((caught as Error).message).toContain('crate-release-no-such-program');
           },
         }),
+        it({
+          name: 'resolves a project tool from the checkout exposure directory instead of PATH',
+          fn: async () => {
+            await using fixture = await createStubFixture();
+            const result = await spawnProgram({
+              program: 'cargo',
+              args: ['--version',],
+              cwd: fixture.directory,
+              capture: true,
+            },);
+            expect(result.status,).toBe(0,);
+            const calls = await fixture.calls();
+            expect(calls.length,).toBe(1,);
+            expect(calls[0]?.program,).toBe('cargo',);
+          },
+        },),
         it({
           name: 'lets an inheriting call finish with its status and no captured text',
           fn: async () => {

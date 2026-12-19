@@ -149,3 +149,9 @@ at commits `00818c82fe9` and `c3b61feecf3` (2026-12-19).
 Windows has not yet run the finished package:
 the push checks start their macOS and Windows jobs only in the daily run,
 and no daily run has started since the change.
+
+Since 2026-12-19 the text differs from that of the replaced TypeScript code in two places:
+a ZFS dataset is `zfs-fsid_<number>` and stable
+([why](the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md)),
+and a Windows volume mounted in a folder gets its own serial instead of that of the drive
+([why](windows-reads-the-volume-serial-of-the-file-itself.md)).

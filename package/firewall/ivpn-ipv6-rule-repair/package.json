@@ -14,7 +14,7 @@
     "@types/node": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*"
   },
-  "version": "0.0.2",
+  "version": "0.0.3",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -22,6 +22,21 @@
   },
   "private": true,
   "sideEffects": true,
+  "pants": {
+    "tasks": {
+      "check": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": ["ip", "ip6tables", "iptables"]
+      },
+      "check:installed": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      }
+    }
+  },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/firewall/ivpn-ipv6-rule-repair",
   "main": "src/index.ts",
   "module": "dist/final/node/index.mjs",

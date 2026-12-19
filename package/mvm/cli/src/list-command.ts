@@ -1,0 +1,111 @@
+/**
+ What `mvm list` prints: one line per machine, and with a round's prefix only that
+ round's machines and a count of the others. Split out of `cli.ts`, which reads
+ the command line and dispatches.
+
+ @module
+ */
+
+import type { ReadonlyDeep, } from 'type-fest';
+
+import type { Backend, } from './backend/types.ts';
+import { machinesOfRound, } from './machines-of-round.ts';
+
+/**
+ Prints the machines a backend lists.
+
+ @param backend - the backend asked
+
+ @param prefix - a round's own prefix, or omitted to print every machine
+
+ @example
+ ```ts
+ await printListing({ backend, prefix: 'yd-' });
+ ```
+ */
+export async function printListing({
+  backend,
+  prefix,
+}: {
+  readonly backend: Backend;
+  readonly prefix?: string;
+},): Promise<void> {
+  /**
+   All managed VMs queried from the selected backend.
+   */
+  const vms = await backend.list();
+  /**
+   This round's own machines and the count left out: a round that names its own
+   prefix reads only its own, and the count says how many machines of other
+   rounds shared the listing without naming one of them.
+   */
+  const listing = (prefix === undefined)
+    ? {
+      leftOut: 0,
+      shown: vms,
+    }
+    : machinesOfRound({
+      machines: vms,
+      prefix,
+    },);
+  /**
+   The machines this listing shows, which is every machine of the backend's when
+   the caller named no prefix.
+   */
+  const { shown, } = listing;
+  if (shown.length === 0)
+    console.error((prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
+  else {
+    /**
+     Column width for aligned output.
+     */
+    const NAME_COL_WIDTH = 24;
+    /**
+     How many rows of this listing carry each name, so a row whose name another
+     row also holds can say which machine it is and no other row does.
+     */
+    const rowsPerName = new Map<string, number>();
+    for (const vm of shown) {
+      rowsPerName.set(
+        vm.name,
+        (rowsPerName.get(vm.name,) ?? 0) + 1,
+      );
+    }
+    shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
+      /**
+       The place the machine stands in, when the backend has more than one, so
+       one listing says where each machine is.
+       */
+      const region = (vm.region === undefined) ? '' : `  in ${vm.region}`;
+      /**
+       The size the machine was made with, as two clauses the terminal can
+       compare down the column, empty when the backend cannot tell.
+       */
+      const size = [
+        ...((vm.vcpus === undefined) ? [] : [`${String(vm.vcpus,)} vCPUs`,]),
+        ...((vm.memoryGiB === undefined) ? [] : [`${String(vm.memoryGiB,)} GiB`,]),
+      ].join(', ',);
+      /**
+       The provider's identifier, printed at the end of a row whose name another
+       row also holds and on no other row: that is the one listing where a person
+       has to tell two machines of a name apart.
+       */
+      const identifier = (
+        (vm.identifier === undefined) || ((rowsPerName.get(vm.name,) ?? 0) < 2)
+      )
+        ? ''
+        : `  ${vm.identifier}`;
+      console.log(
+        `${vm.name
+          .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
+      );
+    },);
+    if (listing.leftOut > 0) {
+      console.error(
+        `other rounds' machines are not shown: their names do not begin this round's prefix (${String(
+          listing.leftOut,
+        )} left out)`,
+      );
+    }
+  }
+}

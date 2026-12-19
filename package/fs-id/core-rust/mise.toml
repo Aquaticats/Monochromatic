@@ -24,7 +24,3 @@ run = "cargo fmt"
 [tasks.test]
 description = "cargo nextest run"
 run = "cargo nextest run"
-
-[tasks."print:identity"]
-description = "Print the identity of the filesystem holding each path: `-- <path>...`"
-run = "cargo run --quiet --example print_filesystem_identity --"

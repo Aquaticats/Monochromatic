@@ -132,28 +132,39 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version` fingerprint probe is answered without recording.
+a `--version` or `-Version` fingerprint probe is answered without recording.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
+When an arm captures the selected task's own planned command,
+only commands matching that plan are compared,
+so dependency runnables and a mise fanout script do not differ as commands;
+Pants' shim directory and the copy's own `.cache` tool folders are removed
+from `PATH`,
+relative path values are resolved against the command's working directory,
+and each remaining `PATH` entry is compared after replacing its copy root,
+so an entry differing only by the copy's root is equal.
 The report prints a `probed <spec>` line and one `probe difference:` line for
-each difference in the command arguments or differing environment variable names,
+each difference in the command arguments or defined environment variable names,
 never printing environment values;
 a probe difference fails the comparison.
-The probe compares every environment variable of each captured command and every
-command an arm starts,
-dependencies included.
-A `task-run` arm that hands a task to mise passes ambient host variables,
-`TASK_*`,
-`MISE_*`,
-`__MISE_*` and mise's rewritten `PATH`,
-and records a mise fanout as one node command;
-the Pants arm passes only `extra_env_vars`,
-adds `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`,
-and records each dependency's own runnable.
-Packages whose manual task differs that way stay on `task-run` until the
-comparison can compare only the selected task's command and the variables it reads,
-or the generator can pass the same environment and dependency commands for both.
+The defined environment is what the repository Mise configuration sets for the
+task (`.config/mise/conf.d/` and its `mise.toml`) on the task-run side and the
+target's `extra_env_vars` on the Pants side;
+variables present in neither are reported on an `ambient-only environment` line
+and do not count as a mismatch,
+while a variable the task-run side defines that Pants does not pass still counts.
+The comparison arms receive the copy's Mise environment values,
+so a declared
+`extra_env_vars` name resolves without the invoking shell;
+relative values are resolved against the invocation working directory before
+comparing.
+A variable whose name holds `TOKEN`,
+`SECRET`,
+`KEY`,
+`PASSWORD`,
+`CREDENTIAL` or `AUTH` has no value printed,
+and `.env.local.json` is never read.
 A task body that runs entirely inside the runner without starting a command
 has nothing to intercept and is reported as differing in command count.
 
@@ -265,11 +276,22 @@ and a stopped run names the last task it started.
   (one day) by default,
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
-- Every `system_binary` target probes its candidate with `--version`,
+- Every `system_binary` target probes its candidate with `--version`
+  (except `ip`,
+  which takes `-Version`),
   except `ffplay`,
   which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
-  exits non-zero.
+  exits non-zero;
+  `sh` is probed with `-c true`,
+  because Ubuntu's dash rejects `--version`.
+  A host program whose every probe invocation exits nonzero
+  (`dbus-monitor`,
+  `dbus-send`,
+  `gdbus`)
+  gets no `system_binary` target:
+  Pants skips every candidate whose probe fails,
+  and the workspace task finds the program on `PATH`.
 - Every target has `//:gitignore` in `execution_dependencies`.
   The root `BUILD`
   declares `files(name="gitignore", sources=[".gitignore"])`,
@@ -374,7 +396,9 @@ and a stopped run names the last task it started.
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
 - A package manifest may declare repository inputs and per-task placement in a
-  `pants` table.
+  `pants` table;
+  a package without a `package.json` puts the same `inputs` and `tasks` fields
+  in a `pants-tasks.json` sidecar at its root.
   `pants.inputs` lists repository-relative files or directories its tasks read
   outside the package;
   existing files become `:external_inputs_<package>`
@@ -618,10 +642,25 @@ placement,
 keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
-`package/crate-release/cli` stays on `task-run`:
-its release tasks' probe differs in `PATH` and Git environment variables
-that the commands they spawn read,
-and the `task-run` arm's mise handover rewrites `PATH`.
+`package/nested-wayland-session/cli` is committed too:
+its normal comparison matched `task-run` on every emitted task in exit status and files,
+its build-context temporary files run on tmpfs for an overlay root,
+and its `release` and `release:wait` targets stay manual with probes matching command,
+arguments and environment
+with nothing created or published.
+`package/crate-release/cli` is committed too:
+its release programs resolve their tools from the checkout's `.cache/chromapm-bin`
+exposure directory and the system program directories instead of the runner's
+`PATH`,
+and its release tasks declare the repository Mise environment names.
+The five host service packages are committed too:
+`package/claude-cpu-cap/daemon`,
+`package/garage-file-sync/linux-client`,
+`package/plasma/systemtray-two-rows`,
+`package/repository-link/check`
+and `package/terminal-exec/cli`,
+with their manual tasks,
+environment names and repository inputs declared.
 The packages cut over by the mutation,
 hardware watcher and KWin step are
 committed too:
@@ -736,6 +775,19 @@ and the arms differ in runner and ambient environment names including `PATH`,
 It waits on a comparison that probes only the selected task's command and
 variables,
 or a generator that matches task-run's command and environment shape.
+
+The packages cut over by the application container step are committed too:
+`package/ide/app`,
+`package/music-player/desktop-app`,
+`package/search-shadow/cli`
+and `package/terminal/app`.
+Their comparisons matched `task-run` on every deterministic task run for each,
+the release and credential targets are tagged `manual` and probed without
+creating anything,
+and the GUI,
+host-tool and nested compositor targets use the host-tool route.
+`package/terminal/app` and `package/ide/app` now call `mise run` instead of
+`task-run` from their task mirrors.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -1322,13 +1374,6 @@ Their `BUILD` files are not committed.
   the generator emits no `system_binary` target for either and runs the
   read-only tasks in the sandbox with `cache_scope="success"`,
   not in the browser route's workspace environment with session scope.
-- `package/nested-wayland-session/cli`:
-  the generator now expresses its relative commands and Slint host programs
-  and tags its release tasks manual,
-  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
-  still makes the generator require a `//:cargo-mutants` system binary,
-  which no locked tool provides,
-  so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
@@ -1418,8 +1463,9 @@ the host service install packages round of 2026-12-18,
 the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
-the development servers and subagent driver round of 2026-12-19
-and the rented-machine batch round of 2026-12-19,
-the configuration and catalog batch round of 2026-12-19;
+the development servers and subagent driver round of 2026-12-19,
+the rented-machine batch round of 2026-12-19,
+the defined-environment probe round of 2026-12-19
+and the configuration and catalog batch round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

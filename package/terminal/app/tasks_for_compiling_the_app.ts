@@ -47,7 +47,7 @@ const containerCargo = (cargoArgs) => {
 const runCargo = (cargoArgs) => { if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) } else { containerCargo(cargoArgs) } }
 
 runCargo(['build', '--release'])
-execFileSync('task-run', ['//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
 `
     },
   },
@@ -90,7 +90,7 @@ const containerCargo = (cargoArgs) => {
 const runCargo = (cargoArgs) => { if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit', env: hostEnv() }) } else { containerCargo(cargoArgs) } }
 
 runCargo(['build'])
-execFileSync('task-run', ['//package/terminal/app:stage:runtime-libs:debug'], { stdio: 'inherit' })
+execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:debug'], { stdio: 'inherit' })
 `
     },
   },
@@ -130,7 +130,7 @@ const stageLibghosttyRuntimeLibs = (profile) => {
   if (libDirs.length === 0) {
     const searched = roots.map((root) => stagePath.join(root, profile, 'build')).join(', ')
     const buildTask = profile === 'release' ? '//package/terminal/app:build' : '//package/terminal/app:build:debug'
-    throw new Error(\`missing \${profile} libghostty-vt build output (searched \${searched}); run "task-run \${buildTask}" first\`)
+    throw new Error(\`missing \${profile} libghostty-vt build output (searched \${searched}); run "mise run \${buildTask}" first\`)
   }
   const sourceLibDir = libDirs[libDirs.length - 1]
   const stagedLibDir = stagePath.join(process.cwd(), 'target', 'lib', 'monochromatic-terminal')
@@ -180,7 +180,7 @@ const stageLibghosttyRuntimeLibs = (profile) => {
   if (libDirs.length === 0) {
     const searched = roots.map((root) => stagePath.join(root, profile, 'build')).join(', ')
     const buildTask = profile === 'release' ? '//package/terminal/app:build' : '//package/terminal/app:build:debug'
-    throw new Error(\`missing \${profile} libghostty-vt build output (searched \${searched}); run "task-run \${buildTask}" first\`)
+    throw new Error(\`missing \${profile} libghostty-vt build output (searched \${searched}); run "mise run \${buildTask}" first\`)
   }
   const sourceLibDir = libDirs[libDirs.length - 1]
   const stagedLibDir = stagePath.join(process.cwd(), 'target', 'lib', 'monochromatic-terminal')

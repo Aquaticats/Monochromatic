@@ -35,6 +35,10 @@ import {
   type NetworkMode,
   refuseNetworkNoneOnAClone,
 } from '../network-mode.ts';
+import {
+  refuseScreenOnAClone,
+  type ScreenMode,
+} from '../screen-mode.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -158,6 +162,9 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  
  @param from - source VM to clone from (fresh VM when omitted)
  
+ @param image - image the fresh VM is made from, or omitted for the backend's
+ default; a clone is a copy of its source, so an image beside `from` is refused
+ 
  @param memoryGiB - least memory the fresh VM must have, in gibibytes; a clone
  keeps the source's size, so a floor beside `from` is refused
  
@@ -171,6 +178,9 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  
  @param ops - backend create/clone/destroy/exec used to provision and run
  
+ @param screen - whether the fresh VM gets a video card; a clone keeps its source's
+ setting, so a setting beside `from` is refused
+ 
  @param vcpus - fewest virtual CPUs the fresh VM must have; a clone keeps the
  source's size, so a floor beside `from` is refused
 
@@ -180,8 +190,8 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
  machine it ran in is confirmed gone
 
  @throws Error when a floor is asked beside a source machine to clone, which
- boots its source's size, when no network device is asked beside one, or when VM
- creation or the command's execution fails
+ boots its source's size, when no network device, an image or a screen setting
+ is asked beside one, or when VM creation or the command's execution fails
  
  @example
  ```ts
@@ -191,18 +201,22 @@ function detachSignals(listener: (signal: NodeJS.Signals,) => void,): void {
 export async function ephemeralRun(
   {
     from,
+    image,
     memoryGiB,
     network,
     ops,
     quotaWaitSeconds,
+    screen,
     vcpus,
     words,
   }: {
     readonly from?: string;
+    readonly image?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly ops: EphemeralOps;
     readonly quotaWaitSeconds?: number;
+    readonly screen?: ScreenMode;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },
@@ -230,6 +244,15 @@ export async function ephemeralRun(
       ...(network === undefined ? {} : { network, }),
       source: from,
     },);
+    refuseScreenOnAClone({
+      ...(screen === undefined ? {} : { screen, }),
+      source: from,
+    },);
+    if (image !== undefined) {
+      throw new Error(
+        `a machine cloned from ${from} is a copy of ${from}'s own disk, so the image ${image} cannot be honoured with a clone: drop the source machine to run in a fresh ${image} machine, or drop the image and clone as the source is`,
+      );
+    }
   }
   /**
    Logger scoped to this run so VM lifecycle steps log under the right name.
@@ -364,8 +387,10 @@ export async function ephemeralRun(
   const created: CreatedMachine = (from === undefined)
     ? await ops.create({
       name,
+      ...((image === undefined) ? {} : { image, }),
       ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
       ...(network === undefined ? {} : { network, }),
+      ...((screen === undefined) ? {} : { screen, }),
       ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
       ...((vcpus === undefined) ? {} : { vcpus, }),
     },)

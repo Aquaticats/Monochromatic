@@ -1,0 +1,968 @@
+# ReactOS 0.4.17-dev-1443-ga9f9b6b cmd /c file.cmd returns 0 for exit /b 7 and findstr rejects /c
+
+## Symptom
+
+`mvm exec` on a ReactOS guest writes the command into a `.cmd` file under
+`C:\mvm\exec` and runs it with `cmd.exe /d /c <file>`
+(`package/mvm/cli/src/reactos-command-file.ts:169-185` and
+`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md:195-199`).
+Two ReactOS command-line tools differed from Windows in ways that broke that command path:
+
+- A command file ending with `exit /b 7` ran through `cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd` returned status **0**.
+  The file was:
+
+  ```bat
+  @echo off
+  exit /b 7
+  ```
+
+  A command file ending with `exit 5` returned **5**,
+  and a successful `echo` file returned **0**.
+  With mvm's label wrapper,
+  the same build returned status **7** for `exit /b 7`,
+  **9** for `cmd.exe /d /c exit 9`,
+  **5** for `exit 5`,
+  **0** for a successful command,
+  **1** for a command that does not exist,
+  and **1** for a `findstr` that found nothing.
+- `findstr /C:"[fonts]" C:\ReactOS\win.ini` and `findstr /c:"[fonts]" C:\ReactOS\win.ini` printed its usage and exited
+  **2**:
+
+  ```text
+  FINDSTR: Prints all lines of a file that contain a string.
+
+    FIND [ /C ] [ /I ] [ /N ] [ /V ] "string" [ file... ]
+      /C  Count the number of lines that contain string
+      /I  Ignore case
+      /N  Number the displayed lines, starting at 1
+      /V  Print lines that do not contain the string
+  ```
+
+  `/c:fonts` without quotes failed the same way.
+  `findstr fonts C:\ReactOS\win.ini` and `findstr "[fonts]" C:\ReactOS\win.ini` both found `[fonts]` and exited **0**.
+  `find "[fonts]" C:\ReactOS\win.ini` also found `[fonts]` and exited **0**.
+
+Both faults were seen on build `0.4.17-dev-1443-ga9f9b6b` of ReactOS,
+commit `a9f9b6b3564265852255ed984eca1db303a785bb`
+(x64-msvc-win-dbg nightly build),
+on 2026-12-18.
+
+## Root cause
+
+### cmd stores exit /b's code in nErrorLevel, then returns 0 from the batch
+
+A `cmd.exe /d /c <file>` run enters the single-command path in `base/shell/cmd/cmd.c`.
+`_tmain` parses the line and passes the result of `ParseCommandLine` to `cmd_exit`
+([cmd-main][]):
+
+```c
+// reactos/base/shell/cmd/cmd.c:2424-2445 at a9f9b6b
+        /* Do the /C or /K command */
+        GetCmdLineCommand(commandline, &pCmdLine[2], bAlwaysStrip);
+        nExitCode = ParseCommandLine(commandline);
+        if (fSingleCommand == 1)
+        {
+            // nErrorLevel = nExitCode;
+            bExit = TRUE;
+        }
+        fSingleCommand = 0;
+    }
+    if (!bExit)
+    {
+        /* Call prompt routine */
+        nExitCode = ProcessInput();
+    }
+
+    /* Do the cleanup */
+    Cleanup();
+    cmd_free(lpOriginalEnvironment);
+
+    cmd_exit(nExitCode);
+    return nExitCode;
+}
+```
+
+`ParseCommandLine` returns the value from `ExecuteCommand`
+([cmd-parseline][]):
+
+```c
+// reactos/base/shell/cmd/cmd.c:636-650 at a9f9b6b
+INT ParseCommandLine(LPTSTR cmd)
+{
+    INT Ret = 0;
+    PARSED_COMMAND *Cmd;
+
+    Cmd = ParseCommand(cmd);
+    if (!Cmd)
+    {
+        /* Return an adequate error code */
+        return (!bParseError ? 0 : 1);
+    }
+
+    Ret = ExecuteCommand(Cmd);
+    FreeCommand(Cmd);
+    return Ret;
+}
+```
+
+`Execute` sees the `.cmd` extension,
+calls `Batch`,
+and returns its value
+([cmd-execute][]):
+
+```c
+// reactos/base/shell/cmd/cmd.c:416-426 at a9f9b6b
+    /* check if this is a .BAT or .CMD file */
+    dot = _tcsrchr (szFullName, _T('.'));
+    if (dot && (!_tcsicmp (dot, _T(".bat")) || !_tcsicmp (dot, _T(".cmd"))))
+    {
+        while (*rest == _T(' '))
+            rest++;
+
+        *FirstEnd = _T('\0');
+        TRACE ("[BATCH: %s %s]\n", debugstr_aw(szFullName), debugstr_aw(rest));
+        dwExitCode = Batch(szFullName, first, rest, Cmd);
+    }
+```
+
+Inside `Batch`,
+each command's return value is assigned to `ret`;
+at end of file `ReadBatchLine` calls `ExitBatch`;
+and `Batch` returns that last command's return value (`ret`) rather than the global `nErrorLevel`
+([cmd-batch-loop][],
+[cmd-batch-eof][]):
+
+```c
+// reactos/base/shell/cmd/batch.c:447-475 at a9f9b6b
+    while (bc == &new && !bExit)
+    {
+        Cmd = ParseCommand(NULL);
+        if (!Cmd)
+        {
+            if (!bParseError)
+                continue;
+
+            /* Echo the pre-parsed batch file line on error */
+            if (bEcho && !bDisableBatchEcho)
+            {
+                if (!bIgnoreEcho)
+                    ConOutChar(_T('\n'));
+                PrintPrompt();
+                ConOutPuts(ParseLine);
+                ConOutChar(_T('\n'));
+            }
+            /* Stop all execution */
+            ExitAllBatches();
+            ret = 1;
+            break;
+        }
+
+        /* JPP 19980807 */
+        /* Echo the command and execute it */
+        bc->current = Cmd;
+        ret = ExecuteCommandWithEcho(Cmd);
+        FreeCommand(Cmd);
+    }
+```
+
+```c
+// reactos/base/shell/cmd/batch.c:496-498 at a9f9b6b
+    /* Always return the last command's return code */
+    TRACE("Batch: returns %d\n", ret);
+    return ret;
+```
+
+```c
+// reactos/base/shell/cmd/batch.c:569-575 at a9f9b6b
+    if (!BatchGetString(textline, ARRAYSIZE(textline) - 1))
+    {
+        TRACE("ReadBatchLine(): Reached EOF!\n");
+        /* End of file */
+        ExitBatch();
+        return NULL;
+    }
+```
+
+`CommandExit` handles `/B` by jumping to `:EOF` when a batch context exists,
+then parses the optional exit code into `nErrorLevel`,
+and returns `nErrorLevel` only when `bExit` is true
+([cmd-exit][]):
+
+```c
+// reactos/base/shell/cmd/internal.c:632-688 at a9f9b6b
+    if (_tcsnicmp(param, _T("/B"), 2) == 0)
+    {
+        param += 2;
+
+        /*
+         * If a current batch file is running, exit it,
+         * otherwise exit this command interpreter instance.
+         */
+        if (bc)
+        {
+            /* Windows' CMD compatibility: Use GOTO :EOF */
+            TCHAR EofLabel[] = _T(":EOF");
+            cmd_goto(EofLabel);
+        }
+        else
+        {
+            bExit = TRUE;
+        }
+    }
+    else
+    {
+        /* Exit this command interpreter instance */
+        bExit = TRUE;
+    }
+
+    /* Search for an optional exit code */
+    while (_istspace(*param))
+        ++param;
+
+    /* Set the errorlevel to the exit code */
+    if (_istdigit(*param))
+    {
+        nErrorLevel = _ttoi(param);
+        // if (fSingleCommand == 1) return nErrorLevel;
+    }
+
+    return (bExit ? nErrorLevel : 0);
+}
+```
+
+`cmd_goto` for `:EOF` only moves the batch cursor to the end of the file and
+marks the current compound command stopped,
+returning 0 without setting `bExit` ([cmd-goto][]):
+
+```c
+// reactos/base/shell/cmd/goto.c:83-94 at a9f9b6b
+    /* Support jumping to the end of the file, only if extensions are enabled */
+    if (bEnableExtensions &&
+        (_tcsnicmp(param, _T(":EOF"), 4) == 0) &&
+        (!param[4] || _istspace(param[4])))
+    {
+        /* Position at the end of the batch file */
+        bc->mempos = bc->memsize;
+
+        /* Do not process any more parts of a compound command */
+        bc->current = NULL;
+        return 0;
+    }
+```
+
+So on the file ending with `exit /b 7`:
+
+1. `CommandExit` sets `nErrorLevel` to 7 but returns `0`,
+   because `bExit` is still false.
+2. `Batch` stores that `0` in `ret`.
+3. The loop reaches EOF,
+   `ReadBatchLine` calls `ExitBatch`,
+   and `Batch` returns `ret`,
+   which is `0`.
+4. `Execute` returns `0`,
+   `ParseCommandLine` returns `0`,
+   and `cmd_exit` exits `cmd.exe` with `0`.
+
+Plain `exit 5` follows a different branch in `CommandExit`:
+it sets `bExit = TRUE`,
+so `CommandExit` returns `5`;
+`Batch` stores `5` in `ret`
+and returns `5`.
+That is why `exit 5` propagated while `exit /b 7` did not.
+
+mvm's wrapper avoids both effects.
+`reactosCommandFileText` emits `call :mvm_command`,
+then `exit %errorlevel%`,
+then the label
+(`package/mvm/cli/src/reactos-command-file.ts:51-76`):
+
+```bat
+@echo off
+echo <marker>
+call :mvm_command
+exit %errorlevel%
+:mvm_command
+<command lines>
+```
+
+`CALL :label` is the subroutine branch of `cmd_call`.
+It calls `Batch` and keeps the existing `nErrorLevel` when `Batch` returns 0
+([cmd-call][]):
+
+```c
+// reactos/base/shell/cmd/call.c:192-211 at a9f9b6b
+    /* "CALL :label args ..." - Call a subroutine of the current batch file, only if extensions are enabled */
+    if (bEnableExtensions && (*first == _T(':')))
+    {
+        INT ret;
+
+        /* A batch context must be present */
+        if (!bc)
+        {
+            ConErrResPuts(STRING_ERROR_CALL_BAD_LABEL);
+            FreeCommand(Cmd);
+            return (nErrorLevel = 1);
+        }
+
+        ret = Batch(bc->BatchFilePath, first, param, NULL);
+        nErrorLevel = (ret != 0 ? ret : nErrorLevel);
+    }
+    else
+    {
+        nErrorLevel = DoCommand(first, param, NULL);
+    }
+```
+
+A label containing `exit /b 7` leaves `nErrorLevel == 7` inside the label context and returns 0 to `cmd_call`;
+`cmd_call` keeps 7.
+The label context
+then ends at EOF,
+and the top-level wrapper runs `exit %errorlevel%`,
+which expands to `exit 7`.
+The non-label branch of `cmd_call` assigns `DoCommand(...)` directly to `nErrorLevel`,
+so calling an external batch file with `cmd.exe /d /c call <file>` returned 0 in the live run.
+
+### findstr never implements the /c: option and falls through to usage
+
+In `base/applications/findstr/findstr.c`,
+the command-line loop tests only the second character of each option,
+and the `case 'c'` and `case 'C'` entries are commented out ([findstr-parser][]):
+
+```c
+// reactos/base/applications/findstr/findstr.c:160-175 at a9f9b6b
+  /* Scan the command line */
+  while ((--argc) && (needle == NULL))
+    {
+      if (*(opt = *++argv) == '/')
+        {
+          switch (opt[1])
+	    {
+	      case 'b':
+	      case 'B':		/* Matches pattern if at the beginning of a line */
+	        at_start = 1;
+	        break;
+
+	      //case 'c':
+	      //case 'C':		/* Literal? */
+	      //  literal_search = 1;
+	      //  break;
+```
+
+`/c:` therefore reaches `default`,
+which calls `usage()` and exits 2
+([findstr-default][]):
+
+```c
+// reactos/base/applications/findstr/findstr.c:217-220 at a9f9b6b
+	      default:
+	        usage ();
+	        exit (2);		/* syntax error .. return error 2 */
+	        break;
+```
+
+The usage resource is inherited from `find` wording and describes `/C` as a line count,
+not as `findstr`'s literal-string option
+([findstr-usage][]):
+
+```text
+// reactos/base/applications/findstr/lang/en-US.rc:5-10 at a9f9b6b
+    IDS_USAGE "FINDSTR: Prints all lines of a file that contain a string.\n\n\
+  FIND [ /C ] [ /I ] [ /N ] [ /V ] ""string"" [ file... ]\n\
+    /C  Count the number of lines that contain string\n\
+    /I  Ignore case\n\
+    /N  Number the displayed lines, starting at 1\n\
+    /V  Print lines that do not contain the string"
+```
+
+When an argument does not begin with `/`,
+it becomes `needle` directly
+([findstr-needle][]):
+
+```c
+// reactos/base/applications/findstr/findstr.c:222-232 at a9f9b6b
+      else
+        {
+          /* Get the string */
+	  if (needle == NULL)
+	    {
+              /* Assign the string to find */
+              needle = *argv;
+	    }
+	}
+    }
+```
+
+`find_str` then searches with `strstr` for that literal substring
+([findstr-strstr][]):
+
+```c
+// reactos/base/applications/findstr/findstr.c:90-107 at a9f9b6b
+      /* Locate the substring */
+
+      /* strstr() returns a pointer to the first occurrence in the
+       string of the substring */
+      c = strstr (temp_str, sz);
+
+      if ( ((invert_search) ? (c == NULL) : (c != NULL)) )
+	{
+	  if (!count_lines)
+	    {
+	      if (number_output)
+		printf ("%ld:", line_number);
+
+	      /* Print the line of text */
+	      puts (this_line);
+	    }
+
+	  total_lines++;
+	} /* long if */
+```
+
+That explains why `findstr fonts ...` and `findstr "[fonts]" ...` worked:
+the search argument is taken as a plain needle and matched by `strstr`.
+The command also prints a `---------------- win.ini` header and uses `count_lines`,
+`invert_search`,
+`ignore_case`,
+`number_output` and `only_fname` in this path;
+the other parsed flags are not used by `find_str`.
+
+Uncommenting only the `case 'c'` block would not implement `/c:`.
+The loop would set `literal_search = 1` and break,
+but it does not consume the `:"[fonts]"` tail of the same argument as the needle.
+The loop would then treat the next argument (`C:\ReactOS\win.ini`) as `needle` and,
+with no file arguments left,
+search standard input.
+`findstr_c.patch` attached to jira [CORE-15767][jira-15767] parses the colon for this reason.
+The [closing comment on PR 1447][pr-1447-comment] also records that mapping
+`/c` to `count_lines` confuses `find /C` with `findstr /C:`.
+
+## Verification
+
+Version under test:
+ReactOS `0.4.17-dev-1443-ga9f9b6b`,
+commit `a9f9b6b3564265852255ed984eca1db303a785bb`,
+x64-msvc-win-dbg build reported by `ver` as:
+
+```text
+ReactOS Command Line Interpreter
+Version 0.4.17-amd64-dev 20261212-0.4.17-dev-1443-ga9f9b6b
+Running on: ReactOS [Version 5.2.3790] Service Pack 2
+```
+
+Run on 2026-12-18 in libvirt guest `reactos-cm-a`,
+created and destroyed by this run.
+Test command files were copied with `mise run //package/mvm/cli:run -- --backend libvirt push` and executed with
+`mise run //package/mvm/cli:run -- --backend libvirt exec`.
+
+### Harness
+
+Create the two files in a ReactOS guest:
+
+```bat
+@echo off
+exit /b 7
+```
+
+```bat
+@echo off
+exit 5
+```
+
+Run these commands in the guest (inside a `cmd` line,
+or through `mvm exec`):
+
+```bat
+cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd
+cmd.exe /d /c C:\mvm\cm\direct-exit.cmd
+cmd.exe /d /c C:\mvm\cm\direct-ok.cmd
+cmd.exe /d /c call C:\mvm\cm\direct-exit-b.cmd
+findstr /C:"[fonts]" C:\ReactOS\win.ini
+findstr /c:"[fonts]" C:\ReactOS\win.ini
+findstr /c:fonts C:\ReactOS\win.ini
+findstr fonts C:\ReactOS\win.ini
+findstr "[fonts]" C:\ReactOS\win.ini
+find "[fonts]" C:\ReactOS\win.ini
+```
+
+Direct `mvm exec` invocations used one quoted word after `--`,
+for example:
+
+```sh
+# local shell
+mise run //package/mvm/cli:run -- --backend libvirt exec reactos-cm-a -- \
+  'cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd'
+```
+
+### Catalogs
+
+Working cleanly on the same build:
+
+- `cmd.exe /d /c C:\mvm\cm\direct-exit.cmd` (file ends with `exit 5`):
+  status **5**.
+- `cmd.exe /d /c C:\mvm\cm\direct-ok.cmd` (file echoes `direct-ok`):
+  status **0** and printed `direct-ok`.
+- `cmd.exe /d /c C:\mvm\cm\label-exit-b.cmd` (mvm's label wrapper around `exit /b 7`):
+  status **7**.
+- `mvm exec ... -- 'exit /b 7'`:
+  status **7**;
+  `mvm exec ... -- 'exit 5'`:
+  status **5**;
+  `mvm exec ... -- 'cmd.exe /d /c exit 9'`:
+  status **9**;
+  `mvm exec ... -- findstr definitely_not_present C:\ReactOS\win.ini`:
+  status **1**;
+  `mvm exec ... -- mvmcmnosuchcommand`:
+  status **1**.
+- `findstr fonts C:\ReactOS\win.ini`:
+  status **0**,
+  printed `---------------- win.ini` and `[fonts]`.
+- `findstr "[fonts]" C:\ReactOS\win.ini`:
+  status **0**,
+  printed `---------------- win.ini` and `[fonts]`.
+- `find "[fonts]" C:\ReactOS\win.ini`:
+  status **0**,
+  printed `---------- C:\REACTOS\WIN.INI` and `[fonts]`.
+
+Failing on the same build:
+
+- `cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd` (file ends with `exit /b 7`):
+  status **0** instead of **7**.
+- `cmd.exe /d /c call C:\mvm\cm\direct-exit-b.cmd`:
+  status **0** instead of **7**.
+- `findstr /C:"[fonts]" C:\ReactOS\win.ini`:
+  status **2** and the usage text quoted in section `Symptom`.
+- `findstr /c:"[fonts]" C:\ReactOS\win.ini`:
+  status **2** and the same usage text.
+- `findstr /c:fonts C:\ReactOS\win.ini`:
+  status **2** and the same usage text.
+
+Current `master` of `reactos/reactos` at `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21` (2026-12-18) has the same source
+lines in `base/applications/findstr/findstr.c`,
+`base/shell/cmd/internal.c`,
+`base/shell/cmd/batch.c` and `base/shell/cmd/call.c` as `a9f9b6b`.
+
+## Verified workarounds
+
+### cmd: run the command inside a called label and exit with `%errorlevel%`
+
+This is the workaround mvm uses in `package/mvm/cli/src/reactos-command-file.ts:51-76`.
+The file text is:
+
+```bat
+@echo off
+echo <marker>
+call :mvm_command
+exit %errorlevel%
+:mvm_command
+<command lines>
+```
+
+The command runs in the label context.
+`exit /b N` sets `nErrorLevel` and ends the label through `GOTO :EOF`;
+`cmd_call` keeps that `nErrorLevel`
+because its return value was 0;
+the wrapper then runs a plain `exit N`,
+which sets `bExit` and returns N to `cmd.exe` and the guest agent.
+Measured statuses on build `0.4.17-dev-1443-ga9f9b6b`:
+7 for `exit /b 7`,
+9 for a last command that exited 9,
+5 for `exit 5`,
+0 for a successful command,
+and 1 for a missing command and for a `findstr` with no match.
+
+Tradeoff:
+the command is text of a batch file,
+not a parsed command argv,
+so a literal percent sign must be written as `%%`,
+and `%1` and its kind refer to the wrapper file's arguments,
+which are none.
+`exit /b` ends the label subroutine rather than the outer command interpreter,
+and plain `exit` ends `cmd.exe` at once.
+
+The wrapper is verified for the statuses listed in section `Verification`,
+including `label-exit-b.cmd`,
+and by the unit test in `package/mvm/cli/src/reactos-guest-texts.unit.test.ts` that checks the generated text.
+
+### cmd: use plain exit N when the batch file does not need to return
+
+A command file ending with plain `exit 5` returned 5 through `cmd.exe /d /c <file>`.
+Tradeoff:
+plain `exit` terminates the whole `cmd.exe` instance with that code,
+so a batch file that another batch file calls cannot use it to return to its caller.
+In mvm's wrapper,
+a caller's `exit 5` still returns 5 because the wrapper's label runs in the same `cmd.exe` process.
+
+### findstr: omit /c: and pass one quoted or bare string
+
+On this build:
+
+```bat
+findstr "[fonts]" C:\ReactOS\win.ini
+findstr fonts C:\ReactOS\win.ini
+find "[fonts]" C:\ReactOS\win.ini
+```
+
+each returned status 0 and printed `[fonts]`.
+Tradeoff:
+ReactOS's `findstr` currently matches the needle with `strstr`,
+and `/r`,
+`/b`,
+`/e` and `/x` are parsed but not used by `find_str`;
+this workaround relies on that literal-substring behavior.
+On Windows,
+`findstr "a b" file` means either word while `findstr /c:"a b" file` means the whole literal phrase,
+so dropping `/c:` is not portable to Windows when the pattern contains spaces or metacharacters.
+`find` is a separate command with its own syntax and output.
+
+## What does not work
+
+- Running the command file directly as `cmd.exe /d /c <file>` when the file ends with `exit /b 7`:
+  returns 0 on this build.
+- Wrapping an external batch file in `cmd.exe /d /c call <file>`:
+  returned 0 on this build because `cmd_call`'s non-label branch assigns the
+  result of `DoCommand` (0 from `Batch`) back to `nErrorLevel`
+  (`base/shell/cmd/call.c:208-211`).
+- `findstr /C:` uppercase,
+  `/c:` lowercase,
+  with or without quotes around the string:
+  all fall through the option switch to `usage(); exit(2)`.
+- Uncommenting only the commented `case 'c'`/`case 'C'` block in `findstr.c` lines 172-175:
+  it sets `literal_search = 1` but never reads the `:string` tail as the needle.
+  The next argument becomes `needle` and the file search is lost;
+  this is a source-reading result,
+  not a built patch.
+- PR 1447's approach of setting `count_lines = 1` for `/c`:
+  reviewers rejected it because `findstr /c` is a literal search string,
+  unlike `find /c` counting lines ([PR 1447 closing comment][pr-1447-comment]).
+  The larger `findstr_c.patch` attached to [CORE-15767][jira-15767] was
+  not merged and was not built or verified by this run.
+
+## Upstream filing decision
+
+Nothing was posted anywhere,
+and no repository was created in any account:
+this run has no permission for either.
+The default policy is not to file.
+The risk to a poster is real:
+ReactOS requires disclosure for AI-generated issue text and says contributions that ignore its communication rules may
+be closed without review;
+a public filing also exposes the poster's account to maintainers and any trust system.
+Filing is the poster's decision,
+and no recommendation to file is made.
+
+### Check `.out-of-scope/`
+
+`.out-of-scope/` was checked on 2026-12-18.
+It has entries for tools and tool families such as Bun,
+Cargo,
+Codeberg,
+JSR,
+Lightning CSS,
+Pi and TypeScript,
+but none names ReactOS,
+Jira,
+`cmd` or `findstr`.
+No exemption applies.
+
+### Duplicate search and work in progress
+
+Searches run on 2026-12-18:
+
+- Jira JQL `project = CORE AND text ~ "exit /b"` returned four issues:
+  CORE-10495,
+  CORE-13672,
+  CORE-14326 and CORE-12597.
+  [CORE-10495][jira-10495] (fixed) covers `call test.bat` and `%errorlevel%`;
+  [CORE-13672][jira-13672] (fixed) covers command separators and `exit` errorlevel.
+  Neither covers `cmd /c file.cmd` losing an explicit `exit /b N` in the current source.
+  [CORE-8002][jira-8002] is the open `cmd.exe` metabug.
+  No issue matched `cmd /c file.cmd` returning 0 for `exit /b 7`.
+- Jira JQL for `findstr` and `/c` returned ten issues,
+  including [CORE-15767][jira-15767],
+  "findstr ignores piped text".
+  It reports `systeminfo | findstr /C:"OS Version"` printing help and exiting instead of searching,
+  calls the documented switches unimplemented,
+  and carries attachments `findstr_c.patch` and `findstr_changes.txt`.
+  It is unresolved,
+  selected for development,
+  and updated 2023-01-26.
+  That is the duplicate
+  for the `findstr /c:` defect;
+  no new issue is drafted for it.
+- GitHub PR search on `reactos/reactos` for `findstr` found PR 1447,
+  `"/c" option not working for findstr command`,
+  closed unmerged on 2019-08-15.
+  The [closing comment][pr-1447-comment] states that `/c` is
+  literal search and the PR's `count_lines` mapping is wrong.
+  No open PR
+  or branch matched the findstr defect.
+- GitHub PR searches for `exit /b`,
+  `cmd errorlevel`,
+  `errorlevel`,
+  `batch exit`,
+  `cmd /c`,
+  `exit code batch` and `cmd exit` found no PR changing this `cmd /c` batch status path.
+- Commit history read with `gh api` for `base/applications/findstr/findstr.c` and `base/shell/cmd/internal.c`:
+  the newest commits on these files are formatting or the 2020 `cmd` errorlevel work;
+  no newer fix is in progress.
+- Trust or blocklist search over the repository tree at
+  `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21` found only the unrelated `boot/freeldr/freeldr/lib/cache/blocklist.c`,
+  no VOUCH or contributor trust list.
+
+### The 6-constraint check
+
+#### `cmd /c file.cmd` returns 0 for `exit /b 7`
+
+1. Is it really upstream's fault?
+   Yes.
+   `CommandExit` stores the explicit code in `nErrorLevel` and returns 0 when `/B` is used in a batch context;
+   `Batch` then returns the last command's return value rather than `nErrorLevel`.
+   This is a behavior defect,
+   not wording.
+2. Can upstream fix it?
+   Yes.
+   It is a small code path in `base/shell/cmd/internal.c` and `base/shell/cmd/batch.c`;
+   nothing in the architecture makes `exit /b N` unable to reach the batch result.
+3. Are they supporting this use case?
+   Yes.
+   ReactOS's `cmd.exe` targets Windows batch compatibility,
+   and related errorlevel defects CORE-10495
+   and CORE-13672 were fixed.
+4. Would the repo welcome our contribution?
+   Yes with disclosure for a Jira issue:
+   [CONTRIBUTING.md][policy-ai] permits clearly labeled
+   AI-generated issue text in a quote block or `<details>` section,
+   but its PR template says descriptions must be written by the contributor,
+   not an AI tool,
+   and its AI rule says PR descriptions and commit messages must be written by the contributor.
+5. Will they likely fix it?
+   Plausible.
+   Related `cmd` errorlevel issues were fixed,
+   no issue or PR covers this exact path,
+   and no maintainer has declined it;
+   tracker and commit history show no recent work in progress on `internal.c`.
+6. Have we prototyped a minimal fix compatible with their architecture?
+   No.
+   This record-only run built no ReactOS image or cross-toolchain,
+   so the candidate change in `CommandExit`/`Batch` was not compiled or tested.
+   The draft is therefore marked do not file as-is.
+
+#### `findstr /c:` is rejected
+
+1. Is it really upstream's fault?
+   Yes.
+   The `case 'c'`/`case 'C'` option handling is commented out in `findstr.c`,
+   and the fallback prints usage
+   and exits 2.
+   The usage text is also stale `find` text.
+2. Can upstream fix it?
+   Yes.
+   It needs option parsing for the `:string` tail
+   as well as the missing case;
+   the attached `findstr_c.patch` shows a possible approach.
+   No architectural limit blocks it.
+3. Are they supporting this use case?
+   Yes.
+   `findstr /c:string` is documented Windows syntax,
+   and CORE-15767 itself reports the same command shape.
+4. Would the repo welcome our contribution?
+   Yes with disclosure for a Jira comment on [CORE-15767][jira-15767],
+   under the same [CONTRIBUTING.md AI rule][policy-ai];
+   a PR description would have to be written by the contributor.
+5. Will they likely fix it?
+   Plausible but uncertain.
+   CORE-15767 is selected
+   for development and has an unmerged patch from 2019;
+   the last activity was 2023-01-26,
+   and no current PR or maintainer claim is active.
+6. Have we prototyped a minimal fix compatible with their architecture?
+   No.
+   The existing attachment `findstr_c.patch` is not this run's work and was not built;
+   the commented case alone is insufficient.
+   No prototype was compiled or tested.
+
+### Draft Jira issue for the cmd defect: do not file as-is
+
+This is kept for a future session or a human filer.
+It is marked do not file as-is because no prototype was built,
+this run has no owner permission to post,
+and the text is AI-assisted.
+ReactOS's [CONTRIBUTING.md AI rule][policy-ai] allows labeled AI text in an issue inside a quote block or `<details>`;
+a human filer must add their own message and label this text as AI-generated.
+
+~~~md
+Title: cmd: `cmd /c file.cmd` returns 0 when the batch file ends with `exit /b 7`
+Labels: none
+Project: Core ReactOS
+Issue type: Bug
+Component/s: Shell
+Module: cmd
+
+Description:
+On ReactOS 0.4.17-dev-1443-ga9f9b6b (commit a9f9b6b3564265852255ed984eca1db303a785bb),
+a batch file containing `@echo off` and `exit /b 7` run as
+`cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd` exits 0 instead of 7. A file
+ending with plain `exit 5` exits 5. `cmd.exe /d /c call C:\mvm\cm\direct-exit-b.cmd`
+also exits 0.
+
+Commands:
+```bat
+@echo off
+exit /b 7
+```
+Run with `cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd`.
+Expected status 7; observed status 0.
+
+Source trace:
+- `base/shell/cmd/internal.c` lines 632-688
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688
+  `CommandExit` calls `cmd_goto(":EOF")` and returns `(bExit ? nErrorLevel : 0)`.
+- `base/shell/cmd/goto.c` lines 83-94
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94
+  `GOTO :EOF` sets `bc->mempos = bc->memsize` and returns 0 without setting `bExit`.
+- `base/shell/cmd/batch.c` lines 445-499 and 569-575
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575
+  `Batch` stores `ret = ExecuteCommandWithEcho(Cmd)`, `ReadBatchLine` calls `ExitBatch` at EOF, and `Batch` returns `ret`, which is 0 from `exit /b 7`.
+- `base/shell/cmd/cmd.c` lines 416-426, 636-650 and 2420-2445
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650
+  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445
+  `ParseCommandLine` returns `ExecuteCommand`'s result, `Execute` returns `Batch`, and `_tmain` passes it to `cmd_exit`.
+
+Suggested fix:
+Make `exit /b` return the explicit code when it terminates a batch context,
+for example in `CommandExit`/`Batch` in `base/shell/cmd/internal.c` and
+`base/shell/cmd/batch.c`, and add a `modules/rostests` cmd test that runs a
+batch file ending in `exit /b 7` under `cmd /c` and checks the process exit
+code. The current source stores the code in `nErrorLevel` but returns 0
+from the last command path.
+~~~
+
+### Draft additive comment on CORE-15767 for the findstr defect: do not file as-is
+
+This is an additive comment draft on the existing duplicate [CORE-15767][jira-15767],
+not a new issue.
+It is marked do not file as-is
+because no prototype was built,
+this run has no owner permission to post,
+and ReactOS requires AI-generated issue text to be labeled and placed
+in a quote block or `<details>` with a human message.
+
+~~~md
+Still present on ReactOS 0.4.17-dev-1443-ga9f9b6b (commit a9f9b6b3564265852255ed984eca1db303a785bb), and current master d352c31cca05c4118b97ecdc21f75fcd6d7cbe21 has the same code.
+
+On the tested build:
+`findstr /C:"[fonts]" C:\ReactOS\win.ini`, `findstr /c:"[fonts]" C:\ReactOS\win.ini` and `findstr /c:fonts C:\ReactOS\win.ini` all print the FINDSTR/FIND usage text and exit 2. `findstr "[fonts]" C:\ReactOS\win.ini` and `find "[fonts]" C:\ReactOS\win.ini` both find `[fonts]` and exit 0.
+
+Source trace at a9f9b6b:
+- `findstr.c` lines 160-175: the option loop switches on `opt[1]`, and `case 'c'`/`case 'C'` is commented out. https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L160-L175
+- `findstr.c` lines 217-220: unknown options call `usage(); exit(2);`. https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L217-L220
+- `findstr.c` lines 222-232: non-option arguments become `needle`; `find_str` uses `strstr` at lines 90-107, which is why removing `/c:` works for the tested literal patterns. https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L222-L232 https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L90-L107
+- `lang/en-US.rc` lines 5-10: the usage text still says `FIND [ /C ]` and describes `/C` as counting lines. https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/lang/en-US.rc#L5-L10
+
+Note that uncommenting only the `case 'c'` block would set `literal_search = 1` but would not consume the `:string` tail as `needle`; the next argument would become `needle` and the file path would be lost. The attached `findstr_c.patch`'s colon parsing addresses that. `findstr "[fonts]" file` works as a workaround on this build, but it relies on ReactOS's current literal `strstr` behavior.
+~~~
+
+### Readiness check
+
+Recorded on 2026-12-18 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) and current `master`
+`d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`:
+
+1. Latest release and other maintained lines:
+   the GitHub release list was read on 2026-12-18;
+   newest is [`0.4.16-release`][reactos-0-4-16] (2026-08-29),
+   then `0.4.15-release` (2025-03-21).
+   Only nightly build `0.4.17-dev-1443-ga9f9b6b` was run;
+   ReactOS 0.4.16 and other release lines were not run.
+   Current `master` source matches the tested build in the four files cited in section `Verification`.
+2. Prior art:
+   [CORE-15767][jira-15767],
+   [CORE-10495][jira-10495],
+   [CORE-13672][jira-13672],
+   [CORE-8002][jira-8002] and PR 1447 plus its comments were read;
+   commit history of the two source paths was read as listed in section `Duplicate search and work in progress`.
+   CORE-15767's attached patch was read for scope,
+   not built.
+3. Intake:
+   GitHub issues are disabled on `reactos/reactos`;
+   Jira is the tracker.
+   The [GitHub PR template][pr-template] repeats the human-written description rule,
+   and [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote block or `<details>`;
+   that allows an issue only with disclosure,
+   not an unlabeled AI draft.
+   Jira custom fields observed on existing issues include Project,
+   Issue type,
+   Component/s and Module.
+4. Automation:
+   [`.github/workflows/stale.yml`][policy-stale] sets `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
+   so it warns and closes PRs only;
+   `.github/labeler.yml` labels PRs by changed files;
+   no issue triage bot was found in the repository workflows.
+   Jira automation was not inspected.
+5. Duplicate,
+   work-in-progress and trust-system searches:
+   run on 2026-12-18
+   as recorded in section `Duplicate search and work in progress`;
+   no VOUCH or contributor trust list was found in the repository tree.
+6. Draft reproduction run as written:
+   the commands in section `Harness` were run in guest `reactos-cm-a` on 2026-12-18 and their results are in
+   section `Catalogs`.
+   The draft comment's commands were among them.
+7. Runnable reproduction repository with a CI workflow:
+   not run.
+   Creating a repository in any account needs the owner's permission,
+   which this run does not have,
+   and the draft is not recommended for filing as-is.
+8. Verdict:
+   no recommendation to file.
+   Nothing was posted and no repository was created.
+   Both drafts stay marked do not file as-is because the minimal fix was not prototyped,
+   the readiness items in section `Readiness check` are partly not run,
+   and filing is the poster's decision.
+
+## Status
+
+Unapproved and non-final:
+a Pi run wrote this on 2026-12-18T22:34:40-05:00,
+and its report cites no owner acceptance.
+What is done:
+this record documents the two ReactOS 0.4.17-dev-1443-ga9f9b6b command line differences met by mvm,
+traces both to ReactOS source,
+records live guest reproductions,
+mvm's verified cmd wrapper,
+the findstr workaround,
+and the upstream-filing audit.
+What is checked:
+ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a`,
+current ReactOS `master` `d352c31` source comparison,
+the cited Jira issues and GitHub PR comment links,
+and the cited source lines in `agent-browser`.
+What is open:
+whether to file the cmd draft or the CORE-15767 comment,
+whether to prototype the ReactOS fixes,
+and the owner's acceptance.
+The owner declares completion.
+
+[findstr-parser]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L160-L175
+[findstr-default]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L217-L220
+[findstr-usage]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/lang/en-US.rc#L5-L10
+[findstr-needle]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L222-L232
+[findstr-strstr]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/applications/findstr/findstr.c#L90-L107
+[cmd-exit]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688
+[cmd-goto]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94
+[cmd-batch-loop]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499
+[cmd-batch-eof]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575
+[cmd-execute]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426
+[cmd-parseline]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650
+[cmd-main]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445
+[cmd-call]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/call.c#L192-L214
+[policy-ai]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/CONTRIBUTING.md#L80-L86
+[policy-stale]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/.github/workflows/stale.yml#L20-L30
+[pr-template]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/.github/PULL_REQUEST_TEMPLATE.md#L1
+[reactos-0-4-16]: https://github.com/reactos/reactos/releases/tag/0.4.16-release
+[jira-15767]: https://jira.reactos.org/si/jira.issueviews:issue-html/CORE-15767/CORE-15767.html#:~:text=systeminfo%20%7C%20findstr%20%2FC%3A%22OS%20Version%22
+[jira-10495]: https://jira.reactos.org/si/jira.issueviews:issue-html/CORE-10495/CORE-10495.html#:~:text=call%20internal%20command%20should%20set%20the%20%25errorlevel%25%20variable
+[jira-13672]: https://jira.reactos.org/si/jira.issueviews:issue-html/CORE-13672/CORE-13672.html#:~:text=cmd%3A%20%3Ccommand%3E%20%26%26%20echo%20%22This%20always%20echoes%22
+[jira-8002]: https://jira.reactos.org/si/jira.issueviews:issue-html/CORE-8002/CORE-8002.html#:~:text=METABUG%20-%20cmd.exe%20Command-line%20interpreter%20bugs
+[pr-1447-comment]: https://github.com/reactos/reactos/pull/1447#issuecomment-521581224

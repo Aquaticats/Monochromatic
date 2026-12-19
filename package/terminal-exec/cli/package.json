@@ -32,11 +32,26 @@
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*"
   },
-  "version": "0.0.57",
+  "version": "0.0.58",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/terminal-exec/cli"
+  },
+  "pants": {
+    "tasks": {
+      "install": {
+        "manual": true,
+        "workspace": true,
+        "session": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      }
+    }
   },
   "sideEffects": true,
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/terminal-exec/cli"

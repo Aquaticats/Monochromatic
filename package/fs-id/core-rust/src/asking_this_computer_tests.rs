@@ -70,19 +70,21 @@ fn a_missing_program_is_named() {
     );
 }
 
-/// The kernel's number is spelled as GNU `stat` spells it,
+/// The kernel's type and number are the ones GNU `stat` prints,
 /// on a disk and on filesystems that live in memory.
 #[cfg(target_os = "linux")]
 #[test]
-fn f_fsid_is_spelled_as_stat_spells_it() {
+fn the_kernel_answers_as_stat_does() {
     for path in [env!("CARGO_MANIFEST_DIR"), "/", "/proc", "/dev"].map(Path::new) {
-        let printed: String = stat_output(&["--file-system", "--format=%i"], path);
-        assert_eq!(
-            ThisComputer.f_fsid(path).expect("statvfs answers"),
-            printed,
-            "{}",
-            path.display()
-        );
+        // `%T` is the name `stat` keeps for each type, so the test does not lean on the constant it checks.
+        let printed: String = stat_output(&["--file-system", "--format=%i %T"], path);
+        // `split_once` cuts the text at the first space into a pair, or gives `None` without one.
+        let (number, name): (&str, &str) = printed.split_once(' ').expect("a number and a type");
+        let kernel: KernelFilesystem = ThisComputer
+            .kernel_filesystem(path)
+            .expect("the kernel answers");
+        assert_eq!(kernel.f_fsid, number, "{}", path.display());
+        assert_eq!(kernel.is_zfs, name == "zfs", "{}", path.display());
     }
 }
 
@@ -106,6 +108,65 @@ fn the_device_number_is_the_one_stat_prints() {
             path.display()
         );
     }
+}
+
+/// The serial of a drive is the one WMI prints for it,
+/// which is what this package asked PowerShell for before it read the serial itself.
+#[cfg(windows)]
+#[test]
+fn the_volume_serial_is_the_one_wmi_prints() {
+    let folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let drive: String = crate::reading_command_output::windows_drive(&folder.to_string_lossy())
+        .expect("the package is on a drive");
+    let query: String = format!(
+        "(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='{drive}'\").VolumeSerialNumber"
+    );
+    // `map(OsStr::new)` turns each word into the system's text form.
+    let printed: String = ThisComputer
+        .command_output(
+            "powershell.exe",
+            &[
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &query,
+            ]
+            .map(OsStr::new),
+        )
+        .expect("PowerShell answers");
+    assert_eq!(
+        ThisComputer.volume_serial(folder).expect("the serial"),
+        printed.trim().to_lowercase()
+    );
+}
+
+/// A file another program holds open for itself still names its volume,
+/// because the path is opened with no rights to its contents.
+#[cfg(windows)]
+#[test]
+fn a_file_held_open_elsewhere_names_its_volume() {
+    let folder: PathBuf = std::env::temp_dir();
+    let path: PathBuf = folder.join(format!("fs-id-held-{}", std::process::id()));
+    // `share_mode(0)` lets no other open of the file read or write it while `held` lives.
+    let held: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .share_mode(0)
+        .open(&path)
+        .expect("a new file in the temporary folder");
+    let serial: io::Result<String> = ThisComputer.volume_serial(&path);
+    // `drop` closes the file before it is removed.
+    drop(held);
+    std::fs::remove_file(&path).expect("the file goes again");
+    assert_eq!(
+        serial.expect("the serial of a held file"),
+        ThisComputer
+            .volume_serial(&folder)
+            .expect("the serial of its folder")
+    );
 }
 
 /// A resolved path starts with its root or its drive,

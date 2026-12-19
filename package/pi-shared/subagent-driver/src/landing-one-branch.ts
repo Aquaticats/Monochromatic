@@ -185,14 +185,9 @@ export async function landOneBranch({
     checkoutFolder: context.checkoutFolder,
     ancestor: branch,
   },);
-  if ((checked.status !== 0) && (!alreadyLanded)) {
-    context.errorReport('NOT merged: conflicts\n',);
-    return {
-      status: 1,
-      landed: false,
-      red: false,
-    };
-  }
+  // The check above only reports the conflicts on the branch line: the merge is asked anyway, because only the Git
+  // wrapper's merge decides whether every conflict is a configured built file it rebuilds, and a real conflict is parked
+  // or aborted and taken back there without moving main.
   /**
    The commit main stood at before the merge.
    */

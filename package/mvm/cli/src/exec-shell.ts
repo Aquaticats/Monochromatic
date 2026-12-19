@@ -7,6 +7,8 @@
 
 import { randomBytes, } from 'node:crypto';
 
+import type { OsFamily, } from './registry.ts';
+
 //region The line the guest's shell reads
 
 /**
@@ -47,7 +49,8 @@ function posixQuotedWord(word: string,): string {
 
  A Windows guest joins every word with single spaces, as this package always did
  there: PowerShell parses the whole `-Command` text itself, and a quoting rule
- that fits PowerShell cannot be derived from a word alone.
+ that fits PowerShell cannot be derived from a word alone. A ReactOS guest joins
+ them the same way, because `cmd.exe` also parses the whole line itself.
 
  @param osFamily - guest OS family, which decides whether the quoting is a POSIX shell's
 
@@ -67,7 +70,7 @@ export function shellLineFromWords({
   osFamily,
   words,
 }: {
-  readonly osFamily: string;
+  readonly osFamily: OsFamily;
   readonly words: readonly string[];
 },): string {
   /**
@@ -79,7 +82,7 @@ export function shellLineFromWords({
       `mvm exec needs a command: give one word, the whole shell line, as in \`mvm exec <name> -- 'uname -a'\``,
     );
   }
-  if (osFamily === 'windows')
+  if ((osFamily === 'windows') || (osFamily === 'reactos'))
     return words.join(' ',);
   if (rest.length === 0)
     return only;
@@ -91,6 +94,20 @@ export function shellLineFromWords({
 }
 
 //endregion The line the guest's shell reads
+
+/**
+ The families whose command reaches the guest as the shell's own arguments:
+ Linux with `-c`, Windows with PowerShell's `-Command`. A ReactOS command is
+ written into a command file first, because the guest agent hands `cmd.exe` a
+ double quote as `\"`, which `cmd.exe` does not read as a quote
+ (`reactos-command-file.ts`).
+
+ @example
+ ```ts
+ const family: ArgumentShellFamily = 'linux';
+ ```
+ */
+export type ArgumentShellFamily = Exclude<OsFamily, 'reactos'>;
 
 /**
  Decodes a base64-encoded string to UTF-8 text.
@@ -120,7 +137,7 @@ export function decodeBase64(encoded: string,): string {
 
  @param command - Shell command string to execute
 
- @param osFamily - Guest OS family (`linux` or `windows`)
+ @param osFamily - Guest OS family (`linux` or `windows`); a ReactOS command runs from a command file instead (`reactos-command-file.ts`)
 
  @param shell - Shell executable path or name
 
@@ -141,7 +158,7 @@ export function execArgs({
   shell,
 }: {
   readonly command: string;
-  readonly osFamily: string;
+  readonly osFamily: ArgumentShellFamily;
   readonly shell: string;
 },): {
   arg: readonly string[];
@@ -281,7 +298,7 @@ export function markedExecArgs({
 }: {
   readonly command: string;
   readonly marker: ExecMarker;
-  readonly osFamily: string;
+  readonly osFamily: ArgumentShellFamily;
   readonly shell: string;
 },): {
   arg: readonly string[];

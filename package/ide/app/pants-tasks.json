@@ -1,0 +1,31 @@
+{
+  "tasks": {
+    "image:release": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "fetch": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "runtime": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "notices": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "linked-crates": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "build": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "bundle": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "inspect:no-software-renderer": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    },
+    "inspect:bundle": {
+      "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
+    }
+  }
+}
