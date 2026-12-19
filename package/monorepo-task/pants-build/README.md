@@ -784,10 +784,46 @@ non-deterministic:
   which starts `llama-server`,
   and `dev:site`;
   `serve:site` starts the site server.
+  Its four server and llama tasks
+  (`serve:site`,
+  `dev:site`,
+  `dev` and `dev:llama`)
+  are declared manual,
+  workspace and session with `timeout = "24h"`,
+  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
+  and the address-source unit test reads
+  `package/done/variant-postcss/src` declared in `pants.inputs`.
+  Its normal comparison read 0 mismatched,
+  with `watch:build*` ending at the comparison deadline in both arms
+  and `test:unit` passing in both.
+  Its four probes differ in runner and ambient environment names
+  (`PATH`,
+  `MISE_*`,
+  `__MISE_*`,
+  `_PANTS_*`,
+  `__PANTS_*` and the host's variables),
+  and `dev:site`'s `task-run` arm records the mise handover command
+  instead of `mise watch --watch src --restart serve:site`.
+  It waits on a comparison that compares only the selected task's command and
+  the variables it reads,
+  or a generator change passing the same environment and dependency commands for
+  both.
 - `package/done/variant-postcss`:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
+  Its four server and llama tasks are declared manual,
+  workspace and session with `timeout = "24h"`,
+  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
+  and the address-source unit test reads
+  `package/done/app/src` declared in `pants.inputs`.
+  Its normal comparison read 0 mismatched,
+  with `watch:build*` ending at the comparison deadline in both arms
+  and `test:unit` passing in both.
+  Its four probes differ in the same runner and ambient environment names
+  as `package/done/app`,
+  and `dev:site`'s `task-run` arm records the mise handover command
+  instead of `mise watch --watch src --restart serve:site`.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
   Its normal comparison read 0 mismatched,
@@ -853,6 +889,38 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
+- `package/pi-shared/subagent-driver`:
+  its tasks start and stop Pi runs in systemd user units,
+  list process and unit state,
+  handle worktrees,
+  write briefs and read remote machine listings;
+  its 28 tasks that touch running Pi runs,
+  systemd units,
+  worktrees,
+  briefs or rented machines are declared manual,
+  workspace and session,
+  with the programs they run outside this package declared as `binaries`,
+  `test:unit` is declared workspace and session with
+  `sops`,
+  `age` and `age-keygen` because it reads the checkout's `.git` and runs
+  those fixtures,
+  and the manifest declares `package/git-policy/cli/src` and its README in
+  `pants.inputs` for the wrapper-source test.
+  Its normal comparison read 0 mismatched;
+  many deterministic helpers (including
+  `check-a-start-after-a-merge-to-the-drivers-source`,
+  `list-processes-whose-command-line-holds-text` and
+  `list-running-units-whose-worktree-is-gone`),
+  `test:unit` and `buildAndTest` exit 1 in both arms on the Beam guest
+  with 0 differing files,
+  and `format:dprint` needed the locked `dprint` on the guest.
+  Its 28 manual probes match in command and differ in runner and ambient
+  environment names (`PATH`,
+  `MISE_*`,
+  `__MISE_*`,
+  `_PANTS_*`,
+  `__PANTS_*` and the host's variables).
+  It waits on the same comparison change as the two Done packages.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
@@ -1298,7 +1366,8 @@ the browser batch round of 2026-12-18,
 the host service install packages round of 2026-12-18,
 the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
-the container fuzz batch round of 2026-12-18
+the container fuzz batch round of 2026-12-18,
+the development servers and subagent driver round of 2026-12-19
 and the rented-machine batch round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
