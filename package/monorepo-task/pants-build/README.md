@@ -1092,7 +1092,8 @@ in runner and ambient environment names.
 
 - `package/mvm/cli`:
   its normal comparison read 0 mismatched for 15 tasks,
-  with `run`, `test:unit` and `buildAndTest` exiting 1 in both arms,
+  with `run`,
+  `test:unit` and `buildAndTest` exiting 1 in both arms,
   `scan:branch` exiting 2 in both arms,
   and the three watch tasks timing out in both arms;
   the manual `test:hetzner` and `test:ovh` tasks were skipped.
@@ -1103,9 +1104,15 @@ in runner and ambient environment names.
   the task-run arm's mise build dependency records its node fanout script
   while Pants records `rolldown`,
   and the arms differ in runner and ambient environment names,
-  `FORBIDDEN_STRINGS_RULES`, `HOSTNAME`, the `MISE_*` names,
-  `PATH`, `PNPM_CONFIG_STORE_DIR`, `PNPM_STORE_DIR`, the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`, `__MISE_DIFF`,
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
   `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container` included.
   It needs a comparison that compares only the selected task's command and the
   variables it reads,
@@ -1113,27 +1120,42 @@ in runner and ambient environment names.
 - `package/vm-builder/cli`:
   its normal comparison read 0 mismatched for 13 tasks,
   with the three watch tasks timing out in both arms
-  and the manual `run`, `image:build`, `image:check`, `import` and `push` tasks skipped.
+  and the manual `run`,
+  `image:build`,
+  `image:check`,
+  `import` and `push` tasks skipped.
   The manifest declares those five tasks manual,
   workspace and session,
-  declares `run` binaries `flatpak`, `podman`, `sudo` and `virsh`,
+  declares `run` binaries `flatpak`,
+  `podman`,
+  `sudo` and `virsh`,
   `image:build` and `image:check` binaries `podman` and `sudo`,
-  `import` binaries `flatpak`, `sudo` and `virsh`,
-  `push` binaries `cosign`, `podman` and `sudo`,
+  `import` binaries `flatpak`,
+  `sudo` and `virsh`,
+  `push` binaries `cosign`,
+  `podman` and `sudo`,
   and `pants.inputs` names `package/config/dotfiles/odytty`,
   `package/config/dotfiles/kdeglobals` and
   `package/config/dotfiles/xdg-terminals.list`,
   which the image build copies.
   All five manual probes matched on command and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`, `HOSTNAME`, the `MISE_*` names,
-  `PATH`, `PNPM_CONFIG_STORE_DIR`, `PNPM_STORE_DIR`, the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`, `__MISE_DIFF`, `container`
-  and, for every task except `run`,
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
+  `container` and,
+  for every task except `run`,
   `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
   It needs the same comparison or generator change as `package/mvm/cli`.
 - `package/vmsync/cli`:
   its normal comparison read 0 mismatched for 14 tasks,
-  with `run`, `test:unit` and `buildAndTest` exiting 1 in both arms,
+  with `run`,
+  `test:unit` and `buildAndTest` exiting 1 in both arms,
   the three watch tasks timing out in both arms,
   and the manual `test:e2e` task skipped.
   The manifest declares `test:e2e` manual,
@@ -1142,10 +1164,16 @@ in runner and ambient environment names.
   Its probe matched on both commands,
   `node src/lifecycle.expensive.unit.test.ts` and its `rolldown` build dependency,
   and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`, `HOSTNAME`, the `MISE_*` names,
-  `PATH`, `PNPM_CONFIG_STORE_DIR`, `PNPM_STORE_DIR`, the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`, `__MISE_DIFF`, `container` and
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
+  `FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `PNPM_STORE_DIR`,
+  the two `SLINT_*` names,
+  `_PANTS_SHIM_ROOT`,
+  `__MISE_DIFF`,
+  `container` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
   It needs the same comparison or generator change as `package/mvm/cli`.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
