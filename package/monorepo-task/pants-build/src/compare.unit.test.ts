@@ -102,7 +102,17 @@ run = "node real.js"
 [tasks.rootunsupported]
 run = "FOO=1 node x.js"
 `,);
-  await writeFixtureFile(root, 'package/demo/ts/package.json', '{"name":"@demo/ts"}\n',);
+  await writeFixtureFile(root, 'package/demo/ts/package.json', `${JSON.stringify({
+    name: '@demo/ts',
+    pants: {
+      tasks: {
+        'publish:match': { env: ['TASK_DEFINED_ONLY'], },
+        'publish:differ': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:path': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:ambient': { env: ['TASK_DEFINED_ONLY'], },
+      },
+    },
+  },)}\n`,);
   await writeFixtureFile(root, 'package/demo/ts/mise.toml', `
 [tasks.same]
 run = "node same.js"
@@ -1120,7 +1130,7 @@ await describe({
             expect(ambientDifferences.length,).toBe(1,);
             expect(ambientDifferences[0],).toContain('AMBIENT_PATH_CASE',);
             expect(ambientDifferences[0],).not.toContain('host-machine-value',);
-            expect(ambientDifferences[0],).not.toContain('PATH',);
+            expect(ambientDifferences[0],).not.toContain('(PATH',);
             const report = formatCompareReport(result,);
             expect(report,).toContain('ambient-only environment (AMBIENT_PATH_CASE)',);
             expect(report,).not.toContain('probe difference:',);

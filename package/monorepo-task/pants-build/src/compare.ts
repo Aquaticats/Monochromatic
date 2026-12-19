@@ -62,6 +62,11 @@ import {
 } from 'node:path';
 
 import {
+  getStaticTOMLValue,
+  parseTOML,
+} from '@monochromatic-dev/toml-edit-core/ts';
+
+import {
   writeBuilds,
 } from './commands.ts';
 import {
@@ -70,6 +75,7 @@ import {
 } from './repository.ts';
 import type {
   TaskPlan,
+  TomlTable,
 } from './types.ts';
 import {
   targetName,
@@ -180,6 +186,25 @@ const PROBE_ENV_IGNORED_NAMES = new Set([
 ]);
 
 /**
+ Pants extra environment names rendered on every target beside the plan's own values.
+ */
+const PANTS_BASE_ENV_NAMES = [
+  'PATH',
+  'HOME',
+  'CARGO_HOME',
+  'RUSTUP_HOME',
+];
+
+/**
+ Folder of the repository's Mise environment files under `.config/mise`.
+ */
+const MISE_CONF_DIRECTORY = join(
+  '.config',
+  'mise',
+  'conf.d',
+);
+
+/**
  Folder under node_modules where the logger writes its day folders and stamp.
  */
 const LOGGER_DIRECTORY_NAME = '.monochromatic';
@@ -274,6 +299,10 @@ export type CompareTaskResult = {
    Differences between the command and environment each probed arm would start.
    */
   readonly probeDifferences?: readonly string[];
+  /**
+   Environment variables only the machine's ambient environment carries, not the task.
+   */
+  readonly probeAmbientDifferences?: readonly string[];
   /**
    Reason a task was skipped, such as its manual tag.
    */
@@ -3109,8 +3138,314 @@ export function selectCompareTasks({
 //region Environment and arms
 
 /**
+ Repository Mise environment values, PATH entries and variable names for one checkout.
+ */
+type MiseEnvironment = {
+  readonly values: Readonly<Record<string, string>>;
+  readonly pathEntries: readonly string[];
+  readonly names: ReadonlySet<string>;
+};
+
+/**
+ Read and decode one TOML file, returning null when it is absent.
+
+ @param path - file path
+
+ @returns decoded table, or null
+ */
+async function readOptionalTomlTable(path: string,): Promise<TomlTable | null> {
+  /**
+   Text the file holds.
+   */
+  let text = '';
+  try {
+    text = await readFile(
+      path,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+  return getStaticTOMLValue(parseTOML(text,),) as TomlTable;
+}
+
+/**
+ Canonical home folder a Mise template's `canonicalize` filter names.
+
+ @returns canonical home folder path
+ */
+async function canonicalHomeDirectory(): Promise<string> {
+  /**
+   Home folder as the environment spells it.
+   */
+  const home = process.env.HOME ?? homedir();
+  try {
+    return await realpath(home,);
+  }
+  catch {
+    return home;
+  }
+}
+
+/**
+ Expand the Mise template forms the root environment uses.
+
+ @param text - template text
+
+ @param configRoot - absolute config root
+
+ @param home - home folder spelling
+
+ @param canonicalHome - canonical home folder
+
+ @returns expanded text
+ */
+function expandMiseEnvironmentTemplate({
+  text,
+  configRoot,
+  home,
+  canonicalHome,
+}: {
+  readonly text: string;
+  readonly configRoot: string;
+  readonly home: string;
+  readonly canonicalHome: string;
+},): string {
+  return text
+    .replaceAll('{{config_root}}', configRoot,)
+    .replace(
+    /\{\{\s*env\.HOME\s*\|\s*canonicalize\s*\}\}/gu,
+    canonicalHome,
+    )
+    .replace(
+    /\{\{\s*env\.HOME\s*\}\}/gu,
+    home,
+    );
+}
+
+/**
+ Read the environment a checkout's Mise configuration defines for one task.
+
+ @param rootDir - checkout root
+
+ @param packagePath - package path, or null for the root config
+
+ @param taskName - selected task name, when its own env table is part of the definition
+
+ @returns values, PATH entries and variable names
+ */
+async function miseEnvironmentOf({
+  rootDir,
+  packagePath,
+  taskName,
+}: {
+  readonly rootDir: string;
+  readonly packagePath: string | null;
+  readonly taskName?: string;
+},): Promise<MiseEnvironment> {
+  /**
+   Values declared by Mise configuration.
+   */
+  const values: Record<string, string> = {};
+  /**
+   PATH entries declared by Mise configuration.
+   */
+  const pathEntries: string[] = [];
+  /**
+   Variable names declared by Mise configuration.
+   */
+  const names = new Set<string>();
+  /**
+   Home folder spelled by the environment.
+   */
+  const home = process.env.HOME ?? homedir();
+  /**
+   Canonical home folder.
+   */
+  const canonicalHome = await canonicalHomeDirectory();
+
+  /**
+   Read one TOML file's env table into the accumulator.
+
+   @param path - file path
+
+   @param configRoot - absolute config root the file's templates name
+
+   @param includeTaskEnv - whether the selected task's own env table counts
+
+   @returns nothing
+   */
+  async function addConfigFile({
+    path,
+    configRoot,
+    includeTaskEnv,
+  }: {
+    readonly path: string;
+    readonly configRoot: string;
+    readonly includeTaskEnv: boolean;
+  },): Promise<void> {
+    /**
+     Decoded table, when the file exists.
+     */
+    const table = await readOptionalTomlTable(path,);
+    if (table === null) {
+      return;
+    }
+    /**
+     Raw env table.
+     */
+    const env = ((typeof table.env) === 'object') && (table.env !== null)
+      ? table.env as TomlTable
+      : {};
+    for (const [key, value] of Object.entries(env,)) {
+      if (key === '_') {
+        if (((typeof value) === 'object') && (value !== null)) {
+          /**
+           Mise special entries under `_`.
+           */
+          const special = value as TomlTable;
+          if (Array.isArray(special.path,)) {
+            for (const entry of special.path) {
+              if ((typeof entry) === 'string') {
+                pathEntries.push(entry,);
+              }
+            }
+            names.add('PATH',);
+          }
+        }
+        continue;
+      }
+      if (key.startsWith('_',)) {
+        continue;
+      }
+      if (((typeof value) === 'string')
+        || ((typeof value) === 'number')
+        || ((typeof value) === 'boolean')) {
+        values[key] = expandMiseEnvironmentTemplate({
+          text: String(value,),
+          configRoot,
+          home,
+          canonicalHome,
+        },);
+        names.add(key,);
+      }
+    }
+    if (includeTaskEnv && (taskName !== undefined)
+      && ((typeof table.tasks) === 'object') && (table.tasks !== null)) {
+      /**
+       Task tables declared by the file.
+       */
+      const tasks = table.tasks as TomlTable;
+      if (Object.hasOwn(tasks, taskName,)) {
+        /**
+         Selected task's own table.
+         */
+        const taskTable = tasks[taskName];
+        if (((typeof taskTable) === 'object') && (taskTable !== null)) {
+          /**
+           Selected task's own env table.
+           */
+          const taskEnv = (taskTable as TomlTable).env;
+          if (((typeof taskEnv) === 'object') && (taskEnv !== null)) {
+            for (const key of Object.keys(taskEnv as TomlTable,)) {
+              names.add(key,);
+            }
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   Entries of the conf.d directory, when it exists.
+   */
+  let confEntries: Dirent[] = [];
+  try {
+    confEntries = await readdir(
+      join(
+        rootDir,
+        MISE_CONF_DIRECTORY,
+      ),
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  for (const entry of confEntries
+    .filter(function isToml(entry: Dirent,): boolean {
+      return entry.isFile() && entry.name.endsWith('.toml',);
+    },)
+    .toSorted(function byName(
+      left: Dirent,
+      right: Dirent,
+    ): number {
+      return left.name.localeCompare(right.name,);
+    },)) {
+    await addConfigFile({
+      path: join(
+        rootDir,
+        MISE_CONF_DIRECTORY,
+        entry.name,
+      ),
+      configRoot: rootDir,
+      includeTaskEnv: false,
+    },);
+  }
+  await addConfigFile({
+    path: join(
+      rootDir,
+      'mise.toml',
+    ),
+    configRoot: rootDir,
+    includeTaskEnv: (packagePath === null) || (packagePath === ''),
+  },);
+  if ((packagePath !== null) && (packagePath !== '')) {
+    await addConfigFile({
+      path: join(
+        rootDir,
+        packagePath,
+        'mise.toml',
+      ),
+      configRoot: join(
+        rootDir,
+        packagePath,
+      ),
+      includeTaskEnv: true,
+    },);
+  }
+  return {
+    values,
+    pathEntries,
+    names,
+  };
+}
+
+/**
+ Names a Pants target's `extra_env_vars` declares.
+
+ @param plan - selected task plan
+
+ @returns declared environment variable names
+ */
+function pantsDefinedEnvironmentNames(plan: TaskPlan,): Set<string> {
+  return new Set([
+    ...PANTS_BASE_ENV_NAMES,
+    ...Object.keys(plan.extraEnv,),
+    ...(plan.extraEnvNames ?? []),
+  ],);
+}
+
+/**
  Build the process environment for one fresh copy, adding the copy's node_modules
- bins and the source checkout's chromapm exposure links before inherited PATH.
+ bins, the Mise configuration's PATH entries and environment values, and the
+ source checkout's chromapm exposure links before inherited PATH.
 
  @param sourceRoot - source checkout root
 
@@ -3138,9 +3473,31 @@ async function environmentFor({
    */
   const inheritedPath = process.env[pathKey] ?? '';
   /**
+   Mise configuration for the fresh copy.
+   */
+  const mise = await miseEnvironmentOf({
+    rootDir: copyRoot,
+    packagePath: null,
+  },);
+  /**
    directories value computed for this task.
    */
-  const directories: string[] = [
+  const directories: string[] = [];
+  for (const entry of mise.pathEntries) {
+    /**
+     Absolute or copy-relative PATH entry.
+     */
+    const directory = isAbsolute(entry,)
+      ? entry
+      : join(
+        copyRoot,
+        entry,
+      );
+    if (!directories.includes(directory,)) {
+      directories.push(directory,);
+    }
+  }
+  for (const directory of [
     join(
       copyRoot,
       'node_modules',
@@ -3151,7 +3508,11 @@ async function environmentFor({
       '.cache',
       'chromapm-bin',
     ),
-  ];
+  ]) {
+    if (!directories.includes(directory,)) {
+      directories.push(directory,);
+    }
+  }
   for (const relativeModules of await nodeModulesDirectories(copyRoot,)) {
     /**
      bin value computed for this task.
@@ -3173,6 +3534,7 @@ async function environmentFor({
     .MISE_TRUSTED_CONFIG_PATHS;
   return {
     ...process.env,
+    ...mise.values,
     [pathKey]: directories.join(sep === '\\' ? ';' : ':',),
     MISE_TRUSTED_CONFIG_PATHS: (trusted === undefined) || (trusted === '')
       ? copyRoot
@@ -3872,7 +4234,31 @@ function renderProbeCommand(invocation: ProbeInvocation,): string {
 }
 
 /**
- Compare the commands and environments the two arms would start.
+ Split one normalized PATH value into sorted unique entries, treating entries
+ that differ only by their copy root as equal.
+
+ @param value - normalized PATH value
+
+ @returns sorted unique PATH entries
+ */
+function normalizedPathEntries(value: string,): string[] {
+  return [...new Set(value
+    .split(':',)
+    .map(function withoutTrailingSeparator(entry: string,): string {
+      return entry.length > 1 && entry.endsWith('/',)
+        ? entry.slice(
+          0,
+          -1,
+        )
+        : entry;
+    },)
+    .filter(function nonEmpty(entry: string,): boolean {
+      return entry !== '';
+    },),),].toSorted();
+}
+
+/**
+ Compare the commands and defined environment the two arms would start.
 
  @param taskRunInvocations - task-run arm captures
 
@@ -3882,19 +4268,30 @@ function renderProbeCommand(invocation: ProbeInvocation,): string {
 
  @param pantsRoot - Pants copy root
 
- @returns human-readable differences, empty when both arms agree
+ @param taskRunDefinedNames - environment names the repository Mise configuration sets
+
+ @param pantsDefinedNames - environment names the Pants target's extra_env_vars declares
+
+ @returns differences that fail the probe and ambient-only differences
  */
 function compareProbeInvocations({
   taskRunInvocations,
   taskRunRoot,
   pantsInvocations,
   pantsRoot,
+  taskRunDefinedNames,
+  pantsDefinedNames,
 }: {
   readonly taskRunInvocations: readonly ProbeInvocation[];
   readonly taskRunRoot: string;
   readonly pantsInvocations: readonly ProbeInvocation[];
   readonly pantsRoot: string;
-},): string[] {
+  readonly taskRunDefinedNames: ReadonlySet<string>;
+  readonly pantsDefinedNames: ReadonlySet<string>;
+},): {
+  readonly differences: readonly string[];
+  readonly ambientDifferences: readonly string[];
+} {
   /**
    Canonicalize and sort one arm's invocations.
 
@@ -3965,6 +4362,10 @@ function compareProbeInvocations({
    differences found.
    */
   const differences: string[] = [];
+  /**
+   ambient-only differences found.
+   */
+  const ambientDifferences: string[] = [];
   if (left.length !== right.length) {
     differences.push(`command count differs: task-run ${String(left.length,)} commands, pants ${String(right.length,)} commands`,);
   }
@@ -4031,16 +4432,71 @@ function compareProbeInvocations({
       ...Object.keys(rightInvocation.env,),
     ],),].toSorted();
     /**
-     keys whose values differ.
+     Defined environment keys whose presence or value differs.
      */
-    const differingKeys = envKeys.filter(function envDiffers(key: string,): boolean {
-      return leftInvocation.env[key] !== rightInvocation.env[key];
-    },);
+    const differingKeys = [...taskRunDefinedNames,]
+      .filter(function definedEnvDiffers(key: string,): boolean {
+        /**
+         Whether the Pants invocation carries this variable.
+         */
+        const pantsHas = Object.hasOwn(rightInvocation.env, key,);
+        /**
+         Whether the Pants target's extra_env_vars declares this variable.
+         */
+        const pantsDeclares = pantsDefinedNames.has(key,);
+        if ((!pantsDeclares) || (!pantsHas)) {
+          return true;
+        }
+        /**
+         Value in the task-run invocation.
+         */
+        const leftValue = leftInvocation.env[key];
+        /**
+         Value in the Pants invocation.
+         */
+        const rightValue = rightInvocation.env[key];
+        if ((leftValue === undefined) || (rightValue === undefined)) {
+          return leftValue !== rightValue;
+        }
+        if (key.toLowerCase() === 'path') {
+          /**
+           Sorted unique task-run PATH entries.
+           */
+          const leftEntries = normalizedPathEntries(leftValue,);
+          /**
+           Sorted unique Pants PATH entries.
+           */
+          const rightEntries = normalizedPathEntries(rightValue,);
+          return leftEntries.length !== rightEntries.length
+            || leftEntries.some(function entryDiffers(
+              entry: string,
+              entryIndex: number,
+            ): boolean {
+              return entry !== rightEntries[entryIndex];
+            },);
+        }
+        return leftValue !== rightValue;
+      },)
+      .toSorted();
     if (differingKeys.length > 0) {
       differences.push(`environment differs (${differingKeys.join(', ',)}): ${renderProbeCommand(leftInvocation,)}`,);
     }
+    /**
+     Ambient keys present in either capture but defined by neither side.
+     */
+    const ambientKeys = envKeys.filter(function ambientOnly(key: string,): boolean {
+      return (!taskRunDefinedNames.has(key,))
+        && (!pantsDefinedNames.has(key,))
+        && (leftInvocation.env[key] !== rightInvocation.env[key]);
+    },);
+    if (ambientKeys.length > 0) {
+      ambientDifferences.push(`ambient-only environment (${ambientKeys.join(', ',)}): ${renderProbeCommand(leftInvocation,)}`,);
+    }
   }
-  return differences;
+  return {
+    differences,
+    ambientDifferences,
+  };
 }
 
 //endregion Probe mode
@@ -4363,13 +4819,23 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         ],
       },);
       /**
-       probeDifferences value computed for this task.
+       Mise environment the task is defined with.
        */
-      const probeDifferences = compareProbeInvocations({
+      const miseDefined = await miseEnvironmentOf({
+        rootDir: taskSourceRoot,
+        packagePath: options.packagePath,
+        taskName: selected.taskName,
+      },);
+      /**
+       Probe comparison result for this task.
+       */
+      const probeComparison = compareProbeInvocations({
         taskRunInvocations: await readProbeCapture(taskRunCapture,),
         taskRunRoot: taskRunCopy.root,
         pantsInvocations: await readProbeCapture(pantsCapture,),
         pantsRoot: pantsCopy.root,
+        taskRunDefinedNames: miseDefined.names,
+        pantsDefinedNames: pantsDefinedEnvironmentNames(selected.plan,),
       },);
       addResult({
         taskName: selected.taskName,
@@ -4381,7 +4847,8 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         taskRunTimedOut: taskRunRun.timedOut,
         pantsTimedOut: pantsRun.timedOut,
         differences: [],
-        probeDifferences,
+        probeDifferences: probeComparison.differences,
+        probeAmbientDifferences: probeComparison.ambientDifferences,
         taskRunLog,
         pantsLog,
       },);
@@ -4501,11 +4968,18 @@ function formatTaskReportLines(task: CompareTaskResult,): string[] {
      */
     const probeDifferences = task.probeDifferences ?? [];
     /**
+     Ambient-only differences on this task.
+     */
+    const probeAmbientDifferences = task.probeAmbientDifferences ?? [];
+    /**
      lines value computed for this task.
      */
     const lines: string[] = [`probed ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(probeDifferences.length,)} probe differences`,];
     for (const difference of probeDifferences) {
       lines.push(`  probe difference: ${difference}`,);
+    }
+    for (const difference of probeAmbientDifferences) {
+      lines.push(`  ${difference}`,);
     }
     return lines;
   }
