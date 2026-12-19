@@ -475,6 +475,43 @@ At about 18:17 the owner added:
 Should have fewer rate limits."
 so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
 
+## What a run costs, and Neuralwatt's free daily energy first
+
+At about 18:20 the owner asked whether Ember is cheaper and faster than DeepSeek
+"(with DeepSeek's subsidization of our DeepSeek providers)",
+then corrected a report that gave the DeepSeek writer's run a cost of zero:
+"You're supposed to calculate DeepSeek's cost by doing the math and not stop at 0."
+and gave the plans:
+Qwen Token Plan Pro at USD 124 a quarter,
+Synthetic Bigger at USD 300 a month,
+OpenCode Go Plus at USD 40 a month,
+and Neuralwatt Max quarterly
+(USD 550 a quarter by Neuralwatt's pricing changelog),
+adding "Be careful with Neuralwatt:
+I have a lot of Overage on that".
+Asked to add a rule that prices a flat-rate plan's usage,
+the owner answered "Don't add".
+The owner then wrote "Of course per run.":
+model trials compare what each run costs.
+A run on a plan costs the plan's share of list price times the run's tokens at list price,
+the share being the plan's fee and overage over the list value it served in the same period;
+over 2026-11-19 to 2026-12-19 that share was about 11% for the Qwen plan,
+14% for OpenCode Go,
+46% for Synthetic and at least 86% for Neuralwatt,
+valued at Qwen Cloud's pay-as-you-go DeepSeek V4.1 Flash prices.
+
+Asked whether the writer should use Neuralwatt's free daily energy
+(825 Wh a day on DeepSeek-V4.1-Flash and GLM-5.3-Flash,
+not `-speed`,
+until 2027-03-31,
+of which 13 Wh was used on 2026-12-19)
+before the paid members,
+the owner answered "Free energy first (Recommended)":
+the writer's router asks Neuralwatt first while the day's free energy lasts,
+read from Neuralwatt's quota API,
+then falls back to its order;
+whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
