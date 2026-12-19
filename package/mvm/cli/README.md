@@ -2516,10 +2516,12 @@ and refuses a guest made without one.
 Select it per command with `--backend hetzner` (or `export MVM_BACKEND=hetzner`).
 It provisions real,
 billed Hetzner servers,
-so an `HCLOUD_TOKEN` must be available in the environment or the repository's encrypted `.env.local.json`.
+so an `HCLOUD_TOKEN` must be available in the environment or the repository's
+encrypted `.env.local.json`.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
-mvm reads it from the environment first and, when that lacks it, from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+mvm reads it from the environment first and, when that lacks it, from
+`.env.local.json` through `@monochromatic-dev/env-local-json-core`,
 keeping a store value out of `process.env` and out of child processes.
 
 ```sh
@@ -2612,7 +2614,8 @@ Notes:
 
 A live,
 billed integration test lives at `src/backend/hetzner/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when `HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
+`HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
 
 ```sh
 mise run //package/mvm/cli:test:hetzner
@@ -2623,7 +2626,8 @@ mise run //package/mvm/cli:test:hetzner
 Select it per command with `--backend ovh` (or `export MVM_BACKEND=ovh`).
 It provisions real,
 billed OVHcloud Public Cloud instances,
-so the five names in [Making the keys](#making-the-keys) must be available in the environment or the repository's encrypted `.env.local.json`.
+so the five names in [Making the keys](#making-the-keys) must be available in
+the environment or the repository's encrypted `.env.local.json`.
 
 Every instance this backend makes is on the **hourly** price.
 OVHcloud meters that price by the second,
@@ -2706,7 +2710,8 @@ Store the five names with `mise run --raw secrets:edit`:
   the Public Cloud project's identifier,
   the `serviceName` every API path carries
 
-mvm reads them from the environment first and, when that lacks them, from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+mvm reads them from the environment first and, when that lacks them, from
+`.env.local.json` through `@monochromatic-dev/env-local-json-core`,
 keeping store values out of `process.env` and out of child processes.
 `mvm --backend ovh list` with any of them missing names the first missing one
 and exits non-zero.
@@ -3178,7 +3183,8 @@ and mvm names none.
 
 A live,
 billed integration test lives at `src/backend/ovh/provision.expensive.unit.test.ts`.
-It is excluded from `test:unit` (the `.expensive.` marker) and only runs when all five names are set in the environment or `.env.local.json`.
+It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
+all five names are set in the environment or `.env.local.json`.
 It creates one instance with at least two vCPUs and 4 GiB of memory,
 runs one command,
 pushes and pulls one file,

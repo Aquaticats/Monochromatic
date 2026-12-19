@@ -22,6 +22,7 @@ import {
   NO_CREDENTIAL_VALUE,
   requireCredentials,
   requireToken,
+  selectBackendWithStoredCredentials,
 } from '../../dist/final/node/index.mjs';
 
 /**
@@ -235,6 +236,14 @@ await describe({
           env: {},
           name: 'HCLOUD_TOKEN',
         },),).toBe(NO_CREDENTIAL_VALUE,);
+      },
+    },),
+    it({
+      name: 'selectBackendWithStoredCredentials selects a backend whose kind reads no stored credential',
+      fn: async () => {
+        using _credentials = cleanStoredCredentials();
+        const backend = await selectBackendWithStoredCredentials('beam',);
+        expect(backend.list,).toBeTypeOf('function',);
       },
     },),
     it({
