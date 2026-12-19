@@ -5,6 +5,15 @@
   "type": "module",
   "version": "0.0.0",
   "private": true,
+  "pants": {
+    "tasks": {
+      "fuzz": {
+        "env": [
+          "usage_budget"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

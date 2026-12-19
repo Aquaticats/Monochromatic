@@ -98,8 +98,8 @@ await describe({
               args: ['install', '--lockfile-only', '--frozen-lockfile',],
             },],);
             expect(checkNamed({ name: 'pnpr-server-config', },).commands,).toStrictEqual([{
-              file: 'task-run',
-              args: ['//package/config/pnpr:check:config',],
+              file: 'pants',
+              args: ['--no-pantsd', 'export-codegen', '//package/config/pnpr:check.config',],
             },],);
           },
         },),

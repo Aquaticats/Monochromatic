@@ -31,6 +31,10 @@ import {
   validCargoBinstallUrl,
   validRustVersionPin,
 } from './music-player-release-action-support.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region The two converted steps
 
@@ -221,8 +225,8 @@ async function installLockedRustTools(): Promise<void> {
  */
 async function writeDesktopNotices(): Promise<void> {
   await runProgramOrEnd({
-    file: 'task-run',
-    args: ['//package/music-player/desktop-app:notices',],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: '//package/music-player/desktop-app:notices', },),
     cwd: process.cwd(),
   },);
   await runProgramOrEnd({

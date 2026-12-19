@@ -16,6 +16,10 @@ import {
   say,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region Command helpers
 
@@ -217,8 +221,8 @@ export async function packageMacOsDiskImage(): Promise<void> {
     ],
   },);
   await programOrEnd({
-    file: 'task-run',
-    args: ['//package/music-player/desktop-app:bundle:macos',],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: '//package/music-player/desktop-app:bundle:macos', },),
     env: { MP_MACOS_BINARY: 'dist/music-player', },
   },);
   await programOrEnd({

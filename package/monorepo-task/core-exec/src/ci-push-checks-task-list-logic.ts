@@ -28,7 +28,7 @@ import {
 const WORD_SEPARATOR = ' ';
 
 /**
- One task line, as the argument words `task-run` is given.
+ One task line, as the argument words the workflow gives.
 
  @param line - one line of `TASKS`
 

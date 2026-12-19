@@ -219,8 +219,8 @@ export function escapeWindowsBatchArgument(argument: string,): string {
 
  @example
  ```ts
- const escaped = escapeWindowsBatchFile('C:\\Program Files\\task-run.cmd');
- // 'C:\\Program^ Files\\task-run.cmd'
+ const escaped = escapeWindowsBatchFile('C:\\Program Files\\pants.cmd');
+ // 'C:\\Program^ Files\\pants.cmd'
  ```
  */
 export function escapeWindowsBatchFile(file: string,): string {

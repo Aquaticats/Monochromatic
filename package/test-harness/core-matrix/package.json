@@ -17,6 +17,20 @@
   "bin": {
     "cachyos-image": "dist/final/node/bin.mjs"
   },
+  "pants": {
+    "tasks": {
+      "test": {
+        "env": [
+          "CONTAINER_LIMIT_DISK_WEIGHT"
+        ]
+      },
+      "test:unit": {
+        "env": [
+          "CONTAINER_LIMIT_DISK_WEIGHT"
+        ]
+      }
+    }
+  },
   "files": [
     "dist/final",
     "src",

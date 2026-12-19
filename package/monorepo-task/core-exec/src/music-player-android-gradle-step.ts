@@ -24,6 +24,10 @@ import {
   sayOnStandardError,
   StepExitError,
 } from './github-actions-step-support.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region Inspect the first task's diagnostics without keeping a build log in memory
 
@@ -92,8 +96,8 @@ await runStep(async function androidReleaseTask() {
    Both attempts run the same task with its inherited environment.
    */
   const request = {
-    file: 'task-run',
-    args: [`//package/music-player/android-app:${task}`,],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: `//package/music-player/android-app:${task}`, },),
     cwd: process.cwd(),
   };
   /**

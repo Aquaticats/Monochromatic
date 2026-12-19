@@ -2,7 +2,7 @@
  The heavy Linux job's task loop of `.github/workflows/push-checks.yml`: the build and unit tasks of the two fast subsets
  the plan selected, run one after another, each one starting whatever the tasks before it did.
 
- The replaced `advisory-core.yml` wrote one `task-run` line per task into a step, and the runner runs a Linux step that
+ The replaced `advisory-core.yml` wrote one task line per task into a step, and the runner runs a Linux step that
  names no shell as `bash -e`, so the first failing line ended the step and the tasks after it never started
  (`doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`). The plan's own answer is one loop
  instead of one job per task, because a loop bills one rounded minute where a matrix bills one per leg, so this program is
@@ -167,7 +167,7 @@ export type TaskOutcome = {
 /**
  Runs one task of the loop.
 
- Injection is how the tests reach the loop without a task runner: a stand-in answers instead of `task-run`.
+ Injection is how the tests reach the loop without a task runner: a stand-in answers instead of Pants.
  */
 export type TaskRunner = (task: SubsetTask,) => Promise<number>;
 

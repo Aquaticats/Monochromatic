@@ -254,7 +254,7 @@ adhoc_tool(
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test:unit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test:unit", "CONTAINER_LIMIT_DISK_WEIGHT"],
     timeout=900,
     log_output=True,
 )
@@ -268,7 +268,7 @@ adhoc_tool(
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test:unit"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test:unit", "CONTAINER_LIMIT_DISK_WEIGHT"],
     timeout=900,
     log_output=True,
 )
@@ -281,7 +281,7 @@ adhoc_tool(
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/test-harness/core-matrix:test", "CONTAINER_LIMIT_DISK_WEIGHT"],
     timeout=900,
     log_output=True,
 )

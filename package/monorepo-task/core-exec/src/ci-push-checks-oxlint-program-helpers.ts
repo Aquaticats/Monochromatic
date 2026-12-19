@@ -1,5 +1,5 @@
 /**
- Path and task-file helpers the Oxlint package check's program runner reads before starting a program.
+ Path helpers the Oxlint package check's program runner reads before starting a program.
 
  @module
  */
@@ -10,13 +10,6 @@ import {
   relative,
   sep,
 } from 'node:path';
-
-import { readTextIfPresent, } from './github-actions-step-support.ts';
-import {
-  NOTHING_FOUND,
-  present,
-  type Absence,
-} from './ci-push-checks-types.ts';
 
 /**
  The `PATH` one package's tools are found through: every `node_modules/.bin` from the package folder up to the root,
@@ -90,56 +83,4 @@ export function pathWithPackageBins({
     inheritedPath,
   );
   return directories.join(delimiter,);
-}
-
-/**
- Whether the package's `task.ts` declares one task name, which the mise-free `task-run` loads its tasks from.
-
- @param folder - repository-relative package directory
-
- @param cwd - the checkout root
-
- @param taskName - the task the check wants to run
-
- @returns why the task cannot run there, or {@link NOTHING_FOUND} when it is declared
-
- @example
- ```ts
- await missingTaskFileReasonOf({ folder: 'package/a/b', cwd: process.cwd(), taskName: 'build', });
- ```
- */
-export async function missingTaskFileReasonOf({
-  folder,
-  cwd,
-  taskName,
-}: {
-  readonly folder: string;
-  readonly cwd: string;
-  readonly taskName: string;
-},): Promise<Absence<string>> {
-  /**
-   The package's CI task file, empty when it is missing.
-   */
-  const text = await readTextIfPresent(join(
-    cwd,
-    folder,
-    'task.ts',
-  ),);
-  if (text === '') {
-    return present(`it needs a build and has no task.ts, which CI's mise-free task-run loads tasks from`,);
-  }
-  /**
-   The quoted spellings a task key can take in the task file.
-   */
-  const quoted = [
-    `'${taskName}'`,
-    `"${taskName}"`,
-    `\`${taskName}\``,
-  ];
-  if (!quoted.some(function isDeclared(spelling: string,): boolean {
-    return text.includes(spelling,);
-  },)) {
-    return present(`it needs a build and its task.ts declares no ${taskName} task for CI's mise-free task-run`,);
-  }
-  return NOTHING_FOUND;
 }

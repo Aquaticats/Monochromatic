@@ -34,6 +34,9 @@
         "session": true,
         "binaries": [
           "podman"
+        ],
+        "env": [
+          "CONTAINER_LIMIT_DISK_WEIGHT"
         ]
       }
     }

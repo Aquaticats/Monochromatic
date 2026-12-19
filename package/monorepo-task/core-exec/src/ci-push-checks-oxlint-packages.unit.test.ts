@@ -915,7 +915,7 @@ await describe({
                 return {
                   status: FAILED_STATUS,
                   stdout: '',
-                  unavailable: 'it needs a build and has no task.ts, which CI\'s mise-free task-run loads tasks from',
+                  unavailable: 'it needs a build and declares no build or build:js task to run on this machine',
                 };
               },
               runTask: async function unexpected() {

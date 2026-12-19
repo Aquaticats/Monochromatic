@@ -2,8 +2,8 @@
  The check that builds every committed plugin bundle and compares the result with the file the commit holds.
 
  The subjects come from what Git tracks, not from a list, so a plugin added later is found the same way. Each package's
- own `build` task runs through the workflow's `task-run`, then Git reports every tracked or untracked file under the
- built folder the build changed. A red check names the plugin, the file, and the one command that rebuilds and repairs
+ own `build` task runs through Pants, then Git reports every tracked or untracked file under the built folder the build
+ changed. A red check names the plugin, the file, and the one command that rebuilds and repairs
  it.
 
  @module
@@ -29,6 +29,10 @@ import {
   formatDriftLine,
   formatStatusFailureLine,
 } from './ci-push-checks-plugin-bundles-report.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 
 export type {
@@ -66,7 +70,7 @@ export type PluginBundleCheckOptions = {
    */
   readonly runGit: PluginBundleProgramRunner;
   /**
-   Runs each plugin's own build task through `task-run`.
+   Runs each plugin's own build task through Pants.
    */
   readonly runBuild: PluginBundleProgramRunner;
   /**
@@ -147,7 +151,7 @@ function reportChangedFiles({
 
  @param runGit - runs Git's listing, diff and status commands
 
- @param runBuild - runs each plugin's own build task through `task-run`
+ @param runBuild - runs each plugin's own build task through Pants
 
  @param print - prints a line of the check's report
 
@@ -231,8 +235,8 @@ export async function checkCommittedPluginBundles({
      What the plugin's own build task left.
      */
     const built = await runBuild({
-      file: 'task-run',
-      args: [pluginBuildTaskOf({ plugin: bundle.plugin, },),],
+      file: PANTS_PROGRAM,
+      args: pantsExportCodegenArgsOf({ task: pluginBuildTaskOf({ plugin: bundle.plugin, },), },),
       cwd,
     },);
     if (built.status !== 0) {

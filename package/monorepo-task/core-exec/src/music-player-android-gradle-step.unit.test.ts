@@ -64,7 +64,7 @@ async function run({
 },): Promise<ReleaseStepRun> {
   await using fixture = await createReleaseStepFixture();
   await writeScript({
-    path: join(fixture.programs, 'task-run',),
+    path: join(fixture.programs, 'pants',),
     source: taskRunner,
   },);
   return await fixture.run({
@@ -88,7 +88,7 @@ await describe({
       name: 'hands off a missing Gradle plugin and preserves the original diagnostic',
       fn: async function pluginResolves() {
         const result = await run({ diagnostic: missingPlugin, },);
-        const invocation = '//package/music-player/android-app:notices\n';
+        const invocation = '--no-pantsd export-codegen //package/music-player/android-app:notices\n';
         expect(result.status,).toBe(0,);
         expect(result.stdout,).toBe(invocation,);
         expect(result.outputs.fresh_runner,).toBe('true',);

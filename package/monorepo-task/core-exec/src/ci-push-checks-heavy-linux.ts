@@ -23,6 +23,10 @@ import {
   type TaskOutcome,
 } from './ci-push-checks-heavy-linux-logic.ts';
 import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
+import {
   appendToRunnerFile,
   requiredEnvironment,
   runProgram,
@@ -38,7 +42,7 @@ import {
 const NO_FAILURES = 0;
 
 /**
- Runs one `mise` task through the `task-run` the job's setup put on `PATH`.
+ Runs one `mise` task through the Pants the job's setup put on `PATH`.
 
  @param task - the task to run
 
@@ -51,11 +55,11 @@ const NO_FAILURES = 0;
  */
 async function runOneTask(task: SubsetTask,): Promise<number> {
   /**
-   What the task runner left; the task's own output is the step's, so neither stream is captured.
+   What the Pants target left; the target's own output is the step's, so neither stream is captured.
    */
   const outcome = await runProgram({
-    file: 'task-run',
-    args: [task.task,],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: task.task, },),
     cwd: process.cwd(),
   },);
   return outcome.status;

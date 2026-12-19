@@ -252,7 +252,7 @@ function recordingBuilds({
     requests,
     runBuild: async function answer(request,) {
       requests.push(request,);
-      return answers.get(request.args[0] ?? '',)
+      return answers.get(request.args.at(-1) ?? '',)
         ?? {
           status: OK_STATUS,
           stdout: '',
@@ -408,8 +408,8 @@ async function createRepositoryFixture(): Promise<AsyncDisposable & {
   await mkdir(standIn, { mode: 0o700, },);
   await mkdir(join(folder, 'home',),);
   await mkdir(join(folder, 'runtime',),);
-  await writeFile(join(standIn, 'task-run',), STAND_IN_TASK_RUN,);
-  await chmod(join(standIn, 'task-run',), 0o755,);
+  await writeFile(join(standIn, 'pants',), STAND_IN_TASK_RUN,);
+  await chmod(join(standIn, 'pants',), 0o755,);
   /**
    The committed bundle file's path inside the checkout.
    */
@@ -632,10 +632,16 @@ await describe({
             expect(result.status,).toBe(OK_STATUS,);
             expect(result.errors,).toStrictEqual([],);
             expect(result.buildRequests.map(function taskOf(request,) {
-              return request.args[0];
+              return request.args.at(-1);
             },),).toStrictEqual([
               `//${GUARDRAIL}:build`,
               `//${OTHER_PLUGIN}:build`,
+            ],);
+            expect(result.buildRequests.map(function argsOf(request,) {
+              return request.args;
+            },),).toStrictEqual([
+              ['--no-pantsd', 'export-codegen', `//${GUARDRAIL}:build`,],
+              ['--no-pantsd', 'export-codegen', `//${OTHER_PLUGIN}:build`,],
             ],);
             expect(result.printed.join('\n',),).toContain('Checking 2 committed plugin bundle folder(s)',);
             expect(result.printed.join('\n',),).toContain(`plugin guardrail (${GUARDRAIL}): 2 committed file(s) match the build.`);
@@ -871,7 +877,7 @@ await describe({
             /**
              Where the dependency preparation step stands.
              */
-            const prepareAt = workflow.indexOf('run: task-run prepare:pnpm',);
+            const prepareAt = workflow.indexOf('run: pants --no-pantsd export-codegen //:prepare.pnpm',);
             /**
              Where the plugin-bundle check step's id stands.
              */
