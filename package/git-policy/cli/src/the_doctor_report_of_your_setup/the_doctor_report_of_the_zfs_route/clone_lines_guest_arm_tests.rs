@@ -160,7 +160,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_DOCTOR_REMOVAL_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_DOCTOR_REMOVAL_ROOT";
 
 /// The folder the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-doctor-removal-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-doctor-removal-fixture";
 
 /// The pool this arm builds when the driver names none.
 const DEFAULT_POOL: &str = "zfsdoctorremoval";

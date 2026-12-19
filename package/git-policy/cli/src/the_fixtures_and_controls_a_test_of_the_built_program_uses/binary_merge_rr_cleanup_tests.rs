@@ -270,7 +270,7 @@ fn remove_settled_with(
 
 /// The rerere cache a merge the wrapper finishes itself leaves in a linked worktree:
 /// no entry may name a conflict the merge no longer has,
-/// which is the state the `/var/home/user/temp/agent/pi-runs` report found in `.git/worktrees/<name>/MERGE_RR`.
+/// which is the state the `~/temp/agent/pi-runs` report found in `.git/worktrees/<name>/MERGE_RR`.
 #[test]
 fn a_merge_finished_in_a_linked_worktree_leaves_no_conflict_entry_behind() {
     let fixture: Fixture = fixture("word-merge-rr-linked");

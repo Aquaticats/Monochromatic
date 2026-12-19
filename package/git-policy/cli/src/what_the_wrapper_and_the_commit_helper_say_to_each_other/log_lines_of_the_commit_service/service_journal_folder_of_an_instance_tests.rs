@@ -3,6 +3,7 @@
 //! and a journal folder read back names the state folder that holds it.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// What:
 ///  The folder the unit gives an instance is the folder the wrapper's state folder holds.
@@ -12,7 +13,10 @@ use super::*;
 /// or the look finds no journal and reports nothing.
 #[test]
 fn the_journal_folder_is_the_one_the_unit_names() {
-    let wrapper_state: PathBuf = PathBuf::from("/home/a/.local/state/monochromatic-git-policy-cli");
+    let wrapper_state: PathBuf = PathBuf::from(control_home(
+        "a",
+        ".local/state/monochromatic-git-policy-cli",
+    ));
     let instance: &str = "3f9a3f9a3f9a3f9a3f9a3f9a3f9a3f9a";
     let journal: PathBuf = journal_of(wrapper_state.as_path(), instance);
     assert_eq!(
@@ -22,7 +26,7 @@ fn the_journal_folder_is_the_one_the_unit_names() {
     );
     assert_eq!(
         state_dir_of_journal(journal.as_path(), instance),
-        Some(PathBuf::from("/home/a/.local/state")),
+        Some(PathBuf::from(control_home("a", ".local/state"))),
         "and it reads back as the state folder"
     );
 }
@@ -39,7 +43,11 @@ fn a_journal_folder_of_another_shape_names_no_state_folder() {
     let other: &str = "0d1e0d1e0d1e0d1e0d1e0d1e0d1e0d1e";
     let elsewhere: PathBuf = PathBuf::from("/tmp/somewhere/service").join(instance);
     let another_instance: PathBuf = journal_of(
-        PathBuf::from("/home/a/.local/state/monochromatic-git-policy-cli").as_path(),
+        PathBuf::from(control_home(
+            "a",
+            ".local/state/monochromatic-git-policy-cli",
+        ))
+        .as_path(),
         other,
     );
     assert_eq!(

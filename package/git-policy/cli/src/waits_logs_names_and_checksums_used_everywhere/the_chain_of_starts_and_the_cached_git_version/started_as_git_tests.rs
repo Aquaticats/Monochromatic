@@ -14,6 +14,7 @@
 //! ```
 #![cfg(unix)]
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The marker,
 /// its parser,
 /// the check and the builders under test.
@@ -440,8 +441,10 @@ fn the_refusal_names_what_a_person_needs() {
 #[test]
 fn a_chain_whose_own_environment_has_no_marker_continues_the_nearest_one_above_it() {
     let own: Vec<(OsString, OsString)> = vec![(OsString::from("PATH"), OsString::from("/nowhere"))];
-    let unmarked: Vec<(OsString, OsString)> =
-        vec![(OsString::from("HOME"), OsString::from("/home/someone"))];
+    let unmarked: Vec<(OsString, OsString)> = vec![(
+        OsString::from("HOME"),
+        OsString::from(control_home("someone", "")),
+    )];
     let nearer: Vec<(OsString, OsString)> = vec![(
         OsString::from(STARTED_AS_GIT_VARIABLE),
         marker_value(StartMode::Child, 700, STARTER_IDENTITY, 2),

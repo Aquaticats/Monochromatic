@@ -58,7 +58,7 @@ fn canonical(path: &Path) -> PathBuf {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const folded = lexical('/home/user/./Monochromatic//package/../');
+/// const folded = lexical('~/./Monochromatic//package/../');
 /// ```
 fn lexical(path: &Path) -> PathBuf {
     let mut folded: PathBuf = PathBuf::new();

@@ -11,6 +11,7 @@
 //! checkUserCacheMount(cache, pin, { source: 'pool/cache', root: '/' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin::check_pin;
 use crate::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::{
@@ -47,7 +48,7 @@ fn facts(source: &str) -> MountFacts {
         parent_id: 1,
         root: PathBuf::from("/"),
         optional_fields: Vec::new(),
-        mount_point: PathBuf::from("/home/one/.cache"),
+        mount_point: PathBuf::from(control_home("one", ".cache")),
         filesystem_type: String::from("zfs"),
         source: String::from(source),
         mount_options: Vec::new(),

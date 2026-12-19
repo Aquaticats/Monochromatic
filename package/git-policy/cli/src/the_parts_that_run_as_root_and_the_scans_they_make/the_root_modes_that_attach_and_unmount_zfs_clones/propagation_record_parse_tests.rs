@@ -20,6 +20,7 @@
 //! expect(() => parseRecord(text.replace('kind checkout-propagation', 'kind clone-mount-readiness'))).toThrow();
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_record::PropagationRecord;
@@ -45,16 +46,17 @@ fn applied() -> PropagationRecord {
         mount_id: Some(9001),
         mount_id_old: Some(41),
         mount_namespace_id: Some(4_022_345_678),
-        checkout: Some(String::from("/home/user/Monochromatic")),
+        checkout: Some(String::from(control_home("user", "Monochromatic"))),
         source: Some(String::from("pool/home/monochromatic-git-checkout")),
         before: Some(MountPropagation::of_the_kernel_set(libc::MS_SHARED).expect("shared")),
         after: Some(MountPropagation::of_the_kernel_set(libc::MS_PRIVATE).expect("private")),
         master: None,
         beneath: SharedMountsBeneath::Counted {
             count: 1,
-            paths: vec![String::from(
-                "/home/user/Monochromatic/package/vm-builder/cli/output",
-            )],
+            paths: vec![String::from(control_home(
+                "user",
+                "Monochromatic/package/vm-builder/cli/output",
+            ))],
         },
         outcome: PropagationOutcome::Applied,
         step: PropagationStep::NoStep,
@@ -125,10 +127,10 @@ fn the_paths_follow_the_count_and_a_reader_reads_them_back() {
     record.beneath = SharedMountsBeneath::Counted {
         count: 5,
         paths: vec![
-            String::from("/home/user/Monochromatic/a"),
-            String::from("/home/user/Monochromatic/b"),
-            String::from("/home/user/Monochromatic/c"),
-            String::from("/home/user/Monochromatic/d"),
+            String::from(control_home("user", "Monochromatic/a")),
+            String::from(control_home("user", "Monochromatic/b")),
+            String::from(control_home("user", "Monochromatic/c")),
+            String::from(control_home("user", "Monochromatic/d")),
         ],
     };
     let text: String = record.text();

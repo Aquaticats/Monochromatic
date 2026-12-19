@@ -16,6 +16,7 @@
 //! expect(() => parse(['sweep'])).toThrow(ArgumentRefusal.UnknownMode);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::parse;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::version_line;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_install_paths::{
@@ -62,7 +63,7 @@ fn arguments(words: &[&str]) -> Vec<OsString> {
 fn adoption() -> HandlerMode {
     return HandlerMode::AdoptWorktreeParent(
         crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::AdoptRequest {
-            checkout: PathBuf::from("/home/user/Monochromatic"),
+            checkout: PathBuf::from(control_home("user", "Monochromatic")),
             device: 66306,
             inode: 1_234_567,
         },
@@ -231,19 +232,19 @@ fn the_holder_scan_reads_its_dataset_and_its_nonce() {
 #[test]
 fn the_two_new_modes_read_their_options() {
     let recorded = HandlerMode::RecordCheckout(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::RecordCheckoutRequest {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
+        checkout: PathBuf::from(control_home("user", "Monochromatic")),
         replace: None,
     });
     assert_eq!(
         parse(&arguments(&[
             "record-checkout",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic"
+            control_home("user", "Monochromatic")
         ])),
         Ok(recorded)
     );
     let replacing = HandlerMode::RecordCheckout(crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::RecordCheckoutRequest {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
+        checkout: PathBuf::from(control_home("user", "Monochromatic")),
         replace: Some(String::from("9876543210987654321")),
     });
     assert_eq!(
@@ -252,7 +253,7 @@ fn the_two_new_modes_read_their_options() {
             REPLACE_OPTION,
             "9876543210987654321",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic"
+            control_home("user", "Monochromatic")
         ])),
         Ok(replacing)
     );
@@ -354,7 +355,7 @@ fn the_adoption_reads_its_three_options_in_any_order() {
         parse(&arguments(&[
             "adopt-worktree-parent",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
             DEVICE_OPTION,
             "66306",
             INODE_OPTION,
@@ -370,7 +371,7 @@ fn the_adoption_reads_its_three_options_in_any_order() {
             DEVICE_OPTION,
             "66306",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic"
+            control_home("user", "Monochromatic")
         ])),
         Ok(adoption())
     );
@@ -706,11 +707,11 @@ fn the_boot_units_write_reads_its_checkout_and_its_flags() {
         parse(&arguments(&[
             "write-boot-units",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
             PRINT_OPTION,
         ])),
         Ok(HandlerMode::WriteBootUnits(WriteBootUnitsRequest {
-            checkout: PathBuf::from("/home/user/Monochromatic"),
+            checkout: PathBuf::from(control_home("user", "Monochromatic")),
             print: true,
             replace: false,
         }))
@@ -720,10 +721,10 @@ fn the_boot_units_write_reads_its_checkout_and_its_flags() {
             "write-boot-units",
             REPLACE_OPTION,
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
         ])),
         Ok(HandlerMode::WriteBootUnits(WriteBootUnitsRequest {
-            checkout: PathBuf::from("/home/user/Monochromatic"),
+            checkout: PathBuf::from(control_home("user", "Monochromatic")),
             print: false,
             replace: true,
         }))
@@ -732,7 +733,7 @@ fn the_boot_units_write_reads_its_checkout_and_its_flags() {
         parse(&arguments(&[
             "write-boot-units",
             CHECKOUT_OPTION,
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
             PRINT_OPTION,
             PRINT_OPTION,
         ])),

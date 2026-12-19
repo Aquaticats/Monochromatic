@@ -499,7 +499,7 @@ pub(crate) async fn proved_awaiting(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// theFilesystemProvesNoTryCanReachIt('/home/x/clone', 'sub/dir/backup.git') // false: a drive may be mounted at `sub`
+/// theFilesystemProvesNoTryCanReachIt('~/clone', 'sub/dir/backup.git') // false: a drive may be mounted at `sub`
 /// ```
 fn the_filesystem_proves_no_try_can_reach_it(
     worktree: &Path,

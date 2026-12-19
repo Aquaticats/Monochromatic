@@ -61,7 +61,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! standsInItsOwnMountNamespace('/proc/4242', '/proc', '/home/me/repo/.claude/worktrees/one') // boolean
+//! standsInItsOwnMountNamespace('/proc/4242', '/proc', '~/repo/.claude/worktrees/one') // boolean
 //! ```
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{

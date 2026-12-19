@@ -13,6 +13,7 @@
 //! expect(checkContainer(datasetWith({ canmount: 1 }))).toMatchObject({ kind: 'finding', field: 'canmount' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_datasets::{
     DatasetBuilder,
     dataset,
@@ -262,7 +263,7 @@ fn a_checkout_at_another_path_is_a_finding_naming_the_mountpoint() {
             ),
         },
         DatasetBuilder::checkout()
-            .mountpoint("/home/user/elsewhere")
+            .mountpoint(control_home("user", "elsewhere"))
             .build(),
     );
     let super::CheckOutcome::Finding {

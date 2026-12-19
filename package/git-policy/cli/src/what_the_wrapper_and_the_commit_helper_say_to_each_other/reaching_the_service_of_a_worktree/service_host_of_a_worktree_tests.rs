@@ -1,5 +1,6 @@
 //! Controls of the paths one command derives for a worktree's service.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::socket_path;
 
@@ -11,12 +12,12 @@ use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const host = { runtimeDir: '/run/user/1000', stateDir: '/home/a/.local/state', serviceBinary: '/bin/git', git: '/usr/bin/git', instance: '3f9a', gitDir: '/repo/.git' };
+/// const host = { runtimeDir: '/run/user/1000', stateDir: '~/.local/state', serviceBinary: '/bin/git', git: '/usr/bin/git', instance: '3f9a', gitDir: '/repo/.git' };
 /// ```
 fn a_host() -> ServiceHost {
     return ServiceHost {
         runtime_dir: PathBuf::from("/run/user/1000"),
-        state_dir: PathBuf::from("/home/a/.local/state"),
+        state_dir: PathBuf::from(control_home("a", ".local/state")),
         service_binary: PathBuf::from("/bin/git"),
         git: PathBuf::from("/usr/bin/git"),
         instance: String::from("3f9a"),
@@ -46,7 +47,8 @@ fn the_paths_are_the_ones_the_unit_used_to_name() {
     assert_eq!(
         host.journal(),
         PathBuf::from(format!(
-            "/home/a/.local/state/{}/service/3f9a",
+            "{}/.local/state/{}/service/3f9a",
+            control_home("a", ""),
             SERVICE_UNIT.current
         ))
     );
@@ -98,17 +100,23 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
     assert_eq!(
         runtime_directory(
             Some(Path::new("/run/user/1000")),
-            Some(Path::new("/home/a"))
+            Some(Path::new(control_home("a", "")))
         ),
         Some(PathBuf::from("/run/user/1000"))
     );
     assert_eq!(
-        runtime_directory(None, Some(Path::new("/home/a"))),
-        Some(PathBuf::from(format!("/home/a/{FALLBACK_FOLDER}")))
+        runtime_directory(None, Some(Path::new(control_home("a", "")))),
+        Some(PathBuf::from(format!(
+            "{}/{FALLBACK_FOLDER}",
+            control_home("a", "")
+        )))
     );
     assert_eq!(
-        runtime_directory(Some(Path::new("")), Some(Path::new("/home/a"))),
-        Some(PathBuf::from(format!("/home/a/{FALLBACK_FOLDER}"))),
+        runtime_directory(Some(Path::new("")), Some(Path::new(control_home("a", "")))),
+        Some(PathBuf::from(format!(
+            "{}/{FALLBACK_FOLDER}",
+            control_home("a", "")
+        ))),
         "an empty value names nothing"
     );
     // Neither a named folder nor a home: nowhere of its own, said plainly rather than guessed.
@@ -128,7 +136,8 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
 ///  so the folder the stand-in names must be short enough for the longest instance name this program writes.
 #[test]
 fn the_fallback_folder_leaves_room_for_a_socket_name() {
-    let folder: PathBuf = runtime_directory(None, Some(Path::new("/home/a"))).expect("a folder");
+    let folder: PathBuf =
+        runtime_directory(None, Some(Path::new(control_home("a", "")))).expect("a folder");
     let instance: String = "0123456789abcdef0123456789abcdef".to_string();
     assert_eq!(
         instance.len(),

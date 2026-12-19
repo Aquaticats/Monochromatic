@@ -14,7 +14,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const table = ScriptedMountTable.holding([row(40, 1, '/', '/home/user/Monochromatic', 'zfs', 'pool/home/monochromatic-git-checkout')]);
+//! const table = ScriptedMountTable.holding([row(40, 1, '/', '~/Monochromatic', 'zfs', 'pool~')]);
 //! ```
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::{

@@ -235,7 +235,7 @@ pub(crate) fn parse_holder_scan(words: &[&str]) -> Result<HolderScanInvocation, 
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = parseRecordCheckout(['--checkout', '/home/user/Monochromatic', '--replace', digits]);
+/// const request = parseRecordCheckout(['--checkout', '~/Monochromatic', '--replace', digits]);
 /// ```
 pub(super) fn parse_record_checkout(
     words: &[&str]

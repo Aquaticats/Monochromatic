@@ -13,6 +13,7 @@
 //! expect(theReadinessFacts(readinessFile)).toMatchObject({ kind: 'read', boot: LIVE_BOOT });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// The read a control judges.
 use super::the_readiness_facts;
 /// What the latest record answered.
@@ -43,7 +44,7 @@ fn the_record() -> ReadinessRecord {
         boot: String::from(LIVE_BOOT),
         pool_name: String::from("zpcachyos"),
         pool_state: ReadyState::Ready,
-        checkout_path: String::from("/home/user/Monochromatic"),
+        checkout_path: String::from(control_home("user", "Monochromatic")),
         checkout_state: ReadyState::Ready,
         sweep_nonce: None,
         sweep_state: SweepState::Finished,

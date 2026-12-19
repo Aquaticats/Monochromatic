@@ -20,6 +20,7 @@
 //! mountsAtSlots([cloneRow(checkout, 'one')], CONTAINER, checkout).map((c) => c.slot); // ['one']
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     CandidateMount,
     mounts_at_slots,
@@ -193,7 +194,7 @@ fn the_candidates_keep_the_kernels_order() {
 #[test]
 fn the_slot_path_is_the_checkouts_folder_and_the_slots_name() {
     assert_eq!(
-        slot_path_of(Path::new("/home/user/Mono"), "one"),
-        PathBuf::from("/home/user/Mono/.claude/worktrees/one")
+        slot_path_of(Path::new(control_home("user", "Mono")), "one"),
+        PathBuf::from(control_home("user", "Mono/.claude/worktrees/one"))
     );
 }

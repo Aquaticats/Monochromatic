@@ -17,6 +17,7 @@ use super::{
     NamespaceHold,
     check_holders,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::PathBuf;
 
 /// The clone a control asks about.
@@ -31,7 +32,7 @@ fn hold(
         namespace: String::from(namespace),
         representative_pid: pid,
         source: String::from(CLONE),
-        mount_point: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/one"),
+        mount_point: PathBuf::from(control_home("user", "Monochromatic/.claude/worktrees/one")),
         process_words: String::from(
             "process 4242 (catatonit), which has run since 2026-12-15T17:20:14.000Z",
         ),

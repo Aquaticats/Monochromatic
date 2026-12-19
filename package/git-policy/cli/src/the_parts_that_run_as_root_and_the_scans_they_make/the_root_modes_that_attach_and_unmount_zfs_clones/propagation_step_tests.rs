@@ -25,6 +25,8 @@
 //! expect(calls.acts).toEqual(['open', 'read', 'table', 'set', 'read']);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
@@ -47,7 +49,7 @@ use std::path::{
 };
 
 /// The checkout path every control here is about.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// The dataset the checkout's mount must serve.
 const DATASET: &str = "pool/home/monochromatic-git-checkout";
@@ -204,7 +206,7 @@ fn places() -> PropagationPlaces {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const at = (): CheckoutResolution => ({ kind: 'at', checkout: '/home/user/Monochromatic', dataset: 'pool/home/monochromatic-git-checkout' });
+/// const at = (): CheckoutResolution => ({ kind: 'at', checkout: '~/Monochromatic', dataset: 'pool~' });
 /// ```
 fn at() -> CheckoutResolution {
     return CheckoutResolution::At {
@@ -512,7 +514,7 @@ fn an_open_that_refuses_files_a_record_with_none_in_every_field_it_never_reached
 fn each_fact_that_disagrees_refuses_with_its_own_word() {
     let cases: [(&'static str, fn(&mut DescriptorMount)); 4] = [
         ("point", |facts| {
-            return facts.mount_point = PathBuf::from("/home/user/other");
+            return facts.mount_point = PathBuf::from(control_home("user", "other"));
         }),
         ("type", |facts| {
             return facts.filesystem_type = String::from("btrfs");
@@ -596,7 +598,10 @@ fn the_shared_mounts_beneath_are_counted_for_an_answer_and_for_a_refused_set() {
     let mut nested: MountFacts = row(shared());
     nested.mount_id = 267;
     nested.parent_id = 41;
-    nested.mount_point = PathBuf::from("/home/user/Monochromatic/package/vm-builder/cli/output");
+    nested.mount_point = PathBuf::from(control_home(
+        "user",
+        "Monochromatic/package/vm-builder/cli/output",
+    ));
     for refuse_set in [None, Some(libc::EPERM)] {
         let places: PropagationPlaces = places();
         let mut calls: Scripted = Scripted::answering(
@@ -614,9 +619,10 @@ fn the_shared_mounts_beneath_are_counted_for_an_answer_and_for_a_refused_set() {
         );
         assert_eq!(
             record.beneath.paths(),
-            &[String::from(
-                "/home/user/Monochromatic/package/vm-builder/cli/output"
-            )]
+            &[String::from(control_home(
+                "user",
+                "Monochromatic/package/vm-builder/cli/output"
+            ))]
         );
     }
 }

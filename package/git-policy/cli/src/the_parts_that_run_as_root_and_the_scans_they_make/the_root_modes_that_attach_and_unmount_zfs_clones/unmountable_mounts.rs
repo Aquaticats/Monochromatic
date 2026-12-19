@@ -23,8 +23,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const candidates = mountsAtSlots(rows, 'zpcachyos/nosnap/git-worktree-clones', '/home/user/Mono');
-//! candidates; // [{ clone: '…/clones/one', slot: 'one', slotPath: '/home/user/Mono/.claude/worktrees/one' }]
+//! const candidates = mountsAtSlots(rows, 'zpcachyos/nosnap/git-worktree-clones', '~/Mono');
+//! candidates; // [{ clone: '…/clones/one', slot: 'one', slotPath: '~/Mono/.claude/worktrees/one' }]
 //! ```
 
 use crate::making_and_mounting_a_worktree_clone::attaching_a_zfs_clone_folder::slot_name_refusal;
@@ -146,7 +146,7 @@ fn clone_leaf<'a>(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// slotPathOf('/home/user/Mono', 'one'); // '/home/user/Mono/.claude/worktrees/one'
+/// slotPathOf('~/Mono', 'one'); // '~/Mono/.claude/worktrees/one'
 /// ```
 pub(crate) fn slot_path_of(
     checkout: &Path,

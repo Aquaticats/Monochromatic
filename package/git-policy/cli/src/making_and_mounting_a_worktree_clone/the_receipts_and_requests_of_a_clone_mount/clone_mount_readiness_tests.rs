@@ -15,6 +15,8 @@
 //! expect(admitAttach(record, { boot, pool, checkout }).kind).toBe('checkout');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     MAXIMUM_READINESS_BYTES,
     READINESS_DIRECTORY,
@@ -44,7 +46,7 @@ const BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b";
 const POOL: &str = "zpcachyos";
 
 /// The checkout every control walks from.
-const CHECKOUT: &str = "/home/user/Mono";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Mono");
 
 /// The time every control was published at.
 const TIME: &str = "2026-11-21T15:00:00Z";
@@ -112,13 +114,13 @@ fn the_no_waiter_readiness_refusal_names_the_checkout() {
             checkout,
             state,
         } => {
-            assert_eq!(checkout, CHECKOUT);
+            assert_eq!(checkout, CHECKOUT.text());
             assert_eq!(*state, ReadyState::NotReady);
         }
         other => panic!("the refusal names the checkout: {other:?}"),
     }
     let message: String = refusal.message();
-    assert!(message.contains(CHECKOUT), "{message}");
+    assert!(message.contains(CHECKOUT.text()), "{message}");
     assert!(message.contains("No clone was attached"), "{message}");
     assert!(
         message.contains("`git monochromatic-git-policy-cli doctor`"),
@@ -160,7 +162,7 @@ fn a_stale_or_unknown_record_admits_nothing() {
         Err(AdmissionRefusal::OtherPool { .. })
     ));
     let mut another_checkout: ReadinessRecord = ready();
-    another_checkout.checkout_path = String::from("/home/user/other");
+    another_checkout.checkout_path = String::from(control_home("user", "other"));
     assert!(matches!(
         admit_attach(&another_checkout, &expectation()),
         Err(AdmissionRefusal::OtherCheckout { .. })
@@ -271,7 +273,7 @@ fn each_value_has_its_rule() {
         parse_readiness(time.as_str()),
         Err(ReadinessParseRefusal::Time { .. })
     ));
-    let checkout: String = ready().text().replace(CHECKOUT, "relative/path");
+    let checkout: String = ready().text().replace(CHECKOUT.text(), "relative/path");
     assert!(matches!(
         parse_readiness(checkout.as_str()),
         Err(ReadinessParseRefusal::Value {

@@ -43,8 +43,11 @@ fn conflicting_built_file_repository(
     let repo: PathBuf = repository(fixture, std::ffi::OsStr::new("repo"));
     std::fs::create_dir_all(repo.join("plugin")).expect("plugin folder");
     let pants_path: PathBuf = fixture.root.join("bin/pants");
-    std::fs::write(pants_path.as_path(), format!("#!/bin/sh\n{task_command_line}\n"))
-        .expect("pants stand-in");
+    std::fs::write(
+        pants_path.as_path(),
+        format!("#!/bin/sh\n{task_command_line}\n"),
+    )
+    .expect("pants stand-in");
     std::fs::set_permissions(
         pants_path.as_path(),
         <std::fs::Permissions as std::os::unix::fs::PermissionsExt>::from_mode(0o755),

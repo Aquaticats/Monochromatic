@@ -10,6 +10,7 @@
 //! ```
 
 use super::a_podman_idle_pause_process;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::PathBuf;
 
@@ -27,10 +28,13 @@ fn task_with_environment(
 
 #[test]
 fn a_task_with_podmans_own_marker_is_the_idle_pause_process() {
-    let task: PathBuf = task_with_environment(
-        "podman-pause-marker-present",
-        b"HOME=/home/user\0_PODMAN_PAUSE=1\0PATH=/usr/bin\0",
-    );
+    let with_marker: Vec<u8> = format!(
+        "HOME={}\0_PODMAN_PAUSE=1\0PATH=/usr/bin\0",
+        control_home("user", "")
+    )
+    .into_bytes();
+    let task: PathBuf =
+        task_with_environment("podman-pause-marker-present", with_marker.as_slice());
     assert!(
         a_podman_idle_pause_process(task.as_path()),
         "Podman's own marker names its idle pause process"
@@ -39,10 +43,13 @@ fn a_task_with_podmans_own_marker_is_the_idle_pause_process() {
 
 #[test]
 fn a_task_without_the_marker_or_without_a_readable_environment_is_no_pause_process() {
-    let ordinary: PathBuf = task_with_environment(
-        "podman-pause-marker-absent",
-        b"HOME=/home/user\0PODMAN_PAUSE=1\0_PATH=/usr/bin\0",
-    );
+    let without_marker: Vec<u8> = format!(
+        "HOME={}\0PODMAN_PAUSE=1\0_PATH=/usr/bin\0",
+        control_home("user", "")
+    )
+    .into_bytes();
+    let ordinary: PathBuf =
+        task_with_environment("podman-pause-marker-absent", without_marker.as_slice());
     assert!(
         !a_podman_idle_pause_process(ordinary.as_path()),
         "a substring or another name is not Podman's marker"

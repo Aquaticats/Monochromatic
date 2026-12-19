@@ -12,6 +12,7 @@
 //! expect(check_staging_folder(withContent('monochromatic-git-policy-cli-staging-1234'))).toMatchObject({ field: 'content' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     STAGING_FOLDER_MODE,
     StagedFolder,
@@ -61,7 +62,7 @@ fn folder(
 fn with_folder(staged: StagedFolder) -> StagingFolderFacts {
     return StagingFolderFacts {
         cache: path_facts(
-            "/home/user/.cache",
+            control_home("user", ".cache"),
             PathState::Directory {
                 owner: ACCOUNT,
                 mode: 0o700,
@@ -180,7 +181,7 @@ fn a_name_with_no_derived_component_is_a_finding() {
 fn an_unlistable_cache_is_unknown() {
     let facts: StagingFolderFacts = StagingFolderFacts {
         cache: path_facts(
-            "/home/user/.cache",
+            control_home("user", ".cache"),
             PathState::Unreadable {
                 why: String::from("permission denied"),
             },
@@ -199,7 +200,7 @@ fn an_unlistable_cache_is_unknown() {
 #[test]
 fn an_absent_cache_passes() {
     let facts: StagingFolderFacts = StagingFolderFacts {
-        cache: path_facts("/home/user/.cache", PathState::Absent),
+        cache: path_facts(control_home("user", ".cache"), PathState::Absent),
         account: ACCOUNT,
         folders: Vec::new(),
     };
@@ -250,10 +251,12 @@ fn no_live_bind_passes() {
 /// The design's private self-bind passes.
 #[test]
 fn the_designs_private_self_bind_passes() {
-    let stage: String = format!("/home/user/.cache/{DERIVED}");
+    let stage: String = format!("{}/.cache/{DERIVED}", control_home("user", ""));
     let rows = parse_mount_table(bind_row(60, &stage, &stage, "").as_bytes());
-    let binds: Vec<StagingBind> =
-        staging_binds(&rows, PathBuf::from("/home/user/.cache").as_path());
+    let binds: Vec<StagingBind> = staging_binds(
+        &rows,
+        PathBuf::from(control_home("user", ".cache")).as_path(),
+    );
     assert_eq!(binds.len(), 1, "{binds:?}");
     assert!(matches!(
         check_staging_bind_propagation(&binds),
@@ -264,10 +267,12 @@ fn the_designs_private_self_bind_passes() {
 /// A shared bind is a finding that prints the command.
 #[test]
 fn a_shared_bind_is_a_finding_with_the_command() {
-    let stage: String = format!("/home/user/.cache/{DERIVED}");
+    let stage: String = format!("{}/.cache/{DERIVED}", control_home("user", ""));
     let rows = parse_mount_table(bind_row(60, &stage, &stage, "shared:9").as_bytes());
-    let binds: Vec<StagingBind> =
-        staging_binds(&rows, PathBuf::from("/home/user/.cache").as_path());
+    let binds: Vec<StagingBind> = staging_binds(
+        &rows,
+        PathBuf::from(control_home("user", ".cache")).as_path(),
+    );
     let super::CheckOutcome::Finding {
         field,
         detail,
@@ -303,7 +308,7 @@ fn a_covered_folder_does_not_hide_a_visible_fault() {
 /// A similarly named path inside a cache entry is outside the staging area.
 #[test]
 fn a_nested_mount_is_not_a_staging_path() {
-    let cache = PathBuf::from("/home/user/.cache");
+    let cache = PathBuf::from(control_home("user", ".cache"));
     let nested = cache.join("application").join(DERIVED);
     let point = nested.to_str().expect("a fixture path");
     let rows = parse_mount_table(bind_row(60, point, point, "shared:7").as_bytes());
@@ -316,13 +321,19 @@ fn a_row_outside_the_prefix_is_no_staging_bind() {
     let rows = parse_mount_table(
         bind_row(
             60,
-            "/home/user/.cache/some-other-folder",
-            "/home/user/.cache/some-other-folder",
+            control_home("user", ".cache/some-other-folder"),
+            control_home("user", ".cache/some-other-folder"),
             "",
         )
         .as_bytes(),
     );
-    assert!(staging_binds(&rows, PathBuf::from("/home/user/.cache").as_path()).is_empty());
+    assert!(
+        staging_binds(
+            &rows,
+            PathBuf::from(control_home("user", ".cache")).as_path()
+        )
+        .is_empty()
+    );
 }
 
 //endregion

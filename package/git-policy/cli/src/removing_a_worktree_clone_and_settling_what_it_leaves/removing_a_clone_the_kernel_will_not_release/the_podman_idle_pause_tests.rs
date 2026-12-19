@@ -17,6 +17,7 @@ use super::{
     the_podman_pause_holder_line,
     the_podman_pause_refusal_words,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::{
     Path,
@@ -41,10 +42,15 @@ fn a_process(
     std::fs::create_dir_all(thread.join("ns").as_path()).expect("the fixture thread is made");
     std::os::unix::fs::symlink(namespace, thread.join("ns/mnt"))
         .expect("the namespace link is made");
-    let environment: &[u8] = if pause { MARKER } else { b"HOME=/home/user\0" };
-    std::fs::write(process.join("environ"), environment)
+    let environment: Vec<u8> = if pause {
+        MARKER.to_vec()
+    } else {
+        format!("HOME={}\0", control_home("user", "")).into_bytes()
+    };
+    std::fs::write(process.join("environ"), environment.as_slice())
         .expect("the process environment is written");
-    std::fs::write(thread.join("environ"), environment).expect("the thread environment is written");
+    std::fs::write(thread.join("environ"), environment.as_slice())
+        .expect("the thread environment is written");
 }
 
 #[test]

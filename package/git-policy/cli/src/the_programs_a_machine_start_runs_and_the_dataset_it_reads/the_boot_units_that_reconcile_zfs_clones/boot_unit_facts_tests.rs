@@ -12,6 +12,7 @@
 //! expect(() => checked({ checkout: 'Monochromatic' })).toThrow(UnitTextRefusal);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
     CheckoutBootFacts,
     NestedDatasetMount,
@@ -29,7 +30,10 @@ use std::path::{
 
 /// The route's facts as the design states them on this machine.
 fn facts() -> CheckoutBootFacts {
-    return facts_of("/home/user/Monochromatic", ROOT_MODE_INSTALL_PATH);
+    return facts_of(
+        control_home("user", "Monochromatic"),
+        ROOT_MODE_INSTALL_PATH,
+    );
 }
 
 /// Facts naming one checkout and one root-owned file,
@@ -54,7 +58,7 @@ pub(crate) fn facts_of(
 fn nested() -> NestedDatasetMount {
     return nested_of(
         "zpcachyos/nosnap/vm-builder-output",
-        "/home/user/Monochromatic/package/vm-builder/cli/output",
+        control_home("user", "Monochromatic/package/vm-builder/cli/output"),
         "output",
     );
 }
@@ -131,7 +135,7 @@ fn a_relative_path_is_refused_and_names_itself() {
 
 #[test]
 fn a_path_that_is_not_text_or_carries_a_space_is_refused() {
-    let spaced: PathBuf = PathBuf::from("/home/user/Mono chrome");
+    let spaced: PathBuf = PathBuf::from(control_home("user", "Mono chrome"));
     let refusal: UnitTextRefusal =
         path_text("the checkout path", spaced.as_path()).expect_err("a space splits an Exec line");
     assert!(matches!(refusal, UnitTextRefusal::PathNotOneWord { .. }));

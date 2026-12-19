@@ -13,6 +13,7 @@
 //! the longest path and the longest abstract name both bind,
 //! and one byte each past them is refused.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_socket_paths_and_unit_names_of_one_service_instance::service_instance::{
     LONGEST_SOCKET_PATH,
@@ -121,7 +122,8 @@ fn a_runtime_directory_past_the_path_is_served_at_an_abstract_name() {
 /// and the parts are what tell two services apart.
 #[test]
 fn an_abstract_name_fits_and_names_its_account_its_directory_and_its_instance() {
-    let deep: PathBuf = PathBuf::from("/home/someone").join("a/deep/scratch/folder".repeat(40));
+    let deep: PathBuf =
+        PathBuf::from(control_home("someone", "")).join("a/deep/scratch/folder".repeat(40));
     let name: String = abstract_name_of(deep.as_path(), INSTANCE);
     assert!(
         name.len() <= LONGEST_SOCKET_PATH,
@@ -147,7 +149,10 @@ fn an_abstract_name_fits_and_names_its_account_its_directory_and_its_instance() 
         "the instance is the length this program writes"
     );
     // The digest is the only part that may change with the directory, and it does.
-    let other: String = abstract_name_of(Path::new("/home/someone/another/folder"), INSTANCE);
+    let other: String = abstract_name_of(
+        Path::new(control_home("someone", "another/folder")),
+        INSTANCE,
+    );
     assert_ne!(name, other, "two runtime directories are two names");
     assert_ne!(
         abstract_name_of(deep.as_path(), INSTANCE),

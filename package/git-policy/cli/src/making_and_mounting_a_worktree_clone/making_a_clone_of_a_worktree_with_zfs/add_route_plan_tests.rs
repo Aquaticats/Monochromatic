@@ -1,6 +1,7 @@
 //! Controls for the route's chosen names,
 //! its request reading and its stop switch.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     AddNames,
     STOP_AFTER_VARIABLE,
@@ -19,10 +20,13 @@ use std::path::PathBuf;
 /// The facts a gate proved for one add at `topic`.
 fn facts() -> RouteFacts {
     return RouteFacts {
-        source_root: PathBuf::from("/home/user/Monochromatic"),
-        common_dir: PathBuf::from("/home/user/Monochromatic/.git"),
-        git_dir: PathBuf::from("/home/user/Monochromatic/.git"),
-        destination: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/topic"),
+        source_root: PathBuf::from(control_home("user", "Monochromatic")),
+        common_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
+        git_dir: PathBuf::from(control_home("user", "Monochromatic/.git")),
+        destination: PathBuf::from(control_home(
+            "user",
+            "Monochromatic/.claude/worktrees/topic",
+        )),
         slot: String::from("topic"),
         checkout_dataset: String::from("tank/ROOT/home/monochromatic-git-checkout"),
         container_dataset: String::from("tank/ROOT/home/monochromatic-git-worktree-clone-datasets"),
@@ -33,7 +37,10 @@ fn facts() -> RouteFacts {
 /// The plan of an add with these operands and these option words before them.
 fn plan(target: Option<&str>) -> AddPlan {
     return AddPlan {
-        destination: PathBuf::from("/home/user/Monochromatic/.claude/worktrees/topic"),
+        destination: PathBuf::from(control_home(
+            "user",
+            "Monochromatic/.claude/worktrees/topic",
+        )),
         insert_at: 2,
         quiet: false,
         target: target.map(OsString::from),
@@ -49,9 +56,10 @@ fn words(
 ) -> Vec<OsString> {
     let mut all: Vec<OsString> = vec![OsString::from("worktree"), OsString::from("add")];
     all.extend(options.iter().map(OsString::from));
-    all.push(OsString::from(
-        "/home/user/Monochromatic/.claude/worktrees/topic",
-    ));
+    all.push(OsString::from(control_home(
+        "user",
+        "Monochromatic/.claude/worktrees/topic",
+    )));
     if let Some(named) = target {
         all.push(OsString::from(named));
     }

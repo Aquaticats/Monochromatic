@@ -20,6 +20,8 @@
 //! whatTheRecordVerified(readiness, configuration); // 'everything' or 'nothing, and why'
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     BootsReadiness,
     Verified,
@@ -51,7 +53,7 @@ const BOOT: &str = "0f3a5c7e-1b2d-4f60-8a9b-0c1d2e3f4a5b";
 const CONTAINER: &str = "zpcachyos/nosnap/git-worktree-clones";
 
 /// The checkout the configuration names.
-const CHECKOUT: &str = "/home/user/Mono";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Mono");
 
 /// This account's own number.
 fn this_uid() -> u32 {
@@ -240,7 +242,7 @@ fn a_record_and_a_configuration_naming_different_pools_refuse() {
 fn a_record_and_a_configuration_naming_different_checkouts_refuse() {
     let places: ShutdownUnmountPlaces = places("readiness-checkout-mismatch");
     let mut published: ReadinessRecord = record();
-    published.checkout_path = String::from("/home/user/elsewhere");
+    published.checkout_path = String::from(control_home("user", "elsewhere"));
     places
         .readiness
         .publish(&published)
@@ -251,7 +253,12 @@ fn a_record_and_a_configuration_naming_different_checkouts_refuse() {
         .expect_err("two checkouts is a refusal");
     assert!(
         said.contains(
-            "names checkout /home/user/elsewhere and the configuration names /home/user/Mono"
+            format!(
+                "names checkout {} and the configuration names {}",
+                control_home("user", "elsewhere"),
+                CHECKOUT
+            )
+            .as_str()
         ),
         "the refusal names both paths, and this one says {said}"
     );

@@ -56,7 +56,7 @@ use std::path::PathBuf;
 /// which is this host's shape.
 fn facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
+        checkout: PathBuf::from("/srv/route-fixture/account/Monochromatic"),
         root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
         key_unit: None,
     };
@@ -92,7 +92,7 @@ fn the_gate_names_the_checkout_in_one_requires_mounts_for_line() {
         holds(
             &text,
             "[Unit]",
-            "RequiresMountsFor=/home/user/Monochromatic"
+            "RequiresMountsFor=/srv/route-fixture/account/Monochromatic"
         ),
         "V3's one line: {text}"
     );
@@ -238,7 +238,7 @@ fn the_provider_drop_in_asks_for_a_reload_with_the_failure_prefix() {
 #[test]
 fn a_checkout_path_a_systemd_line_cannot_carry_is_refused() {
     let spaced: CheckoutBootFacts = CheckoutBootFacts {
-        checkout: PathBuf::from("/home/user/Mono chrome"),
+        checkout: PathBuf::from("/srv/route-fixture/account/Mono chrome"),
         ..facts()
     };
     let refusal: UnitTextRefusal =

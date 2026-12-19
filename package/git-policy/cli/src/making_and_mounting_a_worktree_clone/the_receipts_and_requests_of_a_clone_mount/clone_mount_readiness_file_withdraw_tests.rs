@@ -21,6 +21,7 @@
 //! expect(withdrawal.stood).toBe('record'); expect(file.read()).toBe(null);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::ReadinessFileRefusal;
 use super::{
     RecordStood,
@@ -55,7 +56,7 @@ fn record() -> ReadinessRecord {
         boot: String::from(BOOT),
         pool_name: String::from("zpcachyos"),
         pool_state: ReadyState::Ready,
-        checkout_path: String::from("/home/user/Mono"),
+        checkout_path: String::from(control_home("user", "Mono")),
         checkout_state: ReadyState::Ready,
         sweep_nonce: RequestNonce::parse("1".repeat(NONCE_HEX_DIGITS).as_str()).ok(),
         sweep_state: SweepState::Finished,

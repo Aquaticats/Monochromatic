@@ -15,9 +15,10 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(sharedMountsBeneath([checkout, nested], 41)).toEqual({ count: 1, paths: ['/home/user/Monochromatic/nested'] });
+//! expect(sharedMountsBeneath([checkout, nested], 41)).toEqual({ count: 1, paths: ['~/Monochromatic/nested'] });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::propagation_words::BENEATH_UNREAD;
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;
@@ -66,12 +67,12 @@ fn row(
 #[test]
 fn one_shared_child_is_counted_and_named() {
     let table: Vec<MountFacts> = vec![
-        row(CHECKOUT_ROW, 1, true, "/home/user/Monochromatic"),
+        row(CHECKOUT_ROW, 1, true, control_home("user", "Monochromatic")),
         row(
             267,
             CHECKOUT_ROW,
             true,
-            "/home/user/Monochromatic/package/vm-builder/cli/output",
+            control_home("user", "Monochromatic/package/vm-builder/cli/output"),
         ),
     ];
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), CHECKOUT_ROW);
@@ -79,9 +80,10 @@ fn one_shared_child_is_counted_and_named() {
         beneath,
         SharedMountsBeneath::Counted {
             count: 1,
-            paths: vec![String::from(
-                "/home/user/Monochromatic/package/vm-builder/cli/output"
-            )],
+            paths: vec![String::from(control_home(
+                "user",
+                "Monochromatic/package/vm-builder/cli/output"
+            ))],
         }
     );
     assert_eq!(beneath.word(), "1");
@@ -90,12 +92,12 @@ fn one_shared_child_is_counted_and_named() {
 #[test]
 fn a_private_child_and_the_checkout_itself_are_not_reported() {
     let table: Vec<MountFacts> = vec![
-        row(CHECKOUT_ROW, 1, true, "/home/user/Monochromatic"),
+        row(CHECKOUT_ROW, 1, true, control_home("user", "Monochromatic")),
         row(
             268,
             CHECKOUT_ROW,
             false,
-            "/home/user/Monochromatic/private-child",
+            control_home("user", "Monochromatic/private-child"),
         ),
     ];
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), CHECKOUT_ROW);
@@ -114,9 +116,19 @@ fn a_child_found_by_its_place_is_counted_even_when_another_mount_covers_it() {
     // The grandchild's parent is the child, which is itself hidden under a later mount at its own place: the chain is
     // what decides, not the path.
     let table: Vec<MountFacts> = vec![
-        row(CHECKOUT_ROW, 1, true, "/home/user/Monochromatic"),
-        row(267, CHECKOUT_ROW, true, "/home/user/Monochromatic/nested"),
-        row(268, 267, true, "/home/user/Monochromatic/nested/deeper"),
+        row(CHECKOUT_ROW, 1, true, control_home("user", "Monochromatic")),
+        row(
+            267,
+            CHECKOUT_ROW,
+            true,
+            control_home("user", "Monochromatic/nested"),
+        ),
+        row(
+            268,
+            267,
+            true,
+            control_home("user", "Monochromatic/nested/deeper"),
+        ),
     ];
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), CHECKOUT_ROW);
     assert_eq!(beneath.word(), "2");
@@ -125,9 +137,14 @@ fn a_child_found_by_its_place_is_counted_even_when_another_mount_covers_it() {
 
 #[test]
 fn five_shared_children_are_counted_exactly_and_named_four_times() {
-    let mut table: Vec<MountFacts> = vec![row(CHECKOUT_ROW, 1, true, "/home/user/Monochromatic")];
+    let mut table: Vec<MountFacts> = vec![row(
+        CHECKOUT_ROW,
+        1,
+        true,
+        control_home("user", "Monochromatic"),
+    )];
     for place in 1..=5_u64 {
-        let point: String = format!("/home/user/Monochromatic/nested-{place}");
+        let point: String = format!("{}/nested-{place}", control_home("user", "Monochromatic"));
         table.push(row(300 + place, CHECKOUT_ROW, true, point.as_str()));
     }
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), CHECKOUT_ROW);
@@ -137,24 +154,24 @@ fn five_shared_children_are_counted_exactly_and_named_four_times() {
         SHARED_MOUNTS_NAMED,
         "the record names four paths and the count carries the fifth"
     );
-    assert_eq!(beneath.paths()[3], "/home/user/Monochromatic/nested-4");
+    assert_eq!(
+        beneath.paths()[3],
+        control_home("user", "Monochromatic/nested-4")
+    );
 }
 
 #[test]
 fn a_path_the_kernel_escapes_is_written_in_the_kernels_own_spelling() {
+    let base: &str = control_home("user", "Monochromatic");
+    let spaced: String = format!("{}/a b\tc\nd\\e", base);
     let table: Vec<MountFacts> = vec![
-        row(CHECKOUT_ROW, 1, true, "/home/user/Monochromatic"),
-        row(
-            267,
-            CHECKOUT_ROW,
-            true,
-            "/home/user/Monochromatic/a b\tc\nd\\e",
-        ),
+        row(CHECKOUT_ROW, 1, true, base),
+        row(267, CHECKOUT_ROW, true, spaced.as_str()),
     ];
     let beneath: SharedMountsBeneath = shared_mounts_beneath(table.as_slice(), CHECKOUT_ROW);
     assert_eq!(
         beneath.paths()[0],
-        String::from("/home/user/Monochromatic/a\\040b\\011c\\012d\\134e"),
+        format!("{}/a\\040b\\011c\\012d\\134e", base),
         "a space, a tab, a newline and a backslash are each three octal digits, as `/proc/self/mountinfo` writes them"
     );
 }

@@ -16,7 +16,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(mountUnitName('/home/user/Monochromatic')).toBe('home-user-Monochromatic.mount');
+//! expect(mountUnitName('~/Monochromatic')).toBe('home-user-Monochromatic.mount');
 //! ```
 
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::{
@@ -79,7 +79,7 @@ fn the_key_loading_unit_name_is_the_one_the_generator_wrote() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout')).toBe('zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service');
+    // expect(keyLoadUnitName('zfsstep19~')).toBe('zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service');
     // ```
     assert_eq!(
         key_load_unit_name("zfsstep19/home/monochromatic-git-checkout"),

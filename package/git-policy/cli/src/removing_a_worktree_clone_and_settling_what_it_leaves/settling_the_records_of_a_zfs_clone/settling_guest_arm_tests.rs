@@ -48,7 +48,7 @@ const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_SETTLING_ROOT";
 /// which is no other arm's.
 const DEFAULT_POOL: &str = "zfsstep16settling";
 /// The folder the arm's image and repository live under when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-16-settling-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-16-settling-fixture";
 
 /// The design's own line for the fixture's clone,
 /// whose GUID's last four digits are read from the record the fixture wrote.

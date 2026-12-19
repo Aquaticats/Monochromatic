@@ -20,6 +20,7 @@
 //! expect(checkServiceUnit(facts)).toMatchObject({ kind: 'finding', field: 'installed-file' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     check_service_unit,
     first_difference,
@@ -65,7 +66,7 @@ const NESTED_DATASET: &str = "zpcachyos/nosnap/vm-builder-output";
 /// The route's boot facts as the design states them on this machine.
 fn boot() -> CheckoutBootFacts {
     return CheckoutBootFacts {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
+        checkout: PathBuf::from(control_home("user", "Monochromatic")),
         root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
         key_unit: None,
     };
@@ -76,7 +77,10 @@ fn boot() -> CheckoutBootFacts {
 fn mount() -> NestedDatasetMount {
     return NestedDatasetMount {
         dataset: String::from(NESTED_DATASET),
-        mountpoint: PathBuf::from("/home/user/Monochromatic/package/vm-builder/cli/output"),
+        mountpoint: PathBuf::from(control_home(
+            "user",
+            "Monochromatic/package/vm-builder/cli/output",
+        )),
         slug: String::from("output"),
     };
 }

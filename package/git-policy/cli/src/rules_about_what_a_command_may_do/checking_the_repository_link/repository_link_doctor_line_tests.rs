@@ -2,6 +2,7 @@
 //! none without an identity file,
 //! the check's own message with one.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::*;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_fixture_probe::{
     FixtureProbe,
@@ -15,7 +16,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
 };
 use std::path::PathBuf;
 
-const LINK: &str = "/home/u/Monochromatic";
+const LINK: &ControlHome = &ControlHome::named("u", "Monochromatic");
 
 /// Records an identity in phase `after` below a home folder.
 fn record(home: &Path) {

@@ -20,7 +20,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! const gate = '/etc/systemd/system/reconcile-git-worktree-clone-mounts.service';
-//! const mount = systemdEscapeMountUnit('/home/user/Monochromatic'); // 'home-user-Monochromatic.mount'
+//! const mount = systemdEscapeMountUnit('~/Monochromatic'); // 'home-user-Monochromatic.mount'
 //! ```
 
 use std::path::{
@@ -182,7 +182,7 @@ pub fn nested_unit_name(slug: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const name = systemdEscapeMountUnit('/home/user/Mono chrome'); // 'home-user-Mono\\x20chrome.mount'
+/// const name = systemdEscapeMountUnit('~/Mono chrome'); // 'home-user-Mono\\x20chrome.mount'
 /// ```
 pub fn mount_unit_name(path: &Path) -> String {
     let bytes: &[u8] = std::os::unix::ffi::OsStrExt::as_bytes(path.as_os_str());
@@ -215,7 +215,7 @@ const KEY_LOAD_UNIT_SUFFIX: &str = ".service";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const unit = keyLoadUnitName('zfsstep19/home/monochromatic-git-checkout'); // 'zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service'
+/// const unit = keyLoadUnitName('zfsstep19~'); // 'zfs-load-key@zfsstep19-home-monochromatic\\x2dgit\\x2dcheckout.service'
 /// ```
 pub(crate) fn key_load_unit_name(encryption_root: &str) -> String {
     // What:     the encryption root's escaped name, escaped by the rule every systemd name of this route follows.
@@ -234,7 +234,7 @@ pub(crate) fn key_load_unit_name(encryption_root: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const escaped = escapedNameOf(Buffer.from('/home/user/Monochromatic')); // 'home-user-Monochromatic'
+/// const escaped = escapedNameOf(Buffer.from('~/Monochromatic')); // 'home-user-Monochromatic'
 /// ```
 fn escaped_name_of(bytes: &[u8]) -> String {
     let mut start: usize = 0;

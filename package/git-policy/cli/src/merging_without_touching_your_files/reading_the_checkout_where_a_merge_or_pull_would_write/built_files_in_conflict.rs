@@ -217,10 +217,7 @@ pub(crate) async fn resolve_built_file_conflicts(
             )
             .as_str(),
         );
-        let mut command = match task_command(
-            entry.task.as_str(),
-            folder.root.as_path(),
-        ) {
+        let mut command = match task_command(entry.task.as_str(), folder.root.as_path()) {
             Ok(found) => found,
             Err(error) => return failed(format!("task {} could not run: {error}", entry.task)),
         };

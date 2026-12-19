@@ -16,6 +16,7 @@
 //! expect(checkCloneState({ readings, stagingBinds: [] })).toMatchObject({ kind: 'pass' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::{
     CloneStateFacts,
     check_clone_state,
@@ -53,7 +54,7 @@ const CHECKOUT: &str = "/repo";
 
 /// The account's cache,
 /// where a removal's staging folders stand.
-const CACHE: &str = "/home/user/.cache";
+const CACHE: &ControlHome = &ControlHome::named("user", ".cache");
 
 /// The slot's whole path.
 fn slot_path() -> PathBuf {

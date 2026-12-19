@@ -14,6 +14,7 @@
 //! expect(escapePath('/a b')).toBe('/a\\040b');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use super::super::holder_scan::HolderScan;
 use super::super::holder_scan_parse::parse_holder_scan;
@@ -70,11 +71,11 @@ fn one_scan() -> HolderScan {
 /// and read back exactly.
 #[test]
 fn a_path_with_a_space_in_it_stays_one_field() {
-    let awkward: PathBuf = PathBuf::from("/home/user/two words/back\\slash");
+    let awkward: PathBuf = PathBuf::from(control_home("user", "two words/back\\slash"));
     let escaped: String = escape_path(awkward.as_path());
     assert_eq!(
         escaped,
-        String::from("/home/user/two\\040words/back\\134slash")
+        format!("{}\\040words/back\\134slash", control_home("user", "two"))
     );
     assert!(!escaped.contains(' '));
     assert_eq!(unescape_path(escaped.as_str()), awkward);

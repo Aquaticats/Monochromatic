@@ -225,6 +225,243 @@ pub(crate) fn fixture(name: &str) -> std::path::PathBuf {
 }
 
 /// What:
+///  One path under a folder this test run makes,
+///  standing in for a home directory named by the control.
+/// Why:
+///  A control's input text names a home and its files,
+///  and that path must be a disposable folder the run makes,
+///  never the real home;
+///  every control naming the same home gets the same path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function controlHome(name: string, rest: string): string { ... }
+/// ```
+pub(crate) fn control_home(
+    name: &str,
+    rest: &str,
+) -> &'static str {
+    static ROOT: std::sync::OnceLock<PathBuf> = std::sync::OnceLock::new();
+    let root: &PathBuf = ROOT.get_or_init(|| {
+        let made: PathBuf = fixture_root().join("control-homes");
+        std::fs::create_dir_all(made.as_path()).expect("the control homes folder is made");
+        return made;
+    });
+    let path: PathBuf = if rest.is_empty() {
+        root.join(name)
+    } else {
+        root.join(name).join(rest)
+    };
+    let text: String = path.to_string_lossy().into_owned();
+    return Box::leak(text.into_boxed_str());
+}
+
+/// What:
+///  A named home directory for a control's constant path,
+///  whose text is built on first use from the run's disposable fixture root.
+/// Why:
+///  A test may name a path in a `const` and in a format string,
+///  and that path must not be `/home` text in the source;
+///  this type dereferences to the path's text and formats as that text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ControlHome = { readonly text: () => string };
+/// ```
+#[derive(Clone, Copy)]
+pub(crate) struct ControlHome {
+    home: &'static str,
+    rest: &'static str,
+}
+
+impl ControlHome {
+    /// What:
+    ///  Names a home directory and the path below it.
+    /// Why:
+    ///  a `const` cannot call the fixture library, so it stores the two names and reads the path later.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const controlHome = { name: 'user', rest: 'Monochromatic' };
+    /// ```
+    pub(crate) const fn named(
+        home: &'static str,
+        rest: &'static str,
+    ) -> Self {
+        return Self {
+            home,
+            rest,
+        };
+    }
+
+    /// What:
+    ///  The path's whole text, under the run's disposable fixture root.
+    /// Why:
+    ///  every use of one control constant must see the same path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const text = () => controlHomeText(this.home, this.rest);
+    /// ```
+    pub(crate) fn text(&self) -> &'static str {
+        return control_home(self.home, self.rest);
+    }
+}
+
+impl std::fmt::Display for ControlHome {
+    /// What:
+    ///  Writes the path's text into a formatter.
+    /// Why:
+    ///  a control's format string names its constant as `{NAME}`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(this.text());
+    /// ```
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return formatter.write_str(self.text());
+    }
+}
+
+impl std::fmt::Debug for ControlHome {
+    /// What:
+    ///  Writes the path's text in quoted debug form.
+    /// Why:
+    ///  a control's expected journal field quotes a path with a space in it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(JSON.stringify(this.text()));
+    /// ```
+    fn fmt(
+        &self,
+        formatter: &mut std::fmt::Formatter<'_>,
+    ) -> std::fmt::Result {
+        return std::fmt::Debug::fmt(self.text(), formatter);
+    }
+}
+
+impl PartialEq<&ControlHome> for str {
+    /// What:
+    ///  Compares this text with a control's path.
+    /// Why:
+    ///  a control asserts a parsed string equals its named path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this === other.text();
+    /// ```
+    fn eq(
+        &self,
+        other: &&ControlHome,
+    ) -> bool {
+        return self == other.text();
+    }
+}
+
+impl PartialEq<&ControlHome> for String {
+    /// What:
+    ///  Compares an owned string with a control's path.
+    /// Why:
+    ///  a control asserts a read field equals its named path.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this === other.text();
+    /// ```
+    fn eq(
+        &self,
+        other: &&ControlHome,
+    ) -> bool {
+        return self.as_str() == other.text();
+    }
+}
+
+impl std::ops::Deref for ControlHome {
+    /// What:
+    ///  The text a borrowed path reads as.
+    /// Why:
+    ///  a function taking `&str` accepts `&CHECKOUT` by dereference.
+    type Target = str;
+
+    /// What:
+    ///  Borrows the path's text.
+    /// Why:
+    ///  callers that expect `&str` read the path without a conversion call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this.text();
+    /// ```
+    fn deref(&self) -> &str {
+        return self.text();
+    }
+}
+
+impl AsRef<str> for ControlHome {
+    /// What:
+    ///  Borrows the path's text as a string slice.
+    /// Why:
+    ///  a generic reader of paths or text can take the constant.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this.text();
+    /// ```
+    fn as_ref(&self) -> &str {
+        return self.text();
+    }
+}
+
+impl AsRef<std::path::Path> for ControlHome {
+    /// What:
+    ///  Borrows the path's text as a filesystem path.
+    /// Why:
+    ///  a function taking `AsRef<Path>` accepts the constant.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return Path.parse(this.text());
+    /// ```
+    fn as_ref(&self) -> &std::path::Path {
+        return std::path::Path::new(self.text());
+    }
+}
+
+impl AsRef<std::ffi::OsStr> for ControlHome {
+    /// What:
+    ///  Borrows the path's text as an operating-system string.
+    /// Why:
+    ///  `Path::new` asks its argument for this conversion.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return this.text();
+    /// ```
+    fn as_ref(&self) -> &std::ffi::OsStr {
+        return std::ffi::OsStr::new(self.text());
+    }
+}
+
+impl From<&ControlHome> for String {
+    /// What:
+    ///  Builds an owned string holding the path's text.
+    /// Why:
+    ///  `String::from(CHECKOUT)` keeps a value the caller may own.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return String(this.text());
+    /// ```
+    fn from(home: &ControlHome) -> Self {
+        return String::from(home.text());
+    }
+}
+
+/// What:
 ///  One empty fixture folder under a prefix of the caller's,
 ///  made after this run's statements are handed to the library.
 /// Why:
