@@ -178,7 +178,7 @@ object NativeBridge {
     // What:     `external fun nativeTruePeakServiceCreate(dbPath: String): Long` opens the native
     //           true-peak decision service backed by the shared `DecisionCache` at `dbPath`, returning
     //           an opaque handle (`Long`), or `0` on failure.
-    // Why:      The service owns the Turso-backed cache and the shared policy; Kotlin creates one at
+    // Why:      The service owns the SQLite-backed cache and the shared policy; Kotlin creates one at
     //           startup with its app-private `decisions.db` path and passes the handle to the
     //           resolve/warm calls below.
     //
