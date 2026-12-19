@@ -1143,6 +1143,15 @@ and this workstation has no Mise binary,
 activation or installed unit that starts it.
 The owner keeps Mise on the Mac for now and chose "Wait for the Mac too" on 2026-12-19,
 so the hold also stays until Mise is gone from the Mac.
+The coordinating session moves the Mac off Mise itself over `ssh m1`
+as soon as a chromapm release with macOS arm64 rows is out
+(the owner's "You do it over ssh (Recommended)" of 2026-12-19,
+quoted in the decision record):
+it installs that chromapm and the locked tools into the Mac's checkout,
+checks that node,
+pnpm and pants start from `.cache/chromapm-bin`,
+then removes the Mise activation from the Mac's shell startup file and uninstalls Mise and its folders,
+keeping a copy of everything it removes.
 
 ## Open questions
 

@@ -103,6 +103,26 @@ no Mac parity work blocking Linux.
 Cons:
 the Mac still runs Mise until then."
 
+Asked later the same day how the Mac comes off Mise once chromapm records macOS arm64 rows and is released,
+the owner chose "You do it over ssh (Recommended)".
+The option's text:
+"I run the steps on m1 right after chromapm's release,
+keeping copies of the shell startup file and Mise's folders so it can be undone.
+Pros:
+no wait for you;
+each tool is checked as it's installed.
+Cons:
+changes your Mac's shell setup without you watching;
+a tool with no macOS arm64 build would be missing until I find it a source."
+The steps the question named:
+over `ssh m1`,
+install the released chromapm,
+install the locked tools into the Mac's checkout,
+check that node,
+pnpm and pants start from `.cache/chromapm-bin`,
+then remove the line that activates Mise from the Mac's shell startup file and uninstall Mise and its folders,
+keeping a copy of everything removed.
+
 ## When the held old issues may start
 
 The owner chose "Wait for the Mac too",
