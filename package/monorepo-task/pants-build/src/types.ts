@@ -224,7 +224,7 @@ export type PackageInfo = {
    */
   readonly workspaceDeps: readonly string[];
   /**
-   Top-level package entries as workspace-invalidation globs, excluding
+   Top-level tracked package entries as workspace-invalidation globs, excluding
    build output folders and node_modules.
    */
   readonly entries: readonly string[];
@@ -271,7 +271,7 @@ export type SandboxConfig = {
    */
   readonly setupPath: string;
   /**
-   Existing root configuration files every task reads.
+   Tracked root configuration files every task reads.
    */
   readonly extras: readonly string[];
   /**

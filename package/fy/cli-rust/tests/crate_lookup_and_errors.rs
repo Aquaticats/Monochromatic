@@ -98,7 +98,7 @@ fn path_text(path: &Path) -> &str {
 /// What:
 ///     Checks that a bare package name is looked up in the current Cargo workspace.
 /// Why:
-///     Cargo metadata of the workspace is the only bare-name lookup this piece supports.
+///     Cargo metadata of the workspace must still answer before repository search runs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

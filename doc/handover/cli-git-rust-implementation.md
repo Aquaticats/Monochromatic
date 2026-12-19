@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T01:19:10-05:00)
+### The coordinating session's open work (2026-12-19T02:22:01-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -515,38 +515,37 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  Beam is down:
-    `beam whoami` and `mvm --backend beam list` both answered `NOT_AUTHENTICATED`,
-    "Invalid auth token",
-    twice at 00:58 on 2026-12-19,
-    after the `openai-fast` agent first met a spot CPU-quota refusal there.
-    The owner then reported an outage:
+1.  Beam was down from about 00:45 to 01:41:51 on 2026-12-19
+    (`beam whoami`:
+    `NOT_AUTHENTICATED`,
+    "Invalid auth token";
+    the owner:
     "It looks like a Beam outage.
     I can't sign in.
-    And my already signed in browser shows everything unavailable."
-    So the error is Beam's,
-    not this machine's saved login,
-    which this page first guessed.
-    A wait that tries `beam whoami` every five minutes,
-    for up to six hours,
-    runs in the coordinating session's background;
-    when Beam answers,
-    check its CPU quota before moving comparisons there.
-    The host meanwhile ran at a load of 46 on 30 threads.
-2.  `sandbox-deps.json` records pnpm store hash folders that differ between checkouts of one lockfile,
-    so `generate.ts --check` on `main` reads 9 differing files and each agent's merge rewrites them;
-    the agent `the-sandbox-deps-file-holds-only-what-the-lockfile-decides` was queued at 00:57.
-    The same defect stops the Git wrapper from rebuilding a conflicted `sandbox-deps.json` during a merge:
-    its rebuild folder holds no installed packages,
-    so `write:sandbox-deps` fails with `cannot find installed @fastly/cli@17.2.0`;
-    the agent was steered at 01:05 to make that task work there.
-    Before that,
-    AppArmor's `git` profile refused the rebuild folder itself;
-    the local rules were widened at 01:03
+    And my already signed in browser shows everything unavailable.").
+    Agents that ended during the outage could not delete their machines:
+    the `aquati.cat` re-probe's and the workspace writers' were destroyed by hand at 01:45.
+    Beam prints no account vCPU limit
+    (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`,
+    section "What is open"),
+    and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
+    at 02:27 no machine of this session's agents ran there.
+2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
+    pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
+    so every checkout had its own store folders
+    (`doc/troubleshooting/pnpm-global-virtual-store-hash-includes-workspace-link-path.md`).
+    The Git wrapper's rebuild of a conflicted `sandbox-deps.json` works since then,
+    after AppArmor's `git` profile was widened at 01:03
     (`doc/troubleshooting/apparmor-git-profile-denies-the-wrappers-built-file-rebuild-folder.md`).
-    Until the fix lands,
-    a branch that conflicts only in `sandbox-deps.json` goes back to its agent to merge `main`:
-    the test-harness and `aquati.cat` re-probes were sent back at 01:04.
+    That landing also added `BUILD` files for 13 packages not cut over,
+    because the coordinating session's brief invited it to regenerate every `BUILD` file;
+    commit `8298fb2d2c8` took them back,
+    and the root `BUILD` was unchanged by both.
+    Since the landing at 02:18:17 the generator builds `BUILD` files from `git ls-files` only,
+    so ignored files such as `mutants.out/` and `tsconfig.tsbuildinfo` no longer change them,
+    and after `10b8970dea2` regenerated `config/pnpr`'s file
+    `generate.ts --check` on `main` reads no differing file and only the 11 packages not cut over as missing.
+    `mutation-test/cli-cargo-mutants` (01:55:49) and `config/pnpr` (02:19:52) were cut over since 01:48.
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.
@@ -560,15 +559,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `abae94f`),
     and the library built from `abae94f` is installed in `/usr/local/lib` since 00:47:01,
     with the drive mounted one second after the restart.
-    The libraries it replaced are in
-    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`.
+    The backup snapshot of 01:28 succeeded with the new build,
+    and the file held 24,574 bytes after it
+    (`doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
+    section "Verification").
+    The owner's option named errors only or a log on disk;
+    the coordinating session kept warnings in `/tmp` instead,
+    because errors only would also switch off the client's assert checks,
+    and told the owner so.
     Open:
-    read what the backup snapshot of 01:28 left in the file,
-    add it to the section "Verification" of
-    `doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
-    and copy the kept libraries into the repository's records or let them expire once a day passes with the new build.
-    The owner chose warnings and errors in `/tmp` over errors only:
-    errors only would also switch off the client's assert checks.
+    the snapshot showed the library's own `FOREIGN KEY constraint failed` and rolled-back transactions on `.tmp` files,
+    and whether they lose anything on pCloud is not established.
+    The libraries the new build replaced stay in
+    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`
+    until that scratch folder expires.
 4.  The connection retry is finished:
     the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
     is installed for the account and root since 2026-12-18 at 18:21:55,
