@@ -496,7 +496,7 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     ],
     wholeTree: false,
     alwaysRun: false,
-    task: '//package/cargo-shadow/cli:test',
+    task: '//package/cargo-shadow/cli:test:push-check',
   },
   {
     id: 'logger-fuzz',

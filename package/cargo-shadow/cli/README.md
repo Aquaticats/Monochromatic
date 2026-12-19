@@ -5542,10 +5542,8 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   Each prints `cargo-shadow tests: not run [<name>]: this host cannot give it a delegated control group ...`
   and the task leaves it out of its totals instead of counting it as passed.
   The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1`,
-  so a control whose schedule the runner cannot build prints its `skipped:` reason instead of failing:
-  on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
-  prints `skipped: this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27)) ...`
-  because its file system refuses that sparse length.
+  so a control whose schedule the runner cannot build prints its `skipped:` reason instead of failing;
+  on the hosted runner the suite's `/var/tmp` scratch lets the huge sparse-length control run instead of skipping.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
   `sqlite3` and an unprivileged user and mount namespace;
   the workflow installs both programs and disables Ubuntu's AppArmor restriction on unprivileged user namespaces

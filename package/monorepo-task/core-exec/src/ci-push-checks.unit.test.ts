@@ -1525,7 +1525,7 @@ await describe({
           name: 'starts the cargo-shadow Rust test suite when a push changes the package, its siblings or the packages its source guards read',
           fn: async () => {
             const check = checkOfCatalogue('cargo-shadow-suite',);
-            expect(check.task,).toBe('//package/cargo-shadow/cli:test',);
+            expect(check.task,).toBe('//package/cargo-shadow/cli:test:push-check',);
             expect(check.reads,).toStrictEqual([
               'package/cargo-shadow/cli/',
               'package/pnpm-shadow/cli/',
