@@ -97,7 +97,7 @@ function probeFailureText({
 
  @example
  ```ts
- startCheckEnvironment({ home: '/home/example', probeDirectory: '/home/example/.../.probe-x', },);
+ startCheckEnvironment({ home: '~', probeDirectory: '~/.../.probe-x', },);
  ```
  */
 function startCheckEnvironment({
