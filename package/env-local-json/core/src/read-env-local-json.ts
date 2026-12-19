@@ -154,7 +154,7 @@ async function readCiphertext({
 
  @param env - environment supplying identity candidates
 
- @param home - home directory for the default mise identity
+ @param home - home directory for the default age identity paths
 
  @param signal - abort signal forwarded to sops
 
@@ -264,7 +264,8 @@ async function loadStore({
  mutated
 
  @param home - home directory bounding discovery and locating the default
- mise identity; defaults to the runtime home directory
+ monochromatic-dev age identity with its legacy mise fallback; defaults to the
+ runtime home directory
 
  @param signal - abort signal checked during discovery and forwarded to sops
 
