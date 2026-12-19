@@ -1,0 +1,5 @@
+{
+  "maskPaths": [
+    "package/config/tofu/src/cache_resolved_hosts.json"
+  ]
+}

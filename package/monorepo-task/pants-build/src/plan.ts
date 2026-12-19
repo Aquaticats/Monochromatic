@@ -1640,7 +1640,10 @@ export function planTask({
       !== undefined,
     watch: watchTask,
     outputs: [] as string[],
-    extraEnvNames: hostSignals.extraEnvNames,
+    extraEnvNames: [...new Set([
+      ...hostSignals.extraEnvNames,
+      ...(declaredPlacement?.env ?? []),
+    ],)].toSorted(),
     session: hostSignals.session || (declaredPlacement?.session === true),
     ...(workspaceReason === undefined ? {} : { workspaceReason, }),
     extraBinaries: hostSignals.extraBinaries,

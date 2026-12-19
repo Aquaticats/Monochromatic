@@ -154,6 +154,25 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ refused by the account's processor quota waits for room before failing.
+ */
+const quotaWaitSecondsOption = optional(
+  option(
+    '--quota-wait-seconds',
+    integer({
+      metavar: 'SECONDS',
+      min: 0,
+    },),
+    {
+      description:
+        message`Longest a Beam create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until Beam accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal; ignored by other backends`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for `--prefix PREFIX`, the letters one round's machines begin with.
  */
 const prefixOption = optional(
@@ -230,6 +249,7 @@ export const createCmd: SubcommandParser = command(
       serverType: serverTypeOption,
       location: locationOption,
       network: networkOption,
+      quotaWaitSeconds: quotaWaitSecondsOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
@@ -242,6 +262,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.serverType !== undefined ? { serverType: v.serverType, } : {}),
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
+        ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -377,6 +398,7 @@ export const runCmd: SubcommandParser = command(
     object({
       from: fromOption,
       network: networkOption,
+      quotaWaitSeconds: quotaWaitSecondsOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       args: multiple(argument(commandToken,),),
@@ -387,6 +409,7 @@ export const runCmd: SubcommandParser = command(
         words: v.args,
         ...(v.from !== undefined ? { from: v.from, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
+        ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };

@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T17:47:39-05:00)
+### The coordinating session's open work (2026-12-18T20:38:00-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -225,26 +225,67 @@ Each is landed when it ends:
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+  sent back at 19:42.
+  Its branch compares every task against one frozen source snapshot and prints a line per task;
+  its comparisons found regressions on main in packages already on Pants
+  (task-run passes,
+  Pants fails):
+  `qwen-token-plan-individual`'s `test:unit` and `verify:extension`,
+  and `ask-user-question`'s `verify:terminal` and `verify:terminal:run`,
+  which hang because the generator drops the Wayland session variables.
+  It now fixes those,
+  may change the generator,
+  and merges `main` over a `README` conflict.
+  When it lands,
+  run `queue-the-probe-compares-the-environment-a-task-is-defined-with.py` in the state folder.
+  Probes still compare the machine's whole environment,
+  which keeps these on task-run although their normal tasks read 0 mismatched:
+  `crate-release/cli`,
+  five host service packages,
+  `test-harness/core`,
+  `toml-edit/core`,
+  `jsonc-edit/core-ts`,
+  `config/tofu`,
+  `linter/kotlin`
+  and `music-player/android-app`
+  (the two Android packages differ by Beam's machine variables and `JAVA_HOME`).
+  The Qwen listing's probe also differs in its command sequence,
+  which the probe brief asks about but no landed change addresses.
+  The brief carries the owner's rule of 2026-12-18:
+  a variable is judged in the program first
+  (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+  section "A task's environment may be fixed in the program").
+- `landing-checks-read-only-the-merged-commit`,
+  sent back at 20:36.
+  Its change landed at 20:25:51 and runs a landing's checks in a fresh worktree of the merged commit,
+  but the first landing that used it,
+  at 20:35,
+  showed three defects:
+  the worktree's `node_modules` links resolve one folder off,
+  so every check fails in under two seconds without testing anything;
+  the verdict reads `DID NOT LAND` for a branch that reached `main`;
+  and the worktree stays,
+  because `//:check:files` leaves a `file-enforcer serve` that exits only after its idle time.
+  Until it lands again,
+  a landing's after-merge checks read red falsely,
+  and the agent's own reported checks stand for them.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
-- Ten retries of the packages earlier steps left on task-run,
+- The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
   `move-the-host-service-install-packages-to-pants`,
   `move-the-mutation-hardware-and-kwin-packages-to-pants`,
   `move-the-configuration-packages-to-pants`,
-  `move-the-test-harness-and-file-edit-libraries-to-pants`,
   `move-the-two-container-fuzz-packages-to-pants`,
   `move-the-remaining-host-tool-packages-to-pants`,
-  `move-the-two-android-packages-to-pants`,
   `move-the-rented-machine-tools-to-pants`,
   `move-the-development-servers-and-the-run-driver-to-pants`
   and `move-the-live-listing-and-infrastructure-packages-to-pants`.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+  The test harness and file-edit libraries retry landed its declarations at 20:03,
+  and the Android retry at 20:14:13;
+  neither moved a package.
 - `move-the-music-player-design-and-paired-text-to-pants`,
   started at about 19:30 once no session of the other music-player writer ran on this machine
   (its last commits were at about 17:30).
@@ -252,7 +293,15 @@ Each is landed when it ends:
   the push run at `e756172e2b9` failed only on lint,
   171 errors on main in seven music-player Rust files
   (`rust/require-rustdoc` and comment line breaks).
-- `a-beam-create-waits-for-room-under-the-processor-quota`:
+- Landed at 20:34:44 as `f9ac5647af8`,
+  no longer running,
+  `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen listing read their credentials through `env-local-json-core` in their task programs,
+  and the generator accepts `pants.tasks.<task>.env` for a name a program cannot read itself.
+  Both packages stay on task-run until the probe fix.
+- Landed at 19:41:45,
+  no longer running,
+  `a-beam-create-waits-for-room-under-the-processor-quota`:
   with sixteen agents on Beam,
   `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
   at the account's 30 processors;
