@@ -62,18 +62,18 @@ use std::process::{
 };
 /// What:
 ///     `fixture_folder`,
-///     `run_tool` and `SUCCESS_STATUS` are the shared fixture and runner helpers.
+///     `run_tool_with_environment` and `SUCCESS_STATUS` are the shared fixture and runner helpers.
 /// Why:
-///     The control uses a disposable crate and a real invocation of the built command.
+///     The control uses a disposable crate and isolates its Cargo home and build folder.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { fixtureFolder, runTool, SUCCESS_STATUS } from './support/mod.ts';
+/// import { fixtureFolder, runToolWithEnvironment, SUCCESS_STATUS } from './support/mod.ts';
 /// ```
 use support::{
     SUCCESS_STATUS,
     fixture_folder,
-    run_tool,
+    run_tool_with_environment,
 };
 
 /// What:
@@ -125,20 +125,24 @@ fn write_vendored_file(
 }
 
 /// What:
-///     Creates a synthetic old-shaped Tokio 1.20.0 registry source whose `rt` feature adds `once_cell`.
+///     Creates a synthetic old-shaped Tokio 1.20.0 registry source and its `once_cell` package.
 /// Why:
-///     A `cargo vendor` folder has only the packages the lock uses,
-///     so `once_cell` is absent because the called lock enables only `time`.
+///     The Tokio attempt resolves `once_cell` from the replacement source,
+///     and the called lock does not pin it because the called crate enables only `time`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeOldShapedTokio(folder: string): void {
 ///   writeVendoredFile(vendor, 'tokio/Cargo.toml', '[package] name = "tokio" version = "1.20.0" ... rt = ["once_cell"] ...');
 ///   writeVendoredFile(vendor, 'tokio/src/lib.rs', 'pub mod time { pub async fn sleep(_: std::time::Duration) {} }');
+///   writeVendoredFile(vendor, 'once_cell/Cargo.toml', '[package] name = "once_cell" version = "1.21.4"');
 /// }
 /// ```
-fn write_old_shaped_vendor(folder: &Path) {
-    // `vendor` holds the crates.io replacement packages the called lock uses.
+fn write_old_shaped_vendor(
+    folder: &Path,
+    include_once_cell: bool,
+) {
+    // `vendor` holds the crates.io replacement packages.
     let vendor: PathBuf = folder.join("vendor");
     write_vendored_file(
         &vendor.join("tokio"),
@@ -155,13 +159,26 @@ fn write_old_shaped_vendor(folder: &Path) {
         ".cargo-checksum.json",
         "{\"files\":{}}\n",
     );
+    if include_once_cell {
+        write_vendored_file(
+            &vendor.join("once_cell"),
+            "Cargo.toml",
+            "[package]\nname = \"once_cell\"\nversion = \"1.21.4\"\nedition = \"2021\"\n",
+        );
+        write_vendored_file(&vendor.join("once_cell"), "src/lib.rs", "\n");
+        write_vendored_file(
+            &vendor.join("once_cell"),
+            ".cargo-checksum.json",
+            "{\"files\":{}}\n",
+        );
+    }
 }
 
 /// What:
-///     Checks that a vendored tree without `once_cell` retries the standard executor and keeps the fallback.
+///     Checks that an unpinned `once_cell` fallback is cached and reused without rewrites.
 /// Why:
-///     Tokio 1.20 `rt` adds `once_cell`;
-///     a call that works on `main` must keep working without resolving that package and on repeat calls.
+///     Tokio 1.20 `rt` adds `once_cell` and the lock decides that mismatch,
+///     so the key covers it and a repeat call keeps the fallback program fresh.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -176,6 +193,17 @@ fn write_old_shaped_vendor(folder: &Path) {
 fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line() {
     // `folder` is the disposable crate with its own Cargo config and vendored packages.
     let folder = fixture_folder("old-shaped-tokio");
+    // `home` and `build_folder` isolate fixture Cargo state to this test.
+    let home: PathBuf = folder.path().join("cargo-home");
+    let build_folder: PathBuf = folder.path().join("build");
+    fs::create_dir_all(&home).expect("create fixture cargo home");
+    fs::create_dir_all(&build_folder).expect("create fixture build folder");
+    let home_text: String = home.to_string_lossy().into_owned();
+    let build_text: String = build_folder.to_string_lossy().into_owned();
+    let environment: [(&str, &str); 2] = [
+        ("CARGO_HOME", home_text.as_str()),
+        ("CARGO_BUILD_BUILD_DIR", build_text.as_str()),
+    ];
     // `.cargo/config.toml` points crates.io at the vendored packages.
     fs::create_dir_all(folder.path().join(".cargo")).expect("create cargo config folder");
     fs::write(
@@ -183,7 +211,7 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"vendor\"\n",
     )
     .expect("write cargo source replacement config");
-    write_old_shaped_vendor(folder.path());
+    write_old_shaped_vendor(folder.path(), true);
     // `manifest` names the called crate with old-shaped Tokio time only.
     let manifest: PathBuf = folder.path().join("Cargo.toml");
     fs::write(
@@ -198,6 +226,8 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         .args(["generate-lockfile", "--offline", "--manifest-path"])
         .arg(&manifest)
         .current_dir(folder.path())
+        .env("CARGO_HOME", &home)
+        .env("CARGO_BUILD_BUILD_DIR", &build_folder)
         .env("CARGO_NET_OFFLINE", "true")
         .output()
         .expect("start cargo generate-lockfile for the fixture");
@@ -214,7 +244,11 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         "the fixture lock starts without once_cell"
     );
     // `first` is the first call, whose Tokio attempt cannot resolve once_cell and retries standard.
-    let first: Output = run_tool(folder.path(), &[path_text(&manifest), "plain"]);
+    let first: Output = run_tool_with_environment(
+        folder.path(),
+        &[path_text(&manifest), "plain"],
+        &environment,
+    );
     assert_eq!(
         first.status.code(),
         Some(SUCCESS_STATUS),
@@ -235,7 +269,6 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
     assert!(stderr.contains("Cargo.lock"), "{stderr}");
     assert!(stderr.contains("standard executor"), "{stderr}");
     assert!(stderr.contains("cargo generate-lockfile"), "{stderr}");
-    assert!(stderr.contains("vendor"), "{stderr}");
     // `entry_parent` holds the single generated entry folder for this fixture.
     let entry_parent: PathBuf = folder.path().join("target").join("rust-cli-fy");
     let entry_path: PathBuf = fs::read_dir(&entry_parent)
@@ -290,7 +323,11 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         .expect("read binary modification time");
     std::thread::sleep(std::time::Duration::from_millis(50));
     // `repeat` is the same call on the cached fallback decision.
-    let repeat: Output = run_tool(folder.path(), &[path_text(&manifest), "plain"]);
+    let repeat: Output = run_tool_with_environment(
+        folder.path(),
+        &[path_text(&manifest), "plain"],
+        &environment,
+    );
     assert_eq!(
         repeat.status.code(),
         Some(SUCCESS_STATUS),
@@ -316,7 +353,11 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         "a cached fallback repeat does not rebuild the program"
     );
     // `ready` proves an async call also runs on the standard executor through the cached fallback.
-    let ready: Output = run_tool(folder.path(), &[path_text(&manifest), "ready"]);
+    let ready: Output = run_tool_with_environment(
+        folder.path(),
+        &[path_text(&manifest), "ready"],
+        &environment,
+    );
     assert_eq!(
         ready.status.code(),
         Some(SUCCESS_STATUS),
@@ -334,4 +375,92 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         lock_before,
         "the calls do not rewrite the called crate's lockfile"
     );
+}
+
+/// What:
+///     Checks that a missing registry package fallback is not cached and the repeat call retries Tokio.
+/// Why:
+///     Registry availability is outside the cache key,
+///     so only a lock-decided fallback may persist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runTool(root, [manifest, 'plain']).stderr).toContain('standard executor');
+/// expect(existsSync(cachePath)).toBe(false);
+/// expect(runTool(root, [manifest, 'plain']).stderr).toContain('standard executor');
+/// expect(existsSync(cachePath)).toBe(false);
+/// ```
+#[test]
+fn a_missing_registry_package_fallback_is_not_cached() {
+    // `folder` is the disposable crate whose replacement source omits once_cell.
+    let folder = fixture_folder("old-shaped-tokio-missing-package");
+    // `home` and `build_folder` isolate fixture Cargo state to this test.
+    let home: PathBuf = folder.path().join("cargo-home");
+    let build_folder: PathBuf = folder.path().join("build");
+    fs::create_dir_all(&home).expect("create fixture cargo home");
+    fs::create_dir_all(&build_folder).expect("create fixture build folder");
+    let home_text: String = home.to_string_lossy().into_owned();
+    let build_text: String = build_folder.to_string_lossy().into_owned();
+    let environment: [(&str, &str); 2] = [
+        ("CARGO_HOME", home_text.as_str()),
+        ("CARGO_BUILD_BUILD_DIR", build_text.as_str()),
+    ];
+    fs::create_dir_all(folder.path().join(".cargo")).expect("create cargo config folder");
+    fs::write(
+        folder.path().join(".cargo").join("config.toml"),
+        "[source.crates-io]\nreplace-with = \"vendored-sources\"\n\n[source.vendored-sources]\ndirectory = \"vendor\"\n",
+    )
+    .expect("write cargo source replacement config");
+    write_old_shaped_vendor(folder.path(), false);
+    // `manifest` names the called crate with old-shaped Tokio time only.
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    fs::write(
+        &manifest,
+        "[package]\nname = \"old-shaped-tokio-missing\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"=1.20.0\", default-features = false, features = [\"time\"] }\n",
+    )
+    .expect("write fixture manifest");
+    fs::create_dir_all(folder.path().join("src")).expect("create fixture source folder");
+    fs::write(folder.path().join("src").join("lib.rs"), SOURCE).expect("write fixture source");
+    // `lock_output` generates the lock with the fixture's vendored source config.
+    let lock_output = Command::new("cargo")
+        .args(["generate-lockfile", "--offline", "--manifest-path"])
+        .arg(&manifest)
+        .current_dir(folder.path())
+        .env("CARGO_HOME", &home)
+        .env("CARGO_BUILD_BUILD_DIR", &build_folder)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .expect("start cargo generate-lockfile for the fixture");
+    assert!(lock_output.status.success());
+    for attempt in ["first", "repeat"] {
+        // `output` is one real call whose Tokio attempt cannot resolve once_cell.
+        let output: Output = run_tool_with_environment(
+            folder.path(),
+            &[path_text(&manifest), "plain"],
+            &environment,
+        );
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "{attempt} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "sync\n");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert_eq!(stderr.lines().count(), 1, "{attempt}: {stderr}");
+        assert!(stderr.contains("once_cell"), "{attempt}: {stderr}");
+        assert!(stderr.contains("standard executor"), "{attempt}: {stderr}");
+        // `entry_path` holds the single generated entry folder for this fixture.
+        let entry_parent: PathBuf = folder.path().join("target").join("rust-cli-fy");
+        let entry_path: PathBuf = fs::read_dir(&entry_parent)
+            .expect("list generated entry folders")
+            .next()
+            .expect("one generated entry folder exists")
+            .expect("read the generated entry folder")
+            .path();
+        assert!(
+            !entry_path.join("tokio-decision.json").exists(),
+            "{attempt} must not cache a fallback outside the key"
+        );
+    }
 }

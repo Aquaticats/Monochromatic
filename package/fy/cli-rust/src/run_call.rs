@@ -257,6 +257,8 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let mut standard_reason: Option<String> = resolution.standard_reason;
     // `refusal_reason` is the fallback line to print when the standard retry also fails.
     let mut refusal_reason: Option<String> = None;
+    // `cacheable` is false for a Tokio failure whose cause the cache key does not decide.
+    let mut cacheable: bool = true;
     // `graph_failure` holds the graph read failure whose diagnostic waits for the outcome.
     let graph_failure_info = resolution.graph_failure;
     // `cache_host` and `cache_manifest_paths` are fresh cache inputs written only after verification.
@@ -283,6 +285,10 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         ) {
             Ok(()) => {}
             Err(failure) => {
+                // A registry or source failure must retry Tokio on the next call because the key does not cover it.
+                if !matches!(&failure, LockfileFailure::UnpinnedPackage { .. }) {
+                    cacheable = false;
+                }
                 // `lines` are the success and refusal fallback diagnostics for the actual outcome.
                 let lines: (String, String) = tokio_fallback_lines(&target, active, &failure);
                 standard_reason = Some(lines.0);
@@ -331,7 +337,9 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         &refusal_reason,
         false,
     );
-    if let (Some(host_target), Some(manifest_paths)) = (cache_host, cache_manifest_paths) {
+    if cacheable
+        && let (Some(host_target), Some(manifest_paths)) = (cache_host, cache_manifest_paths)
+    {
         // `write_cached_tokio_decision` stores the verified fresh decision and its manifest inputs.
         write_cached_tokio_decision(
             &paths,
