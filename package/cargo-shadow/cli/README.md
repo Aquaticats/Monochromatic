@@ -145,15 +145,18 @@ build-like verbs such as `build`,
 `metadata`,
 `nextest`,
 `rustc`,
-`rustdoc` and `dylint`
-re-execute inside a user and mount namespace under
+`rustdoc` and `dylint` re-execute inside a user and mount namespace under
 `unshare --user --map-current-user --keep-caps --mount --propagation unchanged`,
 then drop capabilities with `setpriv`.
 The shared Cargo home keeps its path,
 so build folder fingerprints stay the same,
-while `.package-cache`,
-`.package-cache-mutate` and `.global-cache` are bound to empty files on a tmpfs mounted over the state folder,
-and `registry` and `git` are overlays over recursive bind copies of their shared mounts.
+while the whole shared Cargo home is itself an overlay:
+its lower layer is a bind copy of the shared folder,
+its upper and work folders live on a tmpfs mounted over the state folder,
+and empty `.package-cache`,
+`.package-cache-mutate` and `.global-cache` files in the upper layer give Cargo the same paths with private files.
+SQLite's rollback journal for the private `.global-cache` database is then created in the overlay's upper layer beside the private database,
+so no database or journal write reaches the shared Cargo home.
 Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
 `fetch`,
 `update`,
@@ -165,10 +168,20 @@ Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
 `info` and other online or registry-writing verbs stay on the shared Cargo home and its lock.
 The overlay upper layers live in the tmpfs and leave no files in the state folder after the command ends.
 
+Mounts below the shared Cargo home are hidden by the whole-home overlay,
+so before mounting it the shadow saves each child mount as a bind copy.
+After the overlay,
+a child mount named `registry` or `git` receives its own copy-on-write overlay over that saved copy,
+and every other child mount,
+such as a shared `build` folder,
+is bound back unchanged at its shared path.
+If `registry` or `git` is a plain folder rather than a child mount,
+the whole-home overlay already keeps its writes in the upper layer.
+
 Only a mount that is shared and holds a target of the view is made private,
 with `MS_PRIVATE` and no recursive descent;
 inherited worktree mounts keep their propagation and follow the host's unmounts (issue 6992).
-The shadow first binds `registry` and `git` onto recursive copies of their own mounts,
+The shadow first binds the shared Cargo home and its child mounts onto copies of their own mounts,
 so the overlays do not add mounts to the shared parent peer group.
 Without the variable,
 or with `--help` or `--version`,

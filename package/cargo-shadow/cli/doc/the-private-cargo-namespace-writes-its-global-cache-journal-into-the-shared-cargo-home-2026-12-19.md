@@ -292,6 +292,10 @@ beside a hot journal and rolls the journal into the shared file.
 
 ## What remains unknown
 
+A later change on 2026-12-19 closes the journal-path mechanism this record found;
+it is described under "The change that closes the journal path" below.
+The unknowns in this section were recorded before that change and remain open where the later section says so.
+
 - The cause of the actual 2026-12-19 damage to `~/.cargo/.global-cache` was not investigated directly:
   the real home was not touched.
   The mechanism here can produce both silent trailing-page contamination and
@@ -327,3 +331,36 @@ so the run decided these and records them:
 - `mise run lint:monochromatic-lint -- <this record>` ended status 0 with no findings.
 - No test suite was run;
   the checks are the mechanism and real-cargo probes recorded in this page.
+
+## The change that closes the journal path
+
+A later run on branch `fix/cargo-shadow-private-global-cache-journal`
+replaced the file-only bind mounts with an overlay of the whole shared Cargo home.
+That run was made at 2026-12-19T00:53:25-05:00.
+The overlay's lower layer is a bind copy of the shared Cargo home,
+its upper and work layers sit on the tmpfs mounted over the private state folder,
+and the upper layer starts with empty `.package-cache`,
+`.package-cache-mutate` and `.global-cache` files.
+Cargo therefore sees the same Cargo home path and private empty files,
+while SQLite creates `.global-cache-journal` beside the private database in the tmpfs upper layer;
+nothing it writes for the private database reaches the shared Cargo home,
+and an outside process sees neither the private database's locks nor its journal.
+Child mounts below the shared Cargo home are saved as bind copies before the whole-home overlay hides them;
+a child mount named `registry` or `git` gets its own copy-on-write overlay over its saved copy,
+and every other child mount,
+such as the shared `build` cache,
+is bound back unchanged at its shared path.
+The shared home's paths stay unchanged for build fingerprints,
+the shared registry and git stay untouched,
+and no empty lock or cache file is created in the shared home by the shadow.
+
+Tests added beside this record (`tests/private_cargo_namespace.rs`) drive the built `cargo-shadow` as `cargo`
+with a disposable Cargo home seeded with a valid `.global-cache`,
+widen the journal window with `strace`'s delayed `unlink`,
+and kill the process group while the journal unlink is pending.
+One test asserts that a namespaced Cargo leaves no file in the shared Cargo home;
+the other asserts that an outside `PRAGMA quick_check` stays `ok` and the shared database bytes stay unchanged
+after both a normal namespaced run and a killed one.
+Both tests fail with the file-only bind mounts restored and pass after this change;
+what still is not known is the cause of the actual 2026-12-19 damage to the real `~/.cargo/.global-cache`,
+and concurrent outside Cargo processes beyond the single outside SQLite open remain unmeasured.

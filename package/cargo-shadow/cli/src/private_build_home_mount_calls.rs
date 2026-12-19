@@ -17,8 +17,11 @@ use std::path::{Path, PathBuf};
 
 /// The environment variable holding the private Cargo state folder.
 use crate::private_build_home::PRIVATE_STATE_VARIABLE;
-/// Selects the shared mounts that must be made private before mounting.
-use crate::private_build_home_mount_rows::mounts_to_make_private;
+/// Selects the shared mounts that must be made private before mounting and lists the mounts below a folder.
+use crate::private_build_home_mount_rows::{
+    mount_points_below,
+    mounts_to_make_private,
+};
 
 /// What:
 /// `fn shared_cargo_home() -> Result<PathBuf, String>` names the Cargo home this command's environment uses.
@@ -169,63 +172,23 @@ fn mount_bind(
 
 
 /// What:
-/// `fn ensure_shared_target(path: &Path) -> Result<(), String>` makes sure a file Cargo would create already exists
-/// before the private file is bound over it.
-/// Why:
-/// A bind mount needs its target to exist,
-/// and creating an empty lock or cache file in the shared home does not overwrite anything Cargo keeps there.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function ensureSharedTarget(path: string): void {
-///   mkdirSync(dirname(path), { recursive: true });
-///   closeSync(openSync(path, 'a'));
-/// }
-/// ```
-fn ensure_shared_target(path: &Path) -> Result<(), String> {
-    if path.exists() {
-        return Ok(());
-    }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| {
-            return format!(
-                "could not make {} for a private Cargo namespace: {error}",
-                parent.display()
-            );
-        })?;
-    }
-    match fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)
-    {
-        Ok(_) => return Ok(()),
-        Err(error) => {
-            return Err(format!(
-                "could not create the Cargo target {} for a private Cargo namespace: {error}",
-                path.display()
-            ));
-        }
-    }
-}
-
-
-/// What:
 /// `fn mount_private_view() -> Result<(), String>` builds the namespace's Cargo home view.
 /// Why:
-/// The lock files are private,
-/// the shared registry and git folders are copy-on-write overlays that upper layers receive any write offline Cargo
-/// makes,
+/// An overlay of the whole Cargo home keeps every write SQLite makes for the private database (the database and its
+/// rollback journal) in the private tmpfs upper layer,
+/// while the lock files stay private,
+/// the shared registry and git folders stay copy-on-write,
 /// and the shared home's paths stay unchanged for build fingerprints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function mountPrivateView(): void {
 ///   mount('tmpfs', state, 'tmpfs', 0, 'mode=700');
-///   mount('overlay', join(cargoHome, 'registry'), 'overlay', 0, overlayOptions);
-///   mount('overlay', join(cargoHome, 'git'), 'overlay', 0, overlayOptions);
-///   bind(join(state, 'package-cache'), join(cargoHome, '.package-cache'));
+///   bind(shared, join(state, 'shared-home-lower'));
+///   saveChildMounts(shared, state);
+///   mount('overlay', shared, 'overlay', 0, `lowerdir=...,upperdir=...,workdir=...`);
+///   restoreRegistryAndGitOverlays(shared, state);
+///   restoreOtherChildMounts(state);
 /// }
 /// ```
 pub(super) fn mount_private_view() -> Result<(), String> {
@@ -240,23 +203,26 @@ pub(super) fn mount_private_view() -> Result<(), String> {
     let shared: PathBuf = shared_cargo_home()?;
     let shared_registry: PathBuf = shared.join("registry");
     let shared_git: PathBuf = shared.join("git");
-    let shared_package_cache: PathBuf = shared.join(".package-cache");
-    let shared_package_cache_mutate: PathBuf = shared.join(".package-cache-mutate");
-    let shared_global_cache: PathBuf = shared.join(".global-cache");
+
+    fs::create_dir_all(&shared).map_err(|error| {
+        return format!(
+            "could not make the shared Cargo home {}: {error}",
+            shared.display()
+        );
+    })?;
 
     let mountinfo: String = fs::read_to_string("/proc/self/mountinfo").map_err(|error| {
         return format!(
             "could not read /proc/self/mountinfo for a private Cargo namespace: {error}"
         );
     })?;
-    let targets: [&Path; 6] = [
-        &state,
-        &shared_registry,
-        &shared_git,
-        &shared_package_cache,
-        &shared_package_cache_mutate,
-        &shared_global_cache,
-    ];
+    // Vec<PathBuf> (sibling: &[PathBuf]) holds the mounts below the shared home that the Cargo home overlay would hide.
+    let child_mounts: Vec<PathBuf> = mount_points_below(&shared, &mountinfo);
+    // Vec<&Path> (sibling: &[PathBuf]) collects every target whose shared holder must be made private before mounting.
+    let mut targets: Vec<&Path> = vec![&state, &shared, &shared_registry, &shared_git];
+    for mount_point in &child_mounts {
+        targets.push(mount_point.as_path());
+    }
     let private_mounts: Vec<PathBuf> = mounts_to_make_private(&targets, &mountinfo);
     make_mounts_private(&private_mounts)?;
 
@@ -268,12 +234,11 @@ pub(super) fn mount_private_view() -> Result<(), String> {
     })?;
     mount_call("tmpfs", &state, "tmpfs", 0, "mode=700")?;
 
-    // PathBuf joins an owned path for each of the overlay's upper and work folders.
-    let registry_upper: PathBuf = state.join("registry-upper");
-    let registry_work: PathBuf = state.join("registry-work");
-    let git_upper: PathBuf = state.join("git-upper");
-    let git_work: PathBuf = state.join("git-work");
-    for folder in [&registry_upper, &registry_work, &git_upper, &git_work] {
+    // PathBuf joins an owned path for each of the Cargo home overlay's lower, upper and work folders.
+    let home_lower: PathBuf = state.join("shared-home-lower");
+    let home_upper: PathBuf = state.join("shared-home-upper");
+    let home_work: PathBuf = state.join("shared-home-work");
+    for folder in [&home_lower, &home_upper, &home_work] {
         fs::create_dir_all(folder).map_err(|error| {
             return format!(
                 "could not make {} in the private Cargo namespace: {error}",
@@ -281,16 +246,16 @@ pub(super) fn mount_private_view() -> Result<(), String> {
             );
         })?;
     }
-    let package_cache: PathBuf = state.join("package-cache");
-    let package_cache_mutate: PathBuf = state.join("package-cache-mutate");
-    let global_cache: PathBuf = state.join("global-cache");
-    for file in [&package_cache, &package_cache_mutate, &global_cache] {
+    // The private lock files and the private global-cache database live in the overlay's upper layer, so Cargo opens
+    // empty private files and SQLite's rollback journal is created beside the private database in that same layer.
+    for name in [".package-cache", ".package-cache-mutate", ".global-cache"] {
+        let file: PathBuf = home_upper.join(name);
         // .truncate(false) keeps an existing private file's bytes; these are newly made empty files.
         fs::OpenOptions::new()
             .write(true)
             .create(true)
             .truncate(false)
-            .open(file)
+            .open(&file)
             .map_err(|error| {
                 return format!(
                     "could not make {} in the private Cargo namespace: {error}",
@@ -299,57 +264,122 @@ pub(super) fn mount_private_view() -> Result<(), String> {
             })?;
     }
 
-    fs::create_dir_all(&shared).map_err(|error| {
+    // canonicalize gives the path the kernel uses for mount points so child mounts below it can be matched by suffix.
+    let resolved_shared: PathBuf = fs::canonicalize(&shared).map_err(|error| {
         return format!(
-            "could not make the shared Cargo home {}: {error}",
+            "could not resolve the shared Cargo home {} for a private Cargo namespace: {error}",
             shared.display()
         );
     })?;
-    for folder in [&shared_registry, &shared_git] {
-        fs::create_dir_all(folder).map_err(|error| {
+    // Vec<(PathBuf, PathBuf)> (sibling: &[(PathBuf, PathBuf)]) pairs each child mount target with its saved bind copy.
+    let mut reexposed_children: Vec<(PathBuf, PathBuf)> = Vec::new();
+    // Option<PathBuf> (siblings: Result<PathBuf, String>, PathBuf) holds a saved lower layer when the child mount exists.
+    let mut registry_lower: Option<PathBuf> = None;
+    let mut git_lower: Option<PathBuf> = None;
+    for (index, mount_point) in child_mounts.iter().enumerate() {
+        // `strip_prefix` removes the shared root, leaving the suffix that names the target below it.
+        let relative: &Path = match mount_point.strip_prefix(&resolved_shared) {
+            Ok(found) => found,
+            Err(_) => continue,
+        };
+        let target: PathBuf = shared.join(relative);
+        if target == shared_registry && registry_lower.is_none() {
+            let saved: PathBuf = state.join("registry-lower");
+            fs::create_dir_all(&saved).map_err(|error| {
+                return format!(
+                    "could not make {} in the private Cargo namespace: {error}",
+                    saved.display()
+                );
+            })?;
+            mount_bind(mount_point, &saved)?;
+            registry_lower = Some(saved);
+            continue;
+        }
+        if target == shared_git && git_lower.is_none() {
+            let saved: PathBuf = state.join("git-lower");
+            fs::create_dir_all(&saved).map_err(|error| {
+                return format!(
+                    "could not make {} in the private Cargo namespace: {error}",
+                    saved.display()
+                );
+            })?;
+            mount_bind(mount_point, &saved)?;
+            git_lower = Some(saved);
+            continue;
+        }
+        // format! names a saved bind copy of each other child mount by its place in the list.
+        let saved: PathBuf = state.join(format!("child-mount-{index}"));
+        fs::create_dir_all(&saved).map_err(|error| {
             return format!(
-                "could not make {} in the shared Cargo home: {error}",
-                folder.display()
+                "could not make {} in the private Cargo namespace: {error}",
+                saved.display()
             );
         })?;
+        mount_bind(mount_point, &saved)?;
+        reexposed_children.push((target, saved));
     }
 
-    // What:     Bind each shared folder onto a copy of its own mount before overlaying it.
+    // What:     Bind the shared Cargo home onto a copy of its own mount, then the saved child mounts to their new lower
+    //           layers, before mounting the overlay over the home.
     // Why:      Mounted directly over the shared mount, the kernel creates the overlay's parent as a new mount in the
-    //           parent's peer group, which could propagate to the host when that parent is shared.
+    //           parent's peer group, which could propagate to the host when that parent is shared, and the overlay itself
+    //           would hide the child mounts.
     // Gotcha:   MS_BIND | MS_REC copies the mount tree, so the overlay's lower layer is the private copy.
     let bind_tree: libc::c_ulong = libc::MS_BIND | libc::MS_REC;
-    let registry_text: String = shared_registry.to_string_lossy().to_string();
-    let git_text: String = shared_git.to_string_lossy().to_string();
-    mount_call(&registry_text, &shared_registry, "overlay", bind_tree, "")?;
-    mount_call(&git_text, &shared_git, "overlay", bind_tree, "")?;
-
-    // format! builds the overlay's option text; the lower layer is the private copy and writes go to the state.
-    let registry_options: String = format!(
+    mount_bind(&shared, &home_lower)?;
+    let shared_text: String = shared.to_string_lossy().to_string();
+    mount_call(&shared_text, &shared, "overlay", bind_tree, "")?;
+    let home_options: String = format!(
         "lowerdir={},upperdir={},workdir={}",
-        shared_registry.display(),
-        registry_upper.display(),
-        registry_work.display(),
+        home_lower.display(),
+        home_upper.display(),
+        home_work.display(),
     );
-    mount_call("overlay", &shared_registry, "overlay", 0, &registry_options)?;
-    let git_options: String = format!(
-        "lowerdir={},upperdir={},workdir={}",
-        shared_git.display(),
-        git_upper.display(),
-        git_work.display(),
-    );
-    mount_call("overlay", &shared_git, "overlay", 0, &git_options)?;
+    mount_call("overlay", &shared, "overlay", 0, &home_options)?;
 
-    for target in [
-        &shared_package_cache,
-        &shared_package_cache_mutate,
-        &shared_global_cache,
-    ] {
-        ensure_shared_target(target)?;
+    // The registry and git child mounts get their own copy-on-write overlays; every other child mount is put back
+    // unchanged so a shared mount such as build keeps serving its host cache.
+    if let Some(lower) = registry_lower {
+        let upper: PathBuf = state.join("registry-upper");
+        let work: PathBuf = state.join("registry-work");
+        for folder in [&upper, &work] {
+            fs::create_dir_all(folder).map_err(|error| {
+                return format!(
+                    "could not make {} in the private Cargo namespace: {error}",
+                    folder.display()
+                );
+            })?;
+        }
+        let options: String = format!(
+            "lowerdir={},upperdir={},workdir={}",
+            lower.display(),
+            upper.display(),
+            work.display(),
+        );
+        mount_call("overlay", &shared_registry, "overlay", 0, &options)?;
     }
-    mount_bind(&package_cache, &shared_package_cache)?;
-    mount_bind(&package_cache_mutate, &shared_package_cache_mutate)?;
-    mount_bind(&global_cache, &shared_global_cache)?;
+    if let Some(lower) = git_lower {
+        let upper: PathBuf = state.join("git-upper");
+        let work: PathBuf = state.join("git-work");
+        for folder in [&upper, &work] {
+            fs::create_dir_all(folder).map_err(|error| {
+                return format!(
+                    "could not make {} in the private Cargo namespace: {error}",
+                    folder.display()
+                );
+            })?;
+        }
+        let options: String = format!(
+            "lowerdir={},upperdir={},workdir={}",
+            lower.display(),
+            upper.display(),
+            work.display(),
+        );
+        mount_call("overlay", &shared_git, "overlay", 0, &options)?;
+    }
+    for (target, saved) in reexposed_children {
+        mount_bind(&saved, &target)?;
+    }
     return Ok(());
 }
 
