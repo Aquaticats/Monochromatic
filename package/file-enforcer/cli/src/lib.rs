@@ -24,8 +24,14 @@ pub mod discover;
 /// Command dispatch.
 pub mod commands;
 
+/// Client request building and path resolution for the command line.
+mod commands_client;
+
 /// The systemd user service that runs `watch` at login.
 pub mod watch_service;
+
+/// The unit text and paths for the systemd user service.
+mod watch_service_unit;
 
 /// The `rust-catalog` rule kind,
 /// over the dependency-catalog library.
