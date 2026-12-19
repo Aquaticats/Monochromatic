@@ -13,17 +13,13 @@ in pieces (the decision record,
 
 - Piece one,
   the plain-word call by path,
-  narrowed on 2026-12-19 to that one task (rule `A1T`):
-  Pi writer `pi-rust-cli-fy-piece-1`,
-  run folder `~/temp/agent/pi-runs/rust-cli-fy-piece-1`,
-  worktree `.claude/worktrees/pi-rust-cli-fy` on `feat/fy-cli-rust`.
-  It codes against `cargo_metadata` but leaves `rust-catalog.toml` alone;
-  when the vetting of `cargo_metadata` is merged into `main`,
-  tell it through `~/temp/agent/pi-runs/rust-cli-fy-piece-1/inbox/` to merge `main`,
-  or what to use instead if the vetting refused it.
-  When it ends:
-  Claude Sonnet reviews it as a gate,
-  findings go back to the same session,
+  is built on `feat/fy-cli-rust` (`ac587331fbf`,
+  worktree `.claude/worktrees/pi-rust-cli-fy`),
+  with `cargo_metadata` merged in;
+  46 tests pass.
+  A gate review on Claude Sonnet reads it;
+  its findings go back to the same Pi session
+  (`pi-rust-cli-fy-piece-1`'s session file in its `summary.json`),
   then it merges into `main`.
 - `cargo_metadata` and `rustdoc-types` are vetted
   (`doc/audit/tech-cargo-metadata-vet-2026-12-19.md` on `chore/rust-catalog-add-cargo-metadata`,
@@ -68,11 +64,17 @@ Delete that branch once the `cargo-shadow` change is merged.
   merge,
   then a release of `cargo-shadow` as its own task,
   since the shadow this machine runs is installed from a release.
-- A possible cause in `cargo-shadow` itself:
-  its private Cargo namespace for Pi runs binds `.global-cache` but not `.global-cache-journal`,
-  which SQLite writes in the same folder.
-  Pi writer `pi-cargo-shadow-journal-repro`,
-  run folder `~/temp/agent/pi-runs/cargo-shadow-journal-repro-1`,
-  tests that on disposable Cargo homes and records it in `package/cargo-shadow/cli/doc/`.
-  If it reproduces,
-  the namespace's fix is a further task.
+- A cause in `cargo-shadow` itself,
+  reproduced on disposable Cargo homes
+  (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
+  `6af2f668edb`):
+  the private namespace binds `.global-cache` but not its folder,
+  so SQLite writes `.global-cache-journal` into the shared Cargo home,
+  and an outside Cargo rolls it into the shared database.
+  Whether it caused the damage of 2026-12-19 is not proven.
+  Pi writer `pi-cargo-shadow-private-journal`,
+  run folder `~/temp/agent/pi-runs/cargo-shadow-private-journal-1`,
+  worktree `.claude/worktrees/pi-cargo-shadow-private-journal` on `fix/cargo-shadow-private-global-cache-journal`,
+  fixes the namespace.
+  Both `cargo-shadow` changes reach this machine only through a release,
+  its own task after both merge.
