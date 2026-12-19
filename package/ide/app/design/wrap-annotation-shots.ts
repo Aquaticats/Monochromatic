@@ -4,7 +4,7 @@
 //       the debug-only inspection file (`IDE_INSPECT_ANNOTATIONS`), at a wide and a narrow window.
 // Why: The frames in `screenshots/2026-10-12-wrap-annotations-applied/` come from this script.
 // Usage: node design/wrap-annotation-shots.ts <debug application> <output directory> <runtime directory> [compositor]
-// The application must be a debug build (`mise run //package/ide/app:build:debug`): release builds have no
+// The application must be a debug build (`pants --no-pantsd export-codegen //package/ide/app:build.debug`): release builds have no
 // inspection path. `runtime directory` is `target/debug/runtime` of that build.
 // Needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session.
 import {

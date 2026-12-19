@@ -379,7 +379,7 @@ fn advisory() -> Vec<String> {
     return vec![
         "The toolchain lookup for /work/project could not be used, so language servers are looked up on PATH only."
             .to_string(),
-        "Fix what the lookup reports (run `chromapm bin --json` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run chromapm:install` first), then display a file again."
+        "Fix what the lookup reports (run `chromapm bin --json` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `pants --no-pantsd export-codegen //:chromapm.install` first), then display a file again."
             .to_string(),
         "the toolchain lookup said: Error: chromapm.lock.json is unreadable".to_string(),
     ];
