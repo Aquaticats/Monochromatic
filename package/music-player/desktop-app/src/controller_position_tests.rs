@@ -33,6 +33,14 @@ use std::sync::{
 // Why:      The drain hold and the idle park are spans of time that the tests build and compare.
 use std::time::Duration;
 
+// What:     `use crate::change_set::{Change, DirtyPaths}` and `Command`.
+// Why:      The trash regression sends the watcher's structural removal command through the real controller.
+use crate::change_set::{
+    Change,
+    DirtyPaths,
+};
+use crate::command::Command;
+
 // What:     `use crate::peakcache::CacheHandle;`.
 // Why:      `Controller::new` takes a cache handle; the degraded one touches no disk.
 use crate::peakcache::CacheHandle;
@@ -270,6 +278,37 @@ fn guard_position_follows_the_frames_the_output_consumed() {
         (after - 0.6).abs() < 1e-9,
         "0.6 s consumed should read 0.6, got {after}"
     );
+}
+
+#[test]
+fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_zero() {
+    let mut rig = rig("removed-playing", RATE);
+    rig.controller.source_root = Some(rig.directory.clone());
+    pump_all(&mut rig.controller);
+    assert_eq!(consume(&mut rig.consumer, 4_000).len(), 4_000);
+    rig.controller.tick_playback();
+    assert!((rig.controller.audible_secs() - 0.5).abs() < 1e-9);
+    let playing = rig.directory.join("t1.wav");
+    std::fs::remove_file(&playing).expect("the playing file should be removed");
+    rig.controller.handle_command(Command::SourceChanged(Change::Paths(
+        DirtyPaths::single(playing, true),
+    )));
+    assert_eq!(rig.controller.queue.current_path(), None);
+    assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
+    let after_removal = positions(&rig.seen).len();
+    // The old track must not report progress after the selection is cleared.
+    assert_eq!(consume(&mut rig.consumer, 4_000).len(), 4_000);
+    rig.controller.tick_playback();
+    assert_eq!(positions(&rig.seen).len(), after_removal);
+    assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
+    // A subsequent selection still loads the remaining track.
+    rig.controller.handle_command(Command::SelectIndex(0));
+    assert_eq!(
+        rig.controller.queue.current_path(),
+        Some(&rig.directory.join("t2.wav"))
+    );
+    assert_eq!(now_playing(&rig.seen).last().map(String::as_str), Some("t2.wav"));
+    assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
 }
 
 #[test]
