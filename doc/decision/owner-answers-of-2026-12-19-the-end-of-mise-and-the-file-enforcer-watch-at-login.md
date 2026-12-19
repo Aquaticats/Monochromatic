@@ -422,6 +422,59 @@ each question stating the risk to the poster:
 An agent prepares each filing in a fork under the account and posts nothing;
 the coordinating session reads every text and opens the issue and the pull request.
 
+## Google Cloud joins mvm behind the local machine and Beam
+
+At about 17:35 the owner asked:
+"And check if gcloud can substitute Beam."
+Two runs of one brief studied it,
+and the page `doc/planning/google-cloud-in-place-of-beam.md` holds the answer:
+Compute Engine can do most of Beam's work after an `mvm` backend near the Beam or OVHcloud backend's size is built,
+and the project's global `CPUS_ALL_REGIONS` of 32 is about Beam's 30-vCPU plan.
+Asked in the question tool at about 18:14,
+the owner answered "Full backend,
+Beam overflows to gcloud.";
+the option's text was a fifth `mvm` backend for Compute Engine
+(spot first,
+standard on refusal,
+IAP or Cloud NAT,
+quota waiting,
+`run-commit`),
+starting with one probe machine in the project to measure startup,
+disk weight and price.
+Asked when a machine asked of Beam goes to Google Cloud,
+the owner answered "Capacity and outage (Recommended)":
+when Beam refuses for capacity or the account's vCPU limit,
+and when Beam's API fails or times out;
+`mvm` records which provider each machine went to,
+names it in its answer,
+and waits or refuses when Google's quota is also full.
+Minutes later the owner wrote:
+"mvm should have a virtual provider that's local -> Beam -> gcloud."
+So the overflow is a virtual provider that callers name,
+trying this machine first,
+then Beam,
+then Google Cloud.
+Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
+local resources first,
+external ones once 60% or more of any one resource is in use or the work cannot run locally.
+
+## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
+
+At about 18:04 the owner wrote:
+"Split vercel into 2 different vercel in pi:
+AI Gateway and Token Pass.
+This is so I can use token pass for token pass models and general AI gateway key for others."
+A plugin adds the provider `vercel-token-pass` beside Pi's built-in `vercel-ai-gateway`,
+with its own key and Token Pass's featured models.
+Asked whether those models also stay listed under AI Gateway,
+the owner answered "Under both",
+against the recommendation to list them only under Token Pass;
+a general key reaches them through Token Pass first and falls back to paid credits.
+At about 18:17 the owner added:
+"Trial ember 1.1 in vercel AI gateway in Pi too.
+Should have fewer rate limits."
+so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
