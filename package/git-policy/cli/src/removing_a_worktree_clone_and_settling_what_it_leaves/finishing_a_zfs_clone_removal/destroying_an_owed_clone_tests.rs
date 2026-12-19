@@ -67,7 +67,8 @@ fn the_owed_plan(name: &str) -> DestructionPlan {
 
 /// What:
 ///  A pool no answer of which reaches this process:
-///  every identity reads `ENOENT` and the first listing step refuses the same way.
+///  every identity reads `ENOENT`,
+///  and the first listing step refuses the same way.
 /// Why:
 ///  That is the shape a pool imported into another namespace takes in a confined command,
 ///  measured live on 2026-12-19:

@@ -54,6 +54,9 @@
 //!   and given back last.
 //! - `the_owed_clone_destroyer.rs`:
 //!   the act that destroys an owed clone behind one seam.
+//! - `owed_identity_refusal.rs`:
+//!   what an unproved clone identity earns,
+//!   and the pool this process cannot see at all.
 //! - `the_pass_seams.rs`:
 //!   the folder look,
 //!   the gate,
@@ -96,6 +99,7 @@ pub mod the_owed_clone_destroyer;
 
 mod destroying_an_owed_clone;
 mod finishing_a_plan_under_its_claim;
+mod owed_identity_refusal;
 mod owed_plan_done_lines;
 mod the_oweds_watched_plans;
 pub mod the_plans_binding;
