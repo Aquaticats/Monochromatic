@@ -2,8 +2,8 @@
 
 Recorded 2026-12-19T06:33:39Z by Pi writer `pi-daily-update-merge-race`;
 unapproved and non-final until the owner declares it.
-This records the incident and the proposed fix;
-no source was changed and no fix was built or tested.
+This records the incident and its fix;
+the fix was built and tested on 2026-12-19 as "What changed" records.
 
 ## Symptom
 
@@ -409,6 +409,46 @@ which is called while the daily update itself holds the lock.
 A more general worktree writer lease could carry the same fact,
 but the daily update's existing lock already names the live writer and needs no new protocol.
 
+The source adds one correction to that proposal:
+a fast-forward merge of the default and `--no-ff` shapes is forwarded to native Git by
+`merge_isolation_round.rs` before the isolated apply runs,
+so the lock is read on that path too and the fast-forward is saved on a side ref as the same
+record;
+recovery does not install that record while the run lock lives either.
+The lock path is `DAILY_UPDATE_LOCK_FILE` of
+`package/monorepo-task/core-exec/src/cache-folder-paths.ts`,
+its holder is tested with the crate's process probe,
+and a lock naming no live process holds nothing,
+which is the daily update's own `takeRunLock` rule.
+
+## What changed
+
+- The wrapper reads `.cache/chromapm-daily-update.lock` under the checkout root before writing a merge:
+  a live holder makes the merge save its commit on `refs/cli-git/kept/<n>`,
+  exit 0,
+  and state in its line that
+  the daily update holds the run lock and the merge does not wait for it.
+- A fast-forward merge,
+  which native Git would otherwise run,
+  takes the same save path while the lock lives.
+- A later command does not finish a saved merge while the lock still names a live process;
+  once the update removes its lock,
+  the next command finishes the merge with the catalog entry in place.
+- `a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry` in
+  `package/git-policy/cli/src/merging_without_touching_your_files/making_the_merge_and_putting_it_in_the_checkout/merge_isolation_repository_tests.rs`
+  interleaves the live lock,
+  the merge,
+  the update's stale catalog write,
+  a recovery while the lock lives,
+  and the recovery after the lock is released;
+  it failed before the fix (`Forward { notice: None }`)
+  and passes after.
+- The fix was checked,
+  linted with Clippy and tested on a rented Beam machine (crate check,
+  Clippy,
+  the touched merge modules and the source guards);
+  no wrapper release was made.
+
 ## Verification
 
 Versions read in this checkout:
@@ -438,12 +478,10 @@ Evidence checked:
 - `rg -n '^cargo_metadata' rust-catalog.toml` answered line 53 now,
   and `rg -n cargo_metadata package/fy/cli-rust/Cargo.toml` answered lines 26 and 41.
 
-No reproduction harness was run:
-this is a record-only task with no source change,
-so the evidence is the live journal,
+The incident evidence is the live journal,
 reflog,
-tree differences and source trace above.
-The proposed fix has not been built or tested.
+tree differences and source trace above;
+the reproduction harness and its red and green runs are in "What changed".
 
 ## Verified workarounds
 
