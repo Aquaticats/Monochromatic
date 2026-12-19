@@ -23,7 +23,13 @@ in pieces (the decision record,
   a direct normal Tokio dependency selects a current-thread Tokio runtime pinned to the crate's locked Tokio,
   a standard-library executor otherwise,
   and plain values run outside any runtime.
-  Its gate review is running.
+  Its gate review led to a fix round (`f5ddc65ece2`):
+  Tokio is now found anywhere in the crate's resolved graph for this platform,
+  my reading of the owner's "among its dependencies",
+  because a crate that gets Tokio through a library otherwise panics
+  and already pays Tokio's build cost.
+  That round made a call of a crate without Tokio 1.30 times as slow as on `main`;
+  `pi-rust-cli-fy-async-cost` removes that cost before the merge.
   Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
@@ -93,8 +99,12 @@ Delete that branch once the `cargo-shadow` change is merged.
   not the lock check.
   `perf/cargo-shadow-cli-per-build-cost` (`6e616d7f898`) skips it while the crate's stamp is fresh:
   a no-op build went from a median of 144 to 185 ms to 23 ms (the real cargo takes about 10 ms).
-  Its gate review is running;
-  after it merges,
+  Its gate review found that a stamped crate is never asked again whether Git ignores it;
+  the same writer now asks Git whenever the call does policy or lock-writing work
+  (`pi-cargo-shadow-per-build-cost-review-fixes`).
+  Two crate paths that share one stamp file (`package/a/b` and `package/a__b`) get their own in
+  `pi-cargo-shadow-stamp-key` (branch `fix/cargo-shadow-cli-stamp-key-per-crate`).
+  After both merge,
   `cargo-shadow` gets its next release.
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
   so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
