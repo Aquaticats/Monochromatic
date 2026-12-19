@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T02:57:01-05:00)
+### The coordinating session's open work (2026-12-19T03:22:48-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -559,6 +559,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     With `config/pnpr` cut over,
     the `npm-publish` and `pnpr-publish` half of step 24 was ready;
     the agent `npm-and-pnpr-publish-workflows-call-pants` was queued at 02:48.
+    It returned at 03:14 with the workflows on Pants,
+    and was sent back:
+    its `publish` task passes `PNPR_PUBLISH_TOKEN` and GitHub's `ACTIONS_ID_TOKEN_REQUEST_*` through by name with no written reason.
+    `publish-steps.ts` calls `PNPR_PUBLISH_TOKEN` a local-test token never set in CI,
+    so the program can read it the `env-local-json-core` way;
+    GitHub mints the OIDC request pair per job,
+    so those two keep a written reason.
+    At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
+    a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
+    the probe was ended by process number and the agent steered to pass `--timeout`.
+    Ending it left the `dev` arm running,
+    so `fix/an-ended-comparison-ends-the-task-arms-it-started` made the comparison end every live arm on `SIGTERM`,
+    `SIGINT` or `SIGHUP` (landed 03:22:24,
+    its unit test red before and green after).
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.
