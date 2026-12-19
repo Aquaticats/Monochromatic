@@ -254,8 +254,8 @@ Each is landed when it ends:
   (`rust/require-rustdoc` and comment line breaks).
 - `a-beam-create-waits-for-room-under-the-processor-quota`:
   with sixteen agents on Beam,
-  creates were refused with `concurrency_limit_reached: cpu quota exceeded` (30 processors)
-  and `mvm` gave up;
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
   a create now waits for room up to a deadline the caller gives.
 
 What stays on task-run with no agent:
