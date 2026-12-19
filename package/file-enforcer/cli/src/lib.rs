@@ -24,6 +24,9 @@ pub mod discover;
 /// Command dispatch.
 pub mod commands;
 
+/// The systemd user service that runs `watch` at login.
+pub mod watch_service;
+
 /// The `rust-catalog` rule kind,
 /// over the dependency-catalog library.
 pub mod kind_rust_catalog;

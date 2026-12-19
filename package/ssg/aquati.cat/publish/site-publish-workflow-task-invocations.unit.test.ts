@@ -1225,9 +1225,9 @@ type DeclaredTask = {
 };
 
 /**
- Marker for a line that stands outside any task section.
+ Sentinel for the current task-section name while the reader stands outside every `[tasks....]` section.
  */
-const NO_TASK_SECTION: unique symbol = Symbol('line stands outside any task section',);
+const OUTSIDE_TASK_SECTION: unique symbol = Symbol('mise.toml reader stands outside a task section',);
 
 /**
  Reads the task declarations a `mise.toml` text holds: task names, string `run` bodies and `depends` lists.
@@ -1242,16 +1242,16 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
    */
   const tasks: Record<string, { depends?: string[]; run?: string; }> = {};
   /**
-   Task whose section is being read, absent outside a task section.
+   Task whose section is being read, or {@link OUTSIDE_TASK_SECTION} outside a task section.
    */
-  let current: string | typeof NO_TASK_SECTION = NO_TASK_SECTION;
+  let current: string | typeof OUTSIDE_TASK_SECTION = OUTSIDE_TASK_SECTION;
   for (const rawLine of source.split('\n',)) {
     /**
      Trimmed line.
      */
     const line = rawLine.trim();
     if (line.startsWith('[',)) {
-      current = NO_TASK_SECTION;
+      current = OUTSIDE_TASK_SECTION;
       if ((!line.startsWith('[tasks.',)) || (!line.endsWith(']',))) continue;
       /**
        Section name inside `[tasks....]`.
@@ -1266,7 +1266,7 @@ function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>
       tasks[current] = {};
       continue;
     }
-    if (current === NO_TASK_SECTION) continue;
+    if (current === OUTSIDE_TASK_SECTION) continue;
     /**
      Declaration currently being filled.
      */

@@ -716,7 +716,37 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     which measured only the parent process,
     while the watcher child holds about 36 MB,
     so the cgroup hit its cap 1,369 times in its first five and a half minutes;
-    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`.
+    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`,
+    measured 56,868,864 bytes,
+    and set `MemoryMax=128M`.
+    Three defects found at 09:46 to 09:58 that make agents' checks lie or fail,
+    each with its own agent:
+    Pants fingerprints the `//:podman` candidates with an empty `PATH`,
+    the run's Podman hand-over refuses then,
+    so Pants runs the distribution's Podman inside the confined unit,
+    which fails with "unable to create a new pause process" (`podman-hand-over-works-when-pants-runs-it`;
+    step 29's `podman build` failure was the same);
+    three packages' unit tests read files their Pants target does not carry
+    (`claude-code-plugin/source`,
+    `pi-plugin/rate-limit-fallback`,
+    `mutation-test/cli-cargo-mutants`),
+    so landings leave exactly those three `test:unit` targets out until their agents land;
+    and `package/test-harness/core-matrix/src/matrix.ts` mounts the root `findRootCached({ marker: MISE_MONOREPO })` finds,
+    which named the main checkout from inside the landing's linked worktree,
+    so step 3's landing at 09:54:10 ran its new container case against the main checkout's older `dist/` and landed RED;
+    the step 1 agent was steered at 09:58 to make that mount the checkout the test runs in,
+    with a test.
+    Rebuilt in the main checkout,
+    the same container test still failed its non-root cell with `EACCES` on a tracked file:
+    1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
+    the newest written at 01:22:56 that day,
+    though Git records them 100644 or 100755 and the umask is 0022.
+    Their list with change times is in the coordinating session's scratch `keep/tracked-files-not-world-readable-2026-12-19.txt`;
+    the read bits were restored at 09:58,
+    the container test then passed on `main`,
+    and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
+    The file-enforcer login service landed at 09:56:37;
+    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

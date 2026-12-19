@@ -56,9 +56,9 @@
     "mono/catalog-specifiers": "error",
     // The scanner is linked into the native wrapper, so the incumbent's `executable` option has no counterpart.
     // The betterleaks baseline ships inside the scanner and `builtinRules` loads it; `rulesFile`
-    // lists the repository appendixes directly (doc/decision/gitignore-negations.md), the same files the root
-    // `mise.toml` gives `FORBIDDEN_STRINGS_RULES`, relative to the repository top level; the gitignored sensitive
-    // appendix is optional so a clean clone scans with the shared one alone.
+    // lists the repository appendixes directly (doc/decision/gitignore-negations.md), relative to the
+    // repository top level; the gitignored sensitive appendix is optional so a clean clone scans with the
+    // shared one alone. No environment variable is needed.
     "security/forbidden-strings": [
       "error",
       {

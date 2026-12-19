@@ -11,7 +11,10 @@ winetest runs and clean-runner CI;
 no human or second-vendor reviewer has checked it.
 The owner's question-tool choice "Prepare the strongest" on 2026-12-19
 authorized preparing this report and its public reproduction repository for the owner to post;
-the owner has not accepted the report text.
+On 2026-12-19 the owner answered "I will post it (Recommended)" for this draft in the question tool,
+after a summary that quoted its opening text,
+its checks before posting and the risk to the poster;
+the owner posts it.
 Open work is recorded under "Upstream filing decision".
 
 ## Symptom

@@ -111,17 +111,6 @@ pub mod cache_library;
 #[cfg(all(test, feature = "service"))]
 mod cache_privacy_tests;
 
-/// The persistent decision cache,
-///  backed by SQLite (`rusqlite`),
-///  behind the `service` feature.
-#[cfg(feature = "service")]
-mod cache;
-
-/// The cache-aware resolve composing the cache and resolver,
-///  behind the `service` feature.
-#[cfg(feature = "service")]
-mod service;
-
 /// Re-exports the meter type and its whole-buffer convenience function.
 pub use crate::meter::{
     TruePeakMeter,
@@ -219,20 +208,6 @@ pub use crate::fingerprint::{
     FINGERPRINT_DOMAIN_TAG,
     track_fingerprint,
 };
-
-/// Re-exports the decision cache and its error,
-///  behind the `service` feature.
-#[cfg(feature = "service")]
-pub use crate::cache::{
-    CacheError,
-    DecisionCache,
-    WRITE_BATCH_LIMIT,
-};
-
-/// Re-exports the cache-aware resolve,
-///  behind the `service` feature.
-#[cfg(feature = "service")]
-pub use crate::service::cached_or_resolve;
 
 /// Re-exports primary encrypted peak cache types, behind the `service` feature.
 #[cfg(feature = "service")]
