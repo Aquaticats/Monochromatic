@@ -22,6 +22,7 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
@@ -29,6 +30,13 @@ import type { GitRunner, } from './worktree-of-a-run.ts';
  How long one check line keeps its task name in the log file's name.
  */
 const LOG_NAME_CHARACTERS = 140;
+
+/**
+ What `FILE_ENFORCER_IDLE_SECONDS` is set to for every check: one second, the smallest whole number of seconds the setting
+ accepts, so the per-worktree server leaves about one second after the check's last client and the worktree disposer can wait for
+ its PID to end instead of finding it still holding the folder (`package/file-enforcer/cli/README.md`, "The server").
+ */
+const FILE_ENFORCER_IDLE_SECONDS = '1';
 
 /**
  How many details of a failed check the line carries.
@@ -337,7 +345,10 @@ async function runOneCheck({
       ...extra,
     ],
     folder: checkoutFolder,
-    environment: { NODE_OPTIONS: '', },
+    environment: {
+      NODE_OPTIONS: '',
+      FILE_ENFORCER_IDLE_SECONDS,
+    },
     timeoutMilliseconds,
   },);
   /**
@@ -438,6 +449,15 @@ export async function runChecksOfALanding({
     git,
     checkoutFolder,
     commit,
+    report,
+  },);
+  await ensurePackageLinksOfChecksWorktree({
+    worktree: worktree.folder,
+    addedOutput: worktree.addedOutput,
+    checkoutFolder,
+    git,
+    run,
+    timeoutMilliseconds,
   },);
   /**
    The checks that were run, in order.
