@@ -78,9 +78,11 @@ pub(crate) struct TreePackage {
 /// ```ts
 /// function parseTreePackages(stdout: string): TreePackage[] | undefined {
 ///   return stdout.split('\n').filter(Boolean).map(line => {
-///     const [spec, features = ''] = line.split('\t');
-///     const [name, versionToken] = spec.trim().split(/\s+/);
-///     return { name, version: versionToken.slice(1), features: features.split(',').filter(Boolean), localManifest: localManifestFromSpec(spec) };
+///     const tab = line.lastIndexOf('\t');
+///     const spec = tab < 0 ? line : line.slice(0, tab);
+///     const features = tab < 0 ? '' : line.slice(tab + 1).trim();
+///     const parts = parseTreePackageSpec(spec.trim());
+///     return { name: parts.name, version: parts.version, features: features.split(',').filter(Boolean), localManifest: localManifestFromSpec(spec.trim()) };
 ///   });
 /// }
 /// ```
@@ -88,31 +90,20 @@ pub(crate) fn parse_tree_packages(stdout: &str) -> Option<Vec<TreePackage>> {
     // `packages` collects each parsed tree line in output order.
     let mut packages: Vec<TreePackage> = Vec::new();
     for line in stdout.lines() {
-        // `trim_end` drops the line ending and a trailing empty-feature tab.
-        let trimmed: &str = line.trim_end();
-        if trimmed.is_empty() {
+        if line.is_empty() {
             continue;
         }
-        // `splitn` splits the package field from the feature field at the first tab.
-        let mut fields = trimmed.splitn(2, '\t');
+        // `rsplit_once` splits at the last tab so a tab inside a package path stays in the spec.
+        let (package_spec_raw, feature_text): (&str, &str) = match line.rsplit_once('\t') {
+            Some((spec, features)) => (spec, features.trim()),
+            None => (line, ""),
+        };
         // `package_spec` is the package name, version and optional source text.
-        let package_spec: &str = match fields.next() {
-            Some(spec) => spec.trim(),
-            None => continue,
-        };
-        // `feature_text` is the comma-separated enabled feature list.
-        let feature_text: &str = fields.next().unwrap_or("").trim();
-        // `words` reads package name and `v` version from the package field.
-        let mut words = package_spec.split_whitespace();
-        // `name` is the package name.
-        let name: &str = match words.next() {
-            Some(name) => name,
-            None => continue,
-        };
-        // `version_token` is the `v`-prefixed version token.
-        let version_token: &str = words.next()?;
-        // `version` is the version without its leading `v`.
-        let version: &str = version_token.strip_prefix('v')?;
+        let package_spec: &str = package_spec_raw.trim();
+        // `parts` reads the package name, version token and optional source from the spec.
+        let parts: TreePackageSpec<'_> = parse_tree_package_spec(package_spec)?;
+        // `local_manifest_from_spec` finds a local path package's Cargo.toml.
+        let local_manifest: Option<PathBuf> = local_manifest_from_spec(package_spec);
         // `features` collects each enabled feature name.
         let mut features: Vec<String> = Vec::new();
         if !feature_text.is_empty() {
@@ -125,16 +116,95 @@ pub(crate) fn parse_tree_packages(stdout: &str) -> Option<Vec<TreePackage>> {
             }
         }
         packages.push(TreePackage {
-            name: String::from(name),
-            version: String::from(version),
+            name: String::from(parts.name),
+            version: String::from(parts.version),
             features,
-            local_manifest: local_manifest_from_spec(package_spec),
+            local_manifest,
         });
     }
     if packages.is_empty() {
         return None;
     }
     return Some(packages);
+}
+
+/// What:
+///     `TreePackageSpec` holds the package name,
+///     `v`-stripped version and optional source read from a cargo tree package field.
+/// Why:
+///     A proc-macro marker can sit before the source,
+///     and paths may contain spaces,
+///     parentheses,
+///     braces and tabs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type TreePackageSpec = { name: string; version: string; source: string | undefined };
+/// ```
+struct TreePackageSpec<'a> {
+    /// Package name before the version token.
+    name: &'a str,
+    /// Version text after its leading `v`.
+    version: &'a str,
+    /// Optional source text inside the trailing parentheses.
+    source: Option<&'a str>,
+}
+
+/// What:
+///     `parse_tree_package_spec` reads the package name,
+///     version and optional source from a cargo tree package field.
+/// Why:
+///     Reading tokens from the left keeps path spaces and tabs intact,
+///     and skipping the `(proc-macro)` marker finds a proc-macro package's path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parseTreePackageSpec(spec: string): TreePackageSpec | undefined {
+///   const nameEnd = spec.search(/\s/);
+///   const name = spec.slice(0, nameEnd);
+///   const rest = spec.slice(nameEnd).trimStart();
+///   const versionEnd = rest.search(/\s/) < 0 ? rest.length : rest.search(/\s/);
+///   const version = rest.slice(0, versionEnd).replace(/^v/, '');
+///   let sourceText = rest.slice(versionEnd).trimStart();
+///   if (sourceText.startsWith('(proc-macro)')) sourceText = sourceText.slice(13).trimStart();
+///   const source = sourceText.length === 0 ? undefined : sourceText.slice(1, -1);
+///   return { name, version, source };
+/// }
+/// ```
+fn parse_tree_package_spec(package_spec: &str) -> Option<TreePackageSpec<'_>> {
+    // `name_end` is the first whitespace after the package name.
+    let name_end: usize = package_spec.find(char::is_whitespace)?;
+    // `name` is the package name.
+    let name: &str = &package_spec[..name_end];
+    // `after_name` is the remaining text after leading spaces.
+    let after_name: &str = package_spec[name_end..].trim_start();
+    // `version_end` finds the end of the `v`-prefixed version token.
+    let version_end: usize = after_name
+        .find(char::is_whitespace)
+        .unwrap_or(after_name.len());
+    // `version_token` is the version token with its leading `v`.
+    let version_token: &str = &after_name[..version_end];
+    // `version` is the version without its leading `v`.
+    let version: &str = version_token.strip_prefix('v')?;
+    // `remainder` is the optional proc-macro marker and source text.
+    let mut remainder: &str = after_name[version_end..].trim_start();
+    // `strip_prefix` removes the proc-macro marker cargo tree prints before a local path.
+    if let Some(after_marker) = remainder.strip_prefix("(proc-macro)") {
+        remainder = after_marker.trim_start();
+    }
+    // `source` is the text inside the trailing parentheses, when present.
+    let source: Option<&str> = if remainder.is_empty() {
+        None
+    } else {
+        let inner: &str = remainder.strip_prefix('(')?.strip_suffix(')')?;
+        Some(inner)
+    };
+    // `Some(...)` wraps the parsed package fields.
+    return Some(TreePackageSpec {
+        name,
+        version,
+        source,
+    });
 }
 
 /// What:
@@ -145,19 +215,31 @@ pub(crate) fn parse_tree_packages(stdout: &str) -> Option<Vec<TreePackage>> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function localManifestFromSpec(spec: string): string | undefined {
-///   const open = spec.indexOf(' (');
-///   if (open < 0) return undefined;
-///   const source = spec.slice(open + 2, spec.endsWith(')') ? -1 : undefined);
-///   return path.isAbsolute(source) && existsSync(join(source, 'Cargo.toml')) ? join(source, 'Cargo.toml') : undefined;
+///   const source = parseTreePackageSpec(spec)?.source;
+///   return source && path.isAbsolute(source) && existsSync(join(source, 'Cargo.toml')) ? join(source, 'Cargo.toml') : undefined;
 /// }
 /// ```
 fn local_manifest_from_spec(package_spec: &str) -> Option<PathBuf> {
-    // `open` finds the source parentheses after the package name and version.
-    let open: usize = package_spec.find(" (")?;
-    // `rest` is the source text plus its closing parenthesis.
-    let rest: &str = &package_spec[open + 2..];
-    // `source` is the source text without its closing parenthesis.
-    let source: &str = rest.strip_suffix(')')?;
+    // `parts` reads the optional source text from the package field.
+    let parts: TreePackageSpec<'_> = parse_tree_package_spec(package_spec)?;
+    return local_manifest_from_source(parts.source);
+}
+
+/// What:
+///     `local_manifest_from_source` returns a local path source's Cargo.toml file.
+/// Why:
+///     A path package source names its folder,
+///     while registry and git sources are not local manifests.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function localManifestFromSource(source: string | undefined): string | undefined {
+///   return source && path.isAbsolute(source) && existsSync(join(source, 'Cargo.toml')) ? join(source, 'Cargo.toml') : undefined;
+/// }
+/// ```
+fn local_manifest_from_source(source_text: Option<&str>) -> Option<PathBuf> {
+    // `source` names the local folder only for an absolute path.
+    let source: &str = source_text?;
     // `path` treats the source as a local filesystem path only when it is absolute.
     let path: &Path = Path::new(source);
     if !path.is_absolute() {
@@ -168,6 +250,7 @@ fn local_manifest_from_spec(package_spec: &str) -> Option<PathBuf> {
     if !manifest.is_file() {
         return None;
     }
+    // `Some(...)` wraps the existing local manifest path.
     return Some(manifest);
 }
 
@@ -269,3 +352,9 @@ fn workspace_root_manifest_for(manifest_path: &Path) -> Option<PathBuf> {
     // A standalone package without a workspace table is its own workspace root.
     return Some(manifest_path.to_path_buf());
 }
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "normal_dependency_tree_tests.rs"]
+mod tests;

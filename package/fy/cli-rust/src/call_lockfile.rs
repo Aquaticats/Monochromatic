@@ -51,9 +51,10 @@ use crate::error::CliError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { lockfileHasGeneratedRoot, parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
+/// import { lockfileHasGeneratedRoot, parseLockfile, verifyGeneratedLockMatchesSource, type LockfileFailure } from './lockfile_policy.ts';
 /// ```
 use crate::lockfile_policy::{
+    LockfileFailure,
     lockfile_has_generated_root,
     parse_lockfile,
     verify_generated_lock_matches_source,
@@ -139,7 +140,7 @@ pub(crate) fn ensure_lockfile(
     paths: &EntryPaths,
     source_lock: &[u8],
     expected_root_dependencies: &[&str],
-) -> Result<(), CliError> {
+) -> Result<(), LockfileFailure> {
     // A matching snapshot and an existing entry lock with this script's root record mean the lock is verified.
     let snapshot_matches: bool = match fs::read(&paths.snapshot_path) {
         Ok(snapshot) => snapshot == source_lock,
@@ -167,7 +168,8 @@ pub(crate) fn ensure_lockfile(
             if let Err(cleanup_error) = clear_entry_lock(paths) {
                 return Err(CliError::new(format!(
                     "{error}; additionally cannot remove the refused entry lock files: {cleanup_error}"
-                )));
+                ))
+                .into());
             }
             return Err(error);
         }
@@ -196,7 +198,7 @@ fn resolve_and_verify_lock(
     target: &CrateTarget,
     paths: &EntryPaths,
     source_lock: &[u8],
-) -> Result<(), CliError> {
+) -> Result<(), LockfileFailure> {
     // Remove any old snapshot first so a crash during resolution never leaves a trusted-looking pair.
     remove_file_if_present(&paths.snapshot_path)?;
     write_atomic(&paths.lock_path, source_lock)?;
@@ -208,7 +210,8 @@ fn resolve_and_verify_lock(
             return Err(CliError::new(format!(
                 "the Cargo.lock at {} is not UTF-8: {error}",
                 target.workspace_lock_path.display()
-            )));
+            ))
+            .into());
         }
     };
     let generated_text: String = match fs::read_to_string(&paths.lock_path) {
@@ -217,7 +220,8 @@ fn resolve_and_verify_lock(
             return Err(CliError::new(format!(
                 "cannot read the generated Cargo.lock {}: {error}",
                 paths.lock_path.display()
-            )));
+            ))
+            .into());
         }
     };
     let source_packages = parse_lockfile(source_text, &target.workspace_lock_path)?;

@@ -40,16 +40,6 @@ use crate::entry_files::EntryPaths;
 /// ```
 use crate::error::CliError;
 /// What:
-///     `lockfile_pins_crates_io_package` checks that a Tokio version is pinned at crates.io.
-/// Why:
-///     Only a crates.io Tokio 1.x entry can be pinned by the generated plain Tokio dependency.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { lockfilePinsCratesIoPackage } from './lockfile_policy.ts';
-/// ```
-use crate::lockfile_policy::lockfile_pins_crates_io_package;
-/// What:
 ///     `TreePackage`,
 ///     `parse_tree_packages` and `collect_manifest_paths` parse cargo tree lines and list input manifests.
 /// Why:
@@ -75,20 +65,33 @@ use crate::normal_dependency_tree::{
 /// ```
 use crate::source_lock::lockfile_refusal;
 /// What:
-///     `ResolvedTokioRuntime`,
-///     `read_cached_tokio_decision`,
-///     `write_cached_tokio_decision` and `workspace_manifest_path` own the entry cache record.
+///     `ResolvedTokioRuntime` and `read_cached_tokio_decision` own the entry cache record.
 /// Why:
-///     The resolver reads a current cached decision or stores a freshly resolved one.
+///     The resolver reads a current cached decision,
+///     while the caller stores a freshly resolved one after verifying its lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readCachedTokioDecision, writeCachedTokioDecision, workspaceManifestPath, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
+/// import { readCachedTokioDecision, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
 /// ```
 use crate::tokio_decision_cache::{
     ResolvedTokioRuntime,
     read_cached_tokio_decision,
-    write_cached_tokio_decision,
+};
+/// What:
+///     `TreeResolutionOutcome`,
+///     `resolve_tree_packages` and `collect_unfiltered_tree_packages` select the runtime and unfiltered manifests.
+/// Why:
+///     The tree scan sits in its own module beside the cache-resolution flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collectUnfilteredTreePackages, resolveTreePackages, type TreeResolutionOutcome } from './tokio_tree_resolution.ts';
+/// ```
+use crate::tokio_tree_resolution::{
+    TreeResolutionOutcome,
+    collect_unfiltered_tree_packages,
+    resolve_tree_packages,
 };
 /// What:
 ///     `Command` runs `cargo tree` and `rustc -vV`.
@@ -115,22 +118,26 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 /// What:
-///     `TokioResolution` carries the resolution plus the manifests the graph read touched.
+///     `TokioResolution` carries the runtime,
+///     the manifest paths a fresh graph read touched and its host target.
 /// Why:
-///     The cache key records every local manifest and workspace root,
-///     and `manifest_paths` is absent when the graph could not be read so no cache entry is written.
+///     The caller writes the cache only after the generated lock verifies,
+///     and a failed or cached resolution has no fresh cache inputs.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TokioResolution = { runtime: ResolvedTokioRuntime | undefined; manifestPaths: string[] | undefined };
+/// type TokioResolution = { runtime: ResolvedTokioRuntime | undefined; manifestPaths: string[] | undefined; hostTarget: string | undefined };
 /// ```
-struct TokioResolution {
+pub(crate) struct TokioResolution {
     /// The resolved registry Tokio 1.x runtime,
     /// or no runtime.
-    runtime: Option<ResolvedTokioRuntime>,
+    pub(crate) runtime: Option<ResolvedTokioRuntime>,
     /// Manifest paths from a successful graph read,
-    /// or absent on failure.
-    manifest_paths: Option<Vec<String>>,
+    /// or absent on failure or a cache hit.
+    pub(crate) manifest_paths: Option<Vec<String>>,
+    /// Host target for a fresh cache write,
+    /// or absent on failure or a cache hit.
+    pub(crate) host_target: Option<&'static str>,
 }
 
 /// What:
@@ -153,33 +160,32 @@ pub(crate) fn resolved_tokio_runtime(
     target: &CrateTarget,
     paths: &EntryPaths,
     source_lock: &[u8],
-) -> Result<Option<ResolvedTokioRuntime>, CliError> {
+) -> Result<TokioResolution, CliError> {
     // `host_target` is the host input to the cache key.
     let host_target: &str = host_target_triple()?;
     // A valid cached decision returns without running Cargo tree again.
     if let Some(cached) = read_cached_tokio_decision(target, paths, source_lock, host_target) {
-        return Ok(cached);
+        // `None` cache inputs mark a cache hit without a new cache write.
+        return Ok(TokioResolution {
+            runtime: cached,
+            manifest_paths: None,
+            host_target: None,
+        });
     }
     // `resolution` reads the normal host dependency graph from Cargo tree.
-    let resolution: TokioResolution = resolve_tokio_runtime_uncached(target, source_lock)?;
-    // A successful graph read has the manifest list needed to key the cached decision.
-    if let Some(manifest_paths) = &resolution.manifest_paths {
-        write_cached_tokio_decision(
-            paths,
-            source_lock,
-            host_target,
-            manifest_paths,
-            &resolution.runtime,
-        )?;
+    let mut resolution: TokioResolution = resolve_tokio_runtime_uncached(target, source_lock)?;
+    if resolution.manifest_paths.is_some() {
+        // `Some(...)` records the host target for a fresh cache write after the lock verifies.
+        resolution.host_target = Some(host_target);
     }
-    // `Ok(...)` returns the freshly resolved runtime or absence.
-    return Ok(resolution.runtime);
+    return Ok(resolution);
 }
 
 /// What:
 ///     `resolve_tokio_runtime_uncached` reads the called crate's normal host dependency graph with `cargo tree`.
 /// Why:
-///     `cargo tree --edges normal,no-proc-macro` shows only the crate's normal target build:
+///     `cargo tree --package <called> --edges normal,no-proc-macro` shows only the called package's normal target build:
+///     default-members,
 ///     dev,
 ///     build,
 ///     proc-macro,
@@ -189,7 +195,7 @@ pub(crate) fn resolved_tokio_runtime(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function resolveTokioRuntimeUncached(target: CrateTarget, sourceLock: Uint8Array): TokioResolution {
-///   const stdout = spawnSync('cargo', ['tree', '--manifest-path', target.manifestPath, '--locked', '--prefix', 'none', '--edges', 'normal,no-proc-macro', '--format', '{p}\\t{f}']);
+///   const stdout = spawnSync('cargo', ['tree', '--manifest-path', target.manifestPath, '--package', target.packageName, '--locked', '--prefix', 'none', '--edges', 'normal,no-proc-macro', '--format', '{p}\\t{f}']);
 ///   if (failed) return graphReadFailure(target, firstErrorLine(stderr));
 ///   return walkTreeLines(stdout);
 /// }
@@ -205,6 +211,7 @@ fn resolve_tokio_runtime_uncached(
     command.env("CARGO_TERM_COLOR", "never");
     command.arg("tree");
     command.arg("--manifest-path").arg(&target.manifest_path);
+    command.arg("--package").arg(&target.package_name);
     command.arg("--locked");
     command.arg("--prefix").arg("none");
     command.arg("--edges").arg("normal,no-proc-macro");
@@ -216,14 +223,17 @@ fn resolve_tokio_runtime_uncached(
             return Ok(graph_read_failure(
                 target,
                 format!("cannot start cargo tree: {error}"),
+                false,
             ));
         }
     };
     if !output.status.success() {
         // `from_utf8_lossy` keeps Cargo's error text for the one-line diagnostic.
         let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        // `stale_lock` records whether Cargo refused a stale lock instead of another graph error.
+        let stale_lock: bool = lockfile_refusal(target, &stderr).is_some();
         // `reason` names what failed using the stale-lock explanation or Cargo's first error line.
-        let reason: String = if lockfile_refusal(target, &stderr).is_some() {
+        let reason: String = if stale_lock {
             String::from(
                 "the called crate's Cargo.lock needs updating; run `cargo generate-lockfile` or `cargo update`",
             )
@@ -233,7 +243,7 @@ fn resolve_tokio_runtime_uncached(
                 None => String::from("cargo tree failed without a message"),
             }
         };
-        return Ok(graph_read_failure(target, reason));
+        return Ok(graph_read_failure(target, reason, stale_lock));
     }
     // `stdout` holds one tab-separated package and feature line per graph package.
     let stdout: String = match String::from_utf8(output.stdout) {
@@ -242,6 +252,7 @@ fn resolve_tokio_runtime_uncached(
             return Ok(graph_read_failure(
                 target,
                 format!("cargo tree output is not UTF-8: {error}"),
+                false,
             ));
         }
     };
@@ -252,23 +263,10 @@ fn resolve_tokio_runtime_uncached(
             return Ok(graph_read_failure(
                 target,
                 String::from("cargo tree printed no readable package lines"),
+                false,
             ));
         }
     };
-    // The first tree line must be the called crate; otherwise the graph output is not for this call.
-    let root_matches: bool = match packages.first() {
-        Some(package) => package.name == target.package_name,
-        None => false,
-    };
-    if !root_matches {
-        return Ok(graph_read_failure(
-            target,
-            format!(
-                "cargo tree output did not list crate {}",
-                target.package_name
-            ),
-        ));
-    }
     // `lock_text` lets the resolver check that a Tokio version is pinned at crates.io.
     let lock_text: &str = match std::str::from_utf8(source_lock) {
         Ok(text) => text,
@@ -279,56 +277,47 @@ fn resolve_tokio_runtime_uncached(
                     "the Cargo.lock at {} is not UTF-8: {error}",
                     target.workspace_lock_path.display()
                 ),
+                false,
             ));
         }
     };
-    // `runtime` becomes the first reachable crates.io Tokio 1.x with its own tree features.
-    let mut runtime: Option<ResolvedTokioRuntime> = None;
-    for package in &packages {
-        if package.name != "tokio" {
-            continue;
-        }
-        // `parse` checks the tree version is a semantic version before checking its major line.
-        let version = match cargo_metadata::semver::Version::parse(&package.version) {
-            Ok(version) => version,
-            Err(_) => continue,
-        };
-        if version.major != 1 {
-            continue;
-        }
-        // `is_crates_io` checks the lock source so path or alternate-registry Tokio stays on the standard executor.
-        let is_crates_io: bool = match lockfile_pins_crates_io_package(
-            lock_text,
-            &target.workspace_lock_path,
-            "tokio",
-            &package.version,
-        ) {
-            Ok(pinned) => pinned,
-            Err(error) => return Ok(graph_read_failure(target, error.to_string())),
-        };
-        if !is_crates_io {
-            continue;
-        }
-        // `multi_thread` uses this tree line's features, which are the called build's own Tokio features.
-        let mut multi_thread: bool = false;
-        for feature in &package.features {
-            if feature == "rt-multi-thread" {
-                multi_thread = true;
-                break;
+    // `outcome` checks the root package and finds the called graph's registry Tokio 1.x.
+    let runtime: Option<ResolvedTokioRuntime> =
+        match resolve_tree_packages(target, &packages, lock_text) {
+            TreeResolutionOutcome::Resolved {
+                runtime,
+            } => runtime,
+            TreeResolutionOutcome::WrongRoot => {
+                return Ok(graph_read_failure(
+                    target,
+                    format!(
+                        "cargo tree output did not list crate {}",
+                        target.package_name
+                    ),
+                    false,
+                ));
             }
-        }
-        // `Some(...)` records the found runtime and stops at the first registry Tokio 1.x.
-        runtime = Some(ResolvedTokioRuntime {
-            version: package.version.clone(),
-            multi_thread,
-        });
-        break;
-    }
+            TreeResolutionOutcome::LockFailure {
+                reason,
+            } => {
+                return Ok(graph_read_failure(target, reason, false));
+            }
+        };
     // `manifest_paths` lists every local manifest and workspace root the graph read depends on.
-    let manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
+    let mut manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
+    // `unfiltered_packages` adds local manifests for proc-macro and other unfiltered tree packages.
+    if let Some(unfiltered_packages) = collect_unfiltered_tree_packages(target)
+        && let Some(unfiltered_paths) = collect_manifest_paths(target, &unfiltered_packages)
+        && let Some(paths) = &mut manifest_paths
+    {
+        paths.extend(unfiltered_paths);
+        paths.sort();
+        paths.dedup();
+    }
     return Ok(TokioResolution {
         runtime,
         manifest_paths,
+        host_target: None,
     });
 }
 
@@ -336,33 +325,49 @@ fn resolve_tokio_runtime_uncached(
 ///     `graph_read_failure` writes one diagnostic line and returns the standard-executor fallback.
 /// Why:
 ///     A graph read failure must name the crate and failure,
-///     say async calls fall back to the standard executor,
+///     say whether async calls fall back or the call is refused,
 ///     and avoid caching an uncertain decision.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function graphReadFailure(target: CrateTarget, reason: string): TokioResolution {
-///   console.error(`rust-cli-fy: cannot read the normal dependency graph of crate ${target.packageName} at ${target.manifestPath} (${reason}); ...`);
-///   return { runtime: undefined, manifestPaths: undefined };
+/// function graphReadFailure(target: CrateTarget, reason: string, staleLock: boolean): TokioResolution {
+///   console.error(staleLock ? `... this call is refused; run cargo tree ... --locked ...` : `... async calls ... standard executor ...`);
+///   return { runtime: undefined, manifestPaths: undefined, hostTarget: undefined };
 /// }
 /// ```
 fn graph_read_failure(
     target: &CrateTarget,
     reason: String,
+    stale_lock: bool,
 ) -> TokioResolution {
-    // `eprintln!` writes the required one-line diagnostic on standard error.
-    eprintln!(
-        "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); async calls from this crate will run on the standard executor until Cargo can read the graph; run `cargo tree --manifest-path {} -e normal,no-proc-macro` in {} to see the Cargo error, fix it, and retry",
-        target.package_name,
-        target.manifest_path.display(),
-        reason,
-        target.manifest_path.display(),
-        target.crate_directory.display()
-    );
+    if stale_lock {
+        // `eprintln!` writes the stale-lock diagnostic that says the call is refused.
+        eprintln!(
+            "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); this call is refused; run `cargo tree --manifest-path {} --package {} --locked --edges normal,no-proc-macro` in {} to see the Cargo error, update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, and retry",
+            target.package_name,
+            target.manifest_path.display(),
+            reason,
+            target.manifest_path.display(),
+            target.package_name,
+            target.crate_directory.display()
+        );
+    } else {
+        // `eprintln!` writes the one-line standard-executor fallback diagnostic.
+        eprintln!(
+            "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); async calls from this crate will run on the standard executor until Cargo can read the graph; run `cargo tree --manifest-path {} --package {} --locked --edges normal,no-proc-macro` in {} to see the Cargo error, fix it, and retry",
+            target.package_name,
+            target.manifest_path.display(),
+            reason,
+            target.manifest_path.display(),
+            target.package_name,
+            target.crate_directory.display()
+        );
+    }
     // `manifest_paths: None` prevents writing the fallback decision to the cache.
     return TokioResolution {
         runtime: None,
         manifest_paths: None,
+        host_target: None,
     };
 }
 
@@ -510,3 +515,9 @@ fn read_host_target_triple() -> Result<String, String> {
         "rustc -vV printed no host target platform line",
     ));
 }
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "resolved_tokio_runtime_tests.rs"]
+mod tests;

@@ -2,7 +2,7 @@
 //!     Stores and checks the entry cache of the called crate's Tokio runtime decision.
 //! Why:
 //!     A repeat call reuses the cached decision keyed by the lock,
-//!     manifests and host target instead of running `cargo metadata` again.
+//!     manifests and host target instead of running `cargo tree` again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -48,7 +48,7 @@ use crate::error::CliError;
 ///     `OsStr` is the borrowed form of an environment variable value.
 ///     Its sibling `String` only holds UTF-8 text and cannot represent every environment value.
 /// Why:
-///     `RUSTFLAGS` and `CARGO_ENCODED_RUSTFLAGS` enter the cache key without losing non-UTF-8 bytes.
+///     Rustflags environment variables enter the cache key without losing non-UTF-8 bytes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -79,9 +79,9 @@ pub(crate) struct ResolvedTokioRuntime {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_SCHEMA = 2;
+/// const CACHE_SCHEMA = 3;
 /// ```
-const CACHE_SCHEMA: u64 = 2;
+const CACHE_SCHEMA: u64 = 3;
 /// What:
 ///     `CACHE_TOOL_VERSION` is this tool's own Cargo package version stored beside the schema.
 /// Why:
@@ -99,9 +99,9 @@ const CACHE_TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v2\n';
+/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v3\n';
 /// ```
-const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v2\n";
+const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v3\n";
 
 /// What:
 ///     `workspace_manifest_path` derives the workspace Cargo.toml path beside the called workspace lockfile.
@@ -150,84 +150,126 @@ fn hash_manifests(manifest_paths: &[String]) -> Option<Vec<(String, String)>> {
 }
 
 /// What:
+///     `append_bytes` writes one byte slice into cache key material.
+/// Why:
+///     Hashing raw environment bytes keeps every rustflags value distinct.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appendBytes(material: number[], bytes: Uint8Array): void {
+///   material.push(...bytes);
+/// }
+/// ```
+fn append_bytes(
+    material: &mut Vec<u8>,
+    bytes: &[u8],
+) {
+    material.extend_from_slice(bytes);
+}
+
+/// What:
 ///     `append_environment_input` writes one optional environment value into cache key material.
 /// Why:
 ///     Unset and empty values stay distinct while the value bytes enter the hash unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function appendEnvironmentInput(material: string, name: string, value: string | undefined): string {
-///   return material + name + '=' + (value === undefined ? '0' : '1' + value) + '\n';
+/// function appendEnvironmentInput(material: number[], name: string, value: string | undefined): void {
+///   material.push(...name, '=');
+///   material.push(...(value === undefined ? ['0'] : ['1', ...value]));
+///   material.push('\n');
 /// }
 /// ```
 fn append_environment_input(
-    material: &mut String,
+    material: &mut Vec<u8>,
     name: &str,
     value: Option<&OsStr>,
 ) {
-    // `push_str` writes the environment variable name.
-    material.push_str(name);
-    material.push('=');
+    // `append_bytes` writes the environment variable name.
+    append_bytes(material, name.as_bytes());
+    material.push(b'=');
     // `match` writes an unset marker or the present flag and raw value bytes.
     match value {
         Some(present) => {
-            material.push('1');
-            material.push_str(&String::from_utf8_lossy(present.as_encoded_bytes()));
+            material.push(b'1');
+            append_bytes(material, present.as_encoded_bytes());
         }
-        None => material.push('0'),
+        None => material.push(b'0'),
     }
-    material.push('\n');
+    material.push(b'\n');
+}
+
+/// What:
+///     `target_rustflags_variable_name` forms the Cargo environment variable for one target's rustflags.
+/// Why:
+///     Cargo names target rustflags variables with an uppercase target triple whose hyphens are underscores.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function targetRustflagsVariableName(target: string): string {
+///   return `CARGO_TARGET_${target.toUpperCase().replaceAll('-', '_')}_RUSTFLAGS`;
+/// }
+/// ```
+fn target_rustflags_variable_name(host_target: &str) -> String {
+    // `normalized` is Cargo's uppercase underscore form of the target triple.
+    let normalized: String = host_target.to_ascii_uppercase().replace('-', "_");
+    return format!("CARGO_TARGET_{normalized}_RUSTFLAGS");
 }
 
 /// What:
 ///     `tokio_decision_key` hashes the schema,
 ///     tool version,
 ///     host target,
-///     rustflags,
+///     every rustflags environment value,
 ///     source lock bytes and manifest path hashes into one cache key.
 /// Why:
 ///     Any change to what the resolution read produces a different key and forces a fresh graph lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tokioDecisionKey(host: string, rustflags: string | undefined, encodedRustflags: string | undefined, sourceLock: Uint8Array, manifests: [string, string][]): string {
-///   return sha256Hex(`rust-cli-fy-tokio-decision-v2\n${version}\n${schema}\n${host}\n` + env + sha256Hex(sourceLock) + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
+/// function tokioDecisionKey(host: string, rustflags: string | undefined, encodedRustflags: string | undefined, buildRustflags: string | undefined, targetRustflags: string | undefined, targetRustflagsName: string, sourceLock: Uint8Array, manifests: [string, string][]): string {
+///   return sha256Hex(`rust-cli-fy-tokio-decision-v3\n${version}\n${schema}\n${host}\n` + env + sha256Hex(sourceLock) + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
 /// }
 /// ```
 fn tokio_decision_key(
     host_target: &str,
     rustflags: Option<&OsStr>,
     encoded_rustflags: Option<&OsStr>,
+    build_rustflags: Option<&OsStr>,
+    target_rustflags: Option<&OsStr>,
+    target_rustflags_name: &str,
     source_lock: &[u8],
     manifest_hashes: &[(String, String)],
 ) -> String {
     // `material` is the exact byte text hashed into the cache key.
-    let mut material = String::new();
-    material.push_str(CACHE_KEY_PREFIX);
-    material.push_str(CACHE_TOOL_VERSION);
-    material.push('\n');
-    material.push_str(&CACHE_SCHEMA.to_string());
-    material.push('\n');
-    material.push_str(host_target);
-    material.push('\n');
-    // `append_environment_input` covers the rustflags inputs that can change cfg gating.
+    let mut material: Vec<u8> = Vec::new();
+    append_bytes(&mut material, CACHE_KEY_PREFIX.as_bytes());
+    append_bytes(&mut material, CACHE_TOOL_VERSION.as_bytes());
+    material.push(b'\n');
+    append_bytes(&mut material, CACHE_SCHEMA.to_string().as_bytes());
+    material.push(b'\n');
+    append_bytes(&mut material, host_target.as_bytes());
+    material.push(b'\n');
+    // `append_environment_input` covers every rustflags input that can change cfg gating.
     append_environment_input(&mut material, "RUSTFLAGS", rustflags);
     append_environment_input(&mut material, "CARGO_ENCODED_RUSTFLAGS", encoded_rustflags);
-    material.push_str(&sha256_hex(source_lock));
-    material.push('\n');
+    append_environment_input(&mut material, "CARGO_BUILD_RUSTFLAGS", build_rustflags);
+    append_environment_input(&mut material, target_rustflags_name, target_rustflags);
+    append_bytes(&mut material, sha256_hex(source_lock).as_bytes());
+    material.push(b'\n');
     for (path, hash) in manifest_hashes {
-        material.push_str(path);
-        material.push('\n');
-        material.push_str(hash);
-        material.push('\n');
+        append_bytes(&mut material, path.as_bytes());
+        material.push(b'\n');
+        append_bytes(&mut material, hash.as_bytes());
+        material.push(b'\n');
     }
-    return sha256_hex(material.as_bytes());
+    return sha256_hex(&material);
 }
 
 /// What:
 ///     `read_cached_tokio_decision` returns a cached decision only when its key inputs still match.
 /// Why:
-///     A valid cache hit avoids `cargo metadata` on repeat calls;
+///     A valid cache hit avoids `cargo tree` on repeat calls;
 ///     any changed input falls back to resolving the graph again.
 ///
 /// In TS you'd write (pseudocode):
@@ -306,14 +348,23 @@ pub(crate) fn read_cached_tokio_decision(
         return None;
     }
     hashes.sort();
-    // `rustflags` and `encoded_rustflags` are the rustflags inputs to the cache key.
+    // `rustflags` and `encoded_rustflags` are the direct rustflags inputs to the cache key.
     let rustflags = std::env::var_os("RUSTFLAGS");
     let encoded_rustflags = std::env::var_os("CARGO_ENCODED_RUSTFLAGS");
+    // `build_rustflags` is Cargo's general build rustflags input.
+    let build_rustflags = std::env::var_os("CARGO_BUILD_RUSTFLAGS");
+    // `target_rustflags_name` is the target-specific rustflags variable for the host target.
+    let target_rustflags_name: String = target_rustflags_variable_name(host_target);
+    // `target_rustflags` is the target-specific rustflags value.
+    let target_rustflags = std::env::var_os(&target_rustflags_name);
     // `decision_key` recomputes the key over the current host, rustflags, lock and manifest hashes.
     let computed_key = tokio_decision_key(
         host_target,
         rustflags.as_deref(),
         encoded_rustflags.as_deref(),
+        build_rustflags.as_deref(),
+        target_rustflags.as_deref(),
+        &target_rustflags_name,
         source_lock,
         &hashes,
     );
@@ -350,14 +401,14 @@ pub(crate) fn read_cached_tokio_decision(
 ///     `write_cached_tokio_decision` stores the resolved runtime and its cache key in the entry.
 /// Why:
 ///     A later call with the same lock,
-///     manifests and host target can reuse the decision without running Cargo metadata.
+///     manifests and host target can reuse the decision without running Cargo tree.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeCachedTokioDecision(paths: EntryPaths, sourceLock: Uint8Array, host: string, manifestPaths: string[], runtime: ResolvedTokioRuntime | undefined): void {
 ///   const manifests = hashManifests(manifestPaths);
 ///   if (!manifests) return;
-///   writeAtomic(paths.tokioDecisionPath, JSON.stringify({ schema: 1, key: tokioDecisionKey(host, sourceLock, manifests), manifests, runtime }) + '\n');
+///   writeAtomic(paths.tokioDecisionPath, JSON.stringify({ schema: 3, key: tokioDecisionKey(host, sourceLock, manifests), manifests, runtime }) + '\n');
 /// }
 /// ```
 pub(crate) fn write_cached_tokio_decision(
@@ -372,14 +423,23 @@ pub(crate) fn write_cached_tokio_decision(
         Some(hashes) => hashes,
         None => return Ok(()),
     };
-    // `rustflags` and `encoded_rustflags` are the rustflags inputs to the cache key.
+    // `rustflags` and `encoded_rustflags` are the direct rustflags inputs to the cache key.
     let rustflags = std::env::var_os("RUSTFLAGS");
     let encoded_rustflags = std::env::var_os("CARGO_ENCODED_RUSTFLAGS");
+    // `build_rustflags` is Cargo's general build rustflags input.
+    let build_rustflags = std::env::var_os("CARGO_BUILD_RUSTFLAGS");
+    // `target_rustflags_name` is the target-specific rustflags variable for the host target.
+    let target_rustflags_name: String = target_rustflags_variable_name(host_target);
+    // `target_rustflags` is the target-specific rustflags value.
+    let target_rustflags = std::env::var_os(&target_rustflags_name);
     // `key` is the cache key over host, rustflags, lock and manifest hashes.
     let key = tokio_decision_key(
         host_target,
         rustflags.as_deref(),
         encoded_rustflags.as_deref(),
+        build_rustflags.as_deref(),
+        target_rustflags.as_deref(),
+        &target_rustflags_name,
         source_lock,
         &manifest_hashes,
     );

@@ -127,17 +127,19 @@ fn write_cache_document(
 ///     Checks that the Tokio decision cache key changes with the host target,
 ///     lock bytes,
 ///     manifest path,
-///     manifest content hash and both rustflags variables.
+///     manifest content hash and every rustflags variable.
 /// Why:
 ///     Each of those inputs can change the normal Tokio graph or runtime flavor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const base = tokioDecisionKey('host-a', undefined, undefined, lock, manifests);
+/// const base = tokioDecisionKey('host-a', undefined, undefined, undefined, undefined, targetName, lock, manifests);
 /// expect(base).not.toBe(tokioDecisionKey('host-b', ...));
-/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, undefined, lock2, manifests));
-/// expect(base).not.toBe(tokioDecisionKey('host-a', '--cfg x', undefined, lock, manifests));
-/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, '--cfg x', lock, manifests));
+/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, undefined, undefined, undefined, targetName, lock2, manifests));
+/// expect(base).not.toBe(tokioDecisionKey('host-a', '--cfg x', ...));
+/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, '--cfg x', ...));
+/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, undefined, '--cfg x', ...));
+/// expect(base).not.toBe(tokioDecisionKey('host-a', undefined, undefined, undefined, '--cfg x', targetName, ...));
 /// ```
 #[test]
 fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
@@ -146,16 +148,45 @@ fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
         String::from("/crate/Cargo.toml"),
         String::from("manifest-hash-a"),
     )];
+    // `target_name` is the target-specific rustflags variable for `host-a`.
+    let target_name: &str = "CARGO_TARGET_HOST_A_RUSTFLAGS";
     // `base` is the key for the baseline inputs.
-    let base: String = tokio_decision_key("host-a", None, None, b"lock-a", &manifests);
+    let base: String = tokio_decision_key(
+        "host-a",
+        None,
+        None,
+        None,
+        None,
+        target_name,
+        b"lock-a",
+        &manifests,
+    );
     assert_ne!(
         base,
-        tokio_decision_key("host-b", None, None, b"lock-a", &manifests),
+        tokio_decision_key(
+            "host-b",
+            None,
+            None,
+            None,
+            None,
+            target_name,
+            b"lock-a",
+            &manifests,
+        ),
         "the host target changes the key"
     );
     assert_ne!(
         base,
-        tokio_decision_key("host-a", None, None, b"lock-b", &manifests),
+        tokio_decision_key(
+            "host-a",
+            None,
+            None,
+            None,
+            None,
+            target_name,
+            b"lock-b",
+            &manifests,
+        ),
         "the lock bytes change the key"
     );
     assert_ne!(
@@ -164,6 +195,9 @@ fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
             "host-a",
             Some(OsStr::new("--cfg fx_flag")),
             None,
+            None,
+            None,
+            target_name,
             b"lock-a",
             &manifests,
         ),
@@ -175,10 +209,41 @@ fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
             "host-a",
             None,
             Some(OsStr::new("--cfg fx_flag")),
+            None,
+            None,
+            target_name,
             b"lock-a",
             &manifests,
         ),
         "CARGO_ENCODED_RUSTFLAGS changes the key"
+    );
+    assert_ne!(
+        base,
+        tokio_decision_key(
+            "host-a",
+            None,
+            None,
+            Some(OsStr::new("--cfg fx_flag")),
+            None,
+            target_name,
+            b"lock-a",
+            &manifests,
+        ),
+        "CARGO_BUILD_RUSTFLAGS changes the key"
+    );
+    assert_ne!(
+        base,
+        tokio_decision_key(
+            "host-a",
+            None,
+            None,
+            None,
+            Some(OsStr::new("--cfg fx_flag")),
+            target_name,
+            b"lock-a",
+            &manifests,
+        ),
+        "CARGO_TARGET_<triple>_RUSTFLAGS changes the key"
     );
     // `changed_hash` changes only the manifest content hash.
     let changed_hash: Vec<(String, String)> = vec![(
@@ -187,7 +252,16 @@ fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
     )];
     assert_ne!(
         base,
-        tokio_decision_key("host-a", None, None, b"lock-a", &changed_hash),
+        tokio_decision_key(
+            "host-a",
+            None,
+            None,
+            None,
+            None,
+            target_name,
+            b"lock-a",
+            &changed_hash,
+        ),
         "a manifest content hash changes the key"
     );
     // `changed_path` changes only the manifest path.
@@ -197,8 +271,70 @@ fn the_tokio_decision_key_covers_host_lock_manifest_and_rustflags_inputs() {
     )];
     assert_ne!(
         base,
-        tokio_decision_key("host-a", None, None, b"lock-a", &changed_path),
+        tokio_decision_key(
+            "host-a",
+            None,
+            None,
+            None,
+            None,
+            target_name,
+            b"lock-a",
+            &changed_path,
+        ),
         "a manifest path changes the key"
+    );
+    assert_eq!(
+        target_rustflags_variable_name("x86_64-unknown-linux-gnu"),
+        "CARGO_TARGET_X86_64_UNKNOWN_LINUX_GNU_RUSTFLAGS"
+    );
+}
+
+/// What:
+///     Checks that raw non-UTF-8 rustflags bytes stay distinct in the cache key.
+/// Why:
+///     Lossy UTF-8 conversion would map different byte values to one replacement character.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const raw = Uint8Array.from([0xff]);
+/// const replacement = new TextEncoder().encode('\ufffd');
+/// expect(keyWith(raw)).not.toBe(keyWith(replacement));
+/// ```
+#[cfg(unix)]
+#[test]
+fn non_utf8_rustflags_bytes_stay_distinct_in_the_key() {
+    // `raw_value` is the invalid UTF-8 byte 0xff as an OS string.
+    use std::os::unix::ffi::OsStrExt as _;
+    let raw_value = OsStr::from_bytes(&[0xff]);
+    // `replacement_value` is the UTF-8 encoding of the replacement character.
+    let replacement_value = OsStr::from_bytes("\u{fffd}".as_bytes());
+    // `manifests` is one manifest path and content hash pair.
+    let manifests: Vec<(String, String)> = vec![(
+        String::from("/crate/Cargo.toml"),
+        String::from("manifest-hash-a"),
+    )];
+    assert_ne!(
+        tokio_decision_key(
+            "host-a",
+            Some(raw_value),
+            None,
+            None,
+            None,
+            "CARGO_TARGET_HOST_A_RUSTFLAGS",
+            b"lock-a",
+            &manifests,
+        ),
+        tokio_decision_key(
+            "host-a",
+            Some(replacement_value),
+            None,
+            None,
+            None,
+            "CARGO_TARGET_HOST_A_RUSTFLAGS",
+            b"lock-a",
+            &manifests,
+        ),
+        "raw non-UTF-8 bytes must not collapse to the replacement character"
     );
 }
 
@@ -345,6 +481,9 @@ fn the_cache_read_requires_the_called_and_workspace_manifests() {
             "host-a",
             rustflags.as_deref(),
             encoded_rustflags.as_deref(),
+            std::env::var_os("CARGO_BUILD_RUSTFLAGS").as_deref(),
+            std::env::var_os("CARGO_TARGET_HOST_A_RUSTFLAGS").as_deref(),
+            "CARGO_TARGET_HOST_A_RUSTFLAGS",
             b"lock-bytes",
             &kept_hashes,
         );

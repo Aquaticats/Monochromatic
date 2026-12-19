@@ -32,6 +32,19 @@ use crate::error::CliError;
 /// ```
 use std::collections::BTreeMap;
 /// What:
+///     `Display` and `Formatter` format a lock verification failure for callers and messages.
+/// Why:
+///     Lock failures print their underlying message exactly once.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: Error.toString formats the message.
+/// ```
+use std::fmt::{
+    Display,
+    Formatter,
+};
+/// What:
 ///     `Path` is a borrowed path used only in error messages.
 /// Why:
 ///     A parse failure names the lockfile that could not be read.
@@ -41,6 +54,173 @@ use std::collections::BTreeMap;
 /// // A plain string.
 /// ```
 use std::path::Path;
+
+/// What:
+///     `UnpinnedPackage` names one generated package record missing from the called crate's lock.
+/// Why:
+///     The caller names the exact package in the runtime fallback diagnostic,
+///     while a refused lock still formats the full update explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type UnpinnedPackage = { name: string; version: string; source: string };
+/// ```
+#[derive(Debug)]
+pub(crate) struct UnpinnedPackage {
+    /// Cargo package name that was not pinned.
+    pub(crate) name: String,
+    /// Exact resolved version that was not pinned.
+    pub(crate) version: String,
+    /// Registry,
+    /// git or path source description.
+    pub(crate) source: String,
+}
+
+/// What:
+///     `impl UnpinnedPackage` builds the refusal message for one unpinned package.
+/// Why:
+///     Display and `into_cli_error` share one plain message naming the package and update fixes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function message(pkg: UnpinnedPackage): string { return `the generated Cargo.lock resolved ${pkg.name} ${pkg.version} (${pkg.source}), which is not pinned ...`; }
+/// ```
+impl UnpinnedPackage {
+    /// What:
+    ///     `message` names the unpinned package and every lock-update fix.
+    /// Why:
+    ///     A refused lock explains which package left the called crate's lock and how to update it.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return `...`;
+    /// ```
+    pub(crate) fn message(&self) -> String {
+        return format!(
+            "the generated Cargo.lock resolved {} {} ({}), which is not pinned in the called crate's Cargo.lock; update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, or restore the dependency it pins, then retry",
+            self.name, self.version, self.source
+        );
+    }
+}
+
+/// What:
+///     `LockfileFailure` separates an unpinned generated package from other lock refusals.
+/// Why:
+///     The caller falls back from Tokio only when an added runtime feature needed an unpinned package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type LockfileFailure =
+///   | { kind: 'unpinned-package'; pkg: UnpinnedPackage }
+///   | { kind: 'other'; error: Error };
+/// ```
+#[derive(Debug)]
+pub(crate) enum LockfileFailure {
+    /// The generated lock resolved a package not pinned in the called crate's lock.
+    UnpinnedPackage {
+        /// The unpinned package details.
+        package: UnpinnedPackage,
+    },
+    /// Another lock refusal,
+    /// such as a missing generated root record or an unreadable file.
+    Other {
+        /// The plain refusal error text.
+        error: CliError,
+    },
+}
+
+/// What:
+///     `impl LockfileFailure` converts a refusal into the message printed for a failed call.
+/// Why:
+///     `run_call` handles the unpinned-package fallback and prints every other refusal unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // The union converts to its underlying Error.
+/// ```
+impl LockfileFailure {
+    /// What:
+    ///     `into_cli_error` unwraps the refusal into the plain command error.
+    /// Why:
+    ///     The command entry point prints one error message for a refused call.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// function intoCliError(failure: LockfileFailure): Error { return failure.kind === 'other' ? failure.error : new Error(message(failure.pkg)); }
+    /// ```
+    pub(crate) fn into_cli_error(self) -> CliError {
+        // `match` builds or returns the error stored in either variant.
+        return match self {
+            LockfileFailure::UnpinnedPackage {
+                package,
+            } => CliError::new(package.message()),
+            LockfileFailure::Other {
+                error,
+            } => error,
+        };
+    }
+}
+
+/// What:
+///     `impl From<CliError> for LockfileFailure` wraps ordinary lock errors as other refusals.
+/// Why:
+///     `?` keeps working in lock parsing and metadata steps without repeating the variant name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fromCliError(error: Error): LockfileFailure { return { kind: 'other', error }; }
+/// ```
+impl From<CliError> for LockfileFailure {
+    /// What:
+    ///     Converts an ordinary `CliError` into the other-refusal variant.
+    /// Why:
+    ///     Lock resolution steps propagate their plain errors through `?`.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// return { kind: 'other', error };
+    /// ```
+    fn from(error: CliError) -> LockfileFailure {
+        return LockfileFailure::Other {
+            error,
+        };
+    }
+}
+
+/// What:
+///     `impl Display for LockfileFailure` forwards the underlying error text.
+/// Why:
+///     Existing formatting and tests read the same refusal message from either variant.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// toString(): string { return this.error.message; }
+/// ```
+impl Display for LockfileFailure {
+    /// What:
+    ///     Writes the underlying message into the formatter.
+    /// Why:
+    ///     `{}` formatting uses the stored refusal text.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// formatter.write(this.error.message);
+    /// ```
+    fn fmt(
+        &self,
+        formatter: &mut Formatter<'_>,
+    ) -> std::fmt::Result {
+        // `match` formats the unpinned package or borrows the stored plain error.
+        return match self {
+            LockfileFailure::UnpinnedPackage {
+                package,
+            } => formatter.write_str(&package.message()),
+            LockfileFailure::Other {
+                error,
+            } => formatter.write_str(&error.to_string()),
+        };
+    }
+}
 
 /// What:
 ///     One `[[package]]` record from a Cargo.lock file.
@@ -318,7 +498,7 @@ pub(crate) fn verify_generated_lock_matches_source(
     source: &[LockPackage],
     generated: &[LockPackage],
     root_name: &str,
-) -> Result<(), CliError> {
+) -> Result<(), LockfileFailure> {
     // The generated script's root package has the script's stem name and version 0.0.0.
     let mut root_count: usize = 0;
     // Records other than the root must each be pinned by the called crate's lock.
@@ -331,9 +511,11 @@ pub(crate) fn verify_generated_lock_matches_source(
         }
     }
     if root_count != 1 {
-        return Err(CliError::new(format!(
-            "the generated Cargo.lock has {root_count} root package records named {root_name} at version 0.0.0; expected one"
-        )));
+        return Err(LockfileFailure::Other {
+            error: CliError::new(format!(
+                "the generated Cargo.lock has {root_count} root package records named {root_name} at version 0.0.0; expected one"
+            )),
+        });
     }
     // Count each source record so duplicate names and versions are compared as a multiset.
     let mut source_counts: BTreeMap<&LockPackage, usize> = BTreeMap::new();
@@ -348,12 +530,13 @@ pub(crate) fn verify_generated_lock_matches_source(
                 *count -= 1;
             }
             _ => {
-                return Err(CliError::new(format!(
-                    "the generated Cargo.lock resolved {} {} ({}), which is not pinned in the called crate's Cargo.lock; update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, or restore the dependency it pins, then retry",
-                    package.name,
-                    package.version,
-                    package.source.as_deref().unwrap_or("path package")
-                )));
+                return Err(LockfileFailure::UnpinnedPackage {
+                    package: UnpinnedPackage {
+                        name: package.name.clone(),
+                        version: package.version.clone(),
+                        source: String::from(package.source.as_deref().unwrap_or("path package")),
+                    },
+                });
             }
         }
     }

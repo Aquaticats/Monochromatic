@@ -347,7 +347,8 @@ fn a_refused_lock_leaves_nothing_trusted_and_recovers() {
 /// ```ts
 /// expect(output.stderr).toContain('does not match its Cargo.toml');
 /// expect(output.stderr).toContain('cargo generate-lockfile');
-/// expect(output.stderr).not.toContain('--locked');
+/// expect(output.stderr).toContain('this call is refused');
+/// expect(output.stderr).toContain('--locked --edges normal,no-proc-macro');
 /// ```
 #[test]
 fn a_changed_manifest_without_an_updated_lock_names_the_fix() {
@@ -380,9 +381,21 @@ fn a_changed_manifest_without_an_updated_lock_names_the_fix() {
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(stderr.contains("does not match its Cargo.toml"), "{stderr}");
     assert!(stderr.contains("cargo generate-lockfile"), "{stderr}");
+    let first_line: &str = stderr.lines().next().unwrap_or("");
     assert!(
-        !stderr.contains("--locked"),
-        "the tool's own message does not name --locked: {stderr}"
+        first_line.contains("this call is refused")
+            && first_line.contains("--package caller-lib --locked --edges normal,no-proc-macro")
+            && first_line.contains("and retry"),
+        "the stale-lock diagnostic is one line that says the call is refused and carries --locked: {stderr}"
+    );
+    let diagnostic_lines: Vec<&str> = stderr
+        .lines()
+        .filter(|line| return line.contains("cannot read the normal dependency graph"))
+        .collect();
+    assert_eq!(
+        diagnostic_lines.len(),
+        1,
+        "the stale-lock graph diagnostic is one line: {stderr}"
     );
 }
 

@@ -115,6 +115,16 @@ use crate::generated_program::{
     render_generated_program,
 };
 /// What:
+///     `LockfileFailure` distinguishes an unpinned generated package from other lock refusals.
+/// Why:
+///     A runtime feature that changes lock entries falls back to the standard executor with a diagnostic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type LockfileFailure } from './lockfile_policy.ts';
+/// ```
+use crate::lockfile_policy::LockfileFailure;
+/// What:
 ///     `resolved_tokio_runtime` finds or reuses the called crate's resolved registry Tokio 1.x on this platform.
 /// Why:
 ///     The generated program selects the Tokio runtime and flavor from that resolved graph,
@@ -122,9 +132,12 @@ use crate::generated_program::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { resolvedTokioRuntime } from './resolved_tokio_runtime.ts';
+/// import { resolvedTokioRuntime, type TokioResolution } from './resolved_tokio_runtime.ts';
 /// ```
-use crate::resolved_tokio_runtime::resolved_tokio_runtime;
+use crate::resolved_tokio_runtime::{
+    TokioResolution,
+    resolved_tokio_runtime,
+};
 /// What:
 ///     `run_program` names the binary,
 ///     starts it,
@@ -152,15 +165,20 @@ use crate::run_program::{
 /// ```
 use crate::source_lock::read_source_lock;
 /// What:
-///     `ResolvedTokioRuntime` holds the cached or freshly resolved Tokio version and runtime flavor.
+///     `ResolvedTokioRuntime` holds the cached or freshly resolved Tokio version and runtime flavor,
+///     and `write_cached_tokio_decision` stores a verified fresh decision.
 /// Why:
-///     `run_call` borrows those fields into the generated call and expected root dependencies.
+///     `run_call` borrows those fields into the generated call,
+///     and writes the cache only after the generated lock verifies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
+/// import { writeCachedTokioDecision, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
 /// ```
-use crate::tokio_decision_cache::ResolvedTokioRuntime;
+use crate::tokio_decision_cache::{
+    ResolvedTokioRuntime,
+    write_cached_tokio_decision,
+};
 /// What:
 ///     `File` is the open entry-lock descriptor kept until the program starts.
 ///     Its sibling `fs` holds free file functions used by the lock resolution module.
@@ -231,9 +249,13 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     create_entry_directory(&paths)?;
     // `lock_entry` returns the open file; the guard stays held until the binary has started.
     let guard: File = lock_entry(&paths)?;
-    // `tokio_runtime` is the crate's cached or resolved registry Tokio 1.x runtime for this entry.
-    let tokio_runtime: Option<ResolvedTokioRuntime> =
-        resolved_tokio_runtime(&target, &paths, &source_lock)?;
+    // `resolution` is the crate's cached or resolved registry Tokio 1.x runtime for this entry.
+    let resolution: TokioResolution = resolved_tokio_runtime(&target, &paths, &source_lock)?;
+    // `tokio_runtime` is the active runtime while the generated lock is verified.
+    let mut tokio_runtime: Option<ResolvedTokioRuntime> = resolution.runtime;
+    // `cache_host` and `cache_manifest_paths` are fresh cache inputs written only after verification.
+    let mut cache_host: Option<&'static str> = resolution.host_target;
+    let mut cache_manifest_paths: Option<Vec<String>> = resolution.manifest_paths;
     let crate_directory: &str = match target.crate_directory.to_str() {
         Some(text) => text,
         None => {
@@ -243,29 +265,74 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
             )));
         }
     };
-    // `generated_tokio` lends the resolved runtime fields to the generated call description.
-    let generated_tokio: Option<GeneratedTokioRuntime<'_>> =
-        tokio_runtime.as_ref().map(generated_tokio_runtime);
-    let generated: GeneratedCall<'_> = GeneratedCall {
-        package_name: &target.package_name,
-        library_name: &target.library_name,
-        crate_directory,
-        input: call_input,
-        tokio_runtime: generated_tokio,
-    };
-    let source: String = render_generated_program(&generated);
-    // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
-    write_if_changed(&paths.script_path, source.as_bytes())?;
-    // `expected_root_dependencies` names the packages the generated script's root record must list.
-    let mut expected_root_dependencies: Vec<&str> = Vec::new();
-    // The called package is always a direct dependency of the generated script.
-    expected_root_dependencies.push(target.package_name.as_str());
-    if tokio_runtime.is_some() {
-        // A Tokio runtime build also lists Tokio as a direct root dependency.
-        expected_root_dependencies.push("tokio");
+    loop {
+        // `generated_tokio` lends the active runtime fields to the generated call description.
+        let generated_tokio: Option<GeneratedTokioRuntime<'_>> =
+            tokio_runtime.as_ref().map(generated_tokio_runtime);
+        let generated: GeneratedCall<'_> = GeneratedCall {
+            package_name: &target.package_name,
+            library_name: &target.library_name,
+            crate_directory,
+            input: call_input,
+            tokio_runtime: generated_tokio,
+        };
+        let source: String = render_generated_program(&generated);
+        // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
+        write_if_changed(&paths.script_path, source.as_bytes())?;
+        // `expected_root_dependencies` names the packages the generated script's root record must list.
+        let mut expected_root_dependencies: Vec<&str> = Vec::new();
+        // The called package is always a direct dependency of the generated script.
+        expected_root_dependencies.push(target.package_name.as_str());
+        if tokio_runtime.is_some() {
+            // A Tokio runtime build also lists Tokio as a direct root dependency.
+            expected_root_dependencies.push("tokio");
+        }
+        // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
+        match ensure_lockfile(&target, &paths, &source_lock, &expected_root_dependencies) {
+            Ok(()) => break,
+            Err(LockfileFailure::UnpinnedPackage {
+                package: error,
+            }) => {
+                // `active` is the Tokio runtime whose added features needed an unpinned package.
+                let active: &ResolvedTokioRuntime = match tokio_runtime.as_ref() {
+                    Some(active) => active,
+                    None => return Err(CliError::new(error.message())),
+                };
+                // `required_features` names the runtime features the generated call adds.
+                let required_features: &str = if active.multi_thread {
+                    "rt and rt-multi-thread"
+                } else {
+                    "rt"
+                };
+                // `eprintln!` writes the one-line standard-executor fallback diagnostic.
+                eprintln!(
+                    "rust-cli-fy: crate {} uses Tokio {} without the {} runtime feature the generated call needs, and adding it would change Cargo.lock by adding {} {} ({}); async calls from this crate will run on the standard executor; enable {} in the crate's tokio dependency and update its Cargo.lock with `cargo generate-lockfile` or `cargo update`, or move to a Tokio version whose runtime feature adds no dependency, then retry",
+                    target.package_name,
+                    active.version,
+                    required_features,
+                    error.name,
+                    error.version,
+                    error.source,
+                    required_features
+                );
+                // Clearing the runtime renders and verifies the standard-executor script next.
+                tokio_runtime = None;
+                cache_host = None;
+                cache_manifest_paths = None;
+            }
+            Err(error) => return Err(error.into_cli_error()),
+        }
     }
-    // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
-    ensure_lockfile(&target, &paths, &source_lock, &expected_root_dependencies)?;
+    if let (Some(host_target), Some(manifest_paths)) = (cache_host, cache_manifest_paths) {
+        // `write_cached_tokio_decision` stores the verified fresh decision and its manifest inputs.
+        write_cached_tokio_decision(
+            &paths,
+            &source_lock,
+            host_target,
+            &manifest_paths,
+            &tokio_runtime,
+        )?;
+    }
     // `&target` and `&paths` lend the build inputs; `?` returns a build error before starting.
     build_generated_call(&target, &paths, cli.release, is_expression)?;
     // `&target` and `&paths` lend the path inputs; the returned binary path is owned.

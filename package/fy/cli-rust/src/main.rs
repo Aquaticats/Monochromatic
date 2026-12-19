@@ -50,8 +50,10 @@
 //!   manifests and host target.
 //! - `normal_dependency_tree.rs`:
 //!   parses cargo tree normal-dependency lines and lists the manifests the decision reads.
+//! - `tokio_tree_resolution.rs`:
+//!   checks the first tree package and resolves Tokio plus unfiltered manifest packages.
 //! - `resolved_tokio_runtime.rs`:
-//!   finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
+//!   finds or caches a registry Tokio 1.x in the called crate's resolved host dependency graph.
 //! - `call_lockfile.rs`:
 //!   resolves and verifies the copied call lockfile inside its entry folder.
 //! - `run_call.rs`:
@@ -283,6 +285,16 @@ mod source_lock;
 /// import { readCachedTokioDecision } from './tokio_decision_cache.ts';
 /// ```
 mod tokio_decision_cache;
+/// What:
+///     Resolves the called package's Tokio runtime and unfiltered manifests from parsed tree lines.
+/// Why:
+///     The root guard and manifest tree scan sit apart from the cache-resolution flow.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { resolveTreePackages } from './tokio_tree_resolution.ts';
+/// ```
+mod tokio_tree_resolution;
 /// What:
 ///     Escapes paths for TOML strings.
 /// Why:

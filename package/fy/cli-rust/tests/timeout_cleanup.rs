@@ -57,17 +57,17 @@ use std::time::{
 };
 /// What:
 ///     `make_standalone_crate` creates the hung fixture,
-///     and `run_tool_with_timeout` starts it.
+///     and `run_tool_with_timeout_group` starts it and returns its process group on timeout.
 /// Why:
-///     The control needs a future that never resolves and the bounded runner.
+///     The control needs a future that never resolves and the timed-out process group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { makeStandaloneCrate, runToolWithTimeout } from './support/mod.ts';
+/// import { makeStandaloneCrate, runToolWithTimeoutGroup } from './support/mod.ts';
 /// ```
 use support::{
     make_standalone_crate,
-    run_tool_with_timeout,
+    run_tool_with_timeout_group,
 };
 
 /// What:
@@ -99,46 +99,56 @@ fn path_text(path: &Path) -> &str {
 }
 
 /// What:
-///     Finds generated call processes whose command line names a chosen fixture folder.
+///     Finds generated call processes that belong to one process group.
 /// Why:
-///     A surviving generated program still names its binary path inside the fixture target directory.
+///     Matching the group id finds a survivor wherever `CARGO_TARGET_DIR` placed its binary.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function survivingGeneratedPrograms(root: string): number[] {
-///   return execFileSync('ps', ['-eo', 'pid,args'], { encoding: 'utf8' })
-///     .split('\n').filter(line => line.includes(root) && line.includes('rust_cli_fy_call_'))
-///     .map(line => Number(line.trim().split(/\s+/)[0]));
+/// function survivingGeneratedPrograms(groupId: number): number[] {
+///   return execFileSync('ps', ['-eo', 'pid=,pgid=,args='], { encoding: 'utf8' })
+///     .split('\n').filter(line => Number(fields[1]) === groupId && line.includes('rust_cli_fy_call_'))
+///     .map(line => Number(fields[0]));
 /// }
 /// ```
-fn surviving_generated_programs(fixture_root: &Path) -> Vec<u32> {
-    // `root_text` filters process args to this test's fixture folder.
-    let root_text: &str = path_text(fixture_root);
-    // `output` captures the current process table with arguments.
+fn surviving_generated_programs(group_id: u32) -> Vec<u32> {
+    // `output` captures every process id, process group id and command line.
     let output = Command::new("ps")
-        .args(["-eo", "pid,args"])
+        .args(["-eo", "pid=,pgid=,args="])
         .output()
         .expect("run ps for the timeout-control process list");
     // `text` is the process table as text.
     let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
     // `pids` collects matching generated-program process ids.
     let mut pids: Vec<u32> = Vec::new();
-    for line in text.lines().skip(1) {
-        // `args` checks the fixture path and generated binary name.
-        let trimmed: &str = line.trim_start();
-        let (pid_text, args_text) = match trimmed.split_once(' ') {
-            Some((pid, args)) => (pid, args.trim_start()),
-            None => continue,
+    for line in text.lines() {
+        // `fields` reads pid,
+        // pgid and the remaining command arguments.
+        let fields: [&str; 2] = match line
+            .split_whitespace()
+            .take(2)
+            .collect::<Vec<&str>>()
+            .as_slice()
+        {
+            [pid_text, pgid_text] => [*pid_text, *pgid_text],
+            _ => continue,
         };
-        if !args_text.contains(root_text) || !args_text.contains("rust_cli_fy_call_") {
+        // `pgid` reads the second process table column.
+        let pgid: u32 = match fields[1].parse() {
+            Ok(pgid) => pgid,
+            Err(_) => continue,
+        };
+        if pgid != group_id || !line.contains("rust_cli_fy_call_") {
             continue;
         }
-        // `parse` reads the leading numeric process id.
-        let pid: u32 = match pid_text.parse() {
+        // `pid` reads the leading numeric process id.
+        let pid: u32 = match fields[0].parse() {
             Ok(pid) => pid,
             Err(_) => continue,
         };
-        pids.push(pid);
+        if pid != std::process::id() {
+            pids.push(pid);
+        }
     }
     return pids;
 }
@@ -167,21 +177,19 @@ fn a_timed_out_call_leaves_no_generated_program() {
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
     let arguments: [&str; 2] = [path_text(&manifest), "hang"];
-    // `result` catches the helper's timeout panic so the surviving process check can run.
-    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-        return run_tool_with_timeout(folder.path(), &arguments, Duration::from_secs(5));
-    }));
-    assert!(
-        result.is_err(),
-        "the timeout helper must stop a call that never finishes"
-    );
+    // `group_id` is the timed-out call's process group id.
+    let group_id: u32 =
+        match run_tool_with_timeout_group(folder.path(), &arguments, Duration::from_secs(5)) {
+            Ok(_) => panic!("the timeout helper must stop a call that never finishes"),
+            Err(group_id) => group_id,
+        };
     // `deadline` bounds waiting for the killed generated program to disappear from ps.
     let deadline: Instant = Instant::now() + Duration::from_secs(2);
-    // `remaining` is the last surviving process id list.
-    let mut remaining: Vec<u32> = surviving_generated_programs(folder.path());
+    // `remaining` is the last surviving process id list in the timed-out process group.
+    let mut remaining: Vec<u32> = surviving_generated_programs(group_id);
     while !remaining.is_empty() && Instant::now() < deadline {
         std::thread::sleep(Duration::from_millis(20));
-        remaining = surviving_generated_programs(folder.path());
+        remaining = surviving_generated_programs(group_id);
     }
     if !remaining.is_empty() {
         // Clean up any process left by a broken timeout helper before failing the control.

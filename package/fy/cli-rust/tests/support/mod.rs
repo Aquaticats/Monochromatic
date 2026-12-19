@@ -451,24 +451,51 @@ pub(crate) fn run_tool(
 }
 
 /// What:
-///     Starts the built `rust-cli-fy` command and fails the test if it runs past a deadline.
+///     `process_group_id` reads the process group id of one live process on Unix.
 /// Why:
-///     A lost wake in the standard executor must fail with a timeout instead of hanging forever.
+///     The timeout control needs the actual group id even when the child did not start a new group.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runToolWithTimeout(cwd: string, args: string[], timeoutMs: number): Output {
+/// function processGroupId(pid: number): number | undefined {
+///   return Number(execFileSync('ps', ['-o', 'pgid=', '-p', String(pid)], { encoding: 'utf8' }));
+/// }
+/// ```
+fn process_group_id(pid: u32) -> Option<u32> {
+    // `pid_text` is the decimal process id passed to ps.
+    let pid_text: String = pid.to_string();
+    // `output` captures the one-line process group id query.
+    let output = Command::new("ps")
+        .args(["-o", "pgid=", "-p", &pid_text])
+        .output()
+        .ok()?;
+    if !output.status.success() {
+        return None;
+    }
+    // `text` holds the printed group id.
+    let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    return text.trim().parse().ok();
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command in its own process group and returns the group id on timeout.
+/// Why:
+///     The timeout control checks survivors by process group instead of by target-directory arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithTimeoutGroup(cwd: string, args: string[], timeoutMs: number): Output | number {
 ///   const child = spawn(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true' } });
-///   while (!exited && Date.now() < deadline) wait(5);
-///   if (!exited) { child.kill(); throw new Error('timeout'); }
+///   child.processGroupId = child.pid;
+///   if (timedOut) { killGroup(child.pid); return groupId(child.pid); }
 ///   return captureOutput(child);
 /// }
 /// ```
-pub(crate) fn run_tool_with_timeout(
+pub(crate) fn run_tool_with_timeout_group(
     cwd: &Path,
     arguments: &[&str],
     timeout: Duration,
-) -> Output {
+) -> Result<Output, u32> {
     // `command` starts the built tool with piped streams so its output is read after it ends.
     let mut command: Command = Command::new(BIN);
     command
@@ -486,7 +513,9 @@ pub(crate) fn run_tool_with_timeout(
     let mut child = command
         .spawn()
         .expect("start the built rust-cli-fy program");
-    // `deadline` is the instant after which the tool is killed and the test fails.
+    // `group_id` is the child's actual process group id read after spawn.
+    let group_id: u32 = process_group_id(child.id()).unwrap_or(child.id());
+    // `deadline` is the instant after which the tool is killed and the timeout reported.
     let deadline: Instant = Instant::now() + timeout;
     loop {
         // `try_wait` returns the status once the process exits without blocking.
@@ -507,17 +536,45 @@ pub(crate) fn run_tool_with_timeout(
             }
             let _ = child.kill();
             let _ = child.wait();
-            panic!(
-                "the built rust-cli-fy program did not finish within {} ms",
-                timeout.as_millis()
-            );
+            // `Err(group_id)` reports the timed-out call's process group to the control.
+            return Err(group_id);
         }
         thread::sleep(Duration::from_millis(5));
     }
     // `wait_with_output` collects the exited process's captured streams and status.
-    return child
+    return Ok(child
         .wait_with_output()
-        .expect("collect the built rust-cli-fy program output");
+        .expect("collect the built rust-cli-fy program output"));
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command and fails the test if it runs past a deadline.
+/// Why:
+///     A lost wake in the standard executor must fail with a timeout instead of hanging forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runToolWithTimeout(cwd: string, args: string[], timeoutMs: number): Output {
+///   const child = spawn(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true' } });
+///   while (!exited && Date.now() < deadline) wait(5);
+///   if (!exited) { child.kill(); throw new Error('timeout'); }
+///   return captureOutput(child);
+/// }
+/// ```
+pub(crate) fn run_tool_with_timeout(
+    cwd: &Path,
+    arguments: &[&str],
+    timeout: Duration,
+) -> Output {
+    // `outcome` returns the captured output or the timed-out process group id.
+    let outcome = run_tool_with_timeout_group(cwd, arguments, timeout);
+    return match outcome {
+        Ok(output) => output,
+        Err(_group_id) => panic!(
+            "the built rust-cli-fy program did not finish within {} ms",
+            timeout.as_millis()
+        ),
+    };
 }
 
 /// What:

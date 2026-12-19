@@ -93,6 +93,8 @@ const TOKIO_MULTI_THREAD_RUNTIME_SUPPORT: &str =
 ///   | { kind: 'words'; functionPath: string; wordCount: number }
 ///   | { kind: 'expression'; expression: string };
 /// ```
+// `Copy` lets the lock-fallback loop reuse the same parsed input for both scripts.
+#[derive(Clone, Copy)]
 pub(crate) enum GeneratedInput<'a> {
     /// What:
     ///     `Words` carries a validated function path and how many positional words to convert.
@@ -207,9 +209,9 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
     );
     // `runtime_support` holds the executor source chosen by the called crate's resolved Tokio runtime.
     let runtime_support: &str = match &call.tokio_runtime {
-        // What:     A resolved registry Tokio 1.x adds one exact dependency with only the `rt` feature,
-        //           so Cargo resolves the same locked Tokio and adds no dependency entries.
-        // Why:      A future using Tokio timers or tasks needs a Tokio runtime from the crate's own locked Tokio.
+        // What:     A resolved registry Tokio 1.x adds one exact dependency with the runtime features it needs.
+        // Why:      A future using Tokio timers or tasks needs a Tokio runtime from the crate's own locked Tokio;
+        //           the caller verifies the lock and falls back to the standard executor when a feature changes it.
         //
         // In TS you'd write (pseudocode):
         // ```ts

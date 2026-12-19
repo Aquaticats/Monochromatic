@@ -258,9 +258,11 @@ and every `Future` implements `IntoFuture`.
 Its output goes to the same `Display`/`Debug` and `Result` handling.
 A value that is not an `IntoFuture` prints directly.
 
-The runtime is chosen from the called crate's normal dependency graph for the toolchain's host platform,
-read with `cargo tree --edges normal,no-proc-macro`:
-normal edges count,
+The runtime is chosen from the called package's normal dependency graph for the toolchain's host platform,
+read with `cargo tree --manifest-path <called> --package <called name> --locked --edges normal,no-proc-macro`:
+`--package` selects the called package even when the workspace's `default-members` hides it,
+so a sibling workspace member contributes neither its package nor its features.
+Normal edges count,
 transitive dependencies count,
 optional dependencies count only when enabled,
 dependencies for other target platforms stay out,
@@ -268,47 +270,74 @@ and dev,
 build and proc-macro dependencies stay out.
 Proc-macro dependencies are excluded because they run while compiling,
 not in the call.
-The tree lines also carry the called build's own enabled features,
+The tree lines carry the called build's own enabled features,
 so a sibling workspace member,
 a dev dependency,
 a build dependency or a proc-macro enabling `rt-multi-thread` does not select the multi-thread runtime.
 When that graph contains a Tokio 1.x package from crates.io,
 the generated program adds `tokio` with `default-features = false`,
 the exact resolved version,
-and the `rt` feature,
-plus `rt-multi-thread` when it builds the multi-thread runtime,
-so the call never fails to build because of the runtime choice.
+and the runtime features it needs:
+`rt`,
+plus `rt-multi-thread` when it builds the multi-thread runtime.
 The runtime is multi-thread when the called crate's own normal Tokio features include `rt-multi-thread`,
 and current-thread otherwise.
-Tokio's `rt` and `rt-multi-thread` features add no dependency entry,
-so the copied lock and `--locked` build still hold.
+Adding a runtime feature can add dependency entries in older Tokio versions:
+Tokio 1.20 `rt` adds `once_cell` and `rt-multi-thread` adds `num_cpus`,
+while Tokio 1.47.1 and later declare `rt = []` and `rt-multi-thread = ["rt"]`.
+The command verifies the generated lock before building.
+When a needed runtime feature is missing from the called graph and adding it would pin a package the called crate's lock lacks,
+the call uses the standard-library executor instead,
+prints one standard-error line naming the crate,
+Tokio version,
+missing feature,
+unpinned package and lock update fixes,
+and caches nothing for that fallback.
 A crate whose graph has no crates.io Tokio 1.x gets a small standard-library `block_on` and no new dependency.
-That includes a path Tokio,
-a patched Tokio or Tokio 0.2;
+That includes a path,
+git,
+alternative-registry or patched Tokio and Tokio 0.2;
 its executor keeps a notified flag so a wake consumed by a nested park is not lost.
 An async function in such a crate that calls `tokio::time::sleep` or another Tokio timer or task
 panics with `there is no reactor running` because it runs on that standard executor;
-use a crates.io Tokio 1.x dependency so the call uses its runtime.
+use a crates.io Tokio 1.x dependency whose lock can enable the runtime features so the call uses its runtime.
 
 When the graph cannot be read,
-the command prints one line on standard error naming the crate,
-what failed and that async calls from it run on the standard executor,
-and caches nothing;
-a stale lock is still refused later by the lock policy.
+the command prints one line on standard error naming the crate and what failed,
+says that async calls from it run on the standard executor,
+suggests `cargo tree` with `--locked`,
+and caches nothing.
+For a stale lock the line says the call is refused until the called crate's lock is updated,
+and its suggested `cargo tree` command carries `--locked` so it cannot rewrite that lock;
+the lock policy still refuses the call afterward.
 
 The resolved runtime decision is kept with the entry in `tokio-decision.json`.
 Its key covers the source lockfile bytes,
 the called manifest and its workspace root,
-every local package manifest in the normal graph and each one's workspace root,
+every local package manifest in the normal tree and in the unfiltered package tree,
+including proc-macro path dependencies,
+and each manifest's workspace root,
 `RUSTFLAGS`,
 `CARGO_ENCODED_RUSTFLAGS`,
+`CARGO_BUILD_RUSTFLAGS`,
+`CARGO_TARGET_<triple>_RUSTFLAGS` for the host target,
 the host target,
 the cache schema number and the tool's own version.
 A changed key input,
 a missing or corrupt cache file,
 or an old schema or tool version reruns the resolution and rewrites the cache.
-Cargo config settings such as `build.rustflags` or target config are not in the key;
-delete `tokio-decision.json` after changing those settings.
+The unfiltered manifest tree is read offline with `--edges normal,build,dev`,
+falling back to `--edges normal,build` when dev-only registry crates are not downloaded;
+local manifests reachable only through such unreadable dev dependencies are left out of the key.
+Also left out are Cargo config file settings such as `build.rustflags`,
+`target.<triple>.rustflags`,
+`[env]`,
+`build.target` and target config,
+`CARGO_BUILD_TARGET`,
+rustflags variables for other target triples,
+`RUSTC` and `RUSTC_WRAPPER`,
+and Cargo or rustc versions beyond the host target;
+delete `tokio-decision.json` after changing Cargo config settings.
 The host target in the key comes from the tool's compile-time build target on common platforms,
 with `rustc -vV` as the fallback for other targets.
 `cargo tree` reads the graph for the toolchain's host;
@@ -387,9 +416,9 @@ It then checks that every resolved package is pinned in the called crate's lock
 and refuses any mismatch,
 removing the entry lock and snapshot so a later call cannot trust a refused resolution.
 If the called crate's manifest changed without its lock being updated,
-Cargo cannot resolve with the copied lock and the message tells the caller to update the called crate's lockfile
-with `cargo generate-lockfile` or `cargo update`;
-the message does not name Cargo's internal lock flag.
+the graph diagnostic says the call is refused and suggests `cargo tree ... --locked` to see the Cargo error,
+and the lock-policy refusal tells the caller to update the called crate's lockfile
+with `cargo generate-lockfile` or `cargo update`.
 Later builds use the copied lock without updating it,
 and a matching snapshot with the script's root record takes the fast path without running metadata.
 
@@ -527,7 +556,7 @@ far below the 160.8 ms the design proposal measured for a search without an inde
 
 ### Async call cost against main
 
-Measured on 2026-12-19 on this machine with the release binary of this branch against a release binary built from `main`.
+Measured on 2026-12-19 on this machine in one session with the release binary of this branch against a release binary built from `main`.
 Both binaries called the same plain function `value() -> String` on three fixture crates:
 a crate without Tokio,
 a crate with a direct normal Tokio dependency (features `rt` and `time`),
@@ -539,86 +568,92 @@ Repeat calls used a separate fixture copy warmed by one call of the same binary,
 so the measured repeat call reused an already-built entry.
 Seven trials ran for each of fresh and repeat calls.
 
-Final figures after the entry cache:
+Final figures after the cache and package-selected graph:
 
 - Fresh call,
   crate without Tokio:
-  - branch median 257.7 ms,
-    range 253.9 to 310.3 ms;
-  - main median 208.7 ms,
-    range 207.0 to 236.9 ms;
-  - branch/main ratio median 1.23,
-    range 1.21 to 1.31.
+  - branch median 316.6 ms,
+    range 294.8 to 403.2 ms;
+  - main median 218.2 ms,
+    range 207.2 to 236.9 ms;
+  - branch/main ratio median 1.45,
+    range 1.36 to 1.85.
 - Fresh call,
   crate with direct Tokio:
-  - branch median 769.4 ms,
-    range 739.9 to 879.4 ms;
-  - main median 697.5 ms,
-    range 689.0 to 760.8 ms;
-  - branch/main ratio median 1.10,
-    range 1.05 to 1.16.
+  - branch median 798.7 ms,
+    range 780.1 to 815.1 ms;
+  - main median 687.9 ms,
+    range 662.8 to 714.7 ms;
+  - branch/main ratio median 1.16,
+    range 1.14 to 1.18.
 - Fresh call,
   crate with transitive Tokio:
-  - branch median 768.2 ms,
-    range 752.4 to 781.1 ms;
-  - main median 708.2 ms,
-    range 702.0 to 724.9 ms;
-  - branch/main ratio median 1.08,
-    range 1.06 to 1.10.
+  - branch median 792.4 ms,
+    range 763.0 to 920.2 ms;
+  - main median 686.0 ms,
+    range 673.8 to 887.1 ms;
+  - branch/main ratio median 1.14,
+    range 1.03 to 1.32.
 - Repeat call,
   crate without Tokio:
-  - branch median 38.7 ms,
-    range 36.1 to 41.9 ms;
-  - main median 37.9 ms,
-    range 36.6 to 40.5 ms;
-  - branch/main ratio median 0.98,
-    range 0.96 to 1.10.
+  - branch median 38.3 ms,
+    range 35.9 to 47.0 ms;
+  - main median 39.8 ms,
+    range 37.5 to 41.3 ms;
+  - branch/main ratio median 0.95,
+    range 0.92 to 1.14.
 - Repeat call,
   crate with direct Tokio:
-  - branch median 41.0 ms,
-    range 39.0 to 43.4 ms;
-  - main median 40.2 ms,
-    range 37.9 to 40.9 ms;
+  - branch median 39.3 ms,
+    range 37.9 to 44.8 ms;
+  - main median 39.3 ms,
+    range 38.0 to 43.4 ms;
   - branch/main ratio median 1.01,
-    range 0.95 to 1.15.
+    range 0.95 to 1.09.
 - Repeat call,
   crate with transitive Tokio:
-  - branch median 40.2 ms,
-    range 38.1 to 41.7 ms;
-  - main median 40.4 ms,
-    range 39.6 to 42.5 ms;
-  - branch/main ratio median 0.99,
-    range 0.90 to 1.05.
+  - branch median 38.9 ms,
+    range 37.8 to 49.3 ms;
+  - main median 40.1 ms,
+    range 39.4 to 46.2 ms;
+  - branch/main ratio median 0.98,
+    range 0.96 to 1.20.
 
 Strace step split on the repeat calls shows no graph-read process on either binary;
 the branch's locate metadata,
 Cargo freshness build and generated binary steps stay within main's range,
 and the cache check is inside tool overhead.
-On fresh calls the extra `cargo tree -e normal,no-proc-macro` graph read appears once,
-about 90 to 96 ms under strace,
-with no extra process on repeat calls.
-The cache-miss graph read also grows with the graph:
-on the 297-package `package/git-policy/cli`,
-`cargo tree --edges normal,no-proc-macro` measured a median of 135.3 ms,
-against 19.5 ms for `cargo metadata --no-deps`;
-its range was 127.6 to 1867.6 ms,
-including one cold outlier.
-The earlier `cargo metadata --filter-platform` graph read measured 257 to 272 ms there.
+On fresh calls the filtered graph read and the offline unfiltered-manifest `cargo tree` read each took about 90 to 95 ms under strace,
+with no graph-read process on repeat calls.
+
+The graph-read commands were compared in one session on the 297-package `package/git-policy/cli`:
+seven rotating trials measured a median of 130.6 ms (range 129.1 to 772.1 ms) for the filtered `cargo tree --edges normal,no-proc-macro`,
+131.3 ms (range 128.7 to 144.0 ms) for the unfiltered `cargo tree --edges normal,build,dev`,
+147.9 ms (range 145.3 to 149.1 ms) for `cargo metadata --filter-platform`,
+and 19.5 ms (range 17.7 to 20.5 ms) for `cargo metadata --no-deps`.
+The filtered tree and filtered metadata therefore cost about the same,
+and the cache-miss cost grows with graph size.
 
 Keeping the decision with the entry gives up avoiding the graph read on a cache miss,
-so fresh calls still pay it,
+so fresh calls still pay the tree reads,
 and adds a cache file whose key must cover every input the decision reads.
 The key includes the lock,
-every local manifest and workspace root,
-both rustflags environment variables,
+every local manifest in the normal and unfiltered trees and each workspace root,
+all four rustflags variables for the host target,
 the host target,
 schema and tool version,
-but leaves out Cargo config settings such as `build.rustflags` and target config;
-delete `tokio-decision.json` after changing those.
+but leaves out Cargo config file settings,
+`CARGO_BUILD_TARGET`,
+other target triples' rustflags,
+`RUSTC`,
+`RUSTC_WRAPPER`,
+Cargo and rustc versions,
+and local dev-only manifests when an undownloaded dev registry crate blocks the unfiltered tree;
+delete `tokio-decision.json` after changing Cargo config settings.
 A toolchain whose host differs from the tool's build target reads the graph for the toolchain host
 but keys the cache with the tool's build target,
 so delete `tokio-decision.json` after changing the toolchain's host.
-Reading the graph on every call would make repeat calls pay the tree process,
+Reading the graph on every call would make repeat calls pay the tree processes,
 resolve dev-only crates that may not be downloaded,
 and use workspace-union features instead of the called build's own features.
 
@@ -633,6 +668,8 @@ task-run //package/fy/cli-rust:lint:types
 task-run //package/fy/cli-rust:test
 mise run lint:monochromatic-lint -- package/fy/cli-rust
 ```
+
+Timeout cleanup under an early test-runner kill is described in [tests/README.md](tests/README.md).
 
 The tests run the built command against `package/fs-id/core-rust` and disposable fixture crates,
 covering every listed word type,
@@ -714,20 +751,31 @@ the documented workarounds for `Result<impl Future, _>`,
 an `async fn` returning a future and non-`Unpin` boxed futures,
 libraries exporting `Some` or a `std` module,
 a park inside `poll` not losing the standard executor wakeup,
+a workspace root excluded by `default-members` and a selected sibling feature keeping the root current-thread,
+an old-shaped Tokio whose `rt` feature adds an unpinned package falling back to the standard executor with one line,
 a timed-out call killing its generated program process group,
+the timeout control finding survivors by process group,
 and the Tokio decision cache:
 its key covering host,
 lock,
-manifest paths and hashes and both rustflags variables,
+manifest paths and hashes,
+all four rustflags variables,
+and non-UTF-8 rustflags bytes staying distinct,
 a repeat call reusing the cache file without rewriting it,
 a manifest edit invalidating the cached runtime decision,
 a path dependency's other workspace root edit invalidating the cache,
+a proc-macro path dependency manifest edit invalidating the cache,
+a tab in a path dependency manifest invalidating the cache,
 a lock edit changing the cache key,
 a RUSTFLAGS edit invalidating the cache,
-a failed graph read printing one line and caching nothing,
+a CARGO_BUILD_RUSTFLAGS edit invalidating the cache,
+a CARGO_TARGET_<triple>_RUSTFLAGS edit invalidating the cache,
+a failed graph read printing one diagnostic line and caching nothing,
 schema,
 tool version,
 semver and required-manifest validation,
+the tree parser and explicit `package.workspace` override,
+the first-package root-name guard,
 and a corrupt cache file being rebuilt.
 
 ## Status
@@ -747,7 +795,8 @@ or the called crate's locked Tokio,
 revised by Pi on 2026-12-19 to answer the gate review of async calls,
 revised by Pi on 2026-12-19 to cache the Tokio decision in the entry
 so repeat calls pay no extra metadata or `rustc` lookup,
-and revised by Pi on 2026-12-19 to answer the second gate review of async calls.
+revised by Pi on 2026-12-19 to answer the second gate review of async calls,
+and revised by Pi on 2026-12-19 to answer the third gate review of async calls.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
