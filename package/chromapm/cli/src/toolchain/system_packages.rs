@@ -48,9 +48,7 @@ mod managed_copies;
 /// Why:
 /// A missing row never falls back to the locked archive on a mutable Linux;
 /// another host keeps the managed installer.
-pub(super) fn install_missing_distribution_packages(
-    ctx: &Context,
-) -> Vec<(String, String)> {
+pub(super) fn install_missing_distribution_packages(ctx: &Context) -> Vec<(String, String)> {
     #[cfg(target_os = "linux")]
     return distribution_installs::install_missing(ctx);
     #[cfg(not(target_os = "linux"))]

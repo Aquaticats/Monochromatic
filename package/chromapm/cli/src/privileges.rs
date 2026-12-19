@@ -205,9 +205,7 @@ impl Drop for RestoreTheSudoCaller {
 /// export function withLaunchedRoot<T>(work: () => T): Result<T, string>
 /// ```
 #[cfg(target_os = "linux")]
-pub fn with_launched_root<T>(
-    work: impl FnOnce() -> T,
-) -> Result<T, String> {
+pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     use rustix::process::{
         Gid,
         Uid,
@@ -222,12 +220,7 @@ pub fn with_launched_root<T>(
     let Some(caller) = sudo_caller_from_process() else {
         return Err("the sudo launch kept no caller identity to restore".to_string());
     };
-    set_thread_res_gid(
-        Gid::from_raw(caller.gid),
-        Gid::ROOT,
-        Gid::ROOT,
-    )
-    .map_err(|error| {
+    set_thread_res_gid(Gid::from_raw(caller.gid), Gid::ROOT, Gid::ROOT).map_err(|error| {
         return format!("cannot become root for the distribution package install: {error}");
     })?;
     set_thread_res_uid(Uid::from_raw(caller.uid), Uid::ROOT, Uid::ROOT).map_err(|error| {
@@ -241,9 +234,7 @@ pub fn with_launched_root<T>(
 
 /// Non-Linux hosts keep their current identity.
 #[cfg(not(target_os = "linux"))]
-pub fn with_launched_root<T>(
-    work: impl FnOnce() -> T,
-) -> Result<T, String> {
+pub fn with_launched_root<T>(work: impl FnOnce() -> T) -> Result<T, String> {
     return Ok(work());
 }
 

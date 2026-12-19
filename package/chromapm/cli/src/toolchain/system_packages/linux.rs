@@ -85,14 +85,8 @@ impl PackageManager {
 /// Whether a distribution keeps its package files on one writable system tree.
 /// Read-only image roots and OSTree deployments keep the managed installers.
 pub(super) fn mutable_root(root: &Path) -> bool {
-    if root
-        .join("run/ostree-booted")
-        .try_exists()
-        .unwrap_or(false)
-        || root
-            .join("sysroot/ostree")
-            .try_exists()
-            .unwrap_or(false)
+    if root.join("run/ostree-booted").try_exists().unwrap_or(false)
+        || root.join("sysroot/ostree").try_exists().unwrap_or(false)
     {
         return false;
     }
@@ -341,33 +335,27 @@ pub(super) fn installed(
     }
     let manager: PackageManager = package_manager(root)?;
     let owners = match manager {
-        PackageManager::Arch => {
-            from_arch(
-                &root.join("var/lib/pacman"),
-                &versions,
-                &any_versions,
-                &commands,
-                owner,
-            )?
-        }
-        PackageManager::Debian => {
-            package_lists::debian(
-                &root.join("var/lib/dpkg"),
-                &versions,
-                &any_versions,
-                &commands,
-                owner,
-            )?
-        }
-        PackageManager::Alpine => {
-            package_lists::alpine(
-                &root.join("lib/apk/db/installed"),
-                &versions,
-                &any_versions,
-                &commands,
-                owner,
-            )?
-        }
+        PackageManager::Arch => from_arch(
+            &root.join("var/lib/pacman"),
+            &versions,
+            &any_versions,
+            &commands,
+            owner,
+        )?,
+        PackageManager::Debian => package_lists::debian(
+            &root.join("var/lib/dpkg"),
+            &versions,
+            &any_versions,
+            &commands,
+            owner,
+        )?,
+        PackageManager::Alpine => package_lists::alpine(
+            &root.join("lib/apk/db/installed"),
+            &versions,
+            &any_versions,
+            &commands,
+            owner,
+        )?,
     };
     let mut selected = BTreeMap::new();
     for (tool, names) in available {
@@ -380,8 +368,8 @@ pub(super) fn installed(
         if !same_owner || !same_package(tool, &package.0) {
             continue;
         }
-        let version_matches: bool = tool.declaration.options.system_package.is_some()
-            || package.1 == tool.version;
+        let version_matches: bool =
+            tool.declaration.options.system_package.is_some() || package.1 == tool.version;
         if version_matches {
             selected.insert(tool.declaration.id.clone(), bin.clone());
         }

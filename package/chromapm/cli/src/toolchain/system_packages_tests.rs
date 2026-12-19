@@ -170,9 +170,7 @@ fn node_machine(
     return machine;
 }
 
-fn unpack_node_with_tar(
-    rig: &Rig,
-) {
+fn unpack_node_with_tar(rig: &Rig) {
     rig.runner.on(
         "tar",
         Box::new(|request| {
@@ -200,9 +198,7 @@ fn archive_artifact(
     };
 }
 
-fn files_owned_by_root(
-    directory: &Path,
-) -> Vec<PathBuf> {
+fn files_owned_by_root(directory: &Path) -> Vec<PathBuf> {
     use std::os::unix::fs::MetadataExt;
     let mut found: Vec<PathBuf> = Vec::new();
     let mut pending: Vec<PathBuf> = vec![directory.to_path_buf()];
@@ -213,11 +209,11 @@ fn files_owned_by_root(
         if metadata.uid() == 0 {
             found.push(current.clone());
         }
-        if metadata.is_dir() {
-            if let Ok(entries) = fs::read_dir(&current) {
-                for entry in entries.flatten() {
-                    pending.push(entry.path());
-                }
+        if metadata.is_dir()
+            && let Ok(entries) = fs::read_dir(&current)
+        {
+            for entry in entries.flatten() {
+                pending.push(entry.path());
             }
         }
     }
@@ -849,13 +845,14 @@ fn the_node_row_without_a_system_node_installs_the_package_with_passwordless_sud
     assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
     let lines = machine.rig.runner.lines();
     assert!(
-        lines.contains(&"sudo --non-interactive true".to_string()),
+        lines
+            .iter()
+            .any(|line| return line == "sudo --non-interactive true"),
         "{lines:?}"
     );
     assert!(
-        lines.contains(
-            &"sudo --non-interactive pacman --sync --needed --noconfirm nodejs".to_string()
-        ),
+        lines.iter().any(|line| return line
+            == "sudo --non-interactive pacman --sync --needed --noconfirm nodejs"),
         "{lines:?}"
     );
     assert!(machine.rig.http.requests().is_empty());
@@ -881,7 +878,9 @@ fn the_node_row_without_a_system_node_asks_the_desktop_when_sudo_needs_a_passwor
     assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
     let lines = machine.rig.runner.lines();
     assert!(
-        lines.contains(&"pkexec pacman --sync --needed --noconfirm nodejs".to_string()),
+        lines
+            .iter()
+            .any(|line| return line == "pkexec pacman --sync --needed --noconfirm nodejs"),
         "{lines:?}"
     );
     assert!(machine.rig.http.requests().is_empty());
@@ -950,6 +949,15 @@ fn a_sudo_launched_install_runs_the_package_manager_directly_and_leaves_no_root_
         .join("bin")
         .join("node");
     write_executable(&old);
+    let other_old: PathBuf = machine
+        .rig
+        .scope
+        .other_toolchain_root
+        .join("node")
+        .join("26.14.0")
+        .join("bin")
+        .join("node");
+    write_executable(&other_old);
     let downloads: PathBuf = machine
         .rig
         .scope
@@ -971,7 +979,9 @@ fn a_sudo_launched_install_runs_the_package_manager_directly_and_leaves_no_root_
     assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
     let lines = machine.rig.runner.lines();
     assert!(
-        lines.contains(&"pacman --sync --needed --noconfirm nodejs".to_string()),
+        lines
+            .iter()
+            .any(|line| return line == "pacman --sync --needed --noconfirm nodejs"),
         "{lines:?}"
     );
     assert!(
@@ -996,6 +1006,12 @@ fn a_sudo_launched_install_runs_the_package_manager_directly_and_leaves_no_root_
             .join("node")
             .exists()
     );
+    assert!(
+        !tool_directory(&machine.rig.scope.other_toolchain_root, "node")
+            .expect("a plain name")
+            .exists(),
+        "the copies in the other root are removed too"
+    );
     assert!(files_owned_by_root(&machine.rig.scope.root).is_empty());
     assert!(files_owned_by_root(&machine.rig.scope.toolchain_root).is_empty());
 }
@@ -1012,10 +1028,10 @@ fn a_missing_system_node_stops_with_the_commands_when_no_route_can_install_it() 
             .runner
             .fail("sudo --non-interactive true", "a password is required");
         if desktop {
-            machine
-                .rig
-                .runner
-                .fail("pkexec pacman --sync --needed --noconfirm nodejs", "dismissed");
+            machine.rig.runner.fail(
+                "pkexec pacman --sync --needed --noconfirm nodejs",
+                "dismissed",
+            );
         }
         let report = machine.install_with_cleanup();
         assert!(!report.failed.is_empty(), "{name}: {report:?}");
@@ -1039,10 +1055,8 @@ fn an_immutable_system_keeps_the_locked_node_archive() {
     let url = "https://example.invalid/node-linux.tar.gz";
     let body = b"node archive";
     machine.rig.http.serve(url, body);
-    machine.rig.lock.tools[0].artifacts = vec![(
-        "linux-x64".to_string(),
-        archive_artifact(url, body),
-    )];
+    machine.rig.lock.tools[0].artifacts =
+        vec![("linux-x64".to_string(), archive_artifact(url, body))];
     unpack_node_with_tar(&machine.rig);
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");
@@ -1067,6 +1081,51 @@ fn an_immutable_system_keeps_the_locked_node_archive() {
 }
 
 #[test]
+fn a_debian_package_supplies_the_node_row_at_another_version() {
+    let mut machine = Machine::other_system();
+    machine.rig.lock = node_lock(Some("nodejs"), "26.15.1");
+    write_executable(&machine.root.join("usr/bin/node"));
+    write_executable(&machine.root.join("usr/bin/dpkg-query"));
+    let db = machine.root.join("var/lib/dpkg");
+    fs::create_dir_all(db.join("info")).expect("package lists");
+    fs::create_dir_all(db.join("updates")).expect("transaction directory");
+    fs::write(
+        db.join("status"),
+        "Package: nodejs\nStatus: install ok installed\nArchitecture: amd64\nVersion: 20.0.0-1\nDescription: Node.js\n",
+    )
+    .expect("dpkg status");
+    fs::write(
+        db.join("info/nodejs.list"),
+        "/.\n/usr\n/usr/bin\n/usr/bin/node\n",
+    )
+    .expect("file list");
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(machine.rig.http.requests().is_empty());
+}
+
+#[test]
+fn an_alpine_package_supplies_the_node_row_at_another_version() {
+    let mut machine = Machine::other_system();
+    machine.rig.lock = node_lock(Some("nodejs"), "26.15.1");
+    write_executable(&machine.root.join("usr/bin/node"));
+    machine.apk("F:usr/bin\nR:node");
+    let index = machine.root.join("lib/apk/db/installed");
+    let data = fs::read_to_string(&index).expect("read the installed package record");
+    fs::write(
+        index,
+        data.replace("P:uv", "P:nodejs")
+            .replace("1.2.3-r2", "20.0.0-r2"),
+    )
+    .expect("nodejs record");
+    let report = machine.install_with_cleanup();
+    assert!(report.failed.is_empty(), "{report:?}");
+    assert_eq!(machine.linked("node"), machine.root.join("usr/bin/node"));
+    assert!(machine.rig.http.requests().is_empty());
+}
+
+#[test]
 fn macos_keeps_the_locked_node_archive() {
     let mut machine = node_machine(Some("nodejs"), "26.15.1");
     machine.rig.host.platform = "macos-arm64".to_string();
@@ -1074,10 +1133,8 @@ fn macos_keeps_the_locked_node_archive() {
     let url = "https://example.invalid/node-macos.tar.gz";
     let body = b"node mac archive";
     machine.rig.http.serve(url, body);
-    machine.rig.lock.tools[0].artifacts = vec![(
-        "macos-arm64".to_string(),
-        archive_artifact(url, body),
-    )];
+    machine.rig.lock.tools[0].artifacts =
+        vec![("macos-arm64".to_string(), archive_artifact(url, body))];
     unpack_node_with_tar(&machine.rig);
     let report = machine.install_with_cleanup();
     assert!(report.failed.is_empty(), "{report:?}");

@@ -53,10 +53,7 @@ fn run_announced(
     ctx: &Context,
     request: &RunRequest,
 ) -> super::super::runner::RunOutcome {
-    crate::notices::report_line(&format!(
-        "chromapm install: running {}",
-        request.line()
-    ));
+    crate::notices::report_line(&format!("chromapm install: running {}", request.line()));
     return ctx.run(request);
 }
 
@@ -125,9 +122,7 @@ fn runs_as_launched_root(ctx: &Context) -> bool {
 /// ```ts
 /// export function installMissingDistributionPackages(ctx: Context): [string, string][]
 /// ```
-pub(super) fn install_missing(
-    ctx: &Context,
-) -> Vec<(String, String)> {
+pub(super) fn install_missing(ctx: &Context) -> Vec<(String, String)> {
     let Some(root) = ctx.runner.system_root() else {
         return Vec::new();
     };
@@ -161,13 +156,13 @@ pub(super) fn install_missing(
         let installed: bool;
         if runs_as_launched_root(ctx) {
             let request: RunRequest = request_with(manager.program(), &[], &args);
-            let outcome = match privileges::with_launched_root(|| return run_announced(ctx, &request))
-            {
-                Ok(outcome) => outcome,
-                Err(problem) => {
-                    return vec![(tool.declaration.id.clone(), problem)];
-                }
-            };
+            let outcome =
+                match privileges::with_launched_root(|| return run_announced(ctx, &request)) {
+                    Ok(outcome) => outcome,
+                    Err(problem) => {
+                        return vec![(tool.declaration.id.clone(), problem)];
+                    }
+                };
             if !outcome.succeeded() {
                 return vec![(
                     tool.declaration.id.clone(),
@@ -180,12 +175,10 @@ pub(super) fn install_missing(
             }
             installed = true;
         } else {
-            let sudo_probe: RunRequest =
-                RunRequest::new("sudo", &["--non-interactive", "true"]);
+            let sudo_probe: RunRequest = RunRequest::new("sudo", &["--non-interactive", "true"]);
             let probe = run_announced(ctx, &sudo_probe);
             if probe.succeeded() {
-                let request: RunRequest =
-                    request_with("sudo", &["--non-interactive"], &suffix);
+                let request: RunRequest = request_with("sudo", &["--non-interactive"], &suffix);
                 let outcome = run_announced(ctx, &request);
                 if !outcome.succeeded() {
                     return vec![(
@@ -263,6 +256,23 @@ pub(super) fn install_missing(
 #[cfg(test)]
 mod distribution_installs_tests {
     use super::*;
+
+    #[test]
+    fn the_install_commands_name_each_supported_package_manager() {
+        use super::super::linux::PackageManager;
+        assert_eq!(
+            PackageManager::Arch.install_args("nodejs"),
+            vec!["--sync", "--needed", "--noconfirm", "nodejs"]
+        );
+        assert_eq!(
+            PackageManager::Debian.install_args("nodejs"),
+            vec!["install", "--yes", "nodejs"]
+        );
+        assert_eq!(
+            PackageManager::Alpine.install_args("nodejs"),
+            vec!["add", "--no-cache", "nodejs"]
+        );
+    }
 
     #[test]
     fn cgroup_paths_of_agent_runs_are_recognised_and_others_are_not() {

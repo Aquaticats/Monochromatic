@@ -328,7 +328,8 @@ pub fn sync_tools(
 ) -> SyncReport {
     let mut report: SyncReport = SyncReport::default();
     if only.is_none() {
-        let missing = super::super::system_packages::install_missing_distribution_packages(supplied);
+        let missing =
+            super::super::system_packages::install_missing_distribution_packages(supplied);
         if !missing.is_empty() {
             report.failed.extend(missing);
             return report;

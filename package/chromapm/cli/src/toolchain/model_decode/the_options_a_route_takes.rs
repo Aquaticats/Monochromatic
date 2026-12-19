@@ -122,8 +122,7 @@ pub(super) fn decode_options(
             .first()
             .is_some_and(|byte| return byte.is_ascii_alphanumeric())
             && name.bytes().all(|byte| {
-                return byte.is_ascii_alphanumeric()
-                    || matches!(byte, b'+' | b'.' | b'_' | b'-');
+                return byte.is_ascii_alphanumeric() || matches!(byte, b'+' | b'.' | b'_' | b'-');
             });
         if !valid {
             return Err(format!(

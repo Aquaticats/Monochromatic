@@ -13,16 +13,8 @@
 
 /// Imports the context of one install.
 use super::super::context::Context;
-/// Imports the cleanup outcome shape and the link helper.
-use super::super::old_copy_apply::OldCopyOutcome;
-/// Imports the link re-point record.
-use super::super::old_copies::Repoint;
-/// Imports the link places and their one-pass search.
-use super::super::old_copy_places::{
-    Places,
-    links_to_copy,
-    places_of,
-};
+/// Imports the atomic link writer.
+use super::super::install_support::atomic_symlink;
 /// Imports the directory helpers.
 use super::super::layout::{
     find_bin_under,
@@ -30,10 +22,18 @@ use super::super::layout::{
     tool_directory,
     tool_install_dir,
 };
+/// Imports the link re-point record.
+use super::super::old_copies::Repoint;
+/// Imports the cleanup outcome shape and the link helper.
+use super::super::old_copy_apply::OldCopyOutcome;
+/// Imports the link places and their one-pass search.
+use super::super::old_copy_places::{
+    Places,
+    links_to_copy,
+    places_of,
+};
 /// Imports the version listing of one archive tool.
 use super::super::published_archive::version_names;
-/// Imports the atomic link writer.
-use super::super::install_support::atomic_symlink;
 /// Imports the primary program of a declared bin.
 use super::primary;
 /// Imports the path sentence rule for printed lines.
@@ -140,8 +140,7 @@ pub(super) fn retire_managed_copies(
             }
             present_roots.push((root.clone(), tool_dir));
             for (bin, file) in version_files(&root, tool) {
-                let searched: &Places =
-                    places_of(&mut places, ctx.scope, ctx.env, ctx.runner);
+                let searched: &Places = places_of(&mut places, ctx.scope, ctx.env, ctx.runner);
                 let scan = links_to_copy(searched, &file);
                 unreadable.extend(scan.unreadable);
                 let target = system_directory.join(primary(tool, &bin));
@@ -209,9 +208,9 @@ pub(super) fn retire_managed_copies(
             }
             let mut remaining_link: bool = false;
             for (_, file) in version_files(&root, tool) {
-                let searched: &Places =
+                let remaining_places: &Places =
                     places_of(&mut places, ctx.scope, ctx.env, ctx.runner);
-                let scan = links_to_copy(searched, &file);
+                let scan = links_to_copy(remaining_places, &file);
                 if !scan.found.is_empty() || !scan.unreadable.is_empty() {
                     remaining_link = true;
                     break;
