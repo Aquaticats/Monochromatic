@@ -559,7 +559,8 @@ files in its `pants-compare.json`.
 its release tasks' probe differs in `PATH` and Git environment variables
 that the commands they spawn read,
 and the `task-run` arm's mise handover rewrites `PATH`.
-The packages cut over by the mutation, hardware watcher and KWin step are
+The packages cut over by the mutation,
+hardware watcher and KWin step are
 committed too:
 `package/hardware-error/watch`
 declares `since-boot` and `check:installed-unit` in the workspace with session
@@ -713,9 +714,11 @@ non-deterministic:
   workspace and session,
   and `check:installed` workspace and session.
 - `package/kwin/key-helper`:
-  `install`, `run` and `run:dev` are manual;
+  `install`,
+  `run` and `run:dev` are manual;
   `run` and `run:dev` declare `DBUS_SESSION_BUS_ADDRESS` passthrough,
-  and their probe differs in `PATH`, `MISE_*` and ambient Beam variables,
+  and their probe differs in `PATH`,
+  `MISE_*` and ambient Beam variables,
   and `run:dev` also records the task-run mise handover command,
   `build` and tasks depending on it time out because the workspace step
   rewrites `kwin-script/contents/code/main.js` and Pants retries
@@ -726,9 +729,12 @@ non-deterministic:
   so the Pants sandbox discards it.
 - `package/mutation-test/cli-cargo-mutants`:
   the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
-  `MUT_ROOT`, `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
-  are probed and differ in `PATH`, `MISE_*` and ambient Beam variables;
-  the other five tasks matched, with `test:unit` exiting 1 in both arms on the
+  `MUT_ROOT`,
+  `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
+  are probed and differ in `PATH`,
+  `MISE_*` and ambient Beam variables;
+  the other five tasks matched,
+  with `test:unit` exiting 1 in both arms on the
   Beam guest.
 - `package/music-player/desktop-app`:
   `image`,
