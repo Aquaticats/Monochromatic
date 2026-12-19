@@ -219,6 +219,23 @@ putting them into a shell or a program is another program's job.
 Today that is Mise.
 Which one it will be was not decided.
 
+## A task's environment may be fixed in the program
+
+Recorded 2026-12-18T19:45:34-05:00.
+When the comparison showed tasks whose environment differs between the two runners
+(`crate-release/cli`'s release programs finding tools only through the `PATH` Mise builds,
+and `config/tofu` reading provider credentials),
+the owner wrote:
+"Sometimes changing the actual application or the config in the actual app is the correct answer - for env vars."
+So a variable a task's environment differs by is first judged in the program:
+a value the program should not take from its environment at all,
+such as a tool path that only works because a runner put a folder on `PATH`,
+is fixed in the program or its own configuration;
+a value that does belong in the environment,
+such as a credential a provider reads,
+is passed through by name.
+Making the runners or the comparison carry an accident of one runner is not the answer by default.
+
 ## The generated `BUILD` files are committed
 
 Recorded 2026-12-17T19:34:00-05:00,
