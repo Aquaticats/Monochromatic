@@ -43,6 +43,16 @@ use crate::entry_files::EntryPaths;
 /// ```
 use crate::error::CliError;
 /// What:
+///     `lockfile_refusal` turns Cargo's stale-lock refusal into the shared plain update message.
+/// Why:
+///     Calls and `--list` give the same stale-lock fix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockfileRefusal } from './source_lock.ts';
+/// ```
+use crate::source_lock::lockfile_refusal;
+/// What:
 ///     `File` is the open entry-lock descriptor held until the program starts.
 /// Why:
 ///     Keeping the descriptor alive holds the advisory lock.
@@ -172,15 +182,8 @@ pub(crate) fn build_failure_message(
     if let Some(error) = nightly_cargo_refusal(stderr) {
         return error;
     }
-    if stderr.contains("--locked")
-        || stderr.contains("cannot update the lock file")
-        || stderr.contains("needs to be updated")
-    {
-        return CliError::new(format!(
-            "the called crate's Cargo.lock at {} does not match its Cargo.toml; Cargo refused to change the copied lock while building. Update the called crate's lockfile with `cargo generate-lockfile` or `cargo update` in {} and retry.",
-            target.workspace_lock_path.display(),
-            target.crate_directory.display()
-        ));
+    if let Some(error) = lockfile_refusal(target, stderr) {
+        return error;
     }
     let mut message: String = format!("cargo build failed for the generated call ({status})\n");
     if stderr.contains("FromCliArgument") {

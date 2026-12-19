@@ -13,8 +13,44 @@
       "package/claude-code-plugin/hook-type"
     ],
     "tasks": {
+      "publish": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "publish:dry-run": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
       "build:image": {
-        "manual": true
+        "manual": true,
+        "binaries": [
+          "podman"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "start:image": {
+        "binaries": [
+          "podman"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       }
     }
   },

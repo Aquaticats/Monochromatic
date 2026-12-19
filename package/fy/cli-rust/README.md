@@ -4,8 +4,8 @@ Calls a function of a local Rust library crate from the command line,
 by compiling a small Cargo script and running it.
 
 It is the Rust counterpart of [`cli-fy`](../cli/README.md).
-This piece implements the plain-word call only;
-an expression form and a function-listing form are not built yet.
+It implements the plain-word call and `--list`;
+an expression form is not built yet.
 
 ## Use
 
@@ -22,6 +22,8 @@ The built binary is `package/fy/cli-rust/target/release/rust-cli-fy`.
 ```sh
 # run from the repository root using the built binary
 ./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml resolve_fs_id /
+# or find the crate by its package name in this repository
+./package/fy/cli-rust/target/release/rust-cli-fy monochromatic-fs-id resolve_fs_id /
 ```
 
 The printed answer has the library value's own `Debug` or `Display` text;
@@ -34,6 +36,7 @@ the called crate's own `[profile.*]` settings are not inherited because the gene
 
 ```text
 rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
+rust-cli-fy <CRATE> --list
 ```
 
 ### Finding the crate
@@ -42,14 +45,38 @@ rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
 
 - a path to a crate's `Cargo.toml`;
 - a path to a crate folder holding `Cargo.toml`;
-- a bare package name found by `cargo metadata` in the current folder's Cargo workspace.
+- a bare package name found by `cargo metadata` in the current folder's Cargo workspace;
+- a bare package name found in this repository's `package/*/*/Cargo.toml` manifests.
 
 A bare package name is tried in the current workspace first,
-so a workspace package wins over a same-named folder in the current directory;
-an existing folder falls back to path lookup when no workspace package has that name.
-A bare package name works only inside a Cargo workspace that contains that package;
-the repository root has no `Cargo.toml`,
-so calls from there name a path.
+then in this repository's `package/*/*/Cargo.toml` manifests,
+then as an existing folder on disk.
+A workspace package therefore wins over a repository package of the same name,
+and a repository package wins over a same-named folder in the current directory.
+An existing folder falls back to path lookup when no package has that name.
+When `cargo metadata` fails for the current workspace,
+the tool shows Cargo's error and stops;
+repository search runs only when Cargo ran and found no package of that name,
+or when no `Cargo.toml` stands at or above the current folder.
+
+Repository search walks up from the current folder to the nearest ancestor holding a `mise.toml`
+with a `[monorepo]` table header,
+the same marker the TypeScript `MISE_MONOREPO` root discovery and the sibling `cli-fy` use,
+then reads each manifest exactly two folders below its `package/` folder.
+It matches the manifest's `[package] name` exactly.
+Symbolic links to package folders are skipped.
+A bare name from the repository root works;
+the root has no `Cargo.toml`,
+so the workspace lookup is skipped there.
+
+Two repository packages with one name are refused with a message naming both manifests
+and asking for one of the listed paths.
+An unreadable or unparsable repository manifest never blocks a lookup;
+it is skipped,
+and when nothing matches the not-found message names every place searched,
+the repository root or that no repository root was found,
+the skipped manifests,
+and that a path to the crate folder or its `Cargo.toml` always works.
 The Rust path in generated code comes from the library target name in Cargo metadata,
 not from the package name,
 so a crate whose library name differs from its package name still works.
@@ -62,6 +89,66 @@ anything else is refused before Cargo runs.
 A crate folder whose path contains `{` or `}` is refused with a message that names the character:
 Cargo expands braces in the config value that carries the lockfile path,
 and Cargo offers no lockfile-path option to bypass that expansion.
+
+### Listing a crate's public functions
+
+`--list` takes only `<CRATE>` and lists the crate's public free functions,
+one function path per line in sorted order,
+as a caller writes them inside that library.
+A function in a public module carries its module prefix,
+such as `public_module::nested`.
+Re-exports inside the crate are followed,
+including renamed re-exports,
+module re-exports and glob re-exports,
+and a function re-exported from another crate is listed under its re-export name.
+A glob re-export or module re-export whose target module lies in another crate is not followed;
+a warning on standard error names each such re-export.
+
+Methods,
+associated functions,
+trait methods and underscore re-export names are not listed.
+Functions marked `#[doc(hidden)]` are not listed;
+call one directly by name if you need it,
+because the compiler still resolves it.
+Unsafe functions and names needing raw-identifier syntax are left out,
+because the plain-word call cannot reach them.
+The list still includes `async fn`,
+generic and `impl Trait` functions,
+though the current plain-word call cannot call generic or `impl Trait` functions
+and awaits the later async piece for `async fn`.
+
+`--list` checks the crate's `Cargo.lock` before creating any target folder entry.
+A missing or stale lock exits nonzero with the same message and fix the call path gives.
+It then builds rustdoc's JSON output on demand with
+`cargo rustdoc --locked --manifest-path <manifest> --lib -- -Z unstable-options --output-format json`,
+so it needs a nightly toolchain with rustdoc.
+It runs under the crate's entry lock and writes no generated script.
+`--release`,
+a function name and argument words are refused alongside `--list`.
+The JSON file is read from `<target_directory>/doc/<library>.json`;
+an existing JSON file there is removed before rustdoc runs,
+so a failed run cannot return an older list,
+and a crate configured with `[build] target` fails naming the missing JSON file.
+Cargo's rustdoc run replaces any existing HTML documentation for the crate under `target/doc`;
+a later `cargo doc` rebuilds it.
+When standard output is a closed pipe,
+the listing ends quietly with a success status.
+
+Before deserializing the whole document,
+the command reads the JSON's top-level `format_version`
+and compares it with `rustdoc_types::FORMAT_VERSION` from the `rustdoc-types` crate it was built with.
+On a mismatch it exits nonzero without printing a partial list,
+naming both versions and both fixes:
+raise the `rustdoc-types` floor in `rust-catalog.toml` to a matching release,
+then run `file-enforcer write` and update `package/fy/cli-rust/Cargo.lock`,
+or select a nightly whose rustdoc writes the expected format version,
+checking a candidate dated nightly with `rustup toolchain install` and its rustdoc JSON output,
+then selecting it for `rust-cli-fy` with `RUSTUP_TOOLCHAIN`.
+When the versions match but parsing still fails,
+the serde error is reported instead.
+A rustdoc build failure,
+such as invalid crate source,
+exits nonzero with Cargo's diagnostics and no list output.
 
 ### Argument words
 
@@ -231,6 +318,41 @@ The prebuilt crate's shared target and build directories lowered its first call 
 Repeated calls inside the repository are slower because `cargo-shadow` runs on each build;
 outside the repository they are about 70 ms.
 
+### Repository name search
+
+Measured on 2026-12-19 on this machine with three rounds of 25 interleaved trials of the release binary.
+The control was a path-shaped missing manifest (`missing/Cargo.toml`),
+which stops at canonicalization before any workspace or repository lookup.
+
+- From the repository root:
+  - path-shaped miss control:
+    median of round medians 1.97 ms,
+    round medians 1.91 to 1.99 ms,
+    range 1.15 to 4.67 ms;
+  - bare-name miss (`monochromatic-fs-idd`):
+    median of round medians 6.18 ms,
+    round medians 6.11 to 6.63 ms,
+    range 4.84 to 21.09 ms;
+  - the difference over the control,
+    about 4.2 ms,
+    is the root walk,
+    manifest scan and not-found message.
+- From `package/fy/cli-rust`:
+  - path-shaped miss control:
+    median of round medians 1.91 ms,
+    round medians 1.81 to 1.94 ms,
+    range 1.12 to 4.53 ms;
+  - bare-name miss:
+    median of round medians 24.47 ms,
+    round medians 24.10 to 24.96 ms,
+    range 20.11 to 38.76 ms;
+  - that includes the successful `cargo metadata` lookup of the current workspace,
+    which runs before the repository scan.
+
+The scan reads `package/*/*/Cargo.toml` directly without a Git file listing or a cache,
+about 4 ms at the root,
+far below the 160.8 ms the design proposal measured for a search without an index.
+
 ## Checks
 
 ```text
@@ -246,19 +368,45 @@ every `Display`/`Debug` and `Result` printer combination,
 exit codes and signals,
 a renamed library target and an `rlib` target,
 workspace package lookup and a same-named folder,
+repository package-name lookup from the root and its precedence,
+duplicate names,
+malformed and unreadable manifests,
+symbolic links,
+and a removed current directory,
 opposing concurrent calls,
 lock cleanup and stale-lock messages,
 the snapshot fast path,
 `cargo-shadow`-free and in-repository paths,
 crate Cargo config and build directories,
-release builds and refusal paths.
+release builds,
+refusal paths,
+and `--list` over direct functions,
+module paths,
+aliases,
+glob re-exports,
+external re-exports and their warnings,
+excluded methods and traits,
+unsafe,
+raw-identifier and `#[doc(hidden)]` functions,
+a module's glob of its parent,
+a renamed library,
+an empty library,
+a broken rustdoc build,
+a closed output pipe,
+missing and stale locks,
+a stale JSON removed before rustdoc,
+and format-version mismatch at the unit and binary boundaries.
 
 ## Status
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-19;
 revised after a Claude Sonnet gate review on 2026-12-19;
-no cross-vendor reviewer has read this revision.
+`--list` added by Pi on 2026-12-19;
+revised by Pi on 2026-12-19 to add repository name search;
+revised by Pi on 2026-12-19 to answer the gate review of that search;
+revised by Pi on 2026-12-19 to answer the gate review of `--list`;
+No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
 macOS and Windows were not run here.

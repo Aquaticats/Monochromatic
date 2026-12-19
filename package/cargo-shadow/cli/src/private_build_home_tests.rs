@@ -1,5 +1,9 @@
 //! The unit tests of the private Cargo view's verb list and mount selection.
 
+/// Imports the private-verb question.
+use crate::private_build_home::verb_is_private;
+/// Imports the overlay option path check.
+use crate::private_build_home_mount_entries::validate_overlay_option_path;
 /// Imports the mount-info decoder,
 /// the mount rows reader and the private-mount selector.
 use crate::private_build_home_mount_rows::{
@@ -7,8 +11,6 @@ use crate::private_build_home_mount_rows::{
     mount_rows,
     mounts_to_make_private,
 };
-/// Imports the private-verb question.
-use crate::private_build_home::verb_is_private;
 /// Imports the borrowed path type for the mount targets.
 use std::path::Path;
 /// Imports the owned path type for expected selections.
@@ -128,4 +130,30 @@ fn a_slave_holder_is_not_made_private() {
     let targets: [&Path; 1] = [Path::new("/home/user/Checkout/package")];
     let selected = mounts_to_make_private(&targets, mountinfo);
     assert!(selected.is_empty(), "{selected:?}");
+}
+
+#[test]
+fn overlay_mount_options_refuse_paths_holding_their_delimiters() {
+    for state in ["/run/st:colon", "/run/st,comma", "/run/st\\backslash"] {
+        let refused =
+            validate_overlay_option_path(Path::new(state), "the private Cargo state folder")
+                .expect_err("a state path holding an overlay delimiter is refused");
+        assert!(
+            refused.contains("private Cargo state folder")
+                && refused.contains("overlay mount option"),
+            "{state}: {refused}"
+        );
+    }
+    let lower =
+        validate_overlay_option_path(Path::new("/run/reg:istry"), "the overlay lower folder")
+            .expect_err("an overlay lower path holding a delimiter is refused");
+    assert!(
+        lower.contains("overlay lower folder") && lower.contains("`:`"),
+        "{lower}"
+    );
+    validate_overlay_option_path(
+        Path::new("/run/ordinary-state"),
+        "the private Cargo state folder",
+    )
+    .expect("an ordinary path is accepted");
 }

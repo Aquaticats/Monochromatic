@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T01:45:39-05:00)
+### The coordinating session's open work (2026-12-19T02:22:01-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -525,9 +525,11 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     And my already signed in browser shows everything unavailable.").
     Agents that ended during the outage could not delete their machines:
     the `aquati.cat` re-probe's and the workspace writers' were destroyed by hand at 01:45.
-    Open:
-    read Beam's CPU quota before moving comparisons there;
-    the spot quota refused a create just before the outage.
+    Beam prints no account vCPU limit
+    (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`,
+    section "What is open"),
+    and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
+    at 02:27 no machine of this session's agents ran there.
 2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
     pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
     so every checkout had its own store folders
@@ -539,11 +541,11 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     because the coordinating session's brief invited it to regenerate every `BUILD` file;
     commit `8298fb2d2c8` took them back,
     and the root `BUILD` was unchanged by both.
-    Open:
-    `generate.ts --check` on `main` still reads 7 differing `BUILD` files
-    (`forbidden-strings` and `git-policy/cli` with their sidecars),
-    because the generator lists ignored local files such as `tsconfig.tsbuildinfo` when they exist;
-    the agent `generated-build-files-name-no-git-ignored-file` was queued at 01:47.
+    Since the landing at 02:18:17 the generator builds `BUILD` files from `git ls-files` only,
+    so ignored files such as `mutants.out/` and `tsconfig.tsbuildinfo` no longer change them,
+    and after `10b8970dea2` regenerated `config/pnpr`'s file
+    `generate.ts --check` on `main` reads no differing file and only the 11 packages not cut over as missing.
+    `mutation-test/cli-cargo-mutants` (01:55:49) and `config/pnpr` (02:19:52) were cut over since 01:48.
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.
