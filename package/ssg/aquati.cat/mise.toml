@@ -52,16 +52,20 @@ run = "node src/build/compress.ts"
 
 [tasks.dev]
 description = "Build then serve dist/ with Caddy, rebuilding on source changes"
+# A development server and watcher stay up until ended.
+timeout = "24h"
 run = [{ tasks = ["build"] }, { tasks = ["dev:watch", "dev:serve"] }]
 
 [tasks."dev:watch"]
 hide = true
 description = "Rebuild on source changes"
+timeout = "24h"
 run = "mise watch -w src -r build"
 
 [tasks."dev:serve"]
 hide = true
 description = "Serve dist/ with Caddy (clean URLs via try_files)"
+timeout = "24h"
 run = "caddy run --config Caddyfile"
 
 [tasks."generate:favicons"]
@@ -83,7 +87,9 @@ run = "node src/image/format.ts"
 [tasks."audit:weight"]
 description = "Report per-page transfer size (min, max, mean, median) for dist/"
 dir = "{{config_root}}"
-run = "mise run //:page:weight -- {{config_root}}/dist"
+# The root page:weight task runs from the repository root, so the dist argument is the repository-relative package path; a
+# `{{config_root}}` path would be read relative to the package's directory by task-run and relative to the root by Pants.
+run = "mise run //:page:weight -- package/ssg/aquati.cat/dist"
 
 [tasks.lint]
 extends = "lint"

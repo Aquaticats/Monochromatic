@@ -145,6 +145,13 @@ export async function runOneSession(context: SessionContext,): Promise<readonly 
       .name,
   },);
 
+  // A warm cache can finish analysis before the window receives input.
+  // focus_surface in nested-wayland-session/cli/src/focus.rs logs this after assigning keyboard focus.
+  await waitForLog({
+    session,
+    marker: 'keyboard focus moved to a toplevel',
+  },);
+
   /**
    Every PNG this session wrote.
    */

@@ -20,6 +20,8 @@
 import { homedir, } from 'node:os';
 import { join, } from 'node:path';
 
+import { selectedGalleryNames, } from './selected-gallery-names.ts';
+
 import {
   logger,
   tagged,
@@ -31,10 +33,7 @@ import {
   type RunConfig,
 } from '@monochromatic-dev/music-player-desktop-e2e/ts/config.ts';
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
-import {
-  CheckFailureError,
-  expect,
-} from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
+import { expect, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 import {
   ensureDirectory,
   pathExists,
@@ -334,9 +333,9 @@ async function copyLibrary(
 }
 
 /**
- The sessions a run captures, filtered to one label when the caller named one.
+ Select sessions in their declared order.
 
- @param only - the label to run alone, or the empty string
+ @param only - comma-separated session labels or an empty string for the full set
 
  @param sessions - every session of the table
 
@@ -361,19 +360,15 @@ export function sessionsToRun(
   if (only === '')
     return sessions;
   /**
-   The sessions whose label the caller named.
+   Keep the session table order when a request names several window shapes.
    */
-  const named = sessions.filter(function matchesLabel(sessionEntry,): boolean {
-    return sessionEntry.label === only;
+  const selected = new Set(selectedGalleryNames({
+    only,
+    names: sessions.map(function labelOf(entry,) {
+      return entry.label;
+    },),
+  },),);
+  return sessions.filter(function requested(entry,) {
+    return selected.has(entry.label,);
   },);
-  if (named.length === 0)
-    throw new CheckFailureError(
-      `no session is named ${only}; the labels are ${
-        sessions.map(function labelOf(sessionEntry,) {
-          return sessionEntry.label;
-        },)
-          .join(', ',)
-      }`,
-    );
-  return named;
 }

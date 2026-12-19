@@ -2,135 +2,52 @@
 //! The tracking limits come from the approved Android and desktop comparison
 //! in ../design/HANDOFF.md (two lines and even slash spacing).
 
+/// Safe locations for wrapping and middle cuts supplied by the break finder.
 use crate::breaks::Breaks;
+/// Shared layout types the caller's renderer fills in.
 use crate::{
     Face,
-    Ink,
     Line,
     Metrics,
 };
 
-/// Inter-letter adjustments in em. Justifying a shorter companion line may
-/// take more space per letter than making the complete heading fit.
+/// Shaped line with its tight width,
+/// kept in its own file to stay within the code-line budget.
+mod run;
+/// One shaped line and its tight width,
+/// used for every candidate fragment.
+use run::Run;
+
+/// Inter-letter adjustments in em.
+/// Justifying a shorter companion line may take more space per letter than making the complete heading fit.
 const CLOSE: f32 = -0.018;
+/// Extra tracking in em when a line grows toward its guide without alignment.
 const OPEN: f32 = 0.022;
+/// Tighter limit in em when aligning the edges of two wrapped lines.
 const ALIGN_CLOSE: f32 = -0.03;
+/// Wider limit in em when aligning the edges of two wrapped lines to the same slash gap.
 const ALIGN_OPEN: f32 = 0.088;
+/// Ellipsis placed between the kept start and end of a shortened name.
 const MARK: &str = "…";
 
-#[derive(Clone)]
-struct Run {
-    line: Line,
-    tight: Ink,
-}
-
+/// One column of a pair:
+/// its face and the runs chosen for each line.
+/// Keeping both together lets every wrap,
+/// cut and fit measure with the same host style.
 #[derive(Clone)]
 pub(super) struct Block {
+    /// Font style the host shapes this column with.
     pub(super) face: Face,
+    /// Chosen lines from top to bottom,
+    /// empty when the name has no visible ink.
     runs: Vec<Run>,
 }
 
-impl Run {
-    fn new<M: Metrics>(
-        m: &mut M,
-        face: Face,
-        text: &str,
-    ) -> Result<Self, M::Error> {
-        let ink = m.ink(face, text, 0.0)?;
-        let line = Line {
-            text: text.to_owned(),
-            ink,
-            x: 0,
-            tracking: 0.0,
-        };
-        return Ok(Self {
-            line,
-            tight: ink,
-        });
-    }
-
-    fn tighten<M: Metrics>(
-        &mut self,
-        m: &mut M,
-        face: Face,
-        em: f32,
-    ) -> Result<(), M::Error> {
-        self.tight = m.ink(face, &self.line.text, em * CLOSE)?;
-        return Ok(());
-    }
-
-    /// Change spacing only when it helps. If a genuinely short line cannot
-    /// reach the guide, keep its natural spacing rather than stranding letters.
-    fn fit<M: Metrics>(
-        &self,
-        m: &mut M,
-        face: Face,
-        em: f32,
-        goal: i32,
-        align: bool,
-    ) -> Result<Line, M::Error> {
-        let raw = self.line.ink.width();
-        if raw == goal || self.line.text.is_empty() {
-            return Ok(self.line.clone());
-        }
-        let grow = raw < goal;
-        let limit = em
-            * match (grow, align) {
-                (true, true) => ALIGN_OPEN,
-                (true, false) => OPEN,
-                (false, true) => ALIGN_CLOSE,
-                (false, false) => CLOSE,
-            };
-        let extreme = if !grow && !align && self.tight.width() < raw {
-            self.tight
-        } else {
-            m.ink(face, &self.line.text, limit)?
-        };
-        if grow && extreme.width() < goal {
-            return Ok(self.line.clone());
-        }
-        let mut answer = self.line.clone();
-        if !grow && extreme.width() >= goal {
-            if extreme.width() < raw {
-                answer.ink = extreme;
-                answer.tracking = limit;
-            }
-            return Ok(answer);
-        }
-        let (mut low, mut lower, mut high, mut upper) = if grow {
-            (0.0, self.line.ink, limit, extreme)
-        } else {
-            (limit, extreme, 0.0, self.line.ink)
-        };
-        // Interpolate in pixel widths. Once a measurement cannot refine a
-        // bracket, take its midpoint. Never search below one font subpixel.
-        while lower.width() < goal && upper.width() > goal && high - low > 1.0 / 64.0 {
-            let ratio = (goal - lower.width()) as f32 / (upper.width() - lower.width()) as f32;
-            let step = low + (high - low) * ratio.clamp(0.25, 0.75);
-            if step <= low || step >= high {
-                break;
-            }
-            let ink = m.ink(face, &self.line.text, step)?;
-            if ink.width() <= goal {
-                lower = ink;
-                low = step;
-            } else {
-                upper = ink;
-                high = step;
-            }
-        }
-        if upper.width() == goal {
-            answer.ink = upper;
-            answer.tracking = high;
-        } else {
-            answer.ink = lower;
-            answer.tracking = low;
-        }
-        return Ok(answer);
-    }
-}
-
+/// Build and reshape one column's lines while preserving its face and readable ends.
 impl Block {
+    /// Shape one unchanged name as a single line,
+    /// leaving an empty block for an empty name.
+    /// Empty names keep a zero-width column so the slash and its gaps stay out.
     pub(super) fn single<M: Metrics>(
         m: &mut M,
         face: Face,
@@ -146,6 +63,8 @@ impl Block {
         });
     }
 
+    /// Natural width of the widest run in this column,
+    /// compared against the room the layout offers.
     pub(super) fn width(&self) -> i32 {
         let mut width = 0;
         for run in &self.runs {
@@ -154,6 +73,8 @@ impl Block {
         return width;
     }
 
+    /// Narrowest width the column can reach at tight tracking,
+    /// used to decide whether wrapping or cutting is still needed.
     pub(super) fn min(&self) -> i32 {
         let mut width = 0;
         for run in &self.runs {
@@ -162,6 +83,7 @@ impl Block {
         return width;
     }
 
+    /// Refresh each run's tight width at the given em so later minimum checks use the caller's text size.
     pub(super) fn tighten<M: Metrics>(
         &mut self,
         m: &mut M,
@@ -173,6 +95,8 @@ impl Block {
         return Ok(());
     }
 
+    /// Replace the column with a two-line wrap at the best word boundary when that leaves more room.
+    /// Wrapping keeps whole words visible and only wins when it actually reduces the minimum width.
     pub(super) fn wrap<M: Metrics>(
         &self,
         m: &mut M,
@@ -193,9 +117,10 @@ impl Block {
         return Ok(wrapped);
     }
 
-    /// Keep both ends. The estimates select a nearby boundary in linear time.
-    /// Recheck each chosen fragment with the renderer because kerning and
-    /// shaping can change at the cut. Prefer the ends of words over fragments.
+    /// Keep both ends.
+    /// The estimates select a nearby boundary in linear time.
+    /// Recheck each chosen fragment with the renderer because kerning and shaping can change at the cut.
+    /// Prefer the ends of words over fragments.
     pub(super) fn shorten<M: Metrics>(
         &self,
         m: &mut M,
@@ -308,8 +233,8 @@ impl Block {
         });
     }
 
-    /// A complete folder can occupy nearly half the row while only a few
-    /// letters of the title's ending remain. Try one narrower whole-word cut.
+    /// A complete folder can occupy nearly half the row while only a few letters of the title's ending remain.
+    /// Try one narrower whole-word cut.
     /// Never trade away more graphemes than the title ending recovers.
     pub(super) fn restore_ending<M: Metrics>(
         &self,
@@ -353,6 +278,9 @@ impl Block {
         return Ok(None);
     }
 
+    /// Widest width the column can reach at the open tracking limit,
+    /// bounding how much room it may take.
+    /// Adjusting the slash needs both extremes before it trusts a shared range.
     pub(super) fn max<M: Metrics>(
         &self,
         m: &mut M,
@@ -383,6 +311,10 @@ impl Block {
         return Ok((lo <= hi).then_some((lo, hi)));
     }
 
+    /// Turn the chosen runs into drawable lines fitted to the goal width,
+    /// stretching only when allowed.
+    /// The renderer receives exact origins and ink for every line,
+    /// so fitting happens once here.
     pub(super) fn lines<M: Metrics>(
         &self,
         m: &mut M,

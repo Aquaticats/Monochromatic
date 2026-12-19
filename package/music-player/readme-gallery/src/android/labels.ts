@@ -75,12 +75,14 @@ export async function waitForLabel(
      The tree as the app publishes it.
      */
     const nodes = await uiNodes({ target: adb, },);
-    return nodes.some(function matches(node,): boolean {
-      return labelMatches({
-        label,
-        node,
-      },);
+    /**
+     Controls that would receive the tap in this frame.
+     */
+    const visible = matchingNodes({
+      label,
+      nodes,
     },);
+    return visible.length > 0;
   }
   /**
    Whether the label arrived in time.
@@ -146,11 +148,9 @@ export async function findLabel(
   /**
    The node the label names.
    */
-  const found = nodes.find(function matches(node,): boolean {
-    return labelMatches({
-      label,
-      node,
-    },);
+  const [found,] = matchingNodes({
+    label,
+    nodes,
   },);
   if (found === undefined) {
     throw new CheckFailureError(
@@ -253,6 +253,62 @@ export async function findMediaCard(
     );
   }
   return found;
+}
+
+/**
+ Match waits and taps against the same part of the accessibility tree.
+
+ @param label - control or search result to find
+
+ @param nodes - current tree in accessibility traversal order
+
+ @returns visible matches in traversal order
+
+ @example
+ ```ts
+ matchingNodes({ label: description('Settings',), nodes, },);
+ ```
+ */
+export function matchingNodes(
+  {
+    label,
+    nodes,
+  }: {
+    readonly label: LabelMatch;
+    readonly nodes: readonly UiNode[];
+  },
+): readonly UiNode[] {
+  /**
+   The field identifies the search pane even when the deck repeats the track title.
+   */
+  const field = label.inSearchResults === true
+    ? nodes.find(function isSearch(node,) {
+      return node.className
+        .endsWith('EditText',);
+    },)
+    : undefined;
+  return nodes.filter(function matches(node,) {
+    if (label.inSearchResults === true) {
+      if (field === undefined)
+        return false;
+      /**
+       The result starts under the field and overlaps its column on either display.
+       */
+      const { rect, } = node;
+      /**
+       Field bounds on this display after the keyboard hides.
+       */
+      const { rect: column, } = field;
+      if ((rect.top < column.bottom)
+        || (rect.left >= column.right)
+        || (rect.right <= column.left))
+        return false;
+    }
+    return labelMatches({
+      label,
+      node,
+    },);
+  },);
 }
 
 /**

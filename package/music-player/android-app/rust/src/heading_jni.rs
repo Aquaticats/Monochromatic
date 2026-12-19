@@ -1,6 +1,10 @@
-//! One synchronous layout call. The Compose measurer and all strings stay
-//! local to the caller's thread. Neither the player nor a native handle owns them.
+//! One synchronous layout call.
+//! The Compose measurer and all strings stay local to the caller's thread.
+//! Neither the player nor a native handle owns them.
 
+/// Shared JNI body helpers that turn this call's borrowed environment into a usable one and contain panics.
+/// The bridge runs synchronously on the caller's thread,
+/// so it must return a sentinel instead of unwinding across the JNI boundary.
 use crate::jni_call::{
     ArrayLength,
     CopyArrayRegion,
@@ -8,6 +12,9 @@ use crate::jni_call::{
     ReadJavaString,
     run_with_env,
 };
+/// jni 0.22 types for reading Java strings,
+/// calling the host measurer and returning a boolean without retaining references.
+/// The bridge and Kotlin must agree on the per-call reference lifetimes the JVM hands out.
 use jni::{
     Env,
     EnvUnowned,
@@ -30,6 +37,9 @@ use jni::{
         jint,
     },
 };
+/// Shared two-column heading solver and metrics types the Compose heading uses.
+/// Kotlin measures glyphs while the solver decides breaks,
+/// origins and tracking in physical pixels.
 use paired_text::{
     Face,
     Ink,
@@ -47,14 +57,27 @@ fn style(face: Face) -> jint {
     };
 }
 
+/// Metrics adapter that asks the Kotlin heading measurer for ink bounds and UTF-16 advances.
+/// Compose's typeface metrics stay in Kotlin,
+/// so every probe crosses JNI with the face index and text.
 struct AndroidMetrics<'a, 'local> {
+    /// Borrowed JNI environment for this call,
+    /// used for every string and array operation.
     env: &'a mut Env<'local>,
+    /// Java heading measurer object whose ink,
+    /// advances and place methods this adapter calls.
     host: JObject<'local>,
 }
 
+/// Implement the shared solver's host measurements over the Compose measurer.
 impl Metrics for AndroidMetrics<'_, '_> {
+    /// JNI failures propagate out of layout so the entry point can report false instead of a partial plan.
     type Error = Error;
 
+    /// Ask Compose for one face's ink bounds packed into one long,
+    /// avoiding an array allocation per probe.
+    /// The solver probes many candidate fragments,
+    /// so one JNI call keeps the layout synchronous and cheap.
     fn ink(
         &mut self,
         face: Face,
@@ -83,6 +106,8 @@ impl Metrics for AndroidMetrics<'_, '_> {
         });
     }
 
+    /// Ask Compose for each UTF-16 unit's advance so the break finder can rank cuts without re-measuring every prefix.
+    /// An empty string returns an empty table without crossing into Kotlin.
     fn advances(
         &mut self,
         face: Face,
@@ -115,7 +140,11 @@ impl Metrics for AndroidMetrics<'_, '_> {
     }
 }
 
+/// Report completed heading lines back to the Kotlin measurer.
 impl AndroidMetrics<'_, '_> {
+    /// Place one line on its face's column with its measured ink and tracking.
+    /// The Kotlin side aligns baselines and records tap targets from these calls,
+    /// so each line's origin and ink travel together.
     fn emit(
         &mut self,
         face: Face,
@@ -142,14 +171,27 @@ impl AndroidMetrics<'_, '_> {
     }
 }
 
+/// One heading request carried into the JNI body:
+/// the two names,
+/// the measurer and the available space.
 struct Heading<'local> {
+    /// Java string holding the folder name before the slash.
     folder: JString<'local>,
+    /// Java string holding the track title after the slash.
     title: JString<'local>,
+    /// Java measurer object that answers ink and advance probes and receives the placed lines.
     host: JObject<'local>,
+    /// Width,
+    /// gap and em size in physical pixels supplied by the Compose layout.
     space: Space,
 }
 
+/// Read both names,
+/// solve the pair and emit every placed line before returning to Kotlin.
 impl<'local> JniBody<'local, ()> for Heading<'local> {
+    /// Run one synchronous layout pass with the borrowed environment and report JNI failures upward.
+    /// The body owns no handles beyond this call,
+    /// so all Java references stay local to the thread.
     fn run(
         self,
         env: &mut Env<'local>,
@@ -180,7 +222,8 @@ impl<'local> JniBody<'local, ()> for Heading<'local> {
     }
 }
 
-/// NativeBridge entry point. `run_with_env` contains panics at the JNI boundary.
+/// NativeBridge entry point.
+/// `run_with_env` contains panics at the JNI boundary.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeHeading<'local>(
     mut env: EnvUnowned<'local>,

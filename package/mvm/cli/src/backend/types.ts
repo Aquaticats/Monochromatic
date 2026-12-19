@@ -220,6 +220,12 @@ export type Backend = {
      */
     readonly overrideFlag?: string;
     /**
+     Longest a Beam create refused by the account's processor quota waits for
+     room, in seconds; absent waits until Beam accepts the request or a signal
+     arrives. Other backends ignore it.
+     */
+    readonly quotaWaitSeconds?: number;
+    /**
      Fewest virtual CPUs the machine may have. Absent when the caller asked for
      none.
      */
@@ -325,6 +331,7 @@ export type Backend = {
   readonly runCommit?: (args: {
     readonly name?: string;
     readonly prefix?: string;
+    readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;
     readonly memoryGiB?: number;
     readonly pull?: readonly string[];
@@ -346,6 +353,7 @@ export type Backend = {
     readonly from?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
+    readonly quotaWaitSeconds?: number;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },) => Promise<RunOutcome>;

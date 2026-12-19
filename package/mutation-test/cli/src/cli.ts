@@ -16,6 +16,7 @@ import { cwd, } from 'node:process';
 
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
+import packageManifest from '../package.json' with { type: 'json', };
 import {
   parseCliOptions,
   type CliOptions,
@@ -54,6 +55,12 @@ export async function runCli(options: CliOptions,): Promise<void> {
     tag: runCli.name,
     l,
   },);
+
+  if (options.version) {
+    // Raw console: user-facing CLI version output.
+    console.log(`mutation-test ${packageManifest.version}`,);
+    return;
+  }
 
   if (options.dryRun) {
     /**

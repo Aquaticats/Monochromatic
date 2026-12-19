@@ -2,7 +2,9 @@
 
 This Rust library fits two names around a separator in one or two lines.
 The desktop and Android music players supply the metrics of the fonts they draw.
-The library owns word boundaries, width sharing, middle cuts and positions in physical pixels.
+The library owns word boundaries,
+width sharing,
+middle cuts and positions in physical pixels.
 It has no window or playback dependencies.
 
 ## Fitting a pair

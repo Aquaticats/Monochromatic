@@ -22,11 +22,21 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
+import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
+import type { GitRunner, } from './worktree-of-a-run.ts';
 
 /**
  How long one check line keeps its task name in the log file's name.
  */
 const LOG_NAME_CHARACTERS = 140;
+
+/**
+ What `FILE_ENFORCER_IDLE_SECONDS` is set to for every check: one second, the smallest whole number of seconds the setting
+ accepts, so the per-worktree server leaves about one second after the check's last client and the worktree disposer can wait for
+ its PID to end instead of finding it still holding the folder (`package/file-enforcer/cli/README.md`, "The server").
+ */
+const FILE_ENFORCER_IDLE_SECONDS = '1';
 
 /**
  How many details of a failed check the line carries.
@@ -335,7 +345,10 @@ async function runOneCheck({
       ...extra,
     ],
     folder: checkoutFolder,
-    environment: { NODE_OPTIONS: '', },
+    environment: {
+      NODE_OPTIONS: '',
+      FILE_ENFORCER_IDLE_SECONDS,
+    },
     timeoutMilliseconds,
   },);
   /**
@@ -385,15 +398,19 @@ async function runOneCheck({
 }
 
 /**
- Runs every check of a landing, reporting each line, and answers the failing checks.
+ Runs every check of a landing in a fresh worktree of the merged commit, reporting each line, and answers the failing checks.
 
  @param checks - the checks, folders, bound, command runner and report
  
  @param checkoutFolder - one of the fields the request names.
  
+ @param commit - one of the fields the request names.
+ 
  @param stateFolder - one of the fields the request names.
  
  @param timeoutMilliseconds - one of the fields the request names.
+ 
+ @param git - one of the fields the request names.
  
  @param run - one of the fields the request names.
  
@@ -403,30 +420,51 @@ async function runOneCheck({
 
  @example
  ```ts
- const red = await runChecksOfALanding({ checks: [], checkoutFolder: '/repo', stateFolder: '/state', timeoutMilliseconds: 60_000, run, report, });
+ const red = await runChecksOfALanding({ checks: [], checkoutFolder: '/repo', commit: 'abc123', stateFolder: '/state', timeoutMilliseconds: 60_000, git, run, report, });
  ```
  */
 export async function runChecksOfALanding({
   checks,
   checkoutFolder,
+  commit,
   stateFolder,
   timeoutMilliseconds,
+  git,
   run,
   report,
 }: {
   readonly checks: readonly string[];
   readonly checkoutFolder: string;
+  readonly commit: string;
   readonly stateFolder: string;
   readonly timeoutMilliseconds: number;
+  readonly git: GitRunner;
   readonly run: RunCommand;
   readonly report: Report;
 },): Promise<readonly string[]> {
+  /**
+   The fresh worktree of the merged commit the checks run in, removed when this function returns or throws.
+   */
+  await using worktree = await makeChecksWorktreeOfTheMergedCommit({
+    git,
+    checkoutFolder,
+    commit,
+    report,
+  },);
+  await ensurePackageLinksOfChecksWorktree({
+    worktree: worktree.folder,
+    addedOutput: worktree.addedOutput,
+    checkoutFolder,
+    git,
+    run,
+    timeoutMilliseconds,
+  },);
   /**
    The checks that were run, in order.
    */
   const expanded = await expandedChecksOf({
     checks,
-    checkoutFolder,
+    checkoutFolder: worktree.folder,
   },);
   /**
    The checks that failed.
@@ -441,7 +479,7 @@ export async function runChecksOfALanding({
     const ended = await runOneCheck({
       what,
       request: checkRequestOf(what,),
-      checkoutFolder,
+      checkoutFolder: worktree.folder,
       stateFolder,
       timeoutMilliseconds,
       run,

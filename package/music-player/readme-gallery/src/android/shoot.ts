@@ -37,10 +37,70 @@ import {
 } from './insets.ts';
 import { DEVICE_SHOT_PATH, } from './paths.ts';
 import {
+  type AndroidImage,
   type AndroidSession,
   expectedAndroidImages,
 } from './sessions.ts';
 import type { AndroidViewName, } from './steps.ts';
+
+/**
+ Capture the display and check its orientation before either crop can hide a rotated guest.
+
+ @param adb - emulator target
+
+ @param displayId - display selected for the current posture
+
+ @param image - dimensions promised by the session table
+
+ @param raw - private path for the full frame
+
+ @throws CheckFailureError when the pull fails or the display disagrees with the setup
+ */
+async function captureDisplay(
+  {
+    adb,
+    displayId,
+    image,
+    raw,
+  }: {
+    readonly adb: AdbTarget;
+    readonly displayId: string;
+    readonly image: AndroidImage;
+    readonly raw: string;
+  },
+): Promise<void> {
+  await adbShell({
+    target: adb,
+    args: screencapWords({
+      displayId,
+      path: DEVICE_SHOT_PATH,
+    }),
+    timeoutMs: 120_000,
+  },);
+  /**
+   What the pull printed and how it ended.
+   */
+  const pulled = await adbRun({
+    target: adb,
+    args: [
+      'pull',
+      DEVICE_SHOT_PATH,
+      raw,
+    ],
+    timeoutMs: 120_000,
+  },);
+  if (pulled.status !== 0)
+    throw new CheckFailureError(`adb pull failed: ${pulled.stderr}${pulled.stdout}`,);
+  /**
+   The uncropped display can be sideways even when a crop fits inside its edges.
+   */
+  const actual = await readPngFacts(raw,);
+  expect({
+    condition: (actual.width === image.displayWidthPx) && (actual.height === image.displayHeightPx),
+    message: `${image.name} captured ${String(actual.width,)} by ${String(actual.height,)} pixels. `
+      + `Expected ${String(image.displayWidthPx,)} by ${String(image.displayHeightPx,)}. Check the emulator rotation.`,
+  },);
+}
 
 /**
  Shoots one view the platform draws in the app's own card: the display's own pixels, cropped to the rectangle the
@@ -106,28 +166,12 @@ export async function shootCard(
     shotDirectory,
     `${image.name}.png`,
   );
-  await adbShell({
-    target: adb,
-    args: screencapWords({
-      displayId,
-      path: DEVICE_SHOT_PATH,
-    }),
-    timeoutMs: 120_000,
+  await captureDisplay({
+    adb,
+    displayId,
+    image,
+    raw,
   },);
-  /**
-   What the pull printed and how it ended.
-   */
-  const pulled = await adbRun({
-    target: adb,
-    args: [
-      'pull',
-      DEVICE_SHOT_PATH,
-      raw,
-    ],
-    timeoutMs: 120_000,
-  },);
-  if (pulled.status !== 0)
-    throw new CheckFailureError(`adb pull failed: ${pulled.stderr}${pulled.stdout}`,);
   /**
    The strip the README links to.
    */
@@ -232,28 +276,12 @@ export async function shoot(
     shotDirectory,
     `${image.name}.png`,
   );
-  await adbShell({
-    target: adb,
-    args: screencapWords({
-      displayId,
-      path: DEVICE_SHOT_PATH,
-    }),
-    timeoutMs: 120_000,
+  await captureDisplay({
+    adb,
+    displayId,
+    image,
+    raw,
   },);
-  /**
-   What the pull printed and how it ended.
-   */
-  const pulled = await adbRun({
-    target: adb,
-    args: [
-      'pull',
-      DEVICE_SHOT_PATH,
-      raw,
-    ],
-    timeoutMs: 120_000,
-  },);
-  if (pulled.status !== 0)
-    throw new CheckFailureError(`adb pull failed: ${pulled.stderr}${pulled.stdout}`,);
   /**
    The rectangle the app draws in, as the platform reports it at this moment.
    */

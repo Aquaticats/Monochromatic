@@ -354,6 +354,10 @@ export type CompareOptions = {
    Whether to probe each selected task's command and environment instead of running it.
    */
   readonly probe?: boolean;
+  /**
+   Receives one progress line when each selected task starts and when it ends.
+   */
+  readonly reportProgress?: (line: string) => void;
 };
 
 /**
@@ -4088,10 +4092,32 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
    */
   const scope = options.packagePath ?? 'root';
   /**
+   workspace value computed for this task.
+   */
+  await using workspace = await useWorkDir({ parent: options.workDir, },);
+  /**
+   workDir value computed for this task.
+   */
+  const workDir = workspace.path;
+  /**
+   Frozen source snapshot that nothing outside this comparison writes.
+   */
+  await using sourceSnapshot = await useFreshCopy({
+    sourceRoot,
+    destRoot: join(
+      workDir,
+      'source-snapshot',
+    ),
+  },);
+  /**
+   Source root of every task copy, captured once before any task runs.
+   */
+  const taskSourceRoot = sourceSnapshot.root;
+  /**
    selectedTasks value computed for this task.
    */
   const selectedTasks = selectCompareTasks({
-    rootDir: sourceRoot,
+    rootDir: taskSourceRoot,
     packagePath: options.packagePath,
     only: options.only ?? [],
   },);
@@ -4102,14 +4128,6 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     rootDir: sourceRoot,
     packagePath: options.packagePath,
   },);
-  /**
-   workspace value computed for this task.
-   */
-  await using workspace = await useWorkDir({ parent: options.workDir, },);
-  /**
-   workDir value computed for this task.
-   */
-  const workDir = workspace.path;
   /**
    logDir value computed for this task.
    */
@@ -4128,11 +4146,33 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
    results value computed for this task.
    */
   const results: CompareTaskResult[] = [];
+  /**
+   Report one progress line when a caller asked for progress output.
+
+   @param line - line naming the selected task and its state
+
+   @returns nothing
+   */
+  function reportProgress(line: string,): void {
+    options.reportProgress?.(line,);
+  }
+  /**
+   Add one finished task to the results and report its summary line.
+
+   @param result - result of the finished task
+
+   @returns nothing
+   */
+  function addResult(result: CompareTaskResult,): void {
+    results.push(result,);
+    reportProgress(`progress ${scope}: ${formatTaskReportLines(result,)[0] ?? result.spec}`,);
+  }
   for (const selected of selectedTasks) {
+    reportProgress(`progress ${scope}: starting ${selected.spec}`,);
     if (selected.plan
       .kind
       === 'unsupported') {
-      results.push({
+      addResult({
         taskName: selected.taskName,
         spec: selected.spec,
         address: selected.address,
@@ -4165,7 +4205,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
      */
     const taggedManual = planTags.includes('manual',);
     if (taggedManual && (options.probe !== true)) {
-      results.push({
+      addResult({
         taskName: selected.taskName,
         spec: selected.spec,
         address: selected.address,
@@ -4235,14 +4275,14 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
      taskRunCopy value computed for this task.
      */
     await using taskRunCopy = await useFreshCopy({
-      sourceRoot,
+      sourceRoot: taskSourceRoot,
       destRoot: taskRunRoot,
     },);
     /**
      pantsCopy value computed for this task.
      */
     await using pantsCopy = await useFreshCopy({
-      sourceRoot,
+      sourceRoot: taskSourceRoot,
       destRoot: pantsRoot,
     },);
     if (options.probe === true) {
@@ -4331,7 +4371,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         pantsInvocations: await readProbeCapture(pantsCapture,),
         pantsRoot: pantsCopy.root,
       },);
-      results.push({
+      addResult({
         taskName: selected.taskName,
         spec: selected.spec,
         address: selected.address,
@@ -4400,7 +4440,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       pantsSnapshot,
       masks,
     },);
-    results.push({
+    addResult({
       taskName: selected.taskName,
       spec: selected.spec,
       address: selected.address,
@@ -4428,6 +4468,57 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
 //endregion Comparison run
 
 //region Report and CLI
+
+/**
+ Format one task's result as report lines.
+
+ @param task - per-task comparison result
+
+ @returns report lines for that task
+ */
+function formatTaskReportLines(task: CompareTaskResult,): string[] {
+  if (task.status === 'unsupported') {
+    return [`unsupported ${task.spec}: ${task.unsupportedReason ?? 'no reason recorded'}`,];
+  }
+  if (task.status === 'skipped') {
+    return [`skipped ${task.spec}: ${task.skipReason ?? 'manual tag'}`,];
+  }
+  /**
+   taskRunStatus value computed for this task.
+   */
+  const taskRunStatus = task.taskRunTimedOut
+    ? `timed out (${String(task.taskRunExit,)})`
+    : String(task.taskRunExit,);
+  /**
+   pantsStatus value computed for this task.
+   */
+  const pantsStatus = task.pantsTimedOut
+    ? `timed out (${String(task.pantsExit,)})`
+    : String(task.pantsExit,);
+  if (task.status === 'probed') {
+    /**
+     probe differences on this task.
+     */
+    const probeDifferences = task.probeDifferences ?? [];
+    /**
+     lines value computed for this task.
+     */
+    const lines: string[] = [`probed ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(probeDifferences.length,)} probe differences`,];
+    for (const difference of probeDifferences) {
+      lines.push(`  probe difference: ${difference}`,);
+    }
+    return lines;
+  }
+  /**
+   lines value computed for this task.
+   */
+  const lines: string[] = [`task ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(task.differences
+    .length,)} differing files`,];
+  for (const difference of task.differences) {
+    lines.push(`  ${difference.path}: task-run ${difference.taskRun}, pants ${difference.pants}, ${difference.classification}`,);
+  }
+  return lines;
+}
 
 /**
  Format the comparison result as plain report lines.
@@ -4478,42 +4569,7 @@ export function formatCompareReport(result: CompareResult,): string {
     `compare ${result.scope}: ${String(compared.length,)} compared, ${String(probed.length,)} probed, ${String(skipped.length,)} skipped, ${String(unsupported.length,)} unsupported, ${String(mismatchedCount,)} mismatched`,
   ];
   for (const task of result.tasks) {
-    if (task.status === 'unsupported') {
-      lines.push(`unsupported ${task.spec}: ${task.unsupportedReason ?? 'no reason recorded'}`,);
-      continue;
-    }
-    if (task.status === 'skipped') {
-      lines.push(`skipped ${task.spec}: ${task.skipReason ?? 'manual tag'}`,);
-      continue;
-    }
-    /**
-     taskRunStatus value computed for this task.
-     */
-    const taskRunStatus = task.taskRunTimedOut
-      ? `timed out (${String(task.taskRunExit,)})`
-      : String(task.taskRunExit,);
-    /**
-     pantsStatus value computed for this task.
-     */
-    const pantsStatus = task.pantsTimedOut
-      ? `timed out (${String(task.pantsExit,)})`
-      : String(task.pantsExit,);
-    if (task.status === 'probed') {
-      /**
-       probe differences on this task.
-       */
-      const probeDifferences = task.probeDifferences ?? [];
-      lines.push(`probed ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(probeDifferences.length,)} probe differences`,);
-      for (const difference of probeDifferences) {
-        lines.push(`  probe difference: ${difference}`,);
-      }
-      continue;
-    }
-    lines.push(`task ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(task.differences
-      .length,)} differing files`,);
-    for (const difference of task.differences) {
-      lines.push(`  ${difference.path}: task-run ${difference.taskRun}, pants ${difference.pants}, ${difference.classification}`,);
-    }
+    lines.push(...formatTaskReportLines(task,),);
   }
   return `${lines.join('\n',)}\n`;
 }
@@ -4843,6 +4899,18 @@ export function parseCompareCli(args: readonly string[],): ParsedCompareCli {
 }
 
 /**
+ Write one progress line to standard output for the compare command line.
+
+ @param line - progress line to write
+
+ @returns nothing
+ */
+function writeProgressLine(line: string,): void {
+  process.stdout
+    .write(`${line}\n`,);
+}
+
+/**
  Run the compare command line.
 
  @param args - arguments after `compare`
@@ -4866,7 +4934,10 @@ export async function runCompareCli(args: readonly string[],): Promise<number> {
   /**
    result value computed for this task.
    */
-  const result = await compareRunners(parsed.options,);
+  const result = await compareRunners({
+    ...parsed.options,
+    reportProgress: writeProgressLine,
+  },);
   process.stdout
     .write(formatCompareReport(result,),);
   return result.mismatched ? 1 : 0;

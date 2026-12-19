@@ -41,6 +41,8 @@ The workflow supplies the signing material.
 Confirm the intended commit,
 version and full platform set.
 Verify the public downloads and their [attestations](#verifying-attestations).
+Confirm that the [Music Player README](../../package/music-player/README.md) points to the verified tag
+and shows the shipped interface.
 A successful workflow can also mean an existing tag caused publication to be skipped.
 For a reported defect,
 check the installed application and keep the issue open until a user exercises the fix via the production channel.
@@ -188,6 +190,19 @@ and fails loudly on:
 6.  Open the release page `https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v<version>`
     and check that every file listed above and `SHA256SUMS` are attached and that it is marked as a pre-release.
 7.  Verify one file as a user would (see the section on verifying attestations).
+8.  Update the [Music Player README](../../package/music-player/README.md) on `main`.
+    Point the download link and its version label at the verified public tag.
+    Compare the install instructions with the assets and check the feature descriptions against both apps.
+    Include changes to settings,
+    shared libraries and the limits of platform testing.
+    If the interface changed,
+    use the [gallery tasks](../../package/music-player/readme-gallery/README.md) to update affected views
+    in both colour schemes with the invented library.
+    Verify the app versions first.
+    Inspect every new image before publishing it.
+    Open the rendered README signed out,
+    follow its download link and check that the images load.
+    Record the result with the release checks.
 
 If the tag already exists when the run starts,
 the run skips the release and succeeds with a notice.
@@ -843,8 +858,7 @@ Its printed and bundled notices matched the published desktop notices.
 Codex upgraded the emulator from the public 0.1.17 APK through the public x86_64 APK.
 At 130%,
 150% and 200%,
-the visible centers of Shuffle and 花譜 differed by at most half a pixel
-with and without the check.
+the visible centers of Shuffle and 花譜 differed by at most half a pixel with and without the check.
 At 150% the folder and separator centers were 1 px apart and at 200% they were 2 px apart.
 Short and long titles kept the controls in place.
 The [reporter confirmed the heading fix][heading-confirmation] after publication.
@@ -888,8 +902,7 @@ sought in both directions,
 paused and returned to the start.
 No FFmpeg child remained at exit.
 The original file and the owner's restored session were unchanged.
-The [warning check](../troubleshooting/music-player-repeated-unplayable-notification.md)
-recorded one warning,
+The [warning check](../troubleshooting/music-player-repeated-unplayable-notification.md) recorded one warning,
 none on restart,
 none on recovery,
 one on failure again and none on another restart.
@@ -932,8 +945,7 @@ with "Approved.
 Go implement."
 The owner also asked for the text layout to live in a library
 and authorized releases and interruptions for this session.
-Codex merged [the shared layout](../../package/music-player/paired-text/README.md)
-and the apps in `5a97a25c1ae`.
+Codex merged [the shared layout](../../package/music-player/paired-text/README.md) and the apps in `5a97a25c1ae`.
 The Git wrapper raised the patch version in 102 workspace manifests when the task package changed.
 Codex compared the merge with the proposed tree.
 Only those manifest versions differed.
@@ -977,17 +989,18 @@ The Linux executable printed `0.1.20` and its embedded and packaged notices matc
 
 Codex updated the Linux installation and the connected Pixel 6 from the public downloads.
 The running desktop executable and the installed APK matched those files byte for byte.
-The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md)
-cover the visible gap,
+The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md) cover the visible gap,
 wrapping,
 tap targets and the one-pixel difference between the first strokes on the phone.
 No owner assessment of the installed 0.1.20 change is recorded.
 
-## Platforms that are not tested
+## Limits of platform testing
 
-The checks for these releases included desktop playback on Linux x86_64 and Android rendering on an emulator.
-The Windows and macOS programs and the Linux arm64 build are built by CI and started with `--version` there,
-and nothing more.
+The checks include desktop playback on Linux x86_64 and Android rendering on an emulator.
+CI starts the Windows and macOS programs and the Linux arm64 build with `--version`.
+The Windows jobs also run tests under MSVC and GNU.
+The macOS job verifies the disk image.
+These checks leave interactive playback on those platforms unverified.
 The Alpine builds are started with `--version` in an Alpine container in the release run;
 the Alpine checks in `.github/workflows/music-player-release.yml` run the unit tests and a
 headless window and sound check in Alpine containers on both architectures,
