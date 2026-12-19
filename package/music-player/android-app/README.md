@@ -2,11 +2,11 @@
 
 Android music-player client implemented with Jetpack Compose and a native Rust audio engine.
 This package is a Gradle island with a nested Rust `cdylib` crate.
-Mise owns tool provisioning and every supported build,
+Pants owns every supported build,
 test,
 install,
 run,
-and lint command.
+and lint command, and chromapm owns tool provisioning.
 
 ## Architecture
 
@@ -137,7 +137,7 @@ pants --no-pantsd run //package/music-player/android-app:test.instrumented.devic
   `adb install -r`,
   running the silent `PeakSweepWorkerTest` class by default while retaining app data and grants;
   pass another fully-qualified class with the `class` arg.
-  Both routes use the mise-provisioned `adb` from `$ANDROID_HOME/platform-tools/adb`.
+  Both routes use the tool-provisioned `adb` from `$ANDROID_HOME/platform-tools/adb`.
   Android's `am instrument` can exit successfully when a test fails,
   so the runner parses its status lines rather than trusting the exit status.
 
