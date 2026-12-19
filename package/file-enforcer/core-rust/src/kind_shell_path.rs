@@ -4,8 +4,8 @@
 //! Why:
 //!  An interactive shell sources the two files instead of running `jq` over two JSON files.
 //!  The fixed entries come from the launcher's repository declaration,
-//! the package bin directories come from the configured globs,
-//! every entry is absolute under the checkout root,
+//! the package bin directories come from the committed package manifests matching the configured globs,
+//! every entry is relative to the checkout root each file finds when sourced,
 //! and the generated code holds no regular expression and calls no other program.
 //!
 //! In TS you'd write (pseudocode):
@@ -17,6 +17,8 @@
 use crate::diagnostic::Diagnostic;
 /// Imports `collect_non_empty_directories` from `crate::kind_directory_path_list`.
 use crate::kind_directory_path_list::collect_non_empty_directories;
+/// Imports `parent_directory` from `crate::path_text`.
+use crate::path_text::parent_directory;
 /// Imports `EntryKind` from `crate::real_fs`.
 use crate::real_fs::EntryKind;
 /// Imports `Change`,
@@ -29,8 +31,26 @@ use crate::rule::{
 };
 /// Imports `View` from `crate::view`.
 use crate::view::View;
+/// Imports `expand_glob` from `crate::view_glob`.
+use crate::view_glob::expand_glob;
 /// Imports `BTreeSet` from `std::collections`.
 use std::collections::BTreeSet;
+
+/// The directory suffix whose globs name package bin folders.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NODE_MODULES_BIN = 'node_modules/.bin';
+/// ```
+const NODE_MODULES_BIN: &str = "node_modules/.bin";
+
+/// The leading-slash suffix a configured package bin glob ends with.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const NODE_MODULES_BIN_SUFFIX = '/node_modules/.bin';
+/// ```
+const NODE_MODULES_BIN_SUFFIX: &str = "/node_modules/.bin";
 
 /// What:
 ///  A planned `shell-path` rule.
@@ -79,38 +99,68 @@ fn is_safe_relative_path(entry: &str) -> bool {
 }
 
 /// What:
-///  Whether a literal repo-relative path is an existing non-empty directory.
+///  Collect the package bin folders from committed package manifests matching the globs.
 /// Why:
-///  Declaration entries are literal paths,
-/// never globs,
-/// and a folder name may hold `*` or other glob characters.
+///  A package folder whose `node_modules/.bin` is absent on this checkout must still be listed,
+/// so two checkouts of one commit generate the same file;
+/// a glob ending in `node_modules/.bin` names package bin folders and is derived from the `package.json` of each matching package folder.
+///  Any other directory glob keeps listing existing non-empty directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function directoryExistsAndIsNonEmpty(view: View, relative: string): boolean
+/// function collectCommittedPackageBinDirectories(view: View, directories: string[]): string[]
 /// ```
-fn directory_exists_and_is_non_empty(
+fn collect_committed_directory_entries(
     view: &mut View,
-    relative: &str,
-) -> Result<bool, Diagnostic> {
-    let mut prefix = String::new();
-    for segment in relative.split('/') {
-        let entries = view.list(&prefix)?;
-        let found = entries
-            .iter()
-            .any(|(name, kind)| return name == segment && *kind == EntryKind::Directory);
-        if !found {
-            return Ok(false);
-        }
-        if prefix.is_empty() {
-            prefix.push_str(segment);
+    directories: &[String],
+) -> Result<Vec<String>, Diagnostic> {
+    let mut found: Vec<String> = Vec::new();
+    for pattern in directories {
+        let package_prefix = if pattern == NODE_MODULES_BIN {
+            Some("")
         } else {
-            prefix.push('/');
-            prefix.push_str(segment);
+            pattern.strip_suffix(NODE_MODULES_BIN_SUFFIX)
+        };
+        if let Some(prefix) = package_prefix {
+            let manifest_glob = if prefix.is_empty() {
+                String::from("package.json")
+            } else {
+                format!("{prefix}/package.json")
+            };
+            for manifest in expand_glob(view, &manifest_glob, EntryKind::File)? {
+                let package_dir = parent_directory(&manifest);
+                if package_dir.is_empty() {
+                    found.push(NODE_MODULES_BIN.to_string());
+                } else {
+                    found.push(format!("{package_dir}/{NODE_MODULES_BIN}"));
+                }
+            }
+            continue;
+        }
+        for directory in collect_non_empty_directories(view, std::slice::from_ref(pattern))? {
+            found.push(directory);
         }
     }
-    let contents = view.list(&prefix)?;
-    return Ok(!contents.is_empty());
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
+///  How many parent segments a repo-relative file path has.
+/// Why:
+///  A generated shell file climbs that many `..` steps from its own directory to the checkout root.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function parentDepth(path: string): number
+/// ```
+fn parent_depth(path: &str) -> usize {
+    let parent = parent_directory(path);
+    if parent.is_empty() {
+        return 0;
+    }
+    return parent.split('/').count();
 }
 
 /// What:
@@ -221,45 +271,76 @@ fn quote_fish(text: &str) -> String {
 }
 
 /// What:
-///  Render the bash file that appends each path once and exports PATH.
+///  Render the bash file that finds the checkout root,
+/// appends each existing folder once, and exports PATH.
 /// Why:
-///  A bash case guard skips a folder already on PATH without a regular expression,
-/// and exporting PATH makes the append visible to the shell's children.
+///  The file holds only repo-relative paths,
+/// so every checkout of one commit generates the same text;
+/// a `[ -d ]` test skips a folder this checkout does not have,
+/// and a bash case guard skips a folder already on PATH without a regular expression.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderBash(entries: string[]): string
+/// function renderBash(entries: string[], outputPath: string): string
 /// ```
-fn render_bash(entries: &[String]) -> String {
+fn render_bash(
+    entries: &[String],
+    output_path: &str,
+) -> String {
+    let ascend = "/..".repeat(parent_depth(output_path));
     let mut text = String::from("# Generated by file-enforcer; do not edit.\n");
+    text.push_str("case \"${BASH_SOURCE[0]}\" in\n");
+    text.push_str("  */*) _file_enforcer_dir=\"${BASH_SOURCE[0]%/*}\" ;;\n");
+    text.push_str("  *) _file_enforcer_dir=. ;;\n");
+    text.push_str("esac\n");
+    text.push_str(&format!(
+        "_file_enforcer_root=\"$(cd -- \"$_file_enforcer_dir{ascend}\" && pwd)\"\n"
+    ));
     for path in entries {
-        let quoted = quote_bash(path);
-        text.push_str("case \":$PATH:\" in\n");
-        text.push_str(&format!("  *\":\"{quoted}\":\"*) ;;\n"));
-        text.push_str(&format!("  *) PATH=\"$PATH:\"{quoted} ;;\n"));
-        text.push_str("esac\n");
+        let quoted = quote_bash(&format!("/{path}"));
+        text.push_str(&format!(
+            "_file_enforcer_path=\"$_file_enforcer_root\"{quoted}\n"
+        ));
+        text.push_str("if [ -d \"$_file_enforcer_path\" ]; then\n");
+        text.push_str("  case \":$PATH:\" in\n");
+        text.push_str("    *\":$_file_enforcer_path:\"*) ;;\n");
+        text.push_str("    *) PATH=\"$PATH:$_file_enforcer_path\" ;;\n");
+        text.push_str("  esac\n");
+        text.push_str("fi\n");
     }
+    text.push_str("unset _file_enforcer_dir _file_enforcer_root _file_enforcer_path\n");
     text.push_str("export PATH\n");
     return text;
 }
 
 /// What:
-///  Render the fish file that appends each path once.
+///  Render the fish file that finds the checkout root and appends each relative folder.
 /// Why:
-///  `fish_add_path --path --append` appends to PATH directly and skips folders already present,
-/// without a regular expression or another program.
+///  The file holds only repo-relative paths,
+/// so every checkout of one commit generates the same text;
+/// `fish_add_path --path --append` skips a folder this checkout does not have,
+/// appends a missing folder once, and uses no regular expression or other program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function renderFish(entries: string[]): string
+/// function renderFish(entries: string[], outputPath: string): string
 /// ```
-fn render_fish(entries: &[String]) -> String {
+fn render_fish(
+    entries: &[String],
+    output_path: &str,
+) -> String {
+    let ascend = "/..".repeat(parent_depth(output_path));
     let mut text = String::from("# Generated by file-enforcer; do not edit.\n");
+    text.push_str("set -l _file_enforcer_dir (status dirname)\n");
+    text.push_str(&format!(
+        "set -l _file_enforcer_root (path resolve \"$_file_enforcer_dir{ascend}\")\n"
+    ));
     for path in entries {
+        let quoted = quote_fish(&format!("/{path}"));
         text.push_str(&format!(
-            "fish_add_path --path --append {}\n",
-            quote_fish(path)
+            "set -l _file_enforcer_path \"$_file_enforcer_root\"{quoted}\n"
         ));
+        text.push_str("fish_add_path --path --append \"$_file_enforcer_path\"\n");
     }
     return text;
 }
@@ -288,7 +369,7 @@ impl Rule for ShellPathRule {
     }
 
     /// What:
-    ///  Collect the ordered absolute paths and render both shell files.
+    ///  Collect the ordered relative paths and render both shell files.
     /// Why:
     ///  A folder whose name PATH cannot carry fails the run naming it,
     /// and every other folder is quoted for its shell.
@@ -305,51 +386,45 @@ impl Rule for ShellPathRule {
         let mut relative_dirs: Vec<String> = Vec::new();
         let mut selected: BTreeSet<String> = BTreeSet::new();
         for entry in declaration_entries {
-            if selected.contains(&entry) {
-                continue;
-            }
-            if directory_exists_and_is_non_empty(view, &entry)? {
-                selected.insert(entry.clone());
+            if selected.insert(entry.clone()) {
                 relative_dirs.push(entry);
             }
         }
-        let package_dirs = collect_non_empty_directories(view, &self.directories)?;
+        let package_dirs = collect_committed_directory_entries(view, &self.directories)?;
         for directory in package_dirs {
             if selected.insert(directory.clone()) {
                 relative_dirs.push(directory);
             }
         }
         let root = view.root().to_path_buf();
-        let mut absolute_paths: Vec<String> = Vec::new();
-        for relative in relative_dirs {
-            let absolute = root.join(&relative);
-            let Some(text) = absolute.to_str() else {
+        for relative in &relative_dirs {
+            let diagnostic_path = root.join(relative);
+            let Some(text) = diagnostic_path.to_str() else {
                 let message = format!(
                     "the directory {} is not valid UTF-8 and cannot be written into shell code",
-                    absolute.display()
+                    diagnostic_path.display()
                 );
-                return Err(Diagnostic::new("path-not-utf8", &message).with_path(&relative));
+                return Err(Diagnostic::new("path-not-utf8", &message).with_path(relative));
             };
-            if text.contains(':') {
+            if relative.contains(':') {
                 let message = format!(
                     "the directory {text} holds ':', which splits PATH in bash; rename the directory or stop listing it"
                 );
                 return Err(
-                    Diagnostic::new("path-entry-unrepresentable", &message).with_path(&relative)
+                    Diagnostic::new("path-entry-unrepresentable", &message).with_path(relative)
                 );
             }
-            if text.contains('\n') || text.contains('\r') {
+            if relative.contains('\n') || relative.contains('\r') {
                 let message = format!(
                     "the directory {text} holds a line break, which fish_add_path cannot carry in a PATH entry; rename the directory or stop listing it"
                 );
                 return Err(
-                    Diagnostic::new("path-entry-unrepresentable", &message).with_path(&relative)
+                    Diagnostic::new("path-entry-unrepresentable", &message).with_path(relative)
                 );
             }
-            absolute_paths.push(text.to_string());
         }
-        let bash = render_bash(&absolute_paths);
-        let fish = render_fish(&absolute_paths);
+        let bash = render_bash(&relative_dirs, &self.bash_output);
+        let fish = render_fish(&relative_dirs, &self.fish_output);
         let changes = vec![
             Change::Write {
                 path: self.bash_output.clone(),
