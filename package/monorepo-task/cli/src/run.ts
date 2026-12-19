@@ -6,9 +6,8 @@
  Runs the same task graph CI used to run through `mise run`, but resolves every
  body from `task.ts` files and executes it with the current node, so CI no
  longer installs or invokes mise. Task bodies keep calling workspace tool
- binaries by bare name because `PATH` carries the existing `node_modules/.bin`
- folders from the task's working directory up to the repository root, the way
- `mise.toml` `_.path` did. Supports plain `run`
+ binaries by bare name because `PATH` carries every `node_modules/.bin` up to
+ the repository root, the way `mise.toml` `_.path` did. Supports plain `run`
  strings, `run` arrays (sequenced, with `{ shell }` items), `depends`, `extends`
  onto root templates, `usage` options mapped to `usage_*` variables like mise,
  root `build`/`test`/`lint` umbrella tasks, root inline tasks, and the

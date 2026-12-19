@@ -464,35 +464,6 @@ appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ h
         },
       },)),
     ],),
-    ...(['source', 'built',] as const).map(consumer => it({
-      name: `${consumer} exposes only existing ancestor node_modules bin folders on PATH`,
-      fn: async () => {
-        const result = await runRecordedFixture({
-          tasks: {
-            path: {
-              run: {
-                shell: 'node --input-type=module-typescript -e',
-                run: `const { appendFileSync } = await import('node:fs')
-const { dirname, join } = await import('node:path')
-appendFileSync(process.env.TASK_TEST_FIXTURE_ROOT + '/calls', JSON.stringify({ path: process.env.PATH, cwd: process.cwd() }) + '\\n')`,
-              },
-            },
-          },
-          target: 'path',
-          consumer,
-          packageFiles: { 'node_modules/.keep': '', },
-        },);
-        const [record,] = result.events as readonly [{ readonly path: string; readonly cwd: string; },];
-        const entries = record.path.split(':',);
-        expect(entries,).toContain(join(record.cwd, 'node_modules', '.bin',),);
-        const parent = dirname(record.cwd,);
-        const packageDirectory = dirname(parent,);
-        const rootDirectory = dirname(packageDirectory,);
-        expect(entries,).not.toContain(join(parent, 'node_modules', '.bin',),);
-        expect(entries,).not.toContain(join(packageDirectory, 'node_modules', '.bin',),);
-        expect(entries,).not.toContain(join(rootDirectory, 'node_modules', '.bin',),);
-      },
-    },)),
     it({
       name: 'built root fanout uses the same shared dependency execution',
       fn: async () => {

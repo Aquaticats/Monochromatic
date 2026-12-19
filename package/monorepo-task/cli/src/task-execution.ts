@@ -1,4 +1,6 @@
 import {
+  delimiter,
+  dirname,
   join,
   resolve,
 } from 'node:path';
@@ -11,7 +13,6 @@ import type {
   ResolvedTaskRequest,
   RunTask,
 } from './task-invocation.ts';
-import { taskPathEnvironment, } from './task-path-environment.ts';
 import { BODY_PRELUDE, } from './task-script-prelude.ts';
 import {
   runTaskProcess,
@@ -45,6 +46,58 @@ export class TaskChildrenFailedError extends AggregateError {
     );
     this.name = 'TaskChildrenFailedError';
   }
+}
+
+/**
+ Resolves package-local tool bins before inherited system tools.
+
+ @param root - Boundary of the repository-owned bin search.
+ 
+ @param cwd - Working directory of this task body.
+ 
+ @param inherited - Fixed invocation environment plus explicit inherited overrides.
+ 
+ @returns PATH fragment for this task's command processes.
+ */
+function taskPathEnvironment(
+  {
+    root,
+    cwd,
+    inherited,
+  }: {
+    readonly root: string;
+    readonly cwd: string;
+    readonly inherited: Readonly<NodeJS.ProcessEnv>
+  },
+): NodeJS.ProcessEnv {
+  /**
+   Windows environment names can retain mixed-case PATH spelling.
+   */
+  const pathKey = Object.keys(inherited,)
+    .find(function pathKey(key) { return key.toLowerCase() === 'path'; })
+    ?? 'PATH';
+  /**
+   Local tool bins precede ancestor and system bins in lookup order.
+   */
+  const directories: string[] = [];
+  for (let directory = cwd; ;) {
+    directories.push(join(
+      directory,
+      'node_modules',
+      '.bin',
+    ),);
+    if (directory === root)
+      break;
+    /**
+     Stop at the filesystem root even if the configured repository boundary is outside this path.
+     */
+    const parent = dirname(directory,);
+    if (parent === directory)
+      break;
+    directory = parent;
+  }
+  directories.push(inherited[pathKey] ?? '',);
+  return { [pathKey]: directories.join(delimiter,), };
 }
 
 /**
@@ -369,19 +422,15 @@ export async function executeTask(
     ...request.environment,
   };
   /**
-   PATH fragment holding this task's existing package tool bins.
-   */
-  const pathEnvironment = await taskPathEnvironment({
-    root,
-    cwd: bodyCwd,
-    inherited,
-  },);
-  /**
    Every child gets a fresh environment including task identity and package tool bins.
    */
   const env: NodeJS.ProcessEnv = {
     ...inherited,
-    ...pathEnvironment,
+    ...taskPathEnvironment({
+      root,
+      cwd: bodyCwd,
+      inherited,
+    },),
     ...definition.env,
     TASK_REPO_ROOT: root,
     TASK_AVAILABLE_PROCESSORS: String(await availableProcessors(),),

@@ -10,9 +10,6 @@ The task-system replacement remains a separate proposal in
 Use `task-run //package/<category>/<name>:<task>` or a root task name.
 The source entry used by GitHub Actions is `src/run.ts`;
 the published command is `dist/final/node/run.mjs`.
-A task's `PATH` adds the `node_modules/.bin` of each existing `node_modules`
-folder from its working directory up to the repository root;
-ancestor folders with no `node_modules` add nothing.
 
 ## The checkout command
 
@@ -176,7 +173,6 @@ Shell and Node-inline command bodies retain their existing subprocess behavior.
 - `src/task-arguments.ts` maps argument words into the usage environment.
 - `src/task-script-prelude.ts` provides helpers for legacy Node-inline bodies.
 - `src/task-process.ts` awaits commands with inherited terminal output.
-- `src/task-path-environment.ts` builds the task body's package tool-bin `PATH`.
 - `src/task-execution.ts` runs dependency and command steps.
 - `src/task-dispatch.ts` selects package and root tasks.
 - `src/run.ts` owns a CLI invocation and its terminal progress output.
