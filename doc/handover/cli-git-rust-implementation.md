@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T23:09:08-05:00)
+### The coordinating session's open work (2026-12-18T23:38:55-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -299,13 +299,23 @@ Each is landed when it ends:
   the probe fix,
   told at 22:50,
   resolves `compare.ts` in favour of its own design when it merges `main`,
-- `the-probe-compares-the-environment-a-task-is-defined-with`,
-  started at about 20:51 without waiting for the runner comparison to land,
-  since the hold prevented only a merge conflict in `src/compare.ts`.
-  It fixes the probe and probes `crate-release/cli` and the five host service packages again.
-  When it lands,
-  run `queue-probe-again-after-the-probe-fix-lands.py` in the state folder:
-  nine agents then probe again,
+- Landed at 23:38:19,
+  no longer running,
+  `the-probe-compares-the-environment-a-task-is-defined-with`:
+  a probe now compares the environment its task is defined with,
+  and `compare.ts` keeps this design over `557c4b61f44` and `639d7cc19d7`,
+  whose cases it covers.
+  It cut over `claude-cpu-cap/daemon`,
+  `garage-file-sync/linux-client`,
+  `plasma/systemtray-two-rows`,
+  `repository-link/check`,
+  `terminal-exec/cli` and `crate-release/cli`,
+  each probe at 0 mismatched;
+  `repository-link/check`'s last normal comparison read 1 mismatched only on `format:dprint`,
+  which failed in both arms because the fresh Beam template had no `dprint`,
+  and its earlier comparison with the tools installed read 0 mismatched.
+- Queued at 23:39 by `queue-probe-again-after-the-probe-fix-lands.py` in the state folder,
+  the eight `probe-again-…` agents probe again,
   in parallel,
   the other packages whose normal tasks read 0 mismatched
   (`test-harness/core`,
