@@ -1,0 +1,14 @@
+diff --git a/base/shell/cmd/internal.c b/base/shell/cmd/internal.c
+index 2bb99144..7f2f7cbf 100644
+--- a/base/shell/cmd/internal.c
++++ b/base/shell/cmd/internal.c
+@@ -685,7 +685,8 @@ INT CommandExit(LPTSTR param)
+         // if (fSingleCommand == 1) return nErrorLevel;
+     }
+ 
+-    return (bExit ? nErrorLevel : 0);
++    /* An explicit /B code is the batch command's return value too. */
++    return ((bExit || _istdigit(*param)) ? nErrorLevel : 0);
+ }
+ 
+ #ifdef INCLUDE_CMD_REM
