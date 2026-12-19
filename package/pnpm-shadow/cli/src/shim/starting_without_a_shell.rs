@@ -20,7 +20,7 @@
 /// Imports the process-environment module,
 /// which answers the variables this process inherited.
 /// Why:
-/// The program is started with this process's own environment plus the two variables the start adds.
+/// The program is started with this process's own environment plus the variables the start adds.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

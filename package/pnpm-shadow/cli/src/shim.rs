@@ -90,6 +90,7 @@ use crate::constants::{
     NOT_FOUND_EXIT_CODE,
     SHADOWED_NAME,
     SIGNAL_EXIT_CODE_OFFSET,
+    STORE_DIRECTORY_VARIABLE,
 };
 /// Imports the loop guard.
 use crate::guard::{
@@ -139,6 +140,7 @@ use crate::report::render_report;
 use crate::scan::{
     find_workspace_root,
     scan_workspace,
+    store_directory_of_workspace,
 };
 /// Imports the arrival and vetting rules a start goes through.
 use crate::shadow_identity::{
@@ -160,7 +162,10 @@ use crate::shadow_notice::{
     top_level_request,
 };
 /// Imports the rule selecting the directory from which this command's workspace is found.
-use crate::verb::warning_start;
+use crate::verb::{
+    warning_start,
+    workspace_start,
+};
 
 /// What:
 /// `pub fn exit_code_of(status: ExitStatus) -> i32` turns a finished child's status into the number the shadow exits with.
@@ -185,7 +190,7 @@ pub fn exit_code_of(status: ExitStatus) -> i32 {
 }
 
 /// What:
-/// `pub fn run_program(program: &Path, arguments: &[OsString], guard_value: Option<&str>) -> Result<i32, StartRefusal>`
+/// `pub fn run_program(program: &Path, arguments: &[OsString], guard_value: Option<&str>, store_directory: Option<&Path>) -> Result<i32, StartRefusal>`
 /// returns `Ok(code)` when the program ran to the end,
 /// `Err(StartRefusal::RefusedByTheCheck(..))` when the check refused it,
 /// and `Err(StartRefusal::RefusedByTheSystem(error))` when the system refused the start.
@@ -203,6 +208,7 @@ pub fn run_program(
     program: &Path,
     arguments: &[OsString],
     guard_value: Option<&str>,
+    store_directory: Option<&Path>,
 ) -> Result<i32, StartRefusal> {
     // `Command::new(program).args(arguments)` builds the command; the guard, when there is one, is added to its environment
     // only (this process's own environment is untouched). `.status()` starts it with the standard streams inherited from
@@ -228,6 +234,9 @@ pub fn run_program(
     command.args(arguments);
     if let Some(value) = guard_value {
         command.env(GUARD_VARIABLE, value);
+    }
+    if let Some(directory) = store_directory {
+        command.env(STORE_DIRECTORY_VARIABLE, directory.as_os_str());
     }
     mark_start(&mut command, StartMode::Spawn, SHADOWED_NAME);
     // What:     `command.status()` starts the child and waits for it, and the `match` turns a start the system refused
@@ -503,6 +512,11 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     // ```
     let program: PathBuf = found.unwrap_or_default();
     let request: TopLevelRequest = top_level_request(&arguments);
+    // The workspace's `storeDir`, expanded with the canonical home spelling, reaches pnpm through
+    // PNPM_CONFIG_STORE_DIR so relative workspace links resolve on a host whose home is a symbolic link.
+    let store_directory: Option<PathBuf> = workspace_start(&arguments)
+        .as_deref()
+        .and_then(store_directory_of_workspace);
 
     // What:     Two resolved paths join the skip list for the next instance: this shadow's own program and the
     //           candidate it chose. The candidate goes on first, so a launcher or another link that leads back to the
@@ -564,6 +578,9 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
         //           and the environment is read from the command that assembles it (`guard.rs`, `shadow_identity.rs`).
         let mut command: Command = vetted.command();
         command.env(GUARD_VARIABLE, &guard_value);
+        if let Some(directory) = &store_directory {
+            command.env(STORE_DIRECTORY_VARIABLE, directory.as_os_str());
+        }
         mark_start(&mut command, StartMode::Exec, SHADOWED_NAME);
         let error: std::io::Error = exec_through_the_kernel(&vetted, &arguments, &command);
         // What: `describe_start_refusal` builds the three parts from the shape the failure carries, which here is the
@@ -591,7 +608,12 @@ pub fn run_shim(arguments: Vec<OsString>) -> i32 {
     if let Some(dir) = &runtime {
         let _ = claim_marker_in(dir, own_pid);
     }
-    match run_program(&program, &arguments, Some(&guard_value)) {
+    match run_program(
+        &program,
+        &arguments,
+        Some(&guard_value),
+        store_directory.as_deref(),
+    ) {
         Ok(code) => {
             // Like hub after git's version: only after a successful top-level `--version` or `--help` of pnpm itself,
             // so the notice follows pnpm's own text on standard error and never adds to standard output. A closed
