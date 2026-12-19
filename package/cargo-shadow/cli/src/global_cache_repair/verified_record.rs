@@ -6,7 +6,7 @@
 //! A record beside the database lets a command whose database file has the same device,
 //! inode,
 //! size and times skip the read,
-//! while any write to the database changes its identity and runs the check again.
+//! while a write or replacement that changes one of those fields runs the check again.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -31,7 +31,8 @@ use std::fs;
 /// Why:
 /// Device,
 /// inode,
-/// size and change and modification times change whenever the database is written or replaced.
+/// size and change and modification times identify a file version;
+/// a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -72,7 +73,8 @@ pub(super) fn record_path(cargo_home: &Path) -> PathBuf {
 /// What:
 /// `fn identity_of(metadata: &fs::Metadata) -> String` writes one file version's identity as one text line.
 /// Why:
-/// Comparing the record with the file's current metadata tells whether the database changed since the last healthy check.
+/// Comparing the record with the file's current metadata tells whether the database changed since the last healthy check
+/// except for a same-size write within the filesystem's timestamp quantum.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

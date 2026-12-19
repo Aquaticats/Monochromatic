@@ -144,44 +144,65 @@ and skips the check,
 so it never reads the private `.global-cache` bound there.
 
 A missing database is left missing,
-without creating either lock file.
-An existing database is checked while holding Cargo's two package-cache locks in Cargo's order,
-`.package-cache-mutate` then `.package-cache`,
-each taken without waiting.
+without creating its lock file.
+An existing database is opened only when it is a regular file,
+without waiting,
+so a named pipe or device at `.global-cache` is left alone with a warning line.
+If a non-empty rollback journal sits beside the database,
+the check leaves both files untouched this time and prints a warning;
+the next command checks again.
+That keeps a journal left by another writer from being rolled into the shared database.
+
+Otherwise the check compares the database's device,
+inode,
+size,
+modification time and change time with the record at `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+A match skips the SQLite read and takes no lock.
+On a mismatch it takes only Cargo's `.package-cache` lock,
+the `DownloadExclusive` lock Cargo's global cache tracker requires
+(`src/workspace/global_cache_tracker.rs:364` at `9b86efbd066fbc0df009f59a90147484d8bb00af`),
+without waiting,
+and checks again under that lock.
+A held lock is the normal state of a running Cargo and prints nothing.
+Unsupported locking,
+an NFS mount and a read-only Cargo home are treated as Cargo's own `src/util/flock.rs` and `src/util/cache_lock.rs`
+treat them:
+they do not fail the check and print no lock warning.
+
 The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
-When a rollback journal needs recovery,
-SQLite refuses the read-only connection with `SQLITE_READONLY`;
-the check then retries with a read-write connection under the same two locks,
-without the create flag,
-and runs the same check,
-so journal recovery changes no database without Cargo's locks held.
+SQLite errors are never turned into a read-write open.
 Only `SQLITE_CORRUPT`,
 `SQLITE_NOTADB`,
 or a `PRAGMA quick_check` row other than `ok` removes the database.
 When it is removed,
 the journal `.global-cache-journal` goes first and the database second,
-while both locks are held,
+while the lock is held,
 so a stop between them leaves the damaged database for the next check.
 Neither a healthy,
 missing,
 locked,
-nor busy database is deleted.
-The check never stops cargo.
+busy nor journaled database is deleted.
+A database that cannot be opened,
+a non-damage SQLite error and a failed journal removal leave the database in place.
+The check never stops or delays cargo.
 
 The check prints one line on standard error when it removes a database,
 beginning `cargo-shadow: removed damaged Cargo last-use database`,
-and one warning line when it refuses,
+and one warning line when it refuses with a non-empty journal,
+a non-damage failure or a failed deletion,
 beginning `cargo-shadow: warning: left Cargo last-use database`,
-and naming the lock or SQLite's words.
-A healthy or missing database prints nothing,
+and naming the condition or SQLite's words.
+A healthy or missing database and a held Cargo lock print nothing,
 and SQLite's multi-line report is joined into that single line.
+A closed standard error is ignored so writing the line cannot abort the shadow.
 
 After a healthy check the shadow records the database's device,
 inode,
 size,
 modification time and change time in `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
-A later command whose database has the same identity skips the full SQLite read,
-and any write to the database changes its identity and runs the check again.
+A later command whose database has the same identity skips the SQLite read and Cargo's lock.
+A write or replacement that changes any of those fields runs the check again;
+a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
 The record is removed with the database.
 The measurement of what the check adds to a cargo command is in
 [the cost of the last-use database check](./doc/the-cost-of-the-cargo-last-use-database-check-2026-12-19.md).

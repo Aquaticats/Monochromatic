@@ -4,6 +4,8 @@
 //! Why:
 //! SQLite's own verdict is the only one that decides deletion,
 //! and a read-only connection changes nothing in the database file.
+//! A read-only refusal such as `SQLITE_READONLY` is reported as a non-damage failure,
+//! never turned into a read-write open that could roll a journal into the database.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -97,26 +99,10 @@ pub(super) fn assess_database(database_path: &Path) -> DatabaseAssessment {
     // `SQLITE_OPEN_NO_MUTEX` is enough because this connection stays on one thread.
     let read_only_flags: OpenFlags =
         OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-    // `match` turns a readable check into its verdict and retries only a read-only refusal,
-    // which SQLite returns when a rollback journal needs recovery before it can read the database.
+    // `match` turns the read-only check into its verdict or passes the SQLite error to classification.
     match run_quick_check(database_path, read_only_flags) {
         Ok(assessment) => {
             return assessment;
-        }
-        Err(error) if is_read_only_error(&error) => {
-            // `SQLITE_OPEN_READ_WRITE` lets SQLite recover a rollback journal while Cargo's locks are held.
-            // It has no create flag, so a database that went away is still refused rather than made.
-            let read_write_flags: OpenFlags =
-                OpenFlags::SQLITE_OPEN_READ_WRITE | OpenFlags::SQLITE_OPEN_NO_MUTEX;
-            // `match` turns the retried check into its verdict or a classified failure.
-            match run_quick_check(database_path, read_write_flags) {
-                Ok(assessment) => {
-                    return assessment;
-                }
-                Err(retry_error) => {
-                    return classify_sqlite_error(retry_error);
-                }
-            }
         }
         Err(error) => {
             return classify_sqlite_error(error);
@@ -125,31 +111,10 @@ pub(super) fn assess_database(database_path: &Path) -> DatabaseAssessment {
 }
 
 /// What:
-/// `fn is_read_only_error(error: &SqliteError) -> bool` says whether SQLite refused because the connection was read-only.
-/// Why:
-/// That refusal means a rollback journal needs recovery before the database can be read,
-/// and the shadow may retry with a read-write connection while it holds Cargo's locks.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isReadOnlyError(error: unknown): boolean {
-///   return error?.errcode & 0xff === 8;
-/// }
-/// ```
-fn is_read_only_error(error: &SqliteError) -> bool {
-    // `if let` extracts SQLite's failure code from the error.
-    if let SqliteError::SqliteFailure(failure, _) = error {
-        return failure.code == ErrorCode::ReadOnly;
-    }
-    return false;
-}
-
-/// What:
 /// `fn run_quick_check(database_path: &Path, flags: OpenFlags) -> Result<DatabaseAssessment, SqliteError>` opens one
 /// connection and runs `PRAGMA quick_check` on it.
 /// Why:
-/// The read-only check and its read-write retry share the same query,
-/// so the verdict cannot differ between them except for the journal recovery the retry allows.
+/// The check keeps SQLite errors separate from verdicts so the caller can classify every SQLite failure in one place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -200,11 +165,12 @@ fn run_quick_check(
 }
 
 /// What:
-/// `fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment` turns a SQLite error into damage,
+/// `pub(super) fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment` turns a SQLite error into damage,
 /// busy or another failure.
 /// Why:
 /// Only `SQLITE_CORRUPT` and `SQLITE_NOTADB` justify deletion,
-/// and `SQLITE_BUSY` and `SQLITE_LOCKED` are a database another connection is using.
+/// and `SQLITE_BUSY` and `SQLITE_LOCKED` are a database another connection is using;
+/// every other SQLite error leaves the database in place.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -215,7 +181,7 @@ fn run_quick_check(
 ///   return { kind: 'failed', reason: ... };
 /// }
 /// ```
-fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment {
+pub(super) fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment {
     // `if let` extracts the failure code and SQLite's optional words from the error.
     if let SqliteError::SqliteFailure(failure, detail) = &error {
         // `detail` carries SQLite's own message when it supplied one;
@@ -254,15 +220,23 @@ fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment {
 /// `fn sqlite_code_name(code: ErrorCode) -> &'static str` names one SQLite primary error code in the words SQLite uses.
 /// Why:
 /// A person and a control read which code judged the database,
-/// and the named codes come from the `ErrorCode` variants SQLite defines.
+/// and every `ErrorCode` variant has its SQLite macro name rather than a catch-all label.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const sqliteCodeName = (code: ErrorCode): string => SQLITE_NAMES[code];
+/// ```
 fn sqlite_code_name(code: ErrorCode) -> &'static str {
-    // `match` maps each known primary code to its SQLite macro name.
+    // `match` maps every primary code variant to its SQLite macro name.
     match code {
-        ErrorCode::DatabaseCorrupt => {
-            return "SQLITE_CORRUPT";
+        ErrorCode::InternalMalfunction => {
+            return "SQLITE_INTERNAL";
         }
-        ErrorCode::NotADatabase => {
-            return "SQLITE_NOTADB";
+        ErrorCode::PermissionDenied => {
+            return "SQLITE_PERM";
+        }
+        ErrorCode::OperationAborted => {
+            return "SQLITE_ABORT";
         }
         ErrorCode::DatabaseBusy => {
             return "SQLITE_BUSY";
@@ -270,17 +244,65 @@ fn sqlite_code_name(code: ErrorCode) -> &'static str {
         ErrorCode::DatabaseLocked => {
             return "SQLITE_LOCKED";
         }
-        ErrorCode::CannotOpen => {
-            return "SQLITE_CANTOPEN";
+        ErrorCode::OutOfMemory => {
+            return "SQLITE_NOMEM";
         }
         ErrorCode::ReadOnly => {
             return "SQLITE_READONLY";
         }
+        ErrorCode::OperationInterrupted => {
+            return "SQLITE_INTERRUPT";
+        }
         ErrorCode::SystemIoFailure => {
             return "SQLITE_IOERR";
         }
-        _ => {
+        ErrorCode::DatabaseCorrupt => {
+            return "SQLITE_CORRUPT";
+        }
+        ErrorCode::NotFound => {
+            return "SQLITE_NOTFOUND";
+        }
+        ErrorCode::DiskFull => {
+            return "SQLITE_FULL";
+        }
+        ErrorCode::CannotOpen => {
+            return "SQLITE_CANTOPEN";
+        }
+        ErrorCode::FileLockingProtocolFailed => {
+            return "SQLITE_PROTOCOL";
+        }
+        ErrorCode::SchemaChanged => {
+            return "SQLITE_SCHEMA";
+        }
+        ErrorCode::TooBig => {
+            return "SQLITE_TOOBIG";
+        }
+        ErrorCode::ConstraintViolation => {
+            return "SQLITE_CONSTRAINT";
+        }
+        ErrorCode::TypeMismatch => {
+            return "SQLITE_MISMATCH";
+        }
+        ErrorCode::ApiMisuse => {
+            return "SQLITE_MISUSE";
+        }
+        ErrorCode::NoLargeFileSupport => {
+            return "SQLITE_NOLFS";
+        }
+        ErrorCode::AuthorizationForStatementDenied => {
+            return "SQLITE_AUTH";
+        }
+        ErrorCode::ParameterOutOfRange => {
+            return "SQLITE_RANGE";
+        }
+        ErrorCode::NotADatabase => {
+            return "SQLITE_NOTADB";
+        }
+        ErrorCode::Unknown => {
             return "SQLITE_ERROR";
+        }
+        _ => {
+            return "SQLITE_UNKNOWN";
         }
     }
 }

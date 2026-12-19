@@ -4,31 +4,32 @@
 //! A damaged `.global-cache` makes every cargo command warn that it could not save last-use data,
 //! and Cargo creates a fresh database when the damaged one is gone.
 //! The check reads the shared database in the shadow's own process before any private Cargo namespace starts,
-//! deletes the database and its rollback journal only while holding both Cargo package-cache locks without waiting,
+//! deletes the database and its rollback journal only while holding Cargo's `.package-cache` lock without waiting,
 //! and leaves a healthy,
 //! missing,
-//! locked or busy database alone.
+//! locked,
+//! busy or journaled database alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // global-cache-repair.ts
-//! export function repairCargoGlobalCache(cargoHome: string): GlobalCacheOutcome;
+//! export function repairCargoGlobalCache(cargoHome: string, recordPath: string): GlobalCacheOutcome;
 //! ```
 
 /// What:
-/// `use self::cargo_locks::{CargoLocks, LockFailure, take_cargo_locks};` imports the lock-taking helper and its result
+/// `use self::cargo_locks::{CargoLocks, LockRefusal, take_cargo_lock};` imports the lock-taking helper and its result
 /// and refusal types.
 /// Why:
-/// The check must hold both Cargo locks while it reads and deletes the database.
+/// The check takes Cargo's `.package-cache` lock only when the database changed and removes a damaged database under it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { CargoLocks, LockFailure, takeCargoLocks } from './global-cache-repair/cargo-locks.ts';
+/// import { CargoLocks, LockRefusal, takeCargoLock } from './global-cache-repair/cargo-locks.ts';
 /// ```
 use self::cargo_locks::{
     CargoLocks,
-    LockFailure,
-    take_cargo_locks,
+    LockRefusal,
+    take_cargo_lock,
 };
 /// What:
 /// `use self::database_check::{DatabaseAssessment, assess_database};` imports SQLite's verdict type and the read-only
@@ -48,7 +49,7 @@ use self::database_check::{
 /// What:
 /// `use self::verified_record::{matches, record_path, remove, write};` imports the healthy-check record helpers.
 /// Why:
-/// The shim records a healthy database's identity so a repeat command skips the full SQLite read.
+/// The record lets a repeat command skip the SQLite check and its lock while the database identity is unchanged.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -61,26 +62,30 @@ use self::verified_record::{
     write,
 };
 /// What:
-/// `use self::removal::remove_database_with_journal;` imports the deletion of the database and its journal.
+/// `use self::removal::{journal_path_of, remove_database_with_journal};` imports the journal name and the deletion of
+/// the database and its journal.
 /// Why:
-/// The check calls it only after SQLite reports damage and while Cargo's locks are held.
+/// The check inspects the journal before reading,
+/// and deletes the damaged database with its journal only while Cargo's lock is held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { removeDatabaseWithJournal } from './global-cache-repair/removal.ts';
+/// import { journalPathOf, removeDatabaseWithJournal } from './global-cache-repair/removal.ts';
 /// ```
-use self::removal::remove_database_with_journal;
+use self::removal::{
+    journal_path_of,
+    remove_database_with_journal,
+};
 /// What:
-/// `use crate::constants::WARNING_LEAD;` imports the one text every warning of this crate begins with.
+/// `use crate::lean_text::open_regular;` imports the open that never waits and refuses anything but a regular file.
 /// Why:
-/// A refused check prints a warning,
-/// and the crate's guard requires every warning to take the same lead from one constant.
+/// The database is opened through this helper so a named pipe or device at `.global-cache` cannot hold the shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { WARNING_LEAD } from './constants.ts';
+/// import { openRegular } from './lean-text.ts';
 /// ```
-use crate::constants::WARNING_LEAD;
+use crate::lean_text::open_regular;
 /// What:
 /// `use std::env;` imports the process-environment module.
 /// Why:
@@ -106,26 +111,34 @@ use std::ffi::{
     OsString,
 };
 /// What:
-/// `use std::fs;` imports the file-system module.
+/// `use std::fs::{self, File};` imports the file-system module and an open file handle.
 /// Why:
-/// The check inspects the database and removes a damaged database with its journal.
+/// The check reads metadata and the journal length,
+/// and keeps the validated database file open while it reads that metadata.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { rmSync, statSync } from 'node:fs';
+/// import { statSync } from 'node:fs';
 /// ```
-use std::fs;
+use std::fs::{
+    self,
+    File,
+};
 /// What:
-/// `use std::io::ErrorKind;` imports the names of operating-system errors.
+/// `use std::io::{ErrorKind, Write};` imports the names of operating-system errors and the trait that writes bytes.
 /// Why:
-/// Only a missing database or a missing journal is left alone;
-/// any other file-system failure is a refusal that keeps the database.
+/// A missing database,
+/// lock or journal is told from a real error,
+/// and a failed write of the one stderr line is ignored so it cannot abort the shadow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(error.code === 'ENOENT').toBe(true);
+/// import { writeSync } from 'node:fs';
 /// ```
-use std::io::ErrorKind;
+use std::io::{
+    ErrorKind,
+    Write,
+};
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
@@ -141,31 +154,20 @@ use std::path::{
 };
 
 /// The name of the SQLite last-use database Cargo keeps in its home folder.
-pub const GLOBAL_CACHE_DATABASE_FILE_NAME: &str = ".global-cache";
-
-/// The name of Cargo's mutation lock,
-/// the first package-cache lock Cargo takes.
-pub const PACKAGE_CACHE_MUTATE_LOCK_FILE_NAME: &str = ".package-cache-mutate";
+const GLOBAL_CACHE_DATABASE_FILE_NAME: &str = ".global-cache";
 
 /// The name of Cargo's download lock,
-/// the second package-cache lock Cargo takes.
-pub const PACKAGE_CACHE_LOCK_FILE_NAME: &str = ".package-cache";
+/// the one package-cache lock Cargo takes for database access.
+const PACKAGE_CACHE_LOCK_FILE_NAME: &str = ".package-cache";
 
 /// The suffix of SQLite's rollback journal beside the database Cargo opens.
-pub const SQLITE_JOURNAL_SUFFIX: &str = "-journal";
-
-/// Cargo's two package-cache lock files in the order Cargo takes them,
-/// mutate first and download second.
-pub const CARGO_LOCK_FILE_NAMES: [&str; 2] = [
-    PACKAGE_CACHE_MUTATE_LOCK_FILE_NAME,
-    PACKAGE_CACHE_LOCK_FILE_NAME,
-];
+const SQLITE_JOURNAL_SUFFIX: &str = "-journal";
 
 /// What:
 /// `pub enum GlobalCacheOutcome` is what one check found and did.
 /// Why:
 /// A caller and a control need to tell a healthy or missing database from a deleted one and from each refusal,
-/// and only a deletion or a refusal prints a line.
+/// and only a removal or a refusal other than a held lock prints a line.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -185,7 +187,7 @@ pub enum GlobalCacheOutcome {
         /// The path that was absent.
         database_path: PathBuf,
     },
-    /// SQLite reported the database healthy,
+    /// SQLite reported the database healthy or its identity matched a healthy record,
     /// so it was left as it was.
     Healthy {
         /// The path that was checked.
@@ -199,20 +201,20 @@ pub enum GlobalCacheOutcome {
         /// SQLite's own words about the damage.
         reason: String,
     },
-    /// One of Cargo's locks was held,
-    /// so the database was left alone for a running Cargo.
+    /// Cargo's lock was held,
+    /// so the database was left alone without a line.
     Locked {
         /// The database that was left in place.
         database_path: PathBuf,
         /// The lock file another program holds.
         lock_path: PathBuf,
     },
-    /// SQLite reported the database busy or locked,
+    /// SQLite reported the database busy or a non-empty journal sat beside it,
     /// so it was left alone.
     Busy {
         /// The database that was left in place.
         database_path: PathBuf,
-        /// SQLite's own words about the lock.
+        /// SQLite's own words about the lock or the journal state.
         reason: String,
     },
     /// The check or the deletion could not finish,
@@ -277,77 +279,142 @@ pub(crate) fn cargo_home_from(
 }
 
 /// What:
-/// `pub fn repair_cargo_global_cache(cargo_home: &Path) -> GlobalCacheOutcome` checks one Cargo home's database and
-/// deletes it when SQLite reports it damaged.
+/// `fn open_database_file(database_path: &Path) -> Result<Option<File>, String>` opens the database only when it is a
+/// regular file.
 /// Why:
-/// The shadow calls this before a cargo command,
-/// and a test calls it on a disposable Cargo home.
+/// A named pipe or device at the database name must neither hold the shadow nor reach SQLite,
+/// and absence is a separate answer from a refusal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairCargoGlobalCache(cargoHome: string): GlobalCacheOutcome {
-///   if (!existsSync(join(cargoHome, '.global-cache'))) return { kind: 'missing', ... };
-///   const locks = takeCargoLocks(cargoHome);
-///   const assessment = assessDatabase(join(cargoHome, '.global-cache'));
-///   if (assessment.kind === 'damaged') removeDatabaseWithJournal(...);
+/// function openDatabaseFile(path: string): File | undefined {
+///   try { return openRegular(path); } catch (e) { if (e.code === 'ENOENT') return undefined; throw e; }
 /// }
 /// ```
-pub fn repair_cargo_global_cache(cargo_home: &Path) -> GlobalCacheOutcome {
-    return repair_cargo_global_cache_with_record(cargo_home, None);
+fn open_database_file(database_path: &Path) -> Result<Option<File>, String> {
+    // `match` separates absence from every failure that leaves the database alone.
+    match open_regular(database_path, true) {
+        Ok(file) => {
+            return Ok(Some(file));
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return Ok(None);
+        }
+        Err(error) => {
+            return Err(error.to_string());
+        }
+    }
 }
 
 /// What:
-/// `pub(super) fn repair_cargo_global_cache_with_record(cargo_home: &Path, record: Option<&Path>) -> GlobalCacheOutcome`
-/// checks one Cargo home's database and uses a healthy-check record when one is given.
+/// `fn non_empty_journal_reason(journal_path: &Path) -> Option<String>` says whether a non-empty journal sits beside
+/// the database.
 /// Why:
-/// The shim passes the record path so repeated cargo commands skip the full SQLite check while the database is
-/// unchanged,
-/// and unit tests pass no record path and always check the database.
+/// A non-empty journal may belong to another writer or be left from a private run,
+/// so the check leaves both files untouched this time and the next command checks again.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function repairCargoGlobalCacheWithRecord(cargoHome: string, record?: string): GlobalCacheOutcome { ... }
+/// function nonEmptyJournalReason(path: string): string | undefined {
+///   try { return statSync(path).size > 0 ? 'non-empty journal' : undefined; }
+///   catch (e) { return e.code === 'ENOENT' ? undefined : 'could not inspect journal'; }
+/// }
 /// ```
-pub(super) fn repair_cargo_global_cache_with_record(
+fn non_empty_journal_reason(journal_path: &Path) -> Option<String> {
+    // `metadata` reads the journal's length without opening it; a pipe therefore cannot hold the check.
+    match fs::metadata(journal_path) {
+        Ok(metadata) if metadata.len() > 0 => {
+            return Some(String::from("a non-empty journal sits beside the database"));
+        }
+        Ok(_) => {
+            return None;
+        }
+        Err(error) if error.kind() == ErrorKind::NotFound => {
+            return None;
+        }
+        Err(error) => {
+            return Some(format!("could not inspect the database journal: {error}"));
+        }
+    }
+}
+
+/// What:
+/// `pub fn repair_cargo_global_cache(cargo_home: &Path, record: &Path) -> GlobalCacheOutcome` checks one Cargo home's
+/// database against its verified record and deletes it when SQLite reports it damaged.
+/// Why:
+/// The shadow calls this before a cargo command,
+/// and a test calls it on a disposable Cargo home with its own record path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function repairCargoGlobalCache(cargoHome: string, recordPath: string): GlobalCacheOutcome {
+///   if (!existsSync(join(cargoHome, '.global-cache'))) return { kind: 'missing', ... };
+///   if (journalNonEmpty) return { kind: 'busy', ... };
+///   if (recordMatches(recordPath, metadata)) return { kind: 'healthy', ... };
+///   const locks = takeCargoLock(cargoHome);
+///   ...
+/// }
+/// ```
+pub fn repair_cargo_global_cache(
     cargo_home: &Path,
-    record: Option<&Path>,
+    record: &Path,
 ) -> GlobalCacheOutcome {
     let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
-    // `metadata` asks whether the name exists without reading the database;
-    // only absence returns before any lock file is made.
-    match fs::metadata(&database_path) {
-        Ok(_) => {}
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            if let Some(record_path) = record {
-                remove(record_path);
-            }
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    let first_file: File = match open_database_file(&database_path) {
+        Ok(Some(file)) => file,
+        Ok(None) => {
+            remove(record);
             return GlobalCacheOutcome::Missing {
                 database_path,
             };
         }
+        Err(reason) => {
+            return GlobalCacheOutcome::Failed {
+                database_path,
+                reason: format!("could not open the database: {reason}"),
+            };
+        }
+    };
+    let first_metadata: fs::Metadata = match first_file.metadata() {
+        Ok(found) => found,
         Err(error) => {
             return GlobalCacheOutcome::Failed {
                 database_path,
-                reason: format!("could not inspect the database: {error}"),
+                reason: format!("could not read the database metadata: {error}"),
             };
         }
+    };
+    if let Some(reason) = non_empty_journal_reason(&journal_path) {
+        return GlobalCacheOutcome::Busy {
+            database_path,
+            reason,
+        };
     }
-    // What: `let _locks` keeps the held lock values in scope until this function returns.
-    // Why: dropping either open lock file releases Cargo's lock before the check and deletion are done.
+    if matches(record, &first_metadata) {
+        return GlobalCacheOutcome::Healthy {
+            database_path,
+        };
+    }
+    drop(first_file);
+    // What: `let _locks` keeps the held lock value in scope until this function returns.
+    // Why: dropping the open lock file releases Cargo's lock before the check and deletion are done.
     //
     // In TS you'd write (pseudocode):
     // ```
-    // const locks = takeCargoLocks(cargoHome);
+    // const locks = takeCargoLock(cargoHome);
     // ```
-    let _locks: CargoLocks = match take_cargo_locks(cargo_home) {
+    let _locks: CargoLocks = match take_cargo_lock(cargo_home) {
         Ok(held) => held,
-        Err(LockFailure::Held(lock_path)) => {
+        Err(LockRefusal::Held {
+            lock_path,
+        }) => {
             return GlobalCacheOutcome::Locked {
                 database_path,
                 lock_path,
             };
         }
-        Err(LockFailure::Failed {
+        Err(LockRefusal::Failed {
             lock_path,
             reason,
         }) => {
@@ -360,28 +427,37 @@ pub(super) fn repair_cargo_global_cache_with_record(
             };
         }
     };
-    // `metadata` reads the database's current file identity under Cargo's locks,
-    // so the record and a new record name the version this check actually judged.
-    let locked_metadata: fs::Metadata = match fs::metadata(&database_path) {
-        Ok(found) => found,
-        Err(error) if error.kind() == ErrorKind::NotFound => {
-            if let Some(record_path) = record {
-                remove(record_path);
-            }
+    let locked_file: File = match open_database_file(&database_path) {
+        Ok(Some(file)) => file,
+        Ok(None) => {
+            remove(record);
             return GlobalCacheOutcome::Missing {
                 database_path,
             };
         }
-        Err(error) => {
+        Err(reason) => {
             return GlobalCacheOutcome::Failed {
                 database_path,
-                reason: format!("could not inspect the database: {error}"),
+                reason: format!("could not open the database: {reason}"),
             };
         }
     };
-    if let Some(record_path) = record
-        && matches(record_path, &locked_metadata)
-    {
+    let locked_metadata: fs::Metadata = match locked_file.metadata() {
+        Ok(found) => found,
+        Err(error) => {
+            return GlobalCacheOutcome::Failed {
+                database_path,
+                reason: format!("could not read the database metadata: {error}"),
+            };
+        }
+    };
+    if let Some(reason) = non_empty_journal_reason(&journal_path) {
+        return GlobalCacheOutcome::Busy {
+            database_path,
+            reason,
+        };
+    }
+    if matches(record, &locked_metadata) {
         return GlobalCacheOutcome::Healthy {
             database_path,
         };
@@ -396,9 +472,7 @@ pub(super) fn repair_cargo_global_cache_with_record(
     // ```
     match assess_database(&database_path) {
         DatabaseAssessment::Healthy => {
-            if let Some(record_path) = record {
-                write(record_path, &locked_metadata);
-            }
+            write(record, &locked_metadata);
             return GlobalCacheOutcome::Healthy {
                 database_path,
             };
@@ -423,9 +497,7 @@ pub(super) fn repair_cargo_global_cache_with_record(
             reason,
         } => match remove_database_with_journal(&database_path) {
             Ok(()) => {
-                if let Some(record_path) = record {
-                    remove(record_path);
-                }
+                remove(record);
                 return GlobalCacheOutcome::Removed {
                     database_path,
                     reason,
@@ -455,7 +527,7 @@ pub(super) fn repair_cargo_global_cache_with_record(
 ///   const home = cargoHomeFromEnvironment();
 ///   if (home === undefined) return;
 ///   const line = outcomeLine(repairCargoGlobalCache(home));
-///   if (line !== undefined) console.error(line);
+///   if (line !== undefined) try { writeSync(2, line + '\n'); } catch {}
 /// }
 /// ```
 pub fn repair_and_report_cargo_global_cache() {
@@ -467,104 +539,38 @@ pub fn repair_and_report_cargo_global_cache() {
         return;
     };
     let record: PathBuf = record_path(&cargo_home);
-    let outcome: GlobalCacheOutcome = repair_cargo_global_cache_with_record(&cargo_home, Some(&record));
+    let outcome: GlobalCacheOutcome = repair_cargo_global_cache(&cargo_home, &record);
     // `if let Some(..)` prints only when the outcome earned a line.
     if let Some(line) = outcome_line(&outcome) {
-        eprintln!("{line}");
+        // `write_all` returns an error for a closed stderr, and ignoring it keeps cargo running.
+        let _ = std::io::stderr().write_all(format!("{line}\n").as_bytes());
     }
 }
 
 /// What:
-/// `fn one_line(text: &str) -> String` turns every line break in SQLite's words into a space.
+/// `pub use self::outcome_line::outcome_line;` re-exports the line builder from its split module.
 /// Why:
-/// `PRAGMA quick_check` reports a damaged database in several lines,
-/// and the shadow prints a deletion or refusal as exactly one line.
+/// The parent file stays under the crate's code-line limit and callers keep one path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const oneLine = (text: string): string => text.replace(/[\r\n]/g, ' ');
+/// export { outcomeLine } from './global-cache-repair/outcome-line.ts';
 /// ```
-fn one_line(text: &str) -> String {
-    // `String::new()` starts the owned one-line text with no characters.
-    let mut cleaned: String = String::new();
-    for character in text.chars() {
-        if character == '\n' || character == '\r' {
-            cleaned.push(' ');
-        } else {
-            cleaned.push(character);
-        }
-    }
-    return cleaned;
-}
+pub use self::outcome_line::outcome_line;
 
 /// What:
-/// `pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String>` builds the one line a deletion or refusal prints.
+/// `mod outcome_line;` declares the one-line outcome formatter.
 /// Why:
-/// A healthy or missing database prints nothing,
-/// and every printed outcome has exactly one line in the shadow's own message style.
+/// The parent file would exceed the crate's code-line limit without this split.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function outcomeLine(outcome: GlobalCacheOutcome): string | undefined { ... }
+/// import * as outcomeLine from './global-cache-repair/outcome-line.ts';
 /// ```
-pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
-    // `match` picks the outcome arm and binds its fields.
-    match outcome {
-        GlobalCacheOutcome::Missing {
-            ..
-        }
-        | GlobalCacheOutcome::Healthy {
-            ..
-        } => {
-            return None;
-        }
-        GlobalCacheOutcome::Removed {
-            database_path,
-            reason,
-        } => {
-            // `format!` builds the one line from the path and SQLite's words,
-            // and `Some` wraps it as the present value.
-            return Some(format!(
-                "cargo-shadow: removed damaged Cargo last-use database {}: SQLite said: {}",
-                database_path.display(),
-                one_line(reason)
-            ));
-        }
-        GlobalCacheOutcome::Locked {
-            database_path,
-            lock_path,
-        } => {
-            return Some(format!(
-                "{WARNING_LEAD}left Cargo last-use database {} in place: Cargo's lock {} is held, so Cargo may be running",
-                database_path.display(),
-                lock_path.display()
-            ));
-        }
-        GlobalCacheOutcome::Busy {
-            database_path,
-            reason,
-        } => {
-            return Some(format!(
-                "{WARNING_LEAD}left Cargo last-use database {} in place: SQLite said: {}",
-                database_path.display(),
-                one_line(reason)
-            ));
-        }
-        GlobalCacheOutcome::Failed {
-            database_path,
-            reason,
-        } => {
-            return Some(format!(
-                "{WARNING_LEAD}left Cargo last-use database {} in place: {}",
-                database_path.display(),
-                one_line(reason)
-            ));
-        }
-    }
-}
+mod outcome_line;
 
 /// What:
-/// `mod cargo_locks;` declares the helper that takes Cargo's two package-cache locks without waiting.
+/// `mod cargo_locks;` declares the helper that takes Cargo's `.package-cache` lock without waiting.
 /// Why:
 /// The parent file would exceed the crate's code-line limit without this split.
 ///

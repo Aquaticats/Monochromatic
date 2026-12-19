@@ -2,8 +2,11 @@
 //! End-to-end tests of the Cargo last-use database check in the built shadow.
 //! Why:
 //! The unit tests cover the check on disposable Cargo homes,
-//! and these tests run the built binary as `cargo` to show that the check runs before a Pi run enters its private
-//! Cargo namespace and that a process inside that namespace never reads the private `.global-cache`.
+//! and these tests run the built binary as `cargo` to show the check runs before a Pi run enters its private
+//! Cargo namespace,
+//! stays silent for a held lock,
+//! survives a closed standard error,
+//! and never reads the private `.global-cache` inside that namespace.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -13,6 +16,19 @@
 
 mod paths_of_a_replayed_build;
 
+/// What:
+/// `use rustix::fs::{FlockOperation, flock};` imports the lock operation and call.
+/// Why:
+/// One control holds Cargo's package-cache lock while the shadow runs and expects no stderr line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node has no bindings for flock(2).
+/// ```
+use rustix::fs::{
+    FlockOperation,
+    flock,
+};
 /// What:
 /// `use std::fs;` imports the file-system calls that build the disposable fixtures.
 /// Why:
@@ -24,6 +40,36 @@ mod paths_of_a_replayed_build;
 /// import { mkdirSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
+/// What:
+/// `use std::fs::File;` imports an open file handle.
+/// Why:
+/// The lock control keeps the lock file open and the closed-stderr control passes a pipe end as standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // a numerical descriptor
+/// ```
+use std::fs::File;
+/// What:
+/// `use std::io::Read;` imports the trait that reads the child's standard output.
+/// Why:
+/// The closed-stderr control captures standard output after the child ends.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // fs.readFileSync
+/// ```
+use std::io::Read;
+/// What:
+/// `use std::os::fd::FromRawFd;` imports the trait that turns a raw descriptor into an owned file.
+/// Why:
+/// The closed-stderr control makes a pipe and gives its write end to the child as standard error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node creates pipes through child_process.
+/// ```
+use std::os::fd::FromRawFd;
 /// What:
 /// `use std::os::unix::fs::{PermissionsExt, symlink};` imports the executable-mode setter and symbolic link call.
 /// Why:
@@ -49,7 +95,8 @@ use std::os::unix::fs::{
 /// ```
 use std::path::PathBuf;
 /// What:
-/// `use std::process::{Command, Output};` imports the child-process builder and captured output.
+/// `use std::process::{Command, Output, Stdio};` imports the child-process builder,
+/// captured output and the stream choice.
 /// Why:
 /// Each test starts the built shadow as `cargo` and reads its streams and status.
 ///
@@ -60,6 +107,30 @@ use std::path::PathBuf;
 use std::process::{
     Command,
     Output,
+    Stdio,
+};
+/// What:
+/// `use std::thread::sleep;` imports the delay between polls of a child that should end.
+/// Why:
+/// The closed-stderr control polls its child against a deadline instead of waiting forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Atomics.wait or await setTimeout
+/// ```
+use std::thread::sleep;
+/// What:
+/// `use std::time::{Duration, Instant};` imports a span of time and a monotonic moment.
+/// Why:
+/// The closed-stderr control keeps a deadline on its child and kills only its own child at that deadline.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Date.now and setTimeout
+/// ```
+use std::time::{
+    Duration,
+    Instant,
 };
 
 /// What:
@@ -82,10 +153,16 @@ use crate::paths_of_a_replayed_build::{
 const GLOBAL_CACHE_DATABASE_FILE_NAME: &str = ".global-cache";
 /// The suffix of its rollback journal.
 const SQLITE_JOURNAL_SUFFIX: &str = "-journal";
+/// The name of Cargo's download lock.
+const PACKAGE_CACHE_LOCK_FILE_NAME: &str = ".package-cache";
 /// The variable that marks a process inside a Pi run's private Cargo namespace.
 const PRIVATE_NAMESPACE_ACTIVE_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE";
 /// The variable the subagent driver gives a Pi run to request its private Cargo namespace.
 const PRIVATE_STATE_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_CARGO_STATE";
+/// The prefix this package's test task reads for a test the host cannot run.
+const NOT_RUN_PREFIX: &str = "cargo-shadow tests: not run [";
+/// How long a child in these tests may run before the test kills its own child.
+const CHILD_DEADLINE: Duration = Duration::from_secs(10);
 
 /// One test world:
 /// the shadow linked as `cargo`,
@@ -112,7 +189,8 @@ struct World {
 /// Why:
 /// No test may touch this machine's real Cargo home,
 /// so every run gets a fresh `CARGO_HOME`,
-/// `HOME` and `CARGO_SHADOW_PRIVATE_CARGO_STATE` under the scratch folder.
+/// `HOME`,
+/// build directory and target directory under the scratch folder.
 fn make_world() -> World {
     let guard: tempfile::TempDir =
         tempfile::tempdir_in(scratch_root()).expect("make a scratch directory");
@@ -122,12 +200,16 @@ fn make_world() -> World {
     let crate_directory: PathBuf = repository.join("crate");
     let cargo_home: PathBuf = guard.path().join("cargo-home");
     let home_directory: PathBuf = guard.path().join("home");
+    let build_directory: PathBuf = guard.path().join("cargo-build-dir");
+    let target_directory: PathBuf = guard.path().join("cargo-target");
     for directory in [
         &shadow_directory,
         &fake_directory,
         &crate_directory,
         &cargo_home,
         &home_directory,
+        &build_directory,
+        &target_directory,
     ] {
         fs::create_dir_all(directory).expect("make a fixture directory");
     }
@@ -161,24 +243,25 @@ fn make_world() -> World {
 }
 
 /// What:
-/// `fn write_damaged_database(world: &World)` writes a file that is not a SQLite database and its journal.
+/// `fn write_damaged_database(world: &World)` writes a file that is not a SQLite database and its empty journal.
 /// Why:
 /// SQLite reports `SQLITE_NOTADB` for this file,
-/// so a check that reads it deletes it and a check that skips it leaves both files untouched.
+/// and an empty journal is left in place by SQLite's read-only check so the shadow's deletion removes it.
 fn write_damaged_database(world: &World) {
     let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     fs::write(&database_path, b"not a sqlite database ".repeat(100))
         .expect("write the damaged database");
     let mut journal_name = database_path.as_os_str().to_os_string();
     journal_name.push(SQLITE_JOURNAL_SUFFIX);
-    fs::write(PathBuf::from(journal_name), b"hot journal bytes")
-        .expect("write the damaged journal");
+    fs::write(PathBuf::from(journal_name), b"").expect("write the empty journal");
 }
 
 /// What:
 /// `fn shadow_command(world: &World) -> Command` builds a command that starts the shadow as `cargo`.
 /// Why:
-/// Every fixture run uses a disposable Cargo home and home folder and the stand-in real cargo,
+/// Every fixture run uses a disposable Cargo home,
+/// home,
+/// build directory and target directory and the stand-in real cargo,
 /// so no run reaches this machine's real Cargo home or cargo.
 fn shadow_command(world: &World) -> Command {
     let path: String = format!(
@@ -191,6 +274,8 @@ fn shadow_command(world: &World) -> Command {
         .args(["metadata", "--no-deps"])
         .current_dir(&world.crate_directory)
         .env("CARGO_HOME", &world.cargo_home)
+        .env("CARGO_BUILD_BUILD_DIR", world._guard.path().join("cargo-build-dir"))
+        .env("CARGO_TARGET_DIR", world._guard.path().join("cargo-target"))
         .env("HOME", world._guard.path().join("home"))
         .env("PATH", path)
         .env("FAKE_CARGO_LOG", &world.cargo_log)
@@ -199,8 +284,41 @@ fn shadow_command(world: &World) -> Command {
     return command;
 }
 
+/// What:
+/// `fn require_user_namespace()` asks this host for a private user and mount namespace and panics with this package's
+/// not-run line when it refuses.
+/// Why:
+/// The real-namespace test must fail as not run on a host without user namespaces rather than look like a defect.
+fn require_user_namespace() {
+    let checked = Command::new("unshare")
+        .args([
+            "--user",
+            "--map-root-user",
+            "--mount",
+            "--propagation",
+            "private",
+            "--",
+            "/bin/true",
+        ])
+        .output();
+    if let Ok(output) = checked
+        && output.status.success()
+    {
+        return;
+    }
+    let test: String = std::thread::current()
+        .name()
+        .map(str::to_string)
+        .unwrap_or_else(|| {
+            return String::from("the_check_runs_before_the_private_namespace_and_deletes_the_shared_database");
+        });
+    panic!(
+        "{NOT_RUN_PREFIX}{test}]: this host lets no unprivileged user and mount namespace for the private Cargo test"
+    );
+}
+
 #[test]
-fn the_check_does_not_read_the_private_database_inside_a_private_namespace() {
+fn the_private_namespace_marker_keeps_the_check_off_the_database() {
     let world: World = make_world();
     write_damaged_database(&world);
     let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -216,22 +334,23 @@ fn the_check_does_not_read_the_private_database_inside_a_private_namespace() {
     assert!(output.status.success(), "{stderr}");
     assert!(
         String::from_utf8_lossy(&output.stdout).contains("MARKER=1"),
-        "the stand-in cargo did not run inside the private namespace: {}",
+        "the stand-in cargo did not run with the private-namespace marker: {}",
         String::from_utf8_lossy(&output.stdout)
     );
     assert_eq!(
         fs::read(&database_path).expect("read the database after the run"),
         before,
-        "a process inside the private namespace read and changed the damaged database"
+        "a process with the private-namespace marker read and changed the damaged database"
     );
     assert!(
         !stderr.contains("last-use") && !stderr.contains("global-cache"),
-        "a process inside the private namespace printed a database check line: {stderr}"
+        "a process with the private-namespace marker printed a database check line: {stderr}"
     );
 }
 
 #[test]
 fn the_check_runs_before_the_private_namespace_and_deletes_the_shared_database() {
+    require_user_namespace();
     let world: World = make_world();
     write_damaged_database(&world);
     let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -271,5 +390,87 @@ fn the_check_runs_before_the_private_namespace_and_deletes_the_shared_database()
     assert!(
         stderr.contains("removed damaged Cargo last-use database"),
         "{stderr}"
+    );
+}
+
+#[test]
+fn leaves_the_damaged_database_alone_and_prints_nothing_while_cargo_lock_is_held() {
+    let world: World = make_world();
+    write_damaged_database(&world);
+    let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    let mut journal_name = database_path.as_os_str().to_os_string();
+    journal_name.push(SQLITE_JOURNAL_SUFFIX);
+    let journal_path: PathBuf = PathBuf::from(journal_name);
+    let lock_path: PathBuf = world.cargo_home.join(PACKAGE_CACHE_LOCK_FILE_NAME);
+    fs::write(&lock_path, b"").expect("write Cargo's package-cache lock file");
+    let held: File = File::open(&lock_path).expect("open the lock file");
+    flock(&held, FlockOperation::NonBlockingLockExclusive).expect("hold Cargo's lock");
+
+    let output: Output = shadow_command(&world)
+        .output()
+        .expect("start the shadow while Cargo holds the package-cache lock");
+
+    let stdout: String = String::from_utf8_lossy(&output.stdout).to_string();
+    let stderr: String = String::from_utf8_lossy(&output.stderr).to_string();
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        stdout.contains("MARKER="),
+        "the stand-in cargo did not run: {stdout}"
+    );
+    assert_eq!(stderr, "", "a held Cargo lock printed a line: {stderr}");
+    assert!(database_path.exists(), "the locked database was deleted");
+    assert!(journal_path.exists(), "the locked journal was deleted");
+    drop(held);
+}
+
+#[test]
+fn writes_its_line_without_aborting_when_standard_error_is_closed() {
+    let world: World = make_world();
+    write_damaged_database(&world);
+    let database_path: PathBuf = world.cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    let mut command: Command = shadow_command(&world);
+    command.stdout(Stdio::piped());
+    let mut pipe_fds: [i32; 2] = [0; 2];
+    // `libc::pipe` makes a pipe whose read end is closed before the child starts,
+    // so the child's write to standard error fails with `EPIPE`.
+    let piped: i32 = unsafe { libc::pipe(pipe_fds.as_mut_ptr()) };
+    assert_eq!(piped, 0, "make the closed stderr pipe");
+    let read_fd: i32 = pipe_fds[0];
+    let write_fd: i32 = pipe_fds[1];
+    let closed: i32 = unsafe { libc::close(read_fd) };
+    assert_eq!(closed, 0, "close the read end of the stderr pipe");
+    // `File::from_raw_fd` takes ownership of the write end, which `Stdio::from` gives to the child.
+    let stderr_file: File = unsafe { File::from_raw_fd(write_fd) };
+    command.stderr(Stdio::from(stderr_file));
+
+    let mut child = command.spawn().expect("start the shadow with closed stderr");
+    let started: Instant = Instant::now();
+    let status = loop {
+        if let Some(found) = child.try_wait().expect("poll the shadow") {
+            break found;
+        }
+        if started.elapsed() >= CHILD_DEADLINE {
+            let _ = child.kill();
+            let _ = child.wait();
+            panic!("the shadow did not end within {CHILD_DEADLINE:?}");
+        }
+        sleep(Duration::from_millis(10));
+    };
+    let mut stdout: String = String::new();
+    if let Some(mut out) = child.stdout.take() {
+        out.read_to_string(&mut stdout).expect("read the shadow's stdout");
+    }
+
+    assert!(
+        status.success(),
+        "the shadow ended {status:?} when standard error was closed"
+    );
+    assert!(
+        stdout.contains("MARKER="),
+        "the stand-in cargo did not run: {stdout}"
+    );
+    assert!(
+        !database_path.exists(),
+        "the damaged database was not removed: {stdout}"
     );
 }
