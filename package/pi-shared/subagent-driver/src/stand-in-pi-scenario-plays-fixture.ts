@@ -309,7 +309,7 @@ export const scenarioPlays: ReadonlyMap<string, (id: unknown,) => void> = new Ma
       emit({
         type: 'tool_execution_start',
         toolName: 'bash',
-        args: { command: 'mise run //package/x:test', },
+        args: { command: 'pants --no-pantsd export-codegen //package/x:test', },
       },);
     },
   ],

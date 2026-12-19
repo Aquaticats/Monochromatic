@@ -62,7 +62,7 @@ const REFLOG = '/repo/.git/logs/refs/heads/main';
 /**
  The command one case reads as the install a person types, which the check names as the step that mends a stopped watch.
  */
-const INSTALL_COMMAND = 'mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install';
+const INSTALL_COMMAND = 'pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install';
 
 /**
  The record of what a reload of this workstation's user manager did, which every sentence that offers a person the reload cites.

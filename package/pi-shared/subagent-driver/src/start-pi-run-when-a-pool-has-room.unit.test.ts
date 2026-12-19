@@ -438,7 +438,7 @@ async function writeStandIns({
   },);
   await writeProgram({
     folder,
-    name: 'mise',
+    name: 'launcher',
     body: [
       'case "$*" in',
       `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,
@@ -889,7 +889,7 @@ await describe({
         // The wrapper's worktree add copies node_modules and relinks it, so the launcher installs nothing: a second install in
         // the window where that copy and its relink run is what left two worktrees whose copy could never finish (issue 6339).
         expect(asked.some(function installedDependencies(line,) {
-          return line.startsWith('mise ') && line.includes('pnpm install',);
+          return line.includes('pnpm install',);
         },),).toBe(false,);
         // The launcher closes the checkout to a run and opens its worktree: `gh` keeps its login inside such a unit (issue 6998),
         // and the wrapper removes another worktree while the unit holds its own copy of that mount (issue 7037).

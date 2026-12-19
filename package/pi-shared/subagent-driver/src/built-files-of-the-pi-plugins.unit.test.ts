@@ -276,7 +276,7 @@ await describe({
 
             expect(line,).toContain('package/pi-plugin/statusline',);
             expect(line,).toContain('exit status 1',);
-            expect(line,).toContain('mise run //package/pi-plugin/statusline:build',);
+            expect(line,).toContain('pants --no-pantsd export-codegen //package/pi-plugin/statusline:build',);
             expect(line,).toContain('so this start loads the file',);
             // The task path comes from the plugin's own folder, so a plugin outside the folder the refresh used to read mends from its
             // own place: `package/search-fetch/pi-plugin` owes `//package/search-fetch/pi-plugin:build`.
@@ -289,7 +289,7 @@ await describe({
               },
               head: HEAD,
               reason: 'exit status 1',
-            },),).toContain('mise run //package/search-fetch/pi-plugin:build',);
+            },),).toContain('pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:build',);
           },
         },),
       ],

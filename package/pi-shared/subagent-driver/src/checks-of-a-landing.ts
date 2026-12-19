@@ -358,11 +358,6 @@ async function runOneCheck({
       ...request.words,
     ];
   /**
-   Whether the check names a package task, which Pants runs rather than `mise run`.
-   */
-  const packageTask = request.task
-    .startsWith('//package/',);
-  /**
    When the check started.
    */
   const started = Date.now();
@@ -370,15 +365,11 @@ async function runOneCheck({
    What the command answered.
    */
   const answered: CommandOutput = await run({
-    command: packageTask ? 'pants' : 'mise',
-    words: packageTask ? [
+    command: 'pants',
+    words: [
       '--no-pantsd',
       'export-codegen',
       pantsTargetAddressOf(request.task,),
-      ...extra,
-    ] : [
-      'run',
-      request.task,
       ...extra,
     ],
     folder: checkoutFolder,

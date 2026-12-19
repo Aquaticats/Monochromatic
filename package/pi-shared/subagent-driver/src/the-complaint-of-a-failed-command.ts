@@ -76,7 +76,7 @@ function linesThatHoldSomething({ stream, }: { readonly stream: string },): read
 
  @example
  ```ts
- const complaint = complaintOf({ answered: await run({ command: 'mise', words: ['run', 'generate:pi-default-limits'], },), });
+ const complaint = complaintOf({ answered: await run({ command: 'pants', words: ['--no-pantsd', 'export-codegen', '//package/x:generate'], },), });
  ```
  */
 export function complaintOf({ answered, }: { readonly answered: AnswerOfACommand },): string {

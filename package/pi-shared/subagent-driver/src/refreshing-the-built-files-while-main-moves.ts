@@ -279,7 +279,8 @@ export function lineOfARunThatStoppedOnItsPasses({
 },): string {
   return `pi plugins: main of ${mainCheckout} moved during every one of the ${String(passes,)} rebuild passes this run may take,`
     + ` so the built files are current for ${builtFor} and not for the commit main stands at now:`
-    + ` the next move of main rebuilds them, and mise run //package/pi-shared/subagent-driver:refresh-pi-plugins rebuilds them now`;
+    + ` the next move of main rebuilds them, and pants --no-pantsd export-codegen`
+    + ' //package/pi-shared/subagent-driver:refresh-pi-plugins rebuilds them now';
 }
 
 /**
@@ -317,7 +318,8 @@ export function lineOfARunThatStoppedOnItsDeadline({
 },): string {
   return `pi plugins: the rebuild of ${mainCheckout} stopped after ${String(passesTaken,)} pass(es), because its bound of`
     + ` ${String(seconds,)} s passed while main stood at ${standingAt}: the built files are current for ${builtFor};`
-    + ' the next move of main rebuilds them, and mise run //package/pi-shared/subagent-driver:refresh-pi-plugins rebuilds them now';
+    + ' the next move of main rebuilds them, and pants --no-pantsd export-codegen'
+    + ' //package/pi-shared/subagent-driver:refresh-pi-plugins rebuilds them now';
 }
 
 //endregion
@@ -368,7 +370,7 @@ export function linesOfWhatAPersonCanDo({
   /**
    The command that rebuilds the files once the state is mended, which both remedies name.
    */
-  const rebuildNow = 'mise run //package/pi-shared/subagent-driver:refresh-pi-plugins';
+  const rebuildNow = 'pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins';
   /**
    The lines, one per state that holds.
    */
@@ -383,7 +385,7 @@ export function linesOfWhatAPersonCanDo({
   if (stopping.installDiffers) {
     lines.push(
       `pi plugins: the dependencies installed in ${mainCheckout} were not installed from that checkout's own pnpm-lock.yaml,`
-        + ' so the rebuild built nothing: install them again with mise exec -- pnpm install --frozen-lockfile in that checkout,'
+        + ' so the rebuild built nothing: install them again with pnpm install --frozen-lockfile in that checkout,'
         + ` and the next move of main rebuilds; to rebuild now, run ${rebuildNow} in that checkout`,
     );
   }

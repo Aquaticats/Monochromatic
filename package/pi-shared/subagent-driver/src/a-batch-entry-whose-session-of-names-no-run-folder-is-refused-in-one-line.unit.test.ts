@@ -188,7 +188,7 @@ async function writeStandIns({ folder }: { readonly folder: string }): Promise<v
   },);
   await writeProgram({
     folder,
-    name: 'mise',
+    name: 'launcher',
     body: [
       'case "$*" in',
       `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,

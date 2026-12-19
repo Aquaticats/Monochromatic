@@ -3350,9 +3350,6 @@ importers:
 
   package/monorepo-task/pants-build:
     dependencies:
-      '@monochromatic-dev/toml-edit-core':
-        specifier: workspace:*
-        version: link:../../toml-edit/core
       typescript:
         specifier: 'catalog:'
         version: 7.1.0-beta

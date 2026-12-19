@@ -178,7 +178,7 @@ export class SecretValueMaskingError extends Error {
 
  @example
  ```ts
- const text = maskedValueMarker('MISE_GITHUB_TOKEN',);
+ const text = maskedValueMarker('EXAMPLE_GITHUB_TOKEN',);
  ```
  */
 export function maskedValueMarker(name: string,): string {
@@ -306,7 +306,7 @@ function escapedForRegExp(text: string,): string {
  @example
  ```ts
  const masking = createSecretValueMasking({ values, },);
- const masked = masking.maskText('MISE_GITHUB_TOKEN=ghp_example',);
+ const masked = masking.maskText('EXAMPLE_GITHUB_TOKEN=ghp_example',);
  ```
  */
 export function createSecretValueMasking({

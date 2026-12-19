@@ -4,9 +4,9 @@
  and only then starts the launcher.
 
  The checkout here is a fixture under this account's scratch folder, never the `dist` of the checkout this test runs in, and the
- command runner answers instead of asking the machine: git's three questions, mise's task listing for the package, and the bundler,
+ command runner answers instead of asking the machine: git's questions and the bundler,
  which writes the fixture's built files the way a real build replaces them. The real build is measured in the round's own two-arm
- check, and no claim about git, mise or rolldown rests on this file's stand-ins.
+ check, and no claim about git, Pants or rolldown rests on this file's stand-ins.
 
  The fixture states the shape a merge leaves and a by-hand build is what used to be needed for: the built files are dated an hour before
  the sources beside them, and the checkout holds no record of any build, so nothing on disk says they are the ones the sources produce.
@@ -67,7 +67,7 @@ const DRIVER_FOLDER = join(
 /**
  The file this package declares its tasks in, which a checkout of this repository holds beside the sources.
  */
-const MISE_FILE_NAME = 'mise.toml';
+const BUILD_FILE_NAME = 'BUILD';
 
 /**
  The name of the launcher a pass hands its batches to, which is a file a build writes.
@@ -263,8 +263,8 @@ async function makeFixture(): Promise<Fixture & AsyncDisposable> {
     'utf8',
   );
   await writeFile(
-    join(driverFolder, MISE_FILE_NAME,),
-    '[tasks.build]\nextends = "build"\n',
+    join(driverFolder, BUILD_FILE_NAME,),
+    'adhoc_tool(\n    name="build",\n)\n',
     'utf8',
   );
   /**
@@ -298,10 +298,10 @@ async function makeFixture(): Promise<Fixture & AsyncDisposable> {
 }
 
 /**
- The command runner a case gives the pass: git's questions answered from the fixture, mise's task listing answered with no declared
+ The command runner a case gives the pass: git's questions answered from the fixture, the package's BUILD file read with no declared
  step, and the bundler writing the fixture's built files, which is what a build of this package writes.
 
- None of these commands is run, and no claim about a real git, mise or rolldown rests on what they answer.
+ None of these commands is run, and no claim about a real git, Pants or rolldown rests on what they answer.
 
  @param fixture - the checkout the answers come from
 
@@ -326,15 +326,6 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },): RunCommand {
       return {
         status: 0,
         stdout: '',
-        stderr: '',
-      };
-    }
-    if ((request.command === 'mise') && (request.words.at(0,) === 'tasks')) {
-      // The package declares no step before its bundle, which is the listing mise answers for it: no task of its own `mise.toml`
-      // names a dependency.
-      return {
-        status: 0,
-        stdout: '[]',
         stderr: '',
       };
     }

@@ -44,7 +44,7 @@ Post nothing on GitHub and publish nothing.
  rules.
  */
 export const SEND_BACK_TAIL: string =
-  `Build a package (\`pants --no-pantsd export-codegen //package/<package path>:build\`; it costs a small part of what \`mise run\` does) before its tests and its lint: several suites read the built copy, and a stale one fails for no fault of the source.
+  `Build a package (\`pants --no-pantsd export-codegen //package/<package path>:build\`) before its tests and its lint: several suites read the built copy, and a stale one fails for no fault of the source.
 
 Never run \`podman system migrate\`, \`podman system reset\` or \`podman system prune\`, and never stop or remove a container you did not start: the list of containers belongs to the whole account, and other agents are working in theirs. An agent that did so on 2026-12-17 hit the container in which another one was measuring. Where \`podman\` does not see your worktree (\`cannot chdir to\`, an empty \`/work\`), that check did not run: say so in the report, and it runs in the main checkout when your branch lands. A check that did not run is not a check that failed.
 
