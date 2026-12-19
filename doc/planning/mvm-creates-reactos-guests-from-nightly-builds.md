@@ -16,6 +16,25 @@ Only the owner declares the design accepted.
   Read here as:
   mvm builds its ReactOS image from a nightly build or something newer,
   and released versions of ReactOS are not supported.
+- First round of questions,
+  answered 2026-12-18 in the question tool:
+  - Purpose:
+    run programs by command,
+    with the same commands as Windows guests,
+    and see the guest's screen.
+    Recording ReactOS's own debug output was offered and not picked.
+  - Freshness:
+    every create checks for a newer nightly and reinstalls when there is one.
+    The recommendation was to keep one build until `mvm update`,
+    because an install was expected to be slow.
+    The first measured install took about a minute,
+    so that reason is gone and the answer stands.
+  - A nightly that does not install or never becomes usable:
+    try the one before it once,
+    then stop,
+    naming the build used and the build that failed.
+  - Unpacking the archive:
+    `bsdtar`.
 
 ## Facts the design rests on
 
@@ -52,28 +71,45 @@ so a ReactOS guest is usable only when some agent answers from inside it.
   7.6.2 and 100.0.0 from
   [Fedora's agent archive](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-qemu-ga/)
   hold `guest-exec` and import only older system libraries.
-  Whether they run on ReactOS is being tried.
+  Agents 7.5.0 and 7.6.2 started and printed their version
+  on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
+  Whether they answer over the virtio serial channel is being tried.
 - `virtio-win.iso` still carries the virtio serial driver for Windows XP and Server 2003 on x86.
 - ReactOS carries its own virtio network driver and no virtio disk driver,
   so its disk cannot use the virtio bus mvm gives other guests.
 - ReactOS has no PowerShell,
   so `mvm exec` needs a `cmd.exe` form.
 
+### How an install went without input
+
+Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
+
+- Overwriting `i386/unattend.inf` and `freeldr.ini` inside the ISO,
+  each padded to its old length,
+  was enough.
+  The ISO did not have to be built again.
+- The install reached a desktop with no key pressed.
+- The `[GuiRunOnce]` section ran a command file from a second CD.
+- A wizard titled "New Hardware Wizard" stayed open for a device named "Other ACPI device".
+
+### What checking on every create changes
+
+- Each guest's disk is a layer over the template file
+  (`package/mvm/cli/src/create.ts`),
+  so a template that a guest uses must not be replaced under it.
+  ReactOS templates therefore get one file per nightly build,
+  and an old one is removed when no guest's disk refers to it.
+
 ## Dependencies to choose
 
 - The nightly build flavour.
-- The program that unpacks `.7z`.
 - The guest agent and the channel it answers on.
 - The way the unattended answers reach the installer.
 
 ## Questions still open
 
-- What a ReactOS guest is for,
-  which decides the commands that must work.
 - Which nightly flavour mvm takes.
-- When a newer nightly replaces the one in use.
-- What unpacks the archive.
-- After those:
-  what happens when the newest nightly does not install,
-  which agent is used,
-  and which limits against Windows guests are acceptable.
+- What a create does when the build listing cannot be reached.
+- How the screen command looks and which guests get it.
+- Which agent is used and over which channel.
+- Which limits against Windows guests are acceptable.
