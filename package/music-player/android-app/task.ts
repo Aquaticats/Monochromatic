@@ -91,7 +91,7 @@ export default {
   },
   "lint:detekt": {
     "description": "Enforce KDoc on this app's Kotlin via the shared kotlin-linter",
-    "run": "../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput=./app/src --no-daemon --console=plain"
+    "run": "../../linter/kotlin/gradlew --project-dir ../../linter/kotlin detektCheck -PdetektInput=../../music-player/android-app/app/src --no-daemon --console=plain"
   },
   "format:clippy": {
     "description": "Apply Clippy's machine-applicable suggestions to every Android-native Rust target",
