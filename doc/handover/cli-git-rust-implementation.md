@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:46:07-05:00)
+### The coordinating session's open work (2026-12-18T22:51:29-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -11784,7 +11784,14 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   the same night:
   "Sorry,
   changed my mind - the old issues must not be started before mise is completely removed.",
-  which replaced the answer "Start them after Pants wave 2");
+  which replaced the answer "Start them after Pants wave 2").
+  That hold covers every old review issue,
+  not only the numbered ones:
+  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues may fill free agent slots before Mise is removed
+  (for example 1618,
+  1649 and 1762),
+  the owner chose "Hold all old issues (Recommended)",
+  so free slots go to the Pants and Mise work;
   and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);

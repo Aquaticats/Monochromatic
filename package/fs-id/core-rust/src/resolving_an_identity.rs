@@ -365,19 +365,23 @@ fn linux_zfs_dataset(
 ///     It needs no special rights.
 ///     Filesystems without a UUID,
 ///     such as ZFS and `tmpfs`,
-///     give an empty line.
+///     give an empty line,
+///     which becomes an error saying so in words:
+///     shown as refused text it would read `""`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// spawnSync('findmnt', ['--target', path, '--output=UUID', '--noheadings']).stdout
+/// const uuid = spawnSync('findmnt', ['--target', path, '--output=UUID', '--noheadings']).stdout;
+/// if (uuid.trim() === '') throw new Error('findmnt printed no UUID for this filesystem');
+/// return uuid;
 /// ```
 fn linux_filesystem_uuid(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<String, AnyError> {
     // `&[...]` lends a list made on the spot.
-    // `?` returns a file error as `AnyError`, and `Ok(...)` wraps the text it let through.
-    return Ok(computer.command_output(
+    // `?` returns a file error as `AnyError`.
+    let uuid: String = computer.command_output(
         "findmnt",
         &[
             OsStr::new("--target"),
@@ -385,7 +389,14 @@ fn linux_filesystem_uuid(
             OsStr::new("--output=UUID"),
             OsStr::new("--noheadings"),
         ],
-    )?);
+    )?;
+    // `.trim()` drops the spaces and line break around the text, as in TS.
+    if uuid.trim().is_empty() {
+        // `.into()` turns the text into `AnyError`.
+        return Err("findmnt printed no UUID for this filesystem".into());
+    }
+    // `Ok(...)` wraps the text that passed.
+    return Ok(uuid);
 }
 
 /// What:

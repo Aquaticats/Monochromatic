@@ -1,7 +1,6 @@
 # monochromatic-fs-id-c-library
 
-Lets a program in another language use [`monochromatic-fs-id`](../core-rust/README.md)
-by opening a shared library:
+Lets a program in another language use [`monochromatic-fs-id`](../core-rust/README.md) by opening a shared library:
 `.so`,
 `.dylib` or `.dll`.
 
@@ -40,7 +39,7 @@ fs-uuid_1bb3d23e-...
 runtime
 device-number
 device-number_82
-no fs-uuid: "" cannot name a filesystem
+no fs-uuid: findmnt printed no UUID for this filesystem
 ```
 
 ```text

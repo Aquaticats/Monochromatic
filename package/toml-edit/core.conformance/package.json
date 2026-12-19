@@ -19,6 +19,16 @@
     "src",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "test:conformance": {
+        "env": [
+          "GH_TOKEN",
+          "GITHUB_TOKEN"
+        ]
+      }
+    }
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
