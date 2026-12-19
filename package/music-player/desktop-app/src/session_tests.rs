@@ -9,6 +9,7 @@ fn current_json_round_trip_preserves_fields() {
     let original = Session {
         source_root: Some(PathBuf::from("/music/Artist")),
         selected: Some(PathBuf::from("/music/Artist/01.flac")),
+        selected_sealed: None,
         position_secs: 12.5,
         volume: 0.7,
         playback_mode: PlaybackMode::ShufflePage,

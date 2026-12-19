@@ -18,10 +18,7 @@ use std::path::{
 /// Imports the header probe that supplies a missing length.
 use crate::duration_probe::probe_duration_secs;
 /// Imports the peak cache module and its handle that supply a cached decision.
-use crate::peakcache::{
-    self,
-    CacheHandle,
-};
+use crate::peakcache::CacheHandle;
 /// Imports the track measure and the decision conversion that peeking returns.
 use crate::track_measure::{
     TrackMeasure,
@@ -56,10 +53,7 @@ pub(crate) fn peek_measure(
     // ```ts
     // const decision = fingerprint(path) === null ? null : cache.get(fingerprint(path));
     // ```
-    let decision = match peakcache::fingerprint(path) {
-        Some(key) => cache.get(key),
-        None => None,
-    };
+    let decision = cache.get_path(path);
     let measure = match decision {
         Some(found) => measure_from_decision(&found),
         None => TrackMeasure::default(),
