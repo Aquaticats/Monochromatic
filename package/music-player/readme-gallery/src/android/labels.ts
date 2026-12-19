@@ -75,11 +75,14 @@ export async function waitForLabel(
      The tree as the app publishes it.
      */
     const nodes = await uiNodes({ target: adb, },);
-    return matchingNodes({
+    /**
+     Controls that would receive the tap in this frame.
+     */
+    const visible = matchingNodes({
       label,
       nodes,
-    },)
-      .length > 0;
+    },);
+    return visible.length > 0;
   }
   /**
    Whether the label arrived in time.
@@ -296,7 +299,9 @@ export function matchingNodes(
        Field bounds on this display after the keyboard hides.
        */
       const { rect: column, } = field;
-      if ((rect.top < column.bottom) || (rect.left >= column.right) || (rect.right <= column.left))
+      if ((rect.top < column.bottom)
+        || (rect.left >= column.right)
+        || (rect.right <= column.left))
         return false;
     }
     return labelMatches({
