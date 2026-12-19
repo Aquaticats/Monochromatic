@@ -200,6 +200,13 @@ fixed by the same writer,
 and merged after their tests,
 `clippy` and real calls passed on the merged tree.
 
+The daily CI run of 2026-12-19 (`50473600576`) failed `a_preserved_path_is_not_canonicalized` on Windows.
+That test came with the command's `--no-canonicalize`:
+it plays Linux on any host and expected `findmnt --target /alias`,
+while `std::path::absolute` on a Windows host makes the path `D:\alias`.
+The library behaved as designed;
+`bcec33d43fc` takes the expected target from the same call the library makes.
+
 A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
 a review on Claude Sonnet sent it back for a revision.

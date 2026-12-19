@@ -2,40 +2,54 @@
 
 ## What is open
 
-CI has not yet run `package/fs-id` on macOS or Windows since the TypeScript package began calling the Rust library through `node:ffi`,
-nor since the ZFS and Windows changes of 2026-12-19,
-nor built the `fs-id` command of `package/fs-id/cli`,
-whose tests `package/fs-id/core/bin/run-host-evidence.ts` runs since `9b6a5283074`.
-Linux passed in the push checks.
+CI has run `package/fs-id` on macOS since the TypeScript package began calling the Rust library through `node:ffi`,
+and it passed there;
+Windows still has to pass.
 A push starts only the Linux job:
-the daily run of `push-checks` starts `fs-id-macos` and `fs-id-windows`
-(`package/monorepo-task/core-exec/src/ci-push-checks-types.ts`,
-`CheckPlatform`).
+the daily run of `push-checks` and a manual dispatch start `fs-id-macos` and `fs-id-windows`
+(`package/monorepo-task/core-exec/src/ci-push-checks-decision.ts`:
+"a manual dispatch runs every check").
+
+## What the daily run of 2026-12-19 showed
+
+Run `50473600576` (head `01857bb8251`):
+
+- macOS passed:
+  the Rust library's tests,
+  the `fs-id` command's tests,
+  and the `node:ffi` call,
+  which printed `{"platform":"darwin","architecture":"arm64","source":"volume-uuid","stable":true}`.
+- Windows failed in `a_preserved_path_is_not_canonicalized`,
+  a test that plays Linux on a Windows host and expected `/alias` where the host makes `D:\alias`.
+  The library was not at fault;
+  `bcec33d43fc` fixes the test.
+  The rest of the Windows evidence (the command's tests and the `node:ffi` call) did not run,
+  because the evidence script stops at the first failing step.
 
 ## What waits for it
 
-The systemd user unit `fs-id-ci-daily-run-wait` runs `~/temp/agent/fs-id-ci-check-2026-12-19/wait-for-daily-run.ts` from the main checkout.
-Every two minutes it writes `wait-status.txt` in that folder.
-When both `fs-id` jobs of the first daily run created after 2026-12-19T02:20:00Z have ended,
-it writes `daily-summary.txt`,
-`daily-run.json`,
-`daily-macos.log` and `daily-windows.log` there and exits 0.
-It exits 3 at 2026-12-20T02:30:00Z and 2 after twenty failed polls in a row.
+A manual dispatch of `push-checks` on `bcec33d43fc`,
+run `50474799855`,
+re-runs both systems.
+The systemd user unit `fs-id-ci-dispatch-run-wait` runs `~/temp/agent/fs-id-ci-check-2026-12-19/wait-for-dispatch-run.ts`:
+it writes `dispatch-status.txt` there every minute,
+saves `dispatch-macos.log` and `dispatch-windows.log` when both `fs-id` jobs have ended and exits 0,
+and exits 3 after two hours or 2 after twenty failed polls in a row.
 
 ## How to read the result
 
 - The run steps carry `continue-on-error`,
   so a step conclusion of `success` proves nothing.
-  A system passed only when its `record fs-id-<system> ci-push-checks-fs-id-v2` step concluded `success`.
-- A job that was cancelled or skipped is no evidence:
-  start the unit again for the next daily run,
-  with `START` in the script moved past the cancelled run.
-- The run tests the head commit of its time;
-  read `headSha` in `daily-run.json` before blaming `node:ffi` or a later change.
+- The record steps never run on a daily or dispatched run:
+  `recordInstructionOf` in `package/monorepo-task/core-exec/src/ci-push-checks-decision.ts` answers `never` for every run but a push to `main`.
+  So the job log is the evidence:
+  every test result line `ok`,
+  no `FAILED`,
+  and the `node:ffi` line with `"stable":true` at the end.
+- A finished job's log can be read through `gh api --allow-escape-sequences repos/Aquaticats/Monochromatic/actions/jobs/<job id>/logs`
+  while the rest of the run is still going;
+  `gh run view --log` refuses until the whole run ends.
 - A real failure gets fixed on `main`,
-  and its log goes into the decision record it concerns:
-  `doc/decision/the-typescript-filesystem-identity-package-calls-the-rust-one.md`,
-  `doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md` or
-  `doc/decision/windows-reads-the-volume-serial-of-the-file-itself.md`.
-- When both systems passed,
-  record that in the first of those records and delete this handover.
+  and its log goes into the decision record it concerns.
+- When Windows passed too,
+  record both systems in `doc/decision/the-typescript-filesystem-identity-package-calls-the-rust-one.md` and delete this handover.
