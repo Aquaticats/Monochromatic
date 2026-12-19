@@ -441,3 +441,54 @@ and 1.040 with mounted `registry` and `build` (range 0.658 to 1.732).
 The full cargo-shadow suite ended status 0 with 1674 tests run across 7 binaries,
 1674 passed,
 30 skipped.
+
+## The second gate review fixes
+
+A second gate review of `cde1f13d1ec` found three important faults:
+the saved recursive bind at `<state>/shared-source` stayed mounted and gave namespaced programs read-write
+access to the shared Cargo home;
+top-level symbolic links,
+FIFOs and sockets made every private verb exit 1,
+because they were read through that saved path;
+and three behaviours had tests that could not fail.
+Its probes were rerun before the fixes:
+with `cde1f13d1ec`,
+a build script reading `<state>/shared-source` deleted a shared top-level marker and wrote a file
+into the shared registry,
+and a dangling top-level link made `cargo metadata --offline` exit 1 with
+`could not read the Cargo home entry .../state/shared-source/dangling`.
+
+The saved recursive bind is now detached with `umount2(..., MNT_DETACH)` after the private view is placed,
+and a build script test tries to delete shared top-level and registry files and write new files through that path;
+the shared home stays unchanged.
+Top-level entries are planned on the real shared path before the tmpfs hides it:
+regular files are staged and copied privately,
+symbolic links (including dangling,
+relative,
+folder and into-home links) are recreated with their target text,
+a `registry` or `git` link to a folder is resolved into a copy-on-write overlay lower layer,
+folders are bound live or overlaid as before,
+and FIFOs,
+sockets and other special entries are omitted without stopping the build.
+A new test creates each of those entries in a disposable Cargo home and runs a namespaced build.
+
+The three behaviours now have tests that fail when their code is removed:
+`registry` and `git` writes from a build script stay out of the shared folders,
+a top-level regular file is read from a private copy and its rewrite stays out of the shared file,
+and a missing configured `build` folder under the shared home is created and receives the build output.
+The configured build folder check now names any literal top-level folder under the shared home from
+`CARGO_BUILD_BUILD_DIR` (which wins over the shared config) or the shared config template,
+resolves missing parts through a symlinked `CARGO_HOME`,
+and creates that folder before planning the view.
+Every path placed into overlay options,
+the state folder and the lower,
+upper and work folders,
+is checked for `:`,
+`,` and `\` and refused with a message naming the path role and character.
+The README now states the remaining limits,
+including the hard-link change for a plain build folder,
+the tmpfs mode `700`,
+snapshot staleness,
+and omitted new top-level entries or folders.
+The mount-privatization comments and README now say the `MS_PRIVATE` call is defensive because inherited shared
+mounts normally arrive as slaves in a user namespace.

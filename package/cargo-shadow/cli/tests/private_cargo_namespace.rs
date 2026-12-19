@@ -20,8 +20,10 @@ use std::fs::{
     self,
     File,
 };
+use std::os::fd::AsRawFd;
 use std::os::unix::ffi::OsStrExt;
 use std::os::unix::fs::symlink;
+use std::os::unix::net::UnixListener;
 use std::os::unix::process::CommandExt;
 use std::path::{
     Path,
@@ -188,6 +190,15 @@ impl World {
         };
     }
 
+    /// Writes the fixture package's `build.rs` script.
+    fn write_build_script(
+        &self,
+        source: &str,
+    ) {
+        fs::write(self.workspace.join("build.rs"), source)
+            .expect("write the fixture build script");
+    }
+
     /// The path of one log of one run,
     /// named by the run's label and the log's role.
     fn log_path(
@@ -235,6 +246,8 @@ impl World {
         command.env("CARGO_NET_OFFLINE", "true");
         command.env("RUSTUP_AUTO_INSTALL", "0");
         command.env(PRIVATE_STATE_VARIABLE, &self.state);
+        command.env("PROBE_CARGO_HOME", &self.shared_home);
+        command.env("PROBE_STATE", &self.state);
         command.env_remove(REEXECUTED_AS_CARGO_VARIABLE);
         command.env_remove(REENTER_VARIABLE);
         let mut path: OsString = OsString::from(&self.shadow_directory);
@@ -474,6 +487,34 @@ fn run_in_private_mount_namespace(
         "the layout test {test} was started for {why}, and the child ran no single passing test:\n{stdout}\n{stderr}"
     );
     eprintln!("the layout test {test} ran inside a private user and mount namespace for {why}");
+}
+
+/// Creates a FIFO at the given path.
+fn make_fifo(path: &Path) {
+    let path_c: CString = CString::new(path.as_os_str().as_bytes()).expect("FIFO path holds no NUL");
+    // `unsafe { libc::mkfifo(..) }` creates the FIFO special file the layout carries.
+    let result: libc::c_int = unsafe { libc::mkfifo(path_c.as_ptr(), 0o600) };
+    assert_eq!(
+        result,
+        0,
+        "could not create the FIFO {}: {}",
+        path.display(),
+        std::io::Error::last_os_error()
+    );
+}
+
+/// Creates a Unix socket at a shared top-level path,
+/// using a short `/proc/self/fd` spelling for the long scratch path.
+fn make_socket(path: &Path) -> UnixListener {
+    let parent: &Path = path.parent().expect("a socket path has a parent");
+    let folder: File = File::open(parent).expect("open the socket folder");
+    let name: String = path
+        .file_name()
+        .expect("a socket path has a file name")
+        .to_string_lossy()
+        .to_string();
+    let short: String = format!("/proc/self/fd/{}/{name}", folder.as_raw_fd());
+    return UnixListener::bind(&short).expect("bind a Unix socket in the shared Cargo home");
 }
 
 /// Makes one recursive bind mount inside the test's own user and mount namespace.
@@ -769,6 +810,324 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
     run_in_private_mount_namespace(
         NAMESPACE_CHILD_VARIABLE,
         "mounted registry and build below a disposable Cargo home",
+    );
+}
+
+#[test]
+fn the_saved_shared_bind_is_detached_before_the_command_runs() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let shared: &Path = &world.shared_home;
+    fs::write(shared.join("config.toml"), "# shared config\n").expect("write shared config");
+    fs::write(shared.join("precious"), "precious").expect("write shared top-level marker");
+    fs::create_dir_all(shared.join("registry")).expect("make shared registry");
+    fs::write(shared.join("registry").join("precious-crate"), "precious-crate")
+        .expect("write shared registry marker");
+    world.write_build_script(
+        r#"
+use std::env;
+use std::fs;
+fn main() {
+    let state = env::var("PROBE_STATE").expect("PROBE_STATE");
+    let side = format!("{state}/shared-source");
+    let _ = fs::remove_file(format!("{side}/config.toml"));
+    let _ = fs::remove_file(format!("{side}/precious"));
+    let _ = fs::remove_file(format!("{side}/registry/precious-crate"));
+    let _ = fs::create_dir_all(format!("{side}/registry"));
+    let _ = fs::write(format!("{side}/top-write"), "leak");
+    let _ = fs::write(format!("{side}/registry/new-crate"), "leak");
+}
+"#,
+    );
+    let before: Vec<String> = entries(shared);
+    let mut command: Command = world.command(
+        "detached-source",
+        &["build", "--offline"],
+        &world.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the detached-source build");
+    let status: ExitStatus = wait_finished(&mut child, "the detached-source namespaced build");
+    assert!(
+        status.success(),
+        "the detached-source build failed with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert_eq!(
+        entries(shared),
+        before,
+        "a write or delete through the saved shared bind changed the shared Cargo home {}",
+        shared.display(),
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("config.toml")).expect("read shared config"),
+        "# shared config\n"
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("precious")).expect("read shared marker"),
+        "precious"
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("registry").join("precious-crate"))
+            .expect("read shared registry marker"),
+        "precious-crate"
+    );
+    assert!(!shared.join("top-write").exists());
+    assert!(!shared.join("registry").join("new-crate").exists());
+}
+
+#[test]
+fn top_level_links_and_special_entries_do_not_stop_a_build() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let shared: &Path = &world.shared_home;
+    let outside_file: PathBuf = world.root.join("outside-file");
+    fs::write(&outside_file, "").expect("write outside file");
+    fs::create_dir_all(world.root.join("outside-dir")).expect("make outside folder");
+    fs::create_dir_all(world.root.join("backing-reg")).expect("make backing registry");
+    fs::write(shared.join("top.cfg"), "inside\n").expect("write top file");
+    symlink("missing", shared.join("dangling")).expect("make dangling symlink");
+    symlink("../outside-dir", shared.join("relative-folder")).expect("make relative folder link");
+    symlink("../outside-file", shared.join("config.toml")).expect("make relative file link");
+    symlink(shared.join("top.cfg"), shared.join("cfg")).expect("make link into home");
+    symlink("../backing-reg", shared.join("registry")).expect("make registry folder link");
+    make_fifo(&shared.join("pipe"));
+    let _listener: UnixListener = make_socket(&shared.join("socket"));
+    let before: Vec<String> = entries(shared);
+    let mut command: Command = world.command(
+        "special-entries",
+        &["metadata", "--offline", "--format-version", "1"],
+        &world.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the special-entries run");
+    let status: ExitStatus = wait_finished(&mut child, "the special-entries namespaced run");
+    assert!(
+        status.success(),
+        "a top-level link, FIFO or socket stopped the namespaced run with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert_eq!(
+        entries(shared),
+        before,
+        "the special-entries run changed the shared Cargo home {}",
+        shared.display(),
+    );
+    assert!(
+        fs::symlink_metadata(shared.join("config.toml"))
+            .expect("read shared config link")
+            .file_type()
+            .is_symlink(),
+        "the shared config link did not stay a link"
+    );
+    assert_eq!(fs::read_to_string(&outside_file).expect("read outside file"), "");
+}
+
+#[test]
+fn registry_and_git_writes_stay_in_the_private_view() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let shared: &Path = &world.shared_home;
+    fs::create_dir_all(shared.join("registry")).expect("make shared registry");
+    fs::write(shared.join("registry").join("shared-crate"), "registry-row")
+        .expect("write shared registry marker");
+    fs::create_dir_all(shared.join("git")).expect("make shared git");
+    fs::write(shared.join("git").join("shared-git"), "git-row")
+        .expect("write shared git marker");
+    world.write_build_script(
+        r#"
+use std::env;
+use std::fs;
+fn main() {
+    let home = env::var("PROBE_CARGO_HOME").expect("PROBE_CARGO_HOME");
+    fs::write(format!("{home}/registry/new-crate"), "private-registry-write")
+        .expect("write registry through the private view");
+    fs::write(format!("{home}/git/new-git"), "private-git-write")
+        .expect("write git through the private view");
+}
+"#,
+    );
+    let registry_before: Vec<String> = entries(&shared.join("registry"));
+    let git_before: Vec<String> = entries(&shared.join("git"));
+    let mut command: Command = world.command(
+        "copy-on-write",
+        &["build", "--offline"],
+        &world.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the copy-on-write build");
+    let status: ExitStatus = wait_finished(&mut child, "the copy-on-write namespaced build");
+    assert!(
+        status.success(),
+        "the copy-on-write build failed with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert_eq!(
+        entries(&shared.join("registry")),
+        registry_before,
+        "a registry write reached the shared registry"
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("registry").join("shared-crate"))
+            .expect("read shared registry marker"),
+        "registry-row"
+    );
+    assert_eq!(
+        entries(&shared.join("git")),
+        git_before,
+        "a git write reached the shared git folder"
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("git").join("shared-git"))
+            .expect("read shared git marker"),
+        "git-row"
+    );
+}
+
+#[test]
+fn a_top_level_shared_file_is_copied_into_the_private_view() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let shared: &Path = &world.shared_home;
+    fs::write(shared.join("top-file"), "shared-top").expect("write shared top file");
+    world.write_build_script(
+        r#"
+use std::env;
+use std::fs;
+fn main() {
+    let home = env::var("PROBE_CARGO_HOME").expect("PROBE_CARGO_HOME");
+    let seen = fs::read_to_string(format!("{home}/top-file"))
+        .expect("read top-file from the private Cargo home");
+    assert_eq!(seen.trim(), "shared-top");
+    fs::write(format!("{home}/top-file"), "private-write")
+        .expect("write top-file in the private Cargo home");
+}
+"#,
+    );
+    let mut command: Command = world.command(
+        "private-top-file",
+        &["build", "--offline"],
+        &world.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the private-top-file build");
+    let status: ExitStatus = wait_finished(&mut child, "the private-top-file namespaced build");
+    assert!(
+        status.success(),
+        "the private-top-file build failed with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert_eq!(
+        fs::read_to_string(shared.join("top-file")).expect("read shared top file"),
+        "shared-top",
+        "a write to a copied top-level file reached the shared file"
+    );
+}
+
+#[test]
+fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_output() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let shared: &Path = &world.shared_home;
+    let build_folder: PathBuf = shared.join("build");
+    assert!(!build_folder.exists(), "the fixture must start without a build folder");
+    let database: PathBuf = shared.join(GLOBAL_CACHE_FILE);
+    let database_before: Vec<u8> = fs::read(&database).expect("read seeded shared database");
+    let build_dir: PathBuf = build_folder.join("plain");
+    let mut command: Command = world.command(
+        "missing-build",
+        &["build", "--offline"],
+        &build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the missing-build build");
+    let status: ExitStatus = wait_finished(&mut child, "the missing-build namespaced build");
+    assert!(
+        status.success(),
+        "the missing-build namespaced build failed with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert!(
+        folder_holds_regular_file(&build_folder),
+        "the missing shared build folder {} received no build output",
+        build_folder.display(),
+    );
+    assert_quick_check_ok(&database);
+    let database_after: Vec<u8> = fs::read(&database).expect("read shared database after build");
+    assert_eq!(
+        database_after, database_before,
+        "the missing-build run changed the shared database {}",
+        database.display()
+    );
+    assert!(!shared.join(JOURNAL_FILE).exists());
+}
+
+#[test]
+fn a_missing_custom_build_folder_named_through_a_symlinked_cargo_home_receives_shared_output() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let link: PathBuf = world.root.join("cargo-home-link");
+    symlink(&world.shared_home, &link).expect("make the Cargo home link");
+    let build_dir: PathBuf = link.join("custom-build").join("plain");
+    let mut command: Command = world.command(
+        "linked-home-build",
+        &["build", "--offline"],
+        &build_dir,
+        false,
+    );
+    command.env("CARGO_HOME", &link);
+    command.env("CARGO_BUILD_BUILD_DIR", &build_dir);
+    command.env("PROBE_CARGO_HOME", &link);
+    let mut child: Child = command.spawn().expect("start the linked-home build");
+    let status: ExitStatus = wait_finished(&mut child, "the linked-home namespaced build");
+    assert!(
+        status.success(),
+        "the linked-home build failed with {status:?}; logs are in {}",
+        world.root.display(),
+    );
+    assert!(
+        folder_holds_regular_file(&world.shared_home.join("custom-build")),
+        "the missing custom build folder {} received no build output",
+        world.shared_home.join("custom-build").display(),
+    );
+}
+
+#[test]
+fn an_overlay_lower_path_holding_a_delimiter_is_refused_with_a_clear_message() {
+    if !programs_or_skip() {
+        return;
+    }
+    let world: World = World::new();
+    let backing: PathBuf = world.root.join("back:ing");
+    fs::create_dir_all(&backing).expect("make the colon-named backing folder");
+    symlink("../back:ing", world.shared_home.join("registry"))
+        .expect("make the registry folder link");
+    let mut command: Command = world.command(
+        "bad-overlay-lower",
+        &["metadata", "--offline", "--format-version", "1"],
+        &world.default_build_dir,
+        false,
+    );
+    let mut child: Child = command.spawn().expect("start the bad-overlay-lower run");
+    let status: ExitStatus = wait_finished(&mut child, "the bad-overlay-lower refusal");
+    let stderr: String = fs::read_to_string(world.log_path("bad-overlay-lower", "stderr"))
+        .expect("read the refusal's standard error");
+    assert!(!status.success(), "a colon overlay lower path was accepted: {stderr}");
+    assert!(
+        stderr.contains("overlay lower folder") && stderr.contains("`:`"),
+        "the refusal does not name the lower path and the overlay delimiter: {stderr}"
     );
 }
 

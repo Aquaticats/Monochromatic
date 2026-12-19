@@ -167,34 +167,62 @@ Cargo runs with `CARGO_NET_OFFLINE=true` in that namespace;
 `info` and other online or registry-writing verbs stay on the shared Cargo home and its lock.
 The state tmpfs and private home leave no files in the state folder after the command ends.
 
-The private home is populated from the saved recursive bind:
-a folder named `registry` or `git`,
-whether a child mount or a plain folder,
-becomes a copy-on-write overlay over the saved shared copy;
+The private home is populated from a plan resolved on the real shared path before the tmpfs hides it,
+and the saved recursive bind is detached with `MNT_DETACH` once the view is built,
+so no namespaced path can reach the shared home through it.
+A folder named `registry` or `git`,
+whether a child mount,
+a plain folder,
+or a symbolic link to a folder,
+becomes a copy-on-write overlay over its resolved shared copy;
 every other shared folder,
 including `build` whether it is a child mount or a plain folder,
 is recursively bound live at the same path so Cargo's build output reaches the shared build folder;
 and every top-level shared regular file is copied into the private home so Cargo can read `config.toml` and `credentials.toml` without writing them shared.
-A `build` folder that does not exist is created in the shared home only when the configured build directory points under it.
+Top-level symbolic links are recreated with the same target,
+including dangling,
+relative and into-home links;
+FIFOs,
+sockets and other special entries are omitted from the view.
+
+A configured build directory under the shared home creates its literal top-level folder in the shared home before the view is planned.
+`CARGO_BUILD_BUILD_DIR` takes precedence over the shared Cargo config,
+and a `CARGO_HOME` spelled through a symbolic link resolves to its real path.
+A build folder that does not exist is created only when that configured directory points under it.
 
 Limits of this view:
 
 - The recursive bind is a snapshot of the shared Cargo home's top-level entries:
   entries created there after the namespace starts are invisible to the namespaced command,
   and changes to a copied top-level file after the snapshot are not seen.
+  New top-level entries written by a namespaced Cargo command land in the private tmpfs and disappear when it ends.
+- A missing top-level build folder is created before the view only when the configured build directory resolves under the shared home with a literal first folder name;
+  a relative build directory or a first component holding Cargo's placeholder is not pre-created.
+  An absent `CARGO_TARGET_DIR` or another new folder under the home is not pre-created and its writes land in the private tmpfs.
+- When `build` is a plain folder under the home,
+  `build` is a separate bind mount in the namespace,
+  so Cargo's uplift into the target directory may copy instead of hard-link and a no-op build may change the executable's inode;
+  on a host where the build folder is its own filesystem,
+  both plain and namespaced builds report one link.
+- The private home is a tmpfs mounted with mode `700`,
+  not the shared home's original mount and permissions.
 - The `registry` and `git` overlays read their lower layer from the shared folder;
   changing a lower layer while an overlay is mounted has undefined behaviour in overlayfs
   (`Documentation/filesystems/overlayfs.rst`,
   "Changes to underlying filesystems").
-- A state folder whose path holds `:`,
-  `,` or `\` is refused with a message naming the state folder and the character,
-  because overlay mount options cannot carry it.
+- Every path placed into overlay mount options,
+  the state folder and the overlay lower,
+  upper and work folders,
+  is refused with a message naming the path and the character when it holds `:`,
+  `,` or `\`.
 - Writes to shared folders other than `registry` and `git`,
   including `build`,
   reach the shared folder.
 
-Only a mount that is shared and holds a target of the view is made private,
-with `MS_PRIVATE` and no recursive descent;
+If mountinfo reports the deepest mount holding the state folder or the shared Cargo home as shared,
+the shadow calls `MS_PRIVATE` on that mount without recursive descent.
+In a user namespace inherited shared mounts normally arrive as slaves,
+so this is defensive;
 inherited worktree mounts keep their propagation and follow the host's unmounts (issue 6992).
 Without the variable,
 or with `--help` or `--version`,

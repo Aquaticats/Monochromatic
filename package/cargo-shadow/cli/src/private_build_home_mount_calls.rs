@@ -17,13 +17,18 @@ use std::path::{Path, PathBuf};
 
 /// The environment variable holding the private Cargo state folder.
 use crate::private_build_home::PRIVATE_STATE_VARIABLE;
+/// Planning the top-level entries while the shared Cargo home is still visible.
+use crate::private_build_home_entry_plan::{
+    PlannedEntry,
+    configured_shared_build_top_level,
+    plan_view_entries,
+};
 /// Rules and file copies for the entries placed into the private Cargo home view.
 use crate::private_build_home_mount_entries::{
-    build_dir_uses_shared_build,
     copy_shared_file,
-    is_private_cargo_home_entry,
     make_private_directory,
     make_private_empty_file,
+    make_private_symlink,
     validate_overlay_option_path,
 };
 /// Selects the shared mounts that must be made private before mounting.
@@ -179,6 +184,32 @@ fn mount_bind_tree(
 
 
 /// What:
+/// `fn detach_mount(path: &Path) -> Result<(), String>` lazily detaches one mount point with `MNT_DETACH`.
+/// Why:
+/// The saved recursive bind of the shared Cargo home must not stay reachable inside the namespace once the private
+/// view is built;
+/// otherwise a namespaced program could write or delete shared files through it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function detachMount(path: string): void { /* umount2(path, MNT_DETACH) */ }
+/// ```
+fn detach_mount(path: &Path) -> Result<(), String> {
+    let target_c: CString = path_c_string(path)?;
+    // `MNT_DETACH` removes the mount from this namespace lazily while every open reference stays valid.
+    let result: libc::c_int = unsafe { libc::umount2(target_c.as_ptr(), libc::MNT_DETACH) };
+    if result == 0 {
+        return Ok(());
+    }
+    return Err(format!(
+        "could not detach the saved shared Cargo home bind {} for a private Cargo namespace: {}",
+        path.display(),
+        std::io::Error::last_os_error()
+    ));
+}
+
+
+/// What:
 /// `fn mount_private_overlay(lower, target, state, label)` puts a copy-on-write overlay over one shared folder.
 /// Why:
 /// The shared registry and git trees must stay untouched,
@@ -199,11 +230,14 @@ fn mount_private_overlay(
     state: &Path,
     label: &str,
 ) -> Result<(), String> {
+    validate_overlay_option_path(lower, "the overlay lower folder")?;
     // `format!` builds the upper and work folder names from the fixed label.
     let upper: PathBuf = state.join(format!("{label}-upper"));
     let work: PathBuf = state.join(format!("{label}-work"));
     make_private_directory(&upper)?;
     make_private_directory(&work)?;
+    validate_overlay_option_path(&upper, "the overlay upper folder")?;
+    validate_overlay_option_path(&work, "the overlay work folder")?;
     // `format!` builds the overlay's option text; the lower layer is the saved shared copy and writes go to the state.
     let options: String = format!(
         "lowerdir={},upperdir={},workdir={}",
@@ -229,15 +263,11 @@ fn mount_private_overlay(
 /// function mountPrivateView(): void {
 ///   mount('tmpfs', state, 'tmpfs', 0, 'mode=700');
 ///   rbind(shared, join(state, 'shared-source'));
+///   const planned = planViewEntries(shared, join(state, 'shared-source'), join(state, 'staged-files'));
 ///   mount('tmpfs', shared, 'tmpfs', 0, 'mode=700');
 ///   makePrivateFiles(shared);
-///   for (const entry of readdir(join(state, 'shared-source'))) {
-///     if (isPrivateCargoHomeEntry(entry)) continue;
-///     if (entry === 'registry' || entry === 'git') overlay(entry);
-///     else if (entry === 'build') rbind(entry);
-///     else if (entry is dir) rbind(entry);
-///     else copyFile(entry);
-///   }
+///   placePlannedEntries(shared, state, planned);
+///   umount2(join(state, 'shared-source'), MNT_DETACH);
 /// }
 /// ```
 pub(super) fn mount_private_view() -> Result<(), String> {
@@ -249,7 +279,7 @@ pub(super) fn mount_private_view() -> Result<(), String> {
         ));
     }
     let state: PathBuf = PathBuf::from(state_text);
-    validate_overlay_option_path(&state)?;
+    validate_overlay_option_path(&state, "the private Cargo state folder")?;
     let requested_shared: PathBuf = shared_cargo_home()?;
     fs::create_dir_all(&requested_shared).map_err(|error| {
         return format!(
@@ -264,15 +294,15 @@ pub(super) fn mount_private_view() -> Result<(), String> {
             requested_shared.display()
         );
     })?;
-    let shared_build: PathBuf = shared.join("build");
-    // A build folder that exists is always bound live; one absent is created only when Cargo's build directory points
-    // under it, so a Cargo home with no build output keeps its exact shared listing.
-    if shared_build.exists() || build_dir_uses_shared_build(&shared, &shared_build) {
-        if !shared_build.exists() {
-            fs::create_dir_all(&shared_build).map_err(|error| {
+    // A configured build folder under the shared home that does not exist yet is created before the view is planned,
+    // so Cargo's build output reaches the shared folder rather than disappearing in the private tmpfs.
+    if let Some(top_level) = configured_shared_build_top_level(&shared) {
+        let build_folder: PathBuf = shared.join(&top_level);
+        if fs::symlink_metadata(&build_folder).is_err() {
+            fs::create_dir_all(&build_folder).map_err(|error| {
                 return format!(
-                    "could not make {} in the shared Cargo home: {error}",
-                    shared_build.display()
+                    "could not make {} in the shared Cargo home for the configured build directory: {error}",
+                    build_folder.display()
                 );
             })?;
         }
@@ -294,65 +324,48 @@ pub(super) fn mount_private_view() -> Result<(), String> {
     // What:     Save a recursive bind of the shared Cargo home inside the state tmpfs.
     // Why:      A recursive bind loads the locked child mounts into a copy the new user namespace may read and bind,
     //           before the private tmpfs home hides them.
-    // Gotcha:   The saved copy is a snapshot path; later top-level entries created outside are not in the private view.
+    // Gotcha:   This saved copy is detached once the private view is placed, so no namespaced path can reach the
+    //           shared home through it.
     mount_bind_tree(&shared, &source)?;
+    let staging: PathBuf = state.join("staged-files");
+    let planned: Vec<PlannedEntry> = plan_view_entries(&shared, &source, &staging)?;
     mount_call("tmpfs", &shared, "tmpfs", 0, "mode=700")?;
     for name in [".package-cache", ".package-cache-mutate", ".global-cache"] {
         make_private_empty_file(&shared.join(name))?;
     }
 
-    // Vec<OsString> (siblings: &[OsString], Vec<PathBuf>) collects the shared entry names before they are bound.
-    let mut names: Vec<OsString> = Vec::new();
-    let listing = fs::read_dir(&source).map_err(|error| {
-        return format!(
-            "could not read the shared Cargo home {} for a private Cargo namespace: {error}",
-            source.display()
-        );
-    })?;
-    for entry in listing {
-        let entry = entry.map_err(|error| {
-            return format!(
-                "could not read one entry of the shared Cargo home {} for a private Cargo namespace: {error}",
-                source.display()
-            );
-        })?;
-        names.push(entry.file_name());
-    }
-    names.sort();
-
-    for name in names {
-        // `to_string_lossy()` lets the fixed private file names be compared against the entry name.
-        let name_text: String = name.to_string_lossy().to_string();
-        if is_private_cargo_home_entry(&name_text) {
-            continue;
-        }
-        let source_path: PathBuf = source.join(&name);
-        let target_path: PathBuf = shared.join(&name);
-        let metadata: fs::Metadata = fs::metadata(&source_path).map_err(|error| {
-            return format!(
-                "could not read the Cargo home entry {} for a private Cargo namespace: {error}",
-                source_path.display()
-            );
-        })?;
-        if metadata.is_dir() {
-            make_private_directory(&target_path)?;
-            // `canonicalize` resolves a linked entry to the folder the bind or overlay must carry.
-            let mounted_source: PathBuf =
-                fs::canonicalize(&source_path).unwrap_or_else(|_| source_path.clone());
-            if name_text == "registry" || name_text == "git" {
-                mount_private_overlay(&mounted_source, &target_path, &state, &name_text)?;
-            } else {
-                mount_bind_tree(&mounted_source, &target_path)?;
+    for entry in planned {
+        match entry {
+            PlannedEntry::CopyFile { name, staged } => {
+                let target_path: PathBuf = shared.join(&name);
+                let metadata: fs::Metadata = fs::metadata(&staged).map_err(|error| {
+                    return format!(
+                        "could not read the staged Cargo home file {} for a private Cargo namespace: {error}",
+                        staged.display()
+                    );
+                })?;
+                copy_shared_file(&staged, &target_path, &metadata)?;
             }
-        } else if metadata.is_file() {
-            copy_shared_file(&source_path, &target_path, &metadata)?;
-        } else {
-            return Err(format!(
-                "the Cargo home entry {} is neither a folder nor a regular file, so a private Cargo namespace cannot carry it",
-                source_path.display()
-            ));
+            PlannedEntry::Symlink { name, target } => {
+                make_private_symlink(&target, &shared.join(&name))?;
+            }
+            PlannedEntry::Directory {
+                name,
+                source: entry_source,
+                overlay,
+            } => {
+                let target_path: PathBuf = shared.join(&name);
+                make_private_directory(&target_path)?;
+                if overlay {
+                    let name_text: String = name.to_string_lossy().to_string();
+                    mount_private_overlay(&entry_source, &target_path, &state, &name_text)?;
+                } else {
+                    mount_bind_tree(&entry_source, &target_path)?;
+                }
+            }
         }
     }
+    detach_mount(&source)?;
     return Ok(());
 }
 
@@ -362,8 +375,9 @@ pub(super) fn mount_private_view() -> Result<(), String> {
 /// mount,
 /// just that mount and none below it.
 /// Why:
-/// A new mount namespace inherits shared peer-group membership;
-/// a mount made without first privatizing its exact holder reaches every shared peer on the host.
+/// A user namespace normally receives inherited shared mounts as slaves,
+/// which receive host events and send none back;
+/// this defensive call still makes any holder that mountinfo reports as shared private before mounting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

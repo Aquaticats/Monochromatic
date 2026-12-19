@@ -133,15 +133,21 @@ fn a_slave_holder_is_not_made_private() {
 }
 
 #[test]
-fn overlay_mount_options_refuse_state_paths_holding_their_delimiters() {
+fn overlay_mount_options_refuse_paths_holding_their_delimiters() {
     for state in ["/run/st:colon", "/run/st,comma", "/run/st\\backslash"] {
-        let refused = validate_overlay_option_path(Path::new(state))
+        let refused = validate_overlay_option_path(Path::new(state), "the private Cargo state folder")
             .expect_err("a state path holding an overlay delimiter is refused");
         assert!(
             refused.contains("private Cargo state folder") && refused.contains("overlay mount option"),
             "{state}: {refused}"
         );
     }
-    validate_overlay_option_path(Path::new("/run/ordinary-state"))
-        .expect("an ordinary state path is accepted");
+    let lower = validate_overlay_option_path(Path::new("/run/reg:istry"), "the overlay lower folder")
+        .expect_err("an overlay lower path holding a delimiter is refused");
+    assert!(
+        lower.contains("overlay lower folder") && lower.contains("`:`"),
+        "{lower}"
+    );
+    validate_overlay_option_path(Path::new("/run/ordinary-state"), "the private Cargo state folder")
+        .expect("an ordinary path is accepted");
 }
