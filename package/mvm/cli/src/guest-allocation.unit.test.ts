@@ -25,6 +25,9 @@ import {
   guestAllocation,
   guestOfImage,
   MEBIBYTES_PER_GIBIBYTE,
+  REACTOS_IMAGE,
+  REACTOS_MEMORY_MIB,
+  reactosMemoryNotes,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -105,5 +108,29 @@ await describe({
     },),
 
     //endregion A create that wrote one number
+
+    //region A ReactOS guest
+
+    it({
+      name: 'gives a ReactOS guest that wrote no memory 3 GiB, the most its devices reach',
+      fn: async () => {
+        const allocation = guestAllocation({ guest: REACTOS_IMAGE, },);
+        expect(allocation.memoryMiB,).toBe(REACTOS_MEMORY_MIB,);
+        expect(allocation.memoryMiB,).toBe(3 * MEBIBYTES_PER_GIBIBYTE,);
+        expect(reactosMemoryNotes({ allocation, osFamily: 'reactos', },),).toEqual([],);
+      },
+    },),
+    it({
+      name: 'gives a ReactOS guest the memory it asked for, and says above 3 GiB that its network will not work',
+      fn: async () => {
+        const allocation = guestAllocation({ guest: REACTOS_IMAGE, memoryGiB: 8, },);
+        expect(allocation.memoryMiB,).toBe(8 * MEBIBYTES_PER_GIBIBYTE,);
+        const [note,] = reactosMemoryNotes({ allocation, osFamily: 'reactos', },);
+        expect(note ?? '',).toContain('its network and USB devices will not work',);
+        expect(reactosMemoryNotes({ allocation, osFamily: 'linux', },),).toEqual([],);
+      },
+    },),
+
+    //endregion A ReactOS guest
   ],
 },);

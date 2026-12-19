@@ -15,6 +15,7 @@
 
 import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 
+import { REACTOS_MEMORY_MIB, } from './config.ts';
 import { domainXml, } from './domain-xml.ts';
 import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 
@@ -262,6 +263,9 @@ export function reactosVerifyTemplateDefinition({
   return domainXml({
     diskBus: 'sata',
     diskPath,
+    // The memory a guest gets, so the proof boot meets the network card and the
+    // tablet a guest has, and a guest meets no hardware its template never saw
+    memoryMiB: REACTOS_MEMORY_MIB,
     name,
     osFamily: 'reactos',
     screen: 'on',

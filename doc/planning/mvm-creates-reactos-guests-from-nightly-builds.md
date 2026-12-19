@@ -553,6 +553,17 @@ checked what the reviewer of the work asked:
   so `--screen off` is now refused for ReactOS;
   why a ReactOS guest without a video card never answers is not established.
 
+A fifth round,
+from 2026-12-19T05:28:14+00:00 to 2026-12-19T05:30:20+00:00,
+checked the 3 GiB default the owner chose:
+a ReactOS guest made without `--memory` got 3072 MiB and the USB tablet,
+`ipconfig` showed `10.0.2.15`,
+the gateway answered,
+`nslookup example.com` resolved,
+and its screen showed the desktop with no hardware wizard;
+one made with `--memory 8` printed that its network and USB devices will not work
+and got no tablet.
+
 ## Troubleshooting records
 
 Written on 2026-12-19 by DeepSeek V4.1 Flash runs through Pi,

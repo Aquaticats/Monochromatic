@@ -17,6 +17,7 @@ import {
   describeGuestAllocation,
   guestAllocation,
   guestOfImage,
+  reactosMemoryNotes,
 } from './guest-allocation.ts';
 import {
   diskBusOf,
@@ -202,6 +203,16 @@ export async function create({
     ...((vcpus === undefined) ? {} : { vcpus, }),
   });
   rl.info(`this guest gets ${describeGuestAllocation({ allocation, },)}`,);
+  /**
+   What the create says about a ReactOS guest given more memory than its devices reach.
+   */
+  const memoryNotes = reactosMemoryNotes({
+    allocation,
+    osFamily: guest.osFamily,
+  },);
+  for (const note of memoryNotes) {
+    rl.info(note,);
+  }
 
   rl.info('creating disk from template image...',);
   await qemuImg({
@@ -297,7 +308,10 @@ export async function create({
   },),);
   progress.ready = true;
   return {
-    notes: template.notes,
+    notes: [
+      ...template.notes,
+      ...memoryNotes,
+    ],
     sizeLine: describeGuestAllocation({ allocation, },),
   };
 }
