@@ -71,6 +71,18 @@ struct ARegisteredWorktreeWithoutAnIndex {
 fn a_registered_worktree_without_an_index(name: &str) -> ARegisteredWorktreeWithoutAnIndex {
     let fixture: PathBuf = fixture(name);
     let repository: PathBuf = repository(fixture.as_path(), "repo");
+    std::fs::write(repository.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(repository.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        repository.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=tracked",
+            "--",
+            "tracked.txt",
+        ],
+    );
     git(
         repository.as_path(),
         &[
@@ -139,6 +151,31 @@ fn a_cut_off_add_whose_folder_holds_only_its_git_file_has_no_hidden_edits() {
         Ok(Vec::new()),
         "a folder holding only its own .git file has no hidden edit to keep"
     );
+    remove(made.fixture.as_path());
+}
+
+/// What:
+///  An indexless worktree whose checked-out files match `HEAD` has no hidden edit,
+///  and a changed tracked file keeps it and is named.
+/// Why:
+///  An add cut off before its index was published leaves checked-out files without an index (issue 7002),
+///  and only comparing them with `HEAD` tells their clean state from a person's edit.
+#[test]
+fn an_indexless_worktree_with_checked_out_files_has_no_hidden_edits_until_one_is_changed() {
+    let made: ARegisteredWorktreeWithoutAnIndex =
+        a_registered_worktree_without_an_index("hidden-edits-checked-out-files");
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"tracked\n")
+        .expect("the committed file is checked out");
+    assert_eq!(
+        hidden_edits_of(&made),
+        Ok(Vec::new()),
+        "an indexless worktree whose files match HEAD has no hidden edit"
+    );
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"changed\n")
+        .expect("the tracked file is changed");
+    let refused: String =
+        hidden_edits_of(&made).expect_err("a changed tracked file keeps the worktree");
+    assert!(refused.contains("tracked.txt"), "{refused}");
     remove(made.fixture.as_path());
 }
 

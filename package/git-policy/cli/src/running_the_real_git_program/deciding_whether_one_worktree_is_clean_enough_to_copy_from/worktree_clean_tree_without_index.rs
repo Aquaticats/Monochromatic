@@ -1,0 +1,358 @@
+//! What:
+//!  Whether a worktree whose registration holds no index at all is the clean checkout of the commit `HEAD` names.
+//! Why:
+//!  An add that was cut off before its index was written leaves a registered worktree with checked-out files and no
+//!  index,
+//!  and Git's own removal compares the missing index with the tree of `HEAD` and refuses it as if every tracked file
+//!  were deleted (issue 7002).
+//!  This proof asks Git itself against a temporary private index built from `HEAD`:
+//!  one `read-tree`, then one `status` whose empty listing is the clean answer,
+//!  so Git's own attributes and filters,
+//!  its ignore rules,
+//!  and its judgement of every tracked file stay one rule.
+//!  A modified or missing tracked file,
+//!  an extra non-ignored file,
+//!  a submodule,
+//!  or a Git that cannot run keeps the worktree and names what stopped it.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! worktreeWithoutIndexIsClean(context, root, gitDir, commonDir); // throws CleanRefusal
+//! ```
+
+// What:     `use` imports the one run that starts real Git and returns its bytes.
+// Why:      The temporary index and the status listing are Git's own answers.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { runGit } from './transaction-git';
+// ```
+use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::transaction_git::run_git;
+// What:     `use` imports the NUL separator of Git's `-z` path listing.
+// Why:      Each status entry is one NUL-terminated byte string.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// const isNulByte = (byte) => byte === 0;
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::answering_the_byte_questions_a_scan_of_git_output_asks::the_bytes_that_separate_lines_paths_and_words::is_nul_byte;
+// What:     `use` imports the request and context types every Git child runs with.
+// Why:      The runs name the registration and worktree explicitly and remove a caller's repository variables.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { GitContext, GitOutput, GitRequest } from './transaction-git-request-and-reply-types';
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::{
+    GitContext,
+    GitOutput,
+    GitRequest,
+};
+// What:     `use` imports the object format of a repository.
+// Why:      Object names are twenty bytes for SHA-1 and thirty-two for SHA-256.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// type ObjectFormat = 'sha1' | 'sha256';
+// ```
+use crate::reading_what_git_saved_on_disk::finding_the_git_folders::repo_read_object_format::ObjectFormat;
+// What:     `use` imports the refusal type and kind of the removal proof.
+// Why:      The clean answer and every refusal share the indexed proof's vocabulary.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { CleanRefusal, CleanRefusalKind } from './worktree-clean-stat-verdicts';
+// ```
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
+    CleanRefusal,
+    CleanRefusalKind,
+};
+// What:     `use` imports the indexed proof's refusal of a reset-dead entry in the commit's tree.
+// Why:      A submodule in the tree of `HEAD` is refused before any file is read.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { entryAResetCannotUndoOf } from './worktree-clean-tracked-proof';
+// ```
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tracked_proof::entry_a_reset_cannot_undo_of;
+// What:     `use` imports the flattened tree entry type, the tree flattener and the commit header reader.
+// Why:      The tree of `HEAD` is read from the repository's own store to refuse a submodule entry.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { flattenTree, parseCommit } from './trees-and-commits';
+// import type { FlatEntry } from './trees-and-commits';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::trees_and_commits::{
+    FlatEntry,
+    flatten_tree,
+};
+// What:     `use` imports the commit header reader.
+// Why:      The root tree name is read from the commit `HEAD` names.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { parseCommit } from './the-fields-and-subject-of-a-commit';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_fields_and_subject_of_a_commit::parse_commit;
+// What:     `use` imports the object database reader.
+// Why:      The commit and tree are read from the repository's own store in process.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { ObjectDatabase } from './the-object-database';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::the_object_database::ObjectDatabase;
+// What:     `use` imports the hex-object reader.
+// Why:      The commit name `HEAD` prints is converted to the bytes the database reads.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { fromHex } from './object-shapes-and-zlib';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_saved_commits_and_files::object_shapes_and_zlib::from_hex;
+// What:     `use` imports the configuration reader for the hash length and `HEAD`'s commit.
+// Why:      The object format and the commit `HEAD` names are read from the repository's own files.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { headCommit } from './worktree-clean-state';
+// import { repositoryHashLength } from './subvolume-index-file-options';
+// ```
+use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of_git::subvolume_index_file_options::repository_hash_length;
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_state::head_commit;
+// What:     `use` imports the repository scratch preparation and its names.
+// Why:      The temporary index lives in the repository's private scratch directory and never in `/tmp`.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { prepareRepositoryScratch } from './private-scratch-places-repository';
+// import { SCRATCH_PLACES } from './wrapper-names-old-and-new';
+// ```
+use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::private_scratch_places_repository::prepare_repository_scratch;
+use crate::waits_logs_names_and_checksums_used_everywhere::every_name_this_program_answers_to_and_keeps_on_disk::wrapper_names_old_and_new::SCRATCH_PLACES;
+// What:     `use` imports the borrowed and owned OS text types.
+// Why:      Git arguments and paths may hold bytes no UTF-8 string can.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { OsString } from './os-text';
+// ```
+use std::ffi::OsString;
+// What:     `use` imports the borrowed path type.
+// Why:      The worktree and its Git directories are lent to this proof, never kept.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import type { Path } from './paths';
+// ```
+use std::path::Path;
+
+/// The variables that would select a repository other than the registration this scan names.
+const REPOSITORY_VARIABLES: &[&str] = &[
+    "GIT_DIR",
+    "GIT_WORK_TREE",
+    "GIT_COMMON_DIR",
+    "GIT_INDEX_FILE",
+];
+
+/// What:
+///  Whether the worktree alone holds exactly the files of the commit `HEAD` names,
+///  with no extra file Git's ignore rules do not cover.
+/// Why:
+///  The registration has no index,
+///  so Git's own status against a temporary index built from `HEAD` proves the worktree holds no uncommitted change,
+///  and its own attributes,
+///  filters and ignore rules judge every file.
+///
+/// # Errors
+/// The first difference,
+/// untracked file,
+/// or unreadable tree,
+/// temporary index or Git run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// worktreeWithoutIndexIsClean(context, root, gitDir, commonDir); // throws CleanRefusal
+/// ```
+pub(crate) fn worktree_without_index_is_clean(
+    context: &GitContext,
+    root: &Path,
+    git_dir: &Path,
+    common_dir: &Path,
+) -> Result<(), CleanRefusal> {
+    let tree: Vec<FlatEntry> = read_the_head_tree(git_dir, common_dir)?;
+    if let Some(refusal) = entry_a_reset_cannot_undo_of(&[], tree.as_slice(), &[]) {
+        return Err(refusal);
+    }
+    let scratch: std::path::PathBuf = prepare_repository_scratch(common_dir, SCRATCH_PLACES)
+        .map_err(|error| {
+            return CleanRefusal::unreadable(format!(
+                "the repository scratch directory cannot be prepared ({error})"
+            ));
+        })?;
+    let temporary: tempfile::TempDir = tempfile::Builder::new()
+        .prefix("indexless-clean-")
+        .tempdir_in(scratch.as_path())
+        .map_err(|error| {
+            return CleanRefusal::unreadable(format!(
+                "a temporary index folder cannot be made in {} ({error})",
+                scratch.display()
+            ));
+        })?;
+    let index_path: std::path::PathBuf = temporary.path().join("index");
+    let read_tree_words: [OsString; 2] = [OsString::from("read-tree"), OsString::from("HEAD")];
+    let built: GitOutput = git_with_private_index(
+        context,
+        root,
+        git_dir,
+        index_path.as_path(),
+        &read_tree_words,
+    )?;
+    if built.code != Some(0) {
+        return Err(CleanRefusal::unreadable(format!(
+            "Git could not build a temporary index from HEAD: {}",
+            String::from_utf8_lossy(built.stderr.as_slice()).trim()
+        )));
+    }
+    let status_words: [OsString; 5] = [
+        OsString::from("status"),
+        OsString::from("--porcelain=v1"),
+        OsString::from("-z"),
+        OsString::from("--untracked-files=all"),
+        OsString::from("--ignore-submodules=none"),
+    ];
+    let listed: GitOutput =
+        git_with_private_index(context, root, git_dir, index_path.as_path(), &status_words)?;
+    if listed.code != Some(0) {
+        return Err(CleanRefusal::unreadable(format!(
+            "Git could not check the worktree against HEAD: {}",
+            String::from_utf8_lossy(listed.stderr.as_slice()).trim()
+        )));
+    }
+    let Some(first) = listed
+        .stdout
+        .split(is_nul_byte)
+        .find(|entry| !entry.is_empty())
+    else {
+        return Ok(());
+    };
+    let text: String = String::from_utf8_lossy(first).into_owned();
+    let code: &str = text.get(0..2).unwrap_or("");
+    let path: &str = text.get(3..).unwrap_or(text.as_str());
+    if code == "??" {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::Untracked,
+            format!("{path} is untracked and not ignored"),
+        ));
+    }
+    if code.contains('U') {
+        return Err(CleanRefusal::new(
+            CleanRefusalKind::Unmerged,
+            format!("{path} is unmerged in the worktree"),
+        ));
+    }
+    return Err(CleanRefusal::new(
+        CleanRefusalKind::FileChanged,
+        format!("{path} differs from the committed content"),
+    ));
+}
+
+/// What:
+///  The flattened tree of the commit `HEAD` names.
+/// Why:
+///  The submodule check reads every entry of that tree before Git is started.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// readTheHeadTree(gitDir, commonDir); // FlatEntry[]
+/// ```
+fn read_the_head_tree(
+    git_dir: &Path,
+    common_dir: &Path,
+) -> Result<Vec<FlatEntry>, CleanRefusal> {
+    let hash_length: usize = repository_hash_length(common_dir).ok_or_else(|| {
+        return CleanRefusal::unreadable("the repository configuration is unreadable");
+    })?;
+    let format: ObjectFormat = if hash_length == 32 {
+        ObjectFormat::Sha256
+    } else {
+        ObjectFormat::Sha1
+    };
+    let commit: String = head_commit(git_dir, common_dir, format).ok_or_else(|| {
+        return CleanRefusal::unreadable("HEAD is not a plain ref to a commit");
+    })?;
+    let database: ObjectDatabase = ObjectDatabase::open_of_the_repository_alone(
+        common_dir, None, format,
+    )
+    .ok_or_else(|| {
+        return CleanRefusal::unreadable(
+            "the object database has a layout the reader does not know",
+        );
+    })?;
+    let commit_name: Vec<u8> = from_hex(commit.as_bytes(), format).ok_or_else(|| {
+        return CleanRefusal::unreadable("HEAD names no object");
+    })?;
+    let commit_object = database
+        .read(commit_name.as_slice())
+        .ok_or_else(|| return CleanRefusal::unreadable("the commit of HEAD is unreadable"))?;
+    let commit_fields = parse_commit(commit_object.bytes.as_slice(), format).ok_or_else(|| {
+        return CleanRefusal::unreadable(
+            "the commit of HEAD has a layout the reader does not know",
+        );
+    })?;
+    let tree: Vec<FlatEntry> = flatten_tree(&database, commit_fields.tree.as_slice(), format)
+        .ok_or_else(|| {
+            return CleanRefusal::unreadable("the tree of HEAD is unreadable");
+        })?;
+    return Ok(tree);
+}
+
+/// What:
+///  One Git run over this registration and worktree,
+///  with the temporary private index named by its own variable.
+/// Why:
+///  The worktree may carry a copied `.git` folder of its own,
+///  and the registration is the repository this removal serves,
+///  so the command names both absolutely and removes the caller's repository variables.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// gitWithPrivateIndex(context, root, gitDir, index, words); // GitOutput
+/// ```
+fn git_with_private_index(
+    context: &GitContext,
+    root: &Path,
+    git_dir: &Path,
+    index_path: &Path,
+    words: &[OsString],
+) -> Result<GitOutput, CleanRefusal> {
+    let mut arguments: Vec<OsString> = vec![
+        OsString::from("--git-dir"),
+        git_dir.as_os_str().to_os_string(),
+        OsString::from("--work-tree"),
+        root.as_os_str().to_os_string(),
+    ];
+    arguments.extend_from_slice(words);
+    let mut unset: Vec<OsString> = Vec::new();
+    for name in REPOSITORY_VARIABLES {
+        unset.push(OsString::from(*name));
+    }
+    let request: GitRequest = GitRequest {
+        cwd: root.to_path_buf(),
+        arguments,
+        without_prefix: true,
+        unset,
+        environment: vec![(
+            OsString::from("GIT_INDEX_FILE"),
+            index_path.as_os_str().to_os_string(),
+        )],
+        ..GitRequest::default()
+    };
+    return match run_git(context, &request) {
+        Ok(finished) => Ok(finished),
+        Err(error) => Err(CleanRefusal::unreadable(format!(
+            "Git could not run for the worktree without an index ({error})"
+        ))),
+    };
+}

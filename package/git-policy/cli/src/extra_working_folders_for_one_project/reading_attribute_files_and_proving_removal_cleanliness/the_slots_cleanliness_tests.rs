@@ -233,6 +233,43 @@ fn a_worktree_with_changes_is_not_clean() {
 }
 
 /// What:
+///  A worktree whose registration holds no index is proven clean when its files equal the tree of `HEAD`,
+///  and a modified or untracked file still refuses it.
+/// Why:
+///  An add cut off before its index was published leaves checked-out files without an index,
+///  which issue 7002's first handling refused as unreadable rather than proving the files.
+#[test]
+fn a_worktree_whose_index_is_absent_is_clean_only_when_its_files_match_head() {
+    let (root, worktree, registration): (PathBuf, PathBuf, PathBuf) =
+        a_repository_and_its_worktree("cleanliness-index-absent");
+    let common: PathBuf = root.join("repo/.git");
+    let context = git_context();
+    let reading = TheLiveCleanliness {
+        context: &context,
+    };
+    let places = the_places(worktree.as_path(), registration.as_path(), common.as_path());
+    std::fs::remove_file(registration.join("index").as_path())
+        .expect("the index is taken away before it was published");
+    reading
+        .the_slot_is_clean(&places)
+        .expect("an indexless worktree whose files match HEAD is clean");
+    std::fs::write(worktree.join("a.txt"), b"changed\n").expect("the edit writes");
+    let modified: CleanRefusal = reading
+        .the_slot_is_clean(&places)
+        .expect_err("a modified tracked file without an index is not clean");
+    assert!(modified.reason.contains("a.txt"), "{modified}");
+    assert_eq!(modified.kind, CleanRefusalKind::FileChanged, "{modified}");
+    std::fs::write(worktree.join("a.txt"), b"one\n").expect("the file is put back");
+    std::fs::write(worktree.join("new.txt"), b"untracked\n").expect("the untracked file writes");
+    let untracked: CleanRefusal = reading
+        .the_slot_is_clean(&places)
+        .expect_err("an untracked file without an index is not clean");
+    assert!(untracked.reason.contains("new.txt"), "{untracked}");
+    assert_eq!(untracked.kind, CleanRefusalKind::Untracked, "{untracked}");
+    remove(root.as_path());
+}
+
+/// What:
 ///  A slot whose LFS path predates the index within one second is clean.
 ///  An equal timestamp and a replacement with the same size and mtime still need proof.
 /// Why:
