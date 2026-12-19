@@ -314,6 +314,7 @@ export async function landOneBranch({
     await appendHandledKey({
       stateFolder: context.stateFolder,
       key,
+      runsFolder: context.runsFolder,
     },);
     await removeWorktreesOfBranch({
       git: context.git,
