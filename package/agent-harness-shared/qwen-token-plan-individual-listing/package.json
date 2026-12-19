@@ -25,7 +25,8 @@
   "pants": {
     "tasks": {
       "refresh-snapshot": {
-        "manual": true
+        "manual": true,
+        "env": ["QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY"]
       }
     }
   },
