@@ -70,7 +70,7 @@ const refusalOpening = 'REFUSED the wrapper release: the btrfs controls on this 
  that skips the gate.
  */
 const refusalRemedies: readonly string[] = [
-  'A host with no btrfs filesystem has nowhere to run these controls: format a spare partition or loop device with mkfs.btrfs, mount it, and name a directory on that mount when you run the release, as in CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs mise run //package/git-policy/cli:native:release -- <from> <to> <note>, then run the same command again.',
+  'A host with no btrfs filesystem has nowhere to run these controls: format a spare partition or loop device with mkfs.btrfs, mount it, and name a directory on that mount when you run the release, as in CLI_GIT_TEST_ROOT=/mnt/the-mounted-btrfs pants --no-pantsd run //package/git-policy/cli:native.release -- <from> <to> <note>, then run the same command again.',
   'A --dry-run of the release skips these controls and starts the workflow\'s dry run instead, which proves nothing about them.',
 ];
 
@@ -288,7 +288,7 @@ export function judgeHostControlRun(run: HostControlRun): HostControlVerdict {
  @returns the line, which names the task, the deadline and the run the deadline is sized from
  */
 function waitingLine(): string {
-  return `Waiting for the btrfs controls on this host: mise run ${hostControlTask} (deadline ${String(hostControlLimitSeconds)} seconds; the full run took ${String(measuredFullRunSeconds)} seconds on ${measuredFullRunDate}).`;
+  return `Waiting for the btrfs controls on this host: pants --no-pantsd run ${hostControlTask} (deadline ${String(hostControlLimitSeconds)} seconds; the full run took ${String(measuredFullRunSeconds)} seconds on ${measuredFullRunDate}).`;
 }
 
 /**

@@ -85,14 +85,14 @@ export type ScopeCaps = {
 
  Measured twice on this host, one scope per run with a task bound and a memory bound no run met, reading that scope's
  `pids.peak`, `memory.peak` and `cpu.stat` while it ran. The readings of 2026-11-27 (a 8192 task bound and 16G, host load
- average 12.7 to 25.5, other sessions building): `//package/git-policy/cli:test:unit` peaked at 434 to 463 tasks and
- 1,820.6 to 2,218.8 MiB, using 70.4 to 76.9 s of CPU time; `lint:types` at 33 to 39 tasks and 401.4 to 416.7 MiB;
- `lint:oxlint` at 62 to 89 tasks and 810.3 to 1,016.0 MiB.
+ average 12.7 to 25.5, other sessions building): `//package/git-policy/cli:test.unit` peaked at 434 to 463 tasks and
+ 1,820.6 to 2,218.8 MiB, using 70.4 to 76.9 s of CPU time; `lint.types` at 33 to 39 tasks and 401.4 to 416.7 MiB;
+ `lint.oxlint` at 62 to 89 tasks and 810.3 to 1,016.0 MiB.
 
  The readings of 2026-11-30, taken again because the package had grown from 63 to 101 unit test files, in the same shape
  (a 8192 task bound and 16G, host load average 13.7 to 19.3, `nproc` 4, two rounds with the arms' order reversed and the
- run's own log kept): `test:unit` peaked at 506 to 541 tasks and 2,393.8 to 2,519.3 MiB, using 99.3 to 110.3 s of CPU
- time in 125.8 to 145.0 s; `lint:types` at 33 to 54 tasks and 402.7 to 465.7 MiB; `lint:oxlint` at 62 to 90 tasks and
+ run's own log kept): `test.unit` peaked at 506 to 541 tasks and 2,393.8 to 2,519.3 MiB, using 99.3 to 110.3 s of CPU
+ time in 125.8 to 145.0 s; `lint.types` at 33 to 54 tasks and 402.7 to 465.7 MiB; `lint.oxlint` at 62 to 90 tasks and
  872.6 to 1,117.7 MiB. So the suite's peak memory rose 13.5 per cent and its peak tasks 16.8 per cent in three days,
  while the type check and the lint stayed where they were.
 

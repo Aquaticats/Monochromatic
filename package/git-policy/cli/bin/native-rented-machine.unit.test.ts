@@ -74,10 +74,8 @@ import {
   RENTED_KERNEL_SOURCE_SITE,
   RENTED_MACHINE_ACCOUNT,
   RENTED_MACHINE_PACKAGES,
-  RENTED_MISE_PREFIX,
-  RENTED_MISE_RELEASE,
-  RENTED_MISE_TARBALL_SHA256,
-  RENTED_MISE_TARBALL_URL,
+  RENTED_LAUNCHER_PATH,
+  RENTED_PANTS_PREFIX,
   RENTED_OPENSSH_PREFIX,
   RENTED_OPENSSH_PRIVSEP_PATH,
   RENTED_OPENSSH_RELEASE,
@@ -253,7 +251,7 @@ function carriesAMachineCounter({ word, }: { readonly word: string; },): boolean
 
  @example
  ```ts
- machineNamesInAPage({ text: "mise run ... -- --prefix sample destroy sample-r1" }); // ['sample-r1']
+ machineNamesInAPage({ text: "pants --no-pantsd run ... -- --prefix sample destroy sample-r1" }); // ['sample-r1']
  ```
  */
 function machineNamesInAPage({ text, }: { readonly text: string; },): readonly string[] {
@@ -391,8 +389,8 @@ process.stdout.write(JSON.stringify(listing))
 `;
 
 /**
- The program a case runs to make one whole call of the rented-machine command, as `mise run
- //package/git-policy/cli:native:rented:<action>` makes it.
+ The program a case runs to make one whole call of the rented-machine command, as `pants --no-pantsd run
+ //package/git-policy/cli:native.rented.<action>` makes it.
  */
 const rentedCallDriverProgram = `
 const { main } = await import(process.env.RENTED_MODULE_URL)
@@ -618,6 +616,12 @@ const FIXTURE_PINS = {
     tarballUrl:
       'https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.31/monochromatic-lint-0.5.2-alpha.31-x86_64-unknown-linux-gnu.tar.gz',
     tarballSha256: '5aeb06f82056800ac23cd2d30c5172d23d33640923a1b8664b62bb2c1f845784',
+  },
+  pants: {
+    release: '2.33.2',
+    tarballUrl:
+      'https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64',
+    tarballSha256: '07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112',
   },
 } as const;
 
@@ -1053,19 +1057,18 @@ await describe({
           },
         },),
         it({
-          name: 'installs the pinned mise release, checked against its digest, and links it where a task and a fixture find it',
+          name: 'installs the locked Pants release, checked against its digest, and links it where a task and a fixture find it',
           fn: async () => {
             /**
              The preparation's whole text.
              */
             const script = prepareScriptOf({ pins: FIXTURE_PINS, },);
-            expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
-            expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
-            expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
-            expect(script,).toContain(`if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,);
-            expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
-            expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);
-            expect(script,).toContain('mise --version',);
+            expect(script,).toContain(FIXTURE_PINS.pants.tarballUrl,);
+            expect(script,).toContain(`printf '%s  %s\\n' ${FIXTURE_PINS.pants.tarballSha256} /root/pants | sha256sum --check --strict -`,);
+            expect(script,).toContain(`if test ! -x ${RENTED_PANTS_PREFIX}/pants; then`,);
+            expect(script,).toContain(`ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants`,);
+            expect(script,).toContain('pants --version',);
+            expect(script,).toContain(RENTED_LAUNCHER_PATH,);
           },
         },),
         it({
@@ -1263,9 +1266,9 @@ await describe({
               `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}`,
             );
             expect(handsOver,).toBeGreaterThan(-1,);
-            for (const started of ['mise --version', 'rustup default',])
+            for (const started of ['pants --version', 'rustup default',])
               expect(lines.findLastIndex((line,) => line.trim().startsWith(started,)),).toBeLessThan(handsOver,);
-            for (const started of ['mise --version', 'rustup default',])
+            for (const started of ['pants --version', 'rustup default',])
               expect(lines.findLastIndex((line,) => line.trim().startsWith(started,)),).toBeGreaterThan(-1,);
           },
         },),

@@ -117,7 +117,7 @@ async function prove({
   console.log(`the program pointer the older release's texts name: ${pointer.trim()}`);
   // What: The install of a release removes the release before it, which is what leaves those texts naming a program that
   //       is gone.
-  // Why:  `mise run chromapm:install` does exactly this on a machine, and the proof is about the state it leaves.
+  // Why:  `pants --no-pantsd export-codegen //:chromapm.install` does exactly this on a machine, and the proof is about the state it leaves.
   await inside({
     machine,
     script: `rm -rf ${olderRelease}`,

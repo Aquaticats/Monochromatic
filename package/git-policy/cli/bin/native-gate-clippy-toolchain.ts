@@ -263,11 +263,11 @@ export async function rustupToolchainSysroot({
     environment,
   },);
   if (answer.kind === 'couldNotAsk')
-    throw new NativeVerificationError(`The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with \`rustup which --toolchain ${toolchain} rustc\`, which could not run: ${answer.reason}. Install rustup and the lock's tools with \`mise run chromapm:install\`, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step asks the repository's locked Rust toolchain for its sysroot with \`rustup which --toolchain ${toolchain} rustc\`, which could not run: ${answer.reason}. Install rustup and the lock's tools with \`pants --no-pantsd export-codegen //:chromapm.install\`, then run the gate again.`,);
   if (answer.status !== 0)
-    throw new NativeVerificationError(`The gate's Clippy step needs the repository's locked Rust toolchain ${toolchain}, and rustup could not name a \`rustc\` for it (\`rustup which --toolchain ${toolchain} rustc\` exited ${String(answer.status)}): ${answer.stderr}. Install the toolchain with \`mise run chromapm:install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step needs the repository's locked Rust toolchain ${toolchain}, and rustup could not name a \`rustc\` for it (\`rustup which --toolchain ${toolchain} rustc\` exited ${String(answer.status)}): ${answer.stderr}. Install the toolchain with \`pants --no-pantsd export-codegen //:chromapm.install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`,);
   if (answer.rustc === '')
-    throw new NativeVerificationError(`The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain ${toolchain}, and \`rustup which --toolchain ${toolchain} rustc\` printed no path. Install the toolchain with \`mise run chromapm:install\`, then run the gate again.`,);
+    throw new NativeVerificationError(`The gate's Clippy step needs the sysroot of the repository's locked Rust toolchain ${toolchain}, and \`rustup which --toolchain ${toolchain} rustc\` printed no path. Install the toolchain with \`pants --no-pantsd export-codegen //:chromapm.install\`, then run the gate again.`,);
   // The sysroot is the directory above `bin`, which holds the `rustc` rustup printed.
   return dirname(dirname(answer.rustc,),);
 }
@@ -344,8 +344,8 @@ export async function gateClippyToolchain({
      What a person does about it, which names the Clippy component only when that component is what is missing.
      */
     const remedy = clippyMissing
-      ? `Install the Clippy component with \`rustup component add clippy --toolchain ${toolchain}\`, or every tool and component chromapm.lock.json records with \`mise run chromapm:install\`, then run the gate again.`
-      : `Install the toolchain with \`mise run chromapm:install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`;
+      ? `Install the Clippy component with \`rustup component add clippy --toolchain ${toolchain}\`, or every tool and component chromapm.lock.json records with \`pants --no-pantsd export-codegen //:chromapm.install\`, then run the gate again.`
+      : `Install the toolchain with \`pants --no-pantsd export-codegen //:chromapm.install\`, which installs every tool and component chromapm.lock.json records, then run the gate again.`;
     throw new NativeVerificationError(
       `The gate's Clippy step mounts the repository's locked Rust toolchain ${toolchain} at ${sysroot}, but that sysroot's bin directory holds no runnable ${missing.join(', ')}${clippyMissing ? ': the toolchain\'s Clippy component is not installed' : ''}. ${remedy}`,
     );

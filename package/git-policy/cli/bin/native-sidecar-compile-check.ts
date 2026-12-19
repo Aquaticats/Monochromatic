@@ -11,13 +11,13 @@
  since 2026-12-06) failed on `main` where no check of this repository reads it.
 
  The command is the sidecar's own: `cargo check --all-targets --locked --offline` is the first command of the
- `lint:types` task this file's caller points a person at, so this check refuses nothing that task would accept. It runs
+ `lint.types` target this file's caller points a person at, so this check refuses nothing that target would accept. It runs
  in the sidecar's directory, so cargo writes that sidecar's own `target/` and nothing of this package's.
  */
 import { basename, } from 'node:path';
 
 import {
-  miseTaskOf,
+  pantsTaskCommandOf,
   sidecarDirectories,
 } from './native-sidecar-lock-check.ts';
 import { runCommand, } from './native-verification-process.ts';
@@ -199,11 +199,18 @@ export function describeCompileProblem({ problem, }: {
   readonly problem: SidecarCompileProblem;
 },): string {
   /**
+   The command that shows the whole compile of the sidecar.
+   */
+  const command = pantsTaskCommandOf({
+    directory: problem.directory,
+    task: 'lint.types',
+  },);
+  /**
    What the person is told: which sidecar, cargo's own words, and the task that compiles it.
    */
   return [
     `${problem.sidecar}: no longer compiles against the types this package publishes`,
     `  ${problem.refusal}`,
-    `Run \`${miseTaskOf({ directory: problem.directory, })}:lint:types\` to see the whole compile.`,
+    `Run \`${command}\` to see the whole compile.`,
   ].join('\n',);
 }

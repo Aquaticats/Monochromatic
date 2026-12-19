@@ -745,10 +745,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
     the newest written at 01:22:56 that day,
     though Git records them 100644 or 100755 and the umask is 0022.
-    Their list with change times is in the coordinating session's scratch `keep/tracked-files-not-world-readable-2026-12-19.txt`;
-    the read bits were restored at 09:58,
-    the container test then passed on `main`,
-    and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
+    The read bits were restored at 09:58,
+    and the container test then passed on `main`.
+    Agent `tracked-files-are-written-with-their-git-mode` found two causes.
+    `makeThePodmanOfARun` in `package/pi-shared/subagent-driver/src/podman-for-a-run.ts` linked a run's `bin/podman` to the tracked `hand-a-podman-command-to-the-manager.ts`
+    and then called `chmod(link, 0o700)`,
+    which follows the link,
+    so every run start since `15e8835d7ff` (2026-11-16) set that tracked script to `0700` whatever the umask;
+    the fix drops the `chmod`,
+    with a unit test shown red before it,
+    and was landing at 11:27.
+    The other 1,986 files carry Git's mode with `~0077` applied,
+    the umask of the coordinating session that ran before 2026-12-15T14:54:36;
+    no file created after that start was found at `0600`,
+    and at 11:25 that one script was the only tracked file lacking other-read.
     The file-enforcer login service landed at 09:56:37;
     step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
     landed at 10:15:12,
@@ -785,28 +795,36 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `file-enforcer-watch.service` was restarted on 0.1.4-alpha.8 with its 128M cap loaded;
     the manager reports `NeedDaemonReload=yes` for it,
     left for the next boot because a reload can end the desktop session.
-    Steps 5 and step 4's Slint part were queued at 10:45,
-    and steps 7,
-    8 and 11 at 10:49 beside step 5 (the plan's step 7 records why);
+    Step 9's apps part landed at 11:05:50,
+    step 11 (the VM image installs a pinned Pants instead of Mise) at 11:15:50,
+    and step 4's Slint part at 11:16:33,
+    so steps 1,
+    2,
+    3,
+    3b,
+    4,
+    9 and 11 are on `main`.
+    Steps 5,
+    7 and 8 have agents since 10:49 (the plan's step 7 records why 7 and 8 run beside 5);
     step 6 waits for step 5,
     and step 10 for steps 5 to 9.
     The `git-clone-size` red came from `package/scratch/parent`,
     not from a Git root:
     it put scratch under the nearest `node_modules/.monochromatic`,
     which lies under the system temporary folder when Pants runs its sandbox there;
-    the fix falls back to `~/.cache/monochromatic-dev/<name>` and was landing at 10:56.
+    the fix falls back to `~/.cache/monochromatic-dev/<name>` and landed at 11:06:58.
     No push-checks run has finished since 15:20Z because the `Oxlint package lint` job stops at its `timeout-minutes: 30`
     when a change selects all 206 packages
     (29 min 25 s in run 50496832081,
     ended at 30 min 15 s in run 50503325331,
     which GitHub shows as `cancelled`);
     agent `push-checks-oxlint-finishes-for-every-package` shards it.
-    `music-player/android-app`'s lint fails on 76 findings in the Kotlin files of `c31335dacfc`,
-    with no uncommitted music-player work in the main checkout;
-    agent `music-player-android-lint-passes-on-main` fixes them without a release.
-    `ide/app:lint.rustfmt` runs in a container without the root `rustfmt.toml`
-    (4,362 differences from defaults);
-    agent `ide-rustfmt-lint-reads-the-repository-config` fixes that.
+    `music-player/android-app`'s 76 detekt findings in the Kotlin files of `c31335dacfc` were fixed with no rule loosened and no release,
+    landed at 11:15:06.
+    `ide/app:lint.rustfmt` ran in a container without the root `rustfmt.toml`,
+    and so did `nested-wayland-session/cli`'s container format step;
+    both now mount it read-only at `/rustfmt.toml`,
+    landed at 11:11:21.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

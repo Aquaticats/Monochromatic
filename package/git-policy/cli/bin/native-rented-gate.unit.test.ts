@@ -248,7 +248,7 @@ try {
 `;
 
 /**
- The program a case runs to make one whole gate call, as `mise run //package/git-policy/cli:native:rented:gate` makes it.
+ The program a case runs to make one whole gate call, as `pants --no-pantsd export-codegen //package/git-policy/cli:native.rented.gate` makes it.
  */
 const gateCallDriverProgram = `
 const { main } = await import(process.env.RENTED_GATE_URL)
@@ -993,7 +993,7 @@ await describe({
             expect(refused.stderr,).toContain('--flavor names a size in a provider\'s catalogue',);
             expect(refused.stderr,).toContain('drop --flavor',);
             expect(refused.stderr,).toContain(
-              `mise exec -- mvm --backend beam sizes --vcpus ${String(RENTED_GATE_BEAM_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
+              `launcher exec -- mvm --backend beam sizes --vcpus ${String(RENTED_GATE_BEAM_VCPUS,)} --memory ${String(RENTED_GATE_MEMORY_GIB,)}`,
             );
             expect(refused.mvmCalls,).toEqual([],);
             expect(refused.recipeCalls,).toEqual([],);

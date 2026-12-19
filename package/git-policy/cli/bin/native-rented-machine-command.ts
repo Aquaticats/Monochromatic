@@ -17,7 +17,7 @@
  for exactly that reason, and no task a round runs compiled it. Nothing else a round runs does: `native:check` is this
  crate alone, `native:test:host` runs this crate's library, and the gate's checks are this package's three TypeScript
  tasks. So the compile lives here, where a round sees it before it reports, and
- `native-rented-machine-sidecar-check.unit.test.ts` holds these words to the sidecar's own `lint:types` task and fails
+ `native-rented-machine-sidecar-check.unit.test.ts` holds these words to the sidecar's own `lint.types` task and fails
  when the check action stops naming it.
 
  Every word is quoted for the machine's own shell, because `mvm` joins the words of one command line with single spaces

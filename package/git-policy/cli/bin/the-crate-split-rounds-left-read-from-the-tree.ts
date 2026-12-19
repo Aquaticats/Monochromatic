@@ -13,7 +13,7 @@
 
  ```
  # package/git-policy/cli, from the repository's top level
- mise run //package/git-policy/cli:split:left
+ pants --no-pantsd export-codegen //package/git-policy/cli:split.left
  ```
  */
 import { resolve, } from 'node:path';

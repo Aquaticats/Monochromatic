@@ -16,8 +16,8 @@ import {
 } from '@monochromatic-dev/container-limit-core/ts';
 
 /**
- Bound of the rootful image build: 12g and 8 CPUs, the same bound `mise run image:build` passes
- (`--memory 12g --cpu-quota 800000`, `mise.toml`).
+ Bound of the rootful image build: 12g and 8 CPUs, the bound `imageBuildArguments` passes to
+ `podman build`.
  `podman build` has no process option, so there is no process limit here.
  */
 export const IMAGE_BUILD_LIMITS: ImageBuildLimits = {

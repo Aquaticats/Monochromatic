@@ -11,9 +11,9 @@ and an invariant checker judges every run.
 
 ```sh
 # package/git-policy/cli: run from the repository root
-mise run //package/git-policy/cli:test:e2e:concurrent:native
-mise run //package/git-policy/cli:test:e2e:concurrent:native --seed 1
-mise run //package/git-policy/cli:test:e2e:concurrent:native --seed 1 --scenario shared-file-overlapping-hunks
+pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native
+pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native --seed 1
+pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native --seed 1 --scenario shared-file-overlapping-hunks
 ```
 
 - `test:e2e:concurrent:native` depends on `test:e2e:concurrent:native:image`,
@@ -67,7 +67,7 @@ and `--limit` and `--revision` adjust the window.
 
 ```sh
 # package/git-policy/cli: bypasses the wrapper through /usr/bin/git
-mise run //package/git-policy/cli:e2e:concurrent:trace
+pants --no-pantsd export-codegen //package/git-policy/cli:e2e.concurrent.trace
 ```
 
 ## Commit service
@@ -853,29 +853,29 @@ which is where this project's guests run since the owner's answer of 2026-11-28:
 
 ```sh
 # package/git-policy/cli: the word in the environment, reaching the driver through the task's own command
-MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:forced-act -- create --name forced-act-ovh
+MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --name forced-act-ovh
 # package/git-policy/cli: the same word on the driver's own command line
-mise run //package/git-policy/cli:e2e:forced-act -- create --backend ovh --name forced-act-ovh
+pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --backend ovh --name forced-act-ovh
 ```
 
 A driver started by hand names it the same way,
-and the `mise exec --` in front of `node` is what hands the command the provider names
+and the the secret launcher in front of `node` is what hands the command the provider names
 (`OVH_APPLICATION_KEY` and the rest):
 those reach a program of this repository through `mise`'s environment and not through a shell's,
 so a bare `node e2e/<driver>-guest.ts` refuses at once with `OVH_APPLICATION_KEY is required for the ovh backend`.
 
 ```sh
 # package/git-policy/cli: a rented machine, named in the environment
-MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts create --name forced-act-ovh
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts create --name forced-act-ovh
 # package/git-policy/cli: the same machine, named on the driver's own command line
-mise exec -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
+env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh
 ```
 
 A run that names both drives the backend its command line names,
 because that word is `mvm`'s own precedence and the driver reads it the same way:
-`MVM_BACKEND=libvirt mise exec -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh`
+`MVM_BACKEND=libvirt env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts create --backend ovh --name forced-act-ovh`
 drives `ovh`,
-and `MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts create --backend libvirt --name forced-act`
+and `MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts create --backend libvirt --name forced-act`
 drives the local guest.
 
 The one definition of the variable is `package/mvm/cli/src/backend/registry.ts`
@@ -1250,8 +1250,8 @@ The second run,
 with the crate's build already in the guest,
 passed in 64 s.
 Every command of that run went through a mise task of this worktree
-(`mise run //package/git-policy/cli:e2e:doctor-zfs-route` or
-`mise run //package/zfs/request-to-openzfs-kernel-device:e2e`),
+(`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.doctor-zfs-route` or
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:e2e`),
 which is what puts the five OVHcloud names in the environment;
 the recipe's own `spawnSync('mvm')` inherits them,
 and `mvm` itself is the one mise puts first on `PATH`
@@ -1329,7 +1329,7 @@ and pulls its log as `store-fsync.log`.
 
 ```sh
 # package/git-policy/cli
-mise run //package/git-policy/cli:e2e:mount-git-worktree-clone-datasets -- all --backend ovh
+pants --no-pantsd run //package/git-policy/cli:e2e.mount-git-worktree-clone-datasets -- all --backend ovh
 ```
 
 The run passes only when the pulled `adoption-arm.log` carries every `ADOPTION` and `STORE` line the driver expects,
@@ -1583,7 +1583,7 @@ so the driver holds no plain long command at all and is not in the list below.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole arm and its measurement
-MVM_BACKEND=ovh mise exec -- node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/propagation-step-guest.ts all --name zfs-r6-propagation --log-dir /home/user/temp/agent/zfs-private-propagation-step-built-ahead-unwired-scratch/keep/propagation-guest
 ```
 
 ## The ZFS shutdown pass's arm
@@ -1643,7 +1643,7 @@ so an arm that returned without running fails the run.
 
 ```sh
 # package/git-policy/cli: one guest for the whole arm
-MVM_BACKEND=ovh mise exec -- node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/shutdown-unmount-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The ZFS start-probe arms
@@ -1699,11 +1699,11 @@ this section covers only what the no-configuration answer added.
 
 ```sh
 # package/git-policy/cli: one guest of the sweep driver, then the probe's arms
-MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/mount-git-worktree-clone-datasets-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/mount-git-worktree-clone-datasets-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/start-probe-guest.ts probe-dataset --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/start-probe-guest.ts no-configuration --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/mount-git-worktree-clone-datasets-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 
 The driver's build is the two release builds of the handler,
@@ -1907,9 +1907,9 @@ which is what a second look at one phase costs instead of a whole build.
 
 ```sh
 # package/git-policy/cli: one guest, the measurement, then the arm
-MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts all --name <guest> --log-dir <dir>
 # the arm alone, after a `run` that built it
-MVM_BACKEND=ovh mise exec -- node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/forced-act-guest.ts arm --name <guest> --log-dir <dir>
 ```
 
 ## The forced act's stop fallback, 2026-11-30T00:29:29-05:00
@@ -2081,8 +2081,8 @@ which a checkout outside this repository meets first:
 
 ```sh
 # package/git-policy/cli: one guest for every arm, or one arm against a guest whose build stands
-MVM_BACKEND=ovh mise exec -- node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/removal-force-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/removal-force-guest.ts arm --name <guest> --log-dir <dir> --arms 4a
 ```
 
 `--fresh` throws the guest's built tree away before building,
@@ -3166,7 +3166,7 @@ where a step's duration is its whole step:
 
   ```sh
   # package/git-policy/cli: one throwaway guest for both arms
-  MVM_BACKEND=ovh mise exec -- node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
+  MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/doctor-zfs-route-guest.ts all --name zfs-r4-clone-facts --log-dir <dir>
   ```
 - `e2e/sanoid-coverage-guest.ts:288` is the Sanoid install,
   with a bound of 600 s.
@@ -3286,7 +3286,7 @@ which is the run's name on a libvirt guest and `mvm-<name>` on an OVHcloud insta
 
 ```sh
 # package/git-policy/cli: one throwaway guest for all three arms
-MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
+MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.cancel-and-settle-commands -- all --backend ovh --name <guest> --log-dir <dir>
 ```
 
 The size a guest round names is `b3-8-flex`:
@@ -3338,7 +3338,7 @@ so a round that needs the numbers again runs it by hand.
 
 ```sh
 # package/git-policy/cli: one throwaway guest for the whole measurement
-MVM_BACKEND=libvirt mise exec -- node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
+MVM_BACKEND=libvirt env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-22-measurements-guest.ts all --name <guest> --log-dir <dir>
 ```
 
 ## The step 21 guest arms
@@ -3358,7 +3358,7 @@ the file-backed pool,
 and the arms themselves,
 which are the one test `binary_zfs_step_21_guest_tests.rs` holds,
 reached through the crate's own guest-arm files beside it.
-`mise run //package/git-policy/cli:e2e:zfs-step-21-arms` runs this driver in a throwaway guest,
+`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.zfs-step-21-arms` runs this driver in a throwaway guest,
 and a round that needs these arms runs that task rather than the file by hand.
 
 The arms add worktrees on the step 19 design's layout,
@@ -3380,12 +3380,12 @@ so a run that reported an arm without performing it fails the marker check.
 
 ```sh
 # package/git-policy/cli: one throwaway guest, step by step
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh mise exec -- node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts create --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts prepare --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts tools --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts run --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts destroy --name <guest> --log-dir <dir>
 ```
 ## The lost-event triggers' guest cases
 
@@ -3414,7 +3414,7 @@ Run the build where Cargo's cache is warm.
 
 ```sh
 # From the repository root with an existing trusted archive
-mise run //package/git-policy/cli:e2e:lost-event-triggers -- check --test-archive "$archive"
+pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- check --test-archive "$archive"
 ```
 
 The host check needs no guest backend.
@@ -3429,7 +3429,7 @@ It does not establish the source revision or the archive's origin.
 
 ```sh
 # From the repository root with a unique guest name and an absolute log folder
-MVM_BACKEND=ovh mise run //package/git-policy/cli:e2e:lost-event-triggers -- all \
+MVM_BACKEND=ovh pants --no-pantsd run //package/git-policy/cli:e2e.lost-event-triggers -- all \
   --name "$guest" --log-dir "$logs" --test-archive "$archive"
 ```
 
@@ -3595,7 +3595,7 @@ with the command's own words after the lines:
   One sentence of that answer is left out here:
   it named the clone's dataset GUID,
   and a scan of a public branch refuses a digit run of that shape
-  (`mise run //package/mvm/cli:scan:branch`,
+  (`pants --no-pantsd export-codegen //package/mvm/cli:scan.branch`,
   class `machine-identifier`).
   What it said is that the removal wrote a fresh `mount` request under a new nonce
   and that the handler answered it,
@@ -3722,8 +3722,8 @@ Both were run with the same words:
 
 ```sh
 # package/git-policy/cli
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- build --name <guest> --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name <guest> --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name <guest> --log-dir <dir>
 ```
 
 At the tree before the change the arm failed,
@@ -3826,19 +3826,19 @@ each read from the modification time of the log that step wrote
 
 ```sh
 # package/git-policy/cli: one guest, prepared once
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- create --name zb-1 --log-dir <dir>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- prepare --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- prepare --name zb-1 --log-dir <dir>
 # main's tree at 012c437ae4: the phase's red
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-a>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-a>
 # this branch: the phase's green
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-b>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-b>
 # this branch with the holder taken out of the control: the phase's red
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- run --name zb-1 --log-dir <dir-d>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- run --name zb-1 --log-dir <dir-d>
 # the typed command's three arms, behind one build of the other test target
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- build --name zb-1 --log-dir <dir-c>
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:removal-force -- arm --arms 7a,7b,7c --name zb-1 --log-dir <dir-c>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- build --name zb-1 --log-dir <dir-c>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.removal-force -- arm --arms 7a,7b,7c --name zb-1 --log-dir <dir-c>
 # and the machine away by its name
-MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex mise run //package/git-policy/cli:e2e:forced-act -- destroy --name zb-1 --log-dir <dir>
+MVM_BACKEND=ovh MVM_OVH_FLAVOR=b3-8-flex pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- destroy --name zb-1 --log-dir <dir>
 ```
 
 The steps' own wall times,

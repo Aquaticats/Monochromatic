@@ -27,7 +27,6 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import {
-  LANDING_TASK,
   landingCommandWordsOf,
   landingLogPathOf,
   runLandingCalls,
@@ -608,14 +607,12 @@ await describe({
   name: 'native-rented-branch landing handoff',
   children: [
     it({
-      name: 'chooses the source file when one exists or the package task otherwise',
+      name: 'chooses the source file when one exists or names the source path directly otherwise',
       fn: async () => {
         await using scratch = await createGateScratchDirectory({ prefix: 'branch-landing-words-', },);
         expect(await landingCommandWordsOf({ repositoryRoot: scratch.path, },),).toEqual([
-          'mise',
-          'run',
-          LANDING_TASK,
-          '--',
+          process.execPath,
+          join(scratch.path, 'package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.ts'),
         ],);
         /**
          The bin candidate's path.

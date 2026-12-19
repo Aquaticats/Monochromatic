@@ -130,8 +130,8 @@ const path = require('node:path');
 const { Atomics, SharedArrayBuffer } = globalThis;
 const directory = process.env.CHECK_STAND_IN_DIR;
 const args = process.argv.slice(2);
-fs.appendFileSync(path.join(directory, 'mise.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
-const task = args[1] ?? '';
+fs.appendFileSync(path.join(directory, 'pants.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
+const task = args[2] ?? '';
 if (process.env.${hangTaskVariable} === task) {
   const cell = new Int32Array(new SharedArrayBuffer(4));
   Atomics.wait(cell, 0, 0, ${String(hangMilliseconds)});
@@ -174,7 +174,7 @@ async function withStandInMise({
       standIn.directory,
       'path',
     ),
-    programs: { mise: standInMise, },
+    programs: { pants: standInMise, },
   },);
   return {
     ...standIn.environment,
@@ -367,7 +367,7 @@ async function recordedGitCalls({ directory }: { readonly directory: string; }):
  Writes the unit test files a fixture package holds, named the way the harness discovers them.
 
  The harness globs `**\/*.unit.test.ts` below the package it runs (`mise.toml`,
- `[task_templates."test:unit"]`), so a fixture package holds however many of these a test writes, and the count a check
+ `[task_templates."test.unit"]`), so a fixture package holds however many of these a test writes, and the count a check
  holds its suite lines against is that many.
 
  @param checkout - the fixture checkout the package sits in
@@ -458,7 +458,7 @@ async function recordedMiseCalls({ directory }: { readonly directory: string; })
    */
   const text = await recordedText({
     directory,
-    fileName: 'mise.jsonl',
+    fileName: 'pants.jsonl',
   });
   return text.split('\n')
     .filter(function hasText(line) {
@@ -543,9 +543,9 @@ await describe({
     it({
       name: 'names a scope label after the task, in the characters a unit name holds',
       fn: async () => {
-        expect(scopeLabelOfTask({ task: '//package/git-policy/cli:test:unit', }),)
+        expect(scopeLabelOfTask({ task: '//package/git-policy/cli:test.unit', }),)
           .toBe('package-git-policy-cli-test-unit',);
-        expect(scopeLabelOfTask({ task: 'lint:types', }),).toBe('lint-types',);
+        expect(scopeLabelOfTask({ task: 'lint.types', }),).toBe('lint-types',);
         expect(scopeLabelOfTask({ task: 'A::B', }),).toBe('a-b',);
         /**
          A task name longer than the label limit.
@@ -566,14 +566,14 @@ await describe({
         const long = 'y'.repeat(60);
         expect(namedChecks({
           tasks: [
-            'lint:types',
+            'lint.types',
             'LINT::TYPES',
             `x:${long}a`,
             `x:${long}b`,
           ],
         }),).toEqual([
           {
-            task: 'lint:types',
+            task: 'lint.types',
             label: 'lint-types',
           },
           {
@@ -673,8 +673,8 @@ await describe({
             .join(' ',);
         })
           .toSorted(),).toEqual([
-            'run //package/a:b',
-            'run //package/c:d',
+            'export-codegen //package/a:b',
+            'export-codegen //package/c:d',
           ],);
         // A command reports its directory as the filesystem names it, and the scratch parent is reached through one link.
         expect((await recordedMiseCalls({ directory: standIn.directory, })).map(function cwd(call) {
@@ -1019,9 +1019,9 @@ await describe({
         // The owner's answer of 2026-11-30 starts these three beside each batch gate, so all three are what a run that
         // names no task checks (`bin/native-check-answers.ts`).
         expect(recordedCheckTasks,).toEqual([
-          '//package/git-policy/cli:test:unit',
-          '//package/git-policy/cli:lint:types',
-          '//package/git-policy/cli:lint:oxlint',
+          '//package/git-policy/cli:test.unit',
+          '//package/git-policy/cli:lint.types',
+          '//package/git-policy/cli:lint.oxlint',
         ],);
       },
     }),
@@ -1133,7 +1133,7 @@ await describe({
          */
         const printed = await tsChecks({
           worktree: scratch.path,
-          args: ['//package/a:test:unit',],
+          args: ['//package/a:test.unit',],
           environment: await withStandInMise({
             standIn,
             environment: { [passLinesVariable]: '0', },
@@ -1161,7 +1161,7 @@ await describe({
          */
         const printed = await tsChecks({
           worktree: scratch.path,
-          args: ['//package/a:test:unit',],
+          args: ['//package/a:test.unit',],
           environment: await withStandInMise({
             standIn,
             environment: { [passLinesVariable]: '1', },
@@ -1188,14 +1188,14 @@ await describe({
          */
         const printed = await tsChecks({
           worktree: scratch.path,
-          args: ['//package/a:test:unit',],
+          args: ['//package/a:test.unit',],
           environment: await withStandInMise({
             standIn,
             environment: { [passLinesVariable]: '3', },
           }),
         });
         expect(printed.status,).toBe(0,);
-        expect(printed.stdout,).toContain('//package/a:test:unit: exit 0',);
+        expect(printed.stdout,).toContain('//package/a:test.unit: exit 0',);
         expect(printed.stdout,).toContain('1 unit test file, and 3 suites reported [PASS]',);
       },
     }),
@@ -1209,7 +1209,7 @@ await describe({
          */
         const printed = await tsChecks({
           worktree: scratch.path,
-          args: ['//package/a:lint:types',],
+          args: ['//package/a:lint.types',],
           environment: await withStandInMise({ standIn, }),
         });
         expect(printed.status,).toBe(0,);

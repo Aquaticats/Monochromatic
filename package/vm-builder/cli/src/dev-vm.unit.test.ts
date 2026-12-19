@@ -166,7 +166,7 @@ await describe({
       name: 'the dev VM constants',
       children: [
         it({
-          name: 'keeps the domain name the mise tasks and the README address',
+          name: 'keeps the domain name the Pants tasks and the README address',
           fn: async () => {
             expect(DEV_VM_NAME,).toBe('monochromatic-dev',);
           },
