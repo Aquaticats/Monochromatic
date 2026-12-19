@@ -2234,7 +2234,7 @@ each part with what says so:
   because the add writes the claim as that account
   (proposal `:373` to `:375`) and the account owns the directory and each slot (proposal `:132` to `:134`).
   M0a's root-made checkout is therefore given to `probe` before the add runs,
-  and `/home/probe/.run` is made by root with `--owner probe --group probe --mode 0700`,
+  and `~/.run` is made by root with `--owner probe --group probe --mode 0700`,
   because it is the `XDG_RUNTIME_DIR` the add writes into.
 - The installed root-owned handler and its configuration,
   a live ZED,
@@ -2402,7 +2402,7 @@ the look runs in step 1's proof,
 before the intent and the unmount,
 and the phase names a point the check reaches,
 so an arm that sets the mark at the pause reaches the first check with the look already passed.
-Every arm puts that path under `/home/probe/.run/`,
+Every arm puts that path under `~/.run/`,
 which `probe` owns and root can write in,
 because the removal runs as `probe` and writes `.ready` there while root writes `.at` and `.go`.
 Every line below sets the variable after `sudo`,
@@ -2468,7 +2468,7 @@ mounted;
 the origin's name read live from the clone
 (`man/man7/zfsprops.7:252` to `:255`);
 and the pause at `before-first-check`,
-its path under `/home/probe/.run/pause`.
+its path under `~/.run/pause`.
 
 The one action:
 start the removal with the pause,
@@ -2581,7 +2581,7 @@ because a deferred destroy marks only a held or cloned snapshot
 the grant,
 proposal `:341` to `:343`);
 and the pause at `before-first-check`,
-its path under `/home/probe/.run/pause`,
+its path under `~/.run/pause`,
 the account's own folder.
 
 The one action:
@@ -2615,7 +2615,7 @@ M0b's slot;
 the origin's name read live before the run
 (`man/man7/zfsprops.7:252` to `:255`);
 and the pause at `before-head-check`,
-its path under `/home/probe/.run/pause`.
+its path under `~/.run/pause`.
 
 The one action:
 start the removal with the pause,
@@ -3843,7 +3843,7 @@ and the second limit reworded),
 
 OpenZFS `zfs-2.4.4`,
 commit `71a9f95`,
-cloned at `/home/user/temp/agent/zfs-deferred-destroy-checks-design-2026-11-22/scratch/openzfs-zfs-2.4.4`:
+cloned at `~/temp/agent/zfs-deferred-destroy-checks-design-2026-11-22/scratch/openzfs-zfs-2.4.4`:
 `include/sys/fs/zfs.h`,
 `include/sys/dsl_dataset.h`,
 `module/zcommon/zfs_prop.c`,

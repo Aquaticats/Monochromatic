@@ -11,7 +11,7 @@ and it changes no file the rule reports.
 ## What was run
 
 One run of the installed linter,
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` at version `0.5.2-alpha.25`,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` at version `0.5.2-alpha.25`,
 with no path argument and so over `.`,
 from the root of a worktree of `main` at commit `c20340be962cd9bee011f0dc8f89248e37fce2af`
 (2026-11-28T17:19:19-05:00).

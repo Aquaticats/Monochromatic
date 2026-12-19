@@ -16,8 +16,8 @@ run_arm() {
   echo
   echo "################ $name"
   # shellcheck disable=SC2086
-  podman run --rm $BOUNDS "$@" --volume /home/ubuntu/arms2.sh:/home/ubuntu/arms2.sh:ro \
-    docker.io/library/debian:stable-slim /bin/sh /home/ubuntu/arms2.sh "$name"
+  podman run --rm $BOUNDS "$@" --volume ~/arms2.sh:~/arms2.sh:ro \
+    docker.io/library/debian:stable-slim /bin/sh ~/arms2.sh "$name"
   echo "################ $name container exit=$?"
 }
 

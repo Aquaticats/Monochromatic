@@ -9,7 +9,7 @@ what was chosen,
 and what is open.
 
 Worktree:
-`/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6831-a-landing-selects-its-index-entries-in-one-pass-over-entries-and-names`,
+`~/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6831-a-landing-selects-its-index-entries-in-one-pass-over-entries-and-names`,
 on the branch `perf/git-policy-cli-issue-6831-a-landing-selects-its-index-entries-in-one-pass-over-entries-and-names`.
 The work rests on `main` at `fcec072cb9`,
 which is the commit the worktree was made from.
@@ -521,7 +521,7 @@ its evidence folder and the branch's commits are what the round leaves for that 
 ## 2026-12-01, resumed: the note that held this branch, and what this resume did
 
 The session that merges this branch held it and wrote a note
-(`/home/user/temp/agent/notes-to-held-rounds-2026-12-01/note-to-the-6831-round-the-one-pass-selection-drops-entries-below-a-directory-name.md`),
+(`~/temp/agent/notes-to-held-rounds-2026-12-01/note-to-the-6831-round-the-one-pass-selection-drops-entries-below-a-directory-name.md`),
 and this section answers its five points in order.
 Everything above it is what the first run read,
 proposed and measured;

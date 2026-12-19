@@ -1,5 +1,5 @@
 {
-  "base": "/home/user/temp/agent/cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock-scratch/fixture-base",
+  "base": "~/temp/agent/cargo-shadow-cleanup-proposal-a-build-unit-is-removed-whole-by-age-under-cargos-own-lock-scratch/fixture-base",
   "began": "2026-11-29T01:29:59.440Z",
   "now": 1795915799,
   "treesListed": 2,

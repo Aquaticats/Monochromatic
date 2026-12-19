@@ -1,6 +1,6 @@
 import re, subprocess, sys
 
-W = "/home/user/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck"
+W = "~/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck"
 PAGE = f"{W}/doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md"
 REVIEW = f"{W}/doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager-evidence/third-gate-read-of-2026-11-30-a-second-pass-read.md"
 

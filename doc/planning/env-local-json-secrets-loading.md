@@ -223,7 +223,7 @@ plus loading that works with no mise in the loop.
   restored),
   and the doc updates listed under "Change surface" ship with the code.
 - D18:
-  host wiring is an `export ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json` line in `~/.bashrc`,
+  host wiring is an `export ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json` line in `~/.bashrc`,
   with the `EXA_API_KEY` and `LINKUP_API_KEY` exports removed.
   The age identity stays at `~/.config/mise/age.txt`.
 - D19:

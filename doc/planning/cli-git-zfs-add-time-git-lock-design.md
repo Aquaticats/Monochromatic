@@ -174,7 +174,7 @@ shadowing `/usr/bin/git`,
 Git `2.56.1`,
 built 2026-11-17),
 in throwaway repositories under
-`/home/user/temp/agent/zfs-add-time-git-lock-design-2026-11-22/scratch/probe2` to `probe8`,
+`~/temp/agent/zfs-add-time-git-lock-design-2026-11-22/scratch/probe2` to `probe8`,
 each with its own `HOME` and `XDG_RUNTIME_DIR` under that scratch folder,
 each script in its own capped `systemd-run --user --scope`,
 and the fixtures' one commit made through plumbing

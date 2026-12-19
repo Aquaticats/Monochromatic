@@ -104,7 +104,7 @@ the third is [the evidence correction](#the-evidence-correction-q2-asked-again).
 - the coordinator then compared OpenZFS `zfs-2.2.2`,
   `zfs-2.3.0` and `zfs-2.4.4` for the twelve requests the binding uses,
   the handlers and key tables of `module/zfs/zfs_ioctl.c`,
-  fetching them under `/home/user/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/`
+  fetching them under `~/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here)
@@ -295,7 +295,7 @@ and a caller in a user namespace is the case the proposal's
 What the layout comparison still catches.
 The three layout changes sit at 2.4.4:
 `zinject_record_t` carries `zi_match_count` and `zi_inject_count`
-(`/home/user/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/zfs_ioctl_h-zfs-2.4.4.h:425-426`;
+(`~/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/zfs_ioctl_h-zfs-2.4.4.h:425-426`;
 scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -652,7 +652,7 @@ the pick is not made here.
 - `2026-11-19T18:53:37-05:00`,
   commit `8bef7121d0`:
   the revision that answered the independent gate review of the first version,
-  kept at `/home/user/temp/agent/zfs-runtime-layout-checker-design-gate-review-2026-11-19/keep/review.md`
+  kept at `~/temp/agent/zfs-runtime-layout-checker-design-gate-review-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -706,7 +706,7 @@ the pick is not made here.
   `18f1b860a7` at 19:38:38 and `3c547a825d` at 19:38:58 on this branch:
   this revision,
   answering the independent gate re-check of the revision at `a3bb5a8c21`,
-  kept at `/home/user/temp/agent/zfs-runtime-layout-checker-design-revision-gate-recheck-2026-11-19/keep/review.md`
+  kept at `~/temp/agent/zfs-runtime-layout-checker-design-revision-gate-recheck-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -751,7 +751,7 @@ the pick is not made here.
   which changes only this record:
   the revision answering the second gate re-check of `3c547a825d`,
   kept at
-  `/home/user/temp/agent/zfs-runtime-layout-checker-design-second-revision-gate-recheck-2026-11-19/keep/review.md`
+  `~/temp/agent/zfs-runtime-layout-checker-design-second-revision-gate-recheck-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -848,7 +848,7 @@ the pick is not made here.
   commit `92649a27f0`,
   which changes only this record:
   the revision that applies the gate review of the answers round,
-  kept at `/home/user/temp/agent/zfs-runtime-layout-checker-design-owner-answers-gate-review-2026-11-19/keep/review.md`
+  kept at `~/temp/agent/zfs-runtime-layout-checker-design-owner-answers-gate-review-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -912,7 +912,7 @@ the pick is not made here.
   which makes the read order quote the tested module's text as `2.4.4-1`:
   the revision that answers the third gate re-check,
   kept at
-  `/home/user/temp/agent/zfs-runtime-layout-checker-design-third-revision-gate-recheck-2026-11-19/keep/review.md`
+  `~/temp/agent/zfs-runtime-layout-checker-design-third-revision-gate-recheck-2026-11-19/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1243,7 +1243,7 @@ the pick is not made here.
   This is the revision that answers the gate review of the vet report,
   written on Sonnet,
   a different vendor from the report's author,
-  and kept at `/home/user/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md`
+  and kept at `~/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1267,7 +1267,7 @@ the pick is not made here.
   The commit that carries this sentence names them.
   This is the revision that answers the gate re-check of the vet report,
   written by a reviewer from another vendor,
-  and kept at `/home/user/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md`
+  and kept at `~/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1344,7 +1344,7 @@ at tags `zfs-2.2.2`,
 the copies of `module/zfs/zfs_ioctl.c`,
 `include/sys/fs/zfs.h` and `include/sys/zfs_ioctl.h`,
 the script `diff-handlers.ts` and the two `diff-*.diff` files under
-`/home/user/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/`
+`~/temp/agent/openzfs-ioctl-behaviour-across-releases-2026-11-19/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1409,7 +1409,7 @@ SHA-256 `f4cfa6bc5d1d71f4b136f92ff9fbdab68575c920bd334f824d253336c8782e1b`,
 the same revision the OpenZFS vet recorded.
 
 Candidate sources,
-cloned under `/home/user/temp/agent/zfs-runtime-layout-checker-design-2026-11-19/scratch/`
+cloned under `~/temp/agent/zfs-runtime-layout-checker-design-2026-11-19/scratch/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here)
@@ -1740,7 +1740,7 @@ Not run:
 ### The prose checks
 
 A checker written for the revision gate re-check,
-kept at `/home/user/temp/agent/zfs-runtime-layout-checker-design-revision-gate-recheck-2026-11-19/notes/check-prose.ts`
+kept at `~/temp/agent/zfs-runtime-layout-checker-design-revision-gate-recheck-2026-11-19/notes/check-prose.ts`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -4527,7 +4527,7 @@ and ran no product code.
 Every step's command,
 output,
 exit status and checksum is kept under
-`/home/user/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`
+`~/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -4760,7 +4760,7 @@ a module truncated the same way,
 and a module whose magic byte changed,
 each refused with its own message and none panicking or stalling.
 The evidence sits under
-`/home/user/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/evidence/ebeepf-0.1.0/`
+`~/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/evidence/ebeepf-0.1.0/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -5458,7 +5458,7 @@ and no item here touches this host's pool or modules.
     a whole run of 49.3 ms and a `VmHWM` of 57,808 kB,
     with no control and no spread,
     in `notes/btf-rs-shape-probe-output.txt` under
-    `/home/user/temp/agent/zfs-runtime-layout-checker-design-gate-review-2026-11-19/`
+    `~/temp/agent/zfs-runtime-layout-checker-design-gate-review-2026-11-19/`
     (scratch,
     deleted on 2026-11-27;
     what this record uses from it is stated here).

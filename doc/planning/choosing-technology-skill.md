@@ -87,7 +87,7 @@ Primary instructions:
 
 - `.agents/skills/choosing-technology/SKILL.md`;
 - `.agents/skills/troubleshooting-doc/SKILL.md`;
-- `/home/user/.pi/agent/skills/write-a-skill/SKILL.md`;
+- `~/.pi/agent/skills/write-a-skill/SKILL.md`;
 - `AGENTS.md`,
    especially the decision-verb,
   measurement,
