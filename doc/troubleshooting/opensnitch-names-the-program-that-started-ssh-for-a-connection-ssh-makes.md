@@ -100,10 +100,13 @@ and filed nothing upstream.
 An eighth Pi round on 2026-12-19 corrected the record and draft against the second gate read:
 it moved the draft's source claims to commit-pinned selection links,
 recorded which workflow runs used the earlier two-change patch and which used the mended patches,
-changed the draft's expected behavior, what the change gives up and the matrix count,
-and re-ran readiness items 2, 5 and 6 with the branch and fork check written down.
+changed the draft's expected behavior,
+what the change gives up and the matrix count,
+and re-ran readiness items 2,
+5 and 6 with the branch and fork check written down.
 It prepared the public reproduction's README fix as commit `ea06b7894c2a3ad3f2482644507b7b8d697ce240`
-in a clone with its push URL disabled, copied the README back so the staging folder matches it file for file,
+in a clone with its push URL disabled,
+copied the README back so the staging folder matches it file for file,
 and left that commit unpushed for the coordinating session.
 It built and installed no kernel program here,
 changed no firewall rule,
@@ -1679,7 +1682,8 @@ The patch beside this record is now the mended patch:
 the table type,
 the process-id key through `exec_key()`,
 and one condition in `tracepoint__sched_sched_process_exit` after the `execMap` lookup and its `NULL` check,
-before the heapstore lookup, exit event and delete.
+before the heapstore lookup,
+exit event and delete.
 The exit handler sends the event and deletes the entry only when the exiting task is its thread group's last.
 `ends_thread_group` has two forms chosen at compile time by `LINUX_VERSION_CODE`:
 from `6.16.0` it reads the `group_dead` field the tracepoint carries,
@@ -2038,7 +2042,9 @@ the watch would then be started again from its script.
 - Whether the workstation's own stale entries are the entries of programs that exec from a thread,
   which needs one look at its table's keys as root.
 - The second run of the mended patches.
-  Run 50544995474, on `v1.8.0`, is the first,
+  Run 50544995474,
+  on `v1.8.0`,
+  is the first,
   with the stock job failing on the asserting step at 10 of 10 full-table tries at 1024 entries
   and the patched job passing at 0 of 10;
   the push of the public README fix commit `ea06b7894c2a3ad3f2482644507b7b8d697ce240`
@@ -2270,36 +2276,69 @@ with the day's own queries:
 #### Re-read on 2026-12-19
 
 The searches of 2026-11-30 and 2026-12-01 were run again on 2026-12-19,
-with `gh search issues` and `gh search prs`, `--limit 100`, open and closed for each string,
-the seventeen issue strings of the two passes plus `LRU`, `pid_tgid`, `thread group`, `group_dead` and `exit tracepoint`.
+with `gh search issues` and `gh search prs`,
+`--limit 100`,
+open and closed for each string,
+the seventeen issue strings of the two passes plus `LRU`,
+`pid_tgid`,
+`thread group`,
+`group_dead` and `exit tracepoint`.
 No answer names the table's key or its exit tracepoint.
-The counts equal those recorded above, except:
+The counts equal those recorded above,
+except:
 `process path` closed answers 34 (the earlier 30 was its `--limit` cap),
 open pull requests answer 47 rather than 46,
-and `LRU` issues closed answers 3 (#680, #46 and #297), all old and unrelated.
+and `LRU` issues closed answers 3 (#680,
+#46 and #297),
+all old and unrelated.
 The other answers:
 `execMap` issues open 1 (#1481) and closed 1 (#1315);
-`git-remote-https` issues 2 and 2 (#1142, #832, #1140, #552) and pull requests 0 and 1 (#383);
+`git-remote-https` issues 2 and 2 (#1142,
+#832,
+#1140,
+#552) and pull requests 0 and 1 (#383);
 `execve` issues 2 and 7 and pull requests 0 and 1 (#188);
 `process path` issues open 8 and pull requests open 1 (#1606);
-`QueueEventsSize` issues 2 and 2 (#1526, #1453, #1529, #1462);
+`QueueEventsSize` issues 2 and 2 (#1526,
+#1453,
+#1529,
+#1462);
 `incorrect process` 1 and 0 (#1526);
-`child process` 1 and 5 (#406, #434, #1066, #1315, #323, #343);
+`child process` 1 and 5 (#406,
+#434,
+#1066,
+#1315,
+#323,
+#343);
 `thread` issues 9 and 41;
-`opensnitch-procs` pull requests 0 and 2 (#1422, #1498);
+`opensnitch-procs` pull requests 0 and 2 (#1422,
+#1498);
 `ebpf_prog` pull requests 0 and 6;
-`map` pull requests 2 and 5 (#1711, #1699, #1604, #1396, #1567, #306, #342);
+`map` pull requests 2 and 5 (#1711,
+#1699,
+#1604,
+#1396,
+#1567,
+#306,
+#342);
 `max_entries 1024` pull requests 0 and 1 (#1024);
 every other issue and pull-request query answers 0 in both states.
 
 Issues and pull requests created or updated since 2026-12-01T13:00Z were read:
-#1716 (updated 2026-12-09, eBPF logs only),
+#1716 (updated 2026-12-09,
+eBPF logs only),
 #1722 (netlink KillSocket),
 #1723 (user.name rules),
-#1724 (pull request, UI files only),
+#1724 (pull request,
+UI files only),
 #1725 (Arch tutorial) and #1726 (UI domain-list crashes);
-none mentions `execMap`, incorrect or wrong process, or fork in its body or comments.
-#1526 is unchanged: 12 comments, last updated 2026-10-31, no assignee.
+none mentions `execMap`,
+incorrect or wrong process,
+or fork in its body or comments.
+#1526 is unchanged:
+12 comments,
+last updated 2026-10-31,
+no assignee.
 
 The work-in-progress check on 2026-12-19:
 47 open pull requests stood at 2026-12-19T22:24Z,
@@ -2322,8 +2361,10 @@ and `franzos` is three commits ahead for Guix store path aliasing,
 touching `daemon/procmon/ebpf/find.go` and `daemon/procmon/cache_events.go` among others
 and nothing of the table key or exit tracepoint.
 
-The trust search on 2026-12-19 again finds no `CONTRIBUTING`, `VOUCHED` or `VOUCHED.td` file,
-`.github` holds `FUNDING.yml`, `ISSUE_TEMPLATE` and `workflows`,
+The trust search on 2026-12-19 again finds no `CONTRIBUTING`,
+`VOUCHED` or `VOUCHED.td` file,
+`.github` holds `FUNDING.yml`,
+`ISSUE_TEMPLATE` and `workflows`,
 and `gh search code --repo evilsocket/opensnitch vouch` answers nothing;
 no AI-assistance policy was found.
 
@@ -2613,7 +2654,8 @@ Check the live repository again on the day of any posting.
     0 of 21 wrong in three shapes against 20 of 21 with the stock object,
     and 2 entries left by 1100 threaded programs against 1024.
     Its mended form was built in 63 of the 72 cells of upstream's build matrix,
-    across three refs, three variants and eight processor cells;
+    across three refs,
+    three variants and eight processor cells;
     the nine `loongarch64` cells did not build,
     and the nine `i386` cells built against a 32-bit tree;
     it was measured in four shapes on `master` and `v1.8.0`,
@@ -3282,8 +3324,12 @@ marked with what holds on 2026-12-19.
     2026-12-19:
     the prior-art readings and the threads of 2026-11-30 and 2026-12-01 stand as recorded,
     and the searches of 2026-12-19 are in "Re-read on 2026-12-19":
-    all seventeen issue strings and the pull-request queries, plus `LRU`, `pid_tgid`,
-    `thread group`, `group_dead` and `exit tracepoint`, return nothing new about this fault.
+    all seventeen issue strings and the pull-request queries,
+    plus `LRU`,
+    `pid_tgid`,
+    `thread group`,
+    `group_dead` and `exit tracepoint`,
+    return nothing new about this fault.
 3.  Fit the target's intake.
     2026-12-19:
     the form's fields and order stand as read on 2026-12-01;
@@ -3302,20 +3348,25 @@ marked with what holds on 2026-12-19.
     the work-in-progress check and the trust search,
     again on the day.
     2026-12-19:
-    re-run on 2026-12-19, with every query and answer in "Re-read on 2026-12-19":
+    re-run on 2026-12-19,
+    with every query and answer in "Re-read on 2026-12-19":
     no issue or pull request names this symptom,
     the open pull-request files name none of the five files,
     no upstream branch or fork carries a matching change,
     and the trust search again finds no policy or trust list.
     The cited code still exists on the default branch at `a1353848`,
-    and no filing is made; a poster re-runs these on the day they post.
+    and no filing is made;
+    a poster re-runs these on the day they post.
 6.  The draft's reproduction run exactly as written.
     2026-12-19:
-    the draft's shortest route, its public workflow, ran as written on a fresh hosted runner
+    the draft's shortest route,
+    its public workflow,
+    ran as written on a fresh hosted runner
     in run 50544995474 at commit `6cacdc9`:
     its `stock` job failed on the asserting step with 10 of 10 full-table tries misjudged at 1024 entries,
     and its `patched` job passed with 0 of 10 at 793 entries;
-    each job made eleven tries (the control try in `build.sh`, ten full-table and `empty-table-again` in `assert.sh`).
+    each job made eleven tries (the control try in `build.sh`,
+    ten full-table and `empty-table-again` in `assert.sh`).
     The hand steps of the draft were last run as written on 2026-11-30,
     and this round built and installed no kernel program here.
 7.  A reproduction repository with a CI workflow.
@@ -3323,8 +3374,11 @@ marked with what holds on 2026-12-19.
     the public repository at `6cacdc920e6e92b7a29708117e7ef614cc2d436f`
     (pushed 2026-12-19T21:53Z) replaces both patch files with the mended patches
     and updates the README to say which patch each line carries;
-    its changed files, commit message and author line were read and hold none of the forbidden content.
-    Run 50544995474, on `v1.8.0`, is the first mended run:
+    its changed files,
+    commit message and author line were read and hold none of the forbidden content.
+    Run 50544995474,
+    on `v1.8.0`,
+    is the first mended run:
     the stock job failed on the asserting step at 10 of 10 full-table tries at 1024 entries,
     and the patched job passed at 0 of 10.
     The second mended run is owed on the push of the clone's README-only commit `ea06b78`,
@@ -3397,7 +3451,9 @@ What the public runs remove:
   28 and 29);
   run 3 is red on that step as well and counts nothing,
   its step stopping with exit code 2.
-  Run 31, the first with the mended patches, is red on its stock asserting step at 10 of 10 tries
+  Run 31,
+  the first with the mended patches,
+  is red on its stock asserting step at 10 of 10 tries
   and green on its patched job at 0 of 10.
   So a maintainer can see the fault and the mend without building anything
   ("Readiness check",
@@ -3496,7 +3552,8 @@ what the draft does not yet carry is named in section `What stands`.
 
 The draft follows the form's sections and its level,
 and each of the form's fields is answered from the runs in section `The draft of the new issue`.
-Its title line is `# [Bug Report] ...`, which is the issue's title field and not part of the body,
+Its title line is `# [Bug Report] ...`,
+which is the issue's title field and not part of the body,
 and its body keeps the `###` headings of upstream's `bug_report.md`.
 That jump from one `#` to `###` is what `markdown_headings.rs` flags;
 the owner ruled on 2026-12-19 to keep the template's headings because the template is the target's intake,
@@ -4005,13 +4062,17 @@ the upstream ranges were checked line for line against the files fetched at thei
 and the public repository's links were pinned to commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
 which run 50544995474 ran.
 The added ranges are:
-`L136-L138`, `L200-L201`, `L69` and `L117-L120` of `ebpf_prog/opensnitch-procs.c` at `a1353848`;
-`L8`, `L15` and `L16` of `ebpf_prog/common.h`;
+`L136-L138`,
+`L200-L201`,
+`L69` and `L117-L120` of `ebpf_prog/opensnitch-procs.c` at `a1353848`;
+`L8`,
+`L15` and `L16` of `ebpf_prog/common.h`;
 `L190-L205` of `daemon/procmon/ebpf/find.go`;
 `L541-L554` of `daemon/main.go`;
 `L120-L164` of `ebpf_prog/opensnitch-procs.c` at `v1.8.0`;
 commit `41525b83` of `evilsocket/opensnitch`;
-`L950-L1004`, `L845-L905` and `L1156` of Linux `v6.16` `fs/exec.c`;
+`L950-L1004`,
+`L845-L905` and `L1156` of Linux `v6.16` `fs/exec.c`;
 `L917-L941` of Linux `v6.16` `kernel/exit.c`;
 `L335-L359` of Linux `v6.16` `include/trace/events/sched.h`;
 and `L331-L333` of Linux `v6.15` `include/trace/events/sched.h`.
