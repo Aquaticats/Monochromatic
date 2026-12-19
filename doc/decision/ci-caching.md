@@ -88,6 +88,32 @@ This establishes reuse when the entry is present.
 The cold-build path still covers a missing entry.
 This record cites no owner acceptance.
 
+### Rebuilding both Android caches on 0.1.20 (2026-12-18T18:10:51-05:00)
+
+Codex compared the [0.1.20 Android job][android-twenty]
+with the [0.1.19 restore][android-nineteen].
+Among the Gradle key inputs,
+only `package/music-player/android-app/app/build.gradle.kts` changed.
+It now builds the host text bridge for the wiring tests.
+The exact key changed and the fallback prefix also missed.
+The [intervening scheduled cleanup][prune-eighteen] listed all 34 entries.
+Its results mentioned the native cache but no Gradle cache among the kept or deleted entries.
+The native restore requires the same Rust toolchain date.
+The saved entry used the December 17 toolchain and the new build used December 18.
+
+Both signed APKs passed on the original runner.
+The runner saved 473943033 bytes of Gradle downloads and 572655595 bytes of native dependencies.
+Codex verified both entries on `refs/heads/main` with `gh cache list`.
+The listing held 29 entries totaling 12226257471 bytes.
+The GitHub API returned HTTP 402 for the configured retention and storage limits.
+The listing cannot establish why or when the old Gradle entry disappeared.
+No extra build ran to test reuse.
+This observation has no owner review recorded.
+
+[android-twenty]: https://github.com/Aquaticats/Monochromatic/actions/runs/50404431969/job/155515993207
+[android-nineteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50113294287/job/154517527358
+[prune-eighteen]: https://github.com/Aquaticats/Monochromatic/actions/runs/50279172335/job/155080742499
+
 ## Amended 2026-12-16T17:34:03-05:00: `npm-release.yml` compiles no wrapper, so its cache is gone
 
 The owner,

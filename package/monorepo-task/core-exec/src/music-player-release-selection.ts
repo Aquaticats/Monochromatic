@@ -114,11 +114,19 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
 ];
 
 /**
+ The Rust path dependencies shared by every player binary.
+ */
+const PLAYER_LIBRARIES = [
+  'package/music-player/paired-text/',
+  'package/music-player/truepeak-core/',
+] as const;
+
+/**
  Paths the glibc desktop builds and the Windows tests read.
  */
 const DESKTOP_INPUTS: readonly string[] = [
   'package/music-player/desktop-app/',
-  'package/music-player/truepeak-core/',
+  ...PLAYER_LIBRARIES,
 ];
 
 /**
@@ -135,7 +143,7 @@ const ALPINE_INPUTS: readonly string[] = [
  */
 const ANDROID_INPUTS: readonly string[] = [
   'package/music-player/android-app/',
-  'package/music-player/truepeak-core/',
+  ...PLAYER_LIBRARIES,
 ];
 
 /**

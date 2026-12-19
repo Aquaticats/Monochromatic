@@ -18,6 +18,12 @@
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
 
 import {
+  createScanner,
+  LanguageVariant,
+  SyntaxKind,
+} from 'typescript/ast';
+
+import {
   expandTemplate,
 } from './toml.ts';
 import type {
@@ -718,6 +724,283 @@ function tagsForTask(name: string,): string[] {
 }
 
 /**
+ Scanner token kinds after which a slash is division rather than a regular expression start.
+ */
+const NO_REGEX_AFTER_TOKENS = new Set<SyntaxKind>([
+  SyntaxKind.Identifier,
+  SyntaxKind.PrivateIdentifier,
+  SyntaxKind.NumericLiteral,
+  SyntaxKind.BigIntLiteral,
+  SyntaxKind.StringLiteral,
+  SyntaxKind.RegularExpressionLiteral,
+  SyntaxKind.NoSubstitutionTemplateLiteral,
+  SyntaxKind.TemplateTail,
+  SyntaxKind.CloseParenToken,
+  SyntaxKind.CloseBracketToken,
+  SyntaxKind.TrueKeyword,
+  SyntaxKind.FalseKeyword,
+  SyntaxKind.NullKeyword,
+  SyntaxKind.ThisKeyword,
+  SyntaxKind.SuperKeyword,
+  SyntaxKind.PlusPlusToken,
+  SyntaxKind.MinusMinusToken,
+],);
+
+/**
+ Remove slash and block comments from inline TypeScript source while keeping
+ strings, template literals and regular expressions intact.
+
+ @param source - inline TypeScript task body
+
+ @returns source with comments replaced by spaces
+ */
+function stripTypeScriptComments(source: string,): string {
+  /**
+   Scanner that returns comment and whitespace trivia as tokens.
+   */
+  const scanner = createScanner(
+    false,
+    LanguageVariant.Standard,
+    source,
+  );
+  /**
+   Output pieces with comments omitted.
+   */
+  const output: string[] = [];
+  /**
+   Brace depths of the open template expressions.
+   */
+  const templateBraceDepths: number[] = [];
+  /**
+   Whether a slash token starts a regular expression.
+   */
+  let canStartRegex = true;
+  /**
+   Token returned by the scanner, or after a rescan.
+   */
+  let tokenKind = scanner.scan();
+  while (tokenKind !== SyntaxKind.EndOfFile) {
+    if ((tokenKind === SyntaxKind.SingleLineCommentTrivia)
+      || (tokenKind === SyntaxKind.MultiLineCommentTrivia)) {
+      output.push(' ',);
+      tokenKind = scanner.scan();
+      continue;
+    }
+    if ((tokenKind === SyntaxKind.WhitespaceTrivia)
+      || (tokenKind === SyntaxKind.NewLineTrivia)) {
+      output.push(scanner.getTokenText(),);
+      tokenKind = scanner.scan();
+      continue;
+    }
+    if ((tokenKind === SyntaxKind.SlashToken) && canStartRegex) {
+      tokenKind = scanner.reScanSlashToken();
+    }
+    else if (tokenKind === SyntaxKind.TemplateHead) {
+      templateBraceDepths.push(0,);
+    }
+    else if ((tokenKind === SyntaxKind.OpenBraceToken)
+      && (templateBraceDepths.length > 0)) {
+      /**
+       Depth of the current template expression.
+       */
+      const depth = templateBraceDepths.at(-1,) ?? 0;
+      templateBraceDepths[templateBraceDepths.length - 1] = depth + 1;
+    }
+    else if ((tokenKind === SyntaxKind.CloseBraceToken)
+      && (templateBraceDepths.length > 0)) {
+      /**
+       Depth of the current template expression.
+       */
+      const depth = templateBraceDepths.at(-1,) ?? 0;
+      if (depth === 0) {
+        tokenKind = scanner.reScanTemplateToken(false,);
+        if (tokenKind === SyntaxKind.TemplateTail) {
+          templateBraceDepths.pop();
+        }
+      }
+      else {
+        templateBraceDepths[templateBraceDepths.length - 1] = depth - 1;
+      }
+    }
+    output.push(scanner.getTokenText(),);
+    canStartRegex = !NO_REGEX_AFTER_TOKENS.has(tokenKind,);
+    tokenKind = scanner.scan();
+  }
+  return output.join('',);
+}
+
+/**
+ Characters that separate shell words.
+ */
+const SHELL_SPACE_CHARACTERS = new Set([
+  ' ',
+  '\t',
+  '\f',
+  '\v',
+],);
+
+/**
+ Shell operators that end a word.
+ */
+const SHELL_OPERATOR_CHARACTERS = new Set([
+  ';',
+  '|',
+  '&',
+  '(',
+  ')',
+  '<',
+  '>',
+  '`',
+],);
+
+/**
+ Whether a character separates shell words.
+
+ @param character - one source character
+
+ @returns true for shell horizontal whitespace
+ */
+function isShellSpace(character: string,): boolean {
+  return SHELL_SPACE_CHARACTERS.has(character,);
+}
+
+/**
+ Whether a character is a shell operator that ends a word.
+
+ @param character - one source character
+
+ @returns true for a shell control or redirection operator
+ */
+function isShellOperator(character: string,): boolean {
+  return SHELL_OPERATOR_CHARACTERS.has(character,);
+}
+
+/**
+ Remove shell `#` comments from a task command while keeping quoted text
+ and a `#` inside a word intact.
+
+ @param source - shell task body
+
+ @returns shell text with comments removed
+ */
+function stripShellComments(source: string,): string {
+  /**
+   Output pieces with comments omitted.
+   */
+  const output: string[] = [];
+  /**
+   Position in the source text.
+   */
+  let index = 0;
+  /**
+   Whether the next character starts a shell word.
+   */
+  let atWordStart = true;
+  while (index < source.length) {
+    /**
+     Character at the current position.
+     */
+    const character = source[index] ?? '';
+    if (character === '\\') {
+      output.push(character,);
+      index += 1;
+      /**
+       Escaped character after a backslash.
+       */
+      const escaped = source[index] ?? '';
+      if (escaped !== '') {
+        output.push(escaped,);
+        index += 1;
+      }
+      atWordStart = false;
+      continue;
+    }
+    if (character === "'") {
+      output.push(character,);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside single quotes.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === "'") {
+          break;
+        }
+      }
+      atWordStart = false;
+      continue;
+    }
+    if (character === '"') {
+      output.push(character,);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside double quotes.
+         */
+        const inner = source[index] ?? '';
+        output.push(inner,);
+        index += 1;
+        if (inner === '\\') {
+          /**
+           Escaped character inside double quotes.
+           */
+          const escaped = source[index] ?? '';
+          if (escaped !== '') {
+            output.push(escaped,);
+            index += 1;
+          }
+          continue;
+        }
+        if (inner === '"') {
+          break;
+        }
+      }
+      atWordStart = false;
+      continue;
+    }
+    if ((character === '#') && atWordStart) {
+      output.push(' ',);
+      index += 1;
+      while (index < source.length) {
+        /**
+         Character inside the shell comment.
+         */
+        const inner = source[index] ?? '';
+        if ((inner === '\n') || (inner === '\r')) {
+          break;
+        }
+        index += 1;
+      }
+      continue;
+    }
+    if ((character === '\n') || (character === '\r')) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    if (isShellSpace(character,)) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    if (isShellOperator(character,)) {
+      output.push(character,);
+      index += 1;
+      atWordStart = true;
+      continue;
+    }
+    output.push(character,);
+    index += 1;
+    atWordStart = false;
+  }
+  return output.join('',);
+}
+
+/**
  Extract literal child_process command names from source text.
 
  @param text - source text
@@ -824,6 +1107,21 @@ function hostSignalsOf({
    */
   const allText = `${body}\n${rawRun}`;
   /**
+   Configured shell for this task.
+   */
+  const taskShell = task.merged
+    .shell;
+  /**
+   Whether the task body is an inline TypeScript script.
+   */
+  const inlineTypeScript = taskShell === 'node --input-type=module-typescript -e';
+  /**
+   Task text searched for host programs, with comments removed.
+   */
+  const programText = inlineTypeScript
+    ? `${stripTypeScriptComments(body,)}\n${stripTypeScriptComments(rawRun,)}`
+    : `${stripShellComments(body,)}\n${stripShellComments(rawRun,)}`;
+  /**
    Host programs this task can start.
    */
   const hostBinaries = new Set<string>();
@@ -834,7 +1132,7 @@ function hostSignalsOf({
   for (const binary of declared) {
     hostBinaries.add(binary,);
   }
-  for (const command of spawnCommandsOf(body,)) {
+  for (const command of spawnCommandsOf(programText,)) {
     hostBinaries.add(command,);
   }
   for (const tool of KNOWN_HOST_TOOL_NAMES) {
@@ -848,7 +1146,7 @@ function hostSignalsOf({
       )}(?:$|[^A-Za-z0-9_.-])`,
       'u'
     )
-      .test(allText,);
+      .test(programText,);
     if (match) {
       hostBinaries.add(tool,);
     }

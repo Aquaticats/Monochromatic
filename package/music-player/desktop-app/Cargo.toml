@@ -1,6 +1,6 @@
 [package]
 name = "music-player"
-version = "0.1.19"
+version = "0.1.20"
 edition = "2024"
 license = "LGPL-3.0-or-later"
 publish = false
@@ -24,6 +24,8 @@ name = "music-player"
 path = "src/main.rs"
 
 [dependencies]
+paired-text = { path = "../paired-text", version = "=0.1.0" }
+swash = { workspace = true }
 # `anyhow` carries application-level startup and Slint event-loop errors.
 anyhow = { workspace = true }
 # Slint 1.17.0 is the first crates.io release with Flickable mouse-wheel
@@ -315,6 +317,7 @@ serde = ">=1.0.230"
 serde_json = ">=1.0.157"
 slint = ">=1.19.1"
 slint-build = ">=1.19.1"
+swash = ">=0.2.11"
 symphonia = ">=0.6.1"
 tokio = ">=1.54.2"
 tracing = ">=0.1.45"

@@ -355,6 +355,10 @@ and a stopped run names the last task it started.
   adding each as a root `system_binary` target and a `runnable_dependency`
   and placing the task in the workspace with session scope,
   alongside the generator's literal scan of task argv and package source.
+  That scan ignores comments in the task's script language:
+  `//` and `/* */`
+  comments of an inline TypeScript body and `#` comments of a shell line,
+  while real commands and quoted text stay part of the scan.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
 - `extra_env_vars` passes `PATH`,
@@ -560,6 +564,40 @@ declares the effect-subject fixture and statusline packages its unit tests read
 and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.
+The package cut over by the per-task placement and masked comparison
+step is committed too:
+`package/pi-plugin/neuralwatt`
+declares `check:pi-default-limits` workspace and session placement,
+depends on the listing package's `check:listing-recording` in the same
+placement,
+keeps `install:global` manual,
+and masks the live listing's timestamp and order-changed generated and built
+files in its `pants-compare.json`.
+`package/crate-release/cli` stays on `task-run`:
+its release tasks' probe differs in `PATH` and Git environment variables
+that the commands they spawn read,
+and the `task-run` arm's mise handover rewrites `PATH`.
+
+The six packages of the browser and GUI batch are committed too:
+`package/browser-selector/desktop-app`,
+`package/electron-infra/app-counter`,
+`package/file-manager/app`,
+`package/file-manager/variant-electron`,
+`package/file-manager/variant-gtk-sticky`
+and `package/file-manager/variant-qt`.
+Each comparison matched `task-run` in exit status and files:
+browser-selector compared 6 tasks,
+app-counter 6,
+variant-electron 5,
+file-manager/app 5,
+variant-gtk-sticky 6
+and variant-qt 5.
+`test:wayland` starts the repository compositor in both arms;
+file-manager/variant-gtk-sticky exits 100 in both arms because the
+comparison copy path is longer than a Unix socket path,
+and variant-qt `test` times out on one QML probe in both arms under host load.
+The two file-manager GTK `run` tasks now read `WAYLAND_DISPLAY` so the generator
+passes the host session variables to their Pants targets.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -601,7 +639,6 @@ The other packages under `package/pi-plugin` are not committed yet.
 `goal`,
 `guardrail`,
 `model-retirement`,
-`neuralwatt`,
 `openai-fast`,
 `qwen-token-plan-individual`
 and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
@@ -612,13 +649,8 @@ a container or another host tool:
 `ask-user-question`'s `verify:terminal`,
 `openai-fast`'s `verify:live` and `verify:installed`,
 `qwen-token-plan-individual`'s `verify:host` and `install:global`,
-`neuralwatt`'s `install:global`,
 and `rate-limit-fallback`'s `verify:quota-deadline`
-start a real Pi or the default terminal;
-`neuralwatt` also differs in its `build` tasks,
-where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
-writes transient `.writing` files in a workspace run that Pants rejects
-with `InvalidFieldException`.
+start a real Pi or the default terminal.
 
 The wave 2 lint,
 config,
@@ -662,10 +694,6 @@ non-deterministic:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
-- `package/electron-infra/app-counter`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
-- `package/file-manager/variant-electron`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
 - `package/hardware-error/watch`:
@@ -864,12 +892,12 @@ Their `BUILD` files are not committed and their comparisons were not run.
   `WAYLAND_DISPLAY`,
   `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
 - `package/nested-wayland-session/cli`:
-  `run:built` and `inspect:cli` use the relative binaries
-  `./target/release/monochromatic-nested-wayland-session` and
-  `./target/debug/monochromatic-nested-wayland-session`,
-  which the generator marks unsupported,
-  the Slint tools are called from Node bodies without a `system_binary` target,
-  and the release tasks cannot carry `tags=["manual"]`.
+  the generator now expresses its relative commands and Slint host programs
+  and tags its release tasks manual,
+  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
+  still makes the generator require a `//:cargo-mutants` system binary,
+  which no locked tool provides,
+  so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
   `audit:weight` forwards arguments through `mise run //:page:weight --` and is
   unsupported,
@@ -952,6 +980,8 @@ mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
 and the runner comparison progress,
 snapshot and terminal diagnosis round of
-2026-12-18;
+2026-12-18,
+the task-comment host-scan round of 2026-12-18
+and the browser batch round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.

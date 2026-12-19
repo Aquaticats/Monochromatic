@@ -16,12 +16,15 @@ The study measures the text baseline rather than inferring it from the center of
 ### Approval and verification (2026-12-18T16:19:32-05:00)
 
 Codex opened the [review](questions/deck-heading-edges.html) at `9d4aa733e3d` in Helium.
-The owner said "Approved. Go implement."
-The owner added "And while implementing, extract the hard text specific parts in their own lib(s)."
+The owner said "Approved.
+Go implement."
+The owner added "And while implementing,
+extract the hard text specific parts in their own lib(s)."
 The native experiments on `prototype/music-player-heading-typography` at `ad0cd305562`
 use invented names and authored break candidates.
 Use them as visual references.
-Production needs general text layout, independent controls and the complete accessible names.
+Production needs general text layout,
+independent controls and the complete accessible names.
 
 Codex checked the rendered result in light and dark browser modes and decoded all 57 lossless images.
 With each color channel above 129 in the dark captures,
@@ -40,9 +43,59 @@ At 150% and 200% on Android,
 four and six pairs respectively still needed middle cuts.
 All Android controls outside the heading matched the previous captures byte for byte.
 Desktop added 24 logical pixels above the controls when wrapping.
-With the bottom aligned, the largest color difference outside the heading was one channel level.
-Codex checked the horizontal scroll, sticky headers, guides, zoom, full deck and local feedback controls.
-These measurements describe the approved study, not the installed product.
+With the bottom aligned,
+the largest color difference outside the heading was one channel level.
+Codex checked the horizontal scroll,
+sticky headers,
+guides,
+zoom,
+full deck and local feedback controls.
+These measurements describe the approved study,
+not the installed product.
+
+### From the study to the two apps (2026-12-18T17:56:29-05:00)
+
+The owner approved the study with "Approved.
+Go implement."
+The owner added "And while implementing,
+extract the hard text specific parts in their own lib(s)."
+Codex implemented the two adapters and [a shared Rust library](../paired-text/README.md).
+Both apps pass the original names to their actions.
+The library compares the runs in physical pixels after shaping.
+There is no folder percentage or size threshold for using a second line.
+
+Codex compared the settled Android frames with the matching study frames at 356 dpi.
+The comparison covers the 39 examples across the builds with the updated contrast,
+width sharing and version-word fix.
+Every slash had 19 px clear on each side.
+After aligning the bottoms,
+pixels below the heading matched the study.
+The normal-size heading was one physical pixel taller at this density.
+The other sizes matched.
+The mixed-script folder lines started at x = 36 in the 150% example.
+At 200% the full-width parenthesis and the dots on the line before it reached x = 1043.
+The digits in `vol.3 / 05` covered rows 76 to 101 at 100%.
+The 150% camelCase title lines reached x = 1043.
+
+The production solver picks words from the input,
+whereas the study uses manually chosen phrases.
+For example,
+the longer title after `Sun` at 150% and 200% can wrap between `the` and `Moon)`.
+Both words remain.
+At 200% an initial build kept `RadioTransmissionArchive` but cut `InstrumentalMix_v12` down to `Mix_v12`.
+At `99576e17439` the app displayed `Radio…Archive` with `InstrumentalMix_v12`.
+The narrower folder recovered as many graphemes in the title ending as it lost.
+The wider test retains the complete folder.
+
+Codex exercised the desktop executable at 3× with a disposable library.
+All 13 samples had 18 px gaps.
+A wrapped pair raised the top of the deck by 72 physical pixels.
+A software-rendered check uses [visible initial digits](../../../doc/troubleshooting/slint-software-renderer-skips-missing-heading-glyphs.md)
+so a machine without a Japanese font can check the same margins.
+The application captures use the original first letters.
+These are pre-publication checks.
+The [installed results](../../../doc/troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md)
+cover the public Linux and Pixel 6 builds.
 
 ## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
 

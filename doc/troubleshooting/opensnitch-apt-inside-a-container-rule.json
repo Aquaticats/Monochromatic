@@ -1,0 +1,33 @@
+{
+ "created": "2026-12-18T18:56:01-05:00",
+ "updated": "2026-12-18T18:56:01-05:00",
+ "name": "allow-apt-inside-a-container-to-debian-and-ubuntu-mirrors",
+ "description": "apt's download methods inside a Debian or Ubuntu container image, reaching only the mirrors those images name. Tracked container files (package/terminal/app and package/ide/app release images, package/upstream-fork/deepmerge-ts.fuzz mutation image) run apt-get; without this rule each run puts a prompt on the desktop. This host has no /usr/lib/apt, so the path matches only processes inside containers. Record: doc/troubleshooting/opensnitch-prompts-for-apt-inside-a-container.md",
+ "action": "allow",
+ "duration": "always",
+ "operator": {
+  "type": "list",
+  "operand": "list",
+  "data": "",
+  "sensitive": false,
+  "list": [
+   {
+    "type": "regexp",
+    "operand": "process.path",
+    "data": "^/usr/lib/apt/methods/https?$",
+    "sensitive": true,
+    "list": []
+   },
+   {
+    "type": "regexp",
+    "operand": "dest.host",
+    "data": "^(deb\\.debian\\.org|archive\\.ubuntu\\.com|security\\.ubuntu\\.com)$",
+    "sensitive": false,
+    "list": []
+   }
+  ]
+ },
+ "enabled": true,
+ "precedence": false,
+ "nolog": false
+}

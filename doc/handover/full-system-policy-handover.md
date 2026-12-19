@@ -82,7 +82,8 @@ Unprofiled development processes remain a residual risk.
   The broader shared `golang-strict.d` override was removed.
 - `/etc/apparmor.d/local/helium` allows read-only root-owned `/etc/os-release` with audit enabled.
   The custom profile uses the real `net.imput.helium` configuration and cache scopes.
-  No `/home/user/temp` browser grant was added.
+  The browser and KDE's `kstart` also have [read access to saved HTML reports](../troubleshooting/helium-agent-html-reports.md)
+  at `@{HOME}/temp/agent/*/keep/*.html` for matching owners.
 - On 2026-11-25,
   `/etc/apparmor.d/local/helium` gained read-only access to
   `owner @{tmp}/Spectacle.@{rand6}/{,**}` for dragged screenshots.

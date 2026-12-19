@@ -32,7 +32,13 @@ class MusicPlayerApplicationWarmUpTest {
     }
 
     /** Application whose protected `attachBaseContext` is reachable from the test. */
-    private class ExposedApplication : MusicPlayerApplication() {
+    private class ExposedApplication(private val unavailable: Boolean = false) : MusicPlayerApplication() {
+        /** Test failure independently of the native libraries present on the machine. */
+        override fun loadNativeBridge() {
+            if (unavailable) throw UnsatisfiedLinkError("missing fixture library")
+            super.loadNativeBridge()
+        }
+
         /** Attaches [base] so the warm-up can reach the preference files. */
         fun attach(base: Context) {
             attachBaseContext(base)
@@ -57,7 +63,7 @@ class MusicPlayerApplicationWarmUpTest {
     /** A failed native load is logged under the warm-up tag and does not skip either preference warm-up. */
     @Test
     fun nativeLoadFailureStillWarmsThePreferencesAndLogsTaggedFailure() {
-        val app = ExposedApplication()
+        val app = ExposedApplication(unavailable = true)
         app.attach(context)
         app.onCreate()
         awaitLogs {
