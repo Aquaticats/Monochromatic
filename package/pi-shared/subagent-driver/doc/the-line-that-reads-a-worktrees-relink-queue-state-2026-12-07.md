@@ -81,7 +81,7 @@ and the launcher printed:
 ```text
 worktree add: status 0 (new branch probe/issue-6339-the-launcher-line at main)
 dependencies: the worktree add copies node_modules and relinks it; this launcher installs nothing (issue 6339)
-relink: claimed for this worktree, in the queue at /home/user/Monochromatic/.git/monochromatic-git-policy-cli/work (issue 6339)
+relink: claimed for this worktree, in the queue at ~/Monochromatic/.git/monochromatic-git-policy-cli/work (issue 6339)
 ```
 
 The add's own line names the record it wrote:

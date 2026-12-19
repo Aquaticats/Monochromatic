@@ -901,7 +901,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice`:
   committed as `610f074a9e`,
   and `cargo fmt --check` answers exit 0 on the tree of every commit after it,
   the trees after the last merge of `main` included;
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over each file this round changed:
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over each file this round changed:
   no finding of any kind in `doc/second-pass-read-of-0.1.5-alpha.33-of-2026-12-02.md`,
   none in this page,
   none on any of the 98 lines this round adds to `README.md`

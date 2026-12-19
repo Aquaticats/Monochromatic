@@ -46,7 +46,7 @@ Empty and relative `PATH` entries resolve against the supplied working directory
 
 ## Development
 
-Run package tasks through mise:
+Run package tasks with Pants:
 
 ```console
 pants --no-pantsd export-codegen //package/git-executable/core:buildAndTest

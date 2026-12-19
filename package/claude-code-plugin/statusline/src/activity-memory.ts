@@ -46,8 +46,8 @@ const MEMORY_DIRECTORY = 'statusline-activity';
  @example
  ```ts
  memoryPathOf({
-   transcriptPath: '/home/me/.claude/projects/x/3baeb2d2.jsonl',
-   home: '/home/me',
+   transcriptPath: '~/.claude/projects/x/3baeb2d2.jsonl',
+   home: '~',
  });
  ```
  */
@@ -82,7 +82,7 @@ function memoryPathOf({
 
  @example
  ```ts
- await readRememberedWord({ memoryPath: '/home/me/.claude/statusline-activity/3baeb2d2.txt' });
+ await readRememberedWord({ memoryPath: '~/.claude/statusline-activity/3baeb2d2.txt' });
  ```
  */
 async function readRememberedWord({
@@ -131,7 +131,7 @@ async function readRememberedWord({
 
  @example
  ```ts
- await writeRememberedWord({ memoryPath: '/home/me/.claude/statusline-activity/3baeb2d2.txt', word: 'Testing' });
+ await writeRememberedWord({ memoryPath: '~/.claude/statusline-activity/3baeb2d2.txt', word: 'Testing' });
  ```
  */
 async function writeRememberedWord({

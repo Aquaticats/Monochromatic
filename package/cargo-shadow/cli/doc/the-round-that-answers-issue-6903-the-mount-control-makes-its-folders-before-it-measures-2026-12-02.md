@@ -235,7 +235,7 @@ and the control passed:
 
 The sparse file is unmounted and gone:
 `umount /mnt/za-6903-btrfs` answered `unmounted`,
-`rm --force /home/ubuntu/btrfs-on-a-sparse-file.img` left `ls` answering that no `.img` file is there,
+`rm --force ~/btrfs-on-a-sparse-file.img` left `ls` answering that no `.img` file is there,
 and `losetup --list` held no attached loop device afterwards.
 `mvm destroy za-6903-r1` answered this line,
 which names the machine and says nothing of it stands:
@@ -270,7 +270,7 @@ answers with nothing:
 - `mise run //package/cargo-shadow/cli:format:rust -- --check`:
   exit 0,
   kept as `workstation-the-format-check-of-the-crate.log`;
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli/src/lean_size_caps_tests.rs`:
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/cargo-shadow/cli/src/lean_size_caps_tests.rs`:
   exit 0 and no finding,
   kept as `workstation-the-linter-on-the-changed-file.log`;
 - the whole suite with the two controls whose state is a mount left out by name,

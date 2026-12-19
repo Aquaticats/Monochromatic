@@ -15,6 +15,8 @@ use crate::private_build_home_mount_rows::{
 use std::path::Path;
 /// Imports the owned path type for expected selections.
 use std::path::PathBuf;
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
 
 #[test]
 fn build_test_lint_and_metadata_verbs_are_private() {
@@ -36,99 +38,112 @@ fn fetching_and_registry_writing_verbs_stay_on_the_shared_cargo_home() {
 
 #[test]
 fn mountinfo_escapes_spaces_and_backslashes_of_a_worktree_mount_point() {
-    let decoded = decode_mountinfo_path("/home/user/My\\040Checkout/.claude/worktrees/a\\134b");
+    let root = scratch();
+    let home = root.path().join("home");
+    let decoded = decode_mountinfo_path(&format!(
+        "{}/My\\040Checkout/.claude/worktrees/a\\134b",
+        home.display()
+    ));
     assert_eq!(
         decoded,
-        Path::new("/home/user/My Checkout/.claude/worktrees/a\\b")
+        home.join("My Checkout/.claude/worktrees/a\\b")
     );
 }
 
 #[test]
 fn mount_rows_read_the_shared_propagation_word_and_leave_slaves_alone() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:59 / /home/user/Checkout rw - zfs checkout rw\n",
-        "4 3 0:60 / /home/user/Checkout/.claude/worktrees/current rw master:12 - zfs clones rw\n",
+    let root = scratch();
+    let home = root.path().join("home");
+    let current = home.join("Checkout/.claude/worktrees/current");
+    let mountinfo = format!(
+        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n\
+         2 1 0:59 / {home} rw shared:215 - zfs data rw\n\
+         3 2 0:59 / {home}/Checkout rw - zfs checkout rw\n\
+         4 3 0:60 / {current} rw master:12 - zfs clones rw\n",
+        home = home.display(),
+        current = current.display()
     );
-    let rows = mount_rows(mountinfo);
+    let rows = mount_rows(&mountinfo);
     assert_eq!(rows.len(), 4);
     assert!(rows[0].shared, "shared:1");
     assert!(rows[1].shared, "shared:215");
     assert!(!rows[2].shared, "a private checkout");
     assert!(!rows[3].shared, "master:12 is a slave, not shared");
-    assert_eq!(
-        rows[3].mount_point,
-        "/home/user/Checkout/.claude/worktrees/current"
-    );
+    assert_eq!(rows[3].mount_point, current.to_str().expect("UTF-8"));
     assert_eq!(rows[3].id, 4);
 }
 
 #[test]
 fn the_deepest_shared_mount_holding_a_target_is_made_private_once() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:59 / /home/user/Checkout rw - zfs checkout rw\n",
-        "4 3 0:60 / /home/user/Checkout/.claude/worktrees/current rw shared:300 - zfs clones rw\n",
-        "5 2 0:61 / /home/user/.cargo/registry rw shared:239 - zfs registry rw\n",
+    let root = scratch();
+    let home = root.path().join("home");
+    let mountinfo = format!(
+        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n\
+         2 1 0:59 / {home} rw shared:215 - zfs data rw\n\
+         3 2 0:59 / {home}/Checkout rw - zfs checkout rw\n\
+         4 3 0:60 / {home}/Checkout/.claude/worktrees/current rw shared:300 - zfs clones rw\n\
+         5 2 0:61 / {home}/.cargo/registry rw shared:239 - zfs registry rw\n",
+        home = home.display()
     );
-    let targets: [&Path; 3] = [
-        Path::new("/home/user/temp/agent/run/state"),
-        Path::new("/home/user/.cargo/.package-cache"),
-        Path::new("/home/user/.cargo/registry/src"),
-    ];
-    let selected = mounts_to_make_private(&targets, mountinfo);
+    let state = home.join("temp/agent/run/state");
+    let package_cache = home.join(".cargo/.package-cache");
+    let registry_source = home.join(".cargo/registry/src");
+    let targets: [&Path; 3] = [&state, &package_cache, &registry_source];
+    let selected = mounts_to_make_private(&targets, &mountinfo);
     assert_eq!(
         selected,
-        vec![
-            PathBuf::from("/home"),
-            PathBuf::from("/home/user/.cargo/registry"),
-        ],
+        vec![home.clone(), home.join(".cargo/registry")],
     );
 }
 
 #[test]
 fn a_shared_worktree_mount_holding_a_target_is_not_confused_with_its_private_parent() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:59 / /home/user/Checkout rw - zfs checkout rw\n",
-        "4 3 0:60 / /home/user/Checkout/.claude/worktrees/current rw shared:300 - zfs clones rw\n",
+    let root = scratch();
+    let home = root.path().join("home");
+    let current = home.join("Checkout/.claude/worktrees/current");
+    let mountinfo = format!(
+        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n\
+         2 1 0:59 / {home} rw shared:215 - zfs data rw\n\
+         3 2 0:59 / {home}/Checkout rw - zfs checkout rw\n\
+         4 3 0:60 / {current} rw shared:300 - zfs clones rw\n",
+        home = home.display(),
+        current = current.display()
     );
-    let targets: [&Path; 1] = [Path::new(
-        "/home/user/Checkout/.claude/worktrees/current/package/a",
-    )];
-    let selected = mounts_to_make_private(&targets, mountinfo);
-    assert_eq!(
-        selected,
-        vec![PathBuf::from(
-            "/home/user/Checkout/.claude/worktrees/current"
-        )],
-    );
+    let target = current.join("package/a");
+    let targets: [&Path; 1] = [&target];
+    let selected = mounts_to_make_private(&targets, &mountinfo);
+    assert_eq!(selected, vec![current]);
 }
 
 #[test]
 fn an_already_private_holder_is_left_out_of_the_private_mount_calls() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:59 / /home/user/Checkout rw - zfs checkout rw\n",
+    let root = scratch();
+    let home = root.path().join("home");
+    let mountinfo = format!(
+        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n\
+         2 1 0:59 / {home} rw shared:215 - zfs data rw\n\
+         3 2 0:59 / {home}/Checkout rw - zfs checkout rw\n",
+        home = home.display()
     );
-    let targets: [&Path; 1] = [Path::new("/home/user/Checkout/package")];
-    let selected = mounts_to_make_private(&targets, mountinfo);
+    let target = home.join("Checkout/package");
+    let targets: [&Path; 1] = [&target];
+    let selected = mounts_to_make_private(&targets, &mountinfo);
     assert!(selected.is_empty(), "{selected:?}");
 }
 
 #[test]
 fn a_slave_holder_is_not_made_private() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:60 / /home/user/Checkout rw master:215 - zfs checkout rw\n",
+    let root = scratch();
+    let home = root.path().join("home");
+    let mountinfo = format!(
+        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n\
+         2 1 0:59 / {home} rw shared:215 - zfs data rw\n\
+         3 2 0:60 / {home}/Checkout rw master:215 - zfs checkout rw\n",
+        home = home.display()
     );
-    let targets: [&Path; 1] = [Path::new("/home/user/Checkout/package")];
-    let selected = mounts_to_make_private(&targets, mountinfo);
+    let target = home.join("Checkout/package");
+    let targets: [&Path; 1] = [&target];
+    let selected = mounts_to_make_private(&targets, &mountinfo);
     assert!(selected.is_empty(), "{selected:?}");
 }
 

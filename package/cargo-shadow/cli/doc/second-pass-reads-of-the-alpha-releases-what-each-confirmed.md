@@ -992,7 +992,7 @@ is unchanged.
 ## The alpha.22 read: a pin rustup reads, a folder that could not be listed, and a deadline spent reading
 
 Recorded 2026-11-28T23:01:02-05:00.
-The read itself is `/home/user/temp/agent/cargo-shadow-alpha-22-release-read-2026-11-28/keep/review.md`,
+The read itself is `~/temp/agent/cargo-shadow-alpha-22-release-read-2026-11-28/keep/review.md`,
 which expires a day after its last change and is not cited as this record's evidence.
 One High,
 three Medium and seven Low findings,
@@ -1189,7 +1189,7 @@ and the records pass's sweep caller.
 ## The alpha.23 read: a fragment of a path, a pin read in one place, an unlistable folder, and four lines that said more than the pass did
 
 Recorded 2026-11-29T07:27:03-05:00.
-The read itself is `/home/user/temp/agent/cargo-shadow-alpha-23-release-read-2026-11-29/keep/review.md`,
+The read itself is `~/temp/agent/cargo-shadow-alpha-23-release-read-2026-11-29/keep/review.md`,
 which expires a day after its last change and is not cited as this record's evidence.
 One High,
 four Medium and four Low findings,
@@ -2808,7 +2808,7 @@ and both are in `lean_run_steps::lean_age_pass_tests`:
 `the_pass_says_the_bar_has_not_passed_yet_and_names_the_time_left`.
 Each prints the line that says the mount records no read at all,
 naming `noatime`,
-and `findmnt --target /home/user/temp` answers `zfs rw,noatime,xattr,posixacl,casesensitive` for the whole home.
+and `findmnt --target ~/temp` answers `zfs rw,noatime,xattr,posixacl,casesensitive` for the whole home.
 So a test that needs a read time runs on a mount that records none.
 This round changed none of that feature's files,
 and it reached `main` in `63fed65186` and `993096ecab` before this branch did.
@@ -3235,7 +3235,7 @@ This is the section of the round that took Medium 2,
 Low 1,
 Low 5 and the parts of Low 4 about the trees pass of the second-pass read of `0.1.5-alpha.25`
 (`doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`,
-and the read itself at `/home/user/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`,
+and the read itself at `~/temp/agent/cargo-shadow-alpha-25-release-read-2026-11-29/keep/review.md`,
 which is scratch and expires).
 It is unapproved and non-final:
 only the owner declares work complete.

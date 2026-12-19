@@ -152,7 +152,7 @@ export function worktreeOfARound({
 
  @example
  ```ts
- const scratch = scratchFolderOf({ home: '/home/a', name: 'a', },);
+ const scratch = scratchFolderOf({ home: '~', name: 'a', },);
  ```
  */
 export function scratchOfARound({
@@ -226,7 +226,7 @@ export type PromptRequest = {
 
  @example
  ```ts
- const missing = sentencesMissingFrom({ prompt, scratchFolder: '/home/a/temp/agent/a-scratch', },);
+ const missing = sentencesMissingFrom({ prompt, scratchFolder: '~/temp/agent/a-scratch', },);
  ```
  */
 export function sentencesMissingFrom({
@@ -284,7 +284,7 @@ export function sentencesMissingFrom({
 
  @example
  ```ts
- const prompt = promptFromFrame({ frame: 'read-only-round', title: 'Read this', name: 'read-this', branch: 'docs/read-this', body: '## What this is\n\nRead.', report: 'what you read', checkoutFolder: '/repo', home: '/home/a', },);
+ const prompt = promptFromFrame({ frame: 'read-only-round', title: 'Read this', name: 'read-this', branch: 'docs/read-this', body: '## What this is\n\nRead.', report: 'what you read', checkoutFolder: '/repo', home: '~', },);
  ```
  */
 export function promptFromFrame(request: PromptRequest,): string {

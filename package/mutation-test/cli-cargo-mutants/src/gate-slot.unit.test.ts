@@ -39,12 +39,12 @@ await describe({
         it({
           name: 'defaults to six slots in the shared lock directory',
           fn: async () => {
-            expect(parse({ argv: ['mise', 'run'] })).toEqual({
+            expect(parse({ argv: ['pants', '--no-pantsd', 'run'] })).toEqual({
               slotCount: 6,
               lockDirectory: '/h/temp/agent/gate-slots',
               pollIntervalMs: 15_000,
               noticeIntervalMs: 10_000,
-              command: ['mise', 'run'],
+              command: ['pants', '--no-pantsd', 'run'],
             });
           },
         }),
@@ -63,7 +63,7 @@ await describe({
         it({
           name: 'leaves flags after the command to the command',
           fn: async () => {
-            expect(parse({ argv: ['mise', 'run', '--slot-count', '2'] }).command).toEqual(['mise', 'run', '--slot-count', '2']);
+            expect(parse({ argv: ['pants', '--no-pantsd', 'run', '--slot-count', '2'] }).command).toEqual(['pants', '--no-pantsd', 'run', '--slot-count', '2']);
           },
         }),
         it({

@@ -6,7 +6,7 @@
  because an unset or empty variable widens what gets deleted while the command
  text still looks narrow.
  The ban is about spelling rather than about effect:
- `rm --recursive /home/user/temp/agent/scratch` names exactly one path,
+ `rm --recursive ~/temp/agent/scratch` names exactly one path,
  and `rm -rf "$d"` names a path the reader cannot see.
  
  Every form the shared analyzer reads is read here too:

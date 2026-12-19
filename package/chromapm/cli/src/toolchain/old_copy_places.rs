@@ -294,8 +294,8 @@ pub fn known_places(
 /// Why:
 /// The comparison is between resolved paths,
 /// never between texts:
-/// the same file is spelled `/home/user/.cargo/bin/x` in one link and `/var/home/user/.cargo/bin/x` in another on the
-/// owner's machine (`/home` is a link to `var/home`).
+/// the same file is spelled `~/.cargo/bin/x` under the home's `/home` name and under its `/var/home` target in
+/// another link on the owner's machine (`/home` is a link to `var/home`).
 /// A link that does not resolve cannot point at an existing file,
 /// so it is never reported.
 ///

@@ -96,14 +96,14 @@ const NESTED_SHELL_SCRIPTS: readonly string[] = [
  Scripts whose text builds no `rm` command at run time.
  */
 const INNOCENT_SCRIPTS: readonly string[] = [
-  "const run = await tools.bash({ command: 'rm --recursive /home/user/temp/agent/scratch' });\n",
+  "const run = await tools.bash({ command: 'rm --recursive /fixture/homedir/temp/agent/scratch' });\n",
   'const run = await tools.bash({ command: "rm -rf input" });\n',
   `// rm -rf \${d} in a comment is text, not a command\nconst run = await tools.read({ path: "a.txt" });\n`,
   `const name = \`file-\${index}.txt\`;\nconst run = await tools.read({ path: name });\n`,
   "const run = await tools.bash({ command: 'find . -name build -delete' });\n",
   "const run = await tools.bash({ command: 'git rm --cached a.txt' });\n",
-  "const run = await tools.bash({ command: 'rmdir --parents /home/user/temp/agent/x' });\n",
-  "const run = await tools.bash({ command: 'find /home/user/temp/agent/x -print' });\n",
+  "const run = await tools.bash({ command: 'rmdir --parents /fixture/homedir/temp/agent/x' });\n",
+  "const run = await tools.bash({ command: 'find /fixture/homedir/temp/agent/x -print' });\n",
   `const text = 1;\nconst file = \`\${text}.txt\`;\n`,
 ];
 
@@ -224,7 +224,7 @@ await describe({
             if (decision === GUARDRAIL_NOT_BLOCKED)
               throw new Error('expected the script to be blocked',);
             expect(decision.reason,).toContain('builds a deletion command at run time',);
-            expect(decision.reason,).toContain('`rm --recursive /home/user/temp/agent/<folder>/scratch`',);
+            expect(decision.reason,).toContain('`rm --recursive ~/temp/agent/<folder>/scratch`',);
           },
         },),
         it({

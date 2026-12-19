@@ -31,7 +31,7 @@ function baseArguments(logBase: string): Parameters<typeof buildShellBody>[0] {
     retryMarker: defaultRetryMarker,
     gateSlotPath: '/x/gate-slot.ts',
     gateSlotArguments: [],
-    task: '//package/p/cli:native:mutation:scoped',
+    task: '//package/p/cli:native.mutation.scoped',
     taskArguments: ['--timeout', '900', '--file', 'src/native/a.rs'],
   };
 }
@@ -116,7 +116,7 @@ await describe({
             expect(
               buildShellBody(baseArguments('/l/c.log')),
             ).toContain(
-              `node '/x/gate-slot.ts' ${taskRunnerProgram} run '//package/p/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> "$log.$attempt" 2>&1`,
+              `node '/x/gate-slot.ts' ${taskRunnerProgram} --no-pantsd run '//package/p/cli:native.mutation.scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> "$log.$attempt" 2>&1`,
             );
           },
         }),
@@ -126,7 +126,7 @@ await describe({
             expect(buildShellBody({
               ...baseArguments('/l/c.log'),
               gateSlotArguments: ['--slot-count', '4'],
-            })).toContain(`node '/x/gate-slot.ts' '--slot-count' '4' ${taskRunnerProgram} run `);
+            })).toContain(`node '/x/gate-slot.ts' '--slot-count' '4' ${taskRunnerProgram} --no-pantsd run `);
           },
         }),
         it({

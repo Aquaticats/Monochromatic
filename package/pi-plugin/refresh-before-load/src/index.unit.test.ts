@@ -95,7 +95,7 @@ const REFRESH_ENTRY = resolve(THE_CHECKOUT, 'package', 'pi-shared', 'subagent-dr
 /**
  Another plugin a settings file names, standing for one of the eighteen whose built file a refresh brings up to date.
  */
-const ANOTHER_PLUGIN = '/home/someone/Monochromatic/package/pi-plugin/rate-limit-fallback';
+const ANOTHER_PLUGIN = '/fixture/homedir/Monochromatic/package/pi-plugin/rate-limit-fallback';
 
 /**
  The commit the fixture lines name, which is a made-up commit standing in for whatever `main` stands at. Nothing about a real checkout's
@@ -1040,7 +1040,7 @@ await describe({
           fn: async function testFollowsTheVariable() {
             const folder = settingsFolderOf({
               environment: { PI_CODING_AGENT_DIR: '/a/pi/agent', },
-              home: '/home/someone',
+              home: '/fixture/homedir',
             },);
 
             expect(folder,).toBe('/a/pi/agent',);
@@ -1049,9 +1049,9 @@ await describe({
         it({
           name: 'falls back to the account home Pi keeps its folder in',
           fn: async function testFallsBackToTheHome() {
-            const folder = settingsFolderOf({ environment: {}, home: '/home/someone', },);
+            const folder = settingsFolderOf({ environment: {}, home: '/fixture/homedir', },);
 
-            expect(folder,).toBe('/home/someone/.pi/agent',);
+            expect(folder,).toBe('/fixture/homedir/.pi/agent',);
           },
         },),
         it({
@@ -1059,10 +1059,10 @@ await describe({
           fn: async function testEmptyVariable() {
             const folder = settingsFolderOf({
               environment: { PI_CODING_AGENT_DIR: '', },
-              home: '/home/someone',
+              home: '/fixture/homedir',
             },);
 
-            expect(folder,).toBe('/home/someone/.pi/agent',);
+            expect(folder,).toBe('/fixture/homedir/.pi/agent',);
           },
         },),
       ],

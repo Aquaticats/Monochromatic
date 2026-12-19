@@ -17,12 +17,12 @@ Do not use synthesized keyboard input for this procedure.
 Status:
 TODO
 
-1. Open a terminal in `/var/home/user/Monochromatic`.
+1. Open a terminal in `~/Monochromatic`.
    The shell prompt should show that repository path.
 2. Run `mise run //package/pi-plugin/ask-user-question:build`.
    The command should exit successfully and list `index.mjs` and `answer-helper.mjs`.
 3. Run `pi list`.
-   The output should contain `/var/home/user/Monochromatic/package/pi-plugin/ask-user-question`.
+   The output should contain `~/Monochromatic/package/pi-plugin/ask-user-question`.
 4. Confirm `~/.pi/agent/extensions/pi-ask-user-question.json` contains `{"editor":"nano"}`.
    The effective editor override should be Nano.
 5. Close any stale Ghostty answer window.
@@ -105,7 +105,7 @@ TODO
 Status:
 TODO
 
-- `pi list` contains `/var/home/user/Monochromatic/package/pi-plugin/ask-user-question`.
+- `pi list` contains `~/Monochromatic/package/pi-plugin/ask-user-question`.
 - The complete question contains `FINAL TRANSCRIPT MARKER`.
 - Transcript scrolling,
   search,

@@ -5,8 +5,8 @@
  reaches this hook through `@monochromatic-dev/env-local-json-core` when the
  process environment lacks it. This module reads the environment first and,
  only when the key is absent, reads the encrypted store once in the session
- directory. The reader shells out to `sops` with the same age identity chain
- mise uses, so the lookup does not depend on mise.
+ directory. The reader shells out to `sops` with the age identity chain
+ `@monochromatic-dev/env-local-json-core` resolves.
 
  @module
  */

@@ -58,7 +58,7 @@ and dropping into a directory as a real copy or move.
 
 ## Build and run
 
-Run on the host with mise (Cargo builds against the system GTK 4.22 via pkg-config):
+Run on the host with Pants (Cargo builds against the system GTK 4.22 via pkg-config):
 
 ```sh
 # debug build, then run on native Wayland (GDK_BACKEND=wayland, never XWayland)

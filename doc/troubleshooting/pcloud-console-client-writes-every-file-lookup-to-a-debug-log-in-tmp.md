@@ -141,14 +141,17 @@ From the `abae94f` start to its end the daemon wrote 93 `WARNING`,
 6 `ERROR` and 4 `BUG` lines,
 no `NOTICE`,
 and the file held 24,574 bytes.
-The `ERROR` and `BUG` lines are the library's own database failures while the snapshot created and removed `.tmp` files on the drive
+The `ERROR` and `BUG` lines are the library's own database failures on unlinks of its `.refresh` cache markers during folder refreshes around the snapshot,
+not on the snapshot's `.tmp` files
 (`plibs.c:1492` `FOREIGN KEY constraint failed: INSERT OR IGNORE INTO fstaskde…`,
 `plibs.c:1497` `transaction query failed, this may lead to restarting transaction over and over`,
 `plibs.c:867` `rolling back transaction as some statements failed`).
+[The foreign-key record](pcloud-console-client-foreign-key-rollbacks-lose-no-files.md)
+traces the failing statements and checks every PutBlob file on pCloud with its logged length:
+no repository file is lost.
 The level change cannot cause them:
 it only drops lines below `D_WARNING`,
 and `IS_DEBUG` and the assert checks are unchanged.
-Whether they lose anything on pCloud is not established here.
 
 ## Verified workarounds
 

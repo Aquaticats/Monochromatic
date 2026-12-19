@@ -1,6 +1,6 @@
 # Pants task definitions for this package.
 
-files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
+files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!src/pi-fallback-limits.generated.ts", "!src/pi-fallback-limits.generated.ts.*.partial"])
 files(name="build_outputs", sources=["dist/**"])
 
 # task //package/pi-plugin/rate-limit-fallback:build

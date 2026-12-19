@@ -40,7 +40,7 @@ await describe({
     it({
       name: 'uses tail context for absolute path without cwd match',
       fn: async () => {
-        expect(terminalTitlePath({ filePath: '/home/user/project/src/index.ts', },),).toBe(
+        expect(terminalTitlePath({ filePath: '/fixture/homedir/project/src/index.ts', },),).toBe(
           'src/index.ts',
         );
       },

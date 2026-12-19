@@ -268,7 +268,7 @@ async function cliIsOnPath(): Promise<boolean> {
  
  @example
  ```ts
- localBinDirectory({ HOME: '/home/me' });
+ localBinDirectory({ HOME: '~' });
  ```
  */
 function localBinDirectory(env: Readonly<NodeJS.ProcessEnv> = process.env,): string {
@@ -289,7 +289,7 @@ function localBinDirectory(env: Readonly<NodeJS.ProcessEnv> = process.env,): str
  
  @example
  ```ts
- await canonicalPath('/home/user/.local/bin');
+ await canonicalPath('~/.local/bin');
  ```
  */
 async function canonicalPath(path: string,): Promise<string> {
@@ -320,7 +320,7 @@ async function canonicalPath(path: string,): Promise<string> {
  
  @example
  ```ts
- await pathListsDirectory({ directory: '/home/me/.local/bin', path: '/var/home/me/.local/bin' });
+ await pathListsDirectory({ directory: `${home}/.local/bin`, path: `${realHome}/.local/bin` });
  ```
  */
 async function pathListsDirectory({

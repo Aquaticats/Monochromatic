@@ -412,7 +412,7 @@ import sys
 import time
 
 count = int(sys.argv[1])
-folder = '/home/ubuntu/watched'
+folder = '~/watched'
 os.makedirs(folder, exist_ok=True)
 libc = ctypes.CDLL('libc.so.6', use_errno=True)
 fds = []

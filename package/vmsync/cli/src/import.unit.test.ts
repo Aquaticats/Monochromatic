@@ -1,8 +1,12 @@
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import { nameFromPath, } from '../dist/final/node/index.mjs';
 
@@ -65,7 +69,9 @@ await describe({
     it({
       name: 'uses only the basename, not directory parts',
       fn: async () => {
-        expect(nameFromPath('/home/user/images/fedora.raw',),).toBe('fedora',);
+        await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'vmsync-import-home-',),);
+        const imagePath = join(homeDirectory.path, 'images/fedora.raw',);
+        expect(nameFromPath(imagePath,),).toBe('fedora',);
       },
     },),
 

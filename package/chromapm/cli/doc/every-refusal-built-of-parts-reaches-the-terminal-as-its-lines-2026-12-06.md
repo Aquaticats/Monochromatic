@@ -259,7 +259,7 @@ Every figure is therefore written here beside the log's name.
   The crate's own `cargo fmt` repaired them.
   It changed no file another round wrote.
 - The repository linter ran on the 74 files this round changed.
-  The command was `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <paths>`.
+  The command was `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <paths>`.
   The findings that stood on lines this round wrote were mended.
   The last run is `lint-on-the-changed-files-after-the-mends.log`.
 - The three captures after the mend came from the same fixtures.
