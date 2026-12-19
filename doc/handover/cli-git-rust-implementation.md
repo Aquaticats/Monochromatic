@@ -225,10 +225,28 @@ Each is landed when it ends:
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+  sent back at 19:42.
+  Its branch compares every task against one frozen source snapshot and prints a line per task;
+  its comparisons found regressions on main in packages already on Pants
+  (task-run passes,
+  Pants fails):
+  `qwen-token-plan-individual`'s `test:unit` and `verify:extension`,
+  and `ask-user-question`'s `verify:terminal` and `verify:terminal:run`,
+  which hang because the generator drops the Wayland session variables.
+  It now fixes those,
+  may change the generator,
+  and merges `main` over a `README` conflict.
+  When it lands,
+  run `queue-the-probe-compares-the-environment-a-task-is-defined-with.py` in the state folder:
+  probes still compare the machine's whole environment,
+  which keeps `crate-release/cli` and five host service packages on task-run
+  (their normal tasks read 0 mismatched).
+  `config/tofu`'s probe also differs by credentials it reads (`HCLOUD_TOKEN`,
+  `IPINFO_TOKEN`),
+  so it needs the declared names as well;
+  the Qwen listing's probe has 8 differences,
+  some in its command sequence,
+  which neither change addresses.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - Ten retries of the packages earlier steps left on task-run,
@@ -252,7 +270,15 @@ Each is landed when it ends:
   the push run at `e756172e2b9` failed only on lint,
   171 errors on main in seven music-player Rust files
   (`rust/require-rustdoc` and comment line breaks).
-- `a-beam-create-waits-for-room-under-the-processor-quota`:
+- `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen plan listing stay on task-run because a Pants target gets no named variables from the repository's Mise configuration
+  (the generator reads a root `[env]` table that does not exist);
+  their manual tags and masks landed at 19:36,
+  and this agent adds a per-task declaration of the names to pass through,
+  then compares the two packages again.
+- Landed at 19:41:45,
+  no longer running,
+  `a-beam-create-waits-for-room-under-the-processor-quota`:
   with sixteen agents on Beam,
   `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
   at the account's 30 processors;

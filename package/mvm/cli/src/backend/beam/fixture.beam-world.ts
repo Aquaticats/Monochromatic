@@ -57,6 +57,11 @@ export type BeamWorld = {
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
   /**
+   Number of `vm new` calls the scenario refuses for the account processor
+   quota before answering with room; absent or zero makes the first attempt.
+   */
+  readonly quotaRefusalsBeforeRoom?: number;
+  /**
    Scenario whose `vm new` records an error-state machine before answering.
    The message is the stand-in's own words; `exitStatus` 0 answers the record
    as JSON and any other status prints the CLI's error line and exits nonzero.
