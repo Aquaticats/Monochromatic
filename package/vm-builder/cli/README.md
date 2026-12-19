@@ -25,7 +25,8 @@ The version matches the user's interim desktop choice;
 change the version and checksum together when updating it.
 It installs Pants `2.33.2` from that release's GitHub asset and verifies its SHA-256 against the value
 `chromapm.lock.json` records for linux-x64;
-change the version, URL and checksum together when updating it too.
+change the version,
+URL and checksum together when updating it too.
 The Ghostty COPR is no longer configured.
 
 Build the image without replacing a VM:
