@@ -816,7 +816,8 @@ Its comparison matched 15 compared tasks with 0 unsupported and 0 mismatched:
 `key-helper-service` as outputs,
 so both run as workspace session writers with those paths excluded from package
 sources and invalidation entries;
-`lint` runs `build:js:node`, `lint:oxlint` and `lint:types` in order in the
+`lint` runs `build:js:node`,
+`lint:oxlint` and `lint:types` in order in the
 workspace;
 `test:unit` runs from the root `.gitignore` without repository Git metadata;
 `sea` and `binary` leave the same `key-helper-service` product in the package
