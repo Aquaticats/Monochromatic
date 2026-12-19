@@ -2,15 +2,8 @@
 
 What the owner chose is recorded in
 [`doc/decision/fs-id-gets-a-command-of-its-own-and-rust-gets-a-cli-fy.md`](../decision/fs-id-gets-a-command-of-its-own-and-rust-gets-a-cli-fy.md).
-The reason rewording it also chose is done (`ef8b2632011`).
-
-## The `fs-id` command
-
-Merged into `main` (`9b6a5283074`).
-The worktree `.claude/worktrees/pi-fs-id-cli` is still there:
-`git worktree remove` refused because the Git wrapper's commit service held a claim on its slot.
-Remove it with `git worktree remove .claude/worktrees/pi-fs-id-cli` once that claim is gone;
-the branch `feat/fs-id-cli` is merged.
+The reason rewording it also chose is done (`ef8b2632011`),
+and the `fs-id` command is merged (`9b6a5283074`).
 
 ## The Rust cli-fy design
 
