@@ -206,6 +206,36 @@ fn a_tool_directory_that_holds_only_the_unpacked_jdk_exports_the_jdk_directory()
     );
 }
 
+/// A macOS JDK unpacks as `jdk-<release>/Contents/Home/bin/java`,
+/// and `JAVA_HOME` names `Contents/Home`.
+/// Why:
+/// Gradle on macOS checks that `JAVA_HOME` holds `bin/java`;
+/// the outer `jdk-<release>` folder holds
+/// only `Contents/Home`,
+/// so naming it would fail the same check.
+#[test]
+fn a_macos_jdk_exports_its_contents_home_directory() {
+    let mut rig = Rig::new();
+    add_java_tool(&mut rig);
+    let home = rig
+        .scope
+        .toolchain_root
+        .join("java")
+        .join("temurin-21.0.13+9.0.LTS")
+        .join("jdk-21.0.13+9")
+        .join("Contents")
+        .join("Home");
+    super::fakes::write_executable(&home.join("bin").join("java"));
+    super::fakes::write_executable(&home.join("bin").join("jar"));
+    write_tool_env(&rig.context()).expect("the declaration is written");
+    assert_eq!(
+        declaration_values(&rig).get("JAVA_HOME"),
+        Some(&path_text(&home)),
+        "{}",
+        declaration_text(&rig)
+    );
+}
+
 /// The control:
 /// a directory that holds no unpacked folder,
 /// or several,

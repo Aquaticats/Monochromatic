@@ -25,6 +25,7 @@ use serde_json::Value;
 use super::update_resolve::{
     ResolveError,
     is_arm64,
+    is_macos,
     is_musl,
     text_at,
 };
@@ -97,18 +98,18 @@ const GPU_FRAGMENTS: [&str; 7] = [
     "vulkan", "rocm", "cuda", "openvino", "sycl", "opencl", "-hip",
 ];
 
-/// Name fragments of operating systems and CPUs other than the platforms looked for.
-const FOREIGN_FRAGMENTS: [&str; 22] = [
+/// Name fragments of operating systems and CPUs other than the platforms looked for,
+/// apart from the two operating systems the recorded platforms name (Linux and macOS).
+const FOREIGN_FRAGMENTS: [&str; 20] = [
     "windows",
     "win32",
     "win64",
-    "darwin",
-    "macos",
-    "apple",
     "freebsd",
     "netbsd",
     "openbsd",
     "android",
+    "illumos",
+    "sunos",
     "i686",
     "i386",
     "-386",
@@ -120,16 +121,59 @@ const FOREIGN_FRAGMENTS: [&str; 22] = [
     "loongarch",
     "mips",
     "wasm",
-    "illumos",
 ];
 
 /// The controls that every entry of the two tables above has a kind the sentence can name.
 #[cfg(test)]
 mod the_kinds_of_names_the_chooser_drops_tests;
 
+/// Whether the lowercased name has `word` as one whole word,
+/// where a word is a run of ASCII letters and digits.
+fn has_word(
+    lower: &str,
+    word: &str,
+) -> bool {
+    for token in lower.split(|character: char| return !character.is_ascii_alphanumeric()) {
+        if token == word {
+            return true;
+        }
+    }
+    return false;
+}
+
 /// Whether the name says Linux (`ubuntu` builds count).
 fn says_linux(lower: &str) -> bool {
     return lower.contains("linux") || lower.contains("ubuntu");
+}
+
+/// Whether the name says macOS (`darwin`,
+/// `macos`,
+/// `apple`,
+/// `osx` or `mac` as a word).
+/// Why:
+/// `caddy` names its build `caddy_2.11.9_mac_arm64.tar.gz` and `OpenJDK` names its archive `..._mac_hotspot_...`,
+/// while `cmake` names an older deployment target `macos10.10-universal`,
+/// which is not the current `macos` build.
+fn says_macos(lower: &str) -> bool {
+    return has_word(lower, "darwin")
+        || has_word(lower, "macos")
+        || has_word(lower, "apple")
+        || has_word(lower, "osx")
+        || has_word(lower, "mac");
+}
+
+/// Whether the name says an operating system the platform does not name.
+fn is_foreign_os(
+    lower: &str,
+    platform: &str,
+) -> bool {
+    if contains_any(lower, &FOREIGN_FRAGMENTS) {
+        return true;
+    }
+    if is_macos(platform) {
+        return says_linux(lower);
+    }
+    return says_macos(lower);
 }
 
 /// What:
@@ -204,21 +248,40 @@ pub fn the_kinds_of_names_the_chooser_drops() -> String {
     return format!("{}, or {last}", rest.join(", "));
 }
 
-/// Whether the name says the platform's CPU and not the other one.
+/// What:
+/// The CPU score of an asset name for a platform:
+/// 2 for an exact build of the platform's CPU,
+/// 1 for a macOS universal build,
+/// or `None` when the name names the other CPU or no CPU at all.
+/// Why:
+/// An exact arm64 build is preferred to a universal one,
+/// while a release that names a universal macOS build has no other macOS build to choose;
+/// a name that says no CPU is refused rather than guessed to be Apple silicon.
 fn says_cpu(
     lower: &str,
-    arm64: bool,
-) -> bool {
+    platform: &str,
+) -> Option<u32> {
     let arm_tokens: [&str; 3] = ["aarch64", "arm64", "armv8"];
-    let x64_tokens: [&str; 4] = ["x86_64", "amd64", "x64", "x86-64"];
-    let (wanted, unwanted): (&[&str], &[&str]) = if arm64 {
-        (&arm_tokens, &x64_tokens)
-    } else {
-        (&x64_tokens, &arm_tokens)
-    };
-    let has_wanted: bool = contains_any(lower, wanted);
-    let has_unwanted: bool = contains_any(lower, unwanted);
-    return has_wanted && !has_unwanted;
+    let x64_tokens: [&str; 5] = ["x86_64", "amd64", "x64", "x86-64", "intel"];
+    if is_arm64(platform) {
+        if contains_any(lower, &x64_tokens) {
+            return None;
+        }
+        if contains_any(lower, &arm_tokens) {
+            return Some(2);
+        }
+        if is_macos(platform) && has_word(lower, "universal") {
+            return Some(1);
+        }
+        return None;
+    }
+    if contains_any(lower, &arm_tokens) {
+        return None;
+    }
+    if contains_any(lower, &x64_tokens) {
+        return Some(2);
+    }
+    return None;
 }
 
 /// The score of a file format:
@@ -271,12 +334,17 @@ fn score(
     if !hinted && contains_any(&lower, &GPU_FRAGMENTS) {
         return None;
     }
-    if contains_any(&lower, &FOREIGN_FRAGMENTS) {
+    if is_foreign_os(&lower, platform) {
         return None;
     }
-    if !says_linux(&lower) || !says_cpu(&lower, is_arm64(platform)) {
+    if is_macos(platform) {
+        if !says_macos(&lower) {
+            return None;
+        }
+    } else if !says_linux(&lower) {
         return None;
     }
+    let cpu_points = says_cpu(&lower, platform)?;
     // What:     `says_musl` holds whether the lowercased name mentions `musl` at all;
     //           `is_musl(platform) && !says_musl` is true only for a platform whose id ends `-musl`
     //           when the name says the other C library or names no C library.
@@ -296,7 +364,7 @@ fn score(
         return None;
     }
     let libc_matches: bool = says_musl == is_musl(platform);
-    return Some(if libc_matches { 100 } else { 0 } + format_score(&lower));
+    return Some(if libc_matches { 100 } else { 0 } + cpu_points * 10 + format_score(&lower));
 }
 
 /// What:

@@ -549,6 +549,34 @@ fn a_lock_artifact_row_for_an_unknown_platform_is_refused_with_the_platform_name
     );
 }
 
+/// The lock decoder accepts the macOS arm64 row and refuses an Intel Mac platform id.
+#[test]
+fn a_lock_artifact_row_for_macos_arm64_is_accepted_and_macos_x64_is_refused() {
+    let mut value = rendered_value();
+    let artifacts = value["tools"]["node"]["artifacts"]
+        .as_object_mut()
+        .expect("artifact rows");
+    let row = artifacts.get("linux-x64").expect("a row to copy").clone();
+    artifacts.insert("macos-arm64".to_string(), row.clone());
+    let parsed = parse_lock(ScopeKind::Repo, &value.to_string(), "chromapm.lock.json")
+        .expect("macos-arm64 is a recorded platform");
+    assert!(
+        parsed.lock.tools.iter().any(|tool| return tool
+            .artifacts
+            .iter()
+            .any(|(platform, _)| return platform == "macos-arm64")),
+        "the decoded lock keeps the macOS arm64 row"
+    );
+    let edited_artifacts = value["tools"]["node"]["artifacts"]
+        .as_object_mut()
+        .expect("artifact rows");
+    edited_artifacts.remove("macos-arm64");
+    edited_artifacts.insert("macos-x64".to_string(), row);
+    let error = parse_lock(ScopeKind::Repo, &value.to_string(), "chromapm.lock.json")
+        .expect_err("macos-x64 is not a platform id");
+    assert!(error.text().contains("macos-x64"), "{error}");
+}
+
 /// The plan uses native names.
 /// The plan and ownership records use the same manager names.
 #[test]
