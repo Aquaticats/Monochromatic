@@ -25,8 +25,8 @@
  */
 import {
   findRootCached,
-  MISE_MONOREPO,
   packageNamed,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { mkdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -76,9 +76,9 @@ const PACKAGE_DIR = await findRootCached({
 },);
 
 /**
- Absolute path to the monorepo root holding the dotfiles staged for the Containerfile.
+ Absolute path to the workspace root holding the dotfiles staged for the Containerfile.
  */
-const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+const MONOREPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Artifact paths of this run, resolved from the account's cache folder rather than from the checkout this script was

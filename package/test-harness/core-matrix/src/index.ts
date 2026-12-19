@@ -7,6 +7,11 @@
  */
 
 export { matrix, } from './matrix.ts';
+
+/**
+ @internal Checkout-root discovery for built-artifact tests; not part of the supported matrix API.
+ */
+export { matrixCheckoutRoot, } from './checkout-root.ts';
 export type {
   Combination,
   ExcludeEntry,

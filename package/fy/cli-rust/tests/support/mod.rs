@@ -343,8 +343,11 @@ pub(crate) fn make_workspace_with_members(
     fs::write(folder.path().join("Cargo.toml"), workspace_manifest)
         .expect("write the workspace Cargo.toml");
     // The fixture workspace is its own repository root so a miss never searches the real repository's manifests.
-    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
-        .expect("write the fixture mise.toml marker");
+    fs::write(
+        folder.path().join("pnpm-workspace.yaml"),
+        "packages:\n  - package/*\n",
+    )
+    .expect("write the fixture pnpm-workspace.yaml marker");
     for (package_name, source) in members {
         let member_folder: PathBuf = folder.path().join(package_name);
         fs::create_dir_all(member_folder.join("src")).expect("create the member src folder");
@@ -361,7 +364,7 @@ pub(crate) fn make_workspace_with_members(
 }
 
 /// What:
-///     Makes a disposable repository root carrying the `[monorepo]` marker this tool searches for.
+///     Makes a disposable repository root carrying the `pnpm-workspace.yaml` marker this tool searches for.
 /// Why:
 ///     Repository name-search controls need a root that stops the walk inside Cargo's test directory.
 ///
@@ -369,15 +372,18 @@ pub(crate) fn make_workspace_with_members(
 /// ```ts
 /// function makeRepositoryRoot(label: string): TempDir {
 ///   const folder = fixtureFolder(label);
-///   writeFileSync(join(folder.path, 'mise.toml'), '[monorepo]\nroot = true\n');
+///   writeFileSync(join(folder.path, 'pnpm-workspace.yaml'), 'packages:\n  - package/*\n');
 ///   return folder;
 /// }
 /// ```
 pub(crate) fn make_repository_root(label: &str) -> TempDir {
     let folder: TempDir = fixture_folder(label);
-    // The marker matches the header this repository's root-discovery tools accept.
-    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
-        .expect("write the fixture mise.toml marker");
+    // The marker matches the workspace file the repository's root-discovery tools accept.
+    fs::write(
+        folder.path().join("pnpm-workspace.yaml"),
+        "packages:\n  - package/*\n",
+    )
+    .expect("write the fixture pnpm-workspace.yaml marker");
     return folder;
 }
 

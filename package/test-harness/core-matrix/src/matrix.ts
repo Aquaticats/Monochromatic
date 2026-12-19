@@ -21,11 +21,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 import { resolve, } from 'node:path';
 
-import {
-  findRootCached,
-  MISE_MONOREPO,
-} from '@monochromatic-dev/fs-path-core/ts';
-
+import { matrixCheckoutRoot, } from './checkout-root.ts';
 import {
   parseOs,
   runContainer,
@@ -210,8 +206,6 @@ function applyExcludes({
  
  @param combination - Fully resolved combination to execute
  
- @param monorepoRoot - Absolute path to the monorepo root on the host
- 
  @param cachyosImage - CachyOS image resolved once for the matrix; absent when no entry uses `cachyos`
  
  @param l - Logger tagged with the caller's scope
@@ -222,15 +216,13 @@ function applyExcludes({
  
  @throws Error when the combination fails or uses an unimplemented protocol
  */
-function executeCombination({
+async function executeCombination({
   combination,
-  monorepoRoot,
   cachyosImage,
   l: parentLogger,
   timeout,
 }: {
   readonly combination: Combination;
-  readonly monorepoRoot: string;
   readonly cachyosImage?: string;
   readonly l: Logger;
   readonly timeout?: number;
@@ -259,7 +251,7 @@ function executeCombination({
     === 'container') {
     return runContainer({
       combination,
-      monorepoRoot,
+      monorepoRoot: await matrixCheckoutRoot(),
       ...(cachyosImage === undefined ? {} : { cachyosImage, }),
       l,
       ...(timeout === undefined ? {} : { timeout, }),
@@ -376,14 +368,6 @@ export async function matrix({
     : {};
   //endregion Resolve the CachyOS image
 
-  //region Discover monorepo root
-  /**
-   Resolved once and threaded into every container invocation as the bind-mount source.
-   */
-  const monorepoRoot = await findRootCached({ marker: MISE_MONOREPO, },);
-  l.debug(`monorepo root: ${monorepoRoot}`,);
-  //endregion Discover monorepo root
-
   //region Resolve files
   /**
    Either the consumer's explicit list (resolved against cwd) or auto-discovered tests.
@@ -490,7 +474,6 @@ export async function matrix({
                  */
                 const output = await executeCombination({
                   combination,
-                  monorepoRoot,
                   ...cachyosOption,
                   l,
                   ...(timeout === undefined ? {} : { timeout, }),

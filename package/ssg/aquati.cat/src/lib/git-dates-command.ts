@@ -11,7 +11,7 @@ import spawn, { type Result, } from 'nano-spawn';
 
 import {
   findRootCached,
-  MISE_MONOREPO,
+  GIT_REPOSITORY,
 } from '@monochromatic-dev/fs-path-core/ts';
 
 /**
@@ -233,7 +233,7 @@ export async function runGitBuffer(
    Directory git runs in: the caller's, or the cached repository root.
    */
   const cwd = repoDir
-    ?? await findRootCached({ marker: MISE_MONOREPO, },);
+    ?? await findRootCached({ marker: GIT_REPOSITORY, },);
   return await runCaptureBuffer({
     cmd: 'git',
     args,
@@ -272,7 +272,7 @@ export async function runGit(
    Directory git runs in: the caller's, or the cached repository root.
    */
   const cwd = repoDir
-    ?? await findRootCached({ marker: MISE_MONOREPO, },);
+    ?? await findRootCached({ marker: GIT_REPOSITORY, },);
   return runCapture({
     cmd: 'git',
     args,
