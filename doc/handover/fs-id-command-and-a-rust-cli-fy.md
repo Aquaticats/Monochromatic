@@ -63,8 +63,9 @@ Delete that branch once the `cargo-shadow` change is merged.
   Its gate review found that its read-write retry deletes a healthy database beside a foreign journal,
   that it takes Cargo's locks on every command,
   and that it can stop cargo;
-  the same session answered it (`3ebbe46cdf8`),
-  and a second gate review reads the answers.
+  the same session answered it (`3ebbe46cdf8`).
+  A second gate review found a flaky test and a journal rule that hides damage;
+  the same session answers that as `pi-cargo-shadow-damaged-global-cache-review-fixes-2`.
 - A cause in `cargo-shadow` itself,
   reproduced on disposable Cargo homes
   (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
