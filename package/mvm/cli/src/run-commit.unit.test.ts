@@ -823,6 +823,9 @@ await describe({
             expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
             expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
             expect(rustText,).toContain('/usr/local/bin/task-run',);
+            expect(rustText,).toContain('/usr/local/lib/podman/$helper',);
+            expect(rustText,).toContain('for helper in conmon netavark aardvark-dns rootlessport catatonit',);
+            expect(rustText,).toContain('pasta pasta.avx2',);
             const jsText = runCommitPreparationScriptOf({
               digest,
               needsCCompiler: false,
