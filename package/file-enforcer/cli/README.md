@@ -16,6 +16,7 @@ file-enforcer check --outputs committed     # only outputs that no .gitignore ru
 file-enforcer check --outputs local         # only outputs that a .gitignore rule matches (after generating)
 file-enforcer write --outputs local         # regenerate only the gitignored outputs
 file-enforcer watch                         # keep files current, warn on hand edits
+file-enforcer watch-service install         # install and start the login user service that runs watch here
 file-enforcer explain CLAUDE.md             # which rules read or write this path
 file-enforcer user write                    # rules that write outside the repository
 file-enforcer user check
@@ -204,6 +205,71 @@ or `<cache dir>/file-enforcer/run` when that variable is unset
 or unusable.
 The hidden `serve` command is what the first client runs,
 detached.
+
+## Running watch at login
+
+`file-enforcer watch-service install` writes the systemd user unit `file-enforcer-watch.service`,
+links it into `default.target.wants` with
+`systemctl --user --no-ask-password enable --no-reload file-enforcer-watch.service`,
+and starts it by name with
+`systemctl --user --no-ask-password start file-enforcer-watch.service`.
+It writes no manager reload.
+A manager that has not loaded the unit reads the file this command wrote,
+and a manager that already holds a copy keeps it until its next boot or a reload a person runs
+(`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`).
+The owner chose this service on 2026-12-19
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "file-enforcer's watch at login").
+The session-start hooks of Claude Code (`package/claude-code-plugin/session-start-housekeeping`)
+and Pi (`package/pi-plugin/refresh-before-load`) stay as backstops,
+and so does the push checks' file check
+(`.github/workflows/push-checks.yml`, steps `committed-file-drift` and `local-file-drift`).
+
+The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
+`WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
+which finds `notify-send`, and asks the login target to start it (`WantedBy=default.target`).
+It carries two limits sized from the 18-hour overnight trial of `watch`
+(`package/file-enforcer/core-rust/README.md`, section "Running watch all day"):
+`MemoryMax=32M`, about eight times the measured peak resident memory of 4,084 kB,
+and `CPUQuota=25%`, a quarter of one core against the measured 2.2 s of processor time
+(1.41 s user and 0.79 s system) over the night.
+The measurement is written in comments beside the values in the unit.
+`Restart=on-failure` starts a failed watch again at the manager's default pace;
+the manager's default start limit stops a persistent failure,
+and the session-start hook remains the backstop.
+
+The command writes the unit into `$XDG_CONFIG_HOME/systemd/user` when that variable is an absolute path,
+and `~/.config/systemd/user` otherwise.
+`--unit-directory <dir>` writes the unit elsewhere,
+`--binary <path>` names another executable,
+and `--no-enable` writes the unit without asking the manager.
+On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
+linked in `default.target.wants`, and active over `/home/user/Monochromatic`
+with that checkout's `.cache/chromapm-bin/file-enforcer`.
+
+To stop the service without removing it:
+
+```sh
+systemctl --user --no-ask-password stop file-enforcer-watch.service
+```
+
+To stop it and remove it:
+
+```sh
+systemctl --user --no-ask-password disable --no-reload --now file-enforcer-watch.service
+rm ~/.config/systemd/user/file-enforcer-watch.service
+systemctl --user --no-ask-password reset-failed file-enforcer-watch.service
+```
+
+A manager that started with the unit enabled keeps its copy until the next boot on this account,
+which lingers (`Linger=yes`), or until a reload a person runs;
+no step of this package asks for that reload
+(`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
+`file-enforcer watch-service install` runs again the same way to restore it.
+
+Unapproved and non-final: the owner accepted the service on 2026-12-19;
+the `file-enforcer-watch-runs-at-login` run wrote and checked this section and the install on this workstation,
+with no separate reviewer.
 
 ## Tests
 
