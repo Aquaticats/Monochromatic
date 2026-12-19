@@ -1,9 +1,10 @@
 name: task-cli setup
 description: >
   Mise-free CI bootstrap: installs the exact Node and pnpm versions the
-  repository's `chromapm.lock.json` records and exposes `task-run`, the node-native
-  task CLI that replaces `mise run` in every workflow. Plain shell only, so
-  running it never adds an external action to the repository's allow-list.
+  repository's `chromapm.lock.json` records, exposes `task-run`, the node-native
+  task CLI that replaces `mise run` in every workflow, and puts the locked Pants
+  binary on PATH for Linux runners. Plain shell only, so running it never adds an
+  external action to the repository's allow-list.
 
 inputs:
   node-version:
@@ -136,6 +137,51 @@ runs:
         chmod +x "$bin_dir/task-run"
         printf '@echo off\r\nnode "%s" %%*\r\n' "$run_ts" > "$bin_dir/task-run.cmd"
         echo "$bin_dir" >> "$GITHUB_PATH"
+
+    - name: Resolve the pinned Pants archive
+      id: pants
+      if: runner.os == 'Linux'
+      shell: bash
+      run: |
+        set -euo pipefail
+        case "${{ runner.arch }}" in
+          X64) platform=linux-x64 ;;
+          ARM64) platform=linux-arm64 ;;
+          *)
+            echo "task-cli-setup: unsupported runner ${{ runner.os }}-${{ runner.arch }}" >&2
+            exit 1
+            ;;
+        esac
+        pins=$(jq --raw-output --arg platform "$platform" '.tools.pants as $pants | [$pants.version, $pants.artifacts[$platform].url, $pants.artifacts[$platform].sha256] | @tsv' chromapm.lock.json)
+        IFS=$'\t' read -r version url sha256 <<< "$pins"
+        for value in "$version" "$url" "$sha256"
+        do
+          case "$value" in
+            '' | null) echo '::error::task-cli-setup: chromapm.lock.json has no Pants version, url or sha256 for this runner' >&2; exit 1 ;;
+          esac
+        done
+        echo "version=$version" >> "$GITHUB_OUTPUT"
+        echo "url=$url" >> "$GITHUB_OUTPUT"
+        echo "sha256=$sha256" >> "$GITHUB_OUTPUT"
+        echo "task-cli-setup: pants $version"
+
+    - name: Install Pants
+      if: runner.os == 'Linux'
+      shell: bash
+      env:
+        PANTS_VERSION: ${{ steps.pants.outputs.version }}
+        PANTS_URL: ${{ steps.pants.outputs.url }}
+        PANTS_SHA256: ${{ steps.pants.outputs.sha256 }}
+      run: |
+        set -euo pipefail
+        install_dir="$RUNNER_TEMP/pants-$PANTS_VERSION"
+        mkdir -p "$install_dir"
+        curl --fail --silent --show-error --location --output "$install_dir/pants" "$PANTS_URL"
+        printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
+        chmod +x "$install_dir/pants"
+        echo "$install_dir" >> "$GITHUB_PATH"
+        export PATH="$install_dir:$PATH"
+        pants --version
 
     - name: Choose the native binaries the install fetches
       id: platform
