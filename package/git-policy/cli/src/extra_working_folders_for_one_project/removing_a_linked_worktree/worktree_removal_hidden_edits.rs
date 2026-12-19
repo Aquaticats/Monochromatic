@@ -400,10 +400,10 @@ pub(crate) fn hidden_edits_of_an_index_that_is_absent(
         // Why:  the add was cut off before its checkout, so the removal may go on and the branch stays.
         return Ok(Vec::new());
     }
-    return Err(format!(
-        "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file",
-        worktree.display()
-    ));
+    return match worktree_without_index_is_clean(context, worktree, admin, common_dir) {
+        Ok(()) => Ok(Vec::new()),
+        Err(refusal) => Err(refusal.reason),
+    };
 }
 
 /// What:

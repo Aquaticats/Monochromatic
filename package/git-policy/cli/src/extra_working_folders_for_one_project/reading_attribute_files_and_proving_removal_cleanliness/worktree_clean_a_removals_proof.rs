@@ -272,6 +272,17 @@ fn the_proof<const BY_CONTENT: bool>(
             NoCommitNamed::InReftableTables => {
                 the_proof_where_the_store_is_reftable(context, places, &environment)
             }
+            // An absent index leaves the files of the commit to judge: a worktree whose add was cut off before
+            // that index was written is proven clean when every file matches the tree of HEAD and no
+            // non-ignored extra file stands beside them.
+            NoCommitNamed::NothingElseExplainsIt if the_index_is_absent(places.git_dir)? => {
+                worktree_without_index_is_clean(
+                    context,
+                    places.root,
+                    places.git_dir,
+                    places.common_dir,
+                )
+            }
             // A commit is named and could not be read: this is the state `main` refused, and it still refuses.
             NoCommitNamed::NothingElseExplainsIt => Err(refusal),
         },
