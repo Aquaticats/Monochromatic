@@ -1048,6 +1048,10 @@
         "linux-x64": {
           "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz",
           "sha256": "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-aarch64.gz",
+          "sha256": "713734314c3e71894b9e77513c5349835eefbd52908445a0d73b0c7dc469347d"
         }
       }
     },
@@ -1636,5 +1640,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:2219fadcbac8aa88f8d4ec143cd110da3846511cd79005bb500dcaf31acdbe8e"
+  "digest": "sha256:d7d34cc251f3e74402c9363d3cb6c6b40b5ea3a7570a1f64f46114078345ab47"
 }
