@@ -15,12 +15,12 @@ import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { createAutounattendIso, } from './autounattend.ts';
 import {
-  IMAGES_DIR,
   VM_PREFIX,
   VMS_DIR,
   WINDOWS_DISK_SIZE,
   WINDOWS_TEMPLATE_AGENT_TIMEOUT_MS,
 } from './config.ts';
+import { newDatedTemplatePath, } from './fixed-image-templates.ts';
 import {
   DEFAULT_GUEST_EXEC_LIMITS,
   runGuestCommand,
@@ -85,14 +85,11 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
     l,
   },);
   /**
-   Final on-disk path for the baked template qcow2; written after disk conversion.
+   Final on-disk path for the new dated baked template qcow2; written after disk conversion.
    */
-  const templatePath = join(
-    IMAGES_DIR,
-    spec.templateFileName,
-  );
+  const templatePath = await newDatedTemplatePath({ spec, },);
 
-  rl.info(`creating Windows template ${spec.templateFileName} from evaluation ISO...`,);
+  rl.info(`creating Windows template ${templatePath} from evaluation ISO...`,);
   rl.info('this will take 15-30 minutes for unattended Windows installation',);
 
   /**
@@ -200,6 +197,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   rl.info('converting disk to standalone template image...',);
   await writeCacheFileIntoPlace({
     destPath: templatePath,
+    replace: false,
     write: async function convertWindowsDisk(temporaryPath,) {
       await qemuImg({
         args: [

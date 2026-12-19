@@ -1,12 +1,15 @@
-import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
   DATA_IMAGES_DIR,
   IMAGES_DIR,
 } from './config.ts';
+import {
+  newestFixedImageTemplate,
+  NO_FIXED_IMAGE_TEMPLATE,
+  removeOldFixedImageTemplates,
+} from './fixed-image-templates.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
-import { pathExists, } from './path-exists.ts';
 import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import type {
   FixedImageSpec,
@@ -42,8 +45,9 @@ export {
    ISO with an Autounattend.xml answer file, performs a full unattended
    installation, and captures the result
  
- Each image gets its own template (e.g. `template-ubuntu.qcow2`,
- `template-windows.qcow2`) so multiple distros coexist in the cache.
+ Each image's templates are dated files (`template-ubuntu-<date>.qcow2`), and a
+ create uses the newest; an undated `template-ubuntu.qcow2` an earlier mvm baked
+ counts as the oldest. Multiple distros coexist in the cache.
  
  @param spec - Image specification from the registry
  
@@ -75,14 +79,11 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   },);
 
   /**
-   Cached template location reused when present, baked when missing.
+   Newest cached template of this image, reused when present.
    */
-  const templatePath = join(
-    IMAGES_DIR,
-    spec.templateFileName,
-  );
+  const templatePath = await newestFixedImageTemplate(spec,);
 
-  if (await pathExists(templatePath,)) {
+  if (templatePath !== NO_FIXED_IMAGE_TEMPLATE) {
     rl.info(`using cached template ${templatePath}`,);
     return templatePath;
   }
@@ -91,13 +92,13 @@ export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
 }
 
 /**
- Rebuilds a template beside any cached template and renames the replacement
- over the cached name only when the bake is whole, so a failed or interrupted
- bake leaves the cached template that was there working.
+ Bakes a new dated template beside any cached template and removes older
+ templates of the same image that no guest's disk names. A failed or interrupted
+ bake leaves every cached template whole and removes none of them.
  
  @param spec - Image specification from the registry
  
- @returns Absolute path to the refreshed template qcow2 image
+ @returns Absolute path to the new dated template qcow2 image
  
  @throws Error when template creation fails, leaving any cached template whole
  
@@ -120,8 +121,16 @@ export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
     dataImagesFolder: DATA_IMAGES_DIR,
   },);
 
-  rl.info(`rebuilding template ${spec.templateFileName} beside any cached template`,);
-  return await bakeTemplate(spec,);
+  rl.info(`rebuilding template ${spec.templateFileName} under a new dated name`,);
+  /**
+   Path of the new dated template bake just published.
+   */
+  const templatePath = await bakeTemplate(spec,);
+  await removeOldFixedImageTemplates({
+    keepPath: templatePath,
+    spec,
+  },);
+  return templatePath;
 }
 
 /**
