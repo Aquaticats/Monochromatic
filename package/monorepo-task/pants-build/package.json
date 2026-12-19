@@ -1,7 +1,7 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/monorepo-task-pants-build",
-  "description": "Generates and checks the repository's Pants BUILD files from the mise task files, covering package and root tasks.",
+  "description": "Writes and checks sandbox-deps.json, the dependency manifest Pants sandboxes read.",
   "type": "module",
   "private": true,
   "module": "dist/final/node/index.mjs",

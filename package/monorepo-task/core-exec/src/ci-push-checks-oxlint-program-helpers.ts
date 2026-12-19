@@ -12,6 +12,35 @@ import {
 } from 'node:path';
 
 /**
+ Tell whether a package `BUILD` file declares one target name.
+
+ @param buildText - package BUILD text
+
+ @param targetName - Pants target name
+
+ @returns true when the target is declared
+
+ @example
+ ```ts
+ declaresTarget({ buildText: 'adhoc_tool(\n    name="build",\n)', targetName: 'build' });
+ ```
+ */
+export function declaresTarget({
+  buildText,
+  targetName,
+}: {
+  readonly buildText: string;
+  readonly targetName: string;
+},): boolean {
+  return buildText.split(
+    '\n',
+  )
+    .some(function isTarget(line: string,): boolean {
+      return line.trim() === `name="${targetName}",`;
+    },);
+}
+
+/**
  The `PATH` one package's tools are found through: every `node_modules/.bin` from the package folder up to the root,
  then the inherited `PATH`.
 

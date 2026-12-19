@@ -448,9 +448,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/pi-shared/subagent-driver/src/write-summary.ts',
     // The generic cell command runner takes the program and arguments from its caller, which bounds them.
     'package/test-harness/core-matrix/src/running-one-cell-command.ts',
-    // The Pants generator names `podman` and `docker` in its list of host programs a generated target may find on `PATH`;
-    // it runs no command, and each target runs its package's own task, which carries that task's limits.
-    'package/monorepo-task/pants-build/src/plan.ts',
   ].map((path,) => ({ path, role: 'reads' as const, }),),
   // The Rust sources that name the tool. `cargo-shadow`'s real Podman is the one place a Rust program runs it: it runs
   // `images`, `ps`, `rmi`, `volume ls` and `volume rm` through `Command::new("podman").args(...)`, whose arguments its
