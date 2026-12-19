@@ -17,8 +17,11 @@ the package README and its `doc/` records,
 Google's current pages linked at each claim,
 and the Cloud Billing Catalog prices read through the public pricing API on 2026-12-19.
 What is open:
-that page's ranking is a recommendation, not an adoption;
-whether a Spot VM in this project draws standard quota (the documentation says it does when no preemptible quota is granted, and this run created nothing, so no invocation proved it);
+that page's ranking is a recommendation,
+not an adoption;
+whether a Spot VM in this project draws standard quota (the documentation says it does when no preemptible quota is granted,
+and this run created nothing,
+so no invocation proved it);
 whether the Ubuntu 24.04 image Google publishes carries a kernel with `io.weight` support;
 and how long a machine takes from create request to a ready shell,
 which no page this run read states and no machine this run made measured.
@@ -30,10 +33,10 @@ that's the entire point"
 ([`doc/decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md`](../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md)).
 No record in `doc/decision/`,
 `doc/handover/questions-for-the-owner.md`,
-or `package/mvm/cli/README.md`
-names Google Cloud as an accepted replacement.
-A search for Google Cloud, `gcloud`, and Compute Engine across `doc/`
-found only an unrelated Depot record,
+or `package/mvm/cli/README.md` names Google Cloud as an accepted replacement.
+A search for Google Cloud,
+`gcloud`,
+and Compute Engine across `doc/` found only an unrelated Depot record,
 a sizing note,
 and a troubleshooting record for `gcloud init`.
 This page therefore answers substitution as a question,
@@ -53,14 +56,17 @@ with three qualifications that decide the ranking at the end.
   a spot machine on Google Cloud costs about one and a half to three times Beam's spot price,
   before disk,
   and an uninterrupted machine costs about twice Beam's shared price.
-- A prepared template exists, as a machine image,
+- A prepared template exists,
+  as a machine image,
   but Google limits creating instances from one machine image to six in sixty minutes,
   and a machine image cannot be changed,
   so the per-worktree warm template `run-commit` relies on needs a different update shape.
 
-In exchange, Google Cloud gives three things Beam does not:
+In exchange,
+Google Cloud gives three things Beam does not:
 nested virtualization on the machine families named in "Nested virtualization",
-a guest kernel of our choosing, which is the only route to a real disk weight,
+a guest kernel of our choosing,
+which is the only route to a real disk weight,
 and an interactive shell over SSH,
 which Beam's backend refuses because its machines carry no SSH service.
 
@@ -87,20 +93,29 @@ read on this run.
   shared at 0.011 and 0.0055,
   performance at 0.05 and 0.01.
 - Beam's account processor limit counts running vCPUs across every tier,
-  sandbox, and serverless app,
+  sandbox,
+  and serverless app,
   and paused machines do not count:
   a refusal of that limit waits and retries the same request on the same tier,
-  which `mvm create`, `mvm run`, and `mvm run-commit` bound with `--quota-wait-seconds`.
+  which `mvm create`,
+  `mvm run`,
+  and `mvm run-commit` bound with `--quota-wait-seconds`.
 - A machine with neither number written gets the floors of 4 vCPUs and 8 GiB,
   from `package/mvm/cli/src/backend/size-request.ts`,
   the same floors on every backend.
-- Every machine carries an idle limit, fifteen minutes by default,
-  after which Beam pauses it with its memory, processes, and files intact,
+- Every machine carries an idle limit,
+  fifteen minutes by default,
+  after which Beam pauses it with its memory,
+  processes,
+  and files intact,
   at no compute charge,
-  and wakes it for the next `mvm exec`, `mvm push`, or `mvm pull`.
+  and wakes it for the next `mvm exec`,
+  `mvm push`,
+  or `mvm pull`.
 - The default image is Beam's pinned Ubuntu 24.04,
   and every create carries `--no-ssh` and `--no-desktop`.
-- No SSH client is needed, and no SSH service exists on the machine:
+- No SSH client is needed,
+  and no SSH service exists on the machine:
   `mvm exec` runs through `beam vm exec --json`,
   which returns the guest command's exit code and both streams separately,
   and `mvm --backend beam shell` is refused.
@@ -109,35 +124,63 @@ read on this run.
   and a pull reads gzip-compressed chunks.
 - `run-commit` runs one command line in a checkout of a pushed commit on a fresh machine,
   refuses a dirty worktree and a commit the remote does not hold,
-  streams output, returns the guest exit code,
+  streams output,
+  returns the guest exit code,
   brings named files back with `--pull`,
-  and destroys the machine on success, failure, or signal.
-- Between runs, a per-worktree Beam template holds the pinned toolchain,
-  the checkout, and its ignored build folders,
+  and destroys the machine on success,
+  failure,
+  or signal.
+- Between runs,
+  a per-worktree Beam template holds the pinned toolchain,
+  the checkout,
+  and its ignored build folders,
   so later runs boot from it and replace it with the run's root before destroying the machine.
 - The toolchain preparation installs releases pinned in `chromapm.lock.json` and checked against their recorded digests:
-  Node, pnpm, Pants, the static podman release, the repository linter,
+  Node,
+  pnpm,
+  Pants,
+  the static podman release,
+  the repository linter,
   the JDK and Android SDK where the command needs them,
-  the Rust toolchain, and `cargo-nextest`.
+  the Rust toolchain,
+  and `cargo-nextest`.
 - Cleanup is a verified removal:
   a destroy returns only after two listing reads find the machine gone,
-  and a failed, refused, interrupted, or error-state create removes the machine it made,
+  and a failed,
+  refused,
+  interrupted,
+  or error-state create removes the machine it made,
   except a refusal that the name already exists.
 - The guest script carries no disk weight,
   because Beam's kernel 6.18.64 exposes no `io.weight` file and no iocost or BFQ scheduler:
   [`package/mvm/cli/doc/what-disk-weight-a-beam-machines-work-carries.md`](../../package/mvm/cli/doc/what-disk-weight-a-beam-machines-work-carries.md)
   records that probe.
-- An Android emulator cannot start on Beam, because Beam machines offer no KVM.
-- The backend reads only a machine's name, state, vCPUs, memory, and tier from Beam's JSON,
-  and masks addresses, identifiers, UUIDs, and links in provider words it repeats,
-  so no credential, address, or account name reaches `mvm` output.
+- An Android emulator cannot start on Beam,
+  because Beam machines offer no KVM.
+- The backend reads only a machine's name,
+  state,
+  vCPUs,
+  memory,
+  and tier from Beam's JSON,
+  and masks addresses,
+  identifiers,
+  UUIDs,
+  and links in provider words it repeats,
+  so no credential,
+  address,
+  or account name reaches `mvm` output.
 
 ## What was measured
 
 All measurements in this section are read-only `gcloud` invocations on 2026-12-19,
 in the project the coordinating session measured at 17:40 that day,
 named here by its two-letter prefix `bl` only.
-No machine, disk, image, firewall rule, quota, or IAM change was made.
+No machine,
+disk,
+image,
+firewall rule,
+quota,
+or IAM change was made.
 The `gcloud` version is 596.0.1,
 matching the coordinating session's reading.
 The Compute Engine API is enabled in the project,
@@ -145,13 +188,18 @@ a project is set,
 and the account is signed in,
 as that session measured.
 
-Regional quotas, from `gcloud compute regions describe`,
+Regional quotas,
+from `gcloud compute regions describe`,
 identical in `us-central1` and `northamerica-northeast1`:
 
-- `CPUS` limit 200, usage 0.
-- `PREEMPTIBLE_CPUS` limit 0, usage 0.
-- `IN_USE_ADDRESSES` limit 8, usage 0.
-- `INSTANCES` limit 24, usage 0.
+- `CPUS` limit 200,
+  usage 0.
+- `PREEMPTIBLE_CPUS` limit 0,
+  usage 0.
+- `IN_USE_ADDRESSES` limit 8,
+  usage 0.
+- `INSTANCES` limit 24,
+  usage 0.
 
 Family CPU pools in the same two regions differ,
 which matters in "Quotas":
@@ -163,15 +211,20 @@ which matters in "Quotas":
 `T2D_CPUS` 24,
 with usage 0 on each.
 
-The global quota, from `gcloud compute project-info describe`,
-is `CPUS_ALL_REGIONS` limit 32, usage 0.
+The global quota,
+from `gcloud compute project-info describe`,
+is `CPUS_ALL_REGIONS` limit 32,
+usage 0.
 No quota metric with `SPOT` in its name appears in the regional or global listings.
 The Ubuntu 24.04 LTS amd64 image family exists in the `ubuntu-os-cloud` project,
 and its newest member on 2026-12-19 carries a creation timestamp of 2026-12-17.
-The machine types `n2-standard-4`, `e2-standard-4`, `c3-standard-4`, and `n2-standard-2`
-describe successfully in zones of both regions,
-and the custom types `n2-custom-4-8192`, `e2-custom-4-8192`, and `n2-custom-8-16384`
-describe successfully in `us-central1-a` and `northamerica-northeast1-a`.
+The machine types `n2-standard-4`,
+`e2-standard-4`,
+`c3-standard-4`,
+and `n2-standard-2` describe successfully in zones of both regions,
+and the custom types `n2-custom-4-8192`,
+`e2-custom-4-8192`,
+and `n2-custom-8-16384` describe successfully in `us-central1-a` and `northamerica-northeast1-a`.
 
 One read-only probe did not run:
 `gcloud compute instances create` in version 596.0.1 offers no `--dry-run` flag,
@@ -205,16 +258,19 @@ which matches nothing Beam states and is a small gain
 
 The fallback differs from Beam's in mechanism.
 Beam tries the next tier with a new create request for the same size.
-Google Cloud has one uninterrupted model, the standard provisioning model,
+Google Cloud has one uninterrupted model,
+the standard provisioning model,
 and a Spot VM cannot live-migrate into one while running,
-so a fallback is a fresh standard instance, sized and imaged again by the caller,
+so a fallback is a fresh standard instance,
+sized and imaged again by the caller,
 not a tier change on a standing machine
 ([passage](https://docs.cloud.google.com/compute/docs/instances/spot#:~:text=Spot%20VMs%20can%27t%20live%20migrate%20to%20become%20standard%20VMs)).
 Spot VMs are excluded from the Compute Engine SLA,
 as Beam's spot tier offers no stated service level either
 ([passage](https://docs.cloud.google.com/compute/docs/instances/spot#:~:text=Spot%20VMs%20are%20not%20covered%20by%20any%20Service%20Level%20Agreement)).
 
-Google also offers a third model, flexible start,
+Google also offers a third model,
+flexible start,
 whose instance runs at least ten minutes and at most seven days
 and cannot be stopped or recreated while it runs.
 That shape does not fit an ephemeral `run-commit` machine,
@@ -227,7 +283,8 @@ This is the question the measured `PREEMPTIBLE_CPUS` limit of 0 raises,
 and Google's documentation answers it in two places that agree.
 
 [Google's Spot VM page](https://docs.cloud.google.com/compute/docs/instances/spot#:~:text=In%20regions%20where%20you%20don%27t%20have%20preemptible%20quota%2C%20you%20can%20use%20standard%20quota%20to%20launch%20Spot%20VMs)
-says that in a region without preemptible quota, a Spot VM launches on standard quota.
+says that in a region without preemptible quota,
+a Spot VM launches on standard quota.
 [Google's provisioning models page](https://docs.cloud.google.com/compute/docs/instances/provisioning-models#:~:text=If%20your%20project%20lacks%20preemptible%20quota%2C%20it%20consumes%20standard%20quota)
 says the same in its model comparison.
 
@@ -254,10 +311,10 @@ Two consequences follow from the same passages.
 - The binding limit today is the global one.
   Google documents `CPUS (All Regions)` as the sum of vCPUs in all regions,
   and works the same example this project measures:
-  forty-eight vCPUs free in one region with thirty-two global
-  leaves thirty-two launchable
+  forty-eight vCPUs free in one region with thirty-two global leaves thirty-two launchable
   ([passage](https://cloud.google.com/compute/resource-usage#:~:text=CPUs%20(All%20Regions)%20quota%20that%20applies%20to%20all%20regions%20and%20is%20measured%20as%20the%20sum%20of%20your%20vCPUs%20in%20all%20regions)).
-  At 4 vCPUs a machine, project `bl` runs eight default machines at once,
+  At 4 vCPUs a machine,
+  project `bl` runs eight default machines at once,
   in either region or split across both,
   until the global quota rises.
   The regional `CPUS` limit of 200 never binds first.
@@ -274,21 +331,30 @@ Raising `CPUS_ALL_REGIONS` is a quota adjustment request.
 Google's quota documentation gives the path:
 a Quota Administrator role on the project,
 the Quotas & System Limits page,
-select the quota, Edit, enter the new value with a description,
+select the quota,
+Edit,
+enter the new value with a description,
 and submit,
-and the request is subject to review, answered by email
+and the request is subject to review,
+answered by email
 ([passage](https://docs.cloud.google.com/docs/quotas/view-manage#:~:text=Cloud%20Quotas%20adjustment%20requests%20are%20subject%20to%20review)).
 Where the console cannot take the request,
 Google directs the asker to Cloud Customer Care
 ([passage](https://docs.cloud.google.com/docs/quotas/view-manage#:~:text=If%20you%20find%20that%20you%20can%27t%20request%20an%20adjustment%20from%20the%20console%2C%20request%20the%20increase%20from%20Cloud%20Customer%20Care)).
-This run changed no quota, as the brief requires,
-so the time an increase takes, and whether project `bl` would be granted one,
+This run changed no quota,
+as the brief requires,
+so the time an increase takes,
+and whether project `bl` would be granted one,
 are unverified here.
 The backend's quota-wait behaviour would also differ from Beam's:
 Google refuses a create that exceeds a quota with an API error naming the exhausted quota,
 rather than a tier refusal,
-so waiting means retrying the create, or trying another zone, region, or family,
-until the caller's deadline, which is implementable in the same shape as Beam's `--quota-wait-seconds` wait.
+so waiting means retrying the create,
+or trying another zone,
+region,
+or family,
+until the caller's deadline,
+which is implementable in the same shape as Beam's `--quota-wait-seconds` wait.
 
 ## Sizes and machine types
 
@@ -304,9 +370,16 @@ as `n2-custom-4-8192` names 4 vCPUs and 8192 MB,
 which this run's read-only describe accepted in both regions
 ([passage](https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type#:~:text=you%20can%20create%20a%20VM%20instance%20with%20a%20custom%20number%20of%20vCPUs%20and%20amount%20of%20memory)).
 
-Custom types carry limits a backend must refuse against, instead of passing numbers through:
+Custom types carry limits a backend must refuse against,
+instead of passing numbers through:
 
-- Custom types exist only on the N4, N4D, N4A, N2, N2D, E2, and N1 series,
+- Custom types exist only on the N4,
+  N4D,
+  N4A,
+  N2,
+  N2D,
+  E2,
+  and N1 series,
   plus G2 with a GPU.
 - N2 allows multiples of 2 vCPUs up to 32,
   memory from 0.5 to 8 GiB per vCPU,
@@ -322,7 +395,8 @@ Custom types carry limits a backend must refuse against, instead of passing numb
   ([passage](https://docs.cloud.google.com/compute/docs/instances/creating-instance-with-custom-machine-type#:~:text=The%20on-demand%20prices%20for%20custom%20machine%20types%20include%20a%205%25%20premium)).
 
 Run-commit sizes beyond the default also fit custom types:
-an 8 vCPU, 16 GiB request is `n2-custom-8-16384` or `e2-custom-8-16384`,
+an 8 vCPU,
+16 GiB request is `n2-custom-8-16384` or `e2-custom-8-16384`,
 both describable in the measured zones.
 The backend therefore keeps Beam's arbitrary sizing within Google's grid,
 and refuses or rounds the sizes the grid rejects,
@@ -332,8 +406,12 @@ Place differs too.
 Beam places a machine itself and refuses `--location`.
 Google Cloud places a machine only where the caller puts it:
 a zone inside a region,
-with quota, family pools, and spot availability all varying by zone.
-A `gcloud` backend must therefore choose, or be told, a region and zone,
+with quota,
+family pools,
+and spot availability all varying by zone.
+A `gcloud` backend must therefore choose,
+or be told,
+a region and zone,
 and `--location` becomes a real option it honours,
 where the Beam backend refuses the same word.
 
@@ -345,41 +423,82 @@ Google Cloud charges a one-minute minimum for vCPU and memory,
 then per second
 ([passage](https://cloud.google.com/compute/vm-instance-pricing#:~:text=vCPUs%2C%20GPUs%2C%20and%20gigabytes%20of%20memory%20have%20a%20minimum%20charge%20of%201%20minute),
 [passage](https://cloud.google.com/compute/vm-instance-pricing#:~:text=After%20the%20first%20minute%2C%20instances%20are%20billed%20in%201%20second%20increments)).
-For `run-commit`, whose machine overhead on Beam already runs to tens of seconds,
+For `run-commit`,
+whose machine overhead on Beam already runs to tens of seconds,
 a one-minute floor is invisible next to the run itself;
 for a two-second `mvm run` probe it is the whole charge either way.
 
-Prices in this section are USD per hour, excluding tax,
+Prices in this section are USD per hour,
+excluding tax,
 read on 2026-12-19 from Google's Cloud Billing Catalog pricing API,
 which composes each machine type from a per-vCPU-hour SKU and a per-GiB-hour SKU.
-Spot prices change, at most once in thirty days by Google's pricing page,
-so these figures are a dated reading, exactly as Beam's rates in `config.ts` carry their read date.
+Spot prices change,
+at most once in thirty days by Google's pricing page,
+so these figures are a dated reading,
+exactly as Beam's rates in `config.ts` carry their read date.
 
-For the default size, 4 vCPUs and 8 GiB exactly, as a custom type:
+For the default size,
+4 vCPUs and 8 GiB exactly,
+as a custom type:
 
-- Beam spot: **0.0360**.
-- Beam shared: **0.0880**.
-- Beam performance: **0.2800**.
-- Google E2 custom, spot, `us-central1`: **0.0697**.
-- Google E2 custom, spot, `northamerica-northeast1`: **0.0498**.
-- Google N2 custom, spot, `us-central1`: **0.1010**.
-- Google N2 custom, spot, `northamerica-northeast1`: **0.0926**.
-- Google E2 custom, standard, `us-central1`: **0.1162**.
-- Google N2 custom, standard, `us-central1`: **0.1684**.
-- Google N2 custom, standard, `northamerica-northeast1`: **0.1853**.
+- Beam spot:
+  **0.0360**.
+- Beam shared:
+  **0.0880**.
+- Beam performance:
+  **0.2800**.
+- Google E2 custom,
+  spot,
+  `us-central1`:
+  **0.0697**.
+- Google E2 custom,
+  spot,
+  `northamerica-northeast1`:
+  **0.0498**.
+- Google N2 custom,
+  spot,
+  `us-central1`:
+  **0.1010**.
+- Google N2 custom,
+  spot,
+  `northamerica-northeast1`:
+  **0.0926**.
+- Google E2 custom,
+  standard,
+  `us-central1`:
+  **0.1162**.
+- Google N2 custom,
+  standard,
+  `us-central1`:
+  **0.1684**.
+- Google N2 custom,
+  standard,
+  `northamerica-northeast1`:
+  **0.1853**.
 
-For the nearest predefined type, 4 vCPUs and 16 GiB, double Beam's memory:
+For the nearest predefined type,
+4 vCPUs and 16 GiB,
+double Beam's memory:
 
-- Google `e2-standard-4`, spot: 0.0804 in `us-central1`, 0.0576 in `northamerica-northeast1`.
-- Google `n2-standard-4`, spot: 0.1165 in `us-central1`, 0.1068 in `northamerica-northeast1`.
-- Google `n2-standard-4`, standard: 0.1942 in `us-central1`, 0.2138 in `northamerica-northeast1`.
+- Google `e2-standard-4`,
+  spot:
+  0.0804 in `us-central1`,
+  0.0576 in `northamerica-northeast1`.
+- Google `n2-standard-4`,
+  spot:
+  0.1165 in `us-central1`,
+  0.1068 in `northamerica-northeast1`.
+- Google `n2-standard-4`,
+  standard:
+  0.1942 in `us-central1`,
+  0.2138 in `northamerica-northeast1`.
 
-Read against Beam's spot price for the exact size, the cheapest Google shape costs
-about 1.4 times Beam spot in `northamerica-northeast1` (E2 custom)
+Read against Beam's spot price for the exact size,
+the cheapest Google shape costs about 1.4 times Beam spot in `northamerica-northeast1` (E2 custom)
 and about 1.9 times in `us-central1`,
-while the N2 custom shape that also supports nested virtualization costs
-about 2.6 to 2.8 times.
-Read against Beam's tiers, Google's standard E2 custom at 0.1162 sits between Beam shared (0.0880) and Beam performance (0.2800),
+while the N2 custom shape that also supports nested virtualization costs about 2.6 to 2.8 times.
+Read against Beam's tiers,
+Google's standard E2 custom at 0.1162 sits between Beam shared (0.0880) and Beam performance (0.2800),
 and Google's standard N2 custom at 0.1684 does the same.
 
 Three charges are excluded from every figure in this section,
@@ -390,8 +509,11 @@ and a backend's printed hour must name them the way the OVH backend names its wh
   separately from the machine,
   where Beam's published rates state CPU and memory only and state no disk line either.
   A backend that boots from a machine image still creates a boot disk per machine.
-- An external IP address, when the machine has one.
-  The access design in "Exec, files, and shells" avoids one,
+- An external IP address,
+  when the machine has one.
+  The access design in "Exec,
+  files,
+  and shells" avoids one,
   which also avoids the `IN_USE_ADDRESSES` limit of 8 per region.
 - Network egress.
   Toolchain and checkout fetches inside the guest are inbound to the guest and egress from Google's mirrors,
@@ -403,11 +525,14 @@ and a backend's printed hour must name them the way the OVH backend names its wh
 Beam's template is a saved VM root:
 a run boots a fresh machine from it,
 updates it with built state,
-replaces it, and destroys the machine,
+replaces it,
+and destroys the machine,
 with a measured template creation of 14.7 seconds in the records.
 
 Google's equivalent is a machine image:
-an unchangeable capture of an instance, its disks, and its properties,
+an unchangeable capture of an instance,
+its disks,
+and its properties,
 from which new instances are created whole
 ([passage](https://docs.cloud.google.com/compute/docs/machine-images/create-instance-from-machine-image#:~:text=A%20machine%20image%20is%20unchangeable)).
 Creation from a machine image overrides the machine type and most properties,
@@ -420,9 +545,13 @@ Two limits shape what a backend can do with that:
   the documented remedy is more machine images from the source instance,
   or short-lived images made from the new instances
   ([passage](https://docs.cloud.google.com/compute/docs/machine-images/create-instance-from-machine-image#:~:text=You%20can%20create%20at%20most%206%20instances%20from%20a%20source%20machine%20image%20in%2060%20minutes)).
-  Parallel `run-commit` callers against one worktree template, which Beam's local lock serialises, would hit Google's limit instead,
+  Parallel `run-commit` callers against one worktree template,
+  which Beam's local lock serialises,
+  would hit Google's limit instead,
   so a backend needs a pool of image copies per template or a different boot source.
-- A custom image, made from a disk or a snapshot, carries only disks,
+- A custom image,
+  made from a disk or a snapshot,
+  carries only disks,
   and an instance is sized and networked separately at create time.
   That fits `run-commit`'s shape better:
   the template is a prepared boot disk,
@@ -445,25 +574,34 @@ No page read states a guaranteed or typical create-to-shell time,
 and this run created nothing.
 Beam's measured overheads are on record:
 a first template run of about 160 to 170 seconds,
-and later runs of about 40 to 55 seconds of machine, template, and teardown time.
-A Google machine pays a create operation, a boot-disk clone from the image, a boot,
+and later runs of about 40 to 55 seconds of machine,
+template,
+and teardown time.
+A Google machine pays a create operation,
+a boot-disk clone from the image,
+a boot,
 and guest-agent and SSH readiness before the first command runs,
 in that order,
 and each step's time here is unmeasured.
 Any adoption decision that prices startup must measure one real machine,
-which the brief for this run forbids and a later, authorised run can do.
+which the brief for this run forbids and a later,
+authorised run can do.
 
 ## Exec, files, and shells
 
 Beam needs no SSH anywhere:
-`beam vm exec` carries commands, and gzip ranges carry files.
+`beam vm exec` carries commands,
+and gzip ranges carry files.
 Google Cloud has no exec API of that shape on Compute Engine.
-The channel is SSH, reached two ways.
+The channel is SSH,
+reached two ways.
 
-- With an external IP address, plain SSH to the machine,
+- With an external IP address,
+  plain SSH to the machine,
   consuming one of the eight `IN_USE_ADDRESSES` per region
   and the external-IP charge.
-- Without one, SSH tunnelled through Identity-Aware Proxy,
+- Without one,
+  SSH tunnelled through Identity-Aware Proxy,
   which Google documents for exactly this case:
   a VM that needs no external IP address,
   an encrypted tunnel carrying SSH on port 22,
@@ -489,14 +627,16 @@ a `gcloud` backend reuses that shape and adds the tunnel,
 rather than inventing a new channel.
 
 Two gains come with SSH.
-`mvm shell` works, where Beam refuses it.
+`mvm shell` works,
+where Beam refuses it.
 And the exit-code and streams contract survives:
 an SSH command's exit status is the guest command's,
 read the same way the other SSH backends read it.
 
 One cost comes with SSH that Beam avoids by construction.
 Access needs keys in the guest:
-OS Login roles, or SSH keys published to instance or project metadata,
+OS Login roles,
+or SSH keys published to instance or project metadata,
 or a service account the caller acts as.
 Each is an IAM and metadata design a backend must make once and document,
 where `beam vm exec` needs only Beam's own configuration file,
@@ -510,7 +650,9 @@ exactly as the Beam `--no-ssh` choice did.
 ## Nested virtualization
 
 Beam machines offer no KVM,
-so no nested guest, and no Android emulator, runs there.
+so no nested guest,
+and no Android emulator,
+runs there.
 Compute Engine supports nested virtualization by adding VT-x or AMD-V to a VM,
 enabled at create time with `--enable-nested-virtualization`
 ([passage](https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/enabling#:~:text=gcloud%20compute%20instances%20create%20VM_NAME%20--enable-nested-virtualization),
@@ -520,18 +662,23 @@ Restrictions decide which cheap shapes qualify:
 
 - E2 machines cannot use nested virtualization at all.
 - ARM machines cannot.
-- AMD machines cannot, except the N4D series.
-- Memory-optimised machines cannot, except M4 and M4N.
+- AMD machines cannot,
+  except the N4D series.
+- Memory-optimised machines cannot,
+  except M4 and M4N.
 - The only supported hypervisor inside is Linux KVM,
   with no VT-d or vIOMMU passthrough to nested guests,
   and Google warns nested workloads may lose ten percent or more of CPU performance
   ([passage](https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/overview#:~:text=nested%20VMs%20might%20experience%20a%2010%25%20or%20greater%20decrease%20in%20performance)).
 
-The cheapest qualifying shapes are therefore the N2 family, Intel x86,
-and C3 and C4, whose spot custom prices in this page's reading sit at the N2 level or higher,
+The cheapest qualifying shapes are therefore the N2 family,
+Intel x86,
+and C3 and C4,
+whose spot custom prices in this page's reading sit at the N2 level or higher,
 not the E2 level.
 A `gcloud` backend that enables nested virtualization for emulator or KVM work must pick from those families,
-which is also the family with the deepest measured quota, `N2_CPUS` at 200 per region,
+which is also the family with the deepest measured quota,
+`N2_CPUS` at 200 per region,
 still capped globally by the 32 vCPUs of `CPUS_ALL_REGIONS`.
 
 Spot and nested virtualization combine:
@@ -544,10 +691,13 @@ which is the same loss `run-commit` already accepts on Beam spot.
 Beam's kernel cannot give a run a disk weight,
 and this repository wants one:
 the container limit work asks for the lowest I/O weight on run-commit work,
-and records that Beam's kernel 6.18.64 has no `io.weight`, no iocost, and no BFQ,
+and records that Beam's kernel 6.18.64 has no `io.weight`,
+no iocost,
+and no BFQ,
 so `run-commit` sends its guest script weightless today.
 
-On Compute Engine, the kernel is the guest image's kernel,
+On Compute Engine,
+the kernel is the guest image's kernel,
 chosen by the caller.
 Google Cloud imposes no fixed kernel the way Beam's pinned image does,
 so the mechanism Beam lacks is available in principle:
@@ -563,7 +713,8 @@ names for the day a kernel qualifies.
 This run did not create a machine,
 so it did not probe Google's published Ubuntu 24.04 kernel for those options,
 and this page claims no result for that image.
-The claim is narrower, and it is the one the brief asks for:
+The claim is narrower,
+and it is the one the brief asks for:
 the blocker on Beam is a kernel the caller cannot choose,
 and on Google Cloud the kernel is the caller's to choose,
 by public image or by a custom image built for the purpose.
@@ -582,7 +733,9 @@ Google Cloud suspends an instance the same way:
 guest memory and application state are preserved to storage,
 CPU charges stop,
 and the instance resumes with its state intact,
-while memory storage, attached disks, and static addresses keep billing
+while memory storage,
+attached disks,
+and static addresses keep billing
 ([passage](https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview#:~:text=you%20no%20longer%20pay%20for%20the%20core%20and%20memory%20costs%20of%20running%20the%20instance%20but%20still%20pay%20for%20storage)).
 A suspended instance holds that state for at most sixty days before Google terminates it
 ([passage](https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview#:~:text=the%20instance%20remains%20in%20the%20SUSPENDED%20state%20for%20up%20to%2060%20days)).
@@ -594,21 +747,27 @@ The differences a backend must handle:
   the backend would run its own idle timer and call suspend,
   and call resume before the next exec,
   which is new code with the same shape as the TTL it replaces.
-- A Spot VM can be suspended, but preemption during the suspend abandons it.
+- A Spot VM can be suspended,
+  but preemption during the suspend abandons it.
 - Ephemeral external addresses are released on suspend and stop.
 - Suspended state is billed at a storage rate for the preserved memory,
   where Beam's paused machine states no compute charge and its records state no storage line.
 
-For `run-commit`, which destroys its machine at the end of every run,
+For `run-commit`,
+which destroys its machine at the end of every run,
 suspension matters only for `create` machines left idle by a killed caller,
 which is exactly the case Beam's fifteen-minute TTL covers.
 
 ## Cleanup and lifecycle
 
-The lifecycle maps closely, with Google's operations in place of Beam's words:
+The lifecycle maps closely,
+with Google's operations in place of Beam's words:
 
-- Create is an instance insert with a provisioning model, machine type,
-  boot disk from an image, network interface, and scheduling options.
+- Create is an instance insert with a provisioning model,
+  machine type,
+  boot disk from an image,
+  network interface,
+  and scheduling options.
 - List and describe are instance reads,
   filtered by the labels the backend stamps on every machine it makes.
 - Destroy is an instance delete,
@@ -626,31 +785,49 @@ The lifecycle maps closely, with Google's operations in place of Beam's words:
   as every backend here needs one.
 
 `run-commit`'s checkout and toolchain work is provider-independent:
-the anonymous fetch of a pushed commit, the reset that keeps ignored folders,
+the anonymous fetch of a pushed commit,
+the reset that keeps ignored folders,
 and the pinned installs from `chromapm.lock.json` run identically in a Google guest,
 and the guest script's only provider-specific limits are the disk weight,
 which Google's guest kernel can carry as described in "Disk weight",
-and KVM, which Beam lacks and Google's qualifying families offer.
+and KVM,
+which Beam lacks and Google's qualifying families offer.
 
 ## What an `mvm` `gcloud` backend would need
 
-Sized from the existing backends, whose production source this run counted:
+Sized from the existing backends,
+whose production source this run counted:
 
-- Beam: 36 files, about 10,240 lines, including the 5,150-line `run-commit` suite.
-- Hetzner: 21 files, about 5,604 lines.
-- OVH: 43 files, about 13,514 lines.
+- Beam:
+  36 files,
+  about 10,240 lines,
+  including the 5,150-line `run-commit` suite.
+- Hetzner:
+  21 files,
+  about 5,604 lines.
+- OVH:
+  43 files,
+  about 13,514 lines.
 
-A `gcloud` backend at the same contract would need, without this page writing it:
+A `gcloud` backend at the same contract would need,
+without this page writing it:
 
 - Registry and command wiring:
-  a `gcloud` kind beside `beam`, `hetzner`, `libvirt`, and `ovh`,
+  a `gcloud` kind beside `beam`,
+  `hetzner`,
+  `libvirt`,
+  and `ovh`,
   a command variable in the `MVM_BEAM_COMMAND` JSON-array form,
   and helptext that names the project and account `gcloud` itself holds,
   which the backend reads by name and never prints whole.
 - Configuration:
-  project, region, and zone from `gcloud` config or environment overrides,
+  project,
+  region,
+  and zone from `gcloud` config or environment overrides,
   with no project identifier written in code or committed,
-  and masking of every identifier, address, and link `gcloud` output carries,
+  and masking of every identifier,
+  address,
+  and link `gcloud` output carries,
   in the shape Beam's runner already masks.
 - Machine resolution:
   the floors of `size-request.ts` mapped onto predefined types or custom types,
@@ -663,7 +840,10 @@ A `gcloud` backend at the same contract would need, without this page writing it
   a wait on quota refusals bounded by `--quota-wait-seconds`,
   and no request for preemptible quota anywhere in the code.
 - Lifecycle:
-  create, clone from image or snapshot, list by label, destroy with a confirming read,
+  create,
+  clone from image or snapshot,
+  list by label,
+  destroy with a confirming read,
   destroy-all and leftovers by label prefix,
   and an update command that reports the image situation,
   in the shapes the other cloud backends already implement.
@@ -671,17 +851,21 @@ A `gcloud` backend at the same contract would need, without this page writing it
   SSH through IAP or to an external address,
   reusing the hetzner and OVH SSH machinery,
   exit code and stream separation,
-  `shell` allowed, and key handling that a workstation probe approves first.
+  `shell` allowed,
+  and key handling that a workstation probe approves first.
 - `run-commit`:
   the Beam suite's provider-independent parts,
-  commit-source checks, toolchain pins, and guest script,
+  commit-source checks,
+  toolchain pins,
+  and guest script,
   re-pointed at a template boot disk,
   a template lock,
   image refresh with Google's creation rate limit respected,
   and the disk-weight probe with its weightless fallback.
 - Sizes:
   a listing that needs prices Google does not print through `gcloud machine-types describe`,
-  so either dated rates in config, as Beam's backend carries,
+  so either dated rates in config,
+  as Beam's backend carries,
   or a Billing Catalog API read with the signed-in account's token,
   plus the boot disk in the printed hour.
 - Suspend and idle:
@@ -697,29 +881,34 @@ A fair estimate from those counts is between the hetzner backend and the Beam ba
 roughly 6,000 to 9,000 production lines with tests of the same order,
 before the `run-commit` adaptation sharing.
 The estimate's largest uncertainty is the template refresh,
-because Google's six-in-sixty-minutes machine-image limit may force a design
-this page has not settled:
+because Google's six-in-sixty-minutes machine-image limit may force a design this page has not settled:
 a pool of image copies,
 or custom images from snapshots,
 each with its own cleanup.
 
 ## What Google Cloud does not give this repository
 
-Stated plainly, so the ranking can weigh them:
+Stated plainly,
+so the ranking can weigh them:
 
 - No substitute runs at Beam's spot price for the default size.
   The cheapest exact shape costs about 1.4 to 1.9 times Beam spot,
   and the nested-virtualization-capable shape about 2.6 to 2.8 times,
   before disk.
-- No more than 32 vCPUs run at once today, project-wide,
+- No more than 32 vCPUs run at once today,
+  project-wide,
   whatever the regional quota of 200 suggests.
-- No exec channel without SSH, keys, and either an external address or an IAP tunnel with a bulk-transfer warning.
+- No exec channel without SSH,
+  keys,
+  and either an external address or an IAP tunnel with a bulk-transfer warning.
 - No machine-image template that can be created from boundlessly,
   and none that can be edited in place.
 - No per-millisecond billing,
   and no stated startup time this page could cite.
 - No provider-placed machines:
-  zone, family, and quota management become the caller's work.
+  zone,
+  family,
+  and quota management become the caller's work.
 - No proof in this run of the two claims a first machine must settle:
   which quota pool a Spot VM draws while `PREEMPTIBLE_CPUS` reads 0,
   resting on documentation alone,
@@ -732,14 +921,16 @@ Stated plainly, so the ranking can weigh them:
 Pros:
 
 - Keeps Beam's cheaper spot price and proven exec path for the work they already run.
-- Adds the two capabilities Beam cannot give: nested virtualization and a guest kernel that can carry a disk weight.
+- Adds the two capabilities Beam cannot give:
+  nested virtualization and a guest kernel that can carry a disk weight.
 - Uses the signed-in project that already exists,
   with Compute Engine enabled and billing on.
 - Fits the standing backend contract that hetzner and OVH already satisfy over SSH.
 
 Cons:
 
-- Builds and maintains a second cloud backend, sized in the section of that name.
+- Builds and maintains a second cloud backend,
+  sized in the section of that name.
 - Runs at two to three times Beam's spot price for the default size.
 - Starts under a 32 vCPU global quota and an unproven spot quota pool.
 - Needs a template design that respects Google's machine-image creation limit.
@@ -755,8 +946,10 @@ Pros:
 
 Cons:
 
-- No nested virtualization, so no Android emulator and no KVM guest.
-- No disk weight, because Beam's kernel exposes no `io.weight`,
+- No nested virtualization,
+  so no Android emulator and no KVM guest.
+- No disk weight,
+  because Beam's kernel exposes no `io.weight`,
   and the container-limit work keeps its documented workaround.
 - No interactive shell on rented machines.
 
@@ -764,7 +957,9 @@ Cons:
 
 Pros:
 
-- One authorised machine settles, by invocation, the spot quota pool,
+- One authorised machine settles,
+  by invocation,
+  the spot quota pool,
   the Ubuntu kernel's `io.weight` support,
   IAP tunnel behaviour on this workstation,
   and create-to-shell time.
@@ -781,15 +976,19 @@ Cons:
 Pros:
 
 - One rented backend instead of two,
-  with nested virtualization, kernel choice, and SSH shells.
+  with nested virtualization,
+  kernel choice,
+  and SSH shells.
 - Custom machine types keep arbitrary sizing within Google's grid.
 
 Cons:
 
 - Pays two to three times Beam's spot price at the default size for every run.
 - Fails today's scale gate:
-  32 global vCPUs against Beam's account limit, which the owner can also raise by plan.
-- Loses per-millisecond billing, provider placement,
+  32 global vCPUs against Beam's account limit,
+  which the owner can also raise by plan.
+- Loses per-millisecond billing,
+  provider placement,
   and the measured 14.7-second template creation,
   and gains Google's six-in-sixty-minutes image limit.
 - Discards a backend whose cleanup routes are already controlled by tests.
@@ -799,17 +998,26 @@ B > A > D > C,
 because B adds Google Cloud's two missing capabilities while keeping Beam's cheaper,
 proven path for existing work,
 and its costs are bounded by the backend build.
-Second is A, because it keeps both gaps, no KVM and no disk weight,
+Second is A,
+because it keeps both gaps,
+no KVM and no disk weight,
 with no route to close either.
-Third is D, because deferral runs nothing and answers nothing that one authorised probe inside B would not answer better.
-Last is C, because it pays more for every run, hits the 32 vCPU global cap at once,
+Third is D,
+because deferral runs nothing and answers nothing that one authorised probe inside B would not answer better.
+Last is C,
+because it pays more for every run,
+hits the 32 vCPU global cap at once,
 and gives up measured behaviour for capabilities B already provides beside Beam.
 
 ## Recommendation
 
-Adopting any option is a later, separate decision, per the repository's technology-choice rules,
-and this page is the evaluation that precedes that decision, not the decision record.
-On the evidence here, the recommendation is option B,
+Adopting any option is a later,
+separate decision,
+per the repository's technology-choice rules,
+and this page is the evaluation that precedes that decision,
+not the decision record.
+On the evidence here,
+the recommendation is option B,
 with the probe in option D as its first step,
 taken when the owner authorises creating one machine:
 confirm the Spot VM's quota pool while `PREEMPTIBLE_CPUS` reads 0,
