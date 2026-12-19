@@ -7,6 +7,10 @@ extends = "build:js"
 [tasks."build:js:node"]
 extends = "build:js:node"
 
+[tasks."build:native"]
+description = "Build the Rust library this package opens, for this operating system and processor"
+run = "node bin/build-rust-library.ts"
+
 [tasks."watch:build"]
 extends = "watch:build"
 

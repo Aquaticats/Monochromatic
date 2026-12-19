@@ -453,7 +453,7 @@ await describe({
         },);
         await writeFile(
           join(fixture.state, 'handled.txt',),
-          'some-other-key\ncopy-route\n',
+          'some-other-key\ncopy-route\ncopy-route\tcopy-route-1\n',
         );
         await writeFile(
           join(fixture.state, 'ended-and-not-merged-yet.txt',),

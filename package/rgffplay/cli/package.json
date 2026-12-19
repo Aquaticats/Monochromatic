@@ -13,6 +13,20 @@
       "rgffplay": "dist/final/node/index.published.mjs"
     }
   },
+  "pants": {
+    "tasks": {
+      "run": {
+        "manual": true
+      },
+      "test:unit": {
+        "binaries": [
+          "rg",
+          "ffplay",
+          "xdg-user-dir"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
@@ -24,7 +38,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.52",
+  "version": "0.0.58",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

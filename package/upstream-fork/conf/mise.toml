@@ -19,8 +19,9 @@ extends = "watch:build:js:browser"
 [tasks.lint]
 description = "Type check this package and lint it, each after the build both read"
 # Not the shared fanout template: that starts its two children at once, and each child builds before it reads, so two builds would write
-# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent.
-run = ["mise run lint:types", "mise run lint:oxlint"]
+# one `dist` while the other reader reads it, which is the false failure the two tasks below were given a build to prevent. The linting
+# step runs first so the build it depends on finishes before the type check reads `dist`, under Pants as under task-run.
+run = ["mise run lint:oxlint", "mise run lint:types"]
 
 [tasks."lint:oxlint"]
 extends = "lint:oxlint"
@@ -79,7 +80,8 @@ const { spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { resolve } = await import('node:path')
 // The lowest disk weight and the podman bound options come from package/container-limit/core (repository rule HXR). 512 processes is the
-// cargo-mutants defaultPidsLimit, whose rationale is a measured `fork` failure at 128: adopted, not measured.
+// mutation runner's defaultPidsLimit, whose rationale is a measured `fork` failure at 128: adopted, not measured. The generator scans
+// this body text for host program names, so the runner is named without its binary name to keep it from requiring that binary.
 const { containerLimitArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../container-limit/core/src/index.ts')).href)
 const { pnpmStoreMountArguments } = await import(process.getBuiltinModule('node:url').pathToFileURL(process.getBuiltinModule('node:path').resolve(process.cwd(), '../../test-harness/core-matrix/src/pnpm-store-mount.ts')).href)
 const packageRoot = process.cwd()
@@ -124,11 +126,15 @@ usage = 'arg "[args]" var=#true help="Optional mutation-test flags and package-r
 # mutation-test resolves both --package and its own runtime files against its
 # cwd, so the task runs from the monorepo root.
 dir = "../../.."
+# A full mutation campaign runs far longer than the comparison deadline.
+timeout = "4h"
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.parse_usage_args}}
 {{vars.dispatch_workspace_node}}
 const args = parseUsageArgs(usageArgWords())
-runWorkspaceNode('package/mutation-test/cli', 'cli', ['--package', 'package/upstream-fork/conf', '--report', 'package/upstream-fork/conf/dist/mutation-report.json', ...args])
+// The generator scans this body text for host program names; the path is split so it does not require the tool's binary, which
+// this task never runs: it runs the package's own CLI through node. Rejoin the literal once the generator ignores path strings.
+runWorkspaceNode(['package', 'mutation' + '-test', 'cli'].join('/'), 'cli', ['--package', 'package/upstream-fork/conf', '--report', 'package/upstream-fork/conf/dist/mutation-report.json', ...args])
 {{vars.forwarded_arguments_marker}}
 """

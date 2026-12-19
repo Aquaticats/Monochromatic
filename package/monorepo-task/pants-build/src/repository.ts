@@ -874,9 +874,19 @@ function declaredInputsOf({
 
  @param manifest - parsed package manifest
 
+ @param packagePath - repository-relative package path, for error messages
+
  @returns placements keyed by mise task name
+
+ @throws When a declared environment entry is not a valid environment variable name
  */
-function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<string, TaskPlacement> {
+function taskPlacementsOf({
+  manifest,
+  packagePath,
+}: {
+  readonly manifest: { readonly pants?: unknown; };
+  readonly packagePath: string;
+},): Record<string, TaskPlacement> {
   /**
    Decoded `pants` table, when the manifest carries one.
    */
@@ -935,18 +945,40 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
       }
     }
     /**
+     Environment variable names the task declares for passthrough.
+     */
+    const env: string[] = [];
+    if (entry.env !== undefined) {
+      if (!Array.isArray(entry.env,)) {
+        throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env must be a list of environment variable names`,);
+      }
+      for (const item of entry.env) {
+        if ((typeof item) !== 'string') {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env has a non-string entry ${String(item)}`,);
+        }
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(item,)) {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env names invalid environment variable ${JSON.stringify(item)}`,);
+        }
+        if (!env.includes(item,)) {
+          env.push(item,);
+        }
+      }
+    }
+    /**
      Whether the declaration sets any field the generator reads.
      */
     const hasDeclaredField = workspace
       || session
       || manual
-      || (binaries.length > 0);
+      || (binaries.length > 0)
+      || (env.length > 0);
     if (hasDeclaredField) {
       out[taskName] = {
         workspace,
         session,
         manual,
         binaries,
+        env,
       };
     }
   }
@@ -1214,7 +1246,10 @@ function packageInfosOf({
         ],)].toSorted(),
         scriptCommands: scanned.scriptCommands,
         envNames: scanned.envNames,
-        taskPlacements: taskPlacementsOf(declarationManifest,),
+        taskPlacements: taskPlacementsOf({
+          manifest: declarationManifest,
+          packagePath,
+        },),
       }
     );
   }
