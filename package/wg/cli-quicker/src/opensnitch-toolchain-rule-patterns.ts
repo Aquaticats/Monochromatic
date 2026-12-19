@@ -121,7 +121,7 @@ const RE2_SPECIAL_CHARACTERS = new Set([
 
  @example
  ```ts
- escapeRe2Literal({ text: '/home/me/.cargo' }); // '/home/me/\\.cargo'
+ escapeRe2Literal({ text: '/srv/me/.cargo' }); // '/srv/me/\\.cargo'
  ```
  */
 export function escapeRe2Literal({ text, }: { readonly text: string; },): string {
@@ -142,7 +142,7 @@ export function escapeRe2Literal({ text, }: { readonly text: string; },): string
 
  @example
  ```ts
- trimTrailingSlashes({ path: '/home/me/' }); // '/home/me'
+ trimTrailingSlashes({ path: '/srv/me/' }); // '/srv/me'
  ```
  */
 function trimTrailingSlashes({ path, }: { readonly path: string; },): string {
@@ -165,7 +165,7 @@ function trimTrailingSlashes({ path, }: { readonly path: string; },): string {
  Expands one absolute directory into every spelling a process path may use.
 
  Each alias pair maps a prefix to its twin in both directions,
- so `/home/me` yields `/var/home/me` and the reverse.
+ so `/srv/me` yields `/mnt/srv/me` and the reverse.
  The input spelling comes first;
  duplicates collapse.
 
@@ -178,7 +178,7 @@ function trimTrailingSlashes({ path, }: { readonly path: string; },): string {
 
  @example
  ```ts
- pathSpellings({ path: '/home/me', aliasPairs: [['/home', '/var/home',],], }); // ['/home/me', '/var/home/me']
+ pathSpellings({ path: '/srv/me', aliasPairs: [['/srv', '/mnt/srv',],], }); // ['/srv/me', '/mnt/srv/me']
  ```
  */
 export function pathSpellings(
@@ -260,7 +260,7 @@ function directoryAlternation({ directories, }: { readonly directories: readonly
 
  @example
  ```ts
- toolchainRuleSpecs({ roots: { dataHomes: ['/home/me/.local/share',], cargoHomes: [], rustupHomes: [], repositoryRoots: [], }, });
+ toolchainRuleSpecs({ roots: { dataHomes: ['/srv/me/.local/share',], cargoHomes: [], rustupHomes: [], repositoryRoots: [], }, });
  ```
  */
 export function toolchainRuleSpecs(

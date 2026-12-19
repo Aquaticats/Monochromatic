@@ -68,7 +68,7 @@ export function commandWords(text?: string,): Found<readonly string[]> {
 
  @example
  ```ts
- resolvePaths({ env: {}, home: '/home/user', },).stateDir; // '/home/user/.local/state/hardware-error-watch'
+ resolvePaths({ env: {}, home: '~', },).stateDir; // '~/.local/state/hardware-error-watch'
  ```
  */
 export function resolvePaths({

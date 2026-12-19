@@ -4,6 +4,8 @@
  @module
  */
 
+import { join, } from 'node:path';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   it,
@@ -15,6 +17,11 @@ import {
 } from './config.ts';
 import { DEFAULT_UNIT_LIMITS, } from './session-launch.ts';
 
+/**
+ Fixture home folder the run configuration defaults are derived from.
+ */
+const FIXTURE_HOME = join(scratchRoot(), 'music-player-desktop-e2e-home',);
+
 await describe({
   name: loadRunConfig.name,
   children: [
@@ -23,19 +30,19 @@ await describe({
       fn: async ({ expect, }) => {
         const config = loadRunConfig({
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           overrides: {},
           defaultCompositorPath: '/mise/installs/nested/bin/nested',
         },);
         expect(config,).toEqual({
           appDir: '/work/app',
           compositorPath: '/mise/installs/nested/bin/nested',
-          generatorPath: '/home/tester/temp/agent/agent-scale/make-scale-library.ts',
+          generatorPath: `${FIXTURE_HOME}/temp/agent/agent-scale/make-scale-library.ts`,
           gpu: '',
           only: '',
           outputRoot: '/work/app/target/e2e',
           releaseBinary: '/work/app/target/release/music-player',
-          scratchRoot: '/home/tester/temp/agent/music-player-e2e',
+          scratchRoot: `${FIXTURE_HOME}/temp/agent/music-player-e2e`,
           unitLimits: DEFAULT_UNIT_LIMITS,
           visible: false,
         },);
@@ -46,7 +53,7 @@ await describe({
       fn: async ({ expect, }) => {
         const base = {
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           defaultCompositorPath: '/c',
         } as const;
         expect(loadRunConfig({ ...base, overrides: {}, },).visible,).toBe(false,);
@@ -60,7 +67,7 @@ await describe({
       fn: async ({ expect, }) => {
         const config = loadRunConfig({
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           overrides: { generatorPath: '/g.ts', only: 'seek', outputRoot: '/out', scratchRoot: '/tmp-x', },
           defaultCompositorPath: '/mise/installs/nested/bin/nested',
         },);
@@ -76,7 +83,7 @@ await describe({
       fn: async ({ expect, }) => {
         const config = loadRunConfig({
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           overrides: { unitMemoryMax: '3G', unitCpuQuota: '700%', unitTasksMax: '77', },
           defaultCompositorPath: '/mise/installs/nested/bin/nested',
         },);
@@ -88,7 +95,7 @@ await describe({
       fn: async ({ expect, }) => {
         const config = loadRunConfig({
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           overrides: {},
           defaultCompositorPath: '/mise/installs/nested/bin/nested',
         },);
@@ -100,7 +107,7 @@ await describe({
       fn: async ({ expect, }) => {
         const config = loadRunConfig({
           appDir: '/work/app',
-          home: '/home/tester',
+          home: FIXTURE_HOME,
           overrides: { compositorPath: '/work/nws/target/release/monochromatic-nested-wayland-session', },
           defaultCompositorPath: '/mise/installs/nested/bin/nested',
         },);

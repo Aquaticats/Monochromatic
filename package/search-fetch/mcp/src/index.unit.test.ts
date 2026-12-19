@@ -50,7 +50,7 @@ const CONFIG: LinkupConfig = {
   linkupApiKey: 'linkup-key',
   blocklist: [BLOCKED_HOST,],
   source: {
-    path: '/home/test/.config/search-fetch/config.json',
+    path: join(scratchRoot(), 'search-fetch-home', '.config/search-fetch/config.json'),
     loaded: true,
   },
 };

@@ -243,7 +243,7 @@ function stripWorkspacePrefix({
  await readStackFrames({
    error: new Error('boom'),
    message: 'boom',
-   workspacePrefix: '/var/home/user/Monochromatic/',
+   workspacePrefix: '~/Monochromatic/',
  }) // ['at fn (package/foo/file.ts:9:19)']
  ```
  */

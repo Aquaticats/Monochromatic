@@ -161,12 +161,12 @@ await describe({
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
-                file: '/home/user/Mono/packages/foo/test.ts',
+                file: '/work/Mono/packages/foo/test.ts',
                 os: 'container:ubuntu',
                 user: 'root',
                 runtime: 'bun',
               },
-              monorepoRoot: '/home/user/Mono',
+              monorepoRoot: '/work/Mono',
             },);
 
             /** Should be a && chain without sudo -u or heredoc. */
@@ -184,12 +184,12 @@ await describe({
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
-                file: '/home/user/Mono/packages/foo/test.ts',
+                file: '/work/Mono/packages/foo/test.ts',
                 os: 'container:ubuntu',
                 user: 'user',
                 runtime: 'bun',
               },
-              monorepoRoot: '/home/user/Mono',
+              monorepoRoot: '/work/Mono',
             },);
 
             expect(cmd,).toContain('sudo -u testuser',);
@@ -204,12 +204,12 @@ await describe({
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
-                file: '/home/user/Mono/packages/foo/test.ts',
+                file: '/work/Mono/packages/foo/test.ts',
                 os: 'container:ubuntu',
                 user: 'user',
                 runtime: 'bun',
               },
-              monorepoRoot: '/home/user/Mono',
+              monorepoRoot: '/work/Mono',
             },);
 
             /** A delimiter sharing a line with `&& chmod` never terminates the heredoc. */
@@ -242,16 +242,16 @@ await describe({
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
-                file: '/home/user/Mono-other/packages/foo/test.ts',
+                file: '/work/Mono-other/packages/foo/test.ts',
                 os: 'container:ubuntu',
                 user: 'root',
                 runtime: 'bun',
               },
-              monorepoRoot: '/home/user/Mono',
+              monorepoRoot: '/work/Mono',
             },);
 
             expect(cmd,).not.toContain('/workspace/other/packages/foo/test.ts',);
-            expect(cmd,).toContain('/home/user/Mono-other/packages/foo/test.ts',);
+            expect(cmd,).toContain('/work/Mono-other/packages/foo/test.ts',);
           },
         },),
 
@@ -440,12 +440,12 @@ await describe({
           fn: async () => {
             const cmd = buildContainerCommand({
               combination: {
-                file: '/home/user/Mono/packages/foo/src/bar.ts',
+                file: '/work/Mono/packages/foo/src/bar.ts',
                 os: 'container:ubuntu',
                 user: 'root',
                 runtime: 'node',
               },
-              monorepoRoot: '/home/user/Mono',
+              monorepoRoot: '/work/Mono',
             },);
 
             expect(cmd,).toContain(

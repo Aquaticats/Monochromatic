@@ -11,7 +11,7 @@ import {
 const listed = (path: string): string => `2026-10-20T10:00:00.123456Z DEBUG ide_app::refresh: read directory snapshot path=${  path  } folders=12 files=96 entries=108`;
 
 void test('reads the directory a listing line names', () => {
-  assert.equal(listedDirectoryPath(listed('/home/user/temp/agent/ide-idle-cost-x/project/folder-001')), '/home/user/temp/agent/ide-idle-cost-x/project/folder-001');
+  assert.equal(listedDirectoryPath(listed('/work/ide-idle-cost-x/project/folder-001')), '/work/ide-idle-cost-x/project/folder-001');
 });
 
 void test('reads nothing from a line that names no directory', () => {

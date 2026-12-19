@@ -66,7 +66,7 @@ const RELEASE_ABSENT: unique symbol = Symbol('installed-daemon release directory
 
  @example
  ```ts
- await currentLinkTargetOf('/home/example/.local/share/claude-cpu-cap/daemon/current',);
+ await currentLinkTargetOf('~/.local/share/claude-cpu-cap/daemon/current',);
  ```
  */
 export async function currentLinkTargetOf(currentLink: string,): Promise<string | typeof NO_CURRENT_TARGET> {

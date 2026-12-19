@@ -49,85 +49,104 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T15:58:27-05:00)
+### The coordinating session's open work (2026-12-19T18:24:28-05:00)
 
-This section supersedes the running and queued lists of the 09:30:16 section after it.
+This section supersedes the open-work sections written at 15:58:27 and 16:35:52.
+The state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
+its `level.txt` says 24 agents at once,
+and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs as places free.
+The driver's commands run without Mise as section "Running the driver's commands without Mise" says.
 
-#### The chain that releases the old-issue hold
+#### The old-issue hold
 
-The owner's hold covers every issue filed before 2026-12-18T22:51:20-05:00
-and lifts only when Mise is gone from the repository,
-this workstation and the Mac
+Mise is gone from the repository,
+this workstation and the Mac:
+step 13's clean checkout built with `//:prepareAndBuild` and landed at 18:03 (`fix(*): a clean checkout builds and runs without Mise`),
+and the checkout's ignored Mise leftovers (`.config/mise`,
+`.mise`,
+`mise.local.toml`) were removed at 17:58 with copies in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19/checkout-leftovers`.
+The owner's word of 16:16 keeps the hold until the other open work below is handled
 (`doc/planning/the-end-of-mise.md`,
-"When the old issues may start").
-Steps 1 to 12 and 3b are on `main`,
-and `task-run` is gone from the live tree.
-Step 12 merged at 15:14:19 (`44e10e3851d`) with its landing checks skipped by a failed relink;
-its checks ran on `main` by hand at 15:24 and passed
-(586 cases across six packages,
-the rule and skill lints and `//:check.files`).
-What is left:
-the clean-checkout part of step 13's check,
-agent `step-13-clean-checkout-runs-without-mise` (queued 16:05).
-When it passes,
-the gate in "When the old issues may start" is met
-and task 1126 starts the held issues.
+"When the old issues may start");
+task 1126 then starts the held issues.
 
-Done on 2026-12-19:
+#### Open work and what clears it
 
-- This workstation (16:03 to 16:05),
-  with no user-manager reload:
-  copies in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19`;
-  `~/.bashrc` lost its two Mise lines;
-  `toolchain-daily-update.service` was rendered by the installer's own `main` with the `systemctl` calls skipped,
-  and `xinyanchen-preview.service` runs the same `python3` server,
-  both written for the next login;
-  until then `toolchain-daily-update-until-next-login.timer`
-  and `xinyanchen-preview-until-next-login.service` stand in;
-  `sudo pacman --remove mise` (the owner's "You remove it (Recommended)");
-  Mise's three state folders removed.
-  `~/.config/mise/age.txt` stays as the legacy fallback of the owner's age answer.
-  `command -v mise` prints nothing in a fresh bash or fish.
-- The Mac (16:14),
-  over `ssh m1`:
-  chromapm 0.3.0-alpha.7 built from the checkout at `/Volumes/MacData/Monochromatic`
-  with the lock's Rust nightly
-  (it is not on crates.io and its release has no macOS binary yet;
-  `chromapm-releases-ship-a-macos-arm64-binary` is queued),
-  kept at `/Volumes/MacData/mise-removal-2026-12-19/chromapm-root/bin/chromapm`;
-  the locked tools installed;
-  Claude Code from Homebrew's stable cask;
-  `~/.zshrc`'s activation line became a guarded `PATH` entry for the checkout's tools;
-  `brew uninstall mise` and Mise's folders removed,
-  copies in that same folder.
-  A fresh login zsh finds no `mise`,
-  and `node`,
-  `pnpm` and `claude` run.
-
-#### Running and landing
-
-- Wrapper `0.6.1-alpha.118` is released and installed for the account and root (lock commit `a2c44c30d5e`).
-  Its gate after release did not run:
-  on the rented machine Pants found no `rolldown`,
-  because nothing puts the checkout's `node_modules/.bin` on `PATH` there since Mise left;
-  `wrapper-rented-gate-finds-rolldown-without-mise` is fixing that,
-  and the gate runs again after it lands.
-- chromapm `0.3.0-alpha.7` is released and installed here,
-  and the macOS arm64 rows are back in the lock (`88093863005`,
-  31 tools;
-  `//:chromapm.lock.check` passes).
-  That lock change turned `core-exec`'s `playwright.Dockerfile` digest case red;
-  the case now keeps only glibc Linux rows,
-  a commit waiting on the landing lock.
-- The task-argument fix (`41cf0119745`),
-  the `launcher` fix and the landing verdict fix (`b60d3cbf5bd`) are on `main`;
-  the last two are running their landing checks.
-- `commit-service-relink-of-the-landing-checks-worktree-fails` is running:
-  two landings on 2026-12-19 merged and then skipped every check on a failed relink.
-- Two slips of the coordinating session's own scripts cost about 20 minutes:
-  the release scripts waited for an await marker their wait commands printed elsewhere,
-  and the first Mise-free `PATH` lacked `~/.local/bin`,
-  where `beam` lives.
+- **Every landing reports `//:check:files` red since 18:01**:
+  the `shell-path` rule writes absolute paths of the checkout it runs in,
+  so the landing's checks worktree reads `.cache/path.bash` and `.cache/path.fish` as drifted
+  (`land--check-files.log` in the state folder).
+  Code still lands,
+  and the check passes in the main checkout.
+  Agent `shell-path-files-match-in-every-checkout` makes the files the same in every checkout;
+  then release file-enforcer core and command line,
+  lock,
+  install,
+  restart `file-enforcer-watch.service` and check a landing goes green.
+- **chromapm takes Node from the distribution:**
+  the code landed at 18:06 without its plan and lock change,
+  because the installed `0.3.0-alpha.8` refuses `options.systemPackage`;
+  the change is kept as `keep/chromapm-node-plan-change/plan-and-lock.patch` in the state folder.
+  The removal of managed copies does not check for running processes,
+  and every Pi driver runs from the managed Node copy,
+  so agent `chromapm-keeps-a-copy-a-running-process-uses` adds that guard first.
+  Then release `monochromatic-chromapm` `0.3.0-alpha.9`,
+  lock the `chromapm` row,
+  install,
+  apply the plan hunk,
+  run `chromapm install --lockfile-only`,
+  install,
+  check `.cache/chromapm-bin/node` names `/usr/bin/node` (nodejs 26.15.1),
+  and try a real `sudo chromapm install` with `nodejs` absent in a container.
+- **Vercel Token Pass in Pi:**
+  agent `vercel-token-pass-is-its-own-pi-provider` adds the provider beside `vercel-ai-gateway`
+  (featured models listed under both,
+  the owner's "Under both");
+  install it by the step its report names and tell the owner how to add the key.
+- **The muse-ember-1.1 trial:**
+  pair one (the Google Cloud study) is read:
+  the writer's page landed;
+  Vertex Ember was faster and used fewer tokens but met 72 rate limits and priced fewer machine types.
+  Pair two (`clone-destruction-plans-of-2026-12-17-prove-their-clone` and its `muse-trial-` copy) is running,
+  and the Vercel copies `vercel-ember-trial-*` of both briefs started at 18:18.
+  When all end,
+  write `doc/planning/muse-ember-1-1-as-writer-trial.md`.
+- **mvm's Google Cloud backend and its local,
+  Beam,
+  Google provider:**
+  agent `mvm-google-cloud-backend-and-local-beam-google-provider-designed` writes the design page;
+  its owner questions go to the owner,
+  then the probe machine,
+  then build rounds.
+- **The filings:**
+  `ivpn/desktop-app#719` and pull request `#720` (ready for review since 18:17);
+  `evilsocket/opensnitch#1727` and draft pull request `#1728`,
+  marked ready once its five-minute check shows nothing to answer.
+  Write both filings' links into their troubleshooting records.
+  A maintainer's reply is the owner's to answer.
+- **Wrapper `0.6.1-alpha.118`:**
+  its gate after release passed at Beam at 18:15:47 and left no machine.
+  Close issues 7054 and 7055 after reading a merge on `main` that exercised each fixed path.
+  The next wrapper release carries `ca707552658` (a worktree whose index is gone can be removed);
+  after it,
+  remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`.
+- **Landing command defects:**
+  agent `landing-find-selects-the-branch-named-exactly` (a `find` that equals one branch's name was refused because two trial branches hold it;
+  the Google Cloud page was committed from its branch by hand for that reason).
+- **Other queued or running fixes:**
+  `refresh-before-load-uses-the-fresh-ctx-after-reload` (Pi crashed after answering through Vercel),
+  `cargo-shadow-tests-left-out-under-pants-run` (175 tests skipped for lack of `XDG_RUNTIME_DIR`),
+  `fuzz-targets-keep-their-pants-timeout`,
+  `wg-quicker-exempt-unit-target-runs-its-rust-tests`,
+  `music-player-he-aac-desktop-test-passes`,
+  and the home-path sweeps of `doc/troubleshooting` (a to n),
+  the Git wrapper and the remaining packages.
+- **Unchanged from earlier:**
+  branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
+  `@monochromatic-dev/type-guard-core` is not on npm;
+  the two owed clone destructions of 2026-12-17 (agent `clone-destruction-plans-of-2026-12-17-prove-their-clone` is on them);
+  the unit `github-refusal-watch-20261218`
+  (see [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md)).
 
 #### Running the driver's commands without Mise
 
@@ -147,75 +166,6 @@ the send-back and the report printer
 (`print-the-whole-final-message-of-a-run.ts`,
 whose output matched the Mise route's at 15:10).
 The launcher replaces this once `launcher` is a command.
-
-#### Measured at 14:58
-
-Today's 76 landings spent 130 minutes on checks in all,
-under two minutes each on average,
-so landing is not what limits the work;
-the hold is.
-
-### Open work outside the held issues (2026-12-19T16:35:52-05:00)
-
-The coordinating session's state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
-its `level.txt` says 24 agents at once,
-and the timer `start-each-waiting-brief-from-the-repository-command-20261219-2250.timer`
-starts the next waiting-brief run at 22:49:13 on 2026-12-19.
-
-- **Issues 7054 and 7055** were filed after the hold's cutoff and are open.
-  `0.6.1-alpha.118` carries their fixes.
-  Once its gate after release has run,
-  verify each with the installed wrapper and close it (rule UQC).
-  Issue 7054:
-  a merge into the main checkout lands while the daily update holds its run lock,
-  and the daily update writes back a catalog without the entry the merge added.
-  Issue 7055:
-  `mono/changed-package-version-bump` raises a package on a merge into `main`
-  that changed it only against the side parent.
-- **Branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted`** stands unmerged on `origin`,
-  two commits ahead of `main`:
-  `test(kv-store-core): pin empty-key round trip and parity across both stores`
-  and `fix(kv-store-core): store the empty key verbatim in the async store`.
-- **The worktree `pi-tests-keep-their-throwaway-repositories-to-themselves` still stands**
-  under `.claude/worktrees/`,
-  its branch already merged into `main`;
-  issue 7002 closed and this half-made worktree was left to remove with it.
-- **`@monochromatic-dev/type-guard-core` is not on npm** (checked 2026-12-19);
-  its README says "Ready to publish."
-  Publish it before the first release of `config-rolldown` or `watch-restart-cli`
-  if their built files import it.
-  Neither of those two packages is on npm either.
-- **Two owed clone destructions stand again.**
-  Every wrapper command in this worktree prints
-  "The owed destruction of the plan ... did not run:
-  the clone's identity could not be proved before its destroy,
-  so the plan stands and a later command or the commit service tries again."
-  for the two plan files written on 2026-12-17 in
-  `<common Git dir>/monochromatic-git-policy-cli/clone-destruction-plans/`
-  (`ls` in that folder names them).
-  At 04:52 on 2026-12-19 `git monochromatic-git-policy-cli doctor` read
-  `removal-plan: pass` and `blocked-removal: pass`,
-  so no destruction plan stood then;
-  nothing records how they arose.
-  Next:
-  save the doctor's lines and the commit service's journal lines from one pass,
-  then brief the fix from them.
-- **Two landings at 2026-12-18T15:22 read red on `//:check:files` and passed when run again**;
-  the cause is not known.
-- **The push checks:**
-  the first finished run holding the music-player semantic-line-break fixes
-  ended red in `Oxlint package lint`;
-  later pushes superseded or cancelled the next runs.
-  A green run holding it closes the container-ledger and lint work,
-  and the README section "A push every minute" then gets its correction.
-  Each new commit of those music-player pages without the line breaks turns the lint red again.
-- **The pCloud client's library logs `FOREIGN KEY constraint failed`** and rolled-back transactions
-  on `.tmp` files during a snapshot.
-  Whether anything is lost on pCloud is not established;
-  the installed build and its records are in
-  [the pCloud client's log troubleshooting page][pcloud-log].
-- **The unit `github-refusal-watch-20261218`** reads who sends the next refusals from `github.com`;
-  see [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md).
 
 ### Held issues filed before 2026-12-18T22:51:20-05:00
 
@@ -483,4 +433,3 @@ and each stays in force until the owner changes it.
 [judgment]: ../decision/wrapper-merges-and-publishes-do-not-wait-for-reviews-or-mutation-runs.md
 [split-result]: the-split-of-the-git-wrapper-handed-to-another-model-for-three-days.md
 [compute]: ../decision/ovh-kubernetes-for-jobs-and-prebuilt-component-releases.md
-[pcloud-log]: ../troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md

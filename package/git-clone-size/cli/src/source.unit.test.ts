@@ -41,7 +41,7 @@ await describe({
       name: 'treats local paths as not remote',
       fn: async ({ expect, }) => {
         expect(isRemoteInput({ input: '.', })).toBe(false);
-        expect(isRemoteInput({ input: '/home/user/repo', })).toBe(false);
+        expect(isRemoteInput({ input: '/projects/repo', })).toBe(false);
         expect(isRemoteInput({ input: './relative/path', })).toBe(false);
       },
     }),

@@ -64,8 +64,8 @@ type NextResolveWithParentUrl = (
  
  @example
  ```ts
- resolveFrom({ specifier: 'lodash', baseDir: '/home/user/project' });
- // => 'file:///home/user/project/node_modules/lodash/index.js'
+ resolveFrom({ specifier: 'lodash', baseDir: '~/project' });
+ // => 'file://~/project/node_modules/lodash/index.js'
  ```
  */
 export function resolveFrom(

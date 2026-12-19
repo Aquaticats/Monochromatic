@@ -15,8 +15,8 @@ use super::{
 #[test]
 fn plain_paths_are_not_encoded() {
     assert_eq!(
-        file_uri(Path::new("/home/user/music/a-b_c.d~e.mp3")),
-        "file:///home/user/music/a-b_c.d~e.mp3"
+        file_uri(Path::new("/work/music/a-b_c.d~e.mp3")),
+        "file:///work/music/a-b_c.d~e.mp3"
     );
 }
 
