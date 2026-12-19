@@ -213,6 +213,19 @@ await describe({
               .toEqual([],);
           },
         },),
+        it({
+          name: 'read no module specifier out of a regular expression literal',
+          fn: async () => {
+            const sourceText = [
+              "const pattern = /['\"]import['\"]/u;",
+              "const quoted = /a'b/",
+              "import { x, } from '@scope/pkg';",
+            ].join('\n',);
+            expect(importedSpecifiers({ sourceText, },),).toEqual([
+              { specifier: '@scope/pkg', line: 3, typeOnly: false, },
+            ],);
+          },
+        },),
       ],
     },),
   ],
