@@ -333,10 +333,7 @@ fn crate_target_from_package(
         PathBuf::from(metadata.workspace_root.as_str()).join("Cargo.lock");
     let target_directory: PathBuf = PathBuf::from(metadata.target_directory.as_str());
     // Older Cargo versions do not report a separate build directory.
-    let build_directory: Option<PathBuf> = match metadata.build_directory.as_ref() {
-        Some(path) => Some(PathBuf::from(path.as_str())),
-        None => None,
-    };
+    let build_directory: Option<PathBuf> = metadata.build_directory.clone().map(PathBuf::from);
     // `Ok(...)` wraps the collected facts as the successful answer.
     return Ok(CrateTarget {
         manifest_path,
