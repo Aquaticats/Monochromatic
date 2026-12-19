@@ -11,7 +11,7 @@ export {
 export {
   assertFsId,
   isFsId,
-} from './parsers.ts';
+} from './identity-text.ts';
 export { resolveFsId, } from './resolve-fs-id.ts';
 export type {
   FsId,

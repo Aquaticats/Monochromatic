@@ -19,10 +19,6 @@ import type {
   StateCondition,
   ViewName,
 } from './capture-plan.ts';
-import {
-  SHAPES,
-  type ShapeName,
-} from './window-shapes.ts';
 
 /**
  One step of a capture. A step either waits for something or acts on the app.
@@ -139,13 +135,13 @@ export const PLAY_TRACK_QUERY = 'paper';
 export const SELECT_SETTLE_MS = 700;
 
 /**
- Time playback is left running before the seek bar is clicked, so the elapsed clock of the deck is not `0:00` and the
+ Time playback is left running before the seek shortcut, so the elapsed clock of the deck is not `0:00` and the
  player looks like a player.
  */
 export const PLAY_SETTLE_MS = 4_000;
 
 /**
- Time after a seek click before the frame is shot, so the deck shows the new position.
+ Time after a seek before the frame is shot, so the deck shows the new position.
  */
 export const SEEK_SETTLE_MS = 800;
 
@@ -173,19 +169,6 @@ export const HINTS_HOLD_MS = 900;
 export const SETTINGS_SETTLE_MS = 1_200;
 
 /**
- Distance of the seek bar above the bottom of the window, in logical pixels. Measured on the 1000 by 800 two-pane
- window (a click at y 648) and on the 443 by 900 narrow window (y 748) of the 2026-10-14 gallery; the deck is anchored
- to the bottom, so the distance carries to every shape.
- */
-export const SEEK_BAR_FROM_BOTTOM_PX = 152;
-
-/**
- Where the seek click lands across the window, as a fraction of its width. A tenth of the bar finds a position about a
- minute into the track, which is what the recorded gallery did with a click at x 190 of a 1000 px window.
- */
-export const SEEK_CLICK_FRACTION = 0.19;
-
-/**
  The x of the narrow window's folder button, in logical pixels, measured on the 443 px wide header of the recorded
  gallery (a click at 60, 28).
  */
@@ -195,29 +178,3 @@ export const NARROW_FOLDER_BUTTON_X = 60;
  The y of the folder button in the header, in logical pixels, for every shape.
  */
 export const HEADER_CONTROL_Y = 28;
-
-/**
- The seek bar's position for a window of one shape.
-
- @param shape - the window shape
-
- @returns the click that seeks, in the window's logical pixels
-
- @example
- ```ts
- seekClick('two-pane',); // { x: 192, y: 648 }
- ```
- */
-export function seekClick(shape: ShapeName,): {
-  readonly x: number;
-  readonly y: number
-} {
-  return {
-    x: Math.round(SHAPES[shape]
-      .widthCss
-      * SEEK_CLICK_FRACTION,),
-    y: SHAPES[shape]
-      .heightCss
-      - SEEK_BAR_FROM_BOTTOM_PX,
-  };
-}

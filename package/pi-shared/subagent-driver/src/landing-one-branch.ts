@@ -323,13 +323,22 @@ export async function landOneBranch({
     },);
   }
   /**
+   The commit main stands at after the merge, which the checks read and no uncommitted file in the checkout touches.
+   */
+  const mergedCommit = await mainCommitOf({
+    git: context.git,
+    checkoutFolder: context.checkoutFolder,
+  },);
+  /**
    The checks that failed after the merge.
    */
   const red = await runChecksOfALanding({
     checks: settings.checks,
     checkoutFolder: context.checkoutFolder,
+    commit: mergedCommit,
     stateFolder: context.stateFolder,
     timeoutMilliseconds: context.checkTimeoutMilliseconds,
+    git: context.git,
     run: context.run,
     report: context.report,
   },);

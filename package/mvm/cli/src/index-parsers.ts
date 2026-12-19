@@ -49,6 +49,7 @@ export type MvmArgs =
     network?: NetworkMode;
     serverType?: string;
     location?: string;
+    quotaWaitSeconds?: number;
     vcpus?: number;
   }
     | {
@@ -88,6 +89,7 @@ export type MvmArgs =
       from?: string;
       memoryGiB?: number;
       network?: NetworkMode;
+      quotaWaitSeconds?: number;
       vcpus?: number;
       /**
        Words the caller gave after `--`, read exactly as `exec` reads its own.
@@ -98,6 +100,7 @@ export type MvmArgs =
       cmd: 'runCommit';
       name?: string;
       prefix?: string;
+      quotaWaitSeconds?: number;
       vcpus?: number;
       memoryGiB?: number;
       /**

@@ -1,9 +1,9 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/fs-id-core",
-  "description": "Cross-platform filesystem and volume identity resolution with explicit stable and degraded results.",
+  "description": "Names the filesystem or volume that holds a path, through the Rust library in package/fs-id/c-library.",
   "type": "module",
-  "version": "0.0.52",
+  "version": "0.0.60",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -15,14 +15,15 @@
       "types": "./dist/final/node/testing.d.mts",
       "default": "./dist/final/node/testing.mjs"
     },
+    "./native/*": "./dist/native/*",
     "./ts": "./src/index.ts",
     "./ts/*": "./src/*"
   },
   "dependencies": {
+    "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
-    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",
-    "nano-spawn": "catalog:"
+    "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*"
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
@@ -33,6 +34,7 @@
   },
   "files": [
     "dist/final",
+    "dist/native",
     "src",
     "LICENSES",
     "README.md"

@@ -233,6 +233,9 @@ async function makeFixture(): Promise<Fixture> {
     name: 'task-run',
     body: [
       String.raw`printf 'task-run %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
+      String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
+      'fi',
       'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
       String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
       'fi',
@@ -246,7 +249,13 @@ async function makeFixture(): Promise<Fixture> {
   await writeProgram({
     folder: bins,
     name: 'mise',
-    body: 'printf \'mise %s\\n\' "$*" >> "$STAND_IN_LOG"\nexit 0',
+    body: [
+      String.raw`printf 'mise %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
+      String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
+      'fi',
+      'exit 0',
+    ].join('\n',),
   },);
   await writeProgram({
     folder: bins,
@@ -976,6 +985,73 @@ await describe({
         },);
         expect(subject.stdout.trim(),).toBe('feat(example): merge the red line branch',);
         expect(await loggedBy({ fixture, },),).not.toContain('gh issue',);
+      },
+    },),
+    it({
+      name: 'checks the merged commit alone, so an untracked file in the main checkout that would fail a check does not turn the landing red',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/untracked-in-main',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The untracked file another writer leaves in the main checkout.
+         */
+        const untracked = 'written-by-another-writer.txt';
+        await writeFile(
+          join(
+            fixture.repo,
+            untracked,
+          ),
+          'another writer\'s work\n',
+        );
+        /**
+         What the command answered while the untracked file is there.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'untracked-in-main',
+            subject: 'feat(example): merge while another writer edits main',
+            body: 'The checks must read the merged commit alone.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: { STAND_IN_FAIL_WHEN_FILE_IS_HERE: untracked, },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/untracked-in-main',);
+        expect(ran.stdout,).not.toContain('RED, no issue touched:',);
+        expect(await readFile(
+          join(
+            fixture.repo,
+            untracked,
+          ),
+          { encoding: 'utf8', },
+        ),).toBe('another writer\'s work\n',);
+        /**
+         What the main checkout's status says after the landing.
+         */
+        const statusAfter = await gitIn({
+          fixture,
+          words: ['status', '--short',],
+          folder: fixture.repo,
+        },);
+        expect(statusAfter.stdout,).toContain(`?? ${untracked}`,);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
       },
     },),
     it({

@@ -604,9 +604,9 @@ const HOST_EVIDENCE_CHECKS: readonly PushCheck[] = [
       tier: 'heavy',
       platform,
       job: platform === 'linux' ? 'host-evidence-linux' : `fs-id-${platform}`,
-      marker: `${MARKER_MASTHEAD}-fs-id-v1`,
+      marker: `${MARKER_MASTHEAD}-fs-id-v2`,
       reads: [
-        'package/fs-id/core/',
+        'package/fs-id/',
       ],
       wholeTree: false,
       alwaysRun: false,
