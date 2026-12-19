@@ -288,6 +288,9 @@ async function makeFixture(): Promise<Fixture> {
     name: 'pnpm',
     body: [
       String.raw`printf 'pnpm %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_FAIL_PNPM" ]; then',
+      String.raw`  printf 'Error: the stand-in pnpm could not relink this worktree\n' >&2; exit 1`,
+      'fi',
       'if [ -n "$STAND_IN_LINK_WORKSPACE" ]; then',
       '  ln --symbolic --force --no-dereference ../packages/workspace-dep node_modules/workspace-dep',
       'fi',
@@ -1202,6 +1205,214 @@ await describe({
         },);
         expect(subject.stdout.trim(),).toBe('feat(example): merge the red line branch',);
         expect(await loggedBy({ fixture, },),).not.toContain('gh issue',);
+      },
+    },),
+    it({
+      name: 'names a merged branch whose checks worktree could not relink as landed on main with its checks not run in a line',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(
+          join(
+            fixture.repo,
+            'pnpm-lock.yaml',
+          ),
+          'lockfileVersion: \'9.0\'\n',
+        );
+        await mkdir(
+          join(
+            fixture.repo,
+            'node_modules',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'node_modules',
+            'keep.txt',
+          ),
+          'the checks worktree has a node_modules folder for pnpm to relink\n',
+        );
+        await gitIn({
+          fixture,
+          words: [
+            'add',
+            '--',
+            'pnpm-lock.yaml',
+            'node_modules',
+          ],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add a lockfile and a node_modules folder',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/unrelinked-checks-line',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'unrelinked-checks-line-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'unrelinked-checks-line',
+            subject: 'feat(example): merge the branch whose checks worktree cannot relink',
+            body: 'The branch is on main even though its checks were not run.',
+            checks: ['example:test:unit',],
+            close: { 401: 'Should not close.', },
+            note: { 402: 'Should not note.', },
+            leave: [],
+            after: [['pants', '--no-pantsd', 'export-codegen', '//:after',],],
+          },),
+        );
+        /**
+         What the line command answered while pnpm could not relink the checks worktree.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: { STAND_IN_FAIL_PNPM: '1', },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, CHECKS NOT RUN: the branch is on main and its checks were not run`);
+        expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
+        expect(ran.stdout,).toContain('feat/unrelinked-checks-line landed on main and its checks were not run');
+        expect(ran.stdout,).toContain('pnpm install --offline --frozen-lockfile could not relink the checks worktree');
+        expect(ran.stdout,).toContain(`did not land: none; landed on main with checks not run: ${specification}`);
+        expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
+        expect(ran.stdout,).not.toContain(`did not land: ${specification}`);
+        /**
+         The log beside the specification, which keeps the same verdict.
+         */
+        const log = await readFile(
+          join(
+            fixture.state,
+            'unrelinked-checks-line-spec.log',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(log,).toContain('CHECKS NOT RUN, no issue touched:');
+        expect(log,).toContain('feat/unrelinked-checks-line landed on main and its checks were not run');
+        /**
+         The newest commit's subject, which proves the branch merged.
+         */
+        const subject = await gitIn({
+          fixture,
+          words: ['log', '--max-count=1', '--format=%s',],
+          folder: fixture.repo,
+        },);
+        expect(subject.stdout.trim(),).toBe('feat(example): merge the branch whose checks worktree cannot relink',);
+        /**
+         What the stand-ins logged: pnpm was tried, no check ran, no after command ran and no issue was touched.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --offline --frozen-lockfile',);
+        expect(logged,).not.toContain('pants ',);
+        expect(logged,).not.toContain('gh issue',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'prints a single merged branch whose checks worktree could not relink as on main with its checks not run',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await writeFile(
+          join(
+            fixture.repo,
+            'pnpm-lock.yaml',
+          ),
+          'lockfileVersion: \'9.0\'\n',
+        );
+        await mkdir(
+          join(
+            fixture.repo,
+            'node_modules',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'node_modules',
+            'keep.txt',
+          ),
+          'the checks worktree has a node_modules folder for pnpm to relink\n',
+        );
+        await gitIn({
+          fixture,
+          words: [
+            'add',
+            '--',
+            'pnpm-lock.yaml',
+            'node_modules',
+          ],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add a lockfile and a node_modules folder',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/unrelinked-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the single landing answered while pnpm could not relink the checks worktree.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'unrelinked-checks',
+            subject: 'feat(example): merge the branch whose checks cannot start',
+            body: 'The branch is on main even though its checks were not run.',
+            checks: ['example:test:unit',],
+            close: { 501: 'Should not close.', },
+            note: {},
+            leave: [],
+          },),
+          extra: { STAND_IN_FAIL_PNPM: '1', },
+        },);
+        expect(ran.status,).toBe(1,);
+        expect(ran.stdout,).toContain('CHECKS NOT RUN, no issue touched:');
+        expect(ran.stdout,).toContain('feat/unrelinked-checks landed on main and its checks were not run');
+        expect(ran.stdout,).toContain('pnpm install --offline --frozen-lockfile could not relink the checks worktree');
+        expect(ran.stdout,).not.toContain('LANDED feat/unrelinked-checks');
+        /**
+         The newest commit's subject, which proves the branch merged.
+         */
+        const subject = await gitIn({
+          fixture,
+          words: ['log', '--max-count=1', '--format=%s',],
+          folder: fixture.repo,
+        },);
+        expect(subject.stdout.trim(),).toBe('feat(example): merge the branch whose checks cannot start',);
+        /**
+         What the stand-ins logged: pnpm was tried, no check ran and no issue was touched.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --offline --frozen-lockfile',);
+        expect(logged,).not.toContain('pants ',);
+        expect(logged,).not.toContain('gh issue',);
       },
     },),
     it({
