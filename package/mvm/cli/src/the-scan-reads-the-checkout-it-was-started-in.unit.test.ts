@@ -563,7 +563,7 @@ async function makeARound(): Promise<MadeUpRound & AsyncDisposable> {
       taskFolder,
       'BUILD',
     ),
-    '# Pants task file standing in for this package's own.\n',
+    '# Pants task file standing in for the one this package has.\n',
   );
   await writeFile(
     join(
