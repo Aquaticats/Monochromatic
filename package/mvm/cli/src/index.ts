@@ -322,6 +322,21 @@ export * from './machines-of-round.ts';
 export * from './meta.ts';
 export * from './meta-errors.ts';
 export * from './network-mode.ts';
+export * from './backend/rented-machine-refusals.ts';
+export * from './guest-family-devices.ts';
+export * from './name-the-guest.ts';
+export * from './qcow2-backing-file.ts';
+export * from './reactos-boot-iso.ts';
+export * from './reactos-builds.ts';
+export * from './reactos-command-file.ts';
+export * from './reactos-first-logon-cd.ts';
+export * from './reactos-guest-files.ts';
+export * from './reactos-shell.ts';
+export * from './reactos-templates.ts';
+export * from './screen-mode.ts';
+export * from './screenshot.ts';
+export { machineFolder, } from './vm-folder.ts';
+export * from './template-reactos.ts';
 /**
  The move of the images an earlier mvm left in the data folder into the account's
  cache folder, exposed for built-artifact verification.

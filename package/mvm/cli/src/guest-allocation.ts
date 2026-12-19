@@ -17,15 +17,16 @@ import {
   DEFAULT_MEMORY_MIB,
   DEFAULT_VCPUS,
   MEBIBYTES_PER_GIBIBYTE,
+  REACTOS_DISK_SIZE,
   WINDOWS_DISK_SIZE,
 } from './config.ts';
 import type { ReadonlyDeep, } from 'type-fest';
 
 import {
   CUSTOM_GUEST_DEFAULTS,
-  type LinuxGuestConfig,
+  type GuestConfig,
+  type OsFamily,
   type ResolvedImage,
-  type WindowsGuestConfig,
 } from './registry.ts';
 
 //region Shapes
@@ -78,8 +79,33 @@ export function guestOfImage({
   resolved,
 }: {
   readonly resolved: ReadonlyDeep<ResolvedImage>;
-},): LinuxGuestConfig | WindowsGuestConfig {
+},): GuestConfig {
   return (resolved.kind === 'registry') ? resolved.spec : CUSTOM_GUEST_DEFAULTS;
+}
+
+/**
+ Disk a guest of one family is given.
+
+ @param osFamily - the guest's family
+
+ @returns the disk size in the form `qemu-img` takes
+
+ @example
+ ```ts
+ diskSizeOf('windows'); // => '40G'
+ ```
+ */
+function diskSizeOf(osFamily: OsFamily,): string {
+  switch (osFamily) {
+    case 'linux':
+      return DEFAULT_DISK_SIZE;
+    case 'reactos':
+      return REACTOS_DISK_SIZE;
+    case 'windows':
+      return WINDOWS_DISK_SIZE;
+    default:
+      throw new Error(`no disk size is known for the guest family ${String(osFamily satisfies never,)}`,);
+  }
 }
 
 /**
@@ -103,12 +129,12 @@ export function guestAllocation({
   memoryGiB,
   vcpus,
 }: {
-  readonly guest: LinuxGuestConfig | WindowsGuestConfig;
+  readonly guest: GuestConfig;
   readonly memoryGiB?: number;
   readonly vcpus?: number;
 },): GuestAllocation {
   return {
-    diskSize: (guest.osFamily === 'windows') ? WINDOWS_DISK_SIZE : DEFAULT_DISK_SIZE,
+    diskSize: diskSizeOf(guest.osFamily,),
     memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     vcpus: vcpus ?? DEFAULT_VCPUS,
   };

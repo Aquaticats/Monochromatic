@@ -10,6 +10,7 @@
 
 import { InvalidVmMetaError, } from './meta-errors.ts';
 import type { OsFamily, } from './registry.ts';
+import type { ScreenMode, } from './screen-mode.ts';
 
 //region VM metadata type
 
@@ -62,6 +63,12 @@ export type VmMeta = {
    before the guest agent route existed, which means the shared directory.
    */
   fileTransfer?: FileTransferRoute;
+  /**
+   Whether the guest was given a video card that `mvm screenshot` reads. Absent
+   in metadata written before mvm recorded it, which means the screen every guest
+   of that family had then (`defaultScreenOf` in `screen-mode.ts`).
+   */
+  screen?: ScreenMode;
 };
 
 /**
@@ -251,10 +258,27 @@ export function vmMetaRecord({
     metaPath,
     parsed,
   },);
-  if ((osFamily !== 'linux') && (osFamily !== 'windows')) {
+  if ((osFamily !== 'linux') && (osFamily !== 'reactos') && (osFamily !== 'windows')) {
     throw new InvalidVmMetaError({
       metaPath,
-      problem: `the field \`osFamily\` is ${osFamily} rather than linux or windows`,
+      problem: `the field \`osFamily\` is ${osFamily} rather than linux, reactos or windows`,
+    },);
+  }
+
+  /**
+   Screen setting the record carries, absent in metadata written before mvm
+   recorded one.
+   */
+  const screen: unknown = ('screen' in parsed)
+    ? Reflect.get(
+      parsed,
+      'screen',
+    )
+    : undefined;
+  if (!((screen === undefined) || (screen === 'on') || (screen === 'off'))) {
+    throw new InvalidVmMetaError({
+      metaPath,
+      problem: `the field \`screen\` is ${JSON.stringify(screen,)} rather than on or off`,
     },);
   }
 
@@ -306,6 +330,7 @@ export function vmMetaRecord({
     image,
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     osFamily,
+    ...((screen === undefined) ? {} : { screen, }),
     shell,
     ...((vcpus === undefined) ? {} : { vcpus, }),
   };

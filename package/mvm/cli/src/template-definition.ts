@@ -13,6 +13,8 @@
  @module
  */
 
+import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
+
 import { domainXml, } from './domain-xml.ts';
 import { TEMPLATE_VM_NAME, } from './template-shared.ts';
 
@@ -133,3 +135,125 @@ export function windowsVirtioVerifyTemplateDefinition({
 }
 
 //endregion The two Windows bakes
+
+//region The ReactOS bake
+
+/**
+ Memory the ReactOS install machine gets: 2 GiB, the size every install tried on
+ 2026-12-18 ran with. A guest made from the template gets mvm's own size on a SATA
+ disk instead; on an IDE disk, 4 GiB and 8 GiB crashed ReactOS while it started
+ (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
+ */
+const REACTOS_INSTALL_MEMORY_MIB = 2_048;
+
+/**
+ Processors the ReactOS install machine gets: one, as every install tried had;
+ ReactOS uses one processor whatever it is given.
+ */
+const REACTOS_INSTALL_VCPUS = 1;
+
+/**
+ Longest a ReactOS install may take before its build counts as one that does not
+ install: an install of build 0.4.17-dev-1443-ga9f9b6b took 176.2 seconds on
+ 2026-12-18 while other work ran, and fifteen minutes is five times that.
+ */
+export const REACTOS_INSTALL_DEADLINE_MS: number = 15 * 60 * MS_PER_SECOND;
+
+/**
+ Longest the guest agent of a freshly installed ReactOS may take to answer on its
+ first start with a guest's devices: it answered within about a minute and a half
+ in every start measured on 2026-12-18, and five minutes is more than three times
+ that.
+ */
+export const REACTOS_VERIFY_AGENT_TIMEOUT_MS: number = 5 * 60 * MS_PER_SECOND;
+
+/**
+ The definition the ReactOS bake installs from: an empty IDE disk, the patched
+ boot CD and the first-logon CD on the second IDE channel, booting from the disk
+ once setup has written it and from the CD before.
+
+ It has no serial port, because a debug build of ReactOS waits for a kernel
+ debugger on the first serial port while setup's own boot entry is still the
+ default, and no memory balloon, so the first logon meets no device it has no
+ answer for yet.
+
+ @param bootIsoPath - the patched boot CD
+
+ @param diskPath - the empty disk ReactOS installs onto
+
+ @param firstLogonIsoPath - the CD the first logon reads
+
+ @param name - the bake's own machine name, without the mvm- prefix
+
+ @returns complete libvirt domain XML for the install machine
+
+ @example
+ ```ts
+ const xml = reactosInstallTemplateDefinition({ bootIsoPath, diskPath, firstLogonIsoPath, name: 'reactos-bake-1f2e3d4c' });
+ ```
+ */
+export function reactosInstallTemplateDefinition({
+  bootIsoPath,
+  diskPath,
+  firstLogonIsoPath,
+  name,
+}: {
+  readonly bootIsoPath: string;
+  readonly diskPath: string;
+  readonly firstLogonIsoPath: string;
+  readonly name: string;
+},): string {
+  return domainXml({
+    bootDev: [
+      'hd',
+      'cdrom',
+    ],
+    cdroms: [
+      { path: bootIsoPath, },
+      { path: firstLogonIsoPath, },
+    ],
+    diskBus: 'ide',
+    diskPath,
+    memoryBalloon: false,
+    memoryMiB: REACTOS_INSTALL_MEMORY_MIB,
+    name,
+    osFamily: 'reactos',
+    screen: 'on',
+    serialConsole: false,
+    vcpus: REACTOS_INSTALL_VCPUS,
+  },);
+}
+
+/**
+ The definition the ReactOS bake proves the installed system with: a guest's own
+ devices and size, on a throwaway layer over the installed disk, so the template
+ is published only once its agent answered on them.
+
+ @param diskPath - the throwaway layer
+
+ @param name - the bake's own machine name, without the mvm- prefix
+
+ @returns complete libvirt domain XML for the proving machine
+
+ @example
+ ```ts
+ const xml = reactosVerifyTemplateDefinition({ diskPath, name: 'reactos-bake-1f2e3d4c' });
+ ```
+ */
+export function reactosVerifyTemplateDefinition({
+  diskPath,
+  name,
+}: {
+  readonly diskPath: string;
+  readonly name: string;
+},): string {
+  return domainXml({
+    diskBus: 'sata',
+    diskPath,
+    name,
+    osFamily: 'reactos',
+    screen: 'on',
+  },);
+}
+
+//endregion The ReactOS bake

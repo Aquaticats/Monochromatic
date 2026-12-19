@@ -60,6 +60,13 @@ Nothing is built yet.
   One image,
   named `reactos`.
 
+- While building, 2026-12-18:
+  "ReactOS has no serial console,
+  but we still can implement run and the like gnaringly."
+  So `mvm shell` on a ReactOS guest is not refused:
+  it reads one line at a time and runs each through the guest agent,
+  keeping the working folder between lines
+  (`package/mvm/cli/src/reactos-shell.ts`).
 - Fourth round,
   answered 2026-12-18 in the question tool:
   - `mvm run` gains `--image`,

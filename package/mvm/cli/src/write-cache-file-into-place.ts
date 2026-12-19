@@ -11,6 +11,7 @@
 
 import { randomUUID, } from 'node:crypto';
 import {
+  link,
   mkdir,
   rename,
   rm,
@@ -22,6 +23,7 @@ import {
 } from 'node:path';
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
+import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -45,7 +47,15 @@ const l = tagged({ tag: 'mvm', },);
 
  @param destPath - path the complete file is published under
 
+ @param replace - whether a file already at `destPath` is replaced (the default);
+ `false` publishes by a hard link, which never replaces, so a template a guest's
+ disk still names is never swapped under it, and a destination another writer
+ published first is kept and this file discarded
+
  @param write - fills the temporary path it is given; its failure aborts the publish
+
+ @returns `published`, or `kept-existing` when `replace` is false and the
+ destination was already there
 
  @throws The failure of {@link write} or of the rename, after the temporary file is
  removed when it can be
@@ -60,11 +70,13 @@ const l = tagged({ tag: 'mvm', },);
  */
 export async function writeCacheFileIntoPlace({
   destPath,
+  replace = true,
   write,
 }: {
   readonly destPath: string;
+  readonly replace?: boolean;
   readonly write: (temporaryPath: string,) => Promise<void>;
-},): Promise<void> {
+},): Promise<'kept-existing' | 'published'> {
   /**
    Logger scoped to this publish so a cleanup that failed names itself.
    */
@@ -90,10 +102,17 @@ export async function writeCacheFileIntoPlace({
   );
   try {
     await write(temporaryPath,);
-    await rename(
-      temporaryPath,
+    if (replace) {
+      await rename(
+        temporaryPath,
+        destPath,
+      );
+      return 'published';
+    }
+    return await linkUnlessPresent({
       destPath,
-    );
+      temporaryPath,
+    },);
   }
   catch (error) {
     try {
@@ -109,4 +128,58 @@ export async function writeCacheFileIntoPlace({
     }
     throw error;
   }
+}
+
+/**
+ Publishes a whole temporary file under its destination by a hard link, which
+ fails rather than replace, then removes the temporary name.
+
+ @param destPath - path the file is published under
+
+ @param temporaryPath - the whole file's hidden name
+
+ @returns `published`, or `kept-existing` when another file already had the name
+
+ @throws the link's failure for any reason but an existing destination
+
+ @example
+ ```ts
+ await linkUnlessPresent({ destPath, temporaryPath });
+ ```
+ */
+async function linkUnlessPresent({
+  destPath,
+  temporaryPath,
+}: {
+  readonly destPath: string;
+  readonly temporaryPath: string;
+},): Promise<'kept-existing' | 'published'> {
+  /**
+   What the link did.
+   */
+  const outcome = await (async function linked(): Promise<'kept-existing' | 'published'> {
+    try {
+      await link(
+        temporaryPath,
+        destPath,
+      );
+      return 'published';
+    }
+    catch (error) {
+      if (hasErrorCode({ code: 'EEXIST', error, },)) {
+        tagged({
+          tag: linkUnlessPresent.name,
+          l,
+        },)
+          .debug(`${destPath} was already there, so it is kept and this copy discarded: ${caughtValueText(error,)}`,);
+        return 'kept-existing';
+      }
+      throw error;
+    }
+  })();
+  await rm(
+    temporaryPath,
+    { force: true, },
+  );
+  return outcome;
 }

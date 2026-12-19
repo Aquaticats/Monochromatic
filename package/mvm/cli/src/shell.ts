@@ -1,3 +1,4 @@
+import { join, } from 'node:path';
 import nanoSpawn from 'nano-spawn';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -5,12 +6,15 @@ import {
   LIBVIRT_URI,
   validateName,
   VM_PREFIX,
+  VMS_DIR,
 } from './config.ts';
 import {
   libvirtTools,
   toolNotFoundRemedy,
   VIRSH_COMMAND_ENV,
 } from './libvirt-tools.ts';
+import { readVmMeta, } from './meta.ts';
+import { reactosShell, } from './reactos-shell.ts';
 import { libvirtAutostartEnv, } from './session-daemon-fallback.ts';
 import { ensureSessionDaemon, } from './session-daemon.ts';
 import {
@@ -30,11 +34,14 @@ const l = tagged({ tag: 'mvm', },);
 
 /**
  Opens an interactive serial console session to a running VM via `virsh console`,
- through the command {@link libvirtTools} chose for this host.
+ through the command {@link libvirtTools} chose for this host. A ReactOS guest has
+ no console on its serial port, so it gets the line-at-a-time shell of
+ `reactos-shell.ts` instead.
  The VM is configured with auto-login on ttyS0, so no credentials are needed.
  Press `Ctrl+]` to disconnect from the console.
 
  @param name - VM name without the mvm- prefix
+
 
  @throws {@link ExecutableNotFoundError} when the command that runs virsh does not exist
 
@@ -56,6 +63,11 @@ export async function shell({ name, }: { readonly name: string; },): Promise<voi
    Fully prefixed VM name expected by virsh commands.
    */
   const fullName = `${VM_PREFIX}${name}`;
+  if ((await readVmMeta(join(VMS_DIR, name,),)).osFamily === 'reactos') {
+    // ReactOS has no console on its serial port, so its shell runs each line through the guest agent
+    await reactosShell({ name, },);
+    return;
+  }
   /**
    Command that runs virsh on this host.
    */

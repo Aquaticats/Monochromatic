@@ -7,7 +7,11 @@ import {
 } from './config.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
 import { pathExists, } from './path-exists.ts';
-import type { ImageSpec, } from './registry.ts';
+import { reactosTemplateForCreate, } from './reactos-templates.ts';
+import type {
+  FixedImageSpec,
+  ResolvedImage,
+} from './registry.ts';
 import { ensureLinuxTemplate, } from './template-linux.ts';
 import { ensureWindowsTemplate, } from './template-windows.ts';
 
@@ -53,7 +57,7 @@ export {
  const windowsTemplate = await ensureTemplate(IMAGES['windows']);
  ```
  */
-export async function ensureTemplate(spec: ImageSpec,): Promise<string> {
+export async function ensureTemplate(spec: FixedImageSpec,): Promise<string> {
   /**
    Tagged logger so template-baking messages name the call site.
    */
@@ -102,7 +106,7 @@ export async function ensureTemplate(spec: ImageSpec,): Promise<string> {
  const linuxTemplate = await refreshTemplate(IMAGES['ubuntu']);
  ```
  */
-export async function refreshTemplate(spec: ImageSpec,): Promise<string> {
+export async function refreshTemplate(spec: FixedImageSpec,): Promise<string> {
   /**
    Tagged logger so template-baking messages name the call site.
    */
@@ -129,9 +133,43 @@ export async function refreshTemplate(spec: ImageSpec,): Promise<string> {
  
  @throws Error when template creation fails
  */
-async function bakeTemplate(spec: ImageSpec,): Promise<string> {
+async function bakeTemplate(spec: FixedImageSpec,): Promise<string> {
   if (spec.osFamily
     === 'windows')
     return await ensureWindowsTemplate(spec,);
   return await ensureLinuxTemplate(spec,);
+}
+
+/**
+ The template a create makes its guest's disk over, and what the create should say
+ about it: a registry image's baked template, the ReactOS build a create chose
+ (`reactos-templates.ts`), or a person's own template file.
+
+ @param resolved - the image as `resolveImage` answered it
+
+ @returns the template's path and the sentences to print about it
+
+ @throws Error when a template cannot be had
+
+ @example
+ ```ts
+ const { notes, templatePath } = await templateForCreate(await resolveImage('reactos'));
+ ```
+ */
+export async function templateForCreate(resolved: ResolvedImage,): Promise<{
+  readonly notes: readonly string[];
+  readonly templatePath: string;
+}> {
+  if (resolved.kind === 'custom') {
+    return {
+      notes: [],
+      templatePath: resolved.customTemplatePath,
+    };
+  }
+  if (resolved.spec.osFamily === 'reactos')
+    return await reactosTemplateForCreate({ spec: resolved.spec, },);
+  return {
+    notes: [],
+    templatePath: await ensureTemplate(resolved.spec,),
+  };
 }

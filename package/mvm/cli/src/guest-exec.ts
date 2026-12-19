@@ -38,6 +38,12 @@ import {
   type Pacing,
   statusReads,
 } from './guest-exec-status.ts';
+import {
+  reactosCommandFileArgs,
+  reactosRemovalArgs,
+  writeReactosCommandFile,
+} from './reactos-command-file.ts';
+import type { OsFamily, } from './registry.ts';
 
 /**
  Logger root for mvm after removing the package log shim.
@@ -381,7 +387,7 @@ export async function runGuestCommand({
   readonly command: string;
   readonly domain: string;
   readonly limits?: GuestExecLimits;
-  readonly osFamily: string;
+  readonly osFamily: OsFamily;
   readonly shell: string;
 },): Promise<ExecResult> {
   /**
@@ -395,6 +401,14 @@ export async function runGuestCommand({
    Marker only this launch knows; ties a reported result to this command.
    */
   const marker = createExecMarker();
+  if (osFamily === 'reactos') {
+    return await runReactosCommand({
+      command,
+      domain,
+      limits,
+      marker,
+    },);
+  }
   /**
    Shell-specific `path` and `arg` array that print the marker, then run the command.
    */
@@ -408,6 +422,62 @@ export async function runGuestCommand({
     shell,
   },);
   rl.debug(`executing command in ${domain} (${osFamily}, ${path}): ${command}`,);
+  return await runMarked({
+    arg,
+    domain,
+    limits,
+    marker,
+    path,
+  },);
+}
+
+/**
+ Launches a program that prints `marker` first and returns the result that
+ carries it.
+
+ @param arg - Arguments of the program
+
+ @param domain - Prefixed libvirt domain name
+
+ @param limits - Time limits of the run
+
+ @param marker - Marker the program prints first
+
+ @param path - Program to run in the guest
+
+ @returns Captured stdout, stderr, and exit code of this launch
+
+ @throws {@link GuestExecLaunchError} when the agent refused the launch or did not confirm it
+
+ @throws {@link GuestExecStatusUnavailableError} when the domain is gone or the agent stays silent past the limit
+
+ @throws {@link GuestExecAttributionError} when no reported result carries this command's marker
+
+ @example
+ ```ts
+ const result = await runMarked({ arg: ['-c', 'true'], domain: 'mvm-dev', limits, marker, path: '/bin/sh' });
+ ```
+ */
+async function runMarked({
+  arg,
+  domain,
+  limits,
+  marker,
+  path,
+}: {
+  readonly arg: readonly string[];
+  readonly domain: string;
+  readonly limits: GuestExecLimits;
+  readonly marker: ExecMarker;
+  readonly path: string;
+},): Promise<ExecResult> {
+  /**
+   Logger scoped to this launch so log lines carry the function name.
+   */
+  const rl = tagged({
+    tag: runMarked.name,
+    l,
+  },);
   /**
    Guest process ID assigned by the QEMU guest agent; reused on every status request.
    */
@@ -428,6 +498,91 @@ export async function runGuestCommand({
     pid,
   },);
   rl.debug(`command exited with code ${String(result.exitCode,)}`,);
+  return result;
+}
+
+/**
+ Runs a command in a ReactOS guest from a command file of its own, then removes
+ the file (`reactos-command-file.ts`).
+
+ A removal that fails is logged and leaves the command's result alone: the file
+ is a few hundred bytes under `C:\mvm\exec`, and the command already ran.
+
+ @param command - the command line the caller gave
+
+ @param domain - Prefixed libvirt domain name
+
+ @param limits - Time limits of the run
+
+ @param marker - Marker the command file prints first
+
+ @returns Captured stdout, stderr, and exit code of this command
+
+ @throws {@link GuestExecLaunchError} when the agent refused the launch or did not confirm it
+
+ @throws {@link GuestExecStatusUnavailableError} when the domain is gone or the agent stays silent past the limit
+
+ @throws {@link GuestExecAttributionError} when no reported result carries this command's marker
+
+ @example
+ ```ts
+ const result = await runReactosCommand({ command: 'ver', domain: 'mvm-ros', limits, marker });
+ ```
+ */
+async function runReactosCommand({
+  command,
+  domain,
+  limits,
+  marker,
+}: {
+  readonly command: string;
+  readonly domain: string;
+  readonly limits: GuestExecLimits;
+  readonly marker: ExecMarker;
+},): Promise<ExecResult> {
+  /**
+   Logger scoped to this run so the file's fate is attributable.
+   */
+  const rl = tagged({
+    tag: runReactosCommand.name,
+    l,
+  },);
+  /**
+   The command file's path in the guest.
+   */
+  const file = await writeReactosCommandFile({
+    command,
+    domain,
+    marker,
+  },);
+  rl.debug(`executing command file ${file} in ${domain}: ${command}`,);
+  /**
+   The command's own result.
+   */
+  const result = await runMarked({
+    ...reactosCommandFileArgs(file,),
+    domain,
+    limits,
+    marker,
+  },);
+  /**
+   Marker the removal prints first, so its own result is the one read.
+   */
+  const removalMarker = createExecMarker();
+  try {
+    await runMarked({
+      ...reactosRemovalArgs({
+        file,
+        marker: removalMarker,
+      },),
+      domain,
+      limits,
+      marker: removalMarker,
+    },);
+  }
+  catch (error) {
+    rl.warn(`the command file ${file} in ${domain} could not be removed after it ran: ${String(error,)}`,);
+  }
   return result;
 }
 

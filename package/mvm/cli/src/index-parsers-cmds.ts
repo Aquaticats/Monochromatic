@@ -44,6 +44,7 @@ import type {
   SubcommandParser,
 } from './index-parsers.ts';
 import { NETWORK_MODES, } from './network-mode.ts';
+import { SCREEN_MODES, } from './screen-mode.ts';
 
 //region Shared value parsers: reusable metavar-labeled string parsers
 
@@ -80,7 +81,7 @@ const imageOption = optional(
     string({ metavar: 'IMAGE', },),
     {
       description:
-        message`Image to use: ubuntu (default), fedora, alpine, windows, or a custom template name`,
+        message`Image to use: ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it`,
     },
   ),
 );
@@ -210,6 +211,24 @@ const networkOption = optional(
 );
 
 /**
+ Optional `--screen` for `create` and `run`: whether a local guest gets a video
+ card `mvm screenshot` reads.
+ */
+const screenOption = optional(
+  option(
+    '--screen',
+    choice(
+      SCREEN_MODES,
+      { metavar: 'MODE', },
+    ),
+    {
+      description:
+        message`Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting`,
+    },
+  ),
+);
+
+/**
  TODO: deprecate Optique
  Value parser for individual command tokens after `--`, displayed as COMMAND in help
  */
@@ -250,6 +269,7 @@ export const createCmd: SubcommandParser = command(
       location: locationOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
@@ -263,6 +283,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
+        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -387,7 +408,7 @@ export const execCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
- Parser for `run [--from SOURCE] -- <words...>` -- ephemeral VM
+ Parser for `run [--from SOURCE | --image IMAGE] -- <words...>` -- ephemeral VM
 
  The words stay words here too, so both commands read a command of several words
  the same way.
@@ -397,8 +418,10 @@ export const runCmd: SubcommandParser = command(
   map(
     object({
       from: fromOption,
+      image: imageOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       args: multiple(argument(commandToken,),),
@@ -408,7 +431,9 @@ export const runCmd: SubcommandParser = command(
         cmd: 'run',
         words: v.args,
         ...(v.from !== undefined ? { from: v.from, } : {}),
+        ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
+        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
@@ -419,3 +444,25 @@ export const runCmd: SubcommandParser = command(
 );
 
 //endregion Subcommand parsers
+
+/**
+ TODO: deprecate Optique
+ Parser for `screenshot NAME FILE`
+ */
+export const screenshotCmd: SubcommandParser = command(
+  'screenshot',
+  map(
+    object({
+      name: argument(name,),
+      file: argument(string({ metavar: 'FILE', },),),
+    },),
+    function toScreenshotArgs(v,): MvmArgs {
+      return {
+        cmd: 'screenshot',
+        file: v.file,
+        name: v.name,
+      };
+    },
+  ),
+  { brief: message`Save a picture of a local guest's screen to FILE; a guest made with --screen off, and a rented machine, have none`, },
+);
