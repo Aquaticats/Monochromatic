@@ -2943,8 +2943,11 @@ because the toolchain's `minimal` profile carries none and the tests then fail w
 missing component
 (`doc/troubleshooting/a-ci-jobs-rust-toolchain-has-no-rust-src-for-the-linters-semantic-tests.md`).
 `package.json` declares `RUSTUP_TOOLCHAIN` in `pants.tasks.test.env` because Pants copies only declared environment
-names into a target: the action exports the locked toolchain through `GITHUB_ENV`, and the test fixture's
-`rustc --print sysroot` runs under the home cache outside the repository's toolchain file, so without the name it would
+names into a target:
+the action exports the locked toolchain through `GITHUB_ENV`,
+and the test fixture's
+`rustc --print sysroot` runs under the home cache outside the repository's toolchain file,
+so without the name it would
 resolve the runner's default minimal toolchain and fail with `core/processing-failure`.
 It does not install toolchains or fetch dependencies,
 and its `rustc --print sysroot` carries `RUSTUP_AUTO_INSTALL=0` like every other process the linter starts.
