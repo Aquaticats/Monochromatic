@@ -7,6 +7,9 @@
  that searched only the `PATH` it was started with exited 1 and Pants passed it over for the distribution's podman, which cannot
  start a container inside the run's confined unit.
 
+ A version question starts no container, so the hand-over answers it both inside a run's unit and outside one, in the account
+ session the landing, the push checks and a person's terminal use.
+
  A machine without an answering user manager or without an account podman is skipped with the reason it gave, so this test says
  something there rather than failing. No container is started here.
 
@@ -342,7 +345,11 @@ await describe({
              What the hand-over answered with no `PATH` at all.
              */
             const answered = await fingerprintTheHandOver({ handOver, },);
-            expect(answered.status,).toBe(0,);
+            expect({
+              status: answered.status,
+              stderr: answered.stderr,
+              problem: answered.problem,
+            },).toMatchObject({ status: 0, },);
             expect(answered.stdout,).toContain('podman version ',);
           },
         },),

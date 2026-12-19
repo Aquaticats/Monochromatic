@@ -17,7 +17,9 @@
  What it refuses: a command that would reach a container another run owns, or that podman cannot say what it would reach. It asks
  podman for the account's containers through the same manager route, before the run's own command is handed on, and ends a refusal
  with its own status (`PODMAN_GUARD_REFUSAL_EXIT_STATUS`) and a sentence naming the protected container and its run. Commands that
- reach only the run's own containers, and every command outside the guarded shapes, still go through unchanged.
+ reach only the run's own containers, and every command outside the guarded shapes, still go through unchanged. A command that only
+ asks for podman's version or help starts no container, so it still answers outside a run's unit; a container command outside one
+ is refused because there is no run's unit to label the container with.
 
  What ends the container: the service's own stop commands and its tie to the unit that owns the command, plus podman's own time
  bound. A container's `conmon` is a child of the manager's pause process and the container's own process runs outside the unit's
@@ -140,13 +142,39 @@ export type ContainerHandOver = {
 };
 
 /**
+ The spellings that ask podman for its version or help, which start no container and need no run's unit.
+ */
+const WORDS_ASKING_FOR_VERSION_OR_HELP: ReadonlySet<string> = new Set([
+  '--version',
+  '-v',
+  'version',
+  '--help',
+  '-h',
+  'help',
+],);
+
+/**
+ Says whether the words only ask podman for its version or help.
+
+ @param words - the arguments the run gave `podman`, one for one
+
+ @returns whether a word asks for version or help
+ */
+function asksForVersionOrHelp({ words, }: { readonly words: readonly string[] },): boolean {
+  return words.some(function isAQuestion(word,) {
+    return WORDS_ASKING_FOR_VERSION_OR_HELP.has(word,);
+  },);
+}
+
+/**
  Builds what one `podman` command becomes: a service of the account's manager, which runs the account's own `podman`.
 
  @param request - the run's unit, its arguments, the folder, the variables and the service's name
 
  @returns the program and its words, whether it waits, and the container's name when the run asked for a detached one
 
- @throws Error when the run's unit cannot be read, because a container that is labelled with no unit belongs to no run
+ @throws Error when the run's unit cannot be read for a command that needs it, because a container that is labelled with no unit
+ belongs to no run
 
  @example
  ```ts
@@ -154,7 +182,21 @@ export type ContainerHandOver = {
  ```
  */
 export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver {
-  if (request.ownUnit === '') {
+  /**
+   The arguments as the run wrote them, without the flag this program replaces.
+   */
+  const words = request.words
+    .filter(function keepsEverythingButDetach(word,) {
+      return (word !== '--detach') && (word !== '-d');
+    },);
+  /**
+   Whether these words start a container at all, which is what the label belongs on.
+   */
+  const startsAContainer = [
+    'run',
+    'create',
+  ].includes(words[0] ?? '',);
+  if ((request.ownUnit === '') && (startsAContainer || (!asksForVersionOrHelp({ words: request.words, },)))) {
     throw new Error(
       'this program hands a container to the account\'s manager, and it cannot say which unit of a run to label that container with: it was run outside any unit of a run. Start the run in its unit, or run podman itself.',
     );
@@ -167,13 +209,6 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
       return (word === '--detach') || (word === '-d');
     },))
     && ((request.words[0] === 'run') || (request.words[0] === 'create'));
-  /**
-   The arguments as the run wrote them, without the flag this program replaces.
-   */
-  const words = request.words
-    .filter(function keepsEverythingButDetach(word,) {
-      return (word !== '--detach') && (word !== '-d');
-    },);
   /**
    Whether the run named the container itself, in which case its name is its own business.
    */
@@ -193,13 +228,6 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
       words: request.words,
     },)
     : '');
-  /**
-   Whether these words start a container at all, which is what the label belongs on.
-   */
-  const startsAContainer = [
-    'run',
-    'create',
-  ].includes(words[0] ?? '',);
   /**
    Whether these words run a container, which is what puts its removal in the service's stop commands.
    */
