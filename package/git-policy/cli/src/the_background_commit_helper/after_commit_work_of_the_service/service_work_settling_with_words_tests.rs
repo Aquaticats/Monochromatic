@@ -394,10 +394,12 @@ fn a_given_up_relink_leaves_a_notice_naming_the_command() {
     remove(root.as_path());
 }
 
-/// A handler whose relink answers one retryable failure every time it is asked.
+/// A handler whose relink answers one failure every time it is asked.
 struct RelinkRetries {
     /// What the relink says failed.
     said: String,
+    /// Whether the handler answers `Retry` for the tool's answer instead of `Failed` at once.
+    retry: bool,
 }
 
 impl WorkHandlers for RelinkRetries {
@@ -426,7 +428,13 @@ impl WorkHandlers for RelinkRetries {
         &self,
         _item: &WorkItem,
     ) -> Verdict {
-        return Verdict::Retry(self.said.clone());
+        // What: a retryable failure, or one the service gives up on without another try.
+        // Why:  both endings must name the tool's answer in the failed record.
+        // In TS: `return this.retry ? { retry: this.said } : { failed: this.said };`
+        if self.retry {
+            return Verdict::Retry(self.said.clone());
+        }
+        return Verdict::Failed(self.said.clone());
     }
 }
 
@@ -510,6 +518,7 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
     enqueue(work.as_path(), &item).expect("the record is queued");
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from("pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE"),
+        retry: true,
     };
     // Every attempt is tried and the claim it keeps is taken back until the record's tries run out, which is where the
     //  service gives it up and tells the person.
@@ -556,6 +565,21 @@ fn a_given_up_relink_quotes_the_reason_the_last_try_gave_and_lands_in_its_own_wo
             .join(item.id())
             .is_file(),
         "the reason of a settled record is left behind"
+    );
+    // What: the answer the record itself names after the reason file is gone.
+    // Why:  the worktree's notice goes with the worktree, and the failed record is what remains for a reader.
+    // In TS: `const text = readFile(join(work, 'failed', item.id())); assert(JSON.parse(text).lastFailure === 'pnpm: ...');`
+    let failed_text: String = std::fs::read_to_string(
+        state_directory(work.as_path(), FAILED)
+            .join(item.id())
+            .as_path(),
+    )
+    .expect("the failed record is there");
+    let failed_value: serde_json::Value =
+        serde_json::from_str(failed_text.as_str()).expect("the failed record is JSON");
+    assert_eq!(
+        failed_value["lastFailure"], "pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE",
+        "the failed record does not name the last try's answer: {failed_text}"
     );
     remove(root.as_path());
 }
@@ -797,6 +821,27 @@ impl RelinkScene {
         return "no state";
     }
 
+    /// What:
+    ///  The last try's answer the failed record names in `lastFailure`,
+    ///  or nothing when the record is not there or carries no such field.
+    /// Why:
+    ///   The record in `failed` is what remains after the worktree and the reason beside the queue are gone,
+    ///  so these controls read the field where a person or a tool finds the record.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const lastFailure = (scene) => JSON.parse(readFile(join(scene.work, 'failed', scene.item.id()))).lastFailure;
+    /// ```
+    fn last_failure_in_the_failed_record(&self) -> Option<String> {
+        let path: PathBuf = state_directory(self.work.as_path(), FAILED).join(self.item.id());
+        let text: String = std::fs::read_to_string(path.as_path()).ok()?;
+        let parsed: serde_json::Value = serde_json::from_str(text.as_str()).ok()?;
+        return parsed
+            .get("lastFailure")
+            .and_then(serde_json::Value::as_str)
+            .map(str::to_owned);
+    }
+
     /// The reason kept beside the record,
     /// as a command asks for it.
     fn kept_reason(&self) -> Option<String> {
@@ -811,6 +856,42 @@ impl RelinkScene {
     fn notices(&self) -> Vec<String> {
         return crate::the_background_commit_helper::repairs_the_service_runs_for_a_new_worktree::package_repair_relink_notice::take_notices(self.admin.as_path());
     }
+}
+
+/// What:
+///  A relink the handler settles as failed at once names the reason in its failed record.
+/// Why:
+///   A relink whose record cannot be decoded or whose worktree is refused never reaches the retry path,
+///  and a person who finds its record in `failed` must still read what stopped it there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const s = givenUpRelinkScene('failed-at-once'); const h = { said: THE_REASON, retry: false };
+/// s.attempt(h); assert(s.state() === 'failed'); assert(s.lastFailureInTheFailedRecord() === THE_REASON);
+/// ```
+#[test]
+fn a_relink_settled_as_failed_at_once_names_the_reason_in_its_record() {
+    let scene: RelinkScene = given_up_relink_scene("relink-failed-at-once");
+    let handlers: RelinkRetries = RelinkRetries {
+        said: String::from(THE_REASON),
+        retry: false,
+    };
+    let recovered: crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::Recovered = scene.attempt(&handlers);
+    assert!(
+        recovered.given_up.is_empty(),
+        "a failure settled by the handler is not given up on by the recovery"
+    );
+    assert_eq!(
+        scene.state(),
+        FAILED,
+        "the record the handler failed reached `failed`"
+    );
+    assert_eq!(
+        scene.last_failure_in_the_failed_record().as_deref(),
+        Some(THE_REASON),
+        "the failed record does not name why the handler gave up"
+    );
+    remove(scene.root.as_path());
 }
 
 /// What:
@@ -837,6 +918,7 @@ fn a_give_up_killed_between_the_words_and_the_move_settles_on_the_next_pass_with
     let scene: RelinkScene = given_up_relink_scene("relink-give-up-killed");
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from(THE_REASON),
+        retry: true,
     };
     scene.drive_to_the_last_claim(&handlers);
     // The kill this control makes: the pass writes the words and stops before the move, which is the state a process
@@ -917,6 +999,7 @@ fn a_give_up_whose_move_to_failed_fails_settles_on_the_next_pass_with_the_same_w
     let scene: RelinkScene = given_up_relink_scene("relink-give-up-move-fails");
     let handlers: RelinkRetries = RelinkRetries {
         said: String::from(THE_REASON),
+        retry: true,
     };
     scene.drive_to_the_last_claim(&handlers);
     // The move this control makes fail: the directory it moves into is not there, which is what a failed rename leaves

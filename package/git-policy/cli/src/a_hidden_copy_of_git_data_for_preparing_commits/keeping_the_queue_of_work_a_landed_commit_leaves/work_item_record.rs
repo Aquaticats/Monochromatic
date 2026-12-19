@@ -33,6 +33,9 @@ use std::path::{
 /// The record format version.
 pub const VERSION: u64 = 1;
 
+/// The field of a failed record that names the last try's answer.
+const LAST_FAILURE_FIELD: &str = "lastFailure";
+
 /// The work directory of a repository.
 pub fn work_directory(git_dir: &Path) -> PathBuf {
     return path_for_reading(git_dir, WORK_DIRECTORY);
@@ -169,6 +172,29 @@ impl WorkItem {
 
     /// The record's one JSON line.
     pub fn encode(&self) -> String {
+        // What: the record of an item with no last answer kept in it.
+        // Why:  the queue writes one item's bytes through one encoder, and only a failed record carries an answer.
+        // In TS: `return encodeWithLastFailure(this, undefined);`
+        return self.encode_with_last_failure(None);
+    }
+
+    /// What:
+    ///  The record's one JSON line,
+    ///  naming `last_failure` in `lastFailure` when one is given.
+    /// Why:
+    ///   A record that reached `failed` is read long after the worktree's notice and the reason beside the queue are gone,
+    ///  so a person who finds it there can see why the wrapper gave up.
+    ///   A record of an earlier release carries no such field,
+    ///  and every reader ignores a field it does not know.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// const encodeWithLastFailure = (item, lastFailure) => JSON.stringify({ ...item, ...(lastFailure !== undefined ? { lastFailure } : {}) });
+    /// ```
+    pub(crate) fn encode_with_last_failure(
+        &self,
+        last_failure: Option<&str>,
+    ) -> String {
         let mut fields: Map<String, Value> = Map::new();
         fields.insert(String::from("v"), Value::from(VERSION));
         fields.insert(String::from("tries"), Value::from(self.tries));
@@ -189,6 +215,12 @@ impl WorkItem {
         //  encodes exactly as it did before this field existed.
         if self.transport {
             fields.insert(String::from("transport"), Value::from(true));
+        }
+        // What: an answer the last try gave, when there is one to keep in the record.
+        // Why:  a failed relink names why it failed here so the record itself answers after its worktree is gone.
+        // In TS: `if (lastFailure !== undefined) fields.lastFailure = lastFailure;`
+        if let Some(reason) = last_failure {
+            fields.insert(String::from(LAST_FAILURE_FIELD), Value::from(reason));
         }
         return format!("{}\n", Value::Object(fields));
     }

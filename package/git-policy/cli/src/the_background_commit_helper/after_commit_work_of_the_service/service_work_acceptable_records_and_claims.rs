@@ -23,6 +23,12 @@ use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of
     Claimed,
     WorkItem,
 };
+/// Import the writer that puts a failed relink's answer into its own record.
+use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::name_the_last_failure;
+/// Import the kind whose failed record names its last try's answer.
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::WorkKind;
+/// Import the state whose record is the one a person reads after the worktree is gone.
+use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::FAILED;
 use std::path::Path;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_log_entry::warn;
 
@@ -52,16 +58,30 @@ pub fn is_acceptable(
 
 /// Moves the claims to `state` and stops renewing them;
 /// a claim that another instance took over is said,
-/// and left to it.
+/// and left to it;
+/// and a relink settled in `failed` with an answer keeps that answer in its record.
 pub(crate) fn settle_all(
     work_dir: &Path,
     held: &HeldClaims,
     claimed: &[Claimed],
     state: &str,
+    last_failure: Option<&str>,
 ) {
     for item in claimed {
-        if let Err(reason) = held.settle(work_dir, item.id.as_str(), state) {
-            warn(format!("{reason}").as_str());
+        match held.settle(work_dir, item.id.as_str(), state) {
+            Ok(()) => {
+                // What: the answer written into a failed relink's record, when this settlement has one.
+                // Why:  the record is what remains after the sidecar reason and the worktree's notice are gone.
+                // In TS: `if (state === FAILED && lastFailure && item.kind === 'relink') nameTheLastFailure(...)`
+                if let Some(reason) = last_failure
+                    && state == FAILED
+                    && item.item.kind == WorkKind::Relink
+                    && let Err(problem) = name_the_last_failure(work_dir, &item.item, reason)
+                {
+                    warn(problem.as_str());
+                }
+            }
+            Err(reason) => warn(format!("{reason}").as_str()),
         }
     }
 }

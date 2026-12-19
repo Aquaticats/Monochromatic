@@ -23,6 +23,8 @@
 
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_claim_renewal::HeldClaims;
 use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting;
+/// Import the settlement that writes a relink's answer into its failed record.
+use crate::the_background_commit_helper::after_commit_work_of_the_service::service_work_storage_claims_awaited::settle_all_awaiting_with_last_failure;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_kinds_and_their_names::Verdict;
 use crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_record::Claimed;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::the_names_states_lease_and_verdicts_of_a_queued_work_item::work_item_state_directories_and_claim_names::{
@@ -101,7 +103,22 @@ pub(crate) async fn settle_with_the_words(
         Verdict::Failed(reason) => {
             say_it_failed(kind, &item, reason.as_str());
             forget_the_reason(kind, &item);
-            return settle_all_awaiting(held, work_dir, vec![item], FAILED).await;
+            // What: the answer the failed record keeps, for a relink only.
+            // Why:  a person who later finds the record in `failed` needs to see what the handler gave up on.
+            // In TS: `const named = kind === 'relink' ? reason : undefined;`
+            let named: Option<&str> = if kind == "relink" {
+                Some(reason.as_str())
+            } else {
+                None
+            };
+            return settle_all_awaiting_with_last_failure(
+                held,
+                work_dir,
+                vec![item],
+                FAILED,
+                named,
+            )
+            .await;
         }
         Verdict::NoRemoteAtTheAddress {
             address,

@@ -164,6 +164,41 @@ fn a_record_round_trips() {
 }
 
 /// What:
+///  A record encoded with a last failure carries it as `lastFailure`,
+///  and encoding one without it carries no such field;
+///  a record with the field decodes to the same item.
+/// Why:
+///   A failed relink's record is read after the worktree's notice and the reason beside the queue are gone,
+///  so the record itself must say what the last try failed with,
+///  while every older record without the field still decodes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// assert(!item.encode().includes('lastFailure'));
+/// const text = item.encodeWithLastFailure('the tool failed');
+/// assert(JSON.parse(text).lastFailure === 'the tool failed');
+/// assert.deepEqual(WorkItem.decode(text), item);
+/// ```
+#[test]
+fn a_record_names_its_last_failure_without_changing_how_it_decodes() {
+    let original: WorkItem = item(WorkKind::Relink, "abc");
+    let plain: String = original.encode();
+    assert!(
+        !plain.contains("lastFailure"),
+        "a record with no last answer names none: {plain}"
+    );
+    let failed: String = original.encode_with_last_failure(Some("the tool failed"));
+    let parsed: serde_json::Value =
+        serde_json::from_str(failed.as_str()).expect("the record is JSON");
+    assert_eq!(parsed["lastFailure"], "the tool failed");
+    assert_eq!(
+        WorkItem::decode(failed.as_str()),
+        Ok(original),
+        "the field a reader may show is no part of the item's identity"
+    );
+}
+
+/// What:
 ///  A record keeps the directories of a repository whose path is not UTF-8,
 /// byte for byte.
 /// Why:
@@ -1844,7 +1879,7 @@ fn the_notice_of_a_given_up_push_is_made_before_the_record_is_failed() {
         id: &'a str,
         told: &'a std::cell::RefCell<Vec<bool>>,
     }
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Watching<'_> {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Watching<'_> {
         fn tell(
             &self,
             given_up: &WorkItem,
@@ -1911,7 +1946,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         .expect("claim")
         .expect("item");
     struct Refusing;
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Refusing {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Refusing {
         fn tell(
             &self,
             _given_up: &WorkItem,
@@ -1944,7 +1979,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         "it stays this instance's, to be settled once the notice is written"
     );
     struct Telling;
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Telling {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Telling {
         fn tell(
             &self,
             _given_up: &WorkItem,

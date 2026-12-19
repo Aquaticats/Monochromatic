@@ -9532,6 +9532,11 @@ and a copy that ended always leaves its record.
     - The read-only survey of issue 6383 ended with ten states it says need a round;
       its table is kept at `~/temp/agent/kept-survey-tables-2026-12-02/survey-of-issue-6383-table.md`,
       and its fix round was queued at order 124 (prefix `yt`) and has ended.
+      Note added 2026-12-19:
+      the scratch folder is gone;
+      the table stands at
+      `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6383-table.md`,
+      moved into the repository on 2026-12-04.
     What followed the owner's dialog,
     written at 2026-12-02T18:11:58-05:00:
     - A dialog of three questions was put to the owner at 2026-12-02T10:24:07-05:00 and read at 18:05:27-05:00.
@@ -9704,6 +9709,13 @@ and a copy that ended always leaves its record.
       (written at 2026-12-02T18:56:28-05:00;
       their tables and reports are copied to `~/temp/agent/kept-survey-tables-2026-12-02/`,
       which is scratch and expires a day after its last change).
+      Note added 2026-12-19:
+      the scratch folder is gone;
+      the survey and report of issue 6386 stand under
+      `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds-evidence/`,
+      and those of issues 6425 and 6440 under
+      `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/`,
+      moved into the repository on 2026-12-04.
       Issue 6386:
       twenty-four states,
       twelve to build;
@@ -10237,6 +10249,13 @@ and a copy that ended always leaves its record.
       and the round that finishes the guardrail's block of polls from another first writer's branch.
       Both first writers ran on Claude Sonnet and ended past their limit of 200,000 tokens with the work part done;
       their reports are kept in the session's scratch folder `kept-survey-tables-2026-12-02`.
+      Note added 2026-12-19:
+      the scratch folder is gone;
+      the two first writers' reports stand at
+      `package/claude-code-plugin/guardrail/doc/first-writers-report-on-the-guardrails-poll-block-2026-12-02.txt`
+      and
+      `package/claude-cpu-cap/daemon/doc/first-writers-report-on-the-watcher-seeing-runaway-children-2026-12-02.txt`,
+      moved into the repository on 2026-12-04.
       That makes twenty-three rounds against the ceiling of twenty the session set after the collapse.
       The owner answered two more questions,
       both in the decision record:
