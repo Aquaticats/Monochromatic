@@ -635,6 +635,18 @@ run = ["mise run build", "mise run forward:argv"]
           },
         },),
         it({
+          name: 'excludes a Gradle package build folder from package sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/ts/build.gradle.kts', '',);
+            await mkdir(join(fixture.root, 'package/demo/ts/build',), { recursive: true, },);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!build/**", "!**/build/**"])',);
+            expect(tsText,).not.toContain('"build/**"',);
+          },
+        },),
+        it({
           name: 'excludes generated sources from package sources',
           fn: async () => {
             const fixture = await makeFixture();
@@ -1129,7 +1141,7 @@ run = "podman ps"
             expect(inlinePlan?.extraBinaries,).toEqual(['ffmpeg'],);
             expect(shellPlan?.extraBinaries,).toEqual(['podman'],);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["-version"])',);
             expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
           },
         },),

@@ -208,6 +208,10 @@ export type PackageInfo = {
    */
   readonly hasCargo: boolean;
   /**
+   Whether the package has a Gradle build and therefore a Gradle build folder.
+   */
+  readonly hasGradle: boolean;
+  /**
    Whether the package holds OpenTofu configuration and therefore a provider cache and state in the checkout.
    */
   readonly hasOpenTofu: boolean;
