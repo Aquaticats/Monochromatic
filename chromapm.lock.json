@@ -60,6 +60,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-musl.zip",
           "sha256": "f8fbc2b0bdb495733e70306a627e4ea86d82ae6d4193b7f0a1c941a7c33f7d71"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip",
+          "sha256": "f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67"
         }
       }
     },
@@ -1576,5 +1580,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:67b33d01fff1c028133b5af7ffd43ef05184cfa083c74a5fc9d6889ec40f30f5"
+  "digest": "sha256:a01423ea1bf248e9784b7ffac5a2720dd42e313e896a75aabe60929e27a38f55"
 }
