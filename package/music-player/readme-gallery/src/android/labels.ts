@@ -262,6 +262,22 @@ export async function findMediaCard(
 export function labelInTree(
   { label, nodes, }: { readonly label: LabelMatch; readonly nodes: readonly UiNode[] },
 ): UiNode | undefined {
+  if (label.inSearchResults === true) {
+    /**
+     The search field marks the active pane. A wide deck can carry the same title in a separate pane.
+     */
+    const field = nodes.find(function isSearch(node,) {
+      return node.className.endsWith('EditText',);
+    },);
+    if (field === undefined)
+      return undefined;
+    return nodes.find(function result(node,) {
+      return (node.rect.top >= field.rect.bottom)
+        && (node.rect.left < field.rect.right)
+        && (node.rect.right > field.rect.left)
+        && labelMatches({ label, node, },);
+    },);
+  }
   return nodes.find(function matches(node,): boolean {
     return labelMatches({ label, node, },);
   },);

@@ -12,7 +12,10 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { UiNode, } from './driver.ts';
-import { labelInTree, labelMatches, } from './labels.ts';
+import {
+  labelInTree,
+  labelMatches,
+} from './labels.ts';
 import {
   description,
   descriptionPrefix,
@@ -48,7 +51,7 @@ await describe({
   name: labelMatches.name,
   children: [
     it({
-      name: 'selects the result rather than the identical deck title on the unfolded phone',
+      name: 'selects the search result when the deck repeats its title on the unfolded phone',
       fn: async () => {
         // Fold accessibility dump while the search for paper and the matching deck were both visible.
         const deck = {
@@ -67,8 +70,10 @@ await describe({
           rect: { left: 1233, top: 300, right: 1574, bottom: 359, },
         };
         const nodes = [deck, field, row,];
+        const cover = [field, row,];
         const label = { ...text(PLAY_TRACK,), inSearchResults: true, };
         expect(labelInTree({ label, nodes, },),).toBe(row,);
+        expect(labelInTree({ label, nodes: cover, },),).toBe(row,);
         expect(labelInTree({ label, nodes: [deck, field,], },),).toBeUndefined();
         expect(labelInTree({ label, nodes: [row,], },),).toBeUndefined();
         expect(labelInTree({ label: text(PLAY_TRACK,), nodes, },),).toBe(deck,);
