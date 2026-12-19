@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T02:21:05-05:00)
+### The coordinating session's open work (2026-12-19T02:22:01-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -525,9 +525,11 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     And my already signed in browser shows everything unavailable.").
     Agents that ended during the outage could not delete their machines:
     the `aquati.cat` re-probe's and the workspace writers' were destroyed by hand at 01:45.
-    Open:
-    read Beam's CPU quota before moving comparisons there;
-    the spot quota refused a create just before the outage.
+    Beam prints no account vCPU limit
+    (`package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`,
+    section "What is open"),
+    and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
+    at 02:27 no machine of this session's agents ran there.
 2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
     pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
     so every checkout had its own store folders
