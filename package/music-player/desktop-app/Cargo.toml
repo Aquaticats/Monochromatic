@@ -102,17 +102,6 @@ serde_json = { workspace = true }
 # exact pin, the same as i-slint-backend-winit and slint-build in this file.
 slint = { workspace = true, features = [ "backend-winit", "renderer-femtovg", "renderer-software", ] }
 symphonia = { workspace = true, features = ["all"] }
-# Drives the Turso cache async API from the cache-service actor thread
-# (src/peakcache.rs). The actor owns ONE current-thread runtime
-# (`Builder::new_current_thread().enable_all()`), the only async surface in the
-# app: the realtime audio callback and the engine park/unpark loop stay
-# synchronous, and the rest of the code reaches the cache through the blocking
-# `CacheHandle`. Feature set settled by the Step-0 spike: `rt` (build the
-# current-thread runtime), `sync` (the request `mpsc` + reply `oneshot` the
-# handle blocks on), `macros` (`select!` to bias reads ahead of a cold sweep's
-# queued writes). NOT `rt-multi-thread`: one actor thread is enough and the spike
-# confirmed a current-thread runtime drives Turso's local futures.
-tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 # Unicode normalization for search and folder collation (src/folder_rail.rs, src/search_matcher.rs,
 # src/non_spacing_mark.rs). NFD decomposition plus the combining-mark test let accented and
 # decomposed names sort and match the same way the Kotlin app does, so the search page and the
@@ -120,8 +109,7 @@ tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 unicode-normalization = { workspace = true }
 # The logging facade and its subscriber (src/logging.rs). tracing mirrors the shared
 # truepeak-core logging; tracing-subscriber installs the stderr sink with an env-filter
-# (RUST_LOG, default `info`). Both already resolve transitively (turso -> tracing), so this
-# only promotes them to direct deps. The subscriber is installed with `try_init`, so the
+# (RUST_LOG, default `info`). The subscriber is installed with `try_init`, so the
 # `tracing-log` bridge from tracing-subscriber's default features turns `log` records into
 # tracing events too (issue 1010: the file dialog library reports a folder chooser's failure
 # only through `log`). ICU's `log`-routed CJK-segmentation warnings stay silent because the
@@ -135,15 +123,12 @@ tracing-subscriber = { workspace = true, features = ["env-filter"] }
 # that src/peakcache_service.rs and src/peak_swap.rs / src/measure.rs now drive. A path
 # dependency (not a version) because it is an unpublished in-repo crate; it carries its
 # own empty [workspace] table, so this path dep does not pull it into a shared cargo
-# workspace. The `service` feature is what pulls Turso (the pure-Rust SQLite rewrite: no
-# C SQLite, no cc toolchain, cross-compiles as cleanly as symphonia; the Step-0 spike
-# confirmed a Linux build+run, a clean `x86_64-pc-windows-gnu` check, and that committed
-# rows survive a hard process kill) and Tokio transitively, so the desktop no longer names
-# either directly; the cache's on-disk decision schema and its exact-over-probe precedence
-# live in the shared crate. The privacy guarantee is unchanged: only `fingerprint (u64) ->
-# decision` rows hit disk, never a path. The `fingerprint` feature adds the shared
-# `track_fingerprint` (XXH3-64 through `twox-hash`, run-time AVX2/SSE2/NEON selection, no
-# `-C target-feature` flag) that src/peakcache.rs calls; see
+# workspace. The `service` feature pulls `rusqlite` with `bundled` SQLite 3 (synchronous,
+# no async runtime needed); the cache's on-disk decision schema and its exact-over-probe
+# precedence live in the shared crate. The privacy guarantee is unchanged: only
+# `fingerprint (u64) -> decision` rows hit disk, never a path. The `fingerprint` feature
+# adds the shared `track_fingerprint` (XXH3-64 through `twox-hash`, run-time AVX2/SSE2/NEON
+# selection, no `-C target-feature` flag) that src/peakcache.rs calls; see
 # ../../../doc/decision/music-player-fingerprint-hash.md.
 truepeak-core = { path = "../truepeak-core", features = ["service", "fingerprint"], version = "=0.2.0" }
 trash = { workspace = true }
@@ -319,7 +304,6 @@ slint = ">=1.19.1"
 slint-build = ">=1.19.1"
 swash = ">=0.2.11"
 symphonia = ">=0.6.1"
-tokio = ">=1.54.2"
 tracing = ">=0.1.45"
 tracing-subscriber = ">=0.3.24"
 trash = ">=5.4.1"

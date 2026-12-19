@@ -23,7 +23,10 @@ import {
   writeFile,
 } from 'node:fs/promises';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import { join, } from 'node:path';
+import {
+  basename,
+  join,
+} from 'node:path';
 
 import {
   describe,
@@ -262,6 +265,9 @@ await describe({
         const entries = await readdir(IMAGES,);
         expect(entries,).toContain(IMAGE_FILE_NAME,);
         expect(entries,).not.toContain(TEMPLATE_FILE_NAME,);
+        expect(entries.filter(function isNotBaseImage(name,) {
+          return name !== IMAGE_FILE_NAME;
+        },),).toStrictEqual([],);
         expect(entries.filter(function isPartFile(name,) {
           return name.startsWith('.',);
         },),).toStrictEqual([],);
@@ -288,16 +294,21 @@ await describe({
          Path the bake answered.
          */
         const templatePath = await ensureLinuxTemplate(SPEC,);
-        expect(templatePath,).toBe(join(
+        expect(templatePath,).not.toBe(join(
           IMAGES,
           TEMPLATE_FILE_NAME,
         ),);
+        expect(basename(templatePath,)
+          .startsWith('template-cut-off-',),).toBe(true,);
+        expect(templatePath.endsWith('.qcow2',),).toBe(true,);
         expect(await readFile(templatePath, 'utf8',),).toBe(WHOLE_TEMPLATE,);
         /**
-         Every name in the images folder, which holds no part file beside the
-         complete template.
+         Every name in the images folder, which holds no part file and no undated
+         template beside the complete dated one.
          */
         const entries = await readdir(IMAGES,);
+        expect(entries,).toContain(basename(templatePath,),);
+        expect(entries,).not.toContain(TEMPLATE_FILE_NAME,);
         expect(entries.filter(function isPartFile(name,) {
           return name.startsWith('.',);
         },),).toStrictEqual([],);

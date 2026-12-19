@@ -22,7 +22,7 @@
 //!
 //! The probe resolver,
 //!  the track fingerprint (feature `fingerprint`),
-//!  and the Turso decision cache (feature `service`) sit on top of that foundation.
+//!  and the SQLite decision cache (feature `service`) sit on top of that foundation.
 //!  There is no classifier:
 //!  the shipped policy is classifier-free.
 
@@ -76,7 +76,7 @@ mod resolve;
 mod fingerprint;
 
 /// The persistent decision cache,
-///  backed by Turso,
+///  backed by SQLite (`rusqlite`),
 ///  behind the `service` feature.
 #[cfg(feature = "service")]
 mod cache;

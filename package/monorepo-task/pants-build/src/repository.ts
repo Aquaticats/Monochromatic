@@ -15,6 +15,7 @@
 import {
   type Dirent,
   existsSync,
+  lstatSync,
   readFileSync,
   readdirSync,
   statSync,
@@ -42,6 +43,12 @@ import {
   readToml,
   tasksOf,
 } from './toml.ts';
+import {
+  NOT_A_GIT_CHECKOUT,
+  type TrackedPaths,
+  trackedPathKind,
+  trackedPathsOf,
+} from './tracked-files.ts';
 import type {
   PackageInfo,
   RepositoryTasks,
@@ -117,6 +124,10 @@ export type Generation = {
    Planned root tasks.
    */
   readonly rootPlans: ReadonlyMap<string, TaskPlan>;
+  /**
+   Package metadata keyed by repository-relative package path.
+   */
+  readonly packageInfo: ReadonlyMap<string, PackageInfo>;
 };
 
 /**
@@ -215,38 +226,95 @@ function packageIgnoresGeneratedSources({
 }
 
 /**
- List one package's top-level entries as invalidation globs.
+ List one package's top-level tracked entries as invalidation globs.
 
  @param repoRoot - repository root
 
  @param packagePath - package path relative to root
 
- @returns entry list with directories ending in 
+ @param excludedOutputs - declared outputs to leave out
+
+ @param trackedPaths - tracked paths from Git, or null outside a Git checkout
+
+ @returns entry list with directories ending in `/**`
  */
 function invalidationEntries({
   repoRoot,
   packagePath,
+  excludedOutputs = [],
+  trackedPaths,
 }: {
   readonly repoRoot: string;
   readonly packagePath: string;
+  readonly excludedOutputs?: readonly string[];
+  readonly trackedPaths: TrackedPaths;
 },): string[] {
+  /**
+   Collected values in output order.
+   */
+  const out: string[] = [];
+  if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
+    /**
+     Top-level names of tracked files in the package.
+     */
+    const names = new Set<string>();
+    /**
+     Top-level names that are directories in the tracked tree.
+     */
+    const directories = new Set<string>();
+    /**
+     Repository-relative prefix of the package.
+     */
+    const prefix = `${packagePath}/`;
+    for (const path of trackedPaths) {
+      if (!path.startsWith(prefix,)) {
+        continue;
+      }
+      /**
+       Package-relative path of the tracked file.
+       */
+      const rest = path.slice(prefix.length,);
+      /**
+       First slash separating top-level name from the rest of the path.
+       */
+      const slash = rest.indexOf('/',);
+      if (slash === (-1)) {
+        names.add(rest,);
+        continue;
+      }
+      /**
+       Top-level directory name.
+       */
+      const name = rest.slice(
+        0,
+        slash,
+      );
+      names.add(name,);
+      directories.add(name,);
+    }
+    for (const name of [...names].toSorted()) {
+      if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
+        || excludedOutputs.includes(name,)) {
+        continue;
+      }
+      out.push(directories.has(name,) ? `${name}/**` : name,);
+    }
+    return out;
+  }
   /**
    Value of packageRoot.
    */
   const packageRoot = join(
     repoRoot,
-    packagePath
+    packagePath,
   );
-  if (!existsSync(packageRoot)) {
+  if (!existsSync(packageRoot,)) {
     return [];
   }
-  /**
-   Collected values in output order.
-   */
-  const out: string[] = [];
-  for (const name of readdirSync(packageRoot)
+  for (const name of readdirSync(packageRoot,)
     .toSorted()) {
-    if (IGNORED_PACKAGE_ENTRIES.has(name) || name.startsWith('.')) {
+    if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
+      || excludedOutputs.includes(name,)) {
       continue;
     }
     /**
@@ -254,15 +322,15 @@ function invalidationEntries({
      */
     const absolute = join(
       packageRoot,
-      name
+      name,
     );
     try {
-      if (statSync(absolute)
+      if (statSync(absolute,)
         .isDirectory()) {
         out.push(`${name}/**`,);
       }
       else {
-        out.push(name);
+        out.push(name,);
       }
     }
     catch (error) {
@@ -473,21 +541,25 @@ const SCANNED_SKIPPED_DIRECTORIES = new Set([
 ]);
 
 /**
- Scan one package's source files for external repository inputs and host
- programs called through child_process.
+ Scan one package's tracked source files for external repository inputs and
+ host programs called through child_process.
 
  @param repoRoot - repository root
 
  @param packagePath - repository-relative package path
+
+ @param trackedPaths - tracked paths from Git, or null outside a Git checkout
 
  @returns external inputs and literal child_process commands
  */
 function scanPackageSources({
   repoRoot,
   packagePath,
+  trackedPaths,
 }: {
   readonly repoRoot: string;
   readonly packagePath: string;
+  readonly trackedPaths: TrackedPaths;
 },): {
   readonly externalInputs: readonly string[];
   readonly scriptCommands: readonly string[];
@@ -506,89 +578,104 @@ function scanPackageSources({
    */
   const envNames = new Set<string>();
   /**
-   Directories still to scan.
+   Source files to scan, each with its package-relative name and repository-relative path.
    */
-  const stack: string[] = [
-    join(
-      repoRoot,
-      packagePath,
-    ),
-  ];
-  while (stack.length > 0) {
+  const sourceFiles: {
+    readonly absolute: string;
+    readonly name: string;
+    readonly relativePath: string;
+  }[] = [];
+  if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
     /**
-     Directory being read.
+     Repository-relative prefix of the package.
      */
-    const directory = stack.pop();
-    if (directory === undefined) {
-      continue;
-    }
-    /**
-     Entries of the directory.
-     */
-    let entries: Dirent[] = [];
-    try {
-      entries = readdirSync(
-        directory,
-        { withFileTypes: true, },
-      );
-    }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        continue;
-      }
-      continue;
-    }
-    for (const entry of entries) {
-      if (entry.isSymbolicLink()) {
+    const prefix = `${packagePath}/`;
+    for (const trackedPath of trackedPaths) {
+      if (!trackedPath.startsWith(prefix,)) {
         continue;
       }
       /**
-       Absolute path of the entry.
+       Package-relative path of the tracked file.
+       */
+      const rest = trackedPath.slice(prefix.length,);
+      /**
+       Path segments after the package directory.
+       */
+      const segments = rest.split('/',);
+      /**
+       File name of the tracked source.
+       */
+      const name = segments.at(-1,)
+        ?? '';
+      /**
+       Directory segments between the package and the source file.
+       */
+      const directorySegments = segments.slice(
+        0,
+        -1,
+      );
+      if (directorySegments.some(function skippedDirectory(segment: string,) {
+        return SCANNED_SKIPPED_DIRECTORIES.has(segment,) || segment.startsWith('.',);
+      },)) {
+        continue;
+      }
+      if (!SCANNED_SOURCE_EXTENSIONS.some(function extensionMatches(extension: string,) {
+        return name.endsWith(extension,);
+      },)) {
+        continue;
+      }
+      /**
+       Absolute path of the tracked source file.
        */
       const absolute = join(
-        directory,
-        entry.name,
+        repoRoot,
+        trackedPath,
       );
-      if (entry.isDirectory()) {
-        if (SCANNED_SKIPPED_DIRECTORIES.has(entry.name,)
-          || entry.name
-            .startsWith('.',)) {
+      try {
+        if (lstatSync(absolute,)
+          .isSymbolicLink()) {
           continue;
         }
-        stack.push(absolute,);
+      }
+      catch (error) {
+        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+          continue;
+        }
         continue;
       }
-      if ((!entry.isFile()) || (!SCANNED_SOURCE_EXTENSIONS.some(function extensionMatches(extension: string,) {
-        return entry.name
-          .endsWith(extension,);
-      },))) {
-        continue;
-      }
-      /**
-       Repository-relative path of the source file.
-       */
-      const relativePath = relative(
-        repoRoot,
+      sourceFiles.push({
         absolute,
-      )
-        .replaceAll(
-        '\\',
-        '/',
-        );
+        name,
+        relativePath: trackedPath,
+      },);
+    }
+  }
+  else {
+    /**
+     Directories still to scan.
+     */
+    const stack: string[] = [
+      join(
+        repoRoot,
+        packagePath,
+      ),
+    ];
+    while (stack.length > 0) {
       /**
-       Whether this source file is a test or a test fixture.
+       Directory being read.
        */
-      const isTestFile = /\.(?:unit\.test|browser\.test|e2e\.test|test)\./u.test(entry.name,)
-        || relativePath.includes('/tests/',)
-        || relativePath.includes('/test-fixture/',);
+      const directory = stack.pop();
+      if (directory === undefined) {
+        continue;
+      }
       /**
-       Source text.
+       Entries of the directory.
        */
-      let text = '';
+      let entries: Dirent[] = [];
       try {
-        text = readFileSync(
-          absolute,
-          'utf8',
+        entries = readdirSync(
+          directory,
+          { withFileTypes: true, },
         );
       }
       catch (error) {
@@ -597,188 +684,258 @@ function scanPackageSources({
         }
         continue;
       }
-      if (text.length > MAX_SCANNED_FILE_BYTES) {
+      for (const entry of entries) {
+        if (entry.isSymbolicLink()) {
+          continue;
+        }
+        /**
+         Absolute path of the entry.
+         */
+        const absolute = join(
+          directory,
+          entry.name,
+        );
+        if (entry.isDirectory()) {
+          if (SCANNED_SKIPPED_DIRECTORIES.has(entry.name,)
+            || entry.name
+              .startsWith('.',)) {
+            continue;
+          }
+          stack.push(absolute,);
+          continue;
+        }
+        if ((!entry.isFile()) || (!SCANNED_SOURCE_EXTENSIONS.some(function extensionMatches(extension: string,) {
+          return entry.name
+            .endsWith(extension,);
+        },))) {
+          continue;
+        }
+        sourceFiles.push({
+          absolute,
+          name: entry.name,
+          relativePath: relative(
+            repoRoot,
+            absolute,
+          )
+            .replaceAll(
+            '\\',
+            '/',
+            ),
+        },);
+      }
+    }
+  }
+  for (const sourceFile of sourceFiles) {
+    /**
+     Absolute path of the source file.
+     */
+    const { absolute, } = sourceFile;
+    /**
+     Repository-relative path of the source file.
+     */
+    const { relativePath, } = sourceFile;
+    /**
+     Whether this source file is a test or a test fixture.
+     */
+    const isTestFile = /\.(?:unit\.test|browser\.test|e2e\.test|test)\./u.test(sourceFile.name,)
+      || relativePath.includes('/tests/',)
+      || relativePath.includes('/test-fixture/',);
+    /**
+     Source text.
+     */
+    let text = '';
+    try {
+      text = readFileSync(
+        absolute,
+        'utf8',
+      );
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
         continue;
       }
-      for (const match of text.matchAll(/(?<quote>['"`])(?<body>[^'"`\n]+)\k<quote>/gu,)) {
+      continue;
+    }
+    if (text.length > MAX_SCANNED_FILE_BYTES) {
+      continue;
+    }
+    for (const match of text.matchAll(/(?<quote>['"`])(?<body>[^'"`\n]+)\k<quote>/gu,)) {
+      /**
+       Raw literal text.
+       */
+      let candidate = (match.groups
+        ?.body
+        ?? '').trim();
+      /**
+       Index of an interpolation cut.
+       */
+      const interpolation = candidate.indexOf('${',);
+      if (interpolation !== (-1)) {
         /**
-         Raw literal text.
+         Literal prefix before the interpolation.
          */
-        let candidate = (match.groups
-          ?.body
-          ?? '').trim();
+        const prefix = candidate.slice(
+          0,
+          interpolation,
+        );
+        if (!prefix.endsWith('/',)) {
+          continue;
+        }
+        candidate = prefix;
+      }
+      if (candidate.startsWith('./',)) {
+        candidate = candidate.slice(2,);
+      }
+      if ((candidate === '') || candidate.startsWith('/',)
+        || candidate.startsWith('..',)
+        || (candidate.startsWith('.',) && (!candidate.startsWith('.github/',)))) {
+        continue;
+      }
+      if (/[\s\\:?<>|,()]/u.test(candidate,)) {
+        continue;
+      }
+      /**
+       Whether this literal names one of the repository inputs packages
+       read outside their own folder.
+       */
+      const sharedInput = candidate.startsWith('.github/',)
+        || candidate.startsWith('package/test-fixture/',)
+        || (candidate === 'package/*/*/package.json');
+      if (!sharedInput) {
+        continue;
+      }
+      if (candidate.startsWith(`${packagePath}/`) || (candidate === packagePath)) {
+        continue;
+      }
+      if (candidate.includes('*',)) {
         /**
-         Index of an interpolation cut.
+         Literal directory prefix before the first glob wildcard.
          */
-        const interpolation = candidate.indexOf('${',);
-        if (interpolation !== (-1)) {
-          /**
-           Literal prefix before the interpolation.
-           */
-          const prefix = candidate.slice(
-            0,
-            interpolation,
-          );
-          if (!prefix.endsWith('/',)) {
-            continue;
-          }
-          candidate = prefix;
-        }
-        if (candidate.startsWith('./',)) {
-          candidate = candidate.slice(2,);
-        }
-        if ((candidate === '') || candidate.startsWith('/',)
-          || candidate.startsWith('..',)
-          || (candidate.startsWith('.',) && (!candidate.startsWith('.github/',)))) {
-          continue;
-        }
-        if (/[\s\\:?<>|,()]/u.test(candidate,)) {
-          continue;
-        }
+        const prefix = candidate.slice(
+          0,
+          candidate.indexOf('*',),
+        );
         /**
-         Whether this literal names one of the repository inputs packages
-         read outside their own folder.
+         Directory checked for the wildcard's fixed prefix.
          */
-        const sharedInput = candidate.startsWith('.github/',)
-          || candidate.startsWith('package/test-fixture/',)
-          || (candidate === 'package/*/*/package.json');
-        if (!sharedInput) {
-          continue;
-        }
-        if (candidate.startsWith(`${packagePath}/`) || (candidate === packagePath)) {
-          continue;
-        }
-        if (candidate.includes('*',)) {
-          /**
-           Literal directory prefix before the first glob wildcard.
-           */
-          const prefix = candidate.slice(
-            0,
-            candidate.indexOf('*',),
-          );
-          /**
-           Directory checked for the wildcard's fixed prefix.
-           */
-          const prefixDirectory = prefix.endsWith('/',) ? prefix.slice(
-            0,
-            -1,
-          ) : prefix;
-          if ((prefixDirectory === '') || (!existsSync(join(
-            repoRoot,
-            prefixDirectory,
-          ),))) {
-            continue;
-          }
-          externalInputs.add(candidate,);
-          continue;
-        }
-        /**
-         Candidate path without an edge slash.
-         */
-        const withoutTrailing = candidate.endsWith('/',) ? candidate.slice(
+        const prefixDirectory = prefix.endsWith('/',) ? prefix.slice(
           0,
           -1,
-        ) : candidate;
-        if (withoutTrailing === '') {
-          continue;
-        }
-        /**
-         Absolute candidate path at the repository root.
-         */
-        const absoluteCandidate = join(
+        ) : prefix;
+        if ((prefixDirectory === '') || (trackedPathKind({
           repoRoot,
-          withoutTrailing,
-        );
-        if (!existsSync(absoluteCandidate,)) {
+          relativePath: prefixDirectory,
+          trackedPaths,
+        },) === 'absent')) {
           continue;
         }
-        /**
-         Whether the candidate is a directory.
-         */
-        let isDirectory = false;
-        try {
-          isDirectory = statSync(absoluteCandidate,)
-            .isDirectory();
-        }
-        catch (error) {
-          if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-            continue;
-          }
-          continue;
-        }
-        /**
-         Path of this candidate relative to the package directory.
-         */
-        const fromPackage = relative(
-          join(
-            repoRoot,
-            packagePath,
-          ),
-          absoluteCandidate,
-        );
-        if (!fromPackage.startsWith('..',)) {
-          continue;
-        }
-        externalInputs.add(
-          (candidate.endsWith('/',) || isDirectory)
-            ? `${withoutTrailing}/**`
-            : withoutTrailing,
-        );
-      }
-      for (const match of text.matchAll(/process\.env\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
-        /**
-         Environment variable name.
-         */
-        const name = match.groups
-          ?.name;
-        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
-          envNames.add(name,);
-        }
-      }
-      for (const match of text.matchAll(/process\.env\[\s*['"](?<name>[A-Z][A-Z0-9_]+)['"]\s*\]/gu,)) {
-        /**
-         Environment variable name.
-         */
-        const name = match.groups
-          ?.name;
-        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
-          envNames.add(name,);
-        }
-      }
-      for (const match of text.matchAll(/\benv\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
-        /**
-         Environment variable name.
-         */
-        const name = match.groups
-          ?.name;
-        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
-          envNames.add(name,);
-        }
-      }
-      for (const match of text.matchAll(/['"](?<name>[A-Z][A-Z0-9]*_[A-Z0-9_]+)['"]/gu,)) {
-        /**
-         Environment variable name.
-         */
-        const name = match.groups
-          ?.name;
-        if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)
-          && (!name.endsWith('_ENV',))) {
-          envNames.add(name,);
-        }
-      }
-      if (isTestFile) {
+        externalInputs.add(candidate,);
         continue;
       }
-      for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
-        /**
-         Program name from a literal first argument.
-         */
-        const command = (match.groups
-          ?.command
-          ?? '').trim();
-        if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
-          scriptCommands.add(command,);
-        }
+      /**
+       Candidate path without an edge slash.
+       */
+      const withoutTrailing = candidate.endsWith('/',) ? candidate.slice(
+        0,
+        -1,
+      ) : candidate;
+      if (withoutTrailing === '') {
+        continue;
+      }
+      /**
+       Absolute candidate path at the repository root.
+       */
+      const absoluteCandidate = join(
+        repoRoot,
+        withoutTrailing,
+      );
+      /**
+       Kind of the candidate path in the tracked tree or fixture.
+       */
+      const candidateKind = trackedPathKind({
+        repoRoot,
+        relativePath: withoutTrailing,
+        trackedPaths,
+      },);
+      if (candidateKind === 'absent') {
+        continue;
+      }
+      /**
+       Whether the candidate is a directory.
+       */
+      const isDirectory = candidateKind === 'directory';
+      /**
+       Path of this candidate relative to the package directory.
+       */
+      const fromPackage = relative(
+        join(
+          repoRoot,
+          packagePath,
+        ),
+        absoluteCandidate,
+      );
+      if (!fromPackage.startsWith('..',)) {
+        continue;
+      }
+      externalInputs.add(
+        (candidate.endsWith('/',) || isDirectory)
+          ? `${withoutTrailing}/**`
+          : withoutTrailing,
+      );
+    }
+    for (const match of text.matchAll(/process\.env\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
+      /**
+       Environment variable name.
+       */
+      const name = match.groups
+        ?.name;
+      if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+        envNames.add(name,);
+      }
+    }
+    for (const match of text.matchAll(/process\.env\[\s*['"](?<name>[A-Z][A-Z0-9_]+)['"]\s*\]/gu,)) {
+      /**
+       Environment variable name.
+       */
+      const name = match.groups
+        ?.name;
+      if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+        envNames.add(name,);
+      }
+    }
+    for (const match of text.matchAll(/\benv\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
+      /**
+       Environment variable name.
+       */
+      const name = match.groups
+        ?.name;
+      if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)) {
+        envNames.add(name,);
+      }
+    }
+    for (const match of text.matchAll(/['"](?<name>[A-Z][A-Z0-9]*_[A-Z0-9_]+)['"]/gu,)) {
+      /**
+       Environment variable name.
+       */
+      const name = match.groups
+        ?.name;
+      if ((name !== undefined) && (name.length <= MAX_ENV_NAME_LENGTH)
+        && (!name.endsWith('_ENV',))) {
+        envNames.add(name,);
+      }
+    }
+    if (isTestFile) {
+      continue;
+    }
+    for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
+      /**
+       Program name from a literal first argument.
+       */
+      const command = (match.groups
+        ?.command
+        ?? '').trim();
+      if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
+        scriptCommands.add(command,);
       }
     }
   }
@@ -791,7 +948,8 @@ function scanPackageSources({
 
 /**
  Repository-relative inputs a package manifest declares under its `pants.inputs`
- list, keeping existing files and directories and ignoring malformed entries.
+ list, keeping tracked files and directories plus explicit declarations of
+ ignored files, and ignoring malformed entries.
 
  @param repoRoot - repository root
 
@@ -799,16 +957,20 @@ function scanPackageSources({
 
  @param packagePath - repository-relative package path
 
+ @param trackedPaths - tracked paths from Git, or null outside a Git checkout
+
  @returns declared repository-relative inputs
  */
 function declaredInputsOf({
   repoRoot,
   manifest,
   packagePath,
+  trackedPaths,
 }: {
   readonly repoRoot: string;
   readonly manifest: { readonly pants?: unknown; };
   readonly packagePath: string;
+  readonly trackedPaths: TrackedPaths;
 },): string[] {
   /**
    Decoded `pants` table, when the manifest carries one.
@@ -847,21 +1009,28 @@ function declaredInputsOf({
       continue;
     }
     /**
-     Absolute path of the declared input.
+     Kind of the declared input in the tracked tree or fixture.
      */
-    const absolute = join(
+    const kind = trackedPathKind({
       repoRoot,
-      candidate,
-    );
-    if (!existsSync(absolute,)) {
+      relativePath: candidate,
+      trackedPaths,
+    },);
+    if (kind === 'absent') {
+      if (trackedPaths === NOT_A_GIT_CHECKOUT) {
+        continue;
+      }
+      /**
+       Declared path without a trailing slash.
+       */
+      const normalized = candidate.replace(
+        /\/+$/u,
+        '',
+      );
+      out.push(candidate.endsWith('/',) ? `${normalized}/**` : candidate,);
       continue;
     }
-    /**
-     Whether the declared path is a directory.
-     */
-    const isDirectory = statSync(absolute,)
-      .isDirectory();
-    out.push(isDirectory ? `${candidate.replace(
+    out.push(kind === 'directory' ? `${candidate.replace(
       /\/+$/u,
       '',
     )}/**` : candidate,);
@@ -965,13 +1134,62 @@ function taskPlacementsOf({
       }
     }
     /**
+     Package-relative paths or globs the task writes in the checkout.
+     */
+    const outputs: string[] = [];
+    if (entry.outputs !== undefined) {
+      if (!Array.isArray(entry.outputs,)) {
+        throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs must be a list of package-relative paths`,);
+      }
+      for (const item of entry.outputs) {
+        if ((typeof item) !== 'string') {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs has a non-string entry ${String(item)}`,);
+        }
+        /**
+         Trimmed output path with a leading `./` removed.
+         */
+        let candidate = item.trim();
+        if (candidate.startsWith('./',)) {
+          candidate = candidate.slice(2,);
+        }
+        /**
+         Whether the candidate is an empty path.
+         */
+        const isEmpty = candidate === '';
+        /**
+         Whether the candidate is an absolute path.
+         */
+        const isAbsolute = candidate.startsWith('/',);
+        /**
+         Path segments of the candidate.
+         */
+        const segments = candidate.split('/',);
+        /**
+         Whether the candidate ascends out of the package.
+         */
+        const hasParentSegment = segments.includes('..',);
+        if (isEmpty
+          || isAbsolute
+          || hasParentSegment) {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs names invalid path ${JSON.stringify(item)}`,);
+        }
+        if (candidate.endsWith('/',)) {
+          candidate = `${candidate}**`;
+        }
+        if (!outputs.includes(candidate,)) {
+          outputs.push(candidate,);
+        }
+      }
+    }
+    /**
      Whether the declaration sets any field the generator reads.
      */
     const hasDeclaredField = workspace
       || session
       || manual
       || (binaries.length > 0)
-      || (env.length > 0);
+      || (env.length > 0)
+      || (outputs.length > 0);
     if (hasDeclaredField) {
       out[taskName] = {
         workspace,
@@ -979,6 +1197,7 @@ function taskPlacementsOf({
         manual,
         binaries,
         env,
+        outputs,
       };
     }
   }
@@ -1001,23 +1220,29 @@ function declarationManifestOf({
   repoRoot,
   packagePath,
   manifest,
+  trackedPaths,
 }: {
   readonly repoRoot: string;
   readonly packagePath: string;
   readonly manifest?: { readonly pants?: unknown; };
+  readonly trackedPaths: TrackedPaths;
 },): { readonly pants?: unknown } {
   if (manifest !== undefined) {
     return manifest;
   }
   /**
+   Repository-relative path of the sidecar declaration file.
+   */
+  const sidecarRelativePath = `${packagePath}/pants-tasks.json`;
+  /**
    Sidecar declaration file of a package without a package.json.
    */
   const sidecarPath = join(
     repoRoot,
-    packagePath,
-    'pants-tasks.json',
+    sidecarRelativePath,
   );
-  if (!existsSync(sidecarPath,)) {
+  if (((trackedPaths === NOT_A_GIT_CHECKOUT) && (!existsSync(sidecarPath,)))
+    || ((trackedPaths !== NOT_A_GIT_CHECKOUT) && (!trackedPaths.has(sidecarRelativePath,)))) {
     return {};
   }
   /**
@@ -1054,9 +1279,11 @@ function declarationManifestOf({
 function packageInfosOf({
   repoRoot,
   packages,
+  trackedPaths,
 }: {
   readonly repoRoot: string;
   readonly packages: readonly string[];
+  readonly trackedPaths: TrackedPaths;
 },): Map<string, PackageInfo> {
   /**
    Value of nameToPath.
@@ -1075,14 +1302,18 @@ function packageInfosOf({
   }>();
   for (const packagePath of packages) {
     /**
+     Repository-relative path of package.json.
+     */
+    const manifestRelativePath = `${packagePath}/package.json`;
+    /**
      Value of manifestPath.
      */
     const manifestPath = join(
       repoRoot,
-      packagePath,
-      'package.json'
+      manifestRelativePath,
     );
-    if (!existsSync(manifestPath)) {
+    if (((trackedPaths === NOT_A_GIT_CHECKOUT) && (!existsSync(manifestPath)))
+      || ((trackedPaths !== NOT_A_GIT_CHECKOUT) && (!trackedPaths.has(manifestRelativePath,)))) {
       continue;
     }
     /**
@@ -1187,20 +1418,6 @@ function packageInfosOf({
       queue.push(...(direct.get(current) ?? []));
     }
     /**
-     Top-level package entries as workspace-invalidation globs.
-     */
-    const entries = invalidationEntries({
-      repoRoot,
-      packagePath
-    });
-    /**
-     External inputs and literal host commands scanned from this package's sources.
-     */
-    const scanned = scanPackageSources({
-      repoRoot,
-      packagePath,
-    },);
-    /**
      Package manifest, when the package has one.
      */
     const manifest = manifests.get(packagePath,);
@@ -1210,7 +1427,39 @@ function packageInfosOf({
     const declarationManifest = declarationManifestOf({
       repoRoot,
       packagePath,
+      trackedPaths,
       ...(manifest === undefined ? {} : { manifest, }),
+    },);
+    /**
+     Task placements declared by this package's manifest or sidecar.
+     */
+    const taskPlacements = taskPlacementsOf({
+      manifest: declarationManifest,
+      packagePath,
+    },);
+    /**
+     Outputs every task of this package declares.
+     */
+    const taskOutputs = [...new Set(Object.values(taskPlacements,)
+      .flatMap(function outputsOf(placement: TaskPlacement,) {
+        return placement.outputs;
+      },),)].toSorted();
+    /**
+     Top-level package entries as workspace-invalidation globs.
+     */
+    const entries = invalidationEntries({
+      repoRoot,
+      packagePath,
+      excludedOutputs: taskOutputs,
+      trackedPaths,
+    });
+    /**
+     External inputs and literal host commands scanned from this package's sources.
+     */
+    const scanned = scanPackageSources({
+      repoRoot,
+      packagePath,
+      trackedPaths,
     },);
     /**
      Repository inputs the package manifest declares.
@@ -1219,24 +1468,25 @@ function packageInfosOf({
       repoRoot,
       manifest: declarationManifest,
       packagePath,
+      trackedPaths,
     },);
     infos.set(
       packagePath,
       {
         hasPackageJson: manifests.has(packagePath),
-        hasCargo: existsSync(join(
+        hasCargo: trackedPathKind({
           repoRoot,
-          packagePath,
-          'Cargo.toml'
-        )),
+          relativePath: `${packagePath}/Cargo.toml`,
+          trackedPaths,
+        },) === 'file',
         hasOpenTofu: entries.some(function isOpenTofuConfig(entry: string,): boolean {
           return entry.endsWith('.tf',);
         },),
-        hasBundle: existsSync(join(
+        hasBundle: trackedPathKind({
           repoRoot,
-          packagePath,
-          'bundle'
-        )),
+          relativePath: `${packagePath}/bundle`,
+          trackedPaths,
+        },) === 'directory',
         buildsDist: manifestNamesDist(manifests.get(packagePath,) ?? {},),
         workspaceDeps: [...seen].toSorted(),
         entries,
@@ -1246,10 +1496,8 @@ function packageInfosOf({
         ],)].toSorted(),
         scriptCommands: scanned.scriptCommands,
         envNames: scanned.envNames,
-        taskPlacements: taskPlacementsOf({
-          manifest: declarationManifest,
-          packagePath,
-        },),
+        taskPlacements,
+        taskOutputs,
       }
     );
   }
@@ -1290,9 +1538,16 @@ export function generateRepository(rootDir: string,): Generation {
    */
   const rootVars = (rootConfig.vars ?? {}) as TomlTable;
   /**
+   Paths Git tracks in this checkout, or null outside a Git checkout.
+   */
+  const trackedPaths = trackedPathsOf(repoRoot,);
+  /**
    Packages value computed for this task.
    */
-  const packages = activePackages(repoRoot,);
+  const packages = activePackages({
+    repoRoot,
+    trackedPaths,
+  },);
   /**
    RootTasks value computed for this task.
    */
@@ -1359,11 +1614,15 @@ export function generateRepository(rootDir: string,): Generation {
   const packageInfo = packageInfosOf({
     repoRoot,
     packages,
+    trackedPaths,
   });
   /**
    Sandbox input settings from the repository index.
    */
-  const sandbox = sandboxConfigFor(repoRoot);
+  const sandbox = sandboxConfigFor({
+    rootDir: repoRoot,
+    trackedPaths,
+  },);
   /**
    Root `[env]` table, shared by root task planning.
    */
@@ -1583,6 +1842,7 @@ export function generateRepository(rootDir: string,): Generation {
     },
     packagePlans,
     rootPlans,
+    packageInfo,
   };
 }
 

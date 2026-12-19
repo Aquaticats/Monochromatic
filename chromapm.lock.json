@@ -28,7 +28,7 @@
     },
     "bun": {
       "request": "github:oven-sh/bun@latest",
-      "version": "1.4.5",
+      "version": "1.5.0",
       "route": "bin-sourced",
       "bins": [
         "bun",
@@ -42,26 +42,26 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64.zip",
-          "sha256": "18656a3bf0ea5641f5796ae4213b75255579a70a0fded2f337933785568cdf84"
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64.zip",
+          "sha256": "24f0230bcb70747cf48920197a22ba4e057d67636381a3a764b6a77f7062f159"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-aarch64-musl.zip",
-          "sha256": "d655765d3a0c0fdf707e27c7aa1a4f2c84f1bbc1f759db7e6e3d3c5be414396c"
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-aarch64-musl.zip",
+          "sha256": "b5f0ded586b0df8b01e6ed6747c7e34fe3deed2f3e2a5600c5c43172b2af2d43"
         },
         "linux-x64": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64.zip",
-          "sha256": "94559b3b528995a49452f9f2404cec74f2efd7d06e0a000a8cd214b02c3666eb"
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64.zip",
+          "sha256": "a88270d43012c3dd0bf41f1977af753851c383b179c889ae1dba822c43533b8e"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.4.5/bun-linux-x64-musl.zip",
-          "sha256": "9b6bdba1fa0914b6adfe48e4438212e2c106d9199b77ba642a9b8a3968a49a59"
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-musl.zip",
+          "sha256": "f8fbc2b0bdb495733e70306a627e4ea86d82ae6d4193b7f0a1c941a7c33f7d71"
         }
       }
     },
     "pnpm": {
       "request": "github:pnpm/pnpm@latest",
-      "version": "12.29.0",
+      "version": "12.30.1",
       "route": "bin-sourced",
       "bins": [
         "pn",
@@ -79,20 +79,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-arm64.tar.gz",
-          "sha256": "62da1af9a1f23233c9871b5501cfc5ba380d985f9e584018871314d7359780e2"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64.tar.gz",
+          "sha256": "678a1e17b3c7e2c47222b6b0c64e461bac9aa5a392c093fe86842591a9c48322"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-arm64-musl.tar.gz",
-          "sha256": "0743d9881b6fb531ed44c0c92fde9a064e77c0227d9762794e5efe4a5b7bad01"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-arm64-musl.tar.gz",
+          "sha256": "b9fb727a2d2c80d114a078b6d9af53b64c789eced10dd948e632128b173cc95b"
         },
         "linux-x64": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-x64.tar.gz",
-          "sha256": "a53b536f534d100d1b1d7e7409495910bd52b2014a73156ae1dd463db8b61eaf"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64.tar.gz",
+          "sha256": "49bb526fbc273538be733746d044ac016f20b12c74bf57dd35f5296c433ca2c2"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/pnpm/pnpm/releases/download/v12.29.0/pnpm-linux-x64-musl.tar.gz",
-          "sha256": "c996895e2487dc6946336576d188f24ac2ed315759f109bea0ef529deeac3b06"
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64-musl.tar.gz",
+          "sha256": "c59267a416546864ad3a7b9497c3d5b012114a7e944570524b15f71a407bd6ff"
         }
       }
     },
@@ -429,10 +429,10 @@
     },
     "rust": {
       "request": "rust@nightly",
-      "version": "nightly-2026-12-18",
+      "version": "nightly-2026-12-19",
       "route": "rustup-toolchain",
       "manager": "rustup",
-      "packageId": "nightly-2026-12-18",
+      "packageId": "nightly-2026-12-19",
       "bins": [
         "cargo",
         "cargo-clippy",
@@ -446,7 +446,7 @@
         "rustfmt"
       ],
       "env": {
-        "RUSTUP_TOOLCHAIN": "nightly-2026-12-18"
+        "RUSTUP_TOOLCHAIN": "nightly-2026-12-19"
       },
       "options": {
         "rustComponents": [
@@ -855,7 +855,7 @@
     },
     "cmake": {
       "request": "github:Kitware/CMake@latest",
-      "version": "4.5.1",
+      "version": "4.5.2",
       "route": "archive",
       "bins": [
         "ccmake",
@@ -868,12 +868,12 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-aarch64.tar.gz",
-          "sha256": "3bec208f11ed96c173032eeaf97937c54dd246acefee22acd7794a6b4e70d536"
+          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-aarch64.tar.gz",
+          "sha256": "293b43e1be5c99147cdbe5eac3b217991df9da70657f45f04bf017d809faf553"
         },
         "linux-x64": {
-          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.1/cmake-4.5.1-linux-x86_64.tar.gz",
-          "sha256": "83b71181fb62b4fe8f26067a9321448572e7a43bd04ff6c7f54a24c33698f16d"
+          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
+          "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"
         }
       }
     },
@@ -996,7 +996,7 @@
     },
     "tombi": {
       "request": "github:tombi-toml/tombi@latest",
-      "version": "1.12.0",
+      "version": "1.12.1",
       "route": "bin-sourced",
       "bins": [
         "tombi"
@@ -1007,26 +1007,26 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "44cb07157f8638423b6c3f78f5f7c99286cbc2ff7c70d0de12f68039c4a63d61"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "cddbe3a4cf0ca32e1ad92041d5db28f27feb4403c784aca53e25bae5245179b3"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "44cb07157f8638423b6c3f78f5f7c99286cbc2ff7c70d0de12f68039c4a63d61"
         },
         "linux-x64": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d7b4d8e8934e28fce9675e6bab8208c0f640867c1fffc32f611da0203c6b3f3c"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.0/tombi-cli-1.12.0-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "54dc0e8041b5e0cf4e8ad51687789a88c251cc478f299899bf0d2a2a7dc9b474"
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "d7b4d8e8934e28fce9675e6bab8208c0f640867c1fffc32f611da0203c6b3f3c"
         }
       }
     },
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
-      "version": "2026-02-08",
+      "version": "2026-12-18",
       "route": "bin-sourced",
       "bins": [
         "marksman"
@@ -1035,20 +1035,20 @@
       "options": {},
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-arm64",
-          "sha256": "db8e124527f7f8048e3e6c91821b9c52ef173d92c01e47d221bf1337afd962fb"
+          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-12-18/marksman-linux-arm64",
+          "sha256": "63ee15f8e766cdc1dc9546a15755077af7adf02b46777eb3b579e9ad1b79e7d0"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-musl-arm64",
-          "sha256": "cd3b91b630042cc09b20505583203f875fbb4bf2fdf74dd6d87fddc3238d2798"
+          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-12-18/marksman-linux-musl-arm64",
+          "sha256": "e0a4a647cbd36936298c709dbd688a71630fe3ca97d6adc5bd0d2bf900f524e5"
         },
         "linux-x64": {
-          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-x64",
-          "sha256": "be5098e8213219269c47fc0d916a66fa31ce0602ec967475c722260aabf26087"
+          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-12-18/marksman-linux-x64",
+          "sha256": "17fefa47545f798cea8b92fe28a4a1e12c9bde016035c0f040a9cca363ca2f84"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-02-08/marksman-linux-musl-x64",
-          "sha256": "d33df4544bb1f9f1b93b862ea78375ca8c04cd467ed2bcee354d605fc483ceee"
+          "url": "https://github.com/artempyanykh/marksman/releases/download/2026-12-18/marksman-linux-musl-x64",
+          "sha256": "b37a73a734dbb9617d4e414c0b700ead3705a3509fe06a2a8399dba6de6ac4d1"
         }
       }
     },
@@ -1569,5 +1569,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:9cfa16dd80dda9238d546c8de097d3320e295f34e74015db8f596c3683605166"
+  "digest": "sha256:956eaf176555826d609d60fd39254c814c7541351f988cd93029bed10f257c07"
 }

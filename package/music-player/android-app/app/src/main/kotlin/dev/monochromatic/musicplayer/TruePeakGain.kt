@@ -31,7 +31,7 @@ import java.io.File
 //           one lazily-constructed instance) owning the ONE native true-peak decision service
 //           handle. Both the foreground gain resolution (`RustEngine.resolveNormalizationGain`)
 //           and the background warming sweep reach the shared cache through this single handle.
-// Why:      The shared `DecisionCache` is backed by a single Turso connection on the service's
+// Why:      The shared `DecisionCache` is backed by a single SQLite connection on the service's
 //           actor thread; opening a second connection to the same `decisions.db` from a separate
 //           sweep handle would risk write contention. One process-wide handle keeps exactly one
 //           connection, matching the desktop's single-actor design.

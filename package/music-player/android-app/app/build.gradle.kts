@@ -136,18 +136,6 @@ android {
         compose = true
     }
 
-    packaging {
-        jniLibs {
-            // cargo-ndk copies every shared object the Rust build leaves in its target directory. Turso's two C-API
-            // crates (turso_sdk_kit, turso_sync_sdk_kit) declare a cdylib target, so cargo builds them as
-            // by-products of the dependency, and each is a second and third full copy of the engine that
-            // libmusicplayer_native.so already links statically. Nothing loads them (only
-            // System.loadLibrary("musicplayer_native") exists, and readelf lists no NEEDED entry for them), and
-            // together they were 94 MB of the 160 MB release APK.
-            excludes += "**/libturso_*.so"
-        }
-    }
-
     // One release APK per ABI: arm64-v8a for devices and x86_64 for emulators, each carrying only its own native
     // library (about half the size of one APK that holds both). Splits are enabled for the whole project here because
     // AGP's split option is project-wide; `onVariants` below gives each variant its own outputs: every release variant
