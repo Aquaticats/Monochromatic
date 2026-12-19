@@ -249,8 +249,8 @@ fn a_dot_slash_puts_a_folder_in_front_of_every_value() {
     let dashed: String = operand_under_a_dot_slash(b"-rf");
     assert_eq!(dashed, "./-rf");
     assert_eq!(words_of(dashed.as_str()), vec![b"./-rf".to_vec()]);
-    let absolute: String = operand_under_a_dot_slash(b"/home/someone/.claude/worktrees/-rf");
-    assert_eq!(absolute, "/home/someone/.claude/worktrees/-rf");
+    let absolute: String = operand_under_a_dot_slash(b"/work/someone/.claude/worktrees/-rf");
+    assert_eq!(absolute, "/work/someone/.claude/worktrees/-rf");
     let spaced: String = operand_under_a_dot_slash(b"-a path with a space");
     assert_eq!(spaced, "'./-a path with a space'");
     assert_eq!(
