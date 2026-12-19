@@ -32,11 +32,11 @@ export default {
   'fuzz': {
     description: 'Build module-toml-edit, then run *.property.unit.test.ts as a time-budgeted fast-check campaign under node',
     usage: 'flag "--budget <ms>" help="Per-property time budget in milliseconds (default 60000)"',
+    depends: ['//package/toml-edit/core:build',],
     run: {
       shell: 'node --input-type=module-typescript -e',
       run: `
 const budget = (process.env.usage_budget ?? '60000').trim()
-runTaskCli('//package/toml-edit/core:build')
 const { glob } = await import('node:fs/promises')
 const files = []
 for await (const file of glob('src/**/*.property.unit.test.ts')) { files.push(file) }
