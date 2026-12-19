@@ -927,6 +927,10 @@
         "linux-x64": {
           "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
           "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz",
+          "sha256": "55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778"
         }
       }
     },
@@ -1632,5 +1636,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:d9e0ef9a2ebe87dab4be3e0957f97e4c2bd14e2e3582f869f177efb7861e7704"
+  "digest": "sha256:2219fadcbac8aa88f8d4ec143cd110da3846511cd79005bb500dcaf31acdbe8e"
 }
