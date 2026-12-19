@@ -159,7 +159,7 @@ so the repeated-call measurements below are for an identical call.
 
 ## Measurements on this machine
 
-Measured on 2026-12-19 on this machine with the release binary built from this tree.
+Measured on 2026-12-19 on this machine with the release binary of this package.
 The called crate was a copy of `package/fs-id/core-rust` without its `target/` folder.
 The prebuilt arm ran `cargo build --lib --offline` in the copy before its first `rust-cli-fy` call.
 Each arm ran interleaved first-call trials,
