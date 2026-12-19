@@ -555,12 +555,9 @@
       "bins": [
         "pants"
       ],
-      "os": [
-        "linux"
-      ],
       "env": {},
       "options": {
-        "asset": "pants.*-linux_*64",
+        "asset": "pants.*-*_*64",
         "tagPrefix": "release_"
       },
       "artifacts": {
@@ -571,6 +568,10 @@
         "linux-x64": {
           "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64",
           "sha256": "07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-darwin_arm64",
+          "sha256": "1a3a41ff2a68bfecf182518af3baa613ddabdb22d51122243cdc2191df82cd5d"
         }
       }
     },
@@ -1558,5 +1559,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:429ae6d5eed1147a402d72fbfb9b6e589053ce7ef0b3065876c9b97408f9736e"
+  "digest": "sha256:a6ec4b7381f1f1118c4b2063819b166d52a05733f91fb2167bb796e128bf51a8"
 }

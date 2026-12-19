@@ -264,22 +264,18 @@
     // (doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md).
     // The release's `pants` asset is the whole program (CPython, the PEX and the native engine embedded), so no
     // `scie-pants` launcher downloads the real program at first start; the `.pex` sibling is excluded by the `*64`
-    // end of the asset glob. It is pinned to 2.33.2 because `pants.toml` names that version; move both together
-    // and take no release candidate (2.34.0rc2 was the newest release on 2026-12-17). Linux only, like the four
-    // platform keys the lock records; issue 1797 closed macOS rows as not planned under the owner's standing
-    // instruction to ignore Windows and macOS.
+    // end of the asset glob, which now matches both the Linux and the macOS arm64 release assets. It is pinned to
+    // 2.33.2 because `pants.toml` names that version; move both together and take no release candidate (2.34.0rc2
+    // was the newest release on 2026-12-17).
     "pants": {
       "request": "github:pantsbuild/pants@2.33.2",
       "route": "archive",
       "bins": [
         "pants"
       ],
-      "os": [
-        "linux"
-      ],
       "options": {
         "tagPrefix": "release_",
-        "asset": "pants.*-linux_*64"
+        "asset": "pants.*-*_*64"
       }
     },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
