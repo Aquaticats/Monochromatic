@@ -55,6 +55,16 @@ use std::path::{
 /// ```
 use std::process::Output;
 /// What:
+///     `FAILURE_STATUS` is the exit status a refused call returns.
+/// Why:
+///     The graph-read failure control expects a nonzero exit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAILURE_STATUS = 1;
+/// ```
+use support::FAILURE_STATUS;
+/// What:
 ///     `SUCCESS_STATUS` is the exit status a successful call returns.
 /// Why:
 ///     The controls assert success explicitly.
@@ -94,6 +104,16 @@ use support::make_standalone_crate_with_dependencies;
 /// import { runTool } from './support/mod.ts';
 /// ```
 use support::run_tool;
+/// What:
+///     `run_tool_with_environment` starts the command with extra environment variables.
+/// Why:
+///     The RUSTFLAGS invalidation control changes cfg selection for the child call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runToolWithEnvironment } from './support/mod.ts';
+/// ```
+use support::run_tool_with_environment;
 /// What:
 ///     `write_crate_at` writes a complete fixture manifest and source and generates its lock.
 /// Why:
@@ -411,4 +431,162 @@ fn cache_inode(path: &Path) -> u64 {
     // `MetadataExt` adds the Unix inode field to file metadata.
     use std::os::unix::fs::MetadataExt as _;
     return fs::metadata(path).expect("read cache metadata").ino();
+}
+
+/// What:
+///     Checks that editing another workspace's root manifest invalidates the cached runtime decision.
+/// Why:
+///     A path dependency in another workspace can inherit Tokio features from that workspace's root manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(first.stdout).toBe('MultiThread\n');
+/// expect(second.stdout).toBe('CurrentThread\n');
+/// ```
+#[test]
+fn a_path_dependency_workspace_root_edit_invalidates_the_cached_tokio_decision() {
+    let root = fixture_folder("cache-other-workspace-root");
+    let other_workspace: PathBuf = root.path().join("ws2");
+    let inner_folder: PathBuf = other_workspace.join("inner");
+    fs::create_dir_all(inner_folder.join("src")).expect("create inner source folder");
+    fs::write(
+        other_workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"inner\"]\nresolver = \"2\"\n\n[workspace.dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
+    )
+    .expect("write other workspace manifest");
+    fs::write(
+        inner_folder.join("Cargo.toml"),
+        "[package]\nname = \"ca-inner\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ntokio = { workspace = true }\n",
+    )
+    .expect("write inner manifest");
+    fs::write(
+        inner_folder.join("src/lib.rs"),
+        "pub async fn flavor() -> String {\n    return format!(\"{:?}\", tokio::runtime::Handle::current().runtime_flavor());\n}\n",
+    )
+    .expect("write inner source");
+    let outer_folder: PathBuf = root.path().join("outer");
+    let manifest: PathBuf = write_crate_at(
+        &outer_folder,
+        "[package]\nname = \"ca-outer\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\nca-inner = { path = \"../ws2/inner\" }\n",
+        "pub async fn flavor() -> String {\n    return ca_inner::flavor().await;\n}\n",
+    );
+    let first: Output = run_tool(root.path(), &[path_text(&manifest), "flavor"]);
+    assert_eq!(
+        first.status.code(),
+        Some(SUCCESS_STATUS),
+        "first call failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&first.stdout), "MultiThread\n");
+    let cache_path: PathBuf = entry_directory(&outer_folder).join("tokio-decision.json");
+    let key_before: String = cache_key(&cache_path);
+    assert!(generated_script_source(&outer_folder).contains("new_multi_thread"));
+    fs::write(
+        other_workspace.join("Cargo.toml"),
+        "[workspace]\nmembers = [\"inner\"]\nresolver = \"2\"\n\n[workspace.dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"time\"] }\n",
+    )
+    .expect("edit other workspace manifest");
+    let second: Output = run_tool(root.path(), &[path_text(&manifest), "flavor"]);
+    assert_eq!(
+        second.status.code(),
+        Some(SUCCESS_STATUS),
+        "second call failed: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&second.stdout), "CurrentThread\n");
+    assert_ne!(cache_key(&cache_path), key_before);
+    assert!(generated_script_source(&outer_folder).contains("new_current_thread"));
+}
+
+/// What:
+///     Checks that changing RUSTFLAGS invalidates the cached Tokio decision.
+/// Why:
+///     A cfg flag in RUSTFLAGS can select a different target dependency graph.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(first.stdout).toBe('ready\n');
+/// expect(second.stdout).toBe('slept\n');
+/// ```
+#[test]
+fn a_rustflags_edit_invalidates_the_cached_tokio_decision() {
+    let folder = fixture_folder("cache-rustflags-edit");
+    let manifest: PathBuf = write_crate_at(
+        folder.path(),
+        "[package]\nname = \"cache-rustflags\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[target.\'cfg(fx_flag)\'.dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"time\"] }\n",
+        "#[cfg(fx_flag)]\npub async fn sleepy() -> String {\n    tokio::time::sleep(std::time::Duration::from_millis(1)).await;\n    return String::from(\"slept\");\n}\n\n#[cfg(not(fx_flag))]\npub async fn sleepy() -> String {\n    return String::from(\"ready\");\n}\n",
+    );
+    let first: Output = run_tool(folder.path(), &[path_text(&manifest), "sleepy"]);
+    assert_eq!(
+        first.status.code(),
+        Some(SUCCESS_STATUS),
+        "first call failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&first.stdout), "ready\n");
+    let second: Output = run_tool_with_environment(
+        folder.path(),
+        &[path_text(&manifest), "sleepy"],
+        &[("RUSTFLAGS", "--cfg fx_flag")],
+    );
+    assert_eq!(
+        second.status.code(),
+        Some(SUCCESS_STATUS),
+        "second call failed: {}",
+        String::from_utf8_lossy(&second.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&second.stdout), "slept\n");
+}
+
+/// What:
+///     Checks that a failed graph read prints one diagnostic line and writes no Tokio decision cache.
+/// Why:
+///     A failed graph read must not silently run a Tokio crate on the standard executor,
+///     and must not cache the uncertain decision.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output.status.code()).toBe(1);
+/// expect(output.stderr).toContain('cannot read the normal dependency graph');
+/// expect(output.stderr).toContain('standard executor');
+/// expect(output.stderr).not.toContain('--locked');
+/// expect(existsSync(decisionPath)).toBe(false);
+/// ```
+#[test]
+fn a_failed_graph_read_prints_one_line_and_caches_nothing() {
+    let folder = make_standalone_crate_with_dependencies(
+        "cache-graph-failure",
+        "cache-graph-failure",
+        PLAIN_SYNC_SOURCE,
+        TOKIO_MANIFEST,
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    // `changed_manifest` asks for Tokio 2 while the existing lock pins Tokio 1.
+    let changed_manifest: String = "[package]\nname = \"cache-graph-failure\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"2\", features = [\"rt\", \"time\"] }\n".into();
+    fs::write(&manifest, changed_manifest).expect("change fixture manifest without updating lock");
+    let output: Output = run_tool(folder.path(), &[path_text(&manifest), "plain_sync"]);
+    assert_eq!(output.status.code(), Some(FAILURE_STATUS));
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert!(
+        stderr.contains("cannot read the normal dependency graph"),
+        "the diagnostic names the graph read failure: {stderr}"
+    );
+    assert!(
+        stderr.contains("async calls from this crate will run on the standard executor"),
+        "the diagnostic names the standard executor fallback: {stderr}"
+    );
+    assert!(
+        stderr.contains("cache-graph-failure"),
+        "the diagnostic names the crate: {stderr}"
+    );
+    assert!(
+        !stderr.contains("--locked"),
+        "the diagnostic does not name Cargo's internal flag: {stderr}"
+    );
+    let cache_path: PathBuf = entry_directory(folder.path()).join("tokio-decision.json");
+    assert!(
+        !cache_path.exists(),
+        "a failed graph read writes no Tokio decision cache"
+    );
 }

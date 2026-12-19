@@ -221,6 +221,37 @@ pub(crate) fn parse_lockfile(
 }
 
 /// What:
+///     `lockfile_pins_crates_io_package` reports whether the lock pins a package version at crates.io.
+/// Why:
+///     The generated manifest writes a plain crates.io Tokio dependency,
+///     so path,
+///     git or alternate-registry Tokio entries must keep the standard executor.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockfilePinsCratesIoPackage(text: string, path: string, name: string, version: string): boolean {
+///   return parseLockfile(text, path).some(p => p.name === name && p.version === version && p.source === "registry+https://github.com/rust-lang/crates.io-index");
+/// }
+/// ```
+pub(crate) fn lockfile_pins_crates_io_package(
+    text: &str,
+    path: &Path,
+    package_name: &str,
+    version: &str,
+) -> Result<bool, CliError> {
+    // `parse_lockfile` reads every locked package identity or reports why the lock cannot be read.
+    let packages = parse_lockfile(text, path)?;
+    for package in packages {
+        if package.name == package_name && package.version == version {
+            // `as_deref` compares the optional source text with the crates.io registry source.
+            return Ok(package.source.as_deref()
+                == Some("registry+https://github.com/rust-lang/crates.io-index"));
+        }
+    }
+    return Ok(false);
+}
+
+/// What:
 ///     `lockfile_has_generated_root` reports whether a lockfile holds the script's root record with its expected dependencies.
 /// Why:
 ///     The fast path must re-resolve when an old entry lock names another script package

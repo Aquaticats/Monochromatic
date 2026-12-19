@@ -295,6 +295,9 @@ fn a_multi_thread_tokio_runtime_renders_multi_thread_runtime_support() {
             multi_thread: true,
         }),
     });
+    assert!(source.contains(
+        "tokio = { version = \"=1.54.2\", default-features = false, features = [\"rt\", \"rt-multi-thread\"] }"
+    ));
     assert!(source.contains("::tokio::runtime::Builder::new_multi_thread"));
     assert!(!source.contains("new_current_thread"));
     assert!(!source.contains("RustCliFyThreadWaker"));

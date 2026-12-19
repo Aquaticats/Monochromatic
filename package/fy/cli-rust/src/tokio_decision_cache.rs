@@ -44,6 +44,17 @@ use crate::entry_files::{
 /// import { CliError } from './error.ts';
 /// ```
 use crate::error::CliError;
+/// What:
+///     `OsStr` is the borrowed form of an environment variable value.
+///     Its sibling `String` only holds UTF-8 text and cannot represent every environment value.
+/// Why:
+///     `RUSTFLAGS` and `CARGO_ENCODED_RUSTFLAGS` enter the cache key without losing non-UTF-8 bytes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: process.env values are strings; bytes are compared directly.
+/// ```
+use std::ffi::OsStr;
 
 /// What:
 ///     `ResolvedTokioRuntime` holds the exact Tokio version and whether the resolved features enable multi-thread.
@@ -68,9 +79,19 @@ pub(crate) struct ResolvedTokioRuntime {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_SCHEMA = 1;
+/// const CACHE_SCHEMA = 2;
 /// ```
-const CACHE_SCHEMA: u64 = 1;
+const CACHE_SCHEMA: u64 = 2;
+/// What:
+///     `CACHE_TOOL_VERSION` is this tool's own Cargo package version stored beside the schema.
+/// Why:
+///     A cache written by another tool version is ignored even when the schema number still matches.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CACHE_TOOL_VERSION = '0.1.0';
+/// ```
+const CACHE_TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 /// What:
 ///     `CACHE_KEY_PREFIX` names the key material for the Tokio decision cache.
 /// Why:
@@ -78,9 +99,9 @@ const CACHE_SCHEMA: u64 = 1;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v1\n';
+/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v2\n';
 /// ```
-const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v1\n";
+const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v2\n";
 
 /// What:
 ///     `workspace_manifest_path` derives the workspace Cargo.toml path beside the called workspace lockfile.
@@ -93,7 +114,7 @@ const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v1\n";
 ///   return dirname(target.workspaceLockPath) + '/Cargo.toml';
 /// }
 /// ```
-fn workspace_manifest_path(target: &CrateTarget) -> Option<String> {
+pub(crate) fn workspace_manifest_path(target: &CrateTarget) -> Option<String> {
     // `parent` is the workspace root folder that holds Cargo.lock and Cargo.toml.
     let parent = target.workspace_lock_path.parent()?;
     // `join` builds the manifest path beside the lockfile.
@@ -129,27 +150,69 @@ fn hash_manifests(manifest_paths: &[String]) -> Option<Vec<(String, String)>> {
 }
 
 /// What:
-///     `tokio_decision_key` hashes the host target,
+///     `append_environment_input` writes one optional environment value into cache key material.
+/// Why:
+///     Unset and empty values stay distinct while the value bytes enter the hash unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function appendEnvironmentInput(material: string, name: string, value: string | undefined): string {
+///   return material + name + '=' + (value === undefined ? '0' : '1' + value) + '\n';
+/// }
+/// ```
+fn append_environment_input(
+    material: &mut String,
+    name: &str,
+    value: Option<&OsStr>,
+) {
+    // `push_str` writes the environment variable name.
+    material.push_str(name);
+    material.push('=');
+    // `match` writes an unset marker or the present flag and raw value bytes.
+    match value {
+        Some(present) => {
+            material.push('1');
+            material.push_str(&String::from_utf8_lossy(present.as_encoded_bytes()));
+        }
+        None => material.push('0'),
+    }
+    material.push('\n');
+}
+
+/// What:
+///     `tokio_decision_key` hashes the schema,
+///     tool version,
+///     host target,
+///     rustflags,
 ///     source lock bytes and manifest path hashes into one cache key.
 /// Why:
 ///     Any change to what the resolution read produces a different key and forces a fresh graph lookup.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function tokioDecisionKey(host: string, sourceLock: Uint8Array, manifests: [string, string][]): string {
-///   return sha256Hex(`rust-cli-fy-tokio-decision-v1\n${host}\n${sha256Hex(sourceLock)}\n` + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
+/// function tokioDecisionKey(host: string, rustflags: string | undefined, encodedRustflags: string | undefined, sourceLock: Uint8Array, manifests: [string, string][]): string {
+///   return sha256Hex(`rust-cli-fy-tokio-decision-v2\n${version}\n${schema}\n${host}\n` + env + sha256Hex(sourceLock) + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
 /// }
 /// ```
 fn tokio_decision_key(
     host_target: &str,
+    rustflags: Option<&OsStr>,
+    encoded_rustflags: Option<&OsStr>,
     source_lock: &[u8],
     manifest_hashes: &[(String, String)],
 ) -> String {
     // `material` is the exact byte text hashed into the cache key.
     let mut material = String::new();
     material.push_str(CACHE_KEY_PREFIX);
+    material.push_str(CACHE_TOOL_VERSION);
+    material.push('\n');
+    material.push_str(&CACHE_SCHEMA.to_string());
+    material.push('\n');
     material.push_str(host_target);
     material.push('\n');
+    // `append_environment_input` covers the rustflags inputs that can change cfg gating.
+    append_environment_input(&mut material, "RUSTFLAGS", rustflags);
+    append_environment_input(&mut material, "CARGO_ENCODED_RUSTFLAGS", encoded_rustflags);
     material.push_str(&sha256_hex(source_lock));
     material.push('\n');
     for (path, hash) in manifest_hashes {
@@ -191,6 +254,14 @@ pub(crate) fn read_cached_tokio_decision(
     };
     // `as_u64` checks the schema version before reading any cached decision.
     if document.get("schema").and_then(serde_json::Value::as_u64) != Some(CACHE_SCHEMA) {
+        return None;
+    }
+    // `as_str` checks the tool version stored beside the schema number.
+    if document
+        .get("tool_version")
+        .and_then(serde_json::Value::as_str)
+        != Some(CACHE_TOOL_VERSION)
+    {
         return None;
     }
     // `as_str` reads the stored key that must match the current inputs.
@@ -235,8 +306,17 @@ pub(crate) fn read_cached_tokio_decision(
         return None;
     }
     hashes.sort();
-    // `decision_key` recomputes the key over the current host, lock and manifest hashes.
-    let computed_key = tokio_decision_key(host_target, source_lock, &hashes);
+    // `rustflags` and `encoded_rustflags` are the rustflags inputs to the cache key.
+    let rustflags = std::env::var_os("RUSTFLAGS");
+    let encoded_rustflags = std::env::var_os("CARGO_ENCODED_RUSTFLAGS");
+    // `decision_key` recomputes the key over the current host, rustflags, lock and manifest hashes.
+    let computed_key = tokio_decision_key(
+        host_target,
+        rustflags.as_deref(),
+        encoded_rustflags.as_deref(),
+        source_lock,
+        &hashes,
+    );
     if computed_key != stored_key {
         return None;
     }
@@ -292,8 +372,17 @@ pub(crate) fn write_cached_tokio_decision(
         Some(hashes) => hashes,
         None => return Ok(()),
     };
-    // `key` is the cache key over host, lock and manifest hashes.
-    let key = tokio_decision_key(host_target, source_lock, &manifest_hashes);
+    // `rustflags` and `encoded_rustflags` are the rustflags inputs to the cache key.
+    let rustflags = std::env::var_os("RUSTFLAGS");
+    let encoded_rustflags = std::env::var_os("CARGO_ENCODED_RUSTFLAGS");
+    // `key` is the cache key over host, rustflags, lock and manifest hashes.
+    let key = tokio_decision_key(
+        host_target,
+        rustflags.as_deref(),
+        encoded_rustflags.as_deref(),
+        source_lock,
+        &manifest_hashes,
+    );
     // `manifest_values` converts each manifest path and hash into a JSON object.
     let mut manifest_values: Vec<serde_json::Value> = Vec::new();
     for (path, hash) in &manifest_hashes {
@@ -331,6 +420,10 @@ pub(crate) fn write_cached_tokio_decision(
     document_object.insert(
         String::from("schema"),
         serde_json::Value::from(CACHE_SCHEMA),
+    );
+    document_object.insert(
+        String::from("tool_version"),
+        serde_json::Value::String(String::from(CACHE_TOOL_VERSION)),
     );
     document_object.insert(String::from("key"), serde_json::Value::String(key));
     document_object.insert(

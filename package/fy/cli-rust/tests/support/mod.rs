@@ -21,6 +21,17 @@
 /// ```
 use std::fs;
 /// What:
+///     `CommandExt` adds `process_group` to `Command` on Unix.
+/// Why:
+///     The timeout helper puts the tool and its generated program in one group to kill together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: spawn with detached process group and kill the group.
+/// ```
+#[cfg(unix)]
+use std::os::unix::process::CommandExt as _;
+/// What:
 ///     `Path` is a borrowed path and `PathBuf` owns one.
 /// Why:
 ///     Fixture paths are passed to the tool and joined with file names.
@@ -227,7 +238,7 @@ pub(crate) fn make_standalone_crate_with_dependencies(
 /// ```ts
 /// function writeStandaloneCrateWithDependenciesAt(folder: string, packageName: string, source: string, extraManifest: string): string
 /// ```
-pub(crate) fn write_standalone_crate_with_dependencies_at(
+fn write_standalone_crate_with_dependencies_at(
     folder: &Path,
     package_name: &str,
     source: &str,
@@ -467,6 +478,11 @@ pub(crate) fn run_tool_with_timeout(
         .env("CARGO_NET_OFFLINE", "true")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
+    // `process_group(0)` puts the tool and the generated program it starts in one killable process group.
+    #[cfg(unix)]
+    {
+        command.process_group(0);
+    }
     // `child` is the started tool process whose exit is bounded by the deadline.
     let mut child = command
         .spawn()
@@ -481,6 +497,15 @@ pub(crate) fn run_tool_with_timeout(
             Err(error) => panic!("cannot check the built rust-cli-fy program: {error}"),
         }
         if Instant::now() >= deadline {
+            // `kill -s KILL -- -PGID` stops the tool and every child such as a hung generated program.
+            #[cfg(unix)]
+            {
+                // `group` is the negative process group id equal to the tool child pid.
+                let group: String = format!("-{}", child.id());
+                let _ = Command::new("kill")
+                    .args(["-s", "KILL", "--", group.as_str()])
+                    .status();
+            }
             let _ = child.kill();
             let _ = child.wait();
             panic!(

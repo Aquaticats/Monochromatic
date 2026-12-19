@@ -76,7 +76,7 @@ use support::{
 ///   export function boxedNotUnpin(): Box<dyn Promise<string>> { ... }
 /// `;
 /// ```
-const DISPATCH_SOURCE: &str = "use std::fmt;\nuse std::future::{Future, IntoFuture};\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Both(pub u32);\n\nimpl fmt::Display for Both {\n    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {\n        return write!(formatter, \"display-of-both\");\n    }\n}\n\nimpl Future for Both {\n    type Output = String;\n\n    fn poll(self: Pin<&mut Self>, _context: &mut Context<'_>) -> Poll<String> {\n        return Poll::Ready(String::from(\"awaited-output\"));\n    }\n}\n\npub fn both() -> Both {\n    return Both(1);\n}\n\n#[derive(Debug)]\npub struct Builder(pub u32);\n\nimpl IntoFuture for Builder {\n    type Output = u32;\n    type IntoFuture = std::future::Ready<u32>;\n\n    fn into_future(self) -> Self::IntoFuture {\n        return std::future::ready(self.0 + 1);\n    }\n}\n\npub fn builder() -> Builder {\n    return Builder(1);\n}\n\npub struct BuilderNoDebug(pub u32);\n\nimpl IntoFuture for BuilderNoDebug {\n    type Output = u32;\n    type IntoFuture = std::future::Ready<u32>;\n\n    fn into_future(self) -> Self::IntoFuture {\n        return std::future::ready(self.0 + 1);\n    }\n}\n\npub fn builder_no_debug() -> BuilderNoDebug {\n    return BuilderNoDebug(1);\n}\n\npub fn result_of_future() -> Result<impl Future<Output = u32>, String> {\n    return Ok(async { 7 });\n}\n\npub fn boxed_pinned() -> Pin<Box<dyn Future<Output = String>>> {\n    return Box::pin(async { String::from(\"boxed-pinned\") });\n}\n\npub fn boxed_unpin() -> Box<dyn Future<Output = String> + Unpin> {\n    return Box::new(std::future::ready(String::from(\"boxed-unpin\")));\n}\n\npub fn boxed_not_unpin() -> Box<dyn Future<Output = String>> {\n    return Box::new(async { String::from(\"boxed-not-unpin\") });\n}\n";
+const DISPATCH_SOURCE: &str = "use std::fmt;\nuse std::future::{Future, IntoFuture};\nuse std::pin::Pin;\nuse std::task::{Context, Poll};\n\npub struct Both(pub u32);\n\nimpl fmt::Display for Both {\n    fn fmt(&self, formatter: &mut fmt::Formatter<'_>) -> fmt::Result {\n        return write!(formatter, \"display-of-both\");\n    }\n}\n\nimpl Future for Both {\n    type Output = String;\n\n    fn poll(self: Pin<&mut Self>, _context: &mut Context<'_>) -> Poll<String> {\n        return Poll::Ready(String::from(\"awaited-output\"));\n    }\n}\n\npub fn both() -> Both {\n    return Both(1);\n}\n\n#[derive(Debug)]\npub struct Builder(pub u32);\n\nimpl IntoFuture for Builder {\n    type Output = u32;\n    type IntoFuture = std::future::Ready<u32>;\n\n    fn into_future(self) -> Self::IntoFuture {\n        return std::future::ready(self.0 + 1);\n    }\n}\n\npub fn builder() -> Builder {\n    return Builder(1);\n}\n\npub struct BuilderNoDebug(pub u32);\n\nimpl IntoFuture for BuilderNoDebug {\n    type Output = u32;\n    type IntoFuture = std::future::Ready<u32>;\n\n    fn into_future(self) -> Self::IntoFuture {\n        return std::future::ready(self.0 + 1);\n    }\n}\n\npub fn builder_no_debug() -> BuilderNoDebug {\n    return BuilderNoDebug(1);\n}\n\npub fn result_of_future() -> Result<impl Future<Output = u32>, String> {\n    return Ok(async { 7 });\n}\n\npub fn boxed_pinned() -> Pin<Box<dyn Future<Output = String>>> {\n    return Box::pin(async { String::from(\"boxed-pinned\") });\n}\n\npub fn boxed_unpin() -> Box<dyn Future<Output = String> + Unpin> {\n    return Box::new(std::future::ready(String::from(\"boxed-unpin\")));\n}\n\npub fn boxed_not_unpin() -> Box<dyn Future<Output = String>> {\n    return Box::new(async { String::from(\"boxed-not-unpin\") });\n}\n\npub async fn nested() -> impl Future<Output = u32> {\n    return async { 3 };\n}\n";
 
 /// What:
 ///     The library source that exports a function named `Some`.
@@ -188,7 +188,9 @@ fn future_shapes_outside_plain_awaiting_use_their_documented_workarounds() {
     assert_eq!(direct_result.status.code(), Some(FAILURE_STATUS));
     let direct_boxed: Output = run_tool(folder.path(), &[path_text(&manifest), "boxed_not_unpin"]);
     assert_eq!(direct_boxed.status.code(), Some(FAILURE_STATUS));
-    let cases: [(&str, &str); 4] = [
+    let direct_nested: Output = run_tool(folder.path(), &[path_text(&manifest), "nested"]);
+    assert_eq!(direct_nested.status.code(), Some(FAILURE_STATUS));
+    let cases: [(&str, &str); 5] = [
         (
             "async { Ok::<_, String>(result_of_future()?.await) }",
             "7\n",
@@ -196,6 +198,7 @@ fn future_shapes_outside_plain_awaiting_use_their_documented_workarounds() {
         ("Box::into_pin(boxed_not_unpin())", "boxed-not-unpin\n"),
         ("boxed_pinned()", "boxed-pinned\n"),
         ("boxed_unpin()", "boxed-unpin\n"),
+        ("async { nested().await.await }", "3\n"),
     ];
     for (expression, expected_stdout) in cases {
         let output: Output = run_expression(folder.path(), &manifest, expression);

@@ -1,5 +1,5 @@
 //! What:
-//!     Finds whether the called crate's resolved dependency graph on this platform contains a registry Tokio 1.x.
+//!     Finds whether the called crate's normal host build graph contains a registry Tokio 1.x.
 //! Why:
 //!     A future can wait on Tokio timers or tasks even when Tokio arrives through another dependency,
 //!     while path or older Tokio crates must keep using the standard executor.
@@ -10,9 +10,9 @@
 //! ```
 
 /// What:
-///     `CrateTarget` supplies the manifest path and crate folder Cargo metadata reads.
+///     `CrateTarget` supplies the manifest path and crate folder Cargo tree reads.
 /// Why:
-///     The resolved graph is read for the exact called package in its workspace.
+///     The graph is read for the exact called package in its workspace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -30,9 +30,9 @@ use crate::crate_target::CrateTarget;
 /// ```
 use crate::entry_files::EntryPaths;
 /// What:
-///     `CliError` carries a failure message when the host target platform cannot be read.
+///     `CliError` carries a failure message when the cache or host target cannot be read.
 /// Why:
-///     `cargo metadata --filter-platform` needs the host target triple.
+///     `?` returns the failure instead of panicking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -40,14 +40,50 @@ use crate::entry_files::EntryPaths;
 /// ```
 use crate::error::CliError;
 /// What:
+///     `lockfile_pins_crates_io_package` checks that a Tokio version is pinned at crates.io.
+/// Why:
+///     Only a crates.io Tokio 1.x entry can be pinned by the generated plain Tokio dependency.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockfilePinsCratesIoPackage } from './lockfile_policy.ts';
+/// ```
+use crate::lockfile_policy::lockfile_pins_crates_io_package;
+/// What:
+///     `TreePackage`,
+///     `parse_tree_packages` and `collect_manifest_paths` parse cargo tree lines and list input manifests.
+/// Why:
+///     The graph parser and cache-input list sit beside the resolver in their own module.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collectManifestPaths, parseTreePackages, type TreePackage } from './normal_dependency_tree.ts';
+/// ```
+use crate::normal_dependency_tree::{
+    TreePackage,
+    collect_manifest_paths,
+    parse_tree_packages,
+};
+/// What:
+///     `lockfile_refusal` recognizes Cargo's stale-lock error text without naming its internal flag.
+/// Why:
+///     A graph read failure on a stale lock gets the plain lock-update explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockfileRefusal } from './source_lock.ts';
+/// ```
+use crate::source_lock::lockfile_refusal;
+/// What:
 ///     `ResolvedTokioRuntime`,
-///     `read_cached_tokio_decision` and `write_cached_tokio_decision` own the entry cache record.
+///     `read_cached_tokio_decision`,
+///     `write_cached_tokio_decision` and `workspace_manifest_path` own the entry cache record.
 /// Why:
 ///     The resolver reads a current cached decision or stores a freshly resolved one.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readCachedTokioDecision, writeCachedTokioDecision, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
+/// import { readCachedTokioDecision, writeCachedTokioDecision, workspaceManifestPath, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
 /// ```
 use crate::tokio_decision_cache::{
     ResolvedTokioRuntime,
@@ -55,42 +91,11 @@ use crate::tokio_decision_cache::{
     write_cached_tokio_decision,
 };
 /// What:
-///     `DependencyKind`,
-///     `MetadataCommand`,
-///     `Package` and `PackageId` are the typed view of Cargo metadata.
-///     Their sibling shape is parsing Cargo's JSON output by hand.
-/// Why:
-///     The resolved graph names each package,
-///     its version and source and the kinds of each edge.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { DependencyKind, MetadataCommand, type Package, type PackageId } from 'cargo_metadata';
-/// ```
-use cargo_metadata::{
-    DependencyKind,
-    Metadata,
-    MetadataCommand,
-    Package,
-    PackageId,
-};
-/// What:
-///     `Path` is a borrowed filesystem path.
-///     Its sibling `PathBuf` owns one but is not needed for comparing metadata manifest paths.
-/// Why:
-///     The called package is matched by its canonical manifest path.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Plain strings.
-/// ```
-use std::path::Path;
-/// What:
-///     `Command` runs `rustc -vV` to learn the host target triple.
+///     `Command` runs `cargo tree` and `rustc -vV`.
 ///     Its sibling shape is a shell string,
 ///     which would need quoting.
 /// Why:
-///     Cargo metadata filters the resolved graph to one platform.
+///     The graph comes from Cargo's own normal-edge tree for the toolchain host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,10 +103,10 @@ use std::path::Path;
 /// ```
 use std::process::Command;
 /// What:
-///     `OnceLock` stores one host target triple for the whole process.
+///     `OnceLock` stores one fallback host target triple for the whole process.
 ///     Its sibling `LazyLock` also computes once but only for a constant initializer.
 /// Why:
-///     Every call that resolves Tokio needs the same host triple without repeated `rustc` processes.
+///     An uncommon target needs at most one `rustc -vV` process per call.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,10 +115,10 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 /// What:
-///     `TokioResolution` carries the uncached resolution plus the manifests it read.
+///     `TokioResolution` carries the resolution plus the manifests the graph read touched.
 /// Why:
-///     The cache key records every manifest the resolution depended on,
-///     and `manifest_paths` is absent when metadata failed so no stale cache entry is written.
+///     The cache key records every local manifest and workspace root,
+///     and `manifest_paths` is absent when the graph could not be read so no cache entry is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -123,15 +128,15 @@ struct TokioResolution {
     /// The resolved registry Tokio 1.x runtime,
     /// or no runtime.
     runtime: Option<ResolvedTokioRuntime>,
-    /// Manifest paths from a successful metadata run,
-    /// or absent on metadata failure.
+    /// Manifest paths from a successful graph read,
+    /// or absent on failure.
     manifest_paths: Option<Vec<String>>,
 }
 
 /// What:
-///     `resolved_tokio_runtime` reads the cached Tokio decision or resolves the host graph and stores it.
+///     `resolved_tokio_runtime` reads the cached Tokio decision or resolves the normal host graph and stores it.
 /// Why:
-///     A repeat call reuses the decision with its entry and skips the full `cargo metadata` graph lookup.
+///     A repeat call reuses the decision with its entry and skips the graph read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -139,8 +144,8 @@ struct TokioResolution {
 ///   const host = hostTargetTriple();
 ///   const cached = readCachedTokioDecision(target, paths, sourceLock, host);
 ///   if (cached !== undefined) return cached;
-///   const resolution = resolveTokioRuntimeUncached(target, host);
-///   if (resolution.manifestPaths) writeCachedTokioDecision(target, paths, sourceLock, host, resolution.manifestPaths, resolution.runtime);
+///   const resolution = resolveTokioRuntimeUncached(target, sourceLock);
+///   if (resolution.manifestPaths) writeCachedTokioDecision(paths, sourceLock, host, resolution.manifestPaths, resolution.runtime);
 ///   return resolution.runtime;
 /// }
 /// ```
@@ -149,15 +154,15 @@ pub(crate) fn resolved_tokio_runtime(
     paths: &EntryPaths,
     source_lock: &[u8],
 ) -> Result<Option<ResolvedTokioRuntime>, CliError> {
-    // `host_target` gives both the cache key and `cargo metadata --filter-platform` the host platform.
+    // `host_target` is the host input to the cache key.
     let host_target: &str = host_target_triple()?;
-    // A valid cached decision returns without running Cargo metadata again.
+    // A valid cached decision returns without running Cargo tree again.
     if let Some(cached) = read_cached_tokio_decision(target, paths, source_lock, host_target) {
         return Ok(cached);
     }
-    // `resolution` reads the resolved graph from Cargo metadata for this host platform.
-    let resolution: TokioResolution = resolve_tokio_runtime_uncached(target, host_target)?;
-    // A successful metadata run has the manifest list needed to key the cached decision.
+    // `resolution` reads the normal host dependency graph from Cargo tree.
+    let resolution: TokioResolution = resolve_tokio_runtime_uncached(target, source_lock)?;
+    // A successful graph read has the manifest list needed to key the cached decision.
     if let Some(manifest_paths) = &resolution.manifest_paths {
         write_cached_tokio_decision(
             paths,
@@ -172,229 +177,222 @@ pub(crate) fn resolved_tokio_runtime(
 }
 
 /// What:
-///     `resolve_tokio_runtime_uncached` reads the called crate's resolved graph filtered to the host platform.
+///     `resolve_tokio_runtime_uncached` reads the called crate's normal host dependency graph with `cargo tree`.
 /// Why:
-///     Only normal edges count,
-///     optional dependencies count only when enabled,
-///     and other platform targets stay out,
-///     matching what the called library actually builds.
+///     `cargo tree --edges normal,no-proc-macro` shows only the crate's normal target build:
+///     dev,
+///     build,
+///     proc-macro,
+///     sibling workspace members and other platform targets stay out,
+///     and it does not need dev-only crates downloaded.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolveTokioRuntimeUncached(target: CrateTarget, hostTarget: string): TokioResolution {
-///   const metadata = cargoMetadata({ manifestPath: target.manifestPath, locked: true, filterPlatform: hostTarget });
-///   const root = metadata.packages.find(p => p.manifestPath === target.manifestPath);
-///   return { runtime: walkNormalEdges(metadata, root.id).find(p => isRegistryTokio1(p)), manifestPaths: localManifests(metadata) };
+/// function resolveTokioRuntimeUncached(target: CrateTarget, sourceLock: Uint8Array): TokioResolution {
+///   const stdout = spawnSync('cargo', ['tree', '--manifest-path', target.manifestPath, '--locked', '--prefix', 'none', '--edges', 'normal,no-proc-macro', '--format', '{p}\\t{f}']);
+///   if (failed) return graphReadFailure(target, firstErrorLine(stderr));
+///   return walkTreeLines(stdout);
 /// }
 /// ```
 fn resolve_tokio_runtime_uncached(
     target: &CrateTarget,
-    host_target: &str,
+    source_lock: &[u8],
 ) -> Result<TokioResolution, CliError> {
-    // `command` is Cargo's own metadata command with the called crate manifest and host platform filter.
-    let mut command: MetadataCommand = MetadataCommand::new();
-    command.manifest_path(&target.manifest_path);
+    // `command` asks Cargo tree for normal edges only and skips proc-macro dependencies
+    // because proc-macros run while compiling, not in the called library.
+    let mut command: Command = Command::new("cargo");
     command.current_dir(&target.crate_directory);
-    // `vec!` builds the extra Cargo flags: no lock changes and only the host platform's graph.
-    command.other_options(vec![
-        String::from("--locked"),
-        String::from("--filter-platform"),
-        String::from(host_target),
-    ]);
-    // `exec` runs Cargo metadata; a stale or unreadable graph leaves the existing lock and build errors in place.
-    let metadata = match command.exec() {
-        Ok(metadata) => metadata,
-        Err(_) => {
-            return Ok(TokioResolution {
-                runtime: None,
-                manifest_paths: None,
-            });
+    command.env("CARGO_TERM_COLOR", "never");
+    command.arg("tree");
+    command.arg("--manifest-path").arg(&target.manifest_path);
+    command.arg("--locked");
+    command.arg("--prefix").arg("none");
+    command.arg("--edges").arg("normal,no-proc-macro");
+    command.arg("--format").arg("{p}\t{f}");
+    // `output` captures cargo tree's standard output and standard error.
+    let output = match command.output() {
+        Ok(output) => output,
+        Err(error) => {
+            return Ok(graph_read_failure(
+                target,
+                format!("cannot start cargo tree: {error}"),
+            ));
         }
     };
-    // `manifest_paths` lists the manifests this metadata read so the cache key can invalidate on edits.
-    let manifest_paths: Vec<String> = match collect_manifest_paths(&metadata, target) {
-        Some(paths) => paths,
-        None => {
-            return Ok(TokioResolution {
-                runtime: None,
-                manifest_paths: None,
-            });
-        }
-    };
-    // `called_package` is the package whose manifest the caller named.
-    let mut called_package_candidate: Option<&Package> = None;
-    for package in &metadata.packages {
-        if Path::new(package.manifest_path.as_str()) == target.manifest_path.as_path() {
-            called_package_candidate = Some(package);
-            break;
-        }
-    }
-    let called_package: &Package = match called_package_candidate {
-        Some(package) => package,
-        None => {
-            return Ok(TokioResolution {
-                runtime: None,
-                manifest_paths: Some(manifest_paths),
-            });
-        }
-    };
-    // `resolve` holds the nodes and normal dependency edges Cargo resolved.
-    let resolve = match &metadata.resolve {
-        Some(resolve) => resolve,
-        None => {
-            return Ok(TokioResolution {
-                runtime: None,
-                manifest_paths: Some(manifest_paths),
-            });
-        }
-    };
-    // `pending` is the work stack of package ids still to visit.
-    let mut pending: Vec<&PackageId> = Vec::new();
-    pending.push(&called_package.id);
-    // `visited` records package ids already inspected so cycles terminate.
-    let mut visited: Vec<&PackageId> = Vec::new();
-    // `runtime` becomes the reachable registry Tokio 1.x runtime, if any.
-    let mut runtime: Option<ResolvedTokioRuntime> = None;
-    // The loop visits every package reachable from the called package through normal edges.
-    while let Some(package_id) = pending.pop() {
-        // A package reached along two dependency paths needs one visit.
-        let mut already_visited: bool = false;
-        for seen in &visited {
-            if *seen == package_id {
-                already_visited = true;
-                break;
+    if !output.status.success() {
+        // `from_utf8_lossy` keeps Cargo's error text for the one-line diagnostic.
+        let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
+        // `reason` names what failed using the stale-lock explanation or Cargo's first error line.
+        let reason: String = if lockfile_refusal(target, &stderr).is_some() {
+            String::from(
+                "the called crate's Cargo.lock needs updating; run `cargo generate-lockfile` or `cargo update`",
+            )
+        } else {
+            match first_nonempty_line(&stderr) {
+                Some(line) => line,
+                None => String::from("cargo tree failed without a message"),
             }
+        };
+        return Ok(graph_read_failure(target, reason));
+    }
+    // `stdout` holds one tab-separated package and feature line per graph package.
+    let stdout: String = match String::from_utf8(output.stdout) {
+        Ok(text) => text,
+        Err(error) => {
+            return Ok(graph_read_failure(
+                target,
+                format!("cargo tree output is not UTF-8: {error}"),
+            ));
         }
-        if already_visited {
+    };
+    // `packages` parses the tree output or reports an unreadable graph.
+    let packages: Vec<TreePackage> = match parse_tree_packages(&stdout) {
+        Some(packages) => packages,
+        None => {
+            return Ok(graph_read_failure(
+                target,
+                String::from("cargo tree printed no readable package lines"),
+            ));
+        }
+    };
+    // The first tree line must be the called crate; otherwise the graph output is not for this call.
+    let root_matches: bool = match packages.first() {
+        Some(package) => package.name == target.package_name,
+        None => false,
+    };
+    if !root_matches {
+        return Ok(graph_read_failure(
+            target,
+            format!(
+                "cargo tree output did not list crate {}",
+                target.package_name
+            ),
+        ));
+    }
+    // `lock_text` lets the resolver check that a Tokio version is pinned at crates.io.
+    let lock_text: &str = match std::str::from_utf8(source_lock) {
+        Ok(text) => text,
+        Err(error) => {
+            return Ok(graph_read_failure(
+                target,
+                format!(
+                    "the Cargo.lock at {} is not UTF-8: {error}",
+                    target.workspace_lock_path.display()
+                ),
+            ));
+        }
+    };
+    // `runtime` becomes the first reachable crates.io Tokio 1.x with its own tree features.
+    let mut runtime: Option<ResolvedTokioRuntime> = None;
+    for package in &packages {
+        if package.name != "tokio" {
             continue;
         }
-        visited.push(package_id);
-        // `node` carries this package's resolved features and outgoing edges.
-        let mut found_node = None;
-        for node in &resolve.nodes {
-            if &node.id == package_id {
-                found_node = Some(node);
+        // `parse` checks the tree version is a semantic version before checking its major line.
+        let version = match cargo_metadata::semver::Version::parse(&package.version) {
+            Ok(version) => version,
+            Err(_) => continue,
+        };
+        if version.major != 1 {
+            continue;
+        }
+        // `is_crates_io` checks the lock source so path or alternate-registry Tokio stays on the standard executor.
+        let is_crates_io: bool = match lockfile_pins_crates_io_package(
+            lock_text,
+            &target.workspace_lock_path,
+            "tokio",
+            &package.version,
+        ) {
+            Ok(pinned) => pinned,
+            Err(error) => return Ok(graph_read_failure(target, error.to_string())),
+        };
+        if !is_crates_io {
+            continue;
+        }
+        // `multi_thread` uses this tree line's features, which are the called build's own Tokio features.
+        let mut multi_thread: bool = false;
+        for feature in &package.features {
+            if feature == "rt-multi-thread" {
+                multi_thread = true;
                 break;
             }
         }
-        let node = match found_node {
-            Some(node) => node,
-            None => continue,
-        };
-        // `package` carries this package's name, version and source.
-        let mut found_package = None;
-        for package in &metadata.packages {
-            if &package.id == package_id {
-                found_package = Some(package);
-                break;
-            }
-        }
-        let package: &Package = match found_package {
-            Some(package) => package,
-            None => continue,
-        };
-        // A registry Tokio 1.x package supplies the runtime and its resolved features choose the runtime flavor.
-        if package.name.as_ref() == "tokio" && is_registry_tokio_1(package) {
-            // `multi_thread` is true when the crate's resolved Tokio features enable the multi-thread runtime.
-            let mut multi_thread: bool = false;
-            for feature in &node.features {
-                if feature.as_ref() == "rt-multi-thread" {
-                    multi_thread = true;
-                    break;
-                }
-            }
-            // `Some(...)` records the found runtime and stops the graph walk.
-            runtime = Some(ResolvedTokioRuntime {
-                version: package.version.to_string(),
-                multi_thread,
-            });
-            break;
-        }
-        // Each outgoing normal dependency joins the stack; dev and build edges never link the library.
-        for dependency in &node.deps {
-            // `is_normal` treats an edge as normal when at least one dependency kind is normal.
-            let mut is_normal: bool = false;
-            for kind in &dependency.dep_kinds {
-                if kind.kind == DependencyKind::Normal {
-                    is_normal = true;
-                    break;
-                }
-            }
-            if is_normal {
-                pending.push(&dependency.pkg);
-            }
-        }
+        // `Some(...)` records the found runtime and stops at the first registry Tokio 1.x.
+        runtime = Some(ResolvedTokioRuntime {
+            version: package.version.clone(),
+            multi_thread,
+        });
+        break;
     }
-    // `Ok(TokioResolution { ... })` returns the runtime or its absence with the manifests read.
+    // `manifest_paths` lists every local manifest and workspace root the graph read depends on.
+    let manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
     return Ok(TokioResolution {
         runtime,
-        manifest_paths: Some(manifest_paths),
+        manifest_paths,
     });
 }
 
 /// What:
-///     `collect_manifest_paths` lists the called manifest,
-///     workspace manifest and every local package manifest in resolved metadata.
+///     `graph_read_failure` writes one diagnostic line and returns the standard-executor fallback.
 /// Why:
-///     The cached decision is invalidated when any manifest that selected the graph or features changes.
+///     A graph read failure must name the crate and failure,
+///     say async calls fall back to the standard executor,
+///     and avoid caching an uncertain decision.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function collectManifestPaths(metadata: Metadata, target: CrateTarget): string[] {
-///   const paths = [target.manifestPath, join(metadata.workspaceRoot, 'Cargo.toml'), ...metadata.packages.filter(p => !p.source).map(p => p.manifestPath)];
-///   return [...new Set(paths)].sort();
+/// function graphReadFailure(target: CrateTarget, reason: string): TokioResolution {
+///   console.error(`rust-cli-fy: cannot read the normal dependency graph of crate ${target.packageName} at ${target.manifestPath} (${reason}); ...`);
+///   return { runtime: undefined, manifestPaths: undefined };
 /// }
 /// ```
-fn collect_manifest_paths(
-    metadata: &Metadata,
+fn graph_read_failure(
     target: &CrateTarget,
-) -> Option<Vec<String>> {
-    // `paths` collects manifest strings that can be read for the cache key.
-    let mut paths: Vec<String> = Vec::new();
-    // `to_str` refuses a non-UTF-8 called manifest path for the cache key.
-    paths.push(String::from(target.manifest_path.to_str()?));
-    // `metadata.workspace_root` names the workspace manifest beside the workspace lockfile.
-    let workspace_manifest = metadata.workspace_root.join("Cargo.toml");
-    paths.push(String::from(workspace_manifest.as_str()));
-    for package in &metadata.packages {
-        // Registry packages are pinned by the lock; local packages can change features without changing the lock.
-        if package.source.is_none() {
-            paths.push(String::from(package.manifest_path.as_str()));
+    reason: String,
+) -> TokioResolution {
+    // `eprintln!` writes the required one-line diagnostic on standard error.
+    eprintln!(
+        "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); async calls from this crate will run on the standard executor until Cargo can read the graph; run `cargo tree --manifest-path {} -e normal,no-proc-macro` in {} to see the Cargo error, fix it, and retry",
+        target.package_name,
+        target.manifest_path.display(),
+        reason,
+        target.manifest_path.display(),
+        target.crate_directory.display()
+    );
+    // `manifest_paths: None` prevents writing the fallback decision to the cache.
+    return TokioResolution {
+        runtime: None,
+        manifest_paths: None,
+    };
+}
+
+/// What:
+///     `first_nonempty_line` returns the first trimmed nonblank line of Cargo's error text.
+/// Why:
+///     The one-line graph diagnostic needs Cargo's actual failure without multi-line noise.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstNonemptyLine(text: string): string | undefined {
+///   return text.split('\n').map(line => line.trim()).find(line => line.length > 0);
+/// }
+/// ```
+fn first_nonempty_line(text: &str) -> Option<String> {
+    for line in text.lines() {
+        // `trim` removes Cargo's indentation around error lines.
+        let trimmed: &str = line.trim();
+        if !trimmed.is_empty() {
+            return Some(String::from(trimmed));
         }
     }
-    paths.sort();
-    paths.dedup();
-    return Some(paths);
+    return None;
 }
 
 /// What:
-///     `is_registry_tokio_1` reports whether one resolved package is Tokio major version 1 from crates.io.
+///     `host_target_triple` returns the host target triple used in the cache key.
 /// Why:
-///     The generated manifest writes `tokio = { version = "=..." }` without a registry or path,
-///     so only a crates.io Tokio 1.x entry can be pinned without changing the called crate's lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isRegistryTokio1(pkg: Package): boolean {
-///   return pkg.name === 'tokio' && pkg.version.major === 1 && pkg.source?.isCratesIo === true;
-/// }
-/// ```
-fn is_registry_tokio_1(package: &Package) -> bool {
-    // `version.major` reads the leading version number; its sibling `minor` and `patch` parts do not decide the major line.
-    let is_major_one: bool = package.version.major == 1;
-    // `is_crates_io` checks the exact crates.io registry source; path and git sources return false.
-    let mut is_crates_io: bool = false;
-    if let Some(source) = &package.source {
-        is_crates_io = source.is_crates_io();
-    }
-    return is_major_one && is_crates_io;
-}
-
-/// What:
-///     `host_target_triple` returns the host target triple without spawning a process on common targets.
-/// Why:
-///     Cargo metadata needs the triple for `--filter-platform`,
-///     and a repeat call must not pay a `rustc` process to learn it.
+///     The cache key records the host target without spawning Rustc on common targets;
+///     cargo tree itself reads the graph for the toolchain's host.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

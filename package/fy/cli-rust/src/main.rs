@@ -48,6 +48,8 @@
 //! - `tokio_decision_cache.rs`:
 //!   stores the entry's Tokio decision keyed by the lock,
 //!   manifests and host target.
+//! - `normal_dependency_tree.rs`:
+//!   parses cargo tree normal-dependency lines and lists the manifests the decision reads.
 //! - `resolved_tokio_runtime.rs`:
 //!   finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
 //! - `call_lockfile.rs`:
@@ -169,6 +171,16 @@ mod generated_program;
 /// ```
 mod lockfile_policy;
 /// What:
+///     Parses cargo tree normal-dependency lines and lists the manifests the decision reads.
+/// Why:
+///     The normal graph gives the called build's own Tokio features and workspace roots for the cache key.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseTreePackages } from './normal_dependency_tree.ts';
+/// ```
+mod normal_dependency_tree;
+/// What:
 ///     Classifies the crate argument and checks for an ancestor Cargo manifest.
 /// Why:
 ///     Path lookup and bare-name workspace lookup need those two questions separately.
@@ -260,11 +272,6 @@ mod rustdoc_json;
 /// import { readSourceLock } from './source_lock.ts';
 /// ```
 mod source_lock;
-/// What:
-///     Finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
-/// Why:
-///     Futures whose crate receives Tokio through another dependency need its runtime too.
-///
 /// What:
 ///     Stores and checks the entry cache of the called crate's Tokio runtime decision.
 /// Why:

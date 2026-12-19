@@ -217,9 +217,15 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         // const runtimeSupport = multiThread ? tokioMultiThreadRuntime : tokioRuntime;
         // ```
         Some(runtime) => {
+            // `features` enables every feature the generated runtime code uses, so the call never fails to build.
+            let features: &str = if runtime.multi_thread {
+                "[\"rt\", \"rt-multi-thread\"]"
+            } else {
+                "[\"rt\"]"
+            };
             dependency.push_str(&format!(
-                "\ntokio = {{ version = \"={}\", default-features = false, features = [\"rt\"] }}",
-                runtime.version
+                "\ntokio = {{ version = \"={}\", default-features = false, features = {} }}",
+                runtime.version, features
             ));
             if runtime.multi_thread {
                 TOKIO_MULTI_THREAD_RUNTIME_SUPPORT

@@ -327,6 +327,7 @@ fn a_multi_thread_tokio_crate_runs_block_in_place_on_the_multi_thread_runtime() 
         assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
     }
     let script: String = generated_script_source(folder.path());
+    assert!(script.contains("default-features = false, features = [\"rt\", \"rt-multi-thread\"]"));
     assert!(script.contains("::tokio::runtime::Builder::new_multi_thread"));
     assert!(!script.contains("new_current_thread"));
 }
