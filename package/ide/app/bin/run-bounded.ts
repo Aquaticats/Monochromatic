@@ -50,7 +50,9 @@ export type BoundedContainerLimits = Pick<ContainerBounds, 'limitArguments' | 'e
  - containerLimits - limit and environment arguments from the container bound
  
  - rootClippyConfig - host path of the repository-root clippy.toml, mounted read-only
- 
+
+ - rootRustfmtConfig - host path of the repository-root rustfmt.toml, mounted read-only
+
  - workDirectory - host directory mounted at /work
  
  - network - whether the run reaches the network, off unless a task needs it
@@ -63,6 +65,7 @@ export type BoundedRun = {
   readonly image: string;
   readonly containerLimits: BoundedContainerLimits;
   readonly rootClippyConfig: string;
+  readonly rootRustfmtConfig: string;
   readonly workDirectory: string;
   readonly network?: boolean;
   readonly gpu?: boolean;
@@ -80,9 +83,11 @@ export type BoundedRun = {
  @param containerLimits - The containerLimits field of the options.
  
  @param rootClippyConfig - The rootClippyConfig field of the options.
- 
+
+ @param rootRustfmtConfig - The rootRustfmtConfig field of the options.
+
  @param workDirectory - The workDirectory field of the options.
- 
+
  @param network - The network field of the options.
  
  @param gpu - The gpu field of the options.
@@ -95,6 +100,7 @@ export function boundedArguments({
   image,
   containerLimits,
   rootClippyConfig,
+  rootRustfmtConfig,
   workDirectory,
   network = false,
   gpu = false,
@@ -119,6 +125,11 @@ export function boundedArguments({
     `${rootClippyConfig}:/clippy-conf/clippy.toml:ro`,
     '--env',
     'CLIPPY_CONF_DIR=/clippy-conf',
+    // The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source
+    // file in /work, so this mount at / is found; a mount over /work/rustfmt.toml would leave an empty file in the
+    // package directory on the host.
+    '--volume',
+    `${rootRustfmtConfig}:/rustfmt.toml:ro`,
     '--workdir',
     '/work',
     ...containerLimits.environmentArguments,
@@ -150,14 +161,16 @@ export type BoundedExecutor = ({
 
  @returns `runBounded`, which runs one podman argv, and `runCargo`, which runs cargo inside it
  
- @param image - image, bound, clippy config, work directory, and an optional executor for tests
+ @param image - image, bound, clippy and rustfmt configs, work directory, and an optional executor for tests
  
  @param containerLimits - The containerLimits field of the options.
- 
+
  @param rootClippyConfig - The rootClippyConfig field of the options.
- 
+
+ @param rootRustfmtConfig - The rootRustfmtConfig field of the options.
+
  @param workDirectory - The workDirectory field of the options.
- 
+
  @param execute - The execute field of the options.
  
  @internal
@@ -166,12 +179,14 @@ export function createRunBounded({
   image,
   containerLimits,
   rootClippyConfig,
+  rootRustfmtConfig,
   workDirectory = process.cwd(),
   execute = executeProcess,
 }: {
   readonly image: string;
   readonly containerLimits: BoundedContainerLimits;
   readonly rootClippyConfig: string;
+  readonly rootRustfmtConfig: string;
   readonly workDirectory?: string;
   readonly execute?: BoundedExecutor;
 },): {
@@ -213,6 +228,7 @@ export function createRunBounded({
         image,
         containerLimits,
         rootClippyConfig,
+        rootRustfmtConfig,
         workDirectory,
         network,
         gpu,

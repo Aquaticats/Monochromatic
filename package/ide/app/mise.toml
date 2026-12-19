@@ -28,10 +28,14 @@ containerImageBuild({ image, containerfile: release ? 'Containerfile.release' : 
 // It is mounted read-only outside /work and named by CLIPPY_CONF_DIR: a mount over /work/clippy.toml would leave an
 // empty clippy.toml in the package directory on the host. Host clippy finds the file in an ancestor directory.
 const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
-// The bounded podman argv, the read-only root clippy config, and the GPU device arguments live in bin/run-bounded.ts, so
-// a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
+// The repository-root rustfmt.toml decides the layout of every crate. rustfmt searches upward from each source file in
+// /work, so it is mounted read-only at /rustfmt.toml, the same file the host reads; a mount over /work/rustfmt.toml would
+// leave an empty file in the package directory on the host.
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
+// The bounded podman argv, the read-only root clippy and rustfmt configs, and the GPU device arguments live in
+// bin/run-bounded.ts, so a mount, env, or limit change is made once there (checked by run-bounded.test.ts).
 const { createRunBounded } = await import((await import('node:path')).resolve('bin/run-bounded.ts'))
-const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig })
+const { runBounded, runCargo } = createRunBounded({ image, containerLimits, rootClippyConfig, rootRustfmtConfig })
 """
 
 [tasks.image]
@@ -540,7 +544,7 @@ copyFileSync(resolve('../../../doc/troubleshooting/slint-listview-random-seek-pr
 const { containerBounds } = await import(resolve('bin/container-bounds.ts'))
 const containerLimits = containerBounds()
 const { createRunBounded } = await import(resolve('bin/run-bounded.ts'))
-const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', containerLimits, rootClippyConfig: resolve('../../../clippy.toml'), workDirectory: directory })
+const { runBounded } = createRunBounded({ image: 'localhost/monochromatic/ide', containerLimits, rootClippyConfig: resolve('../../../clippy.toml'), rootRustfmtConfig: resolve('../../../rustfmt.toml'), workDirectory: directory })
 console.log('Standalone algorithm controls: ' + directory)
 await runBounded({ args: ['rustc', '--edition=2024', '--test', 'harness.rs', '--out-dir', '/work'] })
 await runBounded({ args: ['/work/harness', '--nocapture'] })
@@ -789,7 +793,7 @@ description = "Check the native UI declaration"
 run = ["slint-viewer --check ui/app.slint", "slint-viewer --check ui/tree.slint", "slint-viewer --check ui/search.slint", "slint-viewer --check ui/find.slint", "slint-viewer --check ui/query-input.slint", "slint-viewer --check ui/divider.slint", "slint-viewer --check ui/hover.slint", "slint-viewer --check ui/references.slint"]
 
 [tasks."lint:rustfmt"]
-description = "Check that application-owned Rust sources are formatted as cargo fmt writes them"
+description = "Check that application-owned Rust sources are formatted as the repository-root rustfmt.toml lays them out"
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
