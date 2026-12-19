@@ -3435,11 +3435,19 @@ async function miseEnvironmentOf({
  @returns declared environment variable names
  */
 function pantsDefinedEnvironmentNames(plan: TaskPlan,): Set<string> {
-  return new Set([
+  const names = new Set([
     ...PANTS_BASE_ENV_NAMES,
     ...Object.keys(plan.extraEnv,),
     ...(plan.extraEnvNames ?? []),
   ],);
+  for (const step of plan.steps ?? []) {
+    if (step.plan !== undefined) {
+      for (const name of pantsDefinedEnvironmentNames(step.plan,)) {
+        names.add(name,);
+      }
+    }
+  }
+  return names;
 }
 
 /**
@@ -3824,7 +3832,7 @@ function probeHandlerSource(): string {
 const capturePath = process.argv[2] ?? ''
 const command = process.argv[3] ?? ''
 const args = process.argv.slice(4)
-if ((args.length === 1) && (args[0] === '--version')) {
+if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version'))) {
   process.exit(0)
 }
 const env = {}
@@ -4161,6 +4169,56 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
 }
 
 /**
+ List the command invocations a task plan itself starts, excluding dependency
+ tasks it only waits for.
+
+ @param plan - task plan to inspect
+
+ @returns command words of the plan's own steps
+ */
+function probePlanCommands(plan: TaskPlan,): {
+  readonly command: string;
+  readonly args: readonly string[];
+}[] {
+  const commands: {
+    readonly command: string;
+    readonly args: readonly string[];
+  }[] = [];
+  if ((plan.kind === 'argv') && (plan.argv?.[0] !== undefined)) {
+    commands.push({
+      command: plan.argv[0],
+      args: plan.argv.slice(1,),
+    },);
+  }
+  else if (plan.kind === 'node-inline') {
+    commands.push({
+      command: 'node',
+      args: plan.args ?? [],
+    },);
+  }
+  else if (plan.kind === 'sequence') {
+    for (const step of plan.steps ?? []) {
+      if ((step.kind === 'argv') && (step.argv?.[0] !== undefined)) {
+        commands.push({
+          command: step.argv[0],
+          args: step.argv.slice(1,),
+        },);
+      }
+      else if (step.plan !== undefined) {
+        commands.push(...probePlanCommands(step.plan,),);
+      }
+      else if ((step.kind === 'node-inline') && (step.argv?.[0] !== undefined)) {
+        commands.push({
+          command: 'node',
+          args: step.argv.slice(1,),
+        },);
+      }
+    }
+  }
+  return commands;
+}
+
+/**
  Normalize one probed invocation against its copy root.
 
  @param invocation - raw captured invocation
@@ -4176,6 +4234,17 @@ function normalizeProbeInvocation({
   readonly invocation: ProbeInvocation;
   readonly copyRoot: string;
 },): ProbeInvocation {
+  /**
+   Pants shim directory prepended to PATH, which is runner scaffolding.
+   */
+  const pantsShimRoot = invocation.env._PANTS_SHIM_ROOT;
+  /**
+   Copy cache directory Mise adds to PATH, which is runner scaffolding.
+   */
+  const copyCacheRoot = join(
+    copyRoot,
+    '.cache',
+  );
   /**
    normalized environment entries.
    */
@@ -4193,8 +4262,40 @@ function normalizeProbeInvocation({
     if (value === undefined) {
       continue;
     }
+    if (key.toLowerCase() === 'path') {
+      /**
+       PATH delimiter of the host platform.
+       */
+      const delimiter = sep === '\\' ? ';' : ':';
+      env[key] = value
+        .split(delimiter,)
+        .filter(function notRunnerPath(entry: string,): boolean {
+          return (pantsShimRoot === undefined
+            || ((entry !== pantsShimRoot)
+              && (!entry.startsWith(`${pantsShimRoot}${sep}`,))))
+            && (entry !== copyCacheRoot)
+            && (!entry.startsWith(`${copyCacheRoot}${sep}`,));
+        },)
+        .map(function normalizePathEntry(entry: string,): string {
+          return replaceRoot({
+            text: entry,
+            root: copyRoot,
+          },);
+        },)
+        .join(delimiter,);
+      continue;
+    }
+    /**
+     Relative value resolved against the invocation working directory.
+     */
+    const normalizedValue = value.startsWith('.',)
+      ? resolvePath(
+        invocation.cwd,
+        value,
+      )
+      : value;
     env[key] = replaceRoot({
-      text: value,
+      text: normalizedValue,
       root: copyRoot,
     },);
   }
@@ -4270,7 +4371,7 @@ function normalizedPathEntries(value: string,): string[] {
 
  @param taskRunDefinedNames - environment names the repository Mise configuration sets
 
- @param pantsDefinedNames - environment names the Pants target's extra_env_vars declares
+ @param plan - selected task plan
 
  @returns differences that fail the probe and ambient-only differences
  */
@@ -4280,18 +4381,65 @@ function compareProbeInvocations({
   pantsInvocations,
   pantsRoot,
   taskRunDefinedNames,
-  pantsDefinedNames,
+  plan,
 }: {
   readonly taskRunInvocations: readonly ProbeInvocation[];
   readonly taskRunRoot: string;
   readonly pantsInvocations: readonly ProbeInvocation[];
   readonly pantsRoot: string;
   readonly taskRunDefinedNames: ReadonlySet<string>;
-  readonly pantsDefinedNames: ReadonlySet<string>;
+  readonly plan: TaskPlan;
 },): {
   readonly differences: readonly string[];
   readonly ambientDifferences: readonly string[];
 } {
+  /**
+   Environment names the Pants target's extra_env_vars declares.
+   */
+  const pantsDefinedNames = pantsDefinedEnvironmentNames(plan,);
+  /**
+   Command invocations the selected task itself plans.
+   */
+  const expectedCommands = probePlanCommands(plan,);
+  /**
+   Whether any captured invocation matches one of the task's own planned commands.
+   */
+  const hasPlannedInvocation = [...taskRunInvocations, ...pantsInvocations,]
+    .some(function planned(invocation: ProbeInvocation,): boolean {
+      return expectedCommands.some(function matches(command,) {
+        return (invocation.command === command.command)
+          && (invocation.args.length === command.args.length)
+          && invocation.args.every(function sameArg(
+            arg: string,
+            index: number,
+          ): boolean {
+            return arg === command.args[index];
+          },);
+      },);
+    },);
+  /**
+   Whether one invocation is one of the task's own commands rather than a
+   dependency task or a runner wrapper.
+
+   @param invocation - captured invocation
+
+   @returns true when it is the task's own command
+   */
+  function commandIsOwn(invocation: ProbeInvocation,): boolean {
+    if (expectedCommands.length === 0) {
+      return true;
+    }
+    return expectedCommands.some(function matches(command,) {
+      return (invocation.command === command.command)
+        && (invocation.args.length === command.args.length)
+        && invocation.args.every(function sameArg(
+          arg: string,
+          index: number,
+        ): boolean {
+          return arg === command.args[index];
+        },);
+    },);
+  }
   /**
    Canonicalize and sort one arm's invocations.
 
@@ -4310,7 +4458,8 @@ function compareProbeInvocations({
   },): ProbeInvocation[] {
     return invocations
       .filter(function notNoise(invocation: ProbeInvocation,): boolean {
-        return !probeInvocationIsNoise(invocation,);
+        return !probeInvocationIsNoise(invocation,)
+          && ((!hasPlannedInvocation) || commandIsOwn(invocation,));
       },)
       .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
         return normalizeProbeInvocation({
@@ -4466,10 +4615,14 @@ function compareProbeInvocations({
           /**
            Sorted unique Pants PATH entries.
            */
-          const rightEntries = new Set(normalizedPathEntries(rightValue,),);
-          return leftEntries.some(function entryMissing(entry: string,): boolean {
-            return !rightEntries.has(entry,);
-          },);
+          const rightEntries = normalizedPathEntries(rightValue,);
+          return leftEntries.length !== rightEntries.length
+            || leftEntries.some(function entryDiffers(
+              entry: string,
+              entryIndex: number,
+            ): boolean {
+              return entry !== rightEntries[entryIndex];
+            },);
         }
         return leftValue !== rightValue;
       },)
@@ -4831,7 +4984,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         pantsInvocations: await readProbeCapture(pantsCapture,),
         pantsRoot: pantsCopy.root,
         taskRunDefinedNames: miseDefined.names,
-        pantsDefinedNames: pantsDefinedEnvironmentNames(selected.plan,),
+        plan: selected.plan,
       },);
       addResult({
         taskName: selected.taskName,

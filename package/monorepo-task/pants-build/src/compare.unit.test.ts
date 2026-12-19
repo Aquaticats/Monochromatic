@@ -110,6 +110,7 @@ run = "FOO=1 node x.js"
         'publish:differ': { env: ['TASK_DEFINED_ONLY'], },
         'probe:path': { env: ['TASK_DEFINED_ONLY'], },
         'probe:ambient': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:own': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
   },)}\n`,);
@@ -204,6 +205,9 @@ run = "node publish.js"
 
 [tasks."probe:defined-missing"]
 run = "node publish.js"
+
+[tasks."probe:own"]
+run = "node publish.js"
 `,);
   await writeFixtureFile(root, '.config/mise/conf.d/20-env.toml', `
 [env]
@@ -257,6 +261,12 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
   }
   if (task === 'probe:defined-missing') {
     spawnSync('node', [${JSON.stringify(publishScript)}, '--defined-missing'], { cwd, env: process.env, stdio: 'inherit' })
+    process.exit(0)
+  }
+  if (task === 'probe:own') {
+    const packageDir = join(cwd, 'package/demo/ts')
+    spawnSync('node', ['publish.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
+    spawnSync('node', ['dependency-' + ARM + '.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
     process.exit(0)
   }
   if (task === 'publish:match' || task === 'publish:differ') {
@@ -1159,6 +1169,24 @@ await describe({
             const report = formatCompareReport(result,);
             expect(report,).toContain('ambient-only environment (AMBIENT_ONLY_VARIABLE)',);
             expect(report,).not.toContain('probe difference:',);
+          },
+        },),
+        it({
+          name: 'compares only the selected task own command and ignores a dependency command difference',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:own',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
           },
         },),
         it({
