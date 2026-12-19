@@ -74,7 +74,7 @@ use crate::cgroup_test_support::NOT_RUN_PREFIX;
 use crate::test_scratch::scratch;
 /// What:
 /// `fs` is the file system's own functions:
-/// it reads the task out of `mise.toml` and writes the stand-ins.
+/// it reads the task script out of `bin/test-suite.ts` and writes the stand-ins.
 /// Why:
 /// A control that read a copy of the task would keep passing after the task changed.
 use std::fs;
@@ -162,7 +162,7 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the task's own script (`QUESTION` in `mise.toml`).
+/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`).
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -921,6 +921,41 @@ fn the_push_check_task_keeps_a_failed_test_status() {
         "left-out-and-failed",
     );
     assert_the_ending(&ran, FAILED_TEST_STATUS);
+}
+
+/// What:
+/// `fn the_task_refuses_arguments_after_a_double_dash()` drives the arm where a person passes a word after `--`.
+/// Why:
+/// The task takes no arguments and must refuse them before running the suite,
+/// so a filter cannot silently run every test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses arguments after --', () => { const word = 'a_filter'; const output = spawn('node', ['bin/test-suite.ts', word]); expect(output.status).toBe(1); expect(output.stderr).toContain('takes no arguments'); });
+/// ```
+#[test]
+fn the_task_refuses_arguments_after_a_double_dash() {
+    // What:     Run the real task script with one word after it, as mise does for a word after `--`.
+    // Why:      The guard must answer before the suite is asked anything, so no stand-in cargo is needed.
+    let script: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
+    let word: &str = "a_filter";
+    let output: std::process::Output = std::process::Command::new("node")
+        .arg(&script)
+        .arg(word)
+        .output()
+        .expect("run the task script with a word after it");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the task did not refuse {word}; it wrote:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("takes no arguments")
+            && stderr.contains(word)
+            && stderr.contains("none of its body ran"),
+        "the task refusal did not name the word or say its body did not run; it wrote:\n{stderr}"
+    );
 }
 
 /// What:

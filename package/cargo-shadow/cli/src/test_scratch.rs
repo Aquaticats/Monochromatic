@@ -196,8 +196,12 @@ pub(crate) fn scratch_root() -> PathBuf {
 /// and hard links of the running test executable require the same file system.
 fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf {
     let mut fallback: Option<PathBuf> = None;
+    let name: String = format!(
+        "cargo-shadow-test-scratch-{}",
+        rustix::process::geteuid().as_raw()
+    );
     for parent in ["/var/tmp", "/dev/shm"] {
-        let candidate: PathBuf = Path::new(parent).join("cargo-shadow-test-scratch");
+        let candidate: PathBuf = Path::new(parent).join(&name);
         if std::fs::create_dir_all(&candidate).is_err() {
             continue;
         }

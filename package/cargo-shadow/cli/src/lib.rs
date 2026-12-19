@@ -761,7 +761,8 @@ mod run_error_construction_tests;
 /// a whole run that passed,
 /// a degraded run that passed,
 /// and a degraded run in which a test failed.
-/// It sits here and not beside a module because its subject is the `test` task in this package's `mise.toml`
+/// It sits here and not beside a module because its subject is
+/// the `test` and `test:push-check` tasks in this package's `BUILD` and `bin/test-suite.ts`,
 /// and not a module of this crate.
 #[cfg(test)]
 mod test_task_endings_tests;

@@ -701,20 +701,30 @@ jobs:
         run: echo Every Cargo lock matched its manifests at this commit
       - name: Install strace and sqlite3 for the cargo-shadow private-namespace tests
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
-# The private Cargo namespace tests drive strace and sqlite3; the image may install neither.
+# The private Cargo namespace tests drive strace and sqlite3; Ubuntu 26.04's image already ships both and this step keeps
+# the requirement as a guard if a later image drops one.
         run: sudo apt-get install -y --no-install-recommends strace sqlite3
       - name: Disable AppArmor's unprivileged user namespace restriction for the cargo-shadow namespace tests
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
 # Ubuntu 24.04 and later restrict unprivileged user namespaces by default through AppArmor; the private Cargo namespace
-# tests re-execute under `unshare --user` and skip with their own reason where the host lets no unprivileged user namespace.
+# tests re-execute under `unshare --user` and fail loudly if it is refused.
         continue-on-error: true
         run: sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0
+      - name: Give the cargo-shadow suite a lingering user manager
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The delegated-control-group tests ask the job's user manager for a scope. GitHub's Ubuntu runner starts the job with no
+# logind session, so enable a lingering manager for this user.
+        run: sudo loginctl enable-linger "$USER"
+      - name: Publish the lingering user manager's runtime directory and bus address
+        if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
+# The later cargo-shadow step reads these through GITHUB_ENV and Pants forwards them into test.push-check.
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts
       - name: Run the cargo-shadow Rust test suite
         id: cargo-shadow-suite
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' }}
         continue-on-error: true
         timeout-minutes: 30
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-suite.ts
+        run: pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check
       - name: record cargo-shadow-suite ci-push-checks-cargo-shadow-suite-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-cargo-shadow-suite-record == 'on-success' && needs.quick.outputs.check-cargo-shadow-suite-runs == 'true' && steps.cargo-shadow-suite.outcome == 'success' }}
         run: echo cargo-shadow-suite passed at this commit

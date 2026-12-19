@@ -1276,10 +1276,10 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
-  the `cargo-shadow-suite` check installs `strace` and `sqlite3`,
+  the `cargo-shadow-suite` check gives the job a lingering user manager,
+  keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
   disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
-  and runs the `cargo-shadow` Rust test suite through its `test:push-check` task,
-  which reports success after printing every test it left out with its reason and still fails a test that failed,
+  and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.

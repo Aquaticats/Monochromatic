@@ -5562,28 +5562,27 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   which starts thousands of threads and is run by hand.
   None of the 30 is work the suite runs on any host.
   The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1` and `CARGO_SHADOW_PUSH_CHECK=1`,
-  so a control whose schedule the runner cannot build prints its `skipped:` reason instead of failing;
+  and nextest runs with `--success-output=final`,
+  so a control whose schedule the runner cannot build prints its `skipped:` reason to the job log instead of failing or hiding it;
   on the hosted runner the suite's `/var/tmp` scratch lets the huge sparse-length control run instead of skipping.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
   `sqlite3` and an unprivileged user and mount namespace;
-  the workflow installs both programs and disables Ubuntu's AppArmor restriction on unprivileged user namespaces
-  with `sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0` when the kernel has that setting,
-  so those tests run there.
+  the workflow keeps both programs installed (the Ubuntu 26.04 image already ships them)
+  and disables Ubuntu's AppArmor restriction on unprivileged user namespaces
+  with `sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0` when the kernel has that setting;
+  the namespace tests fail loudly if `unshare` is refused.
   The hosted runner's build directory lies inside the checkout,
   so where the build directory lies inside a catalog repository the test scratch root falls back to
-  `/var/tmp/cargo-shadow-test-scratch` or `/dev/shm/cargo-shadow-test-scratch`,
+  `cargo-shadow-test-scratch-<uid>` under `/var/tmp` or `/dev/shm`,
   preferring the one on the build directory's file system so tests can hard-link the running test executable,
-  and the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
+  and `bin/test-suite.ts` removes that fallback after the run;
+  the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
   when the runner gives no `XDG_RUNTIME_DIR`;
   they still run instead of skipping.
-  The check runs `//package/cargo-shadow/cli:test:push-check`
-  because Pants reports any nonzero task status as its own failure:
+  The check runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step:
   that task and `test` both run `bin/test-suite.ts`,
   and `test:push-check` reports status 0 after printing every left-out test and its reason,
   while a test that ran and failed still ends 100 and the task's own error still ends 1.
-  The check's wrapper prints `cargo-shadow-suite: the suite left named tests out with their reasons ...`
-  only when it sees the task's status 69 from a runner that passes statuses through,
-  and fails the step on any status other than 0 or 69.
 
 [pnpm-build]: https://pnpm.io/settings/build
 [pnpm-store]: https://pnpm.io/settings/store

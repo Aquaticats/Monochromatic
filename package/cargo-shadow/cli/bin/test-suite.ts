@@ -8,7 +8,8 @@
  */
 
 const { spawn, spawnSync } = await import('node:child_process')
-const { mkdirSync, writeFileSync } = await import('node:fs')
+const { mkdirSync, rmSync, writeFileSync } = await import('node:fs')
+const { userInfo } = await import('node:os')
 const { join } = await import('node:path')
 
 // The line a test that cannot run prints: its panic opens with this, names the test between the brackets, and says why it did not
@@ -39,7 +40,7 @@ const QUESTION = 'cgroup_probe_tests::probe_0_the_host_can_give_the_tests_a_dele
 const acceptsLeftOut = process.env.CARGO_SHADOW_PUSH_CHECK === '1'
 
 const text = (result) => (result.stdout ?? '') + (result.stderr ?? '')
-const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', ...args], CAPTURE)
+const nextest = (args) => spawnSync('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], CAPTURE)
 const totals = (output) => {
   const found = SUMMARY.exec(output)
   return found === null ? undefined : { ran: Number(found[1]), passed: Number(found[2]), failed: Number(found[3] ?? '0'), skipped: Number(found[4]) }
@@ -70,7 +71,7 @@ const keep = (output, role) => {
 // minutes but keeps nothing of it, and a capture printed at the end keeps it but hides the run while it happens.
 // The two streams are collected apart, because every answer this task checks is read the way the captured runs are read.
 const streamed = async (args) => {
-  const child = spawn('cargo', ['nextest', 'run', '--release', ...args], { stdio: ['inherit', 'pipe', 'pipe'] })
+  const child = spawn('cargo', ['nextest', 'run', '--release', '--success-output=final', ...args], { stdio: ['inherit', 'pipe', 'pipe'] })
   const gathered = { out: '', err: '' }
   child.stdout.setEncoding('utf8')
   child.stderr.setEncoding('utf8')
@@ -96,7 +97,16 @@ const streamed = async (args) => {
   return { status, stdout: gathered.out, stderr: gathered.err }
 }
 
+let ranSuite = false
+
 const main = async () => {
+  const invokedAsFile = process.argv[1]?.endsWith('test-suite.ts') ?? false
+  const forwardedArguments = process.argv.slice(invokedAsFile ? 2 : 1)
+  if (forwardedArguments.length > 0) {
+    console.error(`cargo-shadow test suite takes no arguments, but was given ${JSON.stringify(forwardedArguments.join(' '))} after --; none of its body ran. Remove the arguments.`)
+    return 1
+  }
+  ranSuite = true
   // The question, asked alone: it is the guard every test that needs a delegated control group begins with.
   const asked = nextest(['-E', `test(=${QUESTION})`])
   const answer = text(asked)
@@ -236,5 +246,17 @@ const main = async () => {
   return TESTS_LEFT_OUT_STATUS
 }
 
+const removeScratchFallback = () => {
+  for (const parent of ['/var/tmp', '/dev/shm']) {
+    rmSync(join(parent, `cargo-shadow-test-scratch-${userInfo().uid}`), { recursive: true, force: true })
+  }
+}
+
 // The exit code is set and the script ends, never process.exit(): an exit taken while captured output is still queued loses it.
-process.exitCode = await main()
+try {
+  process.exitCode = await main()
+} finally {
+  if (ranSuite) {
+    removeScratchFallback()
+  }
+}
