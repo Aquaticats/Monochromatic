@@ -162,9 +162,9 @@ Run from the repository root:
 ```bash
 mkdir --parents /tmp/agent/pi-goal-stale-repro-20260717
 chmod 700 /tmp/agent/pi-goal-stale-repro-20260717
-cp /var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts \
+cp ~/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts \
   /tmp/agent/pi-goal-stale-repro-20260717/goal.ts
-ln --symbolic /var/home/user/Monochromatic/package/pi-plugin/goal/node_modules \
+ln --symbolic ~/Monochromatic/package/pi-plugin/goal/node_modules \
   /tmp/agent/pi-goal-stale-repro-20260717/node_modules
 node --input-type=module-typescript -e '
 const handlers = new Map();
@@ -291,7 +291,7 @@ pi remove npm:@narumitw/pi-goal
 Install the repository package globally:
 
 ```bash
-pi install /var/home/user/Monochromatic/package/pi-plugin/goal
+pi install ~/Monochromatic/package/pi-plugin/goal
 ```
 
 Run `pi list` again,
@@ -300,8 +300,7 @@ Pi documents global `install` and `remove` behavior in
 `node_modules/@earendil-works/pi-coding-agent/docs/packages.md:20-43`.
 
 Pi stores a local package path relative to your home directory,
-so the entry written to `~/.pi/agent/settings.json` reads
-`../../../../var/home/user/Monochromatic/package/pi-plugin/goal`
+so the entry written to `~/.pi/agent/settings.json` reads `../../../../var/~/Monochromatic/package/pi-plugin/goal`
 rather than the absolute path given on the command line.
 Measured 2026-10-02 on pi 1.0.0 while installing `package/pi-plugin/model-retirement`,
 whose stored entry took that form beside an identically stored `openai-fast` entry.
@@ -344,8 +343,8 @@ Do not use restart as a substitute for removing the retired package from setting
 
 ### Treating an unreferenced package directory as active configuration
 
-The directory `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal` still exists locally,
-but `pi list` and `/var/home/user/.pi/agent/settings.json` contain no retired package entry.
+The directory `~/.pi/agent/npm/node_modules/@narumitw/pi-goal` still exists locally,
+but `pi list` and `~/.pi/agent/settings.json` contain no retired package entry.
 Deleting this directory is unnecessary for migration and does not prove which packages Pi loads.
 Use settings and `pi list` as the authority.
 

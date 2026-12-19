@@ -64,7 +64,7 @@ The passing catalogue includes the repaired verifier fixture,
 which retains the required method while the extension itself registers only its two tools:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/search-fetch/pi-plugin:lint:types
 mise run //package/search-fetch/pi-plugin:lint:oxlint
 mise run //package/search-fetch/pi-plugin:verify:extension

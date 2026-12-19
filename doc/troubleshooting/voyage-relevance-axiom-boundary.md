@@ -251,7 +251,7 @@ The executed model-free verification command was:
 ```bash
 # Run from the main repository root; create-new receipt, no model request
 mise --no-env --no-hooks exec -- node --max-old-space-size=128 \
-  /home/user/temp/agent/voyage-semantic-controls-2026-09-28/verify.mjs
+  ~/temp/agent/voyage-semantic-controls-2026-09-28/verify.mjs
 ```
 
 Do not delete retained evidence to rerun create-new controllers.
@@ -312,9 +312,9 @@ The model-free commands executed from the main repository root were:
 ```sh
 # Owned scratch analysis only; no network, fitting, or represented operation execution
 mise --no-env --no-hooks exec -- node \
-  /home/user/temp/agent/voyage-concrete-heads-2026-09-28/diagnose-permission-features.mjs
+  ~/temp/agent/voyage-concrete-heads-2026-09-28/diagnose-permission-features.mjs
 mise --no-env --no-hooks exec -- node \
-  /home/user/temp/agent/voyage-concrete-heads-2026-09-28/diagnose-operation-conditioning.mjs
+  ~/temp/agent/voyage-concrete-heads-2026-09-28/diagnose-operation-conditioning.mjs
 ```
 
 The first source is retained at `36e688a`;
@@ -396,7 +396,7 @@ The executed model-free check was:
 ```sh
 # Main repository root; create-new report facts, no fitting or model call
 mise --no-env --no-hooks exec -- node \
-  /home/user/temp/agent/operation-comparison-report-facts.mjs
+  ~/temp/agent/operation-comparison-report-facts.mjs
 ```
 
 Test alone has three conflicting groups under the role/operation key.

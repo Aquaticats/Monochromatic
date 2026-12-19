@@ -12,6 +12,6 @@
   CALL    scripts/checksyscalls.sh
   CALL    scripts/atomic/check-atomics.sh
   DESCEND objtool
-gcc   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/fixdep-in.o
-rm -f /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a && ar rcs /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd-in.o
-gcc /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool-in.o -lelf /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a   -o /home/ubuntu/xp/kern/host/linux-6.0/tools/objtool/objtool
+gcc   -o ~/xp/kern/host/linux-6.0/tools/objtool/fixdep ~/xp/kern/host/linux-6.0/tools/objtool/fixdep-in.o
+rm -f ~/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a && ar rcs ~/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a ~/xp/kern/host/linux-6.0/tools/objtool/libsubcmd-in.o
+gcc ~/xp/kern/host/linux-6.0/tools/objtool/objtool-in.o -lelf ~/xp/kern/host/linux-6.0/tools/objtool/libsubcmd.a   -o ~/xp/kern/host/linux-6.0/tools/objtool/objtool

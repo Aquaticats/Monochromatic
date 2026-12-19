@@ -17,7 +17,7 @@ peerOptional @earendil-works/pi-coding-agent@"0.74.0" from @aliou/pi-linkup@0.11
 Conflicting peer dependency: @earendil-works/pi-coding-agent@0.74.0
 ```
 
-The full npm report at `/var/home/user/.npm/_logs/2026-05-20T10_44_05_546Z-eresolve-report.txt`
+The full npm report at `~/.npm/_logs/2026-05-20T10_44_05_546Z-eresolve-report.txt`
 also shows the surrounding extension set:
 
 ```text
@@ -465,8 +465,7 @@ overrides:
 ### Add root npm overrides for Pi's default package installer
 
 Patch the root `package.json` that Pi's default npm installer uses for the extension install.
-This is usually
-`/var/home/user/.pi/agent/npm/package.json` for user-scoped packages or `.pi/npm/package.json` for project-scoped
+This is usually `~/.pi/agent/npm/package.json` for user-scoped packages or `.pi/npm/package.json` for project-scoped
 packages,
 not the Monochromatic pnpm workspace root.
 

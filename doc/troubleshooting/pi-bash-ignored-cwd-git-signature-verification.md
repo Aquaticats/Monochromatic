@@ -74,11 +74,11 @@ The call intended to use a disposable fixture directory:
 
 The command did not contain `cd` or a command-native `-C` option.
 The `cwd` field was unsupported and had no effect,
-so the shell stayed in `/var/home/user/Monochromatic`.
+so the shell stayed in `~/Monochromatic`.
 The command's first output line disclosed the wrong target immediately:
 
 ```text
-Reinitialized existing Git repository in /var/home/user/Monochromatic/.git/
+Reinitialized existing Git repository in ~/Monochromatic/.git/
 ```
 
 The unscoped `git config` commands therefore wrote repository-local values.
@@ -176,9 +176,9 @@ A disposable two-directory harness measured the result:
 The global signing configuration remained active:
 
 ```text
-global  file:/home/user/.gitconfig  user.signingkey /home/user/.ssh/github_sign.pub
-global  file:/home/user/.gitconfig  gpg.format ssh
-global  file:/home/user/.gitconfig  commit.gpgsign true
+global  file:~/.gitconfig  user.signingkey ~/.ssh/github_sign.pub
+global  file:~/.gitconfig  gpg.format ssh
+global  file:~/.gitconfig  commit.gpgsign true
 ```
 
 The global configuration file was last modified on 2026-07-05.
@@ -255,7 +255,7 @@ allowed="$(mktemp /tmp/agent/git-signing-allowed-signers-XXXXXXXX)"
 awk '{
   print "an@aquati.cat " $1 " " $2
   print "fixture@example.invalid " $1 " " $2
-}' /home/user/.ssh/github_sign.pub > "$allowed"
+}' ~/.ssh/github_sign.pub > "$allowed"
 
 while read -r hash; do
   git -c gpg.ssh.allowedSignersFile="$allowed" verify-commit "$hash"

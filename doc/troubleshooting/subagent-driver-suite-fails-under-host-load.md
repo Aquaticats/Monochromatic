@@ -259,7 +259,7 @@ so a run stopped while its failure is unanswered has not finished its task.
 
 A review of the temporary-folder change ran the whole package suite once and saw one test fail that
 this record did not name
-(`keep/unit-suite-at-tip.log` in `/home/user/temp/agent/review-of-the-temporary-folder-a-run-gives-pi-2026-11-19/`;
+(`keep/unit-suite-at-tip.log` in `~/temp/agent/review-of-the-temporary-folder-a-run-gives-pi-2026-11-19/`;
 scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -336,7 +336,7 @@ The three:
 - `refuses to start a run whose secret environment cannot be read, naming the cause and starting no Pi`
   in `src/drive-pi-subagent.unit.test.ts`,
   in the review's one run of the suite at `9f815bc830`
-  (`keep/unit-suite.log` in `/home/user/temp/agent/review-answer-at-9f815bc830/`;
+  (`keep/unit-suite.log` in `~/temp/agent/review-answer-at-9f815bc830/`;
   scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -655,7 +655,7 @@ Every round sent one `get_state` first,
 under a bound the stand-in's start-up cannot spend,
 because a stand-in that has not started spends the bound before any report exists,
 which is a different failure and is measured on its own below.
-The probe is `/home/user/temp/agent/pi-shared-subagent-driver-the-connections-compaction-control-no-longer-decides-its-ending-on-a-300-ms-race-scratch/keep/probe/rounds-of-the-compaction-control.ts`;
+The probe is `~/temp/agent/pi-shared-subagent-driver-the-connections-compaction-control-no-longer-decides-its-ending-on-a-300-ms-race-scratch/keep/probe/rounds-of-the-compaction-control.ts`;
 it is scratch,
 deleted a day after its last change,
 and what this record uses from it is stated here.
@@ -1797,9 +1797,9 @@ It reads,
 from the launcher's `--run-folder=` on:
 
 ```text
---run-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/runs/copy-route-2
---working-folder=/home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/.claude/worktrees/pi-copy-route
---prompt-file=/home/user/.cache/monochromsystemctl --user show pi-copy-route.service --property=ActiveState --value
+--run-folder=~/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/runs/copy-route-2
+--working-folder=~/.cache/monochromatic-dev/test-scratch/pi-pool-gate-yj3rNL/.claude/worktrees/pi-copy-route
+--prompt-file=~/.cache/monochromsystemctl --user show pi-copy-route.service --property=ActiveState --value
 ```
 
 The line the case read as the unit command is 1,098 bytes long and holds two programs' records:
@@ -1827,7 +1827,7 @@ and one append elsewhere,
 was read from the kernel's own calls:
 
 - `strace -f -y -e trace=write` on one run of the file alone (started 2026-11-30T09:20:13-05:00,
-  `CPUQuota=300%`) recorded the launcher's stand-in writing its record as `write(1</home/user/.cache/monochromatic-dev/test-scratch/pi-pool-gate-vqhghS/commands.log>, …, 1024) = 1024` and then `write(1<…>, …, 173) = 173`,
+  `CPUQuota=300%`) recorded the launcher's stand-in writing its record as `write(1<~/.cache/monochromatic-dev/test-scratch/pi-pool-gate-vqhghS/commands.log>, …, 1024) = 1024` and then `write(1<…>, …, 173) = 173`,
   from process 3146565;
 - the same stand-in writing a 26,262-byte record into a log under `${HOME}/temp/agent` recorded 8,192 bytes three times and 1,686 once,
   and `stat` answered a block size of 26,624 bytes for that log against 512 for the fixture folder's own.

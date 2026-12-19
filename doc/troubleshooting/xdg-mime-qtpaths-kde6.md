@@ -77,7 +77,7 @@ make_default_generic()
     [ -f "$out_file" ] || touch "$out_file"
 ```
 
-`qtpaths6 --writable-path ConfigLocation` returns `/home/user/.config` on the observed host.
+`qtpaths6 --writable-path ConfigLocation` returns `~/.config` on the observed host.
 The KDE and generic helpers therefore target the same `mimeapps.list` file for the default application.
 The KDE helper would also add an `[Added Associations]` entry,
 but that addition is unnecessary here:

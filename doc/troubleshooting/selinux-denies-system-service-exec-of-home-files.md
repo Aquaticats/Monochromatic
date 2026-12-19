@@ -20,11 +20,11 @@ verbatim:
 
 ```text
 # journalctl (system), 2026-10-31
-Oct 31 22:24:40 bazzite (node)[55439]: wg-quicker-sentinel-55398-14084935.service: Unable to locate executable '/var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node': Permission denied
-Oct 31 22:24:40 bazzite (node)[55439]: wg-quicker-sentinel-55398-14084935.service: Failed at step EXEC spawning /var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node: Permission denied
+Oct 31 22:24:40 bazzite (node)[55439]: wg-quicker-sentinel-55398-14084935.service: Unable to locate executable '~/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node': Permission denied
+Oct 31 22:24:40 bazzite (node)[55439]: wg-quicker-sentinel-55398-14084935.service: Failed at step EXEC spawning ~/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node: Permission denied
 Oct 31 22:24:40 bazzite systemd[1]: wg-quicker-sentinel-55398-14084935.service: Main process exited, code=exited, status=203/EXEC
-Oct 31 22:24:43 bazzite (wg-quicker-exempt)[60217]: wg-quicker-exempt-sentinel-58850-14085157.service: Unable to locate executable '/var/home/user/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt': Permission denied
-Oct 31 22:24:43 bazzite (wg-quicker-exempt)[60217]: wg-quicker-exempt-sentinel-58850-14085157.service: Failed at step EXEC spawning /var/home/user/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt: Permission denied
+Oct 31 22:24:43 bazzite (wg-quicker-exempt)[60217]: wg-quicker-exempt-sentinel-58850-14085157.service: Unable to locate executable '~/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt': Permission denied
+Oct 31 22:24:43 bazzite (wg-quicker-exempt)[60217]: wg-quicker-exempt-sentinel-58850-14085157.service: Failed at step EXEC spawning ~/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt: Permission denied
 Oct 31 22:24:43 bazzite systemd[1]: wg-quicker-exempt-sentinel-58850-14085157.service: Main process exited, code=exited, status=203/EXEC
 ```
 
@@ -259,9 +259,9 @@ print(decide('system_u:system_r:init_t:s0', 'unconfined_u:object_r:data_home_t:s
 
 ```text
 # throwaway root units, 2026-10-31
-sudo systemd-run --wait --collect --pipe --quiet --no-ask-password --unit=wgtest-a1 -- /var/home/user/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node --version
+sudo systemd-run --wait --collect --pipe --quiet --no-ask-password --unit=wgtest-a1 -- ~/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node --version
   -> exit 203 (the unit was accepted, then: status=203/EXEC)
-sudo systemd-run ... --unit=wgtest-a2 -- /var/home/user/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt
+sudo systemd-run ... --unit=wgtest-a2 -- ~/Monochromatic/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt
   -> exit 203
 ```
 

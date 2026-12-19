@@ -153,7 +153,7 @@ including nodes the update never touched.
 demonstrated against the `yaml` 2.9.0 copy already in this workspace's store:
 
 ```bash
-node -e 'const yaml=require("/var/home/user/Monochromatic/node_modules/.pnpm/yaml@2.9.0/node_modules/yaml");
+node -e 'const yaml=require("~/Monochromatic/node_modules/.pnpm/yaml@2.9.0/node_modules/yaml");
 const d=yaml.parseDocument("packages:\n- a\n");
 console.log(JSON.stringify(d.toString({lineWidth:0,singleQuote:true})));
 console.log(JSON.stringify(d.toString({lineWidth:0,singleQuote:true,indentSeq:false})))'
@@ -244,7 +244,7 @@ function report({ label, pnpm, extraArgs }: {
   console.log(readFileSync(join(dir, 'pnpm-workspace.yaml'), 'utf8'));
 }
 
-const installs = '/home/user/.local/share/mise/installs/pnpm';
+const installs = '~/.local/share/mise/installs/pnpm';
 report({ label: 'pnpm 11.21.0 default', pnpm: `${installs}/11.21.0/pnpm`, extraArgs: [] });
 report({
   label: 'pnpm 11.21.0 strict-dep-builds=false',

@@ -1392,7 +1392,7 @@ and upstream-prototype conditions are not claimed.
 Restoration `b6943a8` / `proc_931a` failed before tests in private `native-batch/prepare.mjs`:
 `NativeBatchBuildError: Native SDK edit does not have one matching location`.
 The missing literal named `native-script-value.mjs` under `/var/mnt/encrypted/temp/agent/`;
-the retained generated import used `/var/home/user/temp/agent/`.
+the retained generated import used `~/temp/agent/`.
 
 Both spellings still resolve to the same file,
 as checked with `realpath`.
@@ -6051,7 +6051,7 @@ The failing owned import is retained:
 
 ```javascript
 // Private contract/sdk/docs/render-confirmation-handoff.mjs:5
-import { micromark } from '/var/home/user/Monochromatic/node_modules/.pnpm/micromark@4.0.2_supports-color@10.2.2/node_modules/micromark/index.js';
+import { micromark } from '~/Monochromatic/node_modules/.pnpm/micromark@4.0.2_supports-color@10.2.2/node_modules/micromark/index.js';
 ```
 
 An uncapped `find node_modules -type d -name micromark` found the existing `4.0.3` package.

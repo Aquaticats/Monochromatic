@@ -93,7 +93,7 @@ and `main` as checked out 2026-10-20.
 Runnable harness on the pinned workspace:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/oxlint-plugin/prefer-readonly-parameter-type:test:unit
 ```
 

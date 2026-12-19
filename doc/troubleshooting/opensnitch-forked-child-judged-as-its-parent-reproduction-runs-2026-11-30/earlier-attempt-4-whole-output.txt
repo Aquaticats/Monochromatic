@@ -1,7 +1,7 @@
 Running as unit: run-p2603335-i23477639.scope; invocation ID: 130a3b13762147d7a5f481fad8729953
-pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
-pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
-pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+pushed <local path> -> ~/reproduction.tar in VM <machine>
+pushed <local path> -> ~/guest-step.sh in VM <machine>
+pushed <local path> -> ~/machine-setup.sh in VM <machine>
 total 40
 drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
 drwxr-x--- 3 runner runner  4096 Nov 30 23:07 ..
