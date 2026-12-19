@@ -1,13 +1,20 @@
 //! Adapt the platform-independent heading to Slint's shared Parley context.
 //! Font size and coordinates cross the Slint boundary in physical pixels.
 
+/// Shaping through the window's own font context cannot fail here,
+/// so the trait's error type is uninhabited.
 use std::convert::Infallible;
 
+/// Run the layout against the window's existing Parley font context,
+/// so measured ink comes from the same font Slint draws with.
 use i_slint_core::context::with_existing_context;
+/// Slint's shared Parley contexts and style types,
+/// used so the heading measures through the UI's own text engine.
 use i_slint_core::textlayout::sharedparley::{
     FontContext,
     parley,
 };
+/// Shared two-column heading solver and metrics types used by both the desktop and Android players.
 use paired_text::{
     Face,
     Ink,
@@ -15,7 +22,10 @@ use paired_text::{
     Metrics,
     Space,
 };
+/// Slint's reference-counted string type passed by the binding without borrowing the window's storage.
 use slint::SharedString;
+/// Glyph rasterizer that matches Slint's FemtoVG masks,
+/// so ink bounds follow painted strokes instead of advance boxes.
 use swash::{
     FontRef,
     scale::{
@@ -31,10 +41,12 @@ use swash::{
     },
 };
 
+/// Slint context clone and text shaping helper this adapter shares with the deck labels.
 use super::{
     existing_context_clone,
     layout_text,
 };
+/// Slint-facing heading types this adapter fills for the window binding.
 use crate::{
     HeadingColors,
     HeadingColumn,
@@ -42,11 +54,13 @@ use crate::{
     HeadingPlan,
 };
 
-// FemtoVG 0.28.0 src/text.rs draw commands quantize the x fraction in tenths of a pixel.
+/// FemtoVG 0.28.0 src/text.rs draw commands quantize the x fraction in tenths of a pixel,
+/// so edge glyphs are rasterized at the same step.
 const FEMTOVG_STEPS: f32 = 10.0;
 
 /// Opacity at which a stroke crosses mid-gray in the current palette.
-/// If the colors share a side of mid-gray, measure half coverage instead.
+/// If the colors share a side of mid-gray,
+/// measure half coverage instead.
 fn coverage(
     ink: slint::Color,
     paper: slint::Color,
@@ -67,17 +81,32 @@ fn coverage(
     return (minimum * f32::from(u8::MAX)).ceil() as u8;
 }
 
+/// Slint font context wrapped as the shared solver's Metrics implementation.
+/// The solver asks only for ink and advances,
+/// while this adapter answers with Parley shaping and FemtoVG rasterized masks.
 struct FontMetrics<'a> {
+    /// Borrowed Slint font context that owns the loaded typefaces and layout cache.
     fonts: &'a mut FontContext,
+    /// Reused scaler cache for rasterizing edge glyphs without rebuilding it per call.
     scale: ScaleContext,
+    /// Alpha threshold that marks the primary title's stroke as visible in the current palette.
     primary: u8,
+    /// Alpha threshold that marks the folder name's and slash's stroke as visible in the current palette.
     secondary: u8,
+    /// Reused Parley layout context so shaping one heading does not allocate a new engine.
     ctx: parley::LayoutContext<()>,
+    /// Display size in physical pixels applied to every shaped run.
     size: f32,
+    /// Font family the window uses for heading text,
+    /// borrowed from the binding call.
     family: &'a str,
 }
 
+/// Shape heading runs through Slint's Parley context with the weight each face uses.
 impl FontMetrics<'_> {
+    /// Shape one face at its style weight and requested tracking using the window's font context.
+    /// The solver works in font-independent metrics,
+    /// so style selection happens at this boundary.
     fn shape(
         &mut self,
         face: Face,
@@ -101,9 +130,14 @@ impl FontMetrics<'_> {
     }
 }
 
+/// Give the shared solver Slint's real glyph ink and UTF-16 advances.
 impl Metrics for FontMetrics<'_> {
+    /// Infallible because Parley shaping through the existing font context cannot report failure here.
     type Error = Infallible;
 
+    /// Measure visible stroke bounds by rasterizing only the edge glyphs at FemtoVG's subpixel grid.
+    /// Advance boxes include side bearings and ignore hinting,
+    /// which would leave uneven gaps beside the slash.
     fn ink(
         &mut self,
         face: Face,
@@ -194,6 +228,10 @@ impl Metrics for FontMetrics<'_> {
         });
     }
 
+    /// Return one advance per UTF-16 unit in logical order,
+    /// attributing each cluster's width to its first unit.
+    /// The break finder indexes host text in UTF-16 while Rust strings use bytes,
+    /// so it needs this table.
     fn advances(
         &mut self,
         face: Face,
@@ -221,6 +259,9 @@ impl Metrics for FontMetrics<'_> {
     }
 }
 
+/// Convert one solved line into the Slint-facing line struct passed to the window.
+/// The binding can only read flat Slint values,
+/// not the solver's borrowed types.
 fn line_view(line: &Line) -> HeadingLine {
     return HeadingLine {
         text: line.text.as_str().into(),
@@ -229,6 +270,11 @@ fn line_view(line: &Line) -> HeadingLine {
     };
 }
 
+/// Summarize one column's lines for the window,
+/// keeping the first line,
+/// the second and the widest ink.
+/// Slint draws at most two lines per column,
+/// so the plan keeps the measured width and both line views.
 fn column(lines: &[Line]) -> HeadingColumn {
     let Some(first) = lines.first() else {
         return HeadingColumn::default();
@@ -245,7 +291,8 @@ fn column(lines: &[Line]) -> HeadingColumn {
     };
 }
 
-/// Called from a pure Slint binding. Progress ticks do not invalidate it.
+/// Called from a pure Slint binding.
+/// Progress ticks do not invalidate it.
 pub(super) fn heading(
     folder: SharedString,
     title: SharedString,
