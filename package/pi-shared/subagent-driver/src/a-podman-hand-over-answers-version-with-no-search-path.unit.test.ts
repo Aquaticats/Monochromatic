@@ -347,8 +347,9 @@ await describe({
             const answered = await fingerprintTheHandOver({ handOver, },);
             expect({
               status: answered.status,
-              stderr: answered.stderr,
-              problem: answered.problem,
+              stderr: answered.problem === undefined
+                ? answered.stderr
+                : `${answered.stderr} (${answered.problem})`,
             },).toMatchObject({ status: 0, },);
             expect(answered.stdout,).toContain('podman version ',);
           },
