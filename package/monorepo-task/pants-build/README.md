@@ -228,7 +228,9 @@ The per-arm logs go to `--log-dir` when given.
   be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
-  exits non-zero.
+  exits non-zero;
+  `sh` is probed with `-c true`,
+  because Ubuntu's dash rejects `--version`.
   A host program whose every probe invocation exits nonzero
   (`dbus-monitor`,
   `dbus-send`,

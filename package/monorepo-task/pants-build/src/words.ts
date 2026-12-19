@@ -234,6 +234,29 @@ export function hasSystemBinaryTarget(binary: string,): boolean {
 }
 
 /**
+ Probe arguments for a host program, when `--version` does not work.
+ */
+const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
+  sh: ['-c', 'true',],
+};
+
+/**
+ Arguments Pants uses to fingerprint a `system_binary` candidate.
+
+ @param binary - executable name
+
+ @returns probe arguments that exit zero
+
+ @example
+ ```ts
+ systemBinaryFingerprintArgs('sh'); // ['-c', 'true']
+ ```
+ */
+export function systemBinaryFingerprintArgs(binary: string,): readonly string[] {
+  return SYSTEM_BINARY_FINGERPRINT_ARGS[binary] ?? ['--version',];
+}
+
+/**
  Resolve a task reference to a Pants address when it exists.
 
  @param reference - local task name or `//package/...:task` spec

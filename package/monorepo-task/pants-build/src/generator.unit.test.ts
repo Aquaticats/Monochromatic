@@ -387,7 +387,7 @@ run = "node script.ts \\"$usage_target\\" && echo done"
             expect(text,).toContain('runnable="//:sh"',);
             expect(text,).toContain('"usage_target"',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="sh", binary_name="sh", fingerprint_args=["-c","true"])',);
           },
         },),
         it({

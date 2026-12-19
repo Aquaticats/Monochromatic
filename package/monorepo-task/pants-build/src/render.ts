@@ -10,6 +10,7 @@
 import {
   binaryTargetName,
   hasSystemBinaryTarget,
+  systemBinaryFingerprintArgs,
 } from './words.ts';
 import {
   externalInputsTargetName,
@@ -355,7 +356,7 @@ export function renderRootBuild({
     if (!hasSystemBinaryTarget(binary,)) {
       continue;
     }
-    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=["--version"])`,);
+    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(systemBinaryFingerprintArgs(binary,),)})`,);
   }
   /**
    Resolved root tasks by name, for resolving a sequence step's dependencies.
