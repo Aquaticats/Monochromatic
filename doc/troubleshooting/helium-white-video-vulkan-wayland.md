@@ -29,10 +29,10 @@ The direct cause is the unsupported combination of browser-wide Vulkan and nativ
 The investigation isolates the configuration boundary and the failing SharedImage path.
 It does not establish a deeper format-specific defect inside `CompoundImageBacking`.
 
-The source trace uses the Chromium reference clone at `/home/user/temp/agent/chromium-150-2026-08-03`,
+The source trace uses the Chromium reference clone at `~/temp/agent/chromium-150-2026-08-03`,
 tag `150.0.7871.186`,
 and commit `0fcdce5f4fdec8d442d7df760cb541f1ca6e446d`.
-The Helium reference clone is `/home/user/temp/agent/helium-2026-08-03` at commit
+The Helium reference clone is `~/temp/agent/helium-2026-08-03` at commit
 `63d66420989d92c03e843766e1b89271a91b7b7e`.
 Both are third-party,
 read-only reference clones and were not modified.

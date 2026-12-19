@@ -203,7 +203,7 @@ Run this in a disposable worktree,
 not in the main checkout:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mkdir --parents /tmp/agent
 chmod 700 /tmp/agent
 worktree=$(mktemp --directory /tmp/agent/mise-lock-repro.XXXXXXXX)
@@ -250,7 +250,7 @@ A separate disposable worktree confirmed the lockfile update path can remove the
 The harness used disposable mise state so no installed tool state in the user's profile was changed:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mkdir --parents /tmp/agent
 chmod 700 /tmp/agent
 worktree=$(mktemp --directory /tmp/agent/mise-lock-remove-repro.XXXXXXXX)
@@ -324,7 +324,7 @@ This is the workaround now applied locally for both Slint tools:
 Then regenerate the generated config and refresh the lockfile:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run sync:files
 mise lock 'cargo:slint-lsp' 'cargo:slint-viewer'
 ```
@@ -431,7 +431,7 @@ and serializes `LockfileTool` records.
 The disposable upstream clone was created fresh under `/tmp/agent/`:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mkdir --parents /tmp/agent
 chmod 700 /tmp/agent
 fresh=$(mktemp --directory /tmp/agent/mise-upstream-prototype.XXXXXXXX)
@@ -442,7 +442,7 @@ git remote get-url origin
 # https://github.com/jdx/mise.git
 git rev-parse HEAD
 # d1fb2de4844d020a5fa3a17609432f79ef544897
-git apply /var/home/user/Monochromatic/doc/troubleshooting/mise-cargo-git-rev-ref-lock-oscillation.patch
+git apply ~/Monochromatic/doc/troubleshooting/mise-cargo-git-rev-ref-lock-oscillation.patch
 git diff --stat
 # src/cli/lock.rs             | 92 +++++++++++++++++++++++++++++++++++++++++----
 # src/lockfile.rs             |  4 +-
@@ -458,10 +458,10 @@ with Cargo writing build artifacts under `/tmp/agent/`:
 env -i \
   HOME=/tmp/agent/mise-proto-home \
   CARGO_HOME=/tmp/agent/mise-proto-home/.cargo \
-  RUSTUP_HOME=/home/user/.rustup \
+  RUSTUP_HOME=~/.rustup \
   RUSTUP_TOOLCHAIN=nightly-x86_64-unknown-linux-gnu \
   CARGO_TARGET_DIR=/tmp/agent/mise-20260624-lock-oscillation/target \
-  PATH=/home/user/.cargo/bin:/usr/bin:/bin \
+  PATH=~/.cargo/bin:/usr/bin:/bin \
   cargo test --manifest-path /tmp/agent/mise-upstream-prototype.DzUfrrWU/Cargo.toml cargo_git
 ```
 

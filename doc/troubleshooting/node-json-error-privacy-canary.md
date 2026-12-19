@@ -33,9 +33,9 @@ Keeping that native error as an `Error.cause` exposes the complete short input t
 
 Source was inspected from the read-only Node clone at tag `v26.8.2`,
 commit `f2f2c2f246c36bd74f082cb43ecfe830657d81c9`:
-`/var/home/user/temp/agent/node-json-diagnostic-20260912`.
+`~/temp/agent/node-json-diagnostic-20260912`.
 The clone is sparse and carries no `deps` tree;
-the extracted files and source identity are recorded by `/var/home/user/temp/agent/node-json-source-20260912.out`,
+the extracted files and source identity are recorded by `~/temp/agent/node-json-source-20260912.out`,
 and each `deps/v8` path below is the upstream path at that commit,
 linked to its range there.
 
@@ -123,11 +123,11 @@ Executed on Node `26.8.2`:
 
 ```bash
 # Repository working directory
-node /var/home/user/temp/agent/probe-node-json-canary-20260912.mts
+node ~/temp/agent/probe-node-json-canary-20260912.mts
 ```
 
 The provider-free probe is retained with its output at
-`/var/home/user/temp/agent/node-json-canary-probe-r2-20260912.json`.
+`~/temp/agent/node-json-canary-probe-r2-20260912.json`.
 It parses these control catalogs:
 
 - Valid JSON:
@@ -155,7 +155,7 @@ The complete R5 namespace proof subsequently passes all 26 removals,
 including the parser-cause case,
 on independently recorded Node `26.8.2` test processes.
 Its restored build and tests pass;
-records are retained under `/var/home/user/temp/agent/namespace-guard-proof-20260912`,
+records are retained under `~/temp/agent/namespace-guard-proof-20260912`,
 whose `r5/mutation-verification.json` is named in
 [the command-context record](node-lookup-in-agent-command-context.md).
 The run labels R9 and R5 are those of

@@ -17,7 +17,7 @@ The previous `mise run prototype:build` completed successfully.
 ## Root cause
 
 The installed SDK source at
-`/home/user/Android/Sdk/sources/android-37.0/android/content/pm/PackageManager.java:2225-2233`
+`~/Android/Sdk/sources/android-37.0/android/content/pm/PackageManager.java:2225-2233`
 defines the reported code for a same-name package whose old and new signatures differ while the old app data remains:
 
 ```java
@@ -92,7 +92,7 @@ The driver now tests presence before attempting removal.
 The next attempt ran ADB inside the owned emulator container but passed a host-only APK path:
 
 ```text
-adb: failed to stat /home/user/temp/agent/first-run-access-native-private/captured-debug.apk: No such file or directory
+adb: failed to stat ~/temp/agent/first-run-access-native-private/captured-debug.apk: No such file or directory
 ```
 
 This was a local file-path mistake,

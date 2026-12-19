@@ -36,7 +36,7 @@ Helix roots the server at that spelling:
 
 and spawns bubblewrap with that working directory,
 but the server's `getcwd` inside is the canonical project path
-(`/var/home/user/temp/agent/ide-language-confinement-3evKAq/scripted-project`).
+(`~/temp/agent/ide-language-confinement-3evKAq/scripted-project`).
 
 ### `binfmt_misc` is listed read-write inside
 

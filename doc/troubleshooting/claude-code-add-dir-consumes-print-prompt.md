@@ -47,7 +47,7 @@ The failing shape places the prompt after the directory values without `--`:
 
 ```bash
 claude --print \
-  --add-dir /home/user/Monochromatic /home/user/temp/agent \
+  --add-dir ~/Monochromatic ~/temp/agent \
   'Return ok'
 ```
 
@@ -59,7 +59,7 @@ The corrected shape inserts `--` before the prompt:
 
 ```bash
 claude --print \
-  --add-dir /home/user/Monochromatic /home/user/temp/agent \
+  --add-dir ~/Monochromatic ~/temp/agent \
   -- \
   'Return ok'
 ```
@@ -69,7 +69,7 @@ A second corrected shape places the prompt before the option:
 ```bash
 claude --print \
   'Return ok' \
-  --add-dir /home/user/Monochromatic /home/user/temp/agent
+  --add-dir ~/Monochromatic ~/temp/agent
 ```
 
 The separator form was used for the final Claude Sonnet design review recorded in

@@ -310,7 +310,7 @@ and neither `~/.cargo` nor the machine's shared cache is written:
 every arm sets `CARGO_HOME` to a copy under the run's scratch folder,
 and `CARGO_TARGET_DIR` to a target directory beside the fixture.
 The toolchains are called by their absolute path
-(`/home/user/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/bin/cargo`)
+(`~/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/bin/cargo`)
 because the fixture sits outside the repository,
 where `mise` finds no task.
 Each arm ran in a scope of its own:

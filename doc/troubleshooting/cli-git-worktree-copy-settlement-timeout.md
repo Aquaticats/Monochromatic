@@ -34,14 +34,14 @@ Cli-git emitted:
 
 ```text
 cli-git: timed out waiting for active worktree-copy settlement under
-"/var/home/user/Monochromatic/.git".
+"~/Monochromatic/.git".
 ```
 
 The main-worktree identity is measurable:
 
 ```text
 $ /usr/bin/git rev-parse --show-toplevel --git-dir --git-common-dir
-/var/home/user/Monochromatic
+~/Monochromatic
 .git
 .git
 ```
@@ -332,10 +332,10 @@ Use it only for deliberate inspection.
 ## Linked-source guard-worktree creation on 2026-09-11
 
 This incident is separate from the main-worktree applicability bug.
-The attempted creation was launched from linked worktree `/var/home/user/worktrees/translation-repair`,
+The attempted creation was launched from linked worktree `~/worktrees/translation-repair`,
 not the main worktree.
-Its invocation-specific Git directory was `/var/home/user/Monochromatic/.git/worktrees/translation-repair`,
-while its common directory was `/var/home/user/Monochromatic/.git`.
+Its invocation-specific Git directory was `~/Monochromatic/.git/worktrees/translation-repair`,
+while its common directory was `~/Monochromatic/.git`.
 Copy applicability was therefore expected.
 
 ### Observed boundary
@@ -408,7 +408,7 @@ so it was removed without force and recreated from the main worktree with an exp
 
 ```sh
 # Run in the actual main worktree; use a newly owned disposable destination.
-git worktree add --detach /var/home/user/temp/agent/translation-repair-guard-20260911 9f4034d15
+git worktree add --detach ~/temp/agent/translation-repair-guard-20260911 9f4034d15
 ```
 
 The invocation completed,

@@ -51,7 +51,7 @@ touched at the moment of the call instead,
 printed:
 
 ```text
-    Checking monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+    Checking monochromatic-git-policy-cli v0.6.1-alpha.59 (~/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `dev` profile [unoptimized + partial debuginfo] target(s) in 20.42s
 ```
 
@@ -68,9 +68,9 @@ Before this branch the only lines that distinguished them were the `Checking` li
 replaces the tree on the machine with the pushed archive:
 
 ```text
-rm --recursive --force /home/ubuntu/git-policy-cli-rented/repository
-mkdir --parents /home/ubuntu/git-policy-cli-rented/repository
-tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory /home/ubuntu/git-policy-cli-rented/repository
+rm --recursive --force ~/git-policy-cli-rented/repository
+mkdir --parents ~/git-policy-cli-rented/repository
+tar --extract --gzip --file '/mnt/shared/subject.tar.gz' --directory ~/git-policy-cli-rented/repository
 ```
 
 `tar --extract` gives each file the modification time the archive holds,
@@ -79,7 +79,7 @@ and the archive is made from the worktree itself with `tar --create`
 `snapshotTarWordsOf`),
 so each file arrives with the time the round's own worktree last wrote it.
 The build folder is outside the tree
-(`CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target`) and outlives the call,
+(`CARGO_TARGET_DIR=~/git-policy-cli-rented/target`) and outlives the call,
 which is what makes a second call cheap.
 
 Those two facts together are the defect.

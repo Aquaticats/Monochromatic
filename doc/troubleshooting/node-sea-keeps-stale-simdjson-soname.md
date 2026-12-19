@@ -13,7 +13,7 @@ The key-helper daemon launched by KDE autostart failed at `05:44:17 EST` on Nove
 `journalctl --boot --identifier=key-helper` reported:
 
 ```text
-/home/user/Monochromatic/package/kwin/key-helper/key-helper-service: error while loading shared libraries: libsimdjson.so.36: cannot open shared object file: No such file or directory
+~/Monochromatic/package/kwin/key-helper/key-helper-service: error while loading shared libraries: libsimdjson.so.36: cannot open shared object file: No such file or directory
 ```
 
 KWin reported that the `key-helper-kwin` script was loaded.

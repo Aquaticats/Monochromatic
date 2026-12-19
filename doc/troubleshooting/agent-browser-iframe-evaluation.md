@@ -88,9 +88,9 @@ The local lesson is intentionally ignored by Git at the user's request.
 The observed invocation sequence used its live artifact:
 
 ```bash
-# Run from /var/home/user/Monochromatic.
+# Run from ~/Monochromatic.
 agent-browser --session promises-lesson-verify --allow-file-access open \
-  file:///var/home/user/Monochromatic/doc/planning/promises-teaching.local.html
+  file:///~/Monochromatic/doc/planning/promises-teaching.local.html
 agent-browser --session promises-lesson-verify --allow-file-access snapshot --interactive
 agent-browser --session promises-lesson-verify --allow-file-access frame '#work-preview'
 ```

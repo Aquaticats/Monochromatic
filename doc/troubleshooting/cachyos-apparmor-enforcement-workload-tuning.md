@@ -62,27 +62,27 @@ The path comment identifies the recording and is outside that checksum.
   owner @{run}/git-worktree-clone-mount-probe/{,*} rw,
   owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-checkout.json r,
   owner @{run}/git-worktree-clone-mount-{sweeps,slot-claims}/{,*} rwl,
-  /home/user/Monochromatic/{,.claude/,.claude/worktrees/,.claude/worktrees/[a-z0-9]*/} r,
+  @{HOME}/Monochromatic/{,.claude/,.claude/worktrees/,.claude/worktrees/[a-z0-9]*/} r,
   owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/ r,
   owner /var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities/{.parent,.[0-9a-f]*,[a-z0-9]*} rwl,
   owner @{run}/git-worktree-clone-mount-results/{,*} rw,
-  /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/.git r,
-  /home/user/Monochromatic/.git/worktrees/*/gitdir r,
-  mount options=(rw,move) -> /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+  @{HOME}/Monochromatic/.claude/worktrees/[a-z0-9]*/.git r,
+  @{HOME}/Monochromatic/.git/worktrees/*/gitdir r,
+  mount options=(rw,move) -> @{HOME}/Monochromatic/.claude/worktrees/[a-z0-9]*/,
   /etc/{nsswitch.conf,passwd} r,
-  /home/user/{,.cache/} r,
+  @{HOME}/{,.cache/} r,
   owner /var/lib/monochromatic-git-policy-cli/user-cache-pin r,
   capability dac_read_search,
-  /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ r,
+  @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ r,
   @{PROC}/ r,
   @{PROC}/@{pid}/task/{,@{pid}/mountinfo,@{pid}/ns/mnt} r,
   ptrace (read) peer=unconfined,
   capability sys_ptrace,
-  /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*.json{,.tmp} rw,
+  @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*.json{,.tmp} rw,
   capability dac_override,
-  mount options=(rw,bind) /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ -> /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
-  mount options=(rw,move) /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/ -> /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
-  umount fstype=zfs /home/user/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  mount options=(rw,bind) @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*/ -> @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  mount options=(rw,move) @{HOME}/Monochromatic/.claude/worktrees/[a-z0-9]*/ -> @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
+  umount fstype=zfs @{HOME}/.cache/monochromatic-git-policy-cli-staging-[0-9]*/,
   /usr/lib/zfs/zed.d/{all-syslog,history_event-zfs-list-cacher}.sh rix,
   /usr/lib/zfs/zed.d/zed-functions.sh r,
 ```
@@ -469,11 +469,11 @@ Default enforcement exposed independent workload failures:
 - `aa-install` and `aa-mode` were denied their transient scope's `cpu.max` file during Go runtime initialization.
 - Incus 7.6.0 could launch no test instance because `apparmor_parser` was denied its generated
   cache's `.features` file.
-- Git could not create source-audit directories beneath `/home/user/temp/agent`.
+- Git could not create source-audit directories beneath `~/temp/agent`.
 - Helium was denied `/etc/os-release` and initially used Chromium's configuration and cache directory names.
   Its crashpad child was denied the real `net.imput.helium/Crash Reports` paths.
-- The existing KeePassXC 2.8.0 process repeatedly failed to read `/home/user/Plain/main.kdbx`,
-  and its file picker later could not enter `/home/user/Plain` itself.
+- The existing KeePassXC 2.8.0 process repeatedly failed to read `~/Plain/main.kdbx`,
+  and its file picker later could not enter `~/Plain` itself.
 - qBittorrent 5.3.1 stopped at every start from 2026-12-06T04:09:42-05:00 with
   `An unrecoverable error occurred.` and `database is locked Unable to execute statement.`
   It had also been unable to save `rss/feeds.json` at both starts that reached that save,
@@ -674,7 +674,7 @@ an inner guest `unconfined` label is not sufficient evidence of a missing outer 
 The stock KeePassXC profile grants `*.kdbx*` beneath `@{user_passwordstore_dirs}`.
 This host leaves
 that variable at `.password-store`,
-while the selected existing database is `/home/user/Plain/main.kdbx`.
+while the selected existing database is `~/Plain/main.kdbx`.
 
 [KeePassXC 2.8.0's
 `performSave`](https://github.com/keepassxreboot/keepassxc/blob/1c2f23ef5914c0f442a00533def1689857afb5a7/src/core/Database.cpp#L358-L395)
@@ -710,7 +710,7 @@ bool Database::performSave(const QString& filePath, SaveAction action, const QSt
 
 The current local rule covers the database basename and same-basename save or temporary suffixes.
 Real database reads are proven.
-A later AVC named the directory `/home/user/Plain/` itself,
+A later AVC named the directory `~/Plain/` itself,
 so the picker also needs directory-only read access.
 A save and rename at that path has not been exercised against a disposable database,
 so this remains an explicit verification limit.
@@ -886,7 +886,7 @@ Git LFS 3.8.1-1.1 with Go 1.27.3-X:nodwarf5,
 GitHub CLI 2.105.0-1,
 and the custom confined Helium package.
 
-Evidence is under `/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/`
+Evidence is under `~/temp/agent/apparmor-full-system-cachyos-2026-11-17/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -949,7 +949,7 @@ Reports marked `ownerAcceptance: false` are not final approval.
   and namespace and profile removal afterward.
 - KeePassXC remained enforcing and produced audited successful opens of its existing database.
   After the later directory denial,
-  PID 4823 opened `/home/user/Plain/` with paired `SYSCALL success=yes`
+  PID 4823 opened `~/Plain/` with paired `SYSCALL success=yes`
   and a returned directory descriptor.
 - Fresh Helium rendered Example Domain with renderer seccomp filtering and no unexpected unconfined helper.
   Audited events proved its OS-release read,
@@ -1444,7 +1444,7 @@ Agents and unprofiled development programs remain unconfined outside these speci
   and is not a repair.
 - Running extra Sanoid snapshot cycles solely for testing is unnecessary and changes real backup state.
   Use the isolated tee fixture and observe the configured timer.
-- Broad `/home/user/temp` Helium access hides an incorrect disposable-profile location.
+- Broad `~/temp` Helium access hides an incorrect disposable-profile location.
   Keep browser state in its permitted native configuration and cache scope.
 - `owner /etc/os-release r` does not match root-owned OS metadata.
 - `--no-sandbox`,
@@ -1454,10 +1454,10 @@ Agents and unprofiled development programs remain unconfined outside these speci
   and manually supplied fake session runtime paths bypass the workload instead of repairing it.
 - A global Go abstraction grant exposes every Go profile to scope quota files.
   The measured helpers need only profile-local reads.
-- Read/write access to every file under `/home/user/Plain` is unnecessary for the observed database
+- Read/write access to every file under `~/Plain` is unnecessary for the observed database
   and directory picker.
   Directory-only read access is separate from the selected database-file grant.
-- Blanket `/home/user/** rw` is unnecessary for a picker.
+- Blanket `~/** rw` is unnecessary for a picker.
   `owner @{HOME}/**/ r` grants directory traversal only;
   file permissions still need their own measured rules.
 - Disabling commit signing,
@@ -2321,7 +2321,7 @@ Before any rule,
 Permission denied" and exited 1.
 With the folder rule alone,
 the working folder was made and the verify then failed reading the user unit search path:
-"Failed to open "/home/user/.config/systemd/user",
+"Failed to open "~/.config/systemd/user",
 ignoring:
 Permission denied",
 the same for `/run/user/1000/systemd/user.control` and `/run/user/1000/systemd/user`,
@@ -2825,7 +2825,7 @@ while the same download into `~/temp/agent` worked.
 (the kernel journal held none):
 
 ```text
-apparmor="DENIED" operation="open" class="file" profile="gh" name="/home/user/Monochromatic/.cache/wrapper-release-0.6.1-alpha.48/download/" comm="gh" requested_mask="r" denied_mask="r"
+apparmor="DENIED" operation="open" class="file" profile="gh" name="~/Monochromatic/.cache/wrapper-release-0.6.1-alpha.48/download/" comm="gh" requested_mask="r" denied_mask="r"
 ```
 
 Under the owner's rule recorded under "Eleventh batch",
@@ -3451,8 +3451,8 @@ own scratch folder and again in the test harness's scratch folder,
 and both writes were refused:
 
 ```text
-$ ssh-keygen -t ed25519 -f /home/user/temp/agent/<run>-scratch/keyprobe/id_ed25519 -N '' -C mvm -q
-Saving key "/home/user/temp/agent/<run>-scratch/keyprobe/id_ed25519" failed: Permission denied
+$ ssh-keygen -t ed25519 -f ~/temp/agent/<run>-scratch/keyprobe/id_ed25519 -N '' -C mvm -q
+Saving key "~/temp/agent/<run>-scratch/keyprobe/id_ed25519" failed: Permission denied
 ```
 
 A plain write in the same directory succeeded,
@@ -4096,7 +4096,7 @@ twice,
 for two tries of `git credential approve` with the helper `store --file <home>/.config/monochromatic-lfs/credentials`:
 
 ```text
-apparmor="DENIED" operation="mknod" class="file" profile="git" name="/home/user/.config/monochromatic-lfs/credentials.lock" comm="git" requested_mask="c" denied_mask="c"
+apparmor="DENIED" operation="mknod" class="file" profile="git" name="~/.config/monochromatic-lfs/credentials.lock" comm="git" requested_mask="c" denied_mask="c"
 ```
 
 Git answered `fatal: unable to get credential storage lock in 1000 ms: Permission denied`,
@@ -4141,7 +4141,7 @@ three times on 2026-11-29,
 for controls of the Git wrapper that hand Git a stand-in signing program kept under the round's own scratch folder:
 
 ```text
-apparmor="DENIED" operation="exec" class="file" profile="git" name="/home/user/temp/agent/<run scratch>/tests-run/beside/process-1468342/native-unit-1468342-17-ar-signer-fails/stand-in-gpg" comm="git" requested_mask="x" denied_mask="x"
+apparmor="DENIED" operation="exec" class="file" profile="git" name="~/temp/agent/<run scratch>/tests-run/beside/process-1468342/native-unit-1468342-17-ar-signer-fails/stand-in-gpg" comm="git" requested_mask="x" denied_mask="x"
 ```
 
 The two other lines differ only in the folder below `tests-run/`.
@@ -4278,7 +4278,7 @@ The profile's local file gave the tree read and write and no lock:
 
 ```text
 # /etc/apparmor.d/local/systemd-tmpfiles, before
-/home/user/temp/{,**} rw,
+@{HOME}/temp/{,**} rw,
 ```
 
 The tool takes a lock on each folder before it ages it,
@@ -4304,7 +4304,7 @@ and a reload of that one profile:
 
 ```text
 # /etc/apparmor.d/local/systemd-tmpfiles, added
-/home/user/temp/{,**} k,
+@{HOME}/temp/{,**} k,
 ```
 
 ```sh
@@ -4632,11 +4632,11 @@ The audit log named the `gpg` profile each time,
 measured in three rounds:
 
 ```text
-operation="mknod" profile="gpg" name="/home/user/temp/agent/<run>/<home>/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
-operation="mknod" profile="gpg" name="/home/user/temp/agent/<run>/work/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
-operation="open" profile="gpg" name="/home/user/temp/agent/<run>/work/SHA256SUMS" comm="gpg" requested_mask="r"
-operation="open" profile="gpg" name="/home/user/temp/agent/<run>/work/public.asc" comm="gpg" requested_mask="r"
-operation="mkdir" profile="gpg-agent" name="/home/user/temp/agent/<run>/<home>/private-keys-v1.d/" comm="gpg-agent" requested_mask="c"
+operation="mknod" profile="gpg" name="~/temp/agent/<run>/<home>/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
+operation="mknod" profile="gpg" name="~/temp/agent/<run>/work/.#lk0x….cachyos-pc1.<pid>" comm="gpg" requested_mask="c"
+operation="open" profile="gpg" name="~/temp/agent/<run>/work/SHA256SUMS" comm="gpg" requested_mask="r"
+operation="open" profile="gpg" name="~/temp/agent/<run>/work/public.asc" comm="gpg" requested_mask="r"
+operation="mkdir" profile="gpg-agent" name="~/temp/agent/<run>/<home>/private-keys-v1.d/" comm="gpg-agent" requested_mask="c"
 ```
 
 The `gpg` profile allows a GnuPG home only under the user's GnuPG directories,
@@ -4852,7 +4852,7 @@ A drag out of a Dolphin window sends a descriptor for each dragged file over the
 The bus daemon's `dbus-session` profile (enforcing) refused one for a folder on the 860 drive's file system:
 
 ```text
-apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/home/user/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
+apparmor="DENIED" operation="file_receive" class="file" profile="dbus-session" name="/var/mnt/encrypted/old-nvme-live-files-2026-11-28/~/low/" pid=4981 comm="dbus-broker" requested_mask="r" denied_mask="r"
 ```
 
 dbus-broker answers any refused descriptor by disconnecting the sender,
@@ -4878,7 +4878,7 @@ A probe sends one descriptor over the session bus to a name nobody owns,
 run as `aa-exec --profile=dolphin -- python3 -I send-one-fd-over-the-session-bus.py <file>`.
 Before the rule,
 `/var/mnt/encrypted/Archive.sqfs` closed the probe's connection with a `file_receive` denial,
-and `/home/user/.bashrc` kept it.
+and `~/.bashrc` kept it.
 After the rule,
 both kept the connection with no denial.
 
@@ -5105,7 +5105,7 @@ with every enforcing profile still in `enforce` mode and zero unintended AppArmo
 - Negative controls stayed denied:
   `ffprobe -v error /mnt/encrypted/Archive.sqfs` exited 1 (`Permission denied`,
   `open` AVC) and
-  `ffmpegthumbnailer` to `/home/user/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
+  `ffmpegthumbnailer` to `~/temp/agent/thumb-neg-control-2026-12-09.png` exited 255 (`mknod` AVC).
 
 ### What it leaves
 
@@ -5628,7 +5628,7 @@ The temporary entry in `/etc/apparmor.d/local/git` was the following.
 
 ```text
 # /etc/apparmor.d/local/git
-/home/user/Monochromatic/package/vm-builder/cli/output/ r,
+@{HOME}/Monochromatic/package/vm-builder/cli/output/ r,
 ```
 
 This allowed listing only the directory.
@@ -5958,9 +5958,9 @@ They separate configuration reads from writes to disposable cache and run files.
 The local file's SHA-256 was `8a5ba7845cc78d2736b4b9ca3056caa8fed65365084d2d54428544de453c5812`.
 
 ```apparmor
-owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/{sanoid.conf,sanoid.defaults.conf} r,
-owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/cache/{,*} rw,
-owner /home/user/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/run/{,*} rwk,
+owner @{HOME}/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/{sanoid.conf,sanoid.defaults.conf} r,
+owner @{HOME}/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/cache/{,*} rw,
+owner @{HOME}/temp/agent/zfs-workstation-cutover-????-??-??T??????Z/keep/sanoid-candidate/run/{,*} rwk,
 ```
 
 ### ZFS account lookup and event delivery
@@ -6251,9 +6251,9 @@ The temporary permissions applied to the ZED event scripts and named only the ve
 
 ```text
 # /etc/apparmor.d/local/zed
-  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-gradle-plugin-resolution/,
-  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-release-0-1-16/,
-  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/music-player-he-aac-and-notifications/,
+  umount fstype=zfs @{HOME}/Monochromatic/.claude/worktrees/music-player-gradle-plugin-resolution/,
+  umount fstype=zfs @{HOME}/Monochromatic/.claude/worktrees/music-player-release-0-1-16/,
+  umount fstype=zfs @{HOME}/Monochromatic/.claude/worktrees/music-player-he-aac-and-notifications/,
 ```
 
 The outstanding requests unmounted the older clones before their clients could finish removal.
@@ -6287,7 +6287,7 @@ It was loaded at 2026-12-17T16:13:05-05:00:
 
 ```text
 # /etc/apparmor.d/local/zed
-  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+  umount fstype=zfs @{HOME}/Monochromatic/.claude/worktrees/[a-z0-9]*/,
 ```
 
 The same removal that was refused before then ended with exit 0 after eight seconds.

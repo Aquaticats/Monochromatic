@@ -133,7 +133,7 @@ It feeds `cctt` a `WorktreeCreate` event and measures stdout:
 
 ```sh
 # doc/troubleshooting/claude-code-worktree-create-hook-no-path.md
-printf '%s' '{"session_id":"probe","transcript_path":"/nonexistent/probe.jsonl","cwd":"/var/home/user/Monochromatic","hook_event_name":"WorktreeCreate","name":"probe-worktree"}' \
+printf '%s' '{"session_id":"probe","transcript_path":"/nonexistent/probe.jsonl","cwd":"~/Monochromatic","hook_event_name":"WorktreeCreate","name":"probe-worktree"}' \
   | cctt | wc --bytes
 ```
 
@@ -162,7 +162,7 @@ exit status 0,
 
 ```sh
 # doc/troubleshooting/claude-code-worktree-create-hook-no-path.md
-cd -- /var/home/user/Monochromatic && git worktree add -b <branch> .claude/worktrees/<name> main
+cd -- ~/Monochromatic && git worktree add -b <branch> .claude/worktrees/<name> main
 ```
 
 A worktree created from the main checkout receives no ignored state:
@@ -182,7 +182,7 @@ Provision the worktree before the subagent's first commit:
 mkdir --parents .claude/worktrees/<name>/package/forbidden-strings/cli/target/release
 cp --reflink=auto --preserve=mode package/forbidden-strings/cli/target/release/forbidden-strings \
   .claude/worktrees/<name>/package/forbidden-strings/cli/target/release/forbidden-strings
-cd -- /var/home/user/Monochromatic/.claude/worktrees/<name> && mise run prepare:pnpm:install
+cd -- ~/Monochromatic/.claude/worktrees/<name> && mise run prepare:pnpm:install
 ```
 
 After that the same commit succeeded and auto-push published the branch.
@@ -372,7 +372,7 @@ In the first probe,
 `ls -d package/git-policy/cli/node_modules package/mvm/cli/node_modules 2>&1` was refused before it ran:
 
 ```text
-This agent is isolated in the worktree /var/home/user/Monochromatic/.claude/worktrees/agent-a096a5b013ff39b97, but this command feeds node text naming git in a plain command, which cannot be shown to stay inside the worktree. Refusing to run it — a worktree-isolated agent's git operations must target its own worktree. Run the plain command from /var/home/user/Monochromatic/.claude/worktrees/agent-a096a5b013ff39b97.
+This agent is isolated in the worktree ~/Monochromatic/.claude/worktrees/agent-a096a5b013ff39b97, but this command feeds node text naming git in a plain command, which cannot be shown to stay inside the worktree. Refusing to run it — a worktree-isolated agent's git operations must target its own worktree. Run the plain command from ~/Monochromatic/.claude/worktrees/agent-a096a5b013ff39b97.
 ```
 
 The command was already running from that worktree root and names no Git operation;

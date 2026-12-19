@@ -101,7 +101,7 @@ That file is a build product,
 and Git ignores it (`.gitignore:111`,
 `dist/`).
 The account's Pi settings name the plugin folders of the main checkout,
-`/home/user/Monochromatic`,
+`~/Monochromatic`,
 so every Pi run on this machine loads the built files that stand there,
 whatever worktree the run works in.
 Counted on 2026-11-30 (counts of matching lines only):

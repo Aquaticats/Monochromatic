@@ -149,7 +149,7 @@ through the `mvm` the main checkout holds at `57d766a680`:
 
 ```sh
 # package/git-policy/cli: the follower's words, as tailWordsOf builds them
-/home/user/Monochromatic/node_modules/.bin/mvm --backend ovh exec <machine> -- tail '--lines=+1' "'/mnt/shared/rented-prepare-<token>.log'" ';' printf "'%s'" "'RENTED-MACHINE-PAGE-END'"
+~/Monochromatic/node_modules/.bin/mvm --backend ovh exec <machine> -- tail '--lines=+1' "'/mnt/shared/rented-prepare-<token>.log'" ';' printf "'%s'" "'RENTED-MACHINE-PAGE-END'"
 # tail: cannot open "'/mnt/shared/rented-prepare-<token>.log'" for reading: No such file or directory
 # tail: cannot open ';' for reading: No such file or directory
 # tail: cannot open 'printf' for reading: No such file or directory
@@ -175,7 +175,7 @@ through the `mvm` the main checkout holds:
 
 ```sh
 # package/git-policy/cli: one word is what the machine's shell reads
-/home/user/Monochromatic/node_modules/.bin/mvm --backend ovh exec <machine> -- "tail --lines=+1 '/mnt/shared/rented-prepare-<token>.log' ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
+~/Monochromatic/node_modules/.bin/mvm --backend ovh exec <machine> -- "tail --lines=+1 '/mnt/shared/rented-prepare-<token>.log' ; printf '%s' 'RENTED-MACHINE-PAGE-END'"
 # RENTED-MACHINE: the packages this crate needs are installed
 # ... 1,105 bytes in all, ending DONE=0 / RENTED-MACHINE-PAGE-END
 # exit 0

@@ -51,7 +51,7 @@ QEventLoop::exec(...)
 A debugger `catch syscall openat` probe then captured the exact path:
 
 ```text
-"/home/user/.local/state/keepassxc/keepassxc.ini.lock"
+"~/.local/state/keepassxc/keepassxc.ini.lock"
 #1 open64()
 #2 QLockFile::tryLock(...)
 #5 QSettings::sync()
@@ -113,7 +113,7 @@ No process held any of them open.
 The base name is 18 bytes.
 The longest name was 249 bytes,
 and another suffix would make 256 bytes.
-`getconf NAME_MAX /home/user/.local/state/keepassxc` returned 255.
+`getconf NAME_MAX ~/.local/state/keepassxc` returned 255.
 At that point no deeper file could be created,
 so the denial stream stopped while the GUI remained blocked.
 An empty current audit window was therefore not evidence of recovery.
@@ -176,7 +176,7 @@ The final checks were:
 ``` sh
 sudo cat /proc/4823/task/4823/stack
 ss -xpn | rg '317694|308117|keepass|kpxc'
-ls -la /home/user/.local/state/keepassxc
+ls -la ~/.local/state/keepassxc
 ```
 
 The relevant results were `__x64_sys_ppoll`,
@@ -186,7 +186,7 @@ PID values and socket inodes are evidence for this run,
 not stable values to reuse on another run.
 
 The stale-removal evidence is private at
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/keepassxc-native-messaging-lock-2026-11-24/removed-empty-unheld-stale-locks.json`
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/keepassxc-native-messaging-lock-2026-11-24/removed-empty-unheld-stale-locks.json`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -251,7 +251,7 @@ removing them without adding `k` would allow the chain to return.
   a live or nonempty lock must not be treated like these verified empty,
   unheld artifacts.
 - Treating the documentation verifier's six `mkdir` denials for its disposable `browser-profile`
-  under `/home/user/temp/agent` as extension failures:
+  under `~/temp/agent` as extension failures:
   those records came from the stopped citation harness.
   No Helium grant to that directory was added.
 - Disabling either browser or KeePassXC enforcement:

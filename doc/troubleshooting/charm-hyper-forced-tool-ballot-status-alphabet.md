@@ -72,7 +72,7 @@ The retained metadata cannot determine whether the count includes reasoning unde
 That count is not used to classify the alphabet failure.
 
 The no-network post-audit summary is retained at
-`/var/home/user/temp/agent/prototype-Carena-L-lean-realization-20260901/calibration-post-audit-summary.json`
+`~/temp/agent/prototype-Carena-L-lean-realization-20260901/calibration-post-audit-summary.json`
 with SHA-256 `55deaafeb67a22a11a0e07ed512efe54e37d306e3ecead39cd303e09e1f3c8c0`.
 
 ## Verified workarounds

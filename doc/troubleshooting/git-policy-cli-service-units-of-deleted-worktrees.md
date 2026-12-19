@@ -19,7 +19,7 @@ each described as "Commit service of one worktree for the git wrapper".
 `systemctl --user show --property=ExecStart` of one of them printed:
 
 ```text
-monochromatic-git-policy-cli service run --journal /home/user/.local/state/monochromatic-git-policy-cli/service/06690c9baafc3b8422946954a4a4c956 --git /usr/bin/git --instance 06690c9baafc3b8422946954a4a4c956
+monochromatic-git-policy-cli service run --journal ~/.local/state/monochromatic-git-policy-cli/service/06690c9baafc3b8422946954a4a4c956 --git /usr/bin/git --instance 06690c9baafc3b8422946954a4a4c956
 ```
 
 Its journal showed the same line every 600 s,
@@ -124,7 +124,7 @@ A kept plan is also what keeps the service busy (fact 2).
 ### 4. How units for throwaway repositories came to exist in the owner's manager
 
 The measured units start the toolchain binary
-`/var/home/user/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.10/…`,
+`~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.10/…`,
 not a build of this crate,
 and their journals are under the account's real state directory.
 They are the LFS login proof of 2026-11-10,

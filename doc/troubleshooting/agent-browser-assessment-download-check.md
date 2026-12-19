@@ -67,7 +67,7 @@ The HTML's export implementation was left unchanged.
 ```bash
 # Independent browser session; preserve launch options throughout.
 agent-browser --session quality-export --allow-file-access --pin-tab open \
-  'file:///var/home/user/Monochromatic/doc/artifact/software-quality-scale.html'
+  'file:///~/Monochromatic/doc/artifact/software-quality-scale.html'
 agent-browser --session quality-export --allow-file-access --pin-tab click '[data-view="assess"]'
 agent-browser --session quality-export --allow-file-access --pin-tab download \
   '#export-assessment' "$HOME/temp/agent/quality-export-first.txt"

@@ -5,7 +5,7 @@
 `claude mcp list` and `claude mcp get <name>` report a healthy modern-only stdio server as unreachable:
 
 ```text
-mvm: node /home/user/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs
+mvm: node ~/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs
   - ✘ Failed to connect — -32601: MCP error -32601: Method not found: initialize.
     This server implements MCP revision 2026-07-28, which removed the initialize handshake:
     call server/discover and declare the revision in each request's params._meta instead

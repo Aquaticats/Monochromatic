@@ -10,8 +10,8 @@ and its own with their tradeoffs and filing decision.
 A package-scoped command in a new Git worktree stopped before the requested command ran:
 
 ```text
-mise ERROR error parsing config file: /var/home/user/temp/agent/mono-cac-probe.kbXvUyzU/mise.toml
-mise ERROR Config files in /var/home/user/temp/agent/mono-cac-probe.kbXvUyzU/mise.toml are not trusted.
+mise ERROR error parsing config file: ~/temp/agent/mono-cac-probe.kbXvUyzU/mise.toml
+mise ERROR Config files in ~/temp/agent/mono-cac-probe.kbXvUyzU/mise.toml are not trusted.
 ```
 
 The emitting tool was mise 2026.7.0.

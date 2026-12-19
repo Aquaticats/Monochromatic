@@ -1711,7 +1711,7 @@ running 1 test
 /usr/bin/sleep resolves to /usr/bin/sleep, device 32, inode 20484, links 1, size 59704, mode 100755
 /usr/bin/tail resolves to /usr/bin/tail, device 32, inode 20493, links 1, size 104792, mode 100755
 /bin/sh resolves to /usr/bin/bash, device 32, inode 426150, links 1, size 1273072, mode 100755
-/home/user/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy resolves to /home/user/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy, device 64, inode 135002824, links 1, size 59704, mode 100755
+~/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy resolves to ~/.cargo/build/b6/19b43535ac8fea/debug/build/monochromatic-git-policy-cli/test-fixtures/process-2349062/native-unit-2349062-0-parent-death-arms/sleep-copy, device 64, inode 135002824, links 1, size 59704, mode 100755
 the profile list could not be read: Permission denied (os error 13)
 the sleep profile says: @{exec_path} = @{bin}/sleep
 the sleep profile says: profile sleep /{,usr/}bin/sleep flags=(attach_disconnected,attach_disconnected.path=@{att}) {

@@ -134,7 +134,7 @@ between 2026-11-28T19:29:33-05:00 and 2026-11-28T19:46:01-05:00.
 ```toml
 # ~/.cargo/config.toml
 [build]
-build-dir = "/home/user/.cargo/build/{workspace-path-hash}"
+build-dir = "~/.cargo/build/{workspace-path-hash}"
 ```
 
 so the intermediates of every build land in `<cargo home>/build/<shard>/<remainder>`,

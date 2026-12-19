@@ -159,8 +159,8 @@ A third printed the winning entry's `entryPath()` and `exec()` after the workaro
 
 ```text
 helium.desktop
-/home/user/.local/share/applications/helium.desktop
-/usr/bin/node /home/user/.local/lib/helium/launcher.ts %U
+~/.local/share/applications/helium.desktop
+/usr/bin/node ~/.local/lib/helium/launcher.ts %U
 ```
 
 `kmimetypefinder /usr/share/doc/speexdsp/manual.pdf` printed `application/pdf`,
@@ -242,7 +242,7 @@ Tradeoffs:
 - Raising an app with `InitialPreference=` in its desktop file:
   KService 6.32.0 does not read that key.
 - `xdg-mime query default` from an agent shell in this repository:
-  it failed with `/home/user/Monochromatic/.cache/search-shadow-bin/grep: Permission denied`
+  it failed with `~/Monochromatic/.cache/search-shadow-bin/grep: Permission denied`
   and printed no default,
   so its output says nothing about the desktop.
 
