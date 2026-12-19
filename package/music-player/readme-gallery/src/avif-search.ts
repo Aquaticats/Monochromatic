@@ -46,6 +46,7 @@ import {
 import { runCommand, } from '@monochromatic-dev/music-player-desktop-e2e/ts/command.ts';
 import { CheckFailureError, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 
+import type { ConcurrencyRunner, } from './avif-concurrency-limit.ts';
 import {
   AVIFENC_TIMEOUT_MS,
   type AvifTools,
@@ -55,19 +56,26 @@ import {
 import {
   avifencArguments,
   type AvifSettings,
-  type ChromaSubsampling,
   chooseSettings,
   LOSSLESS,
   type Measurement,
-  OTHER_CHROMA,
-  OTHER_SPEEDS,
-  OTHER_TUNINGS,
   QUALITY_LADDER,
   REFERENCE_CELL,
   SSIMULACRA2_THRESHOLD,
   settingsName,
-  type Tuning,
+  WIDENING_CELLS,
 } from './avif-settings.ts';
+
+/**
+ Default runner when a caller passes no concurrency gate: runs the task immediately.
+
+ @param task - async work to run
+
+ @returns the task's result
+ */
+async function runDirectly<const Result>(task: () => Promise<Result>,): Promise<Result> {
+  return await task();
+}
 
 /**
  Every candidate the search measures for one capture, in the order it measures them: the quality ladder at the
@@ -102,8 +110,7 @@ export function firstPhaseCandidates({ thresholdReached, }: { readonly threshold
 }
 
 /**
- The cells the second phase measures at one quality: every combination of the other speeds, subsamplings and tunings,
- less the reference cell itself.
+ The cells the second phase measures at one quality: the surviving winning cells from `WIDENING_CELLS`.
 
  @param quality - the quality the first phase found
 
@@ -111,57 +118,16 @@ export function firstPhaseCandidates({ thresholdReached, }: { readonly threshold
 
  @example
  ```ts
- secondPhaseCandidates(60,).length; // OTHER_SPEEDS.length * OTHER_CHROMA.length * OTHER_TUNINGS.length - 1
+ secondPhaseCandidates(60,).length; // WIDENING_CELLS.length
  ```
  */
 export function secondPhaseCandidates(quality: number,): readonly AvifSettings[] {
-  /**
-   Every speed the phase measures, starting with the reference cell's.
-   */
-  const speeds: readonly number[] = [
-    REFERENCE_CELL.speed,
-    ...OTHER_SPEEDS,
-  ];
-  /**
-   Every subsampling the phase measures, starting with the reference cell's.
-   */
-  const chromas: readonly ChromaSubsampling[] = [
-    REFERENCE_CELL.chroma,
-    ...OTHER_CHROMA,
-  ];
-  /**
-   Every tuning the phase measures, starting with the reference cell's.
-   */
-  const tunings: readonly Tuning[] = [
-    REFERENCE_CELL.tuning,
-    ...OTHER_TUNINGS,
-  ];
-  /**
-   The name of the reference cell, which this phase does not measure again.
-   */
-  const referenceName = settingsName({
-    kind: 'lossy',
-    quality,
-    ...REFERENCE_CELL,
-  },);
-  /**
-   Every cell, in a fixed order.
-   */
-  const cells: readonly AvifSettings[] = speeds.flatMap(function ofSpeed(speed,) {
-    return chromas.flatMap(function ofChroma(chroma,) {
-      return tunings.map(function ofTuning(tuning,): AvifSettings {
-        return {
-          chroma,
-          kind: 'lossy',
-          quality,
-          speed,
-          tuning,
-        };
-      },);
-    },);
-  },);
-  return cells.filter(function isNotReference(cell,): boolean {
-    return settingsName(cell,) !== referenceName;
+  return WIDENING_CELLS.map(function atQuality(cell,): AvifSettings {
+    return {
+      ...cell,
+      kind: 'lossy',
+      quality,
+    };
   },);
 }
 
@@ -201,11 +167,13 @@ export async function searchSettings(
     input,
     output,
     workRoot,
+    runLimited = runDirectly,
     tools = DEFAULT_AVIF_TOOLS,
     threshold = SSIMULACRA2_THRESHOLD,
   }: {
     readonly input: string;
     readonly output: string;
+    readonly runLimited?: ConcurrencyRunner;
     readonly threshold?: number;
     readonly tools?: AvifTools;
     readonly workRoot: string;
@@ -239,6 +207,7 @@ export async function searchSettings(
       output,
       rl,
     },
+    runLimited,
     threshold,
     tools,
     workDirectory,
@@ -279,6 +248,7 @@ async function searchInWorkDirectory(
   {
     input,
     measurementPrompt,
+    runLimited,
     threshold,
     tools,
     workDirectory,
@@ -288,6 +258,7 @@ async function searchInWorkDirectory(
       readonly output: string;
       readonly rl: ReturnType<typeof tagged>;
     };
+    readonly runLimited: ConcurrencyRunner;
     readonly threshold: number;
     readonly tools: AvifTools;
     readonly workDirectory: string;
@@ -300,6 +271,7 @@ async function searchInWorkDirectory(
     const outcome = await measureAllCandidates({
       input,
       output: measurementPrompt.output,
+      runLimited,
       threshold,
       tools,
       workDirectory,
@@ -346,12 +318,14 @@ async function measureAllCandidates(
   {
     input,
     output,
+    runLimited,
     threshold,
     tools,
     workDirectory,
   }: {
     readonly input: string;
     readonly output: string;
+    readonly runLimited: ConcurrencyRunner;
     readonly threshold: number;
     readonly tools: AvifTools;
     readonly workDirectory: string;
@@ -364,13 +338,17 @@ async function measureAllCandidates(
   for (const settings of firstPhaseCandidates({ thresholdReached: false, },)) {
     /**
      What this candidate measured.
+     The ladder stops at the first qualifying quality, so each rung waits for the previous score before deciding whether
+     to climb higher.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- a search is sequential so one image holds one capped job
-    const measured = await measureCandidate({
-      input,
-      settings,
-      tools,
-      workDirectory,
+    // oxlint-disable-next-line eslint/no-await-in-loop -- stop walking quality rungs once the bar is met
+    const measured = await runLimited(async function measureRung(): Promise<Measurement> {
+      return await measureCandidate({
+        input,
+        settings,
+        tools,
+        workDirectory,
+      },);
     },);
     measurements.push(measured,);
     /**
@@ -379,10 +357,11 @@ async function measureAllCandidates(
     const lossyQualified = (settings.kind === 'lossy') && (measured.score >= threshold);
     if (!lossyQualified)
       continue;
-    // oxlint-disable-next-line eslint/no-await-in-loop -- the widening cells of one quality are measured in turn
+    // oxlint-disable-next-line eslint/no-await-in-loop -- only the first qualifying quality runs widening cells
     measurements.push(...await measureWidening({
       input,
       quality: settings.quality,
+      runLimited,
       tools,
       workDirectory,
     },),);
@@ -398,14 +377,16 @@ async function measureAllCandidates(
   /**
    The encoder's own run of the chosen settings, so the file that is kept is the settings that were measured.
    */
-  const written = await runCommand({
-    command: tools.avifenc,
-    args: avifencArguments({
-      settings: chosen.settings,
-      input,
-      output,
-    },),
-    timeoutMs: AVIFENC_TIMEOUT_MS,
+  const written = await runLimited(async function writeChosen() {
+    return await runCommand({
+      command: tools.avifenc,
+      args: avifencArguments({
+        settings: chosen.settings,
+        input,
+        output,
+      },),
+      timeoutMs: AVIFENC_TIMEOUT_MS,
+    },);
   },);
   if (written.status !== 0)
     throw new CheckFailureError(
@@ -474,27 +455,28 @@ async function measureWidening(
   {
     input,
     quality,
+    runLimited,
     tools,
     workDirectory,
   }: {
     readonly input: string;
     readonly quality: number;
+    readonly runLimited: ConcurrencyRunner;
     readonly tools: AvifTools;
     readonly workDirectory: string;
   },
 ): Promise<readonly Measurement[]> {
-  /**
-   Cells measured, in order.
-   */
-  const measured: Measurement[] = [];
-  for (const settings of secondPhaseCandidates(quality,)) {
-    // oxlint-disable-next-line eslint/no-await-in-loop -- a search is sequential so one image holds one capped job
-    measured.push(await measureCandidate({
-      input,
-      settings,
-      tools,
-      workDirectory,
-    },),);
-  }
-  return measured;
+  return await Promise.all(
+    secondPhaseCandidates(quality,)
+      .map(async function measureCell(settings,): Promise<Measurement> {
+        return await runLimited(async function measureLimited(): Promise<Measurement> {
+          return await measureCandidate({
+            input,
+            settings,
+            tools,
+            workDirectory,
+          },);
+        },);
+      },),
+  );
 }

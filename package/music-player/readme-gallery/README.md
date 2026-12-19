@@ -17,7 +17,9 @@ crop rectangles and AVIF quality.
   Each private ADB server starts with `--one-device` before its emulator.
   The driver checks the display dimensions before cropping out the system bars.
 - `avif` measures the encoder settings for each PNG.
-  A full search works through one image at a time.
+  Full and named runs share one concurrency gate sized to the host's CPUs and available memory (1 GiB per slot),
+  start the largest captures first,
+  and run each image's widening cells concurrently without batch barriers.
 
 ### Refresh part of the gallery
 
@@ -34,9 +36,16 @@ task-run //package/music-player/readme-gallery:capture:android -- --only fold-in
 task-run //package/music-player/readme-gallery:avif -- --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
 ```
 
-A named AVIF selection searches up to four independent pictures together.
-Name one picture at a time on a memory-constrained host.
-Each search writes its own file and the task writes one combined record.
+Both full and named AVIF runs share one concurrency gate across all images and their widening cells,
+sized from the host's CPU count and available memory (`MemAvailable` on Linux,
+1 GiB per slot).
+The second phase tests only the three non-reference cells that won across the 2026-12-04 and 2026-12-18 runs
+(`s6 422 ssim`,
+`s6 420 ssim` and `s6 420 iq`);
+every speed 10 cell,
+every `psnr` cell,
+`s6 422 iq` and `s6 444 iq` had zero wins and were permanently removed.
+Each search writes its own candidate directory and the task writes one combined record.
 Keep the PNGs and `target/gallery/avif-measurements.json` from the last full run.
 A partial run keeps existing measurements for the images it skips.
 Check that their PNGs are still identical before reusing them.
