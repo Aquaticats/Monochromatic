@@ -375,7 +375,7 @@ function taskRunWordsOf({ task, }: { readonly task: string; },): readonly string
     const command = JSON.parse(commandText,) as string;
     const afterExec = command.startsWith('exec ') ? command.slice('exec '.length) : command;
     const words = afterExec.split(' ');
-    if (words[words.length - 1] === '"$@"')
+    if (words.at(-1,) === '"$@"')
       words.pop();
     return words;
   }
