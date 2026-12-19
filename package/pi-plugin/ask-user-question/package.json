@@ -4,7 +4,7 @@
   "description": "Pi extension that blocks the model while the user writes a free-form answer in the default editor",
   "type": "module",
   "private": true,
-  "version": "0.0.52",
+  "version": "0.0.57",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
@@ -19,6 +19,16 @@
   },
   "pi": {
     "extensions": ["./dist/final/node/index.mjs"]
+  },
+  "pants": {
+    "tasks": {
+      "verify:terminal": {
+        "binaries": ["odytty"]
+      },
+      "verify:terminal:run": {
+        "binaries": ["odytty"]
+      }
+    }
   },
   "files": [
     "dist/final",

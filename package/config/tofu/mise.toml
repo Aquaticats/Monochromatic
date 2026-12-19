@@ -3,12 +3,12 @@ description = "Initialize the Hetzner OpenTofu working directory"
 run = "tofu init"
 
 [tasks.plan]
-description = "Plan Hetzner firewall changes using secrets loaded from root .env.local.json"
-run = "tofu plan"
+description = "Plan Hetzner firewall changes using the token read from root .env.local.json"
+run = "node src/tofu-with-hcloud-token.ts plan"
 
 [tasks.apply]
-description = "Apply Hetzner firewall changes using secrets loaded from root .env.local.json"
-run = "tofu apply"
+description = "Apply Hetzner firewall changes using the token read from root .env.local.json"
+run = "node src/tofu-with-hcloud-token.ts apply"
 
 [tasks.lint]
 run = [{ tasks = ["lint:tofu", "lint:oxlint", "lint:types"] }]

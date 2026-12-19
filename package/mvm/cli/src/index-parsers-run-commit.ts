@@ -73,6 +73,25 @@ const memoryOption = optional(
 
 /**
  TODO: deprecate Optique
+ Option parser for `--quota-wait-seconds SECONDS`, the longest a Beam create
+ refused by the account's processor quota waits for room before failing.
+ */
+const quotaWaitSecondsOption = optional(
+  option(
+    '--quota-wait-seconds',
+    integer({
+      metavar: 'SECONDS',
+      min: 0,
+    },),
+    {
+      description:
+        message`Longest a Beam create refused by the account's processor quota waits for room before failing, in seconds; omitted waits until Beam accepts the request or the process receives SIGINT or SIGTERM, and 0 fails at once on the refusal`,
+    },
+  ),
+);
+
+/**
+ TODO: deprecate Optique
  Option parser for repeatable `--pull PATH`: guest files to copy to the
  caller's working folder before the machine is destroyed.
  */
@@ -116,6 +135,7 @@ export const runCommitCmd: SubcommandParser = command(
           },
         ),
       ),
+      quotaWaitSeconds: quotaWaitSecondsOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       pull: pullOption,
@@ -127,6 +147,7 @@ export const runCommitCmd: SubcommandParser = command(
         words: v.args,
         ...(v.nameOption === undefined ? {} : { name: v.nameOption, }),
         ...(v.prefixOption === undefined ? {} : { prefix: v.prefixOption, }),
+        ...(v.quotaWaitSeconds === undefined ? {} : { quotaWaitSeconds: v.quotaWaitSeconds, }),
         ...(v.vcpus === undefined ? {} : { vcpus: v.vcpus, }),
         ...(v.memory === undefined ? {} : { memoryGiB: v.memory, }),
         pull: v.pull,

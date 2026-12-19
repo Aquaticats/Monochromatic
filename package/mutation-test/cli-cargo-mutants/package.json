@@ -17,6 +17,36 @@
     "src",
     "LICENSES"
   ],
+  "pants": {
+    "tasks": {
+      "campaign:parallel": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "env": [
+          "MUT_ROOT"
+        ],
+        "binaries": [
+          "podman",
+          "systemd-run"
+        ]
+      },
+      "campaign:gate-slot": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "env": [
+          "GATE_SLOT_COUNT",
+          "GATE_SLOT_DIRECTORY"
+        ],
+        "binaries": [
+          "flock",
+          "nice",
+          "sync"
+        ]
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/container-limit-core": "workspace:*",
     "@monochromatic-dev/ownership-marker-foreign-borrowed": "workspace:*",

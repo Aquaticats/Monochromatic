@@ -184,6 +184,10 @@ export type TaskPlacement = {
    Host programs the task runs, declared as Pants system binaries.
    */
   readonly binaries: readonly string[];
+  /**
+   Environment variable names the task declares for passthrough.
+   */
+  readonly env: readonly string[];
 };
 
 /**

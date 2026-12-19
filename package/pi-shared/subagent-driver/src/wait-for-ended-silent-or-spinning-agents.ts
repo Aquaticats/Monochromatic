@@ -5,7 +5,8 @@
  attempt ended on its turn cap is sent back once by itself while the wait goes on, and a second cap in a row is reported.
 
  The keys, handled and twin-name rules are `wait-leaving-out-the-ended.py`'s own, and the send-back of a turn-capped agent is
- `send-back.py`'s own, now held in this package so no scratch folder's expiry stops them. See `README.md` for the options.
+ `send-back.py`'s own, now held in this package so no scratch folder's expiry stops them. A handled entry names the run folder
+ it handled, so a later run of a reused name is reported when it ends. See `README.md` for the options.
 
  @module
  */

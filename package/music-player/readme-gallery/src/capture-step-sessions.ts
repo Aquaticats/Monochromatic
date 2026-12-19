@@ -6,7 +6,7 @@
  ```ts
  import { twoPaneSteps, } from './capture-step-sessions.ts';
 
- twoPaneSteps('two-pane',).length;
+ twoPaneSteps().length;
  ```
 
  @packageDocumentation
@@ -38,10 +38,10 @@ import {
   settingsAndLicensesSteps,
 } from './capture-step-pages.ts';
 import {
+  playFromSearchSteps,
   playingSteps,
   seekSteps,
 } from './capture-step-playing.ts';
-import type { ShapeName, } from './window-shapes.ts';
 
 /**
  Every view the standard two-pane window shows: the playing library, the track menu, the key hint badges, Search and
@@ -52,19 +52,17 @@ import type { ShapeName, } from './window-shapes.ts';
  `menu-open` for that reason (2026-12-03T09:35-05:00). Ctrl+G, the jump-to-the-playing-track key of D102, puts the ring
  back on the row the deck plays and closes the picker, so the menu that opens is the menu of the playing track.
 
- @param shape - the window shape, which decides where the seek bar is
-
  @returns the steps after the track plays, in order
 
  @example
  ```ts
- twoPaneSteps('two-pane',);
+ twoPaneSteps();
  ```
  */
-export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
+export function twoPaneSteps(): readonly CaptureStep[] {
   return [
     ...playingSteps(),
-    ...seekSteps(shape,),
+    ...seekSteps(),
     {
       does: 'shot',
       view: 'library',
@@ -115,6 +113,12 @@ export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
     ...modeSteps(),
     ...searchNoneSteps(),
     ...pausedSteps(),
+    ...playFromSearchSteps('equally',),
+    ...seekSteps(),
+    {
+      does: 'shot',
+      view: 'wrapped',
+    },
   ];
 }
 
@@ -123,19 +127,17 @@ export function twoPaneSteps(shape: ShapeName,): readonly CaptureStep[] {
  The views a shape other than the two-pane window shows: its player and its Search page, which is what the owner asked
  for on every other shape.
 
- @param shape - the window shape
-
  @returns the steps, in order
 
  @example
  ```ts
- playerAndSearchSteps('ultrawide',);
+ playerAndSearchSteps();
  ```
  */
-export function playerAndSearchSteps(shape: ShapeName,): readonly CaptureStep[] {
+export function playerAndSearchSteps(): readonly CaptureStep[] {
   return [
     ...playingSteps(),
-    ...seekSteps(shape,),
+    ...seekSteps(),
     {
       does: 'shot',
       view: 'player',
@@ -160,7 +162,7 @@ export function playerAndSearchSteps(shape: ShapeName,): readonly CaptureStep[] 
  */
 export function narrowSteps(): readonly CaptureStep[] {
   return [
-    ...playerAndSearchSteps('narrow',),
+    ...playerAndSearchSteps(),
     {
       does: 'click',
       x: NARROW_FOLDER_BUTTON_X,

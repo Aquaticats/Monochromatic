@@ -7,8 +7,9 @@ use super::{
 };
 use slint::ComponentHandle;
 
-/// Inspect the painted marks in the running widget. Outline boxes omit the
-/// blank bearings on the slash, and cannot catch a shifted row of digits.
+/// Inspect the painted marks in the running widget.
+/// Outline boxes omit the blank bearings on the slash,
+/// and cannot catch a shifted row of digits.
 #[test]
 fn deck_names_wrap_before_a_cut_and_leave_equal_ink_gaps() {
     use crate::ui_render_support::{
