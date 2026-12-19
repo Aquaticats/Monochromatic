@@ -27,6 +27,7 @@ export * from './publish-run-selection.ts';
 export * from './push-decision.ts';
 export * from './push-options.ts';
 export * from './push-run.ts';
+export * from './program-executable.ts';
 export * from './push-watch.ts';
 export * from './release-options.ts';
 export * from './release-run.ts';

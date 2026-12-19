@@ -528,6 +528,8 @@ files(name="external_inputs_package_pi-shared_subagent-driver", sources=["packag
 
 files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])
 
+files(name="external_inputs_package_repository-link_check", sources=["package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json"])
+
 files(name="external_inputs_package_search-shadow_cli", sources=[".github/workflows/cargo-publish.yml"])
 
 files(name="external_inputs_package_ssg_aquati.cat", sources=[".github/actions/repo-tools-setup/**", ".github/actions/task-cli-setup/**", ".github/workflows/site-publish.yml"])

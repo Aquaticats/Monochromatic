@@ -136,35 +136,35 @@ a `--version` or `-Version` fingerprint probe is answered without recording.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
-Only the environment names the target declares are compared:
-`PATH`,
-`HOME`,
-`CARGO_HOME`,
-`RUSTUP_HOME`,
-its env table and the names it copies;
+When an arm captures the selected task's own planned command,
+only commands matching that plan are compared,
+so dependency runnables and a mise fanout script do not differ as commands;
 Pants' shim directory and the copy's own `.cache` tool folders are removed
-from `PATH` and relative path values are resolved against the command's
-working directory before comparing.
-When a captured command matches one of the task's own planned commands,
-commands run only by its dependency tasks or by a runner wrapper are ignored.
+from `PATH`,
+relative path values are resolved against the command's working directory,
+and each remaining `PATH` entry is compared after replacing its copy root,
+so an entry differing only by the copy's root is equal.
 The report prints a `probed <spec>` line and one `probe difference:` line for
-each difference in the command arguments or differing environment variable names,
+each difference in the command arguments or defined environment variable names,
 never printing environment values;
 a probe difference fails the comparison.
-The probe compares every environment variable of each captured command and every
-command an arm starts,
-dependencies included.
-A `task-run` arm that hands a task to mise passes ambient host variables,
-`TASK_*`,
-`MISE_*`,
-`__MISE_*` and mise's rewritten `PATH`,
-and records a mise fanout as one node command;
-the Pants arm passes only `extra_env_vars`,
-adds `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`,
-and records each dependency's own runnable.
-Packages whose manual task differs that way stay on `task-run` until the
-comparison can compare only the selected task's command and the variables it reads,
-or the generator can pass the same environment and dependency commands for both.
+The defined environment is what the repository Mise configuration sets for the
+task (`.config/mise/conf.d/` and its `mise.toml`) on the task-run side and the
+target's `extra_env_vars` on the Pants side;
+variables present in neither are reported on an `ambient-only environment` line
+and do not count as a mismatch,
+while a variable the task-run side defines that Pants does not pass still counts.
+The comparison arms receive the copy's Mise environment values,
+so a declared
+`extra_env_vars` name resolves without the invoking shell;
+relative values are resolved against the invocation working directory before
+comparing.
+A variable whose name holds `TOKEN`,
+`SECRET`,
+`KEY`,
+`PASSWORD`,
+`CREDENTIAL` or `AUTH` has no value printed,
+and `.env.local.json` is never read.
 A task body that runs entirely inside the runner without starting a command
 has nothing to intercept and is reported as differing in command count.
 
@@ -633,10 +633,19 @@ placement,
 keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
-`package/crate-release/cli` stays on `task-run`:
-its release tasks' probe differs in `PATH` and Git environment variables
-that the commands they spawn read,
-and the `task-run` arm's mise handover rewrites `PATH`.
+`package/crate-release/cli` is committed too:
+its release programs resolve their tools from the checkout's `.cache/chromapm-bin`
+exposure directory and the system program directories instead of the runner's
+`PATH`,
+and its release tasks declare the repository Mise environment names.
+The five host service packages are committed too:
+`package/claude-cpu-cap/daemon`,
+`package/garage-file-sync/linux-client`,
+`package/plasma/systemtray-two-rows`,
+`package/repository-link/check`
+and `package/terminal-exec/cli`,
+with their manual tasks,
+environment names and repository inputs declared.
 The packages cut over by the mutation,
 hardware watcher and KWin step are
 committed too:
@@ -1410,7 +1419,8 @@ the host service install packages round of 2026-12-18,
 the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
-the development servers and subagent driver round of 2026-12-19
-and the rented-machine batch round of 2026-12-19;
+the development servers and subagent driver round of 2026-12-19,
+the rented-machine batch round of 2026-12-19
+and the defined-environment probe round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
