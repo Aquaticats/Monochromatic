@@ -414,8 +414,9 @@ which is why every container run of a JavaScript tool against the checkout takes
   (`doc/troubleshooting/pnpm-symlinked-store-path.md`,
   section A container resolves a link from where it mounts the checkout).
   On a host whose home directory is a symbolic link the store also has a physical spelling,
-  which comes from `PNPM_CONFIG_STORE_DIR`,
-  the one mise supplies;
+  which the helper computes by resolving symbolic links in the home directory;
+  `pnpm-shadow` supplies the same canonical spelling to pnpm from `storeDir`,
+  so the links a fresh install writes name it;
   equal spellings collapse to one mount.
 - `STORE_DIRECTORY_BELOW_CONTAINER_ROOT` names where a link of a shallow mount lands,
   `/` followed by `STORE_DIRECTORY_FROM_HOME`,

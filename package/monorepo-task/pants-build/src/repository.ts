@@ -322,7 +322,8 @@ function invalidationEntries({
   for (const name of readdirSync(packageRoot,)
     .toSorted()) {
     if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
-      || excludedOutputs.includes(name,) || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
+      || excludedOutputs.includes(name,)
+      || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
       continue;
     }
     /**

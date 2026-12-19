@@ -13,7 +13,7 @@
  The record path is `--record=<file>`, and the default is the dated file under `doc/quota-read-latency-records/`. A file already
  there is never overwritten: a reader who wants a second check of the same day names the file it goes to.
 
- Run it with `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`.
+ Run it with `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:verify.quota-deadline`.
  */
 
 import { spawn, } from 'node:child_process';

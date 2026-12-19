@@ -313,9 +313,8 @@ fn a_file_replaced_twice_while_a_sweep_runs_ends_with_the_last_content_measured(
     rig.put("a.flac", "tone.opus");
     rig.controller.handle_command(named(path.clone(), false));
     rig.settle();
-    let key = crate::peakcache::fingerprint(&path).expect("the file has a fingerprint");
     assert!(
-        rig.controller.peaks.get(key).is_some(),
+        rig.controller.peaks.get_path(&path).is_some(),
         "the content that is on disk now has its decision"
     );
     assert!(

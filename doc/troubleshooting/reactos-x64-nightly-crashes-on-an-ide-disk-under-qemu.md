@@ -3,6 +3,10 @@
 ## Status
 
 Unapproved and non-final.
+On 2026-12-19 the owner answered "I will post it (Recommended)" for the CORE-20869 comment draft in the question tool,
+after a summary that quoted its opening text,
+its checks before posting and the risk to the poster;
+the owner posts it.
 Done and checked:
 the `pciidex.sys` screen at 8 GiB and the `fastfat.sys` screen at 4 GiB were mapped
 to instructions in the boot CD's two drivers and traced to source at commit `a9f9b6b3564265852255ed984eca1db303a785bb`;
@@ -874,7 +878,8 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    the reproduction passed its 3 GiB control and failed its 8 GiB step on `pciidex.sys` in two TCG runs,
    the `patched-hal` job passed both runs,
    and the KVM `ntoskrnl.exe` assertion was identified and did not recur in the four TCG jobs,
-   only one of which ran on an AMD runner
+   only one of which ran on an AMD runner;
+   a TCG job of the `cmd` reproduction on the EPYC 7763 runner model that stopped under KVM also booted this build
    ([the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)).
    Risk to the poster:
    a public Jira comment is tied to the poster's account;

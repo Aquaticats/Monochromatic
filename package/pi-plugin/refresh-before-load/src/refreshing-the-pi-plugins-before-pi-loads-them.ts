@@ -7,8 +7,8 @@
  `session_start` handler, in a child process, and the session keeps the plugin code it loaded until the plugin reloads Pi's
  extensions (`ctx.reload()`, sent from a command of its own once the agent is idle).
 
- The refresh is not reimplemented here. It is the same command by hand (`mise run
- //package/pi-shared/subagent-driver:refresh-pi-plugins`), which resolves the main checkout from the folder it is run in, reads
+ The refresh is not reimplemented here. It is the same command by hand
+ (`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins`), which resolves the main checkout from the folder it is run in, reads
  the commit that checkout stands at, and rebuilds what owes a build. This module only starts it, runs it in the checkout this plugin
  was loaded from (whatever folder Pi was started in), and turns what it said into one line.
 

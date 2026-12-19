@@ -295,7 +295,7 @@ fn a_failed_start_of_a_script_whose_interpreter_is_missing_says_the_file_is_ther
         .expect("write the fixture script");
     fs::set_permissions(&script, fs::Permissions::from_mode(0o755)).expect("make it executable");
 
-    // What:     `run_program(&script, &[], None)` is the crate's own start of a chosen tool; `.expect_err(...)` takes
+    // What:     `run_program(&script, &[], None, None)` is the crate's own start of a chosen tool; `.expect_err(...)` takes
     //           what it answered out of it and fails the test if the start succeeded, and the `match` then takes the
     //           system's own error out of the shape a failed start carries.
     // Why:      The error is the kernel's own answer, so the message under test is given the kind and the text a real
@@ -307,7 +307,7 @@ fn a_failed_start_of_a_script_whose_interpreter_is_missing_says_the_file_is_ther
     // const error: Error = refused.kind === 'the system refused' ? refused.error : panic(refused);
     // ```
     let refused: StartRefusal =
-        run_program(&script, &[], None).expect_err("the interpreter is not there");
+        run_program(&script, &[], None, None).expect_err("the interpreter is not there");
     let error: std::io::Error = match refused {
         StartRefusal::RefusedByTheSystem {
             error,

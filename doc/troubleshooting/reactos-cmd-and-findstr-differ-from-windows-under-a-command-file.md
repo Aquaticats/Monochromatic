@@ -725,6 +725,10 @@ That option authorized preparing one report with a public reproduction for the o
 including creating the public reproduction repository in the owner's GitHub account.
 This run posted nothing to Jira or GitHub issues;
 the owner posts the report.
+On 2026-12-19 the owner answered "I will post it (Recommended)" for the cmd draft in the question tool,
+after a summary that quoted its opening text,
+its checks before posting and the risk to the poster;
+the owner posts it.
 
 The cmd report below is prepared for posting.
 The findstr `/c:` defect is left out of this filing:
@@ -799,17 +803,14 @@ Searches run on 2026-12-18:
 
 ### Re-run of duplicate, work-in-progress and trust searches (2026-12-19)
 
-On 2026-12-19 the Jira REST search
-`project = CORE AND text ~ "exit /b"` returned 27 issues,
+On 2026-12-19 the Jira REST search `project = CORE AND text ~ "exit /b"` returned 27 issues,
 inspected by key and summary;
 including CORE-10495,
 CORE-13672,
 CORE-14326,
 CORE-12597 and the open CORE-8002 metabug.
 None reports `cmd /c file.cmd` losing an explicit `exit /b N`.
-The Jira search
-`project = CORE AND (summary ~ "cmd" OR text ~ "cmd /c") AND text ~ "errorlevel"`
-returned six issues:
+The Jira search `project = CORE AND (summary ~ "cmd" OR text ~ "cmd /c") AND text ~ "errorlevel"` returned six issues:
 CORE-13974,
 CORE-10495,
 CORE-5622,
@@ -817,22 +818,19 @@ CORE-14261,
 CORE-13672 and CORE-1038;
 none covers this batch status path.
 
-GitHub PR searches on `reactos/reactos` on 2026-12-19 used the queries
-`exit /b`,
+GitHub PR searches on `reactos/reactos` on 2026-12-19 used the queries `exit /b`,
 `cmd errorlevel`,
 `errorlevel`,
 `batch exit`,
 `cmd /c`,
 `exit code batch` and `cmd exit`,
-and `gh pr list --state all --search` for
-`internal.c`,
+and `gh pr list --state all --search` for `internal.c`,
 `cmd.c`,
 `batch.c`,
 `errorlevel`,
 `cmd exit` and `exit /b`;
 no open or merged PR changes this `cmd /c` batch exit-status path.
-Open PRs touching `base/shell/cmd` were PR 9832 (`[CMD] Tidy up docs`)
-and unrelated PR 9723.
+Open PRs touching `base/shell/cmd` were PR 9832 (`[CMD] Tidy up docs`) and unrelated PR 9723.
 `gh api` for commits on `base/shell/cmd/internal.c` showed newest work in 2020,
 and CORE-15767 remains the duplicate for the findstr `/c:` defect.
 `gh search code 'VOUCHED' --owner reactos` returned nothing,
@@ -940,6 +938,13 @@ guest run of the compiled prototype,
 source trace);
 it does not claim the poster verified them.
 
+The reproduction workflow uses QEMU 11.1.4 in an Arch Linux container with TCG for the x64 nightly job
+and KVM for the `0.4.16-release` i386 job.
+TCG avoids the unrelated `IoCreateFile` assertion recorded in
+[the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md);
+an earlier TCG run on the hosted runner's QEMU 10.2.1 timed out before first logon,
+so the workflow builds QEMU 11.1.4 in the container.
+
 ~~~text
 Title: cmd: cmd /c file.cmd returns 0 when the batch file ends with exit /b 7
 Project: Core ReactOS
@@ -958,10 +963,10 @@ Tested build: ReactOS {{0.4.17-dev-1443-ga9f9b6b}}, commit {{a9f9b6b356426585225
 
 Reproduction: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction]
 
-The public workflow pins that archive by SHA-256, boots it under QEMU with KVM, installs ReactOS unattended, runs the command files with {{cmd.exe /d /c <file>}}, and fails on the step that asserts the expected status. Two red runs on that asserting step on repository commit {{9ebed094ff6fe91f0e70d4da97373fe3335dc8f6}}, with both the nightly job and the release job red on it:
+The public workflow pins that archive by SHA-256, boots the x64 nightly under QEMU 11.1.4 TCG in an Arch Linux container (the 0.4.16 i386 release job stays on KVM), installs ReactOS unattended, runs the command files with {{cmd.exe /d /c <file>}}, and fails on the step that asserts the expected status. Two red runs on that asserting step, with both the nightly job and the release job red on it: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50498668907] on repository commit {{18fd044d3a3d4336a5db2ebb80590dd9439edee2}} and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123] on repository commit {{6a3e30c020a4010973af51f7d1f4f37f5cdd43c9}} (the workflow file is identical at both commits):
 
-* Nightly job: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
-* Release job, ReactOS {{0.4.16-release}} i386 ({{ReactOS-0.4.16-i386.zip}}, SHA-256 {{e5851510cf5b79ef51a76b8155dd5ef7faca1155f44d0a1d41c35b77ece4ce2a}}): the same two runs, [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
+* Nightly job: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50498668907] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123]
+* Release job, ReactOS {{0.4.16-release}} i386 ({{ReactOS-0.4.16-i386.zip}}, SHA-256 {{e5851510cf5b79ef51a76b8155dd5ef7faca1155f44d0a1d41c35b77ece4ce2a}}): the same two runs, [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50498668907] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123]
 
 Minimal command file:
 
@@ -1056,12 +1061,11 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
    newest is [`0.4.16-release`][reactos-0-4-16] (2026-08-29),
    whose asset is `ReactOS-0.4.16-i386.zip`,
    then `0.4.15-release` (2025-03-21).
-   The reproduction ran on nightly `0.4.17-dev-1443-ga9f9b6b` x64 debug and on
-   `0.4.16-release` i386;
+   The reproduction ran on nightly `0.4.17-dev-1443-ga9f9b6b` x64 debug and on `0.4.16-release` i386;
    both reproduced the bug in runs
-   [50481504876](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876)
+   [50498668907](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50498668907)
    and
-   [50484002312](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312).
+   [50499295123](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123).
    `0.4.15` and older lines were not run;
    no maintained older line is listed on the release page.
    Current `master` source matches the tested build in the four cited files.
@@ -1079,12 +1083,9 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
    GitHub issues are disabled on `reactos/reactos`;
    Jira is the tracker.
    The [GitHub PR template][pr-template] repeats the human-written description rule;
-   [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote
-   block or `<details>` section,
-   and says PR descriptions and commit messages must be
-   written by the contributor;
-   [CONTRIBUTING.md][policy-ai] lines 66-67 also require the author's full legal name on
-   code commits.
+   [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote block or `<details>` section,
+   and says PR descriptions and commit messages must be written by the contributor;
+   [CONTRIBUTING.md][policy-ai] lines 66-67 also require the author's full legal name on code commits.
    Jira custom fields observed on existing issues include Project,
    Issue type,
    Component/s and Module.
@@ -1093,10 +1094,8 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
    whose first line labels the AI-generated text;
    no PR description or commit message is drafted.
 4. Automation (2026-12-19):
-   [`.github/workflows/stale.yml`][policy-stale] sets
-   `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
-   so it warns and closes
-   PRs only;
+   [`.github/workflows/stale.yml`][policy-stale] sets `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
+   so it warns and closes PRs only;
    `.github/labeler.yml` labels PRs by changed files;
    no issue triage bot was found in the repository workflows.
    Jira automation was not inspected.
@@ -1106,38 +1105,55 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
    `Re-run of duplicate, work-in-progress and trust searches (2026-12-19)`;
    no duplicate of the cmd report,
    no open fix,
-   and no VOUCH or contributor trust list
-   was found.
+   and no VOUCH or contributor trust list was found.
 6. Draft reproduction run as written (2026-12-19):
-   the workflow in the public repository ran twice on commit
-   `9ebed094ff6fe91f0e70d4da97373fe3335dc8f6`;
-   in runs 50481504876 and 50484002312
-   both the nightly job and the release job passed setup and control steps and failed
-   on the asserting step.
-   The prototype guest run in section `Patched cmd.exe prototype (2026-12-19)` produced
-   the before and after statuses.
+   the workflow in the public repository ran twice with the final workflow:
+   [run 50498668907](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50498668907)
+   on repository commit `18fd044d3a3d4336a5db2ebb80590dd9439edee2` and
+   [run 50499295123](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123)
+   on repository commit `6a3e30c020a4010973af51f7d1f4f37f5cdd43c9`
+   (the workflow file is identical at both commits).
+   In both runs both jobs passed setup and control steps and failed on the asserting step,
+   `direct-exit-b=0` and `call-exit-b=0` while the controls were `direct-exit=5`,
+   `direct-fail=1` and `direct-ok=0`.
+   The x64 nightly job ran under QEMU 11.1.4 TCG and the i386 release job under KVM;
+   the logged runners were AMD EPYC 9V74 for both jobs in run 50498668907,
+   and AMD EPYC 7763 for the nightly job and Intel Xeon 6973P-C for the release job in run 50499295123.
+   No job stopped at the unrelated `IoCreateFile` assertion,
+   including the nightly job on the EPYC 7763,
+   which is the runner model that stopped under KVM in
+   [the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md).
+   An earlier run of the workflow with the hosted runner's QEMU 10.2.1 TCG,
+   [run 50496235541](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50496235541),
+   timed out waiting for first logon in the nightly job,
+   so the workflow was moved to QEMU 11.1.4 in the Arch Linux container.
+   The prototype guest run in section `Patched cmd.exe prototype (2026-12-19)` produced the before and after statuses.
 7. Runnable reproduction repository with a CI workflow (2026-12-19):
    created private on 2026-12-19T06:42:27Z as
    <https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction>;
    every file,
    commit message,
-   and commit author name and email was read before the
-   visibility change;
+   and commit author name and email was read before the visibility change;
    it holds only fresh scripts and reproduction files,
    no local path,
-   no account name
-   beyond the owner's,
+   no account name beyond the owner's,
    no token,
-   and every commit uses
-   `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
+   and every commit uses `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
    made public on 2026-12-19T11:56:12Z.
+   Later commit `18fd044d3a3d4336a5db2ebb80590dd9439edee2`
+   moved the x64 nightly job to TCG in the QEMU 11.1.4 Arch container,
+   logged `lscpu` and loaded KVM modules in every job,
+   and added the `Dockerfile`;
+   commit `6a3e30c020a4010973af51f7d1f4f37f5cdd43c9` added the QEMU version note to the README.
+   Every changed file,
+   commit message,
+   and author was read before each push on 2026-12-19,
+   and neither commit adds a binary.
 8. Verdict (2026-12-19):
    all six constraints hold,
-   the reproduction ran on the latest release line and the
-   nightly,
+   the reproduction ran on the latest release line and the nightly under TCG without the unrelated KVM assertion,
    and two runs are red on the asserting step;
-   recommendation to file the cmd
-   report,
+   recommendation to file the cmd report,
    with the risk to the poster written next to it below.
    Nothing was posted;
    filing is the poster's decision.
@@ -1146,11 +1162,9 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
 
 ReactOS requires disclosure for AI-generated issue text and says contributions that
 ignore its communication rules may be closed without review;
-the proposed text labels the AI-written details in a `<details>` block and leaves the
-short outer message to the owner.
+the proposed text labels the AI-written details in a `{quote}` block and leaves the short outer message to the owner.
 A public filing exposes the poster's account to maintainers,
-and any trust or blocklist
-system,
+and any trust or blocklist system,
 though the 2026-12-19 search found none in the repository tree.
 The public reproduction repository carries the poster's account name.
 Filing is the poster's decision;
@@ -1159,7 +1173,7 @@ the recommendation above names this risk.
 ## Status
 
 Unapproved and non-final:
-a Pi run wrote this on 2026-12-18T22:34:40-05:00 and updated it on 2026-12-19T06:56:12-05:00,
+a Pi run wrote this on 2026-12-18T22:34:40-05:00 and updated it on 2026-12-19T09:39:23-05:00,
 and its report cites no owner acceptance.
 The owner chose "Prepare the strongest" in the question tool on 2026-12-19,
 which authorized preparing the cmd report and the public reproduction repository;
@@ -1171,11 +1185,11 @@ records live guest reproductions,
 mvm's verified cmd wrapper,
 the findstr workaround,
 the patched `cmd.exe` prototype,
-the public reproduction with two red CI runs on both lines,
+the public reproduction with two red TCG CI runs on both lines,
 and the upstream-filing audit.
 What is checked:
 ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a` and the prototype guest,
-ReactOS `0.4.16-release` i386 and nightly `0.4.17-dev-1443-ga9f9b6b` in the public CI,
+ReactOS `0.4.16-release` i386 under KVM and nightly `0.4.17-dev-1443-ga9f9b6b` under QEMU 11.1.4 TCG in the public CI,
 current ReactOS `master` `d352c31` source comparison,
 the cited Jira issues and GitHub PR comment links,
 and the cited source lines.
