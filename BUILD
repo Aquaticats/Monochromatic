@@ -2241,10 +2241,38 @@ adhoc_tool(
 
 # Runs on the version pull request's branch after the changesets action, which must not see packages without changelogs.
 adhoc_tool(
+    name="_changeset.version_dependents_step_0",
+    runnable="//:monochromatic-git-policy-cli",
+    args=["monochromatic-git-policy-cli", "fix", "--all", "--policy", "mono/dependent-version-bump"],
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="_changeset.version_dependents_step_1",
+    runnable="//:pnpm",
+    args=["install", "--lockfile-only"],
+    execution_dependencies=["//:gitignore", ":_changeset.version_dependents_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
     name="changeset.version_dependents",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_changeset.version_step_1", ":_changeset.version_step_2"],
+    execution_dependencies=["//:gitignore", ":_changeset.version_dependents_step_1"],
     workdir=".",
     environment="workspace",
     cache_scope="session",
