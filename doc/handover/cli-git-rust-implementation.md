@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T00:21:49-05:00)
+### The coordinating session's open work (2026-12-19T00:50:58-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -513,7 +513,30 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  The connection retry is finished:
+1.  The pCloud client's log in `/tmp`:
+    at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
+    written since the client started on 2026-12-15.
+    The owner chose "Empty it and fix logging" and wrote
+    "We own the pcloud client.
+    It's in my Aquaticat gh account.
+    Fix it."
+    The file was emptied,
+    the fork `Aquaticat/console-client` took three commits
+    (`6b602c8`,
+    `15738a3`,
+    `abae94f`),
+    and the library built from `abae94f` is installed in `/usr/local/lib` since 00:47:01,
+    with the drive mounted one second after the restart.
+    The libraries it replaced are in
+    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`.
+    Open:
+    read what the backup snapshot of 01:28 left in the file,
+    add it to the section "Verification" of
+    `doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
+    and copy the kept libraries into the repository's records or let them expire once a day passes with the new build.
+    The owner chose warnings and errors in `/tmp` over errors only:
+    errors only would also switch off the client's assert checks.
+2.  The connection retry is finished:
     the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
     is installed for the account and root since 2026-12-18 at 18:21:55,
     and its gate after release passed 14416 of 14416.
