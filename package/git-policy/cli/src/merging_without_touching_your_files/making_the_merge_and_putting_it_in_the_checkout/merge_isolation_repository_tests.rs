@@ -2382,8 +2382,8 @@ fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() 
             .expect("recovery while the lock lives");
     assert!(
         !held.is_empty()
-            && held.iter().all(|outcome| matches!(
-                outcome.action,
+            && held.iter().all(|each| return matches!(
+                each.action,
                 MergeRecoveryAction::IndexHeld(IndexHeldAt {
                     the_merges_entries_in_the_checkout: false,
                     landed: false,
@@ -2407,7 +2407,7 @@ fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() 
     assert!(
         finished
             .iter()
-            .any(|outcome| outcome.action == MergeRecoveryAction::Completed),
+            .any(|each| return each.action == MergeRecoveryAction::Completed),
         "the merge finishes once the daily update released its lock: {finished:?}"
     );
     let written: Vec<u8> = std::fs::read(catalog.as_path()).expect("the catalog after the merge");
