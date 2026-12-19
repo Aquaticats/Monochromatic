@@ -166,16 +166,19 @@ starts the next waiting-brief run at 22:49:13 on 2026-12-19.
   `0.6.1-alpha.118` carries their fixes.
   Once its gate after release has run,
   verify each with the installed wrapper and close it (rule UQC).
-  Issue 7054: a merge into the main checkout lands while the daily update holds its run lock,
+  Issue 7054:
+  a merge into the main checkout lands while the daily update holds its run lock,
   and the daily update writes back a catalog without the entry the merge added.
-  Issue 7055: `mono/changed-package-version-bump` raises a package on a merge into `main`
+  Issue 7055:
+  `mono/changed-package-version-bump` raises a package on a merge into `main`
   that changed it only against the side parent.
 - **Branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted`** stands unmerged on `origin`,
   two commits ahead of `main`:
   `test(kv-store-core): pin empty-key round trip and parity across both stores`
   and `fix(kv-store-core): store the empty key verbatim in the async store`.
 - **The worktree `pi-tests-keep-their-throwaway-repositories-to-themselves` still stands**
-  under `.claude/worktrees/`, its branch already merged into `main`;
+  under `.claude/worktrees/`,
+  its branch already merged into `main`;
   issue 7002 closed and this half-made worktree was left to remove with it.
 - **`@monochromatic-dev/type-guard-core` is not on npm** (checked 2026-12-19);
   its README says "Ready to publish."
@@ -194,7 +197,8 @@ starts the next waiting-brief run at 22:49:13 on 2026-12-19.
   `removal-plan: pass` and `blocked-removal: pass`,
   so no destruction plan stood then;
   nothing records how they arose.
-  Next: save the doctor's lines and the commit service's journal lines from one pass,
+  Next:
+  save the doctor's lines and the commit service's journal lines from one pass,
   then brief the fix from them.
 - **Two landings at 2026-12-18T15:22 read red on `//:check:files` and passed when run again**;
   the cause is not known.
@@ -216,47 +220,99 @@ starts the next waiting-brief run at 22:49:13 on 2026-12-19.
 ### Held issues filed before 2026-12-18T22:51:20-05:00
 
 The owner holds every issue filed before 2026-12-18T22:51:20-05:00 until Mise is gone
-from the repository, this workstation and the Mac:
-"Sorry, changed my mind - the old issues must not be started before mise is completely removed."
+from the repository,
+this workstation and the Mac:
+"Sorry,
+changed my mind - the old issues must not be started before mise is completely removed."
 and "Hold all old issues (Recommended)"
-(`doc/planning/the-end-of-mise.md`, "When the old issues may start").
+(`doc/planning/the-end-of-mise.md`,
+"When the old issues may start").
 Each line below names its issue and any owner's words recorded for it.
 
-- 96 docs: integrate PlantUML rendering pipeline for architecture diagrams.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 97 docs: implement automated API documentation generation from TSDoc comments.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 98 perf: optimize PlantUML-generated SVGs (drop redundant attributes, optimize fills).
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 108 build: audit tier 3 dependencies per AUDIT.md queue
-  (type-fest, ts-pattern, dot-prop, find-up, nano-spawn, execa).
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 128 build: add bundle-size budgets and regression testing per package.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 136 security: implement Subresource Integrity (SRI) for all externally-loaded assets.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 201 feat(exa-search): migrate search provider from Exa to Linkup.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 260 catalog-tighten: support Bun catalogs.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 261 catalog-tighten: support Yarn Berry catalogs.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 262 catalog-tighten: support Deno catalogs.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
-- 263 catalog-tighten: support vlt catalogs.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
+- 96 docs:
+  integrate PlantUML rendering pipeline for architecture diagrams.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 97 docs:
+  implement automated API documentation generation from TSDoc comments.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 98 perf:
+  optimize PlantUML-generated SVGs (drop redundant attributes,
+  optimize fills).
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 108 build:
+  audit tier 3 dependencies per AUDIT.md queue
+  (type-fest,
+  ts-pattern,
+  dot-prop,
+  find-up,
+  nano-spawn,
+  execa).
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 128 build:
+  add bundle-size budgets and regression testing per package.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 136 security:
+  implement Subresource Integrity (SRI) for all externally-loaded assets.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 201 feat(exa-search):
+  migrate search provider from Exa to Linkup.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 260 catalog-tighten:
+  support Bun catalogs.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 261 catalog-tighten:
+  support Yarn Berry catalogs.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 262 catalog-tighten:
+  support Deno catalogs.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
+- 263 catalog-tighten:
+  support vlt catalogs.
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
 - 275 Build remote MCP artifact materializer proxy.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
 - 1618 inference-canary rule-module discovery still points at the pre-rename packages/ tree
   and fails the entry point at import.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
 - 1649 Root Dockerfiles run unpinned curl-piped-to-shell installers while their base images are digest-pinned.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
 - 1658 Package test:unit tasks run dist-importing unit tests without a build dependency.
-  Owner: "Hold until Pants (Recommended)"; held by the old-issue hold;
+  Owner:
+  "Hold until Pants (Recommended)";
+  held by the old-issue hold;
   branch `fix/unit-tests-run-against-what-was-just-built` stays unmerged.
 - 1762 Unit tests bound wall-clock elapsed time that the parallel test:unit runner can stretch past.
-  Held: "Hold all old issues (Recommended)"; "the old issues must not be started before mise is completely removed".
+  Held:
+  "Hold all old issues (Recommended)";
+  "the old issues must not be started before mise is completely removed".
 - 6358 Hold a wrapped Git commit to the larger of five seconds and twice real Git's time.
   The owner's question of 2026-12-07 still waits in the owner list;
   held by the old-issue hold.
@@ -266,43 +322,68 @@ Each line below names its issue and any owner's words recorded for it.
   and three states remain missing
   (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
   held by the old-issue hold.
-- 6426 git-policy-cli: held branches for a push of an unchecked-out branch, the relink wake,
-  the landing, the retiring service and the stopped push, with their review state.
+- 6426 git-policy-cli:
+  held branches for a push of an unchecked-out branch,
+  the relink wake,
+  the landing,
+  the retiring service and the stopped push,
+  with their review state.
   A package repair's clone can still delete another command's file that stands at the destination
   (`package/git-policy/cli/doc/what-the-branches-held-for-the-zfs-switch-still-hold.md`);
   held by the old-issue hold.
-- 6996 git-policy-cli: every command tries to remove a held worktree and prints a line
+- 6996 git-policy-cli:
+  every command tries to remove a held worktree and prints a line
   for each leftover staging record.
-  Fix on `main` since 2026-12-16; held by the old-issue hold.
-- 7004 git-policy-cli: an add waits five minutes to settle a clone another mount namespace holds,
-  then goes the way that was open at once.
-  Fix on `main` since 2026-12-16; held by the old-issue hold.
-- 7010 git-policy-cli: the package links of a new worktree lead nowhere for minutes,
-  because the repair waits for a service that is not there.
-  Fix carried by `0.6.1-alpha.118`; held by the old-issue hold.
-- 7019 git-policy-cli: a push that could not ask Git says the branch names no commit,
-  and hides the reason.
-  Fix carried by `0.6.1-alpha.118`; held by the old-issue hold.
-- 7022 ssg-aquati.cat: a commit that only moves line breaks marks posts as updated
-  and reorders the front page.
-  Fix landed 2026-12-19 and stays: owner chose "Keep both (Recommended)";
+  Fix on `main` since 2026-12-16;
   held by the old-issue hold.
-- 7025 chromapm: the folders .cache/toolchain-* take its name, and nothing is left of the old one.
-  Owner: "We should eliminate .cache/toolchain-* . Because it should be called chromapm."
+- 7004 git-policy-cli:
+  an add waits five minutes to settle a clone another mount namespace holds,
+  then goes the way that was open at once.
+  Fix on `main` since 2026-12-16;
+  held by the old-issue hold.
+- 7010 git-policy-cli:
+  the package links of a new worktree lead nowhere for minutes,
+  because the repair waits for a service that is not there.
+  Fix carried by `0.6.1-alpha.118`;
+  held by the old-issue hold.
+- 7019 git-policy-cli:
+  a push that could not ask Git says the branch names no commit,
+  and hides the reason.
+  Fix carried by `0.6.1-alpha.118`;
+  held by the old-issue hold.
+- 7022 ssg-aquati.cat:
+  a commit that only moves line breaks marks posts as updated
+  and reorders the front page.
+  Fix landed 2026-12-19 and stays:
+  owner chose "Keep both (Recommended)";
+  held by the old-issue hold.
+- 7025 chromapm:
+  the folders .cache/toolchain-* take its name,
+  and nothing is left of the old one.
+  Owner:
+  "We should eliminate .cache/toolchain-* .
+  Because it should be called chromapm."
   Step one landed 2026-12-17;
   step two waits until nothing uses the old names
   (`doc/runbook/chromapm-cache-folder-names-between-the-steps.md`);
   held by the old-issue hold.
-- 7030 chromapm: three prune tests count the unreadable processes of the whole machine.
-  Fix landed 2026-12-19 and stays: owner chose "Keep both (Recommended)";
+- 7030 chromapm:
+  three prune tests count the unreadable processes of the whole machine.
+  Fix landed 2026-12-19 and stays:
+  owner chose "Keep both (Recommended)";
   held by the old-issue hold.
-- 7034 git-policy-cli: mono/dependent-version-bump never settles on a merge of main that brings a new package.
-  Fix carried by `0.6.1-alpha.118`; held by the old-issue hold.
-- 7038 git-policy-cli: the real-ZFS guest recipe cannot prepare on Beam's current image,
+- 7034 git-policy-cli:
+  mono/dependent-version-bump never settles on a merge of main that brings a new package.
+  Fix carried by `0.6.1-alpha.118`;
+  held by the old-issue hold.
+- 7038 git-policy-cli:
+  the real-ZFS guest recipe cannot prepare on Beam's current image,
   which has no kernel headers or BTF for its kernel.
-  Fix carried by `0.6.1-alpha.118`; held by the old-issue hold.
+  Fix carried by `0.6.1-alpha.118`;
+  held by the old-issue hold.
 - 7053 Music Player desktop can show the previous elapsed time after trashing the playing track.
-  Fix landed 2026-12-19; open until a Music Player release carries it;
+  Fix landed 2026-12-19;
+  open until a Music Player release carries it;
   held by the old-issue hold.
 
 ## How the work is laid out
