@@ -21,7 +21,7 @@ node package/monorepo-task/pants-build/src/generate.ts --write --root-only
 task-run //package/monorepo-task/pants-build:write:root-build
 node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
 
-# writes only sandbox-deps.json from the lock and installed node_modules
+# writes only sandbox-deps.json from the lockfile
 task-run //package/monorepo-task/pants-build:write:sandbox-deps
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
 
@@ -31,8 +31,7 @@ node package/monorepo-task/pants-build/src/generate.ts --all --check
 ```
 
 `write` and `check` are also accepted as the first word.
-`check` compares `sandbox-deps.json` with the manifest built from the lock and
-the installed `node_modules`,
+`check` compares `sandbox-deps.json` with the manifest built from the lockfile,
 and names it as missing or differing when it no longer
 matches;
 the daily update's dependency group runs `write:sandbox-deps` after the
@@ -390,10 +389,17 @@ and a stopped run names the last task it started.
   `src/sandbox-setup.ts`,
   which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
-  The manifest records the store entries of the installed dependencies and is
-  written by `write:builds` or `write:sandbox-deps`;
-  `check:builds` reports it
-  when it differs from the lock and installed store.
+  The manifest records each importer's direct dependencies from
+  `pnpm-lock.yaml` alone: workspace links by target path and store packages by
+  name and lockfile version, never the store's graph-hash folder.
+  The hash folder is pnpm's global virtual store graph hash, which includes the
+  absolute path of every workspace link in the package's dependency graph, so
+  it differs between checkouts of one lockfile.
+  `sandbox-setup.ts` resolves the installed hash folder from the shared store
+  when a task starts and reads each package's bin map there.
+  The manifest is written by `write:builds` or `write:sandbox-deps` from the
+  lockfile, even without an installed `node_modules`;
+  `check:builds` reports it when it differs from the lockfile.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
   `.*`,
