@@ -86,6 +86,53 @@ adhoc_tool(
     log_output=True,
 )
 
+# mise task //package/music-player/paired-text:buildAndLint:types
+# Workspace: Cargo reads and writes its target folder and records it in the checkout
+adhoc_tool(
+    name="_buildAndLint.types_step_0",
+    runnable="//:cargo",
+    args=["build", "--locked"],
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "mise.toml", "src/**", "task.ts", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/paired-text:build"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="_buildAndLint.types_step_1",
+    runnable="//:tsc",
+    args=["--ignoreConfig", "--noEmit", "--strict", "--module", "nodenext", "--target", "esnext", "--allowImportingTsExtensions", "--types", "node", "task.ts"],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "mise.toml", "src/**", "task.ts", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/paired-text:lint:types"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="buildAndLint.types",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=[":sources", "//:gitignore", ":_buildAndLint.types_step_1"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="success",
+    outputs_match_mode="allow_empty",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "mise.toml", "src/**", "task.ts", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../mise.toml", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/music-player/paired-text:buildAndLint:types"],
+    timeout=900,
+    log_output=True,
+)
+
 # mise task //package/music-player/paired-text:format:adapters
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
 adhoc_tool(
