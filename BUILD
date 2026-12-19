@@ -484,11 +484,13 @@ files(name="external_inputs_package_chromapm_cli", sources=[".github/workflows/c
 
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
 
-files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/test-fixture/**"])
+files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/mvm/cli/doc/what-the-mvm-command-runs.md", "package/test-fixture/**"])
 
 files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
 
 files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
+
+files(name="external_inputs_package_dependency-catalog_cli-tighten.matrix", sources=["package/dependency-catalog/cli-tighten/**"])
 
 files(name="external_inputs_package_file-enforcer_core-rust", sources=["package/*/*/package.json"])
 
