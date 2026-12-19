@@ -54,6 +54,6 @@ export type Emulator = {
 
  @example
  ```ts
- emulatorSdkRoot(); // '/home/user/Android/Sdk'
+ emulatorSdkRoot(); // '~/Android/Sdk'
  ```
  */
