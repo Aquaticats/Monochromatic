@@ -51,11 +51,14 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
-On 2026-12-19 this file was sorted again, after the owner's hold of 2026-12-18
+On 2026-12-19 this file was sorted again,
+after the owner's hold of 2026-12-18
 covered every issue filed before 2026-12-18T22:51:20-05:00.
-Entries about those held issues stay, marked `Held`.
+Entries about those held issues stay,
+marked `Held`.
 Entries whose questions the owner answered or later work overtook were removed.
-The remaining non-held choices are live; the live non-held questions are ready for the question tool.
+The remaining non-held choices are live;
+the live non-held questions are ready for the question tool.
 
 ## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
 
@@ -108,7 +111,9 @@ Answer:
 
 ## Remaining Git cost question from 2026-12-07
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 This question can wait for the owner's review of the split.
 
@@ -154,7 +159,9 @@ under the section named.
   and a line that names one makes them run the command once for each.
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 At 2026-12-13T02:30:02+00:00 Codex reproduced the [retained records][held-window] on `0.6.1-alpha.86`.
 Reading the same 512 names could leave later records untouched indefinitely.
@@ -222,7 +229,9 @@ because some of them name processes that are running.
 
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A round on issue 6381 built the owner's words of 2026-11-15,
 "Limits:
@@ -259,7 +268,9 @@ A different one changes what the round builds before it merges.
 
 ## Veto open: the gate's container on a rented machine starts with its AppArmor confinement off (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 On a rented machine the whole gate runs in containers started by the machine's container engine,
 and a control inside one of them makes a mount and user namespace of its own and mounts a tmpfs.
@@ -342,7 +353,9 @@ or say so in the session.
 
 ## Veto open: a link into a drive that is not mounted keeps its push retries (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A push address below the worktree whose own entry is a symbolic link with an absent target,
 or a mount point whose drive is away,
@@ -404,7 +417,9 @@ or say so in the session.
 
 ## Veto open: the merge pass walks the index a window at a time beside the whole-file parser (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 After a merge-like command that failed,
 the merge pass asks one yes or no:
@@ -468,7 +483,9 @@ or say so in the session.
 
 ## Veto open: a command's line about a push record says only what a command can prove (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A command that shows notices can meet a push record waiting for the programs of a command that still lives.
 Since the round on issue 6805 the line says the push runs once those programs have been handed over
@@ -522,7 +539,9 @@ or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the guard leaves the systemd manager's private socket as it is (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The session took the first way at 2026-12-02T04:53:10-05:00:
 the private socket is left as it is,
@@ -578,7 +597,9 @@ or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the clause for a lines file that stands and cannot be read goes into round C7 (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The session took the round's own ranking at 2026-12-02T04:53:10-05:00:
 the sentence gains one clause for a file that stands and could not be read.
@@ -630,7 +651,9 @@ or say so in the session.
 
 ## Veto open: the most of one task's mapped files a forced act reads stays one mebibyte (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A forced act reads one task's `/proc/<pid>/maps` to judge whether that task holds the clone,
 up to `MAPPINGS_LIMIT`,
@@ -698,7 +721,9 @@ or say so in the session.
 
 ## Veto open: the sentence for a session with no service and no manager leads with what the command saw (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 When a commit meets a worktree with no commit service and no user manager to ask for one,
 the sentence a person reads now leads with what this command saw,
@@ -773,7 +798,9 @@ or say so in the session.
 
 ## Veto open: a failed read of the machine listing is sent again, three times typed into the package (recorded 2026-12-01T16:56:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A command that resolves a machine by listing the project's machines now sends that read again:
 at most three reads,
@@ -856,7 +883,9 @@ or say so in the session.
 
 ## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
 not the named one alone.
@@ -907,7 +936,9 @@ and takes these.
   and a script that tests for a status other than zero reads both as "look at this".
 ## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
 ends or destroys.
@@ -986,7 +1017,9 @@ or say so in the session.
 
 ## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The wrapper prints commands for you to paste.
 A word with a control character or a byte that is not UTF-8 is printed in a form bash,
@@ -1124,7 +1157,9 @@ and these are its picks.
 
 ## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Unapproved and non-final.
 Each is undone by saying so.
@@ -1429,7 +1464,9 @@ because a dialog holds the session and no round merges until it is answered
 
 ### The 60 s bound on the Git calls `cargo-shadow` makes before a command (issue 6555)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
 revised on 2026-11-29 against a gate read of that day.
@@ -1489,7 +1526,9 @@ in the order the read gives:
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`,
 revised on 2026-11-29 against a gate read,
@@ -1564,7 +1603,9 @@ Questions 2 to 4 wait for a narrow revision of those passages.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md`.
 Revised 2026-11-29 against a gate read of that day.
@@ -1653,7 +1694,9 @@ which was true when it was written and is not true of `0.6.1-alpha.56`.
 
 ### What a landing writes for a path it has not read (issue 6566)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Superseded by the page,
 which now carries the question and its ranking:
@@ -1693,7 +1736,9 @@ and the owner decides it there.
 
 ### Two bounds no round may size (issue 6556)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Seven Pi starts of 2026-11-26 ended without a run.
 Four stopped at the sops decrypt of the checkout's `.env.local.json`
@@ -1723,7 +1768,9 @@ None holds a merge or a release.
 
 ### Picks made, veto open
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 - `LISTING_BOUND`,
   the time `cargo-shadow` gives a refusal to list what a scope still holds,
@@ -1799,7 +1846,9 @@ None holds a merge or a release.
 
 ### What the waiting notice says after a step's bound has come
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Issue 6589's round found that the notice keeps promising a stop in the future tense after the stop was sent,
 while a child in an uninterruptible wait holds the step
@@ -1810,7 +1859,9 @@ A says the stop was sent and that the command still waits for the kernel to let 
 
 ### What a push does when its step's watch cannot start
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Issue 6590's round found that a watch whose runtime is late reads as a refused thread,
 and that the answer waits for a scan that names a leftover program.
@@ -1834,7 +1885,9 @@ so what a choice needs is stated here.
 
 ### Which slice a TypeScript check's scope is counted in (issue 6605)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `native:ts-checks` starts each check in a scope of its own,
 with bounds its round measured
@@ -1868,7 +1921,9 @@ and C leaves those uncounted.
 
 ### Whether a check that passed while held at its quota says so (issue 6605)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The runner prints the scope's counters only for a check that did not pass,
 because its sentence is that a bound and not a test failed.
@@ -1890,7 +1945,9 @@ and the line is what tells a slow host from a slow check.
 
 ### One set of bounds for every check, or one per check (issue 6605)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 One set serves every check:
 1,024 tasks,
@@ -1917,7 +1974,9 @@ and no check has yet run away.
 
 ### Whether the package guide's rule on a test's children binds its TypeScript tests (issues 6596 and 6608)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` states this for the Rust crate
 (its section `Own every child, end it on every path`),
@@ -2091,7 +2150,9 @@ and nothing is built on A without an answer.
 
 ### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each read-only round drafted options and ranked them;
 the session took each first-ranked one.
@@ -2127,7 +2188,9 @@ the session took the first-ranked option of each.
   leaving it (open for any run that breaks the rule).
 ### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The forced-removal design the project accepted on 2026-11-23 puts a read-only preflight over every holder namespace
 before the first unmount
@@ -2177,7 +2240,9 @@ in its sections of 2026-12-07.
 
 ### Four choices from the first routing table of the open issues (taken 2026-12-02T05:50:08-05:00, veto open)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Recorded 2026-12-02T05:50:08-05:00 by the coordinating session.
 A routing round read nine open issues of the Git wrapper against `main`;
@@ -2434,7 +2499,9 @@ The same fact raises a question that does need you,
 
 ## Picks made for the owner, veto open (recorded 2026-11-10 and 2026-12-01)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 These fall under the owner's "Please make any non-destructive options (when they are the ones I would likely have
 picked) yourself from now on for this session."
@@ -2546,7 +2613,9 @@ KDT:
 
 ## Open: should the package.json repository rule also cover paused and deprecated packages? (recorded 2026-11-26T00:32-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Issue 1124 asked that no generated `package.json` carry the pre-transfer owner `Aquaticat` again.
 The `json-keys` rules in `file-enforcer.config.jsonc` own `repository` and `homepage` in every `package/*/*/package.json`,
@@ -2623,7 +2692,9 @@ The coordinating session read its report whole and wrote this entry.
 
 ### The asking again is sized to a measured reexec
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 - Five asks,
   200 ms apart,
@@ -2681,7 +2752,9 @@ None holds a release.
 
 ### No resolved merge answer holds a copy of a line a side deleted
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The round merged as `85be73acf1`.
 
@@ -2792,7 +2865,9 @@ because nothing needs the link.
 
 ### The row declares `cargo-fmt` and `rustfmt`, and no component it declares installs them
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Both resolve on this machine only because the `rustfmt` component was added by hand on 2026-11-25.
 A machine that follows the plan has neither,
@@ -2863,7 +2938,9 @@ None holds a release.
 
 ### The scanner of forbidden strings: what a link given by name means
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The workflow no longer hands the scanner a link whose target is a folder
 (issue 6632,
@@ -2934,7 +3011,9 @@ each stands unless the owner says otherwise.
 
 ### The driver: a round's edits landed in the main checkout
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Rounds of 2026-11-27 wrote edits into the main checkout
 (issue 6636;
@@ -2992,7 +3071,9 @@ which would also refuse `git worktree prune` typed where there is no repository 
 
 ## Veto open: what was done or picked on 2026-11-27 after 20:00 (recorded 2026-11-27T20:47:01-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each is the coordinating session's own,
 done or briefed without asking,
@@ -3045,7 +3126,9 @@ and each can be undone.
 
 ## Veto open: what the rounds read on the night of 2026-11-27 chose or left (recorded 2026-11-27T21:42:08-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each is a round's own or the coordinating session's,
 done or briefed without asking,
@@ -3068,7 +3151,9 @@ and each can be undone.
   and whether a scope's creation that meets a reexec is tried again is set out for the owner and not built.
 ## Veto open: what four more results of the night of 2026-11-27 left (recorded 2026-11-27T22:15:09-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each is a round's own or the coordinating session's,
 done without asking,
@@ -3112,7 +3197,9 @@ and none of them holds it.
 
 ### Six proposals whose questions come after their gate reads
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each was revised against its last gate read and merged on 2026-11-28,
 and each has a gate read by Claude Sonnet running;
@@ -3139,7 +3226,9 @@ and the pull-request surface as a question of its own.
 
 ### `mvm`: what a published copy runs
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Merge `9afd7194ab` makes the command run the TypeScript source beside it.
 A copy published to a registry cannot do that,
@@ -3172,7 +3261,9 @@ whose scratch expires a day after its last change:
 
 ## Veto open: what the round that made the removal read force chose (recorded 2026-11-28T08:02:12-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Merge `7c4962988d` built the owner's answers of 2026-11-28 on forces at a ZFS removal.
 Where the round went past what was decided,
@@ -3201,7 +3292,9 @@ whose scratch expires a day after its last change:
 
 ## Veto open: what the linter's three rounds of 2026-11-28 were told to build (recorded 2026-11-28T08:38:31-05:00)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Unapproved and non-final.
 The read of `monochromatic-lint` `0.5.2-alpha.25` found eight Low points and named the owner as the one to settle two of them.
@@ -3312,7 +3405,9 @@ none.
 
 ### The linter's closure rule, on a package it did not check
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `monochromatic-lint-a-package-the-closure-rule-did-not-check-never-ends-as-clean` (issue 6667).
@@ -3417,7 +3512,9 @@ and the folder's own record says so where it first names them.
 
 ### The mvm create that runs out of size in every family it keeps
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `mvm-cli-a-create-without-numbers-takes-no-size-of-a-family-the-sized-walk-leaves-out` (issue 6670).
@@ -3509,7 +3606,9 @@ none.
 
 ### The OVHcloud price a create prints, read as the whole hour
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `mvm-cli-the-ovhcloud-price-a-create-prints-is-the-whole-hour` (issue 6666).
@@ -4480,7 +4579,9 @@ none.
 
 ### The wrapper's alpha.54 and alpha.55 reads, each finding's verdict
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`.
@@ -4547,7 +4648,9 @@ none.
 
 ### The mount handler finishes an unmount of a clone standing on its staging folder
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder`.
@@ -4922,7 +5025,9 @@ its branch and the merge commit that brought it to `main`.
 
 ### A create its bound kills leaves no machine (round report)
 
-**Held:** the owner's hold of 2026-12-18 covers this issue, filed before 2026-12-18T22:51:20-05:00.
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `zfs-fixture-recipe-a-create-its-bound-kills-leaves-no-machine`.
