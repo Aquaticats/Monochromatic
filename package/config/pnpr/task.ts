@@ -6,8 +6,51 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+import { access, } from 'node:fs/promises';
+import { delimiter, sep, } from 'node:path';
 
 import type { PackageTaskFile, TaskFunction, } from '../../monorepo-task/cli/src/types.ts';
+
+/**
+ Drop inherited `node_modules/.bin` entries that do not exist, so this child's
+ search path matches the task environment defined without runner-only ancestors.
+
+ @param env - Task environment from the runner
+
+ @returns environment without missing module bin entries
+ */
+async function environmentWithExistingModuleBins({ env, }: {
+  readonly env: Readonly<NodeJS.ProcessEnv>;
+},): Promise<NodeJS.ProcessEnv> {
+  const pathKey = Object.keys(env,)
+    .find(function pathName(key: string,) { return key.toLowerCase() === 'path'; },)
+    ?? 'PATH';
+  const entries = (env[pathKey] ?? '')
+    .split(delimiter,);
+  const kept = await Promise.all(entries.map(async function keepExisting(entry: string,) {
+    if (!entry.endsWith(`${sep}node_modules${sep}.bin`,)) {
+      return entry;
+    }
+    try {
+      await access(entry,);
+      return entry;
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        return undefined;
+      }
+      throw error;
+    }
+  },),);
+  return {
+    ...env,
+    [pathKey]: kept
+      .filter(function present(entry: string | undefined,): entry is string {
+        return entry !== undefined;
+      },)
+      .join(delimiter,),
+  };
+}
 
 /**
  Run a package script through the Node command on `PATH` without a shell wrapper,
@@ -29,7 +72,7 @@ function nodeScriptStep(script: string, args: readonly string[],): TaskFunction 
       ],
       {
         cwd,
-        env: { ...env, },
+        env: await environmentWithExistingModuleBins({ env, },),
         stdio: 'inherit',
       },
     );
