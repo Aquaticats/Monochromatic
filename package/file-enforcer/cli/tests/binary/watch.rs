@@ -152,13 +152,21 @@ fn watch_keeps_the_shell_path_files_current_when_the_declaration_changes() {
         "package/environment/launcher/repository-declaration.json",
         r#"{"pathEntries": [".cache/bin", ".cache/other"], "variables": {}}"#,
     );
-    wait_for_code(&receiver, "file-written", 15);
-    let updated = harness.read(".cache/path.bash");
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(15);
+    let mut updated = String::new();
+    let mut fish = String::new();
+    while std::time::Instant::now() < deadline {
+        updated = harness.read(".cache/path.bash");
+        fish = harness.read(".cache/path.fish");
+        if updated.contains(".cache/other") && fish.contains(".cache/other") {
+            break;
+        }
+        let _ = receiver.recv_timeout(std::time::Duration::from_millis(200));
+    }
     assert!(
         updated.contains(".cache/bin") && updated.contains(".cache/other"),
         "{updated}"
     );
-    let fish = harness.read(".cache/path.fish");
     assert!(
         fish.contains(".cache/bin") && fish.contains(".cache/other"),
         "{fish}"

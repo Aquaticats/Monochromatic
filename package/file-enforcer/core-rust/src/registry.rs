@@ -57,7 +57,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Builds the rule kinds this crate implements itself.
 /// Why:
-///  One builder covers the eight built-in kinds by matching the decoded variant.
+///  One builder covers the nine built-in kinds by matching the decoded variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -3,7 +3,7 @@
 //! this file holds `decode_rule`,
 //! which reads `kind` and `id` and hands the rest of the object to the reader of that kind.
 //!  The readers live beside it:
-//! `config_decode_rules_built_in_kinds` holds the eight kinds this crate implements whose fields fit beside one reader each,
+//! `config_decode_rules_built_in_kinds` holds the nine kinds this crate implements whose fields fit beside one reader each,
 //! `config_decode_rules_package_licenses` holds the `package-licenses` kind and its text checks,
 //! `config_decode_rules_kinds_from_other_crates` holds the three kinds another crate supplies a builder for,
 //! `config_decode_rules_key_edits` holds the `edits` array that `toml-keys` and `json-keys` share,

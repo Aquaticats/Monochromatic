@@ -115,14 +115,15 @@ mod config_reader_value_expr;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself whose fields fit beside one reader each:
+///  `config_decode_rules_built_in_kinds` decodes the nine kinds this crate implements itself whose fields fit beside one reader each:
 /// `concat`,
 /// `mode-only`,
 /// `mirror`,
 /// `toml-keys`,
 /// `json-keys`,
 /// `publish-exports`,
-/// `directory-path-list` and `split-lines`;
+/// `directory-path-list`,
+/// `shell-path` and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,

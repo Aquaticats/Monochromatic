@@ -53,11 +53,8 @@ fn write_declaration(
     root: &Path,
     entries: &[&str],
 ) {
-    let value = serde_json::json!({
-        "pathEntries": entries,
-        "variables": {},
-    });
-    let text = value.to_string();
+    let entries_json = serde_json::to_string(entries).expect("path entries serialize");
+    let text = format!("{{\"pathEntries\":{entries_json},\"variables\":{{}}}}");
     write_files(root, &[(DECLARATION, &text)]);
 }
 
