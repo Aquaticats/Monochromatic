@@ -35,6 +35,23 @@ Only the owner declares the design accepted.
     naming the build used and the build that failed.
   - Unpacking the archive:
     `bsdtar`.
+- Second round of questions,
+  answered 2026-12-18 in the question tool:
+  - Build flavour:
+    the 64-bit debug build (`x64-msvc-win-dbg`).
+    The recommendation was the 32-bit evening release build,
+    because the 64-bit one was untried.
+    It is being tried before anything is built on it.
+  - A create that cannot reach the build listing:
+    use the installed template,
+    and say which build it is and that the check failed.
+  - The screen command:
+    "Everything with a screen.
+    Add a flag on creation to attach a screen or not.
+    Defaults to on for Win/React but off for Linux."
+  - The agent:
+    Fedora's archived agent 7.6.2,
+    its fingerprint checked on download.
 
 ## Facts the design rests on
 
@@ -131,8 +148,6 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- Which nightly flavour mvm takes.
-- What a create does when the build listing cannot be reached.
-- How the screen command looks and which guests get it.
-- Which agent is used and over which channel.
+- Whether the 64-bit debug build installs and runs the agent.
+- How the create flag for a screen is spelled.
 - Which limits against Windows guests are acceptable.
