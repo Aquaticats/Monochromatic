@@ -141,6 +141,45 @@ Sonatype's current requirements and API contract are documented in:
 - <https://central.sonatype.org/publish/requirements/>;
 - <https://central.sonatype.org/publish/publish-portal-api/>.
 
+## Pants task environment declarations
+
+`.github/workflows/kotlin-linter-publish.yml` runs
+`pants --no-pantsd export-codegen //package/linter/kotlin:verify.publication`.
+This rewritten workflow line is unapproved and non-final;
+it has not run in GitHub Actions yet,
+so the next real release tries it.
+It was checked locally with `pants --no-pantsd list //package/linter/kotlin::`
+and a probe that the target receives its declared environment variables;
+the signed bundle build itself was not run,
+because it needs the signing secrets.
+
+[`pants-tasks.json`](pants-tasks.json) declares in `pants.tasks.env`
+the environment names Pants copies into this package's tasks,
+because a generated `BUILD` target receives only its `extra_env_vars` names.
+`publish:bundle` declares `ORG_GRADLE_PROJECT_signingKey`
+and `ORG_GRADLE_PROJECT_signingPassword`,
+which the Gradle signing plugin reads as project properties;
+the first step of `verify:publication` is planned from `publish:bundle`,
+so the workflow's target receives them there.
+The credentials are passed through by name because they come from
+the GitHub Actions repository secrets `MAVEN_SIGNING_KEY` and `MAVEN_SIGNING_PASSWORD`
+that the workflow's `Build and resolve signed Central bundle` step maps into its environment,
+and the Gradle signing plugin reads them as project properties
+rather than through the Node `@monochromatic-dev/env-local-json-core` reader
+of the local encrypted `.env.local.json` store.
+`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO`
+and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`
+are repository task settings that the package tasks already declare.
+`JAVA_HOME` does not need passing:
+`gradlew` finds the locked JDK from `chromapm.lock.json` when `JAVA_HOME`
+is unset or invalid,
+and the workflow puts its installed JDK on `PATH`,
+which the generated target already copies.
+The generator copies `JAVA_HOME` into this package's Gradle targets anyway,
+which is harmless.
+
 ## Adding a rule
 
 Add the rule class beside `RequireKDoc.kt`,

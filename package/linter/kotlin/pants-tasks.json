@@ -11,6 +11,8 @@
     "publish:bundle": {
       "env": [
         "FORBIDDEN_STRINGS_RULES",
+        "ORG_GRADLE_PROJECT_signingKey",
+        "ORG_GRADLE_PROJECT_signingPassword",
         "PNPM_CONFIG_STORE_DIR",
         "SLINT_EMIT_DEBUG_INFO",
         "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
