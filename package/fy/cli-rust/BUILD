@@ -152,14 +152,14 @@ adhoc_tool(
 adhoc_tool(
     name="test",
     runnable="//:cargo",
-    args=["nextest", "run", "--locked", "--release"],
+    args=["nextest", "run", "--locked", "--release", "--success-output=final"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
     environment="workspace",
     cache_scope="success",
     outputs_match_mode="allow_empty",
     workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "README.md", "doc/**", "src/**", "tests/**", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts", "../../fs-id/core-rust/Cargo.lock", "../../fs-id/core-rust/Cargo.toml", "../../fs-id/core-rust/LICENSES/**", "../../fs-id/core-rust/README.md", "../../fs-id/core-rust/src/**"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "RUSTUP_TOOLCHAIN"],
     timeout=900,
     log_output=True,
 )

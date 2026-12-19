@@ -716,7 +716,7 @@ fn a_proc_macro_tokio_feature_does_not_make_the_runtime_multi_thread() {
     fs::create_dir_all(pm_folder.join("src")).expect("create proc-macro src");
     fs::write(
         pm_folder.join("Cargo.toml"),
-        "[package]\nname = \"fx-pm-multi\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\"] }\n",
+        "[package]\nname = \"fx-pm-multi\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\"] }\n",
     )
     .expect("write proc-macro manifest");
     fs::write(pm_folder.join("src/lib.rs"), PROC_MACRO_SOURCE).expect("write proc-macro source");
@@ -756,7 +756,7 @@ fn a_proc_macro_tokio_dependency_does_not_add_tokio_to_the_generated_program() {
     fs::create_dir_all(pm_folder.join("src")).expect("create proc-macro src");
     fs::write(
         pm_folder.join("Cargo.toml"),
-        "[package]\nname = \"fx-pm-only\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\"] }\n",
+        "[package]\nname = \"fx-pm-only\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\"] }\n",
     )
     .expect("write proc-macro manifest");
     fs::write(pm_folder.join("src/lib.rs"), PROC_MACRO_SOURCE).expect("write proc-macro source");
@@ -796,7 +796,7 @@ fn a_proc_macro_with_only_rt_tokio_does_not_add_tokio_to_the_generated_program()
     fs::create_dir_all(pm_folder.join("src")).expect("create proc-macro src");
     fs::write(
         pm_folder.join("Cargo.toml"),
-        "[package]\nname = \"fx-pm-rt\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\"] }\n",
+        "[package]\nname = \"fx-pm-rt\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\"] }\n",
     )
     .expect("write proc-macro manifest");
     fs::write(pm_folder.join("src/lib.rs"), PROC_MACRO_SOURCE).expect("write proc-macro source");

@@ -1377,10 +1377,11 @@ await describe({
              */
             const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
             /**
-             The two checks whose own steps run one package task each.
+             The checks whose own steps run one package task each.
              */
             const expected = [
               ['bash-poke-tui', '//package/pi-plugin/bash-poke:test.tui',],
+              ['rust-cli-fy', '//package/fy/cli-rust:test',],
               ['tsrs-filter', '//package/monorepo-task/core-exec:test.tsrs-filter',],
             ] as const;
             for (const [id, task,] of expected) {
@@ -1417,6 +1418,37 @@ await describe({
             expect((tmux?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends tmux',);
           },
         },),
+        it({
+          name: 'fetches the rust-cli-fy fixture crates and the fs-id locked crates before the suite starts',
+          fn: async () => {
+            /**
+             The heavy Linux job's steps, in the order the runner runs them.
+             */
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            /**
+             Where the fetch step stands.
+             */
+            const fetchAt = steps.findIndex(function isFetch(step: WorkflowStep,): boolean {
+              return step.fields.get('name',) === 'Fetch the crates the rust-cli-fy fixtures resolve';
+            },);
+            /**
+             Where the suite step stands.
+             */
+            const suiteAt = steps.findIndex(function isSuite(step: WorkflowStep,): boolean {
+              return (step.fields.get('id',) ?? '') === 'rust-cli-fy';
+            },);
+            expect(fetchAt,).toBeGreaterThanOrEqual(0,);
+            expect(suiteAt,).toBeGreaterThan(fetchAt,);
+            expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-rust-cli-fy-runs == \'true\'',);
+            expect(steps[fetchAt]?.fields.get('continue-on-error',),).toBe('true',);
+            /**
+             The fetch step's own lines.
+             */
+            const fetch = (steps[fetchAt]?.lines ?? []).join('\n',);
+            expect(fetch,).toContain('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
+            expect(fetch,).toContain('cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml',);
+          },
+        }),
       ],
     },),
     //endregion The slow suites wired into the heavy Linux job
