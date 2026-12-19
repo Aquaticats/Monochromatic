@@ -110,7 +110,7 @@ adhoc_tool(
     workdir=".",
     cache_scope="success",
     outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/logger/core.fuzz:fuzz"],
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MISE_CONFIG_ROOT=.", "MISE_MONOREPO_ROOT=../../..", "MISE_TASK_NAME=//package/logger/core.fuzz:fuzz", "usage_budget"],
     timeout=900,
     log_output=True,
 )

@@ -459,7 +459,7 @@ jobs:
         if: ${{ !cancelled() && steps.plan.outputs.check-lint-record == 'on-success' && steps.lint.outcome == 'success' }}
         run: echo The changed static files passed the repository linter at this commit
       - name: Prepare the pnpm dependencies and the gitignored local outputs
-        run: task-run prepare:pnpm
+        run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Local file drift
         id: local-file-drift
         if: ${{ !cancelled() && steps.plan.outputs.check-local-file-drift-runs == 'true' }}
@@ -494,7 +494,7 @@ jobs:
         id: unit-container-limit-core
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-runs == 'true' }}
         continue-on-error: true
-        run: task-run //package/container-limit/core:test:unit
+        run: pants --no-pantsd export-codegen //package/container-limit/core:test.unit
       - name: record unit-container-limit-core ci-push-checks-task-v1
         if: ${{ !cancelled() && steps.plan.outputs.check-unit-container-limit-core-record == 'on-success' && steps.unit-container-limit-core.outcome == 'success' }}
         run: echo The container-limit ledger test passed at this commit
@@ -538,7 +538,7 @@ jobs:
         with:
           tools: file-enforcer
       - name: Prepare the pnpm dependencies and the gitignored local outputs
-        run: task-run prepare:pnpm
+        run: pants --no-pantsd export-codegen //:prepare.pnpm
       - name: Lint the packages this push selected with Oxlint
         id: oxlint-packages
         if: ${{ !cancelled() && needs.quick.outputs.check-oxlint-packages-runs == 'true' }}
@@ -777,7 +777,7 @@ jobs:
         id: bash-poke-tui
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-runs == 'true' }}
         continue-on-error: true
-        run: task-run //package/pi-plugin/bash-poke:test:tui
+        run: pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui
       - name: record bash-poke-tui ci-push-checks-bash-poke-tui-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-bash-poke-tui-record == 'on-success' && needs.quick.outputs.check-bash-poke-tui-runs == 'true' && steps.bash-poke-tui.outcome == 'success' }}
         run: echo bash-poke-tui passed at this commit
@@ -785,7 +785,7 @@ jobs:
         id: tsrs-filter
         if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-runs == 'true' }}
         continue-on-error: true
-        run: task-run //package/monorepo-task/core-exec:test:tsrs-filter
+        run: pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.tsrs-filter
       - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-record == 'on-success' && needs.quick.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
         run: echo tsrs-filter passed at this commit
@@ -899,12 +899,7 @@ jobs:
       - name: run the readonly semantic bridge host evidence on macos
         id: semantic-bridge-macos
         continue-on-error: true
-        env:
-          TASKS: |
-            //package/oxlint-plugin/prefer-readonly-parameter-type:build:js:node
-            //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
-            //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-semantic-bridge-host.ts
       - name: record semantic-bridge-macos ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-macos-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-macos-runs == 'true' && steps.semantic-bridge-macos.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on macos at this commit
@@ -929,12 +924,7 @@ jobs:
       - name: run the readonly semantic bridge host evidence on windows
         id: semantic-bridge-windows
         continue-on-error: true
-        env:
-          TASKS: |
-            //package/oxlint-plugin/prefer-readonly-parameter-type:build:js:node
-            //package/oxlint-plugin/prefer-readonly-parameter-type:test:semantic-bridge-host
-            //package/oxlint-plugin/prefer-readonly-parameter-type:test:external-consumer-host
-        run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
+        run: node package/monorepo-task/core-exec/src/ci-push-checks-semantic-bridge-host.ts
       - name: record semantic-bridge-windows ci-push-checks-semantic-bridge-v3
         if: ${{ !cancelled() && needs.quick.outputs.check-semantic-bridge-windows-record == 'on-success' && needs.quick.outputs.check-semantic-bridge-windows-runs == 'true' && steps.semantic-bridge-windows.outcome == 'success' }}
         run: echo The readonly semantic bridge host evidence passed on windows at this commit

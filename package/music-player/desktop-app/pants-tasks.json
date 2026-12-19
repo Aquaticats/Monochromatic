@@ -1,0 +1,9 @@
+{
+  "tasks": {
+    "bundle:macos": {
+      "env": [
+        "MP_MACOS_BINARY"
+      ]
+    }
+  }
+}

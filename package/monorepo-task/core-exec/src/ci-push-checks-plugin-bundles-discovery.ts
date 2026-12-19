@@ -228,7 +228,7 @@ export function pluginNameOf({ plugin, }: { readonly plugin: string; },): string
 
  @param plugin - the repository-relative package folder
 
- @returns the task name `task-run` accepts
+ @returns the package task's target address
 
  @example
  ```ts

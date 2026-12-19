@@ -973,8 +973,8 @@ and each one starts the programs it needs through `src/github-actions-step-suppo
 as the shell steps it replaced did.
 On Windows,
 `spawn` without `shell` starts only a `.exe` or `.com` image,
-so a `.cmd` or `.bat` shim on `PATH` such as the `task-run` launcher `.github/actions/task-cli-setup` writes
-ended the step with `spawn task-run ENOENT`
+so a `.cmd` or `.bat` shim on `PATH` such as a launcher `.github/actions/task-cli-setup` writes
+ended the step with `spawn <program> ENOENT`
 (`doc/troubleshooting/node-spawn-cannot-start-a-windows-cmd-shim.md`).
 `src/github-actions-step-support-windows-program.ts` therefore resolves the program along `PATH` and `PATHEXT`,
 starts a native image directly,
@@ -1258,7 +1258,12 @@ no reviewer from another vendor has read it.
   the task's own record step,
   and the last job's comparison all read that one name.
   Then the frozen-lockfile check
-  and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`.
+  and the three fuzz and conformance checks run through `ci-push-checks-check-tasks.ts`,
+  which starts each task as a Pants target and translates a forwarded usage word into the target's
+  `usage_*` environment variable.
+  The macOS and Windows semantic bridge jobs run `ci-push-checks-semantic-bridge-host.ts`,
+  a direct Node program,
+  because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
@@ -1503,7 +1508,7 @@ and finds an ancestor run behind newer non-ancestor pushes in the same page.
 
 `ci-push-checks-lint-changed.ts` starts `monochromatic-lint` by name,
 as the drift checks start `file-enforcer`,
-and never through `task-run`.
+and never through Pants or another task runner.
 A task runner joins the paths it is given into one string before the child starts,
 and the kernel refuses one argument longer than its own limit:
 with no record the plan hands this check the whole tree,
@@ -1630,14 +1635,14 @@ so a push that changes no package path does not select it.
 A changed path under a package maps through `folderOfPath` to its package folder.
 For every selected package with the task it runs Oxlint once,
 through `oxlint-wrapper` with the package folder as its working directory,
-after building the Oxlint config once with `task-run //package/config/oxlint:build:js:node`.
+after building the Oxlint config once through Pants target `//package/config/oxlint:build.js.node`.
 `ci-push-checks-oxlint-build-needs.ts` reads every linted TypeScript import of a package before deciding whether to build
 it:
 a package is built only when a source or test imports its own `dist` output,
 a generated source module the checkout does not hold,
 or a workspace package whose published export target lies under `dist`;
 a package whose imports reach none of those is linted from its sources with no build.
-Where a build is needed the check runs it through `task-run` mise-free (`doc/decision/mise-free-ci.md`):
+Where a build is needed the check runs it through Pants (`doc/decision/mise-free-ci.md`):
 `build` when the lint imports generated source and the package declares it,
 otherwise `build:js` when declared,
 otherwise `build` for a package without a `Cargo.toml`;
@@ -1645,9 +1650,7 @@ a `Cargo.toml` package with no JavaScript build task runs no build.
 An imported workspace dependency is built first,
 each folder once per run,
 and a dependency's failed build stops that package's lint.
-`task-run` loads a package's `task.ts`,
-so a needed build task must be declared there with no `mise run` words in its body;
-a package whose needed build has no `task.ts` or task is named by the check as not looked at,
+A package whose needed build declares no build task in its `mise.toml` is named by the check as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
 A failed build fails the check without linting stale output,
 and the package is recorded red.
@@ -2186,7 +2189,7 @@ not from a list:
 every tracked file under a package's `bundle/node/` or `dist/` folder marks that package as a committed build.
 Today that finds the nine Claude Code plugin bundle folders and twenty files,
 and a plugin added later is found the same way.
-For each package the program runs its own `build` task through the workflow's `task-run`,
+For each package the program runs its own `build` task through Pants,
 then asks `git status --porcelain=v1 -z` what the build changed under that built folder.
 A red line names the plugin,
 the file and `mise run //<package>:build`.

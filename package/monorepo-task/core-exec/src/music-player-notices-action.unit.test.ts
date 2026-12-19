@@ -291,8 +291,8 @@ await describe({
           fn: async function stagesNotices() {
             await using fixture = await createStepFixture();
             await fixture.writeProgram({
-              name: 'task-run',
-              source: recorder('task-run', 'process.exit(0);',),
+              name: 'pants',
+              source: recorder('pants', 'process.exit(0);',),
             },);
             const source = join(fixture.checkout, 'package/music-player/desktop-app/target/THIRD-PARTY-LICENSES.txt',);
             await mkdir(join(fixture.checkout, 'package/music-player/desktop-app/target',), { recursive: true, },);
@@ -303,8 +303,8 @@ await describe({
               extra: { VERSION: '1.2.3', },
             },);
             expect(run.status,).toBe(0,);
-            expect(await callsOf(fixture, 'task-run',),).toEqual([
-              ['//package/music-player/desktop-app:notices',],
+            expect(await callsOf(fixture, 'pants',),).toEqual([
+              ['--no-pantsd', 'export-codegen', '//package/music-player/desktop-app:notices',],
             ],);
             expect(await readFile(join(fixture.checkout, 'dist/music-player-1.2.3-desktop-third-party-licenses.txt',), 'utf8',),)
               .toBe('license notices\n',);
@@ -315,7 +315,7 @@ await describe({
           name: 'stops before creating dist when the notices task fails',
           fn: async function taskFails() {
             await using fixture = await createStepFixture();
-            await fixture.writeProgram({ name: 'task-run', source: 'process.exit(7);', },);
+            await fixture.writeProgram({ name: 'pants', source: 'process.exit(7);', },);
             const run = await runNotices({
               fixture,
               step: 'write-notices',

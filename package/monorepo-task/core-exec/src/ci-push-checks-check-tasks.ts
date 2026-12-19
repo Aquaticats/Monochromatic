@@ -18,6 +18,11 @@ import {
   taskLinesOf,
 } from './ci-push-checks-task-list-logic.ts';
 import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+  pantsForwardedEnvironmentOf,
+} from './pants-task-invocation.ts';
+import {
   requiredEnvironment,
   runProgram,
   runStep,
@@ -31,9 +36,9 @@ import {
 const NO_FAILURES = 0;
 
 /**
- Runs one task line through the `task-run` the job's setup put on `PATH`.
+ Runs one task line through the Pants the job's setup put on `PATH`.
 
- @param words - the task and the arguments it takes
+ @param words - the task and the forwarded usage words it takes
  
  @param cwd - the checkout
 
@@ -52,12 +57,13 @@ async function runOneTask({
   readonly cwd: string;
 },): Promise<number> {
   /**
-   What the task runner left; the task's own output is the step's, so neither stream is captured.
+   What the Pants target left; the target's own output is the step's, so neither stream is captured.
    */
   const outcome = await runProgram({
-    file: 'task-run',
-    args: words,
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: words[0] ?? '', },),
     cwd,
+    env: pantsForwardedEnvironmentOf({ words, },),
   },);
   return outcome.status;
 }

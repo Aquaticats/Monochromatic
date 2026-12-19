@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core-matrix",
   "description": "Test matrix runner -- runs files across a cartesian product of OS, user context, and JS runtime via podman containers or directly on the host.",
   "type": "module",
-  "version": "0.0.59",
+  "version": "0.0.60",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -16,6 +16,20 @@
   },
   "bin": {
     "cachyos-image": "dist/final/node/bin.mjs"
+  },
+  "pants": {
+    "tasks": {
+      "test": {
+        "env": [
+          "CONTAINER_LIMIT_DISK_WEIGHT"
+        ]
+      },
+      "test:unit": {
+        "env": [
+          "CONTAINER_LIMIT_DISK_WEIGHT"
+        ]
+      }
+    }
   },
   "files": [
     "dist/final",

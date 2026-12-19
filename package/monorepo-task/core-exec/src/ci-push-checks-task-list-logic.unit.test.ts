@@ -49,7 +49,7 @@ await describe({
       name: wordsOf.name,
       children: [
         it({
-          name: 'splits one line into the words task-run is given, so a task keeps the arguments it names',
+          name: 'splits one line into the words the workflow gives, so a task keeps the arguments it names',
           fn: async () => {
             expect(wordsOf({ line: FUZZ_LINE, },),).toStrictEqual([
               '//package/logger/core.fuzz:fuzz',

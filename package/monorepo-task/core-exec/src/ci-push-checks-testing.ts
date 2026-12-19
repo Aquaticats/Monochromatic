@@ -153,6 +153,12 @@ export {
   type StaticCoverage,
 } from './ci-push-checks-lint-files.ts';
 export {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+  pantsForwardedEnvironmentOf,
+  pantsTargetAddressOf,
+} from './pants-task-invocation.ts';
+export {
   runTasks as runCheckTasks,
   taskLinesOf,
   wordsOf,

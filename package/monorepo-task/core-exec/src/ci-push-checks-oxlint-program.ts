@@ -1,6 +1,6 @@
 /**
- The programs the Oxlint package check runs: Git and package task commands through the workflow's `task-run`, and the
- package's own built wrapper.
+ The programs the Oxlint package check runs: Git and package task commands through Pants, and the package's own built
+ wrapper.
 
  This module holds the answer shape and the real runners; `ci-push-checks-oxlint-packages.ts` decides which packages run
  and judges their answers.
@@ -31,7 +31,10 @@ import {
   packageNeedsOwnBuild,
 } from './ci-push-checks-oxlint-build-needs.ts';
 import {
-  missingTaskFileReasonOf,
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
+import {
   pathWithPackageBins,
 } from './ci-push-checks-oxlint-program-helpers.ts';
 
@@ -354,7 +357,7 @@ export async function buildTaskNameOf({
 }
 
 /**
- Runs one package's build task through the `task-run` the workflow's setup put on `PATH`.
+ Runs one package's build task through the Pants the workflow's setup put on `PATH`.
 
  @param folder - repository-relative package directory
 
@@ -393,24 +396,9 @@ export async function runBuildTask({
       unavailable: 'it needs a build and declares no build or build:js task to run on this machine',
     };
   }
-  /**
-   Why the task cannot run through CI's mise-free task-run, if it cannot.
-   */
-  const missingReason = await missingTaskFileReasonOf({
-    folder,
-    cwd,
-    taskName: taskName.value,
-  },);
-  if (missingReason.present) {
-    return {
-      status: 1,
-      stdout: '',
-      unavailable: missingReason.value,
-    };
-  }
   return await capturedProgram({
-    file: 'task-run',
-    args: [`//${folder}:${taskName.value}`,],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: `//${folder}:${taskName.value}`, },),
     cwd,
   },);
 }

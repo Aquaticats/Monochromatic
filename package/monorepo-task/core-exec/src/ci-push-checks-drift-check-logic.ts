@@ -12,7 +12,10 @@
  @module
  */
 
-
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 
 //region The four checks
 
@@ -108,10 +111,8 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
     name: 'pnpr-server-config',
     title: 'the pnpr server configuration',
     commands: [{
-      file: 'task-run',
-      args: [
-        '//package/config/pnpr:check:config',
-      ],
+      file: PANTS_PROGRAM,
+      args: pantsExportCodegenArgsOf({ task: '//package/config/pnpr:check:config', },),
     },],
     remedy: 'package/config/pnpr/config.yaml differs from what pnpr\'s generator renders; run '
       + '\'mise run //package/config/pnpr:generate:config\' and commit the result (package/config/pnpr/README.md).',

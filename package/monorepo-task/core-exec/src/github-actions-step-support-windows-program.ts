@@ -2,8 +2,8 @@
  The Windows program lookup the workflow step support uses to start a program.
 
  Node's `child_process.spawn` without `shell` starts only a Portable Executable (`.exe` or `.com`) on Windows. A `.cmd`
- or `.bat` shim such as the `task-run` launcher `.github/actions/task-cli-setup` writes on `PATH` is not found, and the
- start ends `spawn task-run ENOENT`, as hosted run 50276460644's `semantic-bridge-windows` step logged. This module
+ or `.bat` shim such as the launcher `.github/actions/task-cli-setup` writes on `PATH` is not found, and the start ends
+ `spawn <program> ENOENT`, as hosted run 50276460644's `semantic-bridge-windows` step logged. This module
  resolves the program along `PATH` and `PATHEXT`, starts a native executable directly, and starts a batch shim through
  the shell with the quoting `github-actions-step-support-windows-quoting.ts` holds.
 
@@ -333,7 +333,7 @@ function isAsciiLetter(character: string,): boolean {
 
  @example
  ```ts
- const qualified = hasPathPart('C:\\tools\\task-run.cmd'); // true
+ const qualified = hasPathPart('C:\\tools\\pants.cmd'); // true
  ```
  */
 function hasPathPart(name: string,): boolean {
@@ -389,7 +389,7 @@ function unquotedFolder(folder: string,): string {
  @example
  ```ts
  const found = await windowsProgramPathOf({
-   file: 'task-run',
+   file: 'pants',
    cwd: '/work',
    environment: process.env,
    extensions: ['.COM', '.EXE', '.BAT', '.CMD'],
@@ -540,8 +540,8 @@ export type ProgramLaunch = {
  @example
  ```ts
  const launch = await windowsProgramLaunch({
-   file: 'task-run',
-   args: ['//package/logger/core:build'],
+   file: 'pants',
+   args: ['--no-pantsd', 'export-codegen', '//package/logger/core:build'],
    cwd: process.cwd(),
    environment: process.env,
  });

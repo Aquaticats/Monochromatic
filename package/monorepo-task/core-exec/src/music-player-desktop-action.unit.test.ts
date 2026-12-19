@@ -551,7 +551,7 @@ await describe({
         await writeFile(join(app, 'target/aarch64-apple-darwin/release/music-player',), 'mac binary\n',);
         await fixture.writeProgram({ name: 'codesign', source: recorder('codesign', 'process.exit(0);',), },);
         await fixture.writeProgram({ name: 'plutil', source: recorder('plutil', 'process.exit(0);',), },);
-        await fixture.writeProgram({ name: 'task-run', source: recorder('task-run', 'process.exit(0);',), },);
+        await fixture.writeProgram({ name: 'pants', source: recorder('pants', 'process.exit(0);',), },);
         await fixture.writeProgram({ name: 'sleep', source: recorder('sleep', 'process.exit(0);',), },);
         await fixture.writeProgram({
           name: 'hdiutil',

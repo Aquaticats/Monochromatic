@@ -1370,8 +1370,8 @@ await describe({
              The two checks whose own steps run one package task each.
              */
             const expected = [
-              ['bash-poke-tui', '//package/pi-plugin/bash-poke:test:tui',],
-              ['tsrs-filter', '//package/monorepo-task/core-exec:test:tsrs-filter',],
+              ['bash-poke-tui', '//package/pi-plugin/bash-poke:test.tui',],
+              ['tsrs-filter', '//package/monorepo-task/core-exec:test.tsrs-filter',],
             ] as const;
             for (const [id, task,] of expected) {
               /**
@@ -1383,7 +1383,7 @@ await describe({
               expect(step,).toBeDefined();
               expect(step?.fields.get('if',) ?? '',).toContain(`needs.quick.outputs.check-${id}-runs == 'true'`,);
               expect(step?.fields.get('continue-on-error',),).toBe('true',);
-              expect(step?.fields.get('run',),).toBe(`task-run ${task}`,);
+              expect(step?.fields.get('run',),).toBe(`pants --no-pantsd export-codegen ${task}`,);
             }
             /**
              The tmux install step, which runs on the runner image that has no tmux.

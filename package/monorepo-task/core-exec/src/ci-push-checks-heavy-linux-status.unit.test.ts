@@ -11,7 +11,7 @@
  writes and another reads is checked here rather than by the next push.
 
  Both programs run as the workflow runs them: the checked-in source, on the runner's own Node, with no dependency
- installed. The one stand-in is the task runner the loop calls, because the loop's own work is `task-run`'s.
+ installed. The one stand-in is the Pants launcher the loop calls, because the loop's own work is Pants's.
 
  @module
  */
@@ -39,6 +39,7 @@ import {
   CHECK_CATALOGUE,
   fastSubsetTasksOf,
   jobVariableOf,
+  pantsTargetAddressOf,
   type PushCheck,
   type SubsetTask,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -474,13 +475,13 @@ function recordGuardOf({
 //region A fixture that runs the loop and the comparison
 
 /**
- The stand-in for the repository's `task-run`, and a stand-in only: it records the task it was given and ends with the
- status the fixture asks for, so what the cases read is the loop program's own answers and not a task runner's.
+ The stand-in for the repository's `pants`, and a stand-in only: it records the target it was given and ends with the
+ status the fixture asks for, so what the cases read is the loop program's own answers and not Pants's.
  */
 const STAND_IN_TASK_RUN = `#!/usr/bin/env node
 import { appendFileSync } from 'node:fs';
 
-const task = process.argv[2] ?? '';
+const task = process.argv.at(-1) ?? '';
 appendFileSync(process.env.STAND_IN_TASK_RUN_CALLS, task + '\\n');
 process.exit(task === process.env.STAND_IN_TASK_RUN_FAILING ? 1 : 0);
 `;
@@ -525,8 +526,8 @@ async function createFixture(): Promise<Fixture> {
    */
   const standIn = join(folder, 'stand-in',);
   await mkdir(standIn, { mode: 0o700, },);
-  await writeFile(join(standIn, 'task-run',), STAND_IN_TASK_RUN,);
-  await chmod(join(standIn, 'task-run',), 0o755,);
+  await writeFile(join(standIn, 'pants',), STAND_IN_TASK_RUN,);
+  await chmod(join(standIn, 'pants',), 0o755,);
   await mkdir(join(folder, 'home',),);
   await mkdir(join(folder, 'runtime',),);
   /**
@@ -960,7 +961,7 @@ await describe({
         const loop = await runLoop({
           fixture,
           selected,
-          failingTask: failedTask.task,
+          failingTask: pantsTargetAddressOf({ task: failedTask.task, },),
         },);
         expect(loop.status,).toBe(1,);
         expect(loop.output.get(`${failed}-outcome`,),).toBe(FAILED,);

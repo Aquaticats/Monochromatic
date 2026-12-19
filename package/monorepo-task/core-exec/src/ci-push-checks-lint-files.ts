@@ -18,7 +18,7 @@
    inline script, and this repository's task CLI hands them in one `usage_args` variable. The kernel refuses one argument
    longer than its own limit, and a whole-tree range of this checkout on 2026-12-06 was 11,914 paths and 814,151 bytes,
    which ended run 47677572586 on `Error: spawn E2BIG`
-   (`doc/troubleshooting/a-task-runner-joins-forwarded-paths-into-one-argument.md`). Started directly, each path is an
+   (`doc/troubleshooting/`, the forwarded-path page the package README names). Started directly, each path is an
    argument of its own, so a range is refused only when the whole list outgrows one call, and that refusal is answered by
    linting the whole tree, which covers every file the range names.
 

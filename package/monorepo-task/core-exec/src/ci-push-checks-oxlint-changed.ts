@@ -16,6 +16,10 @@
  */
 
 import { oxlintChangedPackages, } from './ci-push-checks-oxlint-packages.ts';
+import {
+  PANTS_PROGRAM,
+  pantsExportCodegenArgsOf,
+} from './pants-task-invocation.ts';
 import { encodeOxlintRecordState, } from './ci-push-checks-oxlint-record-state.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
@@ -37,8 +41,8 @@ async function buildOxlintConfig({ cwd, }: {
    What building the config ended with.
    */
   const outcome = await runProgram({
-    file: 'task-run',
-    args: ['//package/config/oxlint:build:js:node',],
+    file: PANTS_PROGRAM,
+    args: pantsExportCodegenArgsOf({ task: '//package/config/oxlint:build:js:node', },),
     cwd,
   },);
   if (outcome.status !== 0) {
