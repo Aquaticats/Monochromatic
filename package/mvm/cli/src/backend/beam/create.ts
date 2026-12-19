@@ -5,8 +5,11 @@
  on spot or shared tries the next tier; Beam's refusal of the asked size on
  shared tries performance, while any other refusal is reported with Beam's masked
  words and asks for no dearer tier. An account processor quota refusal
- (`concurrency_limit_reached`) names the account's full processors, counts
- running machines under the caller's prefix, and asks for no other tier. Every
+ (`concurrency_limit_reached`) waits for room and retries the same request on
+ the same tier until Beam accepts it or the caller's deadline passes; it prints
+ one line naming the account's processors and the request's when the wait
+ starts and one line when Beam accepts the request, and a signal ends the wait
+ as it ends a create. Every
  machine is made to pause with its memory
  after the idle limit and to resume when a command, push or pull reaches it, so an
  idle machine costs no compute and the next command wakes it. A create handles
@@ -20,7 +23,6 @@
  @module
  */
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import { VM_PREFIX, } from '../../config.ts';
@@ -41,6 +43,7 @@ import {
   type BeamTier,
 } from './config.ts';
 import {
+  acceptedMachineFromCreateAnswer,
   accountQuotaRefusalText,
   beamNewArgs,
   createMayStandSentence,
@@ -55,10 +58,13 @@ import {
   locationRefusal,
   namedSizeRefusal,
 } from './failure.ts';
+import type { BeamMachine, } from './records.ts';
 import {
-  machineFromCreateAnswer,
-  type BeamMachine,
-} from './records.ts';
+  accountQuotaAcceptedLine,
+  type AccountQuotaWaitState,
+  handleAccountQuotaRefusal,
+  QUOTA_RETRY_INTERVAL_MS,
+} from './quota-wait.ts';
 import { runBeam, } from './runner.ts';
 import {
   beamAllocation,
@@ -121,6 +127,10 @@ const CREATE_TIMEOUT_MS = 300_000;
 
  @param createTimeoutMs - milliseconds one `beam vm new` may take before mvm stops it, defaulting to {@link CREATE_TIMEOUT_MS}
 
+ @param quotaRetryDelayMs - milliseconds between two tries at a full account, defaulting to {@link QUOTA_RETRY_INTERVAL_MS}
+
+ @param quotaWaitSeconds - longest this create waits for room under the account processor quota, in seconds, or omitted to wait until Beam accepts the request or a signal arrives
+
  @returns the line naming the size and tier the machine was made with
 
  @throws Error on an invalid name, a named size, a guest with no network device,
@@ -141,6 +151,8 @@ export async function beamCreate({
   name,
   network,
   overrideFlag,
+  quotaRetryDelayMs = QUOTA_RETRY_INTERVAL_MS,
+  quotaWaitSeconds,
   serverType,
   template,
   vcpus,
@@ -152,6 +164,8 @@ export async function beamCreate({
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly overrideFlag?: string;
+  readonly quotaRetryDelayMs?: number;
+  readonly quotaWaitSeconds?: number;
   readonly serverType?: string;
   readonly template?: string;
   readonly vcpus?: number;
@@ -218,6 +232,11 @@ export async function beamCreate({
     interrupted?: NodeJS.Signals;
   } = { refusals: [], };
   /**
+   What the account processor quota wait has done so far: when it began, when
+   its caller's deadline passes, and whether it printed its one waiting line.
+   */
+  const quotaWait: AccountQuotaWaitState = { told: false, };
+  /**
    Signal handed to the running command so an interruption kills it.
    */
   const abort = new AbortController();
@@ -262,153 +281,143 @@ export async function beamCreate({
       )} GiB of memory)`,
     );
     /**
-     What this tier's create answered.
+     Whether this tier's attempts fell through to the next tier.
      */
-    // oxlint-disable-next-line no-await-in-loop -- one tier at a time, so a capacity refusal falls to the next
-    const answer = await runBeam({
-      args: beamNewArgs({
-        allocation,
-        ...((beamImage === undefined) ? {} : { beamImage, }),
-        fullName,
-        ...((template === undefined) ? {} : { template, }),
-        tier,
-      },),
-      deadlineMs: createTimeoutMs,
-      signal: abort.signal,
-    },);
-    if (state.interrupted !== undefined)
-      break;
-    if ((!answer.timedOut) && (answer.status === 0)) {
-      try {
-        state.made = machineFromCreateAnswer({
+    let tryNextTier = false;
+    for (;;) {
+      if (state.interrupted !== undefined)
+        break;
+      /**
+       What this attempt's create answered.
+       */
+      // oxlint-disable-next-line no-await-in-loop -- one attempt at a time, so a quota refusal waits and retries the same tier
+      const answer = await runBeam({
+        args: beamNewArgs({
+          allocation,
+          ...((beamImage === undefined) ? {} : { beamImage, }),
+          fullName,
+          ...((template === undefined) ? {} : { template, }),
+          tier,
+        },),
+        deadlineMs: createTimeoutMs,
+        signal: abort.signal,
+      },);
+      if (state.interrupted !== undefined)
+        break;
+      if ((!answer.timedOut) && (answer.status === 0)) {
+        /**
+         The machine this readable answer named and did not report in error.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one bounded read and removal check of this create answer
+        state.made = await acceptedMachineFromCreateAnswer({
+          answer,
+          beforeFailure: detachSignals,
+          fullName,
+          name,
+          rl,
+        },);
+        if (quotaWait.told) {
+          rl.info(accountQuotaAcceptedLine({
+            fullName,
+            tier,
+          },),);
+        }
+        state.madeTier = tier;
+        break;
+      }
+      if ((!answer.timedOut) && isAccountQuotaRefusal(answer,)) {
+        /**
+         Whether this refusal retries the same request or ends on a signal.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one refusal waits for room before the same request is tried again
+        const next = await handleAccountQuotaRefusal({
           answer,
           fullName,
+          name,
+          quotaRetryDelayMs,
+          quotaWait,
+          ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
+          requestVcpus: allocation.vcpus,
+          rl,
+          signal: abort.signal,
+          tier,
         },);
+        if (next === 'interrupted')
+          break;
+        continue;
       }
-      catch (error: unknown) {
+      if ((!answer.timedOut) && isCapacityRefusal(answer,)) {
         /**
-         What the answer said, masked.
+         What became of any machine this refusal left.
          */
-        const reason = beamFailureText(answer,);
-        detachSignals();
-        /**
-         What became of any machine this unreadable answer left.
-         */
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this answer may have left
+        // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next tier
         const removed = await discardFailedCreate({
           fullName,
           name,
           rl,
         },);
-        throw new Error(
-          `creating ${name} failed after Beam answered with an answer this code could not read: ${
-            caughtValueText(error,)
-          } (${reason}).${removed}`,
-          { cause: error, },
-        );
+        state.refusals
+          .push(`${tier}: ${beamFailureText(answer,)}${removed}`,);
+        rl.info(`${tier} is unavailable for ${fullName}; trying the next tier that cannot be interrupted`,);
+        tryNextTier = true;
+        break;
       }
-      /**
-       The machine the create answer named.
-       */
-      const answeredMachine = state.made;
-      if (answeredMachine.status === 'error') {
-        detachSignals();
+      if (
+        (!answer.timedOut)
+          && (tier === 'shared')
+          && isSharedSizeRefusal(answer,)
+      ) {
         /**
-         What became of the error-state machine Beam answered with.
+         What became of any machine this refusal left.
          */
-        // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the error-state machine Beam answered
+        // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying performance
         const removed = await discardFailedCreate({
           fullName,
           name,
           rl,
         },);
-        throw new Error(
-          `creating ${name} failed: Beam answered with a machine in state error.${removed}`,
-        );
+        state.refusals
+          .push(`${tier}: ${beamFailureText(answer,)}${removed}`,);
+        rl.info(`shared cannot take ${fullName} at this size; trying performance`,);
+        tryNextTier = true;
+        break;
       }
-      state.madeTier = tier;
-      break;
-    }
-    if ((!answer.timedOut) && isAccountQuotaRefusal(answer,)) {
       /**
-       The message naming the account's processors, both machine counts and
-       what became of any machine this refusal left.
+       Why this create failed, masked.
        */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded cleanup and listing read for this refusal
-      const message = await accountQuotaRefusalText({
-        answer,
-        fullName,
-        name,
-        rl,
-      },);
+      const reason = beamFailureText(answer,);
+      /**
+       Whether the refusal says another machine already holds this name.
+       */
+      const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
       detachSignals();
-      throw new Error(message,);
-    }
-    if ((!answer.timedOut) && isCapacityRefusal(answer,)) {
       /**
        What became of any machine this refusal left.
        */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying the next tier
-      const removed = await discardFailedCreate({
-        fullName,
-        name,
-        rl,
-      },);
-      state.refusals
-        .push(`${tier}: ${beamFailureText(answer,)}${removed}`,);
-      rl.info(`${tier} is unavailable for ${fullName}; trying the next tier that cannot be interrupted`,);
+      let removed = '';
+      if (nameTaken) {
+        removed = ` ${createMayStandSentence({ name, },)}`;
+      }
+      else {
+        /**
+         What removing the machine came to.
+         */
+        // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this refusal may have left
+        const discarded = await discardFailedCreate({
+          fullName,
+          name,
+          rl,
+        },);
+        removed = discarded;
+      }
+      throw new Error(
+        `creating ${name} failed on Beam's ${tier} tier: ${reason}.${removed}`,
+      );
+    }
+    if (tryNextTier)
       continue;
-    }
-    if (
-      (!answer.timedOut)
-        && (tier === 'shared')
-        && isSharedSizeRefusal(answer,)
-    ) {
-      /**
-       What became of any machine this refusal left.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded removal before trying performance
-      const removed = await discardFailedCreate({
-        fullName,
-        name,
-        rl,
-      },);
-      state.refusals
-        .push(`${tier}: ${beamFailureText(answer,)}${removed}`,);
-      rl.info(`shared cannot take ${fullName} at this size; trying performance`,);
-      continue;
-    }
-    /**
-     Why this create failed, masked.
-     */
-    const reason = beamFailureText(answer,);
-    /**
-     Whether the refusal says another machine already holds this name.
-     */
-    const nameTaken = (!answer.timedOut) && isNameTakenRefusal(answer,);
-    detachSignals();
-    /**
-     What became of any machine this refusal left.
-     */
-    let removed = '';
-    if (nameTaken) {
-      removed = ` ${createMayStandSentence({ name, },)}`;
-    }
-    else {
-      /**
-       What removing the machine came to.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one bounded removal of the machine this refusal may have left
-      const discarded = await discardFailedCreate({
-        fullName,
-        name,
-        rl,
-      },);
-      removed = discarded;
-    }
-    throw new Error(
-      `creating ${name} failed on Beam's ${tier} tier: ${reason}.${removed}`,
-    );
+    if ((state.interrupted !== undefined) || (state.madeTier !== undefined))
+      break;
   }
   if (state.interrupted !== undefined) {
     /**

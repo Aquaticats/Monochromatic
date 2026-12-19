@@ -170,7 +170,18 @@ with 30 running spot vCPUs in the account,
 a one-vCPU shared create answered
 `Error: concurrency_limit_reached: cpu quota exceeded`.
 So that refusal is not a capacity refusal and mvm asks for no other tier:
-the error says the account's processors are all in use,
+it waits for room and retries the same request on the same tier every second
+until Beam accepts it or the caller's deadline passes.
+`mvm create`, `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
+for that deadline;
+the option has no default, and a create that writes none waits until Beam accepts
+the request or the process receives `SIGINT` or `SIGTERM`,
+while `--quota-wait-seconds 0` fails at once on the refusal.
+When the wait starts it prints one line naming the account's 30 vCPUs and the
+vCPUs the request needs,
+and when Beam accepts the request it prints one line saying the machine is made.
+A wait ends on `SIGINT` or `SIGTERM` as a create does,
+and a create still running at its deadline fails with the account's refusal,
 how many running machines stand under the caller's prefix and under mvm's `mvm-` prefix,
 and that the call works again when one of them ends.
 No ceiling for shared is written in mvm:
@@ -237,7 +248,7 @@ AppArmor profile refuses).
 A create that fails,
 is refused,
 is interrupted,
-ends at its deadline,
+ends at its quota-wait deadline or its create deadline,
 answers with output mvm cannot read,
 or answers with a machine in state `error`
 removes the machine of the requested name when Beam's listing holds one:
