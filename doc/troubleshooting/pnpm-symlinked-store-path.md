@@ -27,10 +27,10 @@ The [shim decision](../decision/proper-lockfile-removal.md) still applies.
 The shim file exists;
 its installed dependency link is broken.
 
-The shared store setting expands `$HOME` to `/home/user`,
-while the physical directory is `/var/home/user`.
+The shared store setting expands `$HOME` to `~` through the `/home` link,
+while the physical directory is the same home under `/var/home`.
 Reading the installed dependency link and resolving its relative contents from its physical parent produced
-`/var/var/home/user/Monochromatic/package/pnpm-override/shim-proper-lockfile`.
+`/var/var/~/Monochromatic/package/pnpm-override/shim-proper-lockfile`.
 That path does not exist.
 
 The source explanation is in [`pnpm/crates/fs/src/symlink_dir.rs:118`][link-source],
@@ -691,21 +691,21 @@ Neither task reads the wrong place.
 Both ask the same `pnpm list --global --depth=0 --json` (`package/mpm-shadow/cli/src/toolchain/observe/what_a_program_prints.rs`),
 and `pnpm add --global` (`install_managers.rs`) exited 0.
 The group directories under `~/.local/share/pnpm/global/v11` existed with the right `package.json`,
-but each group's `node_modules/<package>` link was written with ten `..` components followed by `var/home/user/...`.
-Read from the physical parent directory (`/var/home/user/...`,
+but each group's `node_modules/<package>` link was written with ten `..` components followed by `var/~/...`.
+Read from the physical parent directory (`~/...`,
 eleven components deep),
 ten `..` end in `/var`,
-so the link points at `/var/var/home/user/...`,
+so the link points at `/var/var/~/...`,
 which does not exist.
 The groups that `pnpm list --global` did see carry the short in-tree form.
 
 This is the mechanism of the sections in section `Root cause`,
 reached through the global scope:
-`mpm-shadow` gave pnpm `HOME=/home/user` (taken from `$HOME`,
+`mpm-shadow` gave pnpm `HOME=~` (taken from `$HOME`,
 `scope.rs`) and never set `PNPM_HOME`,
 so the pnpm home was spelled through the `/home` link,
 while the shared store came from `PNPM_CONFIG_STORE_DIR`,
-which mise canonicalizes to `/var/home/...`.
+which mise canonicalizes to the `/var/home` spelling of `~`.
 pnpm computes the relative link from the home's spelling to the store's spelling.
 
 ### Probes
@@ -837,11 +837,10 @@ The installed dependency link was
 ../../../../../../../../../../../../../var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-pi-guardrail-denies-real-git/package/pnpm-override/shim-proper-lockfile
 ```
 
-from
-`/var/home/user/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/5a60a4ca.../node_modules/`.
+from `~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/5a60a4ca.../node_modules/`.
 Thirteen parent traversals reach `/var`,
 so the target resolved to the nonexistent `/var/var/mnt/...`,
-the shape recorded in section `A linked worktree reuses the store instance built for the main checkout (2026-11-08T17:23:50-05:00)` for `/var/var/home/...`.
+the shape recorded in section `A linked worktree reuses the store instance built for the main checkout (2026-11-08T17:23:50-05:00)` for `/var/var/~/...`.
 
 The instance was created for the main checkout,
 whose `link:` target sits at a shallower depth,
@@ -888,7 +887,7 @@ The package's own dependency link resolved the instance the Pi package ran from:
 
 ```text
 package/pi-plugin/guardrail/node_modules/@earendil-works/pi-coding-agent
-  -> ../../../../../../../../../../../../home/user/.local/share/pnpm/store/v11/links/
+  -> ../../../../../../../../../../../../~/.local/share/pnpm/store/v11/links/
      @earendil-works/pi-coding-agent/1.5.0/c1d76576.../node_modules/@earendil-works/pi-coding-agent
 ```
 
@@ -909,7 +908,7 @@ The instance list shows how widespread that shape is,
 measured over the 269 instances of this one version:
 
 - 234 have a `proper-lockfile` link that does not resolve.
-- The 35 that do resolve name a target under `/var/home/user/Monochromatic` or the main checkout,
+- The 35 that do resolve name a target under `~/Monochromatic` or the main checkout,
   whose paths happen to survive the misplaced climb.
 
 Every worktree gets its own instance because the `link:` override target is that worktree's own directory,
@@ -923,11 +922,11 @@ each a workspace with one dependency replaced by a `link:` override,
 one disposable store per measurement,
 and pnpm `12.18.0`:
 
-- Store spelled through `/home/user/...` (the `${HOME}` spelling this repository's `pnpm-workspace.yaml` gives):
+- Store spelled through `~/...` via `/home` (the `${HOME}` spelling this repository's `pnpm-workspace.yaml` gives):
   thirteen climbs over a fourteen-deep physical parent,
   and the kernel resolves the link to `/var/var/...`,
   which does not exist.
-- Store spelled through the physical `/var/home/user/...`:
+- Store spelled through the physical `~/...` via `/var/home`:
   the climb count matches the physical depth,
   the remainder starts at the first component the climb did not consume,
   and the kernel resolves the link.
@@ -946,8 +945,8 @@ not canonicalized,
 which is how the install that wrote it can be told apart:
 
 ```text
-pnpm store path                  -> /home/user/.local/share/pnpm/store/v11
-mise exec -- pnpm store path     -> /var/home/user/.local/share/pnpm/store/v11
+pnpm store path                  -> ~/.local/share/pnpm/store/v11  # spelled via /home
+mise exec -- pnpm store path     -> ~/.local/share/pnpm/store/v11  # spelled via /var/home
 ```
 
 The worktree's `.modules.yaml` recorded the physical spelling while its instance link carried the
@@ -1049,7 +1048,7 @@ and then the store mount at the path this machine's links name:
 The first failing run,
 42371181449,
 mounted only the checkout,
-with `-v '/home/runner/work/Monochromatic/Monochromatic:/workspace:Z'`:
+with `-v '~/work/Monochromatic/Monochromatic:/workspace:Z'`:
 the store mount was added the next day and left this defect in place.
 
 The change that started it is `70af0c823b`
@@ -1080,12 +1079,12 @@ from the depth of the entry on the host that installed.
 A container sees the same tree at another path:
 the matrix mounts the checkout at `/workspace`,
 one component deep instead of the runner's five
-(`/home/runner/work/Monochromatic/Monochromatic`).
+(`~/work/Monochromatic/Monochromatic`).
 The link still climbs as many components as the runner's depth asked for,
 so the climb runs past the container's root,
 the kernel keeps `/` for every remaining `..`,
 and the entry resolves to `/.local/share/pnpm/store/...`.
-The mounted store at `/home/runner/.local/share/pnpm/store` is not on that path,
+The mounted store at `~/.local/share/pnpm/store` is not on that path,
 and nothing points at it.
 
 Measured on this machine,
@@ -1104,7 +1103,7 @@ The runner's own install printed the same relative spelling in every failing run
 
 ```text
 Packages are copied from the content-addressable store to the virtual store.
-  Content-addressable store is at: /home/runner/.local/share/pnpm/store/v11
+  Content-addressable store is at: ~/.local/share/pnpm/store/v11
   Virtual store is at:             ../../../.local/share/pnpm/store/v11/links
 ```
 
@@ -1117,13 +1116,13 @@ and `doc/handover/container-limits-everywhere.md` recorded the workload passing
 both combinations).
 That pass was real and did not reach this defect:
 in that worktree each entry points at the store by absolute path
-(`readlink package/test-harness/core/node_modules/p-limit` printed `/home/user/.local/share/pnpm/store/v11/links/...`),
+(`readlink package/test-harness/core/node_modules/p-limit` printed `~/.local/share/pnpm/store/v11/links/...`),
 so it resolves wherever the tree is mounted,
 whereas a fresh `pnpm install` writes a relative target,
 which the main checkout here and the runner's checkout both carry.
 The record's own wording carries the mistake:
 it says a checkout mounted at `/workspace` makes the links "climb past the filesystem root and land on
-`/home/user/.local/share/pnpm/store`".
+`~/.local/share/pnpm/store`".
 A climb past the root drops the home directory with it,
 so the landing point is `/.local/share/pnpm/store`.
 
@@ -1151,8 +1150,8 @@ Measured with the built module's own mounts over the same relative-link checkout
 
 ```text
 store mounts from the built module:
-  --volume /home/user/.local/share/pnpm/store:/home/user/.local/share/pnpm/store:ro
-  --volume /home/user/.local/share/pnpm/store:/.local/share/pnpm/store:ro
+  --volume ~/.local/share/pnpm/store:~/.local/share/pnpm/store:ro
+  --volume ~/.local/share/pnpm/store:/.local/share/pnpm/store:ro
 RESOLVED: describe.ts and its p-limit import loaded
 ```
 

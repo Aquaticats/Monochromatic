@@ -111,7 +111,7 @@ tag `typescript/v7.0.2` = `2bd066d87f5bafd315be9f40889d0a60b9e58e0b`.
 Runnable harness on the pinned workspace:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/oxlint-plugin/prefer-readonly-parameter-type:test:unit
 ```
 

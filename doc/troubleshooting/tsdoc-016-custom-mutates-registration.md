@@ -119,7 +119,7 @@ Verified package:
 The disposable harness extracted the published tarball and ran:
 
 ```bash
-mise --cd /var/home/user/temp/agent/tsdoc-mutates-probe-2026-07-13 run probe
+mise --cd ~/temp/agent/tsdoc-mutates-probe-2026-07-13 run probe
 ```
 
 Its relevant registration was:

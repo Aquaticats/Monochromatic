@@ -22,7 +22,7 @@ that the stop was sent
 and the kernel has not released the process it is holding,
 and keeps waiting.
 AMENDED 2026-11-10 after the review of `62994776ec`
-(`/var/home/user/temp/agent/kimi-reviews/stuck-step-kernel-notice-1/review.md`):
+(`~/temp/agent/kimi-reviews/stuck-step-kernel-notice-1/review.md`):
 the wait that lasts says the line and not the notice's thread,
 which a process at its thread limit never starts,
 a look that could not be made is made again,
@@ -37,7 +37,7 @@ The other answers in section `A SIGKILLed process in uninterruptible sleep on Li
 as the record of what he chose over.
 AMENDED 2026-11-12 again,
 after the review of `0076cb74ed`
-(`/var/home/user/temp/agent/reviews/commit-does-not-fail-when-its-scratch-commit-stalls/review.md`):
+(`~/temp/agent/reviews/commit-does-not-fail-when-its-scratch-commit-stalls/review.md`):
 the stand-aside is one decision the two enforcers of the ceiling share
 (`commit/scratch_step_stall_decided_once.rs`),
 a look that could not be made decides nothing and is made again instead of being read as "not held",

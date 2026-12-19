@@ -9,8 +9,8 @@ After `mise run //package/wg/cli-quicker-exempt:build` succeeds,
 $ wg-quicker up fr-par-fr1
 [warn] [2026-10-31T02:45:18.387Z] [networks] ASN AS4167 contributed no networks; skipping ASN
 BypassRouteError: wg-quicker-exempt is unavailable. Build it with `mise run //package/wg/cli-quicker-exempt:build` or set WG_QUICKER_EXEMPT_COMMAND.
-    at resolveApplicationExemptionCommand (file:///var/home/user/Monochromatic/package/wg/cli-quicker/dist/final/node/index.mjs:4:8623)
-    at async main (file:///var/home/user/Monochromatic/package/wg/cli-quicker/dist/final/node/index.mjs:27:7643)
+    at resolveApplicationExemptionCommand (file://~/Monochromatic/package/wg/cli-quicker/dist/final/node/index.mjs:4:8623)
+    at async main (file://~/Monochromatic/package/wg/cli-quicker/dist/final/node/index.mjs:27:7643)
 PrivilegeError: Privileged wg-quicker process failed with exit code 1.
 ```
 

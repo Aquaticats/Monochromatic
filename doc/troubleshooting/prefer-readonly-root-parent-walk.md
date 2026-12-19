@@ -118,7 +118,7 @@ after it,
 by package identity:
 
 ```text
-before   serveStatic [/var/home/user/Monochromatic/package/done/app/src/server.ts:225]
+before   serveStatic [~/Monochromatic/package/done/app/src/server.ts:225]
 after    h3@2.0.1-rc.26 . serveStatic
 ```
 

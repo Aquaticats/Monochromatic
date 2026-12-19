@@ -9,7 +9,7 @@ Nothing is left out of either text below.
 
 ================ first run: 120 short, 40 live, 40 limit ================
 {
-  "folder": "/home/user/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01",
+  "folder": "~/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01",
   "declaredCounts": {
     "short": 120,
     "live": 40,
@@ -184,7 +184,7 @@ Nothing is left out of either text below.
 }
 ================ second run: 120 short, 40 live, 40 limit ================
 {
-  "folder": "/home/user/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01-second-run",
+  "folder": "~/temp/agent/cargo-shadow-cli-a-record-of-the-activation-time-systemds-broadcast-carries-for-a-unit-that-ended-at-once-scratch/arms-committed-2026-12-01-second-run",
   "declaredCounts": {
     "short": 120,
     "live": 40,

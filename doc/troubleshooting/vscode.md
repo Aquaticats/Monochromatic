@@ -48,10 +48,10 @@ Reproduce:
 
 ```bash
 # In WSL shell:
-code /home/user/projects/Monochromatic
+code ~/projects/Monochromatic
 # Window 1 opens.
 
-code --new-window /home/user/projects/Monochromatic
+code --new-window ~/projects/Monochromatic
 # Window 1 receives focus; no new window appears.
 ```
 
@@ -73,28 +73,28 @@ so the repository has no task for it (issue 164).
 ### Setup
 
 ```bash
-sudo mkdir -p /home/user/projects/Monochromatic-view2
-sudo mkdir -p /home/user/projects/Monochromatic-view3
+sudo mkdir -p ~/projects/Monochromatic-view2
+sudo mkdir -p ~/projects/Monochromatic-view3
 
-sudo mount --bind /home/user/projects/Monochromatic /home/user/projects/Monochromatic-view2
-sudo mount --bind /home/user/projects/Monochromatic /home/user/projects/Monochromatic-view3
+sudo mount --bind ~/projects/Monochromatic ~/projects/Monochromatic-view2
+sudo mount --bind ~/projects/Monochromatic ~/projects/Monochromatic-view3
 ```
 
 ### Open multiple instances
 
 ```bash
-code /home/user/projects/Monochromatic        # window 1
-code /home/user/projects/Monochromatic-view2  # window 2
-code /home/user/projects/Monochromatic-view3  # window 3
+code ~/projects/Monochromatic        # window 1
+code ~/projects/Monochromatic-view2  # window 2
+code ~/projects/Monochromatic-view3  # window 3
 ```
 
 ### Cleanup
 
 ```bash
-sudo umount /home/user/projects/Monochromatic-view2
-sudo umount /home/user/projects/Monochromatic-view3
-rmdir /home/user/projects/Monochromatic-view2
-rmdir /home/user/projects/Monochromatic-view3
+sudo umount ~/projects/Monochromatic-view2
+sudo umount ~/projects/Monochromatic-view3
+rmdir ~/projects/Monochromatic-view2
+rmdir ~/projects/Monochromatic-view3
 ```
 
 ### Persistence across reboots
@@ -102,8 +102,8 @@ rmdir /home/user/projects/Monochromatic-view3
 Add `/etc/fstab` entries:
 
 ```text
-/home/user/projects/Monochromatic /home/user/projects/Monochromatic-view2 none bind 0 0
-/home/user/projects/Monochromatic /home/user/projects/Monochromatic-view3 none bind 0 0
+~/projects/Monochromatic ~/projects/Monochromatic-view2 none bind 0 0
+~/projects/Monochromatic ~/projects/Monochromatic-view3 none bind 0 0
 ```
 
 ### Tradeoffs

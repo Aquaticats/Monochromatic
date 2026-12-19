@@ -253,8 +253,7 @@ Verified on 2026-07-15 with:
 - Upstream tag `v0.12.0` at commit `345e291a5fb307a1afc785effb6563b4d827b2cc`.
 - Installed and tagged `goal.ts` SHA-256 `429491a073d4d0648dddb5044075349bae849baaf87fb8cacbce03baf647bb41`.
 
-The upstream repository was cloned read-only with `gh repo clone` into
-`/var/home/user/temp/agent/pi-extensions-2026-07-15/`.
+The upstream repository was cloned read-only with `gh repo clone` into `~/temp/agent/pi-extensions-2026-07-15/`.
 The verified remotes and refs were:
 
 - Origin `https://github.com/narumiruna/pi-extensions.git`.
