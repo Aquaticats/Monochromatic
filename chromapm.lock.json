@@ -1269,6 +1269,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/kristoff-it/superhtml/releases/download/v0.7.1/x86_64-linux-musl.tar.xz",
           "sha256": "e5493cb412ea50e3686972f6e114137f0d4f612388d8041a294c8314efa55b35"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/kristoff-it/superhtml/releases/download/v0.7.1/aarch64-macos.zip",
+          "sha256": "0e8a0ecf349ffcb079c336f566817a1a86c8d513331a997c70206b2f583c2086"
         }
       }
     },
@@ -1656,5 +1660,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:01898e2f5d91e0dc4d9e2a5f9dd958315f5ad37dc5d8897f00b029b53014bd3a"
+  "digest": "sha256:90f678cb92478169ebe65b9cac3231ea0f0d8f54af6a3300b6291c1e0d17d205"
 }
