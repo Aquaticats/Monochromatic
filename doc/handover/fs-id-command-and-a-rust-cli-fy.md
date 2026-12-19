@@ -74,15 +74,16 @@ Delete that branch once the `cargo-shadow` change is merged.
   The fix is merged into `main` (`43549d4ae5d`) after three gate reviews:
   each namespaced build gets a private tmpfs Cargo home holding binds of the shared entries,
   so the database and its journal stay private.
-- Both reach this machine through `cargo-shadow` `0.1.5-alpha.57`,
-  dispatched 2026-12-19T08:15Z as crate-release run `50464145369`;
-  the unit `cargo-shadow-alpha-57-release-wait` follows it to the GitHub release.
-  An alpha goes to this repository's GitHub release only,
-  never to crates.io (`package/crate-release/cli/README.md`,
-  "Labels and crates.io").
-  After it:
-  `mise run chromapm:update -- cargo:monochromatic-cargo-shadow`,
-  and a check of the installed shim on a scratch Cargo home holding the kept damaged copy.
+- Both reached this machine in `cargo-shadow` `0.1.5-alpha.57`,
+  published 2026-12-19T08:21Z to this repository's GitHub release (an alpha never goes to crates.io)
+  and installed here with `mise run chromapm:update -- cargo:monochromatic-cargo-shadow`.
+  On a scratch Cargo home holding the kept damaged copy,
+  the installed shim removed it with one line,
+  Cargo made a fresh database that passes `quick_check`,
+  and the next run printed nothing.
+  That one line carried every `quick_check` row (4,796 characters);
+  `pi-cargo-shadow-short-damage-line` (branch `fix/cargo-shadow-cli-short-damage-line`) shortens it,
+  to ship with the per-build cost work in the next release.
 - What `cargo-shadow` adds to each cargo command here (about a second,
   measured by a gate review) is being measured and cut by `pi-cargo-shadow-per-build-cost`
   (branch `perf/cargo-shadow-cli-per-build-cost`).
