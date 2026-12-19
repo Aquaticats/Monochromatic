@@ -29,8 +29,8 @@ const USAGE = 'list-running-pi-runs-with-their-turns [--runs-folder=<folder>]';
 const RUNS_FOLDER_OPTION = '--runs-folder=';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
-// or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
-// mise's own flag, so this is the only place it can land.
+// or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
+// only place it can land.
 if (usageWasAsked({
   words: argv.slice(2,),
   usage: USAGE,

@@ -5,7 +5,7 @@
  the SHA-256 of `playwright.Dockerfile`, so a tag names one content. The step writes it as the `value` output and prints it.
 
  Reads `playwright.Dockerfile` from the current directory and appends to `GITHUB_OUTPUT`. The tag is computed by
- `playwrightImageTag`, which `mise run prepare:playwright` also uses, so both name the same image. Imports only `node:`
+ `playwrightImageTag`, which `//:prepare.playwright` also uses, so both name the same image. Imports only `node:`
  modules and sibling files that do, because the workflow runs it right after checkout, before any dependency is installed.
 
  @example

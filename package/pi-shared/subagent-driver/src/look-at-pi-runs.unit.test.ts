@@ -211,7 +211,7 @@ await describe({
                   t: 0,
                   kind: 'tool_start',
                   tool: 'bash',
-                  args: 'mise run //package/x:test',
+                  args: 'pants --no-pantsd export-codegen //package/x:test',
                 },
               ],
             },

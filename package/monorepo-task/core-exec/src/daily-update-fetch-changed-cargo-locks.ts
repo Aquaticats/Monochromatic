@@ -9,12 +9,17 @@
 import type { PackageCheck, } from './daily-update-package-check-types.ts';
 import {
   INSTALL_TIMEOUT_MS,
-  miseTask,
+  launcherExec,
 } from './daily-update-plan-shapes.ts';
 import type {
   DailyUpdateEffects,
   GroupReport,
 } from './daily-update-run-types.ts';
+
+/**
+ Repository-relative path of the direct Node entry that fetches missing Rust archives.
+ */
+export const FETCH_RUST_DEPENDENCIES_PROGRAM = 'package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts';
 
 /**
  Fetches once for the Rust checks whose lock the update committed.
@@ -62,34 +67,27 @@ export async function fetchChangedCargoLocks({
   if (directories.size === 0)
     return;
   /**
-   The install bound covers the same cold registry downloads as the update's other installs.
+   The install bound covers the same cold registry downloads as the update's other installs, and the direct Node entry
+   takes the package directories as its own arguments so one fetch covers only the changed locks.
    */
-  const task = miseTask({
-    task: 'fetch:rust-dependencies',
+  const task = launcherExec({
+    words: [
+      'node',
+      FETCH_RUST_DEPENDENCIES_PROGRAM,
+      ...[...directories,].toSorted(),
+    ],
     timeoutMs: INSTALL_TIMEOUT_MS,
   },);
   /**
-   Pass directory names as separate words after the task separator.
-   */
-  const argv = [
-    ...task.argv,
-    '--',
-    ...[...directories,].toSorted(),
-  ];
-  /**
    Name the command and all affected packages in both the journal and any notification.
    */
-  const label = argv.join(' ',);
+  const {label,} = task;
   effects.log(`preparing offline Rust checks with ${label}`,);
   try {
     /**
      The downloader's result leaves the verdict to the actual offline checks.
      */
-    const outcome = await effects.runCommand({
-      ...task,
-      argv,
-      label,
-    },);
+    const outcome = await effects.runCommand(task,);
     if ((outcome.exitCode === 0) && (!outcome.timedOut)) {
       effects.log('the changed Cargo locks are available for the offline checks',);
       return;

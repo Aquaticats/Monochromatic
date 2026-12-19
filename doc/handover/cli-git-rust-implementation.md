@@ -804,13 +804,35 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     3b,
     4,
     9 and 11 are on `main`.
-    Step 8 landed at 11:33:06 and step 5 at 11:34:50,
-    step 5 with `monorepo-task/core-exec:test:unit` red on the case
+    Step 8 landed at 11:33:06,
+    step 5 at 11:34:50 and step 7 at 11:44:00.
+    Since then `monorepo-task/core-exec:test:unit` is red on two cases.
     `every command of the repository runs its source, a guarded built copy or a committed plugin bundle`
-    (green in every landing up to 10:05);
-    its agent was sent back to fix that on `fix/core-exec-every-command-test-after-build-files-became-the-source`.
-    Step 6 started at 11:36:12 and step 7 runs since 10:49;
-    step 10 waits for the command names of steps 6 and 7.
+    fails wherever `package/environment/launcher` (on `main` since step 2 at 10:29) was never built,
+    because the test judges every package's built command file and its target declares none of those builds;
+    the last green run was at 10:05,
+    and the landing's checks worktree never built the launcher.
+    `package-declared-dependencies-have-references` fails because step 5 left `@monochromatic-dev/toml-edit-core` declared in `pants-build`.
+    Step 5's agent fixes both on `fix/core-exec-every-command-test-after-build-files-became-the-source`.
+    Step 5 also left `linter/monochromatic-lint-closure` unable to build:
+    `dylint-link` needs `RUSTUP_TOOLCHAIN`,
+    which rustup's proxy set while Mise ran `cargo`;
+    agent `closure-linter-builds-without-mise-rustup-toolchain` fixes it.
+    Step 5's landing checked three of the 265 packages whose `BUILD` it rewrote,
+    so push-checks run 50512211734 on `4933084d2cb` is the whole-tree read of what else broke.
+    Step 6 started at 11:36:12;
+    step 10 waits for its command names.
+    Landed beside the plan:
+    7022's last case (a CRLF-only code block re-dated a post) at 11:56:33,
+    with the issue left open until a published site build carries it;
+    the daily update's notification seam `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`,
+    so its whole-path test records notifications with a stand-in,
+    since AppArmor refuses `notify-send` the nested session recorder's private bus
+    (the test never reached the owner's desktop);
+    and,
+    landing after 12:00,
+    7030's chromapm test seam and the push checks' Oxlint shards
+    (proof run 50511168812 linted the whole tree in four shards of 5 min 28 s to 11 min 15 s).
     With the plan's remaining steps chained,
     five issues filed after the old-issue hold and outside it started at 11:38
     (7022,

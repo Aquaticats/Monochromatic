@@ -56,9 +56,8 @@ export {
 } from './building-every-pi-plugin-that-owes-a-build.ts';
 export {
   type DeclaredSteps,
-  BUILD_TASK_NAME,
-  BUNDLING_TASK_NAME,
-  MISE_PROGRAM,
+  BUNDLING_TARGET_NAME,
+  PANTS_PROGRAM,
   runTheStepsDeclaredBeforeTheBundle,
   stepsDeclaredBeforeTheBundle,
 } from './steps-a-plugin-declares-before-its-bundle.ts';
@@ -67,3 +66,11 @@ export {
   complaintAndStatusOf,
   complaintOf,
 } from './the-complaint-of-a-failed-command.ts';
+
+/**
+ The environment launcher's session `PATH` and program name, exported so a built-artifact test can reach them.
+ */
+export {
+  LAUNCHER_PROGRAM,
+  sessionPathOfAStart as environmentSessionPathOfAStart,
+} from './the-session-path-of-a-start.ts';

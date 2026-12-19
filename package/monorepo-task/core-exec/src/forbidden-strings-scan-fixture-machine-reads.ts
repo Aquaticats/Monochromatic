@@ -59,7 +59,7 @@ export async function scannerBinary(): Promise<string> {
   }
   catch (error) {
     throw new Error(
-      `The scanner binary ${binary} is not executable, and every case of this suite drives the real scanner. Build it with \`mise run //package/forbidden-strings/cli:build\`, or set FORBIDDEN_STRINGS_BIN to a built scanner.`,
+      `The scanner binary ${binary} is not executable, and every case of this suite drives the real scanner. Build it with \`pants --no-pantsd export-codegen //package/forbidden-strings/cli:build\`, or set FORBIDDEN_STRINGS_BIN to a built scanner.`,
       { cause: error },
     );
   }

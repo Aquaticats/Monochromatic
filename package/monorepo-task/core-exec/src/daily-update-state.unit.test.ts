@@ -672,7 +672,7 @@ await describe({
               .toBe(
               [
                 "The daily update's service unit is not installed on this account, so the timer has nothing to start.",
-                'Install it from the main checkout with: `mise run chromapm:timer:install`',
+                'Install it from the main checkout with: `pants --no-pantsd export-codegen //:chromapm.timer.install`',
               ].join('\n',),
               );
           },
@@ -819,7 +819,7 @@ await describe({
             expect(answer.notice,)
               .toContain('not counted as a fault',);
             expect(answer.notice,)
-              .toContain('mise run chromapm:timer:install',);
+              .toContain('pants --no-pantsd export-codegen //:chromapm.timer.install',);
           },
         },),
         it({
@@ -840,7 +840,7 @@ await describe({
             expect(answer.notice,)
               .toContain('the timer unit static',);
             expect(answer.notice,)
-              .toContain('mise run chromapm:timer:install',);
+              .toContain('pants --no-pantsd export-codegen //:chromapm.timer.install',);
           },
         },),
         it({

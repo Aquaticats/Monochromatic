@@ -43,6 +43,15 @@ const SUCCEEDED = 'success';
 const SKIPPED = 'skipped';
 
 /**
+ The job results that let a planned check keep the verdict its own step reported.
+ */
+const THROUGH_JOB_RESULTS: ReadonlySet<string> = new Set([
+  '',
+  SUCCEEDED,
+  SKIPPED,
+],);
+
+/**
  The key the plan's answers name one check's decision under.
  */
 const RUNS_KEY_LEAD = 'check-';
@@ -252,6 +261,37 @@ function outcomeOf({
 }
 
 /**
+ The conclusion the job that carries one check reported, or an empty string when the input names no such job.
+
+ A matrix job's conclusion is the aggregate of its shards, so a shard whose step failed reddens the job even when
+ another shard's output overwrote the shared outcome key.
+
+ @param input - the plan's answers and every job's own answer
+
+ @param check - the check whose job is read
+
+ @returns the job's result, or an empty string when no job answer names it
+
+ @example
+ ```ts
+ jobResultOf({ input, check }); // 'failure'
+ ```
+ */
+function jobResultOf({
+  input,
+  check,
+}: {
+  readonly input: StatusInput;
+  readonly check: PushCheck;
+},): string {
+  for (const job of input.jobs) {
+    if (job.job !== check.job) continue;
+    return job.result;
+  }
+  return '';
+}
+
+/**
  What one check's answer is, from the plan and the outcome its own step reported.
 
  @param input - the plan's answers and every job's own answer
@@ -304,6 +344,20 @@ export function reportOf({
     check,
   },);
   if (outcome === SUCCEEDED) {
+    /**
+     The conclusion the job that carries this check reported.
+     */
+    const jobResult = jobResultOf({
+      input,
+      check,
+    },);
+    if (!THROUGH_JOB_RESULTS.has(jobResult,)) {
+      return {
+        id: check.id,
+        verdict: 'failed',
+        detail: `${reason}. The job that carries it ended "${jobResult}", so one of its steps or shards did not carry it through; read that job's logs.`,
+      };
+    }
     return {
       id: check.id,
       verdict: 'passed',

@@ -4,13 +4,13 @@
  Writes `package/linter/monochromatic-lint-closure/rust-toolchain.toml` from `chromapm.lock.json`'s `rust` row: the
  compiler the Dylint library `rust/avoidable-closure` is built with, and the name its driver is filed under.
 
- The generator is one command, `mise run chromapm:rust-toolchain-file`, which `chromapm:update:daily` runs in the same
- commit as the lock move. The control that fails when the two disagree is
+ The generator is one command, `pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file`, which
+ `chromapm:update:daily` runs in the same commit as the lock move. The control that fails when the two disagree is
  `rust-toolchain-file.unit.test.ts`; this program writes, and never decides whether the result is right.
 
  @example
  ```bash
- mise run chromapm:rust-toolchain-file
+ pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file
  ```
  */
 
@@ -37,11 +37,9 @@ type ToolchainFileWrite = {
 };
 
 /**
- The repository root: mise names the monorepo root of the checkout it runs in.
+ The repository root: the working directory the target runs in.
  */
-const repository = process.env
-  .MISE_MONOREPO_ROOT
-  ?? process.cwd();
+const repository = process.cwd();
 
 /**
  Writes the wanted text and returns what changed.

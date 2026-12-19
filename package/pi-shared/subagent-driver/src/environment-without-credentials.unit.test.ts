@@ -68,7 +68,7 @@ await describe({
           fn: async () => {
             expect(carriesCredentialName({ name: 'HOME', },),).toBe(false,);
             expect(carriesCredentialName({ name: 'PATH', },),).toBe(false,);
-            expect(carriesCredentialName({ name: 'MISE_SHELL', },),).toBe(false,);
+            expect(carriesCredentialName({ name: 'EXAMPLE_SHELL', },),).toBe(false,);
           },
         },),
       ],
@@ -119,13 +119,13 @@ await describe({
           fn: async () => {
             const stripped = stripCredentialsFromEnvironment({
               environment: {
-                MISE_GITHUB_TOKEN: CREDENTIAL_VALUE,
+                EXAMPLE_GITHUB_TOKEN: CREDENTIAL_VALUE,
                 HOME: ORDINARY_VALUE,
               },
             },);
-            expect(Object.hasOwn(stripped.environment, 'MISE_GITHUB_TOKEN',),).toBe(false,);
+            expect(Object.hasOwn(stripped.environment, 'EXAMPLE_GITHUB_TOKEN',),).toBe(false,);
             expect(stripped.environment.HOME,).toBe(ORDINARY_VALUE,);
-            expect(stripped.removedNames,).toEqual(['MISE_GITHUB_TOKEN',],);
+            expect(stripped.removedNames,).toEqual(['EXAMPLE_GITHUB_TOKEN',],);
           },
         },),
         ...OWNER_DISPLAY_VARIABLES.map(function mapOwnerDisplayVariable(name,) {
@@ -163,7 +163,7 @@ await describe({
           name: 'leaves the environment it was handed untouched',
           fn: async () => {
             const environment: NodeJS.ProcessEnv = {
-              MISE_GITHUB_TOKEN: CREDENTIAL_VALUE,
+              EXAMPLE_GITHUB_TOKEN: CREDENTIAL_VALUE,
               HOME: ORDINARY_VALUE,
             };
             /**

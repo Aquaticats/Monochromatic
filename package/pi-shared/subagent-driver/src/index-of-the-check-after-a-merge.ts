@@ -67,13 +67,13 @@ export {
 } from './the-stand-ins-of-a-check-of-a-start.ts';
 
 /**
- The two stand-in programs of that check whose own words a test of a start of its own needs: `mise`, which answers the `PATH` a
+ The two stand-in programs of that check whose own words a test of a start of its own needs: `launcher`, which answers the `PATH` a
  session's processes get, and `systemd-run`, which runs the unit's command in this process's tree rather than asking this machine's
  manager for a unit.
 
  @internal
  */
 export {
-  writeMise,
+  writeLauncher,
   writeSystemdRun,
 } from './the-programs-a-check-of-a-start-writes.ts';

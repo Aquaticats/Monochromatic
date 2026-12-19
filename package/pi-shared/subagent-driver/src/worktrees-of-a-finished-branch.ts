@@ -299,11 +299,8 @@ export async function installPackageLinksIfLockMoved({
   }
   return {
     answered: await run({
-      command: 'mise',
+      command: 'pnpm',
       words: [
-        'exec',
-        '--',
-        'pnpm',
         'install',
         '--offline',
         '--frozen-lockfile',

@@ -14,6 +14,7 @@
 
 import {
   PANTS_PROGRAM,
+  pantsCommandLineOf,
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 
@@ -70,8 +71,9 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
         'committed',
       ],
     },],
-    remedy: 'A committed file differs from what file-enforcer renders; run \'mise run sync:files\' and commit the result '
-      + '(doc/runbook/rust-dependencies.md).',
+    remedy: `A committed file differs from what file-enforcer renders; run \`${
+      pantsCommandLineOf({ task: '//:sync.files', },)
+    }\` and commit the result (doc/runbook/rust-dependencies.md).`,
   },
   {
     name: 'toolchain-plan-and-lock',
@@ -84,8 +86,9 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
         '--frozen-lockfile',
       ],
     },],
-    remedy: 'chromapm.lock.json does not match chromapm.plan.jsonc; run \'mise run chromapm:update\' and commit the '
-      + 'result.',
+    remedy: `chromapm.lock.json does not match chromapm.plan.jsonc; run \`${
+      pantsCommandLineOf({ task: '//:chromapm.update', },)
+    }\` and commit the result.`,
   },
   {
     name: 'local-file-outputs',
@@ -104,8 +107,11 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
         args: ['check',],
       },
     ],
-    remedy: 'A gitignored output file-enforcer renders is missing or stale; run \'mise run prepare:pnpm\' and '
-      + '\'mise run sync:files\', then commit anything of them the tree tracks.',
+    remedy: `A gitignored output file-enforcer renders is missing or stale; run \`${
+      pantsCommandLineOf({ task: '//:prepare.pnpm', },)
+    }\` and \`${
+      pantsCommandLineOf({ task: '//:sync.files', },)
+    }\`, then commit anything of them the tree tracks.`,
   },
   {
     name: 'pnpr-server-config',
@@ -114,8 +120,9 @@ export const DRIFT_CHECKS: readonly DriftCheck[] = [
       file: PANTS_PROGRAM,
       args: pantsExportCodegenArgsOf({ task: '//package/config/pnpr:check:config', },),
     },],
-    remedy: 'package/config/pnpr/config.yaml differs from what pnpr\'s generator renders; run '
-      + '\'mise run //package/config/pnpr:generate:config\' and commit the result (package/config/pnpr/README.md).',
+    remedy: `package/config/pnpr/config.yaml differs from what pnpr's generator renders; run \`${
+      pantsCommandLineOf({ task: '//package/config/pnpr:generate:config', },)
+    }\` and commit the result (package/config/pnpr/README.md).`,
   },
 ];
 

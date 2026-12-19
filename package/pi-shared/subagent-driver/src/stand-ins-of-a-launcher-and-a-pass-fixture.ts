@@ -4,7 +4,7 @@
 
  The stand-in `systemd-run` is the program a batch's unit would be started by: it creates a run folder for every round of the batch
  list it is given, and appends its own words to a log the test reads, so a start is evidenced by files a test can name. `systemctl`
- answers that no unit is active and lists one other round as running, `ps` names no worktree add, `mise` prints a `PATH`, and the gate
+ answers that no unit is active and lists one other round as running, `ps` names no worktree add, `launcher` prints a `PATH`, and the gate
  answers `yes` with one line saying why.
 
  Nothing here starts a unit, a run or a container, and nothing here reads this workstation's own runs folder or queue: every path is
@@ -274,7 +274,7 @@ exit 0`,
   },);
   await writeProgram({
     folder: bins,
-    name: 'mise',
+    name: 'launcher',
     body: `printf '%s\\n' '/bin:/usr/bin'`,
   },);
   /**

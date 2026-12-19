@@ -363,12 +363,12 @@ export async function checksWithBuilds({
   readonly checkEffects: CheckEffects;
 },): Promise<readonly PackageCheck[]> {
   /**
-   What each task runs, by task name, which decides the build task of a package.
+   Every listed target by task name, which decides the build task and combined task of a package.
    */
-  const commands = new Map(tasks.map(function commandOf(task,) {
+  const byName = new Map(tasks.map(function named(task,) {
     return [
       task.name,
-      task.command,
+      task,
     ] as const;
   },),);
   /**
@@ -384,7 +384,7 @@ export async function checksWithBuilds({
       // oxlint-disable-next-line eslint/no-await-in-loop -- one package is read at a time on purpose: the whole repository's source text does not fit the scope's memory
       ? await buildDecisionOf({
         check,
-        commands,
+        byName,
         checkEffects,
       },)
       : check,);
@@ -397,7 +397,7 @@ export async function checksWithBuilds({
 
  @param check - the check
 
- @param commands - what each task runs, by task name
+ @param byName - every listed target by task name
 
  @param checkEffects - the outside world, read for the package's declaration and files
 
@@ -405,16 +405,16 @@ export async function checksWithBuilds({
 
  @example
  ```ts
- const check = await buildDecisionOf({ check, commands, checkEffects, },);
+ const check = await buildDecisionOf({ check, byName, checkEffects, },);
  ```
  */
 function buildDecisionOf({
   check,
-  commands,
+  byName,
   checkEffects,
 }: {
   readonly check: PackageCheck;
-  readonly commands: ReadonlyMap<string, string>;
+  readonly byName: ReadonlyMap<string, ListedTask>;
   readonly checkEffects: CheckEffects;
 },): Promise<PackageCheck> {
   /**
@@ -422,14 +422,14 @@ function buildDecisionOf({
    */
   const task = buildTaskOf({
     package: check.package,
-    commands,
+    tasks: byName,
   },);
   if (task === NO_BUILD_TASK)
     return Promise.resolve(check,);
   return readBuildOf({
     check,
     task,
-    commands,
+    byName,
     checkEffects,
   },);
 }
@@ -439,27 +439,27 @@ function buildDecisionOf({
 
  @param package - repository-relative package directory
 
- @param commands - what each task runs, by task name
+ @param byName - every listed target by task name
 
  @returns the task name the package declares, or nothing
 
  @example
  ```ts
- combinedTaskOf({ package: 'package/a/b', commands, },); // 'buildAndLint:types'
+ combinedTaskOf({ package: 'package/a/b', byName, },); // 'buildAndLint:types'
  ```
  */
 function combinedTaskOf({
   package: directory,
-  commands,
+  byName,
 }: {
   readonly package: string;
-  readonly commands: ReadonlyMap<string, string>;
+  readonly byName: ReadonlyMap<string, ListedTask>;
 },): string {
   /**
    The name the combined task would have in this package's listing.
    */
   const name = `//${directory}:${BUILD_AND_LINT_TYPES_TASK}`;
-  return commands.has(name,) ? BUILD_AND_LINT_TYPES_TASK : NO_COMBINED_TASK;
+  return byName.has(name,) ? BUILD_AND_LINT_TYPES_TASK : NO_COMBINED_TASK;
 }
 
 /**
@@ -469,7 +469,7 @@ function combinedTaskOf({
 
  @param task - name of the task that builds what the check reads
 
- @param commands - what each task runs, by task name, which says whether the package declares the combined task
+ @param byName - every listed target by task name, which says whether the package declares the combined task
 
  @param checkEffects - the outside world, read for the package's declaration and files
 
@@ -477,18 +477,18 @@ function combinedTaskOf({
 
  @example
  ```ts
- const check = await readBuildOf({ check, task: 'build', commands, checkEffects, },);
+ const check = await readBuildOf({ check, task: 'build', byName, checkEffects, },);
  ```
  */
 async function readBuildOf({
   check,
   task,
-  commands,
+  byName,
   checkEffects,
 }: {
   readonly check: PackageCheck;
   readonly task: string;
-  readonly commands: ReadonlyMap<string, string>;
+  readonly byName: ReadonlyMap<string, ListedTask>;
   readonly checkEffects: CheckEffects;
 },): Promise<PackageCheck> {
   /**
@@ -502,7 +502,7 @@ async function readBuildOf({
    */
   const combinedTask = combinedTaskOf({
     package: check.package,
-    commands,
+    byName,
   },);
   return {
     ...check,

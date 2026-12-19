@@ -151,7 +151,7 @@ owner quotes and incidents behind these rules:
   and a push follows every commit.
   The scan a round runs as its own step is the one before its branch is merged,
   and the merging session scans again.
-  Run `mise run //package/mvm/cli:scan:branch -- --base origin/main --live-listing <a file that names no machine>`
+  Run `pants --no-pantsd run //:node -- package/mvm/cli/src/scan-a-branch.ts --base origin/main --live-listing <a file that names no machine>`
   and mend what it names by file and line;
   it prints a place and a class and never the matched value,
   so its log may be committed.
@@ -222,11 +222,11 @@ owner quotes and incidents behind these rules:
   Do not run `pnpm install` in the worktree (it relinks copied `node_modules`;
   the launcher installs nothing).
   If a link leads nowhere and a command ends `Cannot find module` with a path holding `.local/share/pnpm/store`,
-  run `mise exec -- pnpm install --offline --frozen-lockfile` once from the worktree root (the one exception);
+  run `pnpm install --offline --frozen-lockfile` once from the worktree root (the one exception);
   rewrite no link by hand.
   Name a missing build input in the report.
 - When a tool the worktree's `chromapm.lock.json` names is missing,
-  `mise run chromapm:install` in the run's own worktree puts it there beside the versions other worktrees use.
+  `pants --no-pantsd export-codegen //:chromapm.install` in the run's own worktree puts it there beside the versions other worktrees use.
   Never run `chromapm:update`,
   nor any machine-wide `chromapm` task (`:global`,
   `--global`).
@@ -550,6 +550,13 @@ Work that is faster locally stays local.
   A branch made from `origin/main` without `--no-track` takes `main` as upstream and the wrapper refuses that push;
   an older wrapper still pushes it to `main`.
   Quote each new test's failing output in the report.
+- Before the last push,
+  run `pants --no-pantsd export-codegen //:check.files` in the worktree and fix what it names.
+  It runs `file-enforcer`'s repository rules (the Rust dependency catalog among them),
+  which no package's own checks cover;
+  the landing runs it only after the merge,
+  and once it is red there every later landing reads red too:
+  on 2026-12-19 a crate's dependency on itself landed and `file-enforcer` refused it on `main`.
 - Before the first commit on any branch other than the one the worktree came with,
   `git rev-parse --abbrev-ref @{upstream}` either fails or names that same branch on the remote.
 - Nothing a run commits holds an identifier of the machine it ran on:
@@ -568,7 +575,7 @@ Work that is faster locally stays local.
   its boot ids and unit invocation ids may stand.
 - A branch that adds a workspace package (a new `package.json` under `package/`)
   or changes the dependencies a `package.json` names regenerates `pnpm-lock.yaml`
-  with `mise exec -- pnpm install --lockfile-only` from the worktree's root,
+  with `pnpm install --lockfile-only` from the worktree's root,
   and commits the lock in that same branch.
   Every workflow on `main` installs with `--frozen-lockfile`,
   and a package with no lock entry fails all of them.

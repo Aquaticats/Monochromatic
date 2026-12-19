@@ -204,7 +204,7 @@ function bashResultOf({
     type: 'tool_result',
     toolCallId: 'call-1',
     toolName: 'bash',
-    input: { command: 'mise env', },
+    input: { command: 'printenv', },
     content: [{
       type: 'text',
       text,

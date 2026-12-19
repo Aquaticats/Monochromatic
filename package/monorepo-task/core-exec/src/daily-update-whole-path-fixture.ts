@@ -1,10 +1,12 @@
 /**
- A disposable repository, a recording stand-in for `gh`, and the real daily update run over them.
+ A disposable repository, a recording stand-in for `gh`, a recording stand-in notifier, and the real daily update run
+ over them.
 
  The update's own commands (`chromapm:update`, `cargo-shadow update` and the rest) are replaced by small scripts that
- move a lock the way the real ones do, and two crates and one TypeScript package are checked through real `mise` tasks.
- Everything else is real: `mise`, `git`, the process groups, the run lock, the pending file and the `gh` call path.
- The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened.
+ move a lock the way the real ones do, and two crates and one TypeScript package are checked through stand-in Pants
+ targets. Everything else is real: `git`, the process groups, the run lock, the pending file and the `gh` call path.
+ The repository has no remote and the stand-in `gh` is first on `PATH`, so no real issue can be opened. The
+ notification step runs the stand-in notifier the environment names, so no desktop notification is sent.
 
  @module
  */
@@ -24,6 +26,7 @@ import {
 } from 'node:path';
 
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { NOTIFIER_VARIABLE, } from '../dist/final/node/testing.mjs';
 import type {
   RecordedGhCall as RecordedGhCallShape,
   WholePathOptions as WholePathOptionsShape,
@@ -31,15 +34,10 @@ import type {
 } from './daily-update-whole-path-fixture-types.ts';
 
 import {
-  assertHostedOnPrivateBus,
-  findRecorder,
-  parseNotificationLog,
-  type RecordedNotification,
-} from './daily-update-notification-recorder-fixture.ts';
-import {
-  directoryOf,
-  run,
-} from './daily-update-whole-path-programs-fixture.ts';
+  FAKE_NOTIFY_SEND,
+  parseNotificationRecords,
+} from './daily-update-whole-path-notifier-fixture.ts';
+import { run, } from './daily-update-whole-path-programs-fixture.ts';
 import {
   readCommits,
   readDependencyFileTexts,
@@ -54,6 +52,7 @@ import {
 import {
   FAKE_CARGO_SHADOW,
   FAKE_GH,
+  FAKE_PANTS,
   FAKE_PNPM,
 } from './daily-update-whole-path-scripts-fixture.ts';
 
@@ -79,15 +78,9 @@ export type WholePathOptions = WholePathOptionsShape;
 const SOURCE_DIRECTORY = join(import.meta.dirname,);
 
 /**
- The repository this fixture belongs to, where the recorder's build is looked for.
+ Name of the stand-in notifier program in the fixture's program folder.
  */
-const SOURCE_REPOSITORY = join(
-  import.meta.dirname,
-  '..',
-  '..',
-  '..',
-  '..',
-);
+const NOTIFIER_STAND_IN_NAME = 'daily-update-notification-stand-in';
 
 /**
  Reads one line the stand-in `gh` recorded.
@@ -148,7 +141,7 @@ export function parseGhCall(line: string,): RecordedGhCall {
 
  @returns what the run printed, which commits it made, what `gh` was asked, and what it kept for later
 
- @throws Error when `mise` or `node` is not on `PATH` or a step of the fixture fails
+ @throws Error when a step of the fixture fails
 
  @example
  ```ts
@@ -210,25 +203,12 @@ export async function runWholePath({
     'chromapm.plan.jsonc',
   );
   /**
-   The recording notification bus: the recorder runs the update on a private session bus and logs what it sent.
-   */
-  const recorder = await findRecorder(SOURCE_REPOSITORY,);
-  /**
-   The file the recorder writes the notification log to.
+   The file the stand-in notifier appends its records to.
    */
   const notificationLog = join(
     base,
-    'notifications.log',
+    'notifications.jsonl',
   );
-  /**
-   What goes before the hosted command: the recorder and its options.
-   */
-  const launcher = [
-    recorder,
-    '--log',
-    notificationLog,
-    '--',
-  ];
   /**
    Environment of every process: the stand-ins first on `PATH`, fixture-owned homes, no ambient credentials.
    */
@@ -266,55 +246,37 @@ export async function runWholePath({
     GIT_AUTHOR_EMAIL: 'fixture@example.invalid',
     GIT_COMMITTER_NAME: 'Fixture',
     GIT_COMMITTER_EMAIL: 'fixture@example.invalid',
-    MISE_TRUSTED_CONFIG_PATHS: base,
-    MISE_CEILING_PATHS: dirname(base,),
-    MISE_TASK_RUN_AUTO_INSTALL: 'false',
-    MISE_YES: '1',
     NO_COLOR: '1',
-    // The recorder needs the runtime directory for its own bus socket; it takes it away from the hosted command.
-    XDG_RUNTIME_DIR: process.env
-      .XDG_RUNTIME_DIR
-      ?? base,
+    [NOTIFIER_VARIABLE]: join(
+      bin,
+      NOTIFIER_STAND_IN_NAME,
+    ),
+    FIXTURE_NOTIFY_LOG: notificationLog,
     FIXTURE_GH_LOG: ghLog,
     FIXTURE_GH_EXIT: String(ghExitCode,),
     FIXTURE_PNPM_SKIPS_LOCKFILE_WRITE: pnpmSkipsLockfileWrite ? '1' : '0',
     FIXTURE_CARGO_SHADOW_SKIPS_LOCK_WRITE: cargoShadowSkipsLockWrite ? '1' : '0',
     FIXTURE_GLOBAL_LOCK: globalLock,
   };
-  // Only the program folders the fixture names are on `PATH`: the folder that holds `mise` also holds the repository's
-  // Git wrapper, which needs a user service manager that a disposable repository must not start.
+  // Only the program folders the fixture names are on `PATH`: the folder that holds the node symlink also holds the
+  // repository's Git wrapper, which needs a user service manager that a disposable repository must not start.
   await mkdir(
     bin,
     { recursive: true, },
   );
-  /**
-   The real mise program the fixture links into its bin folder.
-   */
-  const miseProgram = join(
-    await directoryOf('mise',),
-    'mise',
+  await symlink(
+    process.execPath,
+    join(
+      bin,
+      'node',
+    ),
   );
-  /**
-   The path the real mise program lives at, with links resolved.
-   */
-  const miseProgramPath = await realpath(miseProgram,);
   await Promise.all([
-    symlink(
-      miseProgramPath,
-      join(
-        bin,
-        'mise',
-      ),
-    ),
-    symlink(
-      process.execPath,
-      join(
-        bin,
-        'node',
-      ),
-    ),
-  ],);
-  await Promise.all([
+    putExecutable({
+      directory: bin,
+      name: 'pants',
+      content: FAKE_PANTS,
+    },),
     putExecutable({
       directory: bin,
       name: 'gh',
@@ -330,8 +292,17 @@ export async function runWholePath({
       name: 'pnpm',
       content: FAKE_PNPM,
     },),
+    putExecutable({
+      directory: bin,
+      name: NOTIFIER_STAND_IN_NAME,
+      content: FAKE_NOTIFY_SEND,
+    },),
     put({
       path: ghLog,
+      content: '',
+    },),
+    put({
+      path: notificationLog,
       content: '',
     },),
     // A machine that never had a machine-global toolchain has neither file; the fixture must not paint one in.
@@ -348,11 +319,6 @@ export async function runWholePath({
       ]
       : [],
   ],);
-  // The real `notify-send` runs in this fixture, so the probe stands before anything else can start it.
-  await assertHostedOnPrivateBus({
-    launcher,
-    environment,
-  },);
   await layOutRepository({
     root,
     environment,
@@ -361,12 +327,8 @@ export async function runWholePath({
    The daily update, run the way the task runs it.
    */
   const update = await run({
-    program: recorder,
+    program: process.execPath,
     args: [
-      '--log',
-      notificationLog,
-      '--',
-      process.execPath,
       join(
         SOURCE_DIRECTORY,
         'daily-update.ts',
@@ -423,7 +385,7 @@ export async function runWholePath({
         return line !== '';
       },)
       .map(parseGhCall,),
-    notifications: parseNotificationLog(await readTextOrEmpty(notificationLog,),),
+    notifications: parseNotificationRecords(await readTextOrEmpty(notificationLog,),),
     commitSubjects: commits.map(function subjectOf(commit,) {
       return commit.subject;
     },),

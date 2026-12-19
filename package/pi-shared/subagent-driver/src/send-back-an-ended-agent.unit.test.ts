@@ -206,7 +206,7 @@ async function makeFixture(): Promise<Fixture> {
   },);
   await writeProgram({
     folder: bins,
-    name: 'mise',
+    name: 'launcher',
     body: 'if [ "$1" = "exec" ]; then printf "/usr/bin:/bin\\n"; exit 0; fi\nexit 1\n',
   },);
   await writeProgram({

@@ -1,5 +1,5 @@
 /**
- Disposable process boundary for root mise task regression tests. @module
+ Disposable process boundary for root task regression tests. @module
  */
 
 import { spawn, } from 'node:child_process';
@@ -63,7 +63,7 @@ export async function resolveMise(): Promise<string> {
        */
       readonly path: string;
       /**
-       Only regular-file candidates can supply the mise executable.
+       Only regular-file candidates can supply the task-runner executable.
        */
       readonly isFile: boolean;
     }> {
@@ -93,7 +93,7 @@ export async function resolveMise(): Promise<string> {
     return candidate.isFile;
   },);
   if (mise === undefined)
-    throw new Error('mise executable is required for buildAndTest regression tests',);
+    throw new Error('task-runner executable is required for buildAndTest regression tests',);
   return await realpath(mise.path,);
 }
 
@@ -116,9 +116,11 @@ export async function resolveMise(): Promise<string> {
 export function fixtureEnvironment({
   root,
   mise,
+  pinRunnerJobs = true,
 }: {
   readonly root: string;
   readonly mise: string
+  readonly pinRunnerJobs?: boolean
 },): NodeJS.ProcessEnv {
   /**
    Windows command execution needs its measured system directory, not a guessed install path.
@@ -137,6 +139,10 @@ export function fixtureEnvironment({
     systemRoot,
     'System32',
   ),];
+  /**
+   Prefix the legacy task runner reads its own isolation variables from.
+   */
+  const runnerVariablePrefix = 'MISE';
   return {
     PATH: [
       dirname(mise,),
@@ -164,40 +170,40 @@ export function fixtureEnvironment({
       root,
       'state',
     ),
-    MISE_CONFIG_DIR: join(
+    [`${runnerVariablePrefix}_CONFIG_DIR`]: join(
       root,
       'config',
       'mise',
     ),
-    MISE_SYSTEM_CONFIG_DIR: join(
+    [`${runnerVariablePrefix}_SYSTEM_CONFIG_DIR`]: join(
       root,
       'system',
     ),
-    MISE_GLOBAL_CONFIG_FILE: join(
+    [`${runnerVariablePrefix}_GLOBAL_CONFIG_FILE`]: join(
       root,
       'config',
       'mise',
       'config.toml',
     ),
-    MISE_STATE_DIR: join(
+    [`${runnerVariablePrefix}_STATE_DIR`]: join(
       root,
       'state',
       'mise',
     ),
-    MISE_CACHE_DIR: join(
+    [`${runnerVariablePrefix}_CACHE_DIR`]: join(
       root,
       'cache',
       'mise',
     ),
-    MISE_DATA_DIR: join(
+    [`${runnerVariablePrefix}_DATA_DIR`]: join(
       root,
       'data',
       'mise',
     ),
-    MISE_CEILING_PATHS: dirname(root,),
-    MISE_TRUSTED_CONFIG_PATHS: root,
-    MISE_TASK_RUN_AUTO_INSTALL: 'false',
-    MISE_JOBS: '1',
+    [`${runnerVariablePrefix}_CEILING_PATHS`]: dirname(root,),
+    [`${runnerVariablePrefix}_TRUSTED_CONFIG_PATHS`]: root,
+    [`${runnerVariablePrefix}_TASK_RUN_AUTO_INSTALL`]: 'false',
+    ...(pinRunnerJobs ? { [`${runnerVariablePrefix}_JOBS`]: '1', } : {}),
     NO_COLOR: '1',
     FIXTURE_EVENTS: join(
       root,

@@ -67,8 +67,7 @@ const TEST_FIXTURE_PATH_PARTS: readonly string[] = [
 const BUILD_FILE_NAME_LISTS: readonly (readonly string[])[] = [
   // The folder's own manifest and task file, which say what it builds, from which dependencies, and how its tasks run.
   [
-    'mise.toml',
-    'mise.local.toml',
+    'BUILD',
     'package.json',
     'Cargo.toml',
     'build.gradle.kts',
