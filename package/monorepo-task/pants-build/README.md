@@ -251,6 +251,8 @@ and a stopped run names the last task it started.
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
+  except `ffplay`,
+  which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
 - Every target has `//:gitignore` in `execution_dependencies`.
@@ -260,6 +262,9 @@ and a stopped run names the last task it started.
   root ignore file that keeps tools from walking `node_modules/`.
 - `depends` entries become Pants dependency addresses;
   cross-package `//package/<path>:<task>` entries resolve to the other package's target.
+- Leading `NAME=VALUE` environment assignments before `mise run <task>` become
+  `extra_env_vars` on the referenced inline target,
+  including when fixed arguments follow `--`.
 - Writers (formatters,
   committed-file generators,
   sync and fix tasks) run with
@@ -630,6 +635,18 @@ and marks its capture,
 avif and gallery targets manual;
 it matched 7 compared tasks with 0 mismatched and skipped 4 manual targets.
 
+The four packages of the remaining host-tool retry are committed too:
+`package/codex-plugin/bash-limit` declares its repository document inputs and the
+`codex` host program for `test:host`,
+`package/rgffplay/cli` keeps `run` manual and declares `rg`,
+`ffplay` and `xdg-user-dir` for `test:unit`,
+`package/runtime-error/bun` keeps the eight `run:*` inspection tasks manual and
+declares `bun` for `test:unit`,
+and `package/pi-plugin/openai-fast` keeps `install:global`,
+`verify:live` and `verify:installed` manual,
+with the leading environment assignment of `verify:installed` now expressed by
+the generator.
+
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
 `package/electron-infra/app-counter`,
@@ -691,7 +708,6 @@ The other packages under `package/pi-plugin` are not committed yet.
 `goal`,
 `guardrail`,
 `model-retirement`,
-`openai-fast`,
 `qwen-token-plan-individual`
 and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
 for a plugin whose tasks start Pi,
@@ -699,7 +715,6 @@ a container or another host tool:
 `advisor`'s and `model-retirement`'s `verify:host`,
 `goal`'s and `guardrail`'s `verify:pi-runtime`,
 `ask-user-question`'s `verify:terminal`,
-`openai-fast`'s `verify:live` and `verify:installed`,
 `qwen-token-plan-individual`'s `verify:host` and `install:global`,
 and `rate-limit-fallback`'s `verify:quota-deadline`
 start a real Pi or the default terminal.
@@ -982,9 +997,6 @@ non-deterministic:
   `container`,
   `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
   It needs `test:mutation` manual.
-- `package/runtime-error/bun`:
-  the eight `run:*` tasks start the Bun runtime and several crash or hang;
-  their four lint tasks match.
 - `package/search-fetch/core`:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
