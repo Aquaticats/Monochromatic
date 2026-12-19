@@ -47,9 +47,7 @@ fn the_mount_unit_name_matches_systemd_escape_for_the_paths_this_route_names() {
         "srv-user-Monochromatic.mount"
     );
     assert_eq!(
-        mount_unit_name(Path::new(
-            "/srv/zfs-step-19-fixture/account/Monochromatic"
-        )),
+        mount_unit_name(Path::new("/srv/zfs-step-19-fixture/account/Monochromatic")),
         r"srv-zfs\x2dstep\x2d19\x2dfixture-account-Monochromatic.mount"
     );
     assert_eq!(

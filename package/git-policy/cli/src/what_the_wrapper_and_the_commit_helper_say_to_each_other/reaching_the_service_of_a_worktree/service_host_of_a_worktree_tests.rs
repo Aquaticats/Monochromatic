@@ -137,8 +137,7 @@ fn a_command_with_no_runtime_directory_gets_one_under_its_home() {
 #[test]
 fn the_fallback_folder_leaves_room_for_a_socket_name() {
     // A stand-in home as short as a common one; this control is about socket name length, not files.
-    let folder: PathBuf =
-        runtime_directory(None, Some(Path::new("/srv/a"))).expect("a folder");
+    let folder: PathBuf = runtime_directory(None, Some(Path::new("/srv/a"))).expect("a folder");
     let instance: String = "0123456789abcdef0123456789abcdef".to_string();
     assert_eq!(
         instance.len(),
