@@ -53,7 +53,8 @@ fn an_identity(guid: u64) -> DatasetIdentity {
     };
 }
 
-/// The clone GUID the plan records, as the type the proof takes.
+/// The clone GUID the plan records,
+/// as the type the proof takes.
 fn the_clone_guid() -> DatasetGuid {
     return DatasetGuid::parse(CLONE_GUID.to_string().as_str())
         .expect("the fixture's GUID is canonical");

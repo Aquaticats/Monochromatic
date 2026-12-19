@@ -4,14 +4,12 @@
 //!  a named refusal for a pool that answers,
 //!  and a still-busy standstill for a pool this process cannot see at all.
 //! Why:
-//!  A command in a namespace the pool was not imported into
-//!  reads `ENOENT` for the clone,
+//!  A command in a namespace the pool was not imported into reads `ENOENT` for the clone,
 //!  its parent,
 //!  and every listing step alike;
 //!  so its proof fails on the first listing step,
 //!  however the clone stands.
-//!  Naming that as an identity refusal on every command
-//!  would hide the one refusal a person must act on,
+//!  Naming that as an identity refusal on every command would hide the one refusal a person must act on,
 //!  and the commit service,
 //!  which reads the pool from the namespace that imported it,
 //!  already owns the destroy that command cannot make.
