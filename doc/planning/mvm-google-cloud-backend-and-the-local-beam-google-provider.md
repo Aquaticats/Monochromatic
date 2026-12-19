@@ -184,17 +184,30 @@ the way `MVM_OVH_DATA_DIR` and `MVM_HCLOUD_DATA_DIR` move their key folders.
 
 One record holds:
 
-- `version`: the record format version;
-- `name`: the machine's name without `mvm-`;
-- `provider`: `libvirt`, `beam`, or `gcloud`;
-- `state`: `creating` or `ready`;
-- `attempt`: a random identifier for one create attempt;
-- `createdAt`: an ISO 8601 timestamp with offset;
-- `pid` and `processStart`: the owner process, so a later call can tell a
+- `version`:
+  the record format version;
+- `name`:
+  the machine's name without `mvm-`;
+- `provider`:
+  `libvirt`,
+  `beam`,
+  or `gcloud`;
+- `state`:
+  `creating` or `ready`;
+- `attempt`:
+  a random identifier for one create attempt;
+- `createdAt`:
+  an ISO 8601 timestamp with offset;
+- `pid` and `processStart`:
+  the owner process,
+  so a later call can tell a
   live create from a crashed one;
-- `zone`: the Compute Engine zone for a `gcloud` machine;
-- `project`: the Compute Engine project for a `gcloud` machine;
-- `providerName`: the provider's own name for the machine,
+- `zone`:
+  the Compute Engine zone for a `gcloud` machine;
+- `project`:
+  the Compute Engine project for a `gcloud` machine;
+- `providerName`:
+  the provider's own name for the machine,
   which is `mvm-<name>` on `beam` and `gcloud`,
   and `<name>` on `libvirt`.
 
@@ -232,13 +245,17 @@ The order of a create is what makes a crash survivable:
 
 A crash can land between any two steps:
 
-- Before step 3, no provider call has been made,
+- Before step 3,
+  no provider call has been made,
   so no machine exists.
-- Between step 3 and step 4, the record says `creating` and no machine
+- Between step 3 and step 4,
+  the record says `creating` and no machine
   exists on the provider.
-- Between step 4 and step 5, the record says `creating` and the provider
+- Between step 4 and step 5,
+  the record says `creating` and the provider
   holds a machine under `mvm-<name>`.
-- After step 5, the record says `ready`.
+- After step 5,
+  the record says `ready`.
 
 Every virtual operation reads a `creating` record as unresolved first.
 If `pid` is alive and its process start matches,
@@ -247,11 +264,15 @@ Otherwise the call reads the recorded provider's listing for `mvm-<name>`:
 
 - if the machine exists,
   the call writes `ready` with the provider's name and continues,
-  so `exec`, `push`, `pull` and `shell` reach the machine the crashed create
+  so `exec`,
+  `push`,
+  `pull` and `shell` reach the machine the crashed create
   made,
   and a repeated `create` adopts that machine and reports it;
 - if no machine exists,
-  `exec`, `push`, `pull` and `shell` refuse and say the create was interrupted
+  `exec`,
+  `push`,
+  `pull` and `shell` refuse and say the create was interrupted
   and left no machine,
   while `destroy` and `list` remove the stale record after confirming the
   provider has none,
@@ -361,7 +382,8 @@ The probe is a pure reader with injected paths:
 `/proc/meminfo`,
 `statfs`,
 and the optional `nvidia-smi` call.
-Unit tests pass fixture texts and numbers for 59%, 60% and 61%,
+Unit tests pass fixture texts and numbers for 59%,
+60% and 61%,
 zero swap,
 missing files,
 unparseable lines,
@@ -524,19 +546,24 @@ so tests use a stand-in and a host can point at another install.
 
 Its tunables are:
 
-- `MVM_GCLOUD_PROJECT`: optional project id,
+- `MVM_GCLOUD_PROJECT`:
+  optional project id,
   otherwise read from `gcloud config get-value project`;
   the value is masked in every message and log;
-- `MVM_GCLOUD_ZONES`: ordered zone list or comma-separated list,
+- `MVM_GCLOUD_ZONES`:
+  ordered zone list or comma-separated list,
   otherwise the zones of the default region read from
   `gcloud compute zones list`;
 - `--location` and the environment precedence match the other cloud backends;
   a region name expands to its zones in `gcloud compute zones list` order;
-- `MVM_GCLOUD_MACHINE_TYPE`: optional machine type override,
+- `MVM_GCLOUD_MACHINE_TYPE`:
+  optional machine type override,
   the backend's word for `--server-type`;
-- `MVM_GCLOUD_NETWORK`: the chosen network route from the owner answer,
+- `MVM_GCLOUD_NETWORK`:
+  the chosen network route from the owner answer,
   either `iap-nat` or `external-ip`;
-- `MVM_PROVIDER_RECORDS_DIR`: moves the virtual provider's record folder.
+- `MVM_PROVIDER_RECORDS_DIR`:
+  moves the virtual provider's record folder.
 
 The default zone list is the zones of `northamerica-northeast1`,
 the region whose measured spot price on 2026-12-19 was the lowest fitting one
@@ -546,7 +573,8 @@ until the owner answers the region question.
 `--location` and `MVM_GCLOUD_ZONES` replace it in the order given.
 The project id is never printed,
 and the backend passes no `--project` word of its own unless a caller gave
-`MVM_GCLOUD_PROJECT`; otherwise `gcloud`'s configured project is used.
+`MVM_GCLOUD_PROJECT`;
+otherwise `gcloud`'s configured project is used.
 
 Google Compute Engine names must be lowercase letters,
 digits and hyphens,
@@ -666,7 +694,9 @@ this backend).
 `alreadyExists` or a name conflict refuses without removing another caller's
 machine.
 `QUOTA_EXCEEDED` starts the quota wait.
-A permission, authentication, zone-not-found or malformed-answer failure is
+A permission,
+authentication,
+zone-not-found or malformed-answer failure is
 reported and asks for no other zone or tier.
 
 The quota wait reuses the existing `--quota-wait-seconds` option and its
@@ -1186,7 +1216,8 @@ and writes them to a probe record with the project id masked as `bl...`:
 
 ### 1. Machine and request
 
-- `gcloud version`, with the date read;
+- `gcloud version`,
+  with the date read;
 - the exact `gcloud compute instances create` arguments,
   without project id or machine label,
   with `--provisioning-model=SPOT`,
@@ -1212,12 +1243,16 @@ and writes them to a probe record with the project id masked as `bl...`:
 The probe records monotonic timestamps and ISO 8601 wall-clock timestamps
 with offset for:
 
-- `t0`, just before `gcloud compute instances create` starts;
-- `t1`, when the create command returns successfully and the instance is
+- `t0`,
+  just before `gcloud compute instances create` starts;
+- `t1`,
+  when the create command returns successfully and the instance is
   reported running;
-- `t2`, when the first `gcloud compute ssh ... --command true` answers
+- `t2`,
+  when the first `gcloud compute ssh ... --command true` answers
   successfully through the chosen route;
-- `t3`, when `cloud-init status --wait` inside the guest exits zero;
+- `t3`,
+  when `cloud-init status --wait` inside the guest exits zero;
 - the guest's `uname -r` and `/etc/os-release` `PRETTY_NAME`.
 
 The reported startup figures are `t1 - t0`,
@@ -1325,7 +1360,8 @@ so no Cargo dependency is proposed.
 
 ### Google command line and provider APIs
 
-- **Compute Engine access: `gcloud` CLI versus the Compute Engine REST API.**
+- **Compute Engine access:
+  `gcloud` CLI versus the Compute Engine REST API.**
   Proposed:
   drive `gcloud` 596.0.1 or the current release,
   with `--format=json` and its own account credential.
@@ -1401,7 +1437,8 @@ so no Cargo dependency is proposed.
   uses real captured `gcloud --format=json` shapes and error codes from the
   installed source,
   and every claim about real behavior notes whether it rests on that source,
-  a real capture, or a stand-in.
+  a real capture,
+  or a stand-in.
 - `qemu-img` and `virsh` for the local `run-commit` round,
   already the local backend's dependencies.
 - No new npm dependency,
@@ -1438,7 +1475,8 @@ Owner steps (not run by this design run):
   IAM or firewall change is made by the design run itself.
 
 Writer round:
-run the probe in "The probe, and its exact measurements",
+run the probe in "The probe,
+and its exact measurements",
 write the probe record with the project id masked and no live label,
 destroy the machine,
 confirm the instance and disk gone.
@@ -1519,8 +1557,8 @@ update,
 failed-create cleanup and disk removal,
 and the may-still-stand sentences.
 The walkthroughs in `package/mvm/cli/README.md`,
-the MCP tool descriptions in `package/mcp/mvm/src/`, and the
-`MVM_GCLOUD_*` tunables are documented.
+the MCP tool descriptions in `package/mcp/mvm/src/`,
+and the `MVM_GCLOUD_*` tunables are documented.
 An expensive live test may be added as
 `package/mvm/cli/src/backend/gcloud/provision.expensive.unit.test.ts`
 and is excluded from the unit target,
@@ -1611,7 +1649,8 @@ Scope:
 `package/git-policy/cli/bin/mvm-guest-backend.ts` gains `gcloud` and
 `local-beam-gcloud`;
 the gate size and image files gain the gcloud and virtual answers
-(4 vCPUs and 16 GiB on gcloud and virtual, Ubuntu 24.04 family image);
+(4 vCPUs and 16 GiB on gcloud and virtual,
+Ubuntu 24.04 family image);
 `native-rented-branch-cleanup.ts` and `native-rented-branch-task.ts`
 stop hardcoding `beam` and use the resolved backend;
 `native-rented-machine*.ts` listings and destroy sentences name the
@@ -1740,7 +1779,10 @@ and the design names what would change if the other option wins.
 
 ### Q1. How Google Cloud machines reach the network
 
-- **A: No external address, IAP tunnel for SSH and file transfer, and Cloud NAT for egress.**
+- **A:
+  No external address,
+  IAP tunnel for SSH and file transfer,
+  and Cloud NAT for egress.**
   - Pros:
     no public SSH port and no external address quota use;
     matches the owner's words "IAP or Cloud NAT";
@@ -1752,7 +1794,8 @@ and the design names what would change if the other option wins.
     Cloud NAT has an hourly and data charge;
     IAP is not intended for bulk transfer and disconnects after an hour of
     inactivity.
-- **B: Ephemeral external address for SSH and egress.**
+- **B:
+  Ephemeral external address for SSH and egress.**
   - Pros:
     works with the project's existing default-allow-ssh rule and no new
     IAM,
@@ -1771,7 +1814,9 @@ and the design names what would change if the other option wins.
 
 ### Q2. Which Google principal and IAM roles the backend uses
 
-- **A: The existing `gcloud` user login, with the IAP role added only if Q1 A wins.**
+- **A:
+  The existing `gcloud` user login,
+  with the IAP role added only if Q1 A wins.**
   - Pros:
     no new key file and no new long-lived credential on this host;
     the project already has the account's Editor binding;
@@ -1779,7 +1824,8 @@ and the design names what would change if the other option wins.
   - Cons:
     the host credential has broader rights than the backend needs;
     a person must grant the IAP role in the console if IAP is chosen.
-- **B: A dedicated host service account with a local key file for `mvm`.**
+- **B:
+  A dedicated host service account with a local key file for `mvm`.**
   - Pros:
     the host credential can be limited to Compute Instance Admin and the IAP
     role;
@@ -1797,7 +1843,9 @@ and the design names what would change if the other option wins.
 
 ### Q3. Default region and zone list for Google Cloud
 
-- **A: `northamerica-northeast1`, all its zones.**
+- **A:
+  `northamerica-northeast1`,
+  all its zones.**
   - Pros:
     the measured cheapest 4-vCPU spot machine is here (`n4-highcpu-4` at
     0.02964 USD per hour on 2026-12-19);
@@ -1806,7 +1854,9 @@ and the design names what would change if the other option wins.
   - Cons:
     not the project's currently configured `us-east1` region;
     needs the zone override on every command until it is the default.
-- **B: `us-central1`, all its zones.**
+- **B:
+  `us-central1`,
+  all its zones.**
   - Pros:
     measured quotas are 200 regional and 200 family;
     it has four zones;
@@ -1817,7 +1867,9 @@ and the design names what would change if the other option wins.
     about 59% more than A,
     and `n4-highcpu-4` there was 0.091592,
     about 154% more.
-- **C: `us-east1`, the region `gcloud` is configured with.**
+- **C:
+  `us-east1`,
+  the region `gcloud` is configured with.**
   - Pros:
     no local configuration change;
     the project's configured zone `us-east1-b` is already known to it.
@@ -1833,7 +1885,8 @@ and the design names what would change if the other option wins.
 
 ### Q4. What `run-commit` keeps between runs on Google Cloud
 
-- **A: A persistent boot disk per worktree.**
+- **A:
+  A persistent boot disk per worktree.**
   - Pros:
     fast warm boots after the first preparation;
     no six-per-hour machine-image limit;
@@ -1844,7 +1897,8 @@ and the design names what would change if the other option wins.
     a second host cannot attach the same disk while one machine has it;
     a sweep must know which disks are warm templates and which are
     leftovers.
-- **B: A machine image per worktree.**
+- **B:
+  A machine image per worktree.**
   - Pros:
     no idle instance and no attached disk between runs;
     image storage bills at a different rate than disk;
@@ -1854,7 +1908,9 @@ and the design names what would change if the other option wins.
     hour and creating instances from one image to six per hour,
     as the planning file records;
     every run must create a new image and could wait on that limit.
-- **C: A fresh public image every run, with no kept template.**
+- **C:
+  A fresh public image every run,
+  with no kept template.**
   - Pros:
     no idle storage and no rate limit;
     nothing left to sweep but the run's own instance.
@@ -1872,7 +1928,9 @@ and the design names what would change if the other option wins.
 
 ### Q5. Whether local `run-commit` is built in this programme
 
-- **A: Build it, so the virtual chain starts with local `run-commit`.**
+- **A:
+  Build it,
+  so the virtual chain starts with local `run-commit`.**
   - Pros:
     the virtual provider's chain is complete on every operation;
     local resources are used first whenever `LXO` admits the work;
@@ -1883,12 +1941,16 @@ and the design names what would change if the other option wins.
     it adds a per-worktree qcow2 template under the local data folder that
     must be labelled and swept;
     the local guest consumes host disk and CPU while it runs.
-- **B: Skip it for now, so virtual `run-commit` starts at Beam and then
+- **B:
+  Skip it for now,
+  so virtual `run-commit` starts at Beam and then
   Google Cloud.**
   - Pros:
     one round less to build;
-    local work still uses the chain for `create`, `exec`, `push`, `pull` and
-    the wrapper gate;
+    local work still uses the chain for `create`,
+    `exec`,
+    `push`,
+    `pull` and the wrapper gate;
     no new local template format.
   - Cons:
     the chain has a hole at `run-commit`;
