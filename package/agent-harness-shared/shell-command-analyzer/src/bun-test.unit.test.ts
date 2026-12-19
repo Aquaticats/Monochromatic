@@ -167,10 +167,13 @@ await describe({
       name: 'BUN_TEST_BAN_REASON',
       children: [
         it({
-          name: 'points users at mise test tasks and node file runs',
+          name: 'points users at Pants test targets and node file runs',
           fn: async function testBanReason() {
-            expect(BUN_TEST_BAN_REASON.includes('mise run //package/<path>:test:unit',),)
+            expect(
+              BUN_TEST_BAN_REASON.includes('pants --no-pantsd export-codegen //package/<path>:test.unit',),
+            )
               .toBe(true,);
+            expect(BUN_TEST_BAN_REASON.includes('BUILD',),).toBe(true,);
             expect(BUN_TEST_BAN_REASON.includes('node <file>',),).toBe(true,);
           },
         },),

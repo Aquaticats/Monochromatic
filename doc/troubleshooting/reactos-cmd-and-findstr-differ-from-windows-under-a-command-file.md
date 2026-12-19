@@ -725,6 +725,10 @@ That option authorized preparing one report with a public reproduction for the o
 including creating the public reproduction repository in the owner's GitHub account.
 This run posted nothing to Jira or GitHub issues;
 the owner posts the report.
+On 2026-12-19 the owner answered "I will post it (Recommended)" for the cmd draft in the question tool,
+after a summary that quoted its opening text,
+its checks before posting and the risk to the poster;
+the owner posts it.
 
 The cmd report below is prepared for posting.
 The findstr `/c:` defect is left out of this filing:

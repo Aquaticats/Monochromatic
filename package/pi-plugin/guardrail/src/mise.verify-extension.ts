@@ -47,7 +47,7 @@ const EXPECTED_REGISTRATIONS = [
 
  @example
  ```sh
- mise run //package/pi-plugin/guardrail:verify:extension
+ pants --no-pantsd export-codegen //package/pi-plugin/guardrail:verify.extension
  ```
  */
 const { message, } = await verifyBuiltExtension({
