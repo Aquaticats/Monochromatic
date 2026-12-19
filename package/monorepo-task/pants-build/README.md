@@ -540,6 +540,11 @@ placement,
 keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
+`package/nested-wayland-session/cli` is committed too:
+its normal comparison matched `task-run` on every emitted task in exit status and files,
+its build-context temporary files run on tmpfs for an overlay root,
+and its `release` and `release:wait` targets stay manual with probes matching the command and arguments
+while reporting only the runner environment difference.
 `package/crate-release/cli` stays on `task-run`:
 its release tasks' probe differs in `PATH` and Git environment variables
 that the commands they spawn read,
@@ -858,13 +863,6 @@ Their `BUILD` files are not committed and their comparisons were not run.
   `ANDROID_HOME`,
   `WAYLAND_DISPLAY`,
   `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
-- `package/nested-wayland-session/cli`:
-  the generator now expresses its relative commands and Slint host programs
-  and tags its release tasks manual,
-  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
-  still makes the generator require a `//:cargo-mutants` system binary,
-  which no locked tool provides,
-  so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
   `audit:weight` forwards arguments through `mise run //:page:weight --` and is
   unsupported,
