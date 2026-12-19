@@ -2412,7 +2412,8 @@ and none is removed when any such disk cannot be read.
 The guest runs 64-bit ReactOS,
 which runs 64-bit programs only.
 Its disk is on SATA,
-because the IDE driver of the debug build crashed on the default disk size.
+because with mvm's default 8 GiB of memory ReactOS hands an IDE controller buffers above 4 GiB and crashes
+(`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md` in the repository root).
 ReactOS uses one of the guest's vCPUs.
 Files move through the guest agent
 (see [Guest agent](#guest-agent));
@@ -2423,8 +2424,9 @@ A ReactOS guest has no console on its serial port,
 so everything goes through the guest agent,
 the QEMU guest agent 7.6.2 for Windows from Fedora's archive,
 which runs on ReactOS,
-where the agent in the current `virtio-win.iso` does not
-because it needs functions Windows 8 added.
+where the agent in the current `virtio-win.iso` does not start,
+because it needs functions ReactOS lacks
+(`doc/troubleshooting/qemu-ga-in-current-virtio-win-does-not-start-on-reactos.md`).
 mvm downloads it once,
 checks its SHA-256,
 and installs it with a VirtIO serial driver from `virtio-win.iso`.
@@ -2452,7 +2454,8 @@ mvm --backend libvirt exec ros-box -- 'echo "two words" 50%% & exit 3'
 prints `"two words" 50%` and exits with status 3.
 ReactOS's own programs are not always Windows':
 its `findstr` refuses `/c:`,
-where `find "text" file` works.
+where `find "text" file` works
+(`doc/troubleshooting/reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.md`).
 
 `mvm shell` reads one line at a time and runs each as a command of its own,
 in the folder the last `cd`,
@@ -2470,10 +2473,14 @@ and a program reads no input.
 - It cannot be cloned:
   `mvm create --from` and `mvm run --from` refuse a ReactOS source.
   mvm has no clean way to stop one,
-  and a copy of one stopped by force started without its guest agent answering.
+  and a copy of one stopped by force soon after an `mvm exec` started with the agent's state file half written,
+  so the agent never answered.
+  Both are in `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`.
 - Its screen has a video card and no tablet:
-  ReactOS does not recognize QEMU's USB tablet,
-  so the picture is there and the pointer is not driven from outside.
+  with mvm's default 8 GiB of memory ReactOS reads every USB device as unknown,
+  so the picture is there and the pointer is not driven from outside;
+  a 3 GiB guest recognized the tablet
+  (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
 
 ### A guest's screen
 
