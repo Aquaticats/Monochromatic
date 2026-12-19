@@ -1145,6 +1145,10 @@
         "kind": "workspace",
         "path": "package/container-limit/core"
       },
+      "@monochromatic-dev/env-local-json-core": {
+        "kind": "workspace",
+        "path": "package/env-local-json/core"
+      },
       "@monochromatic-dev/logger-core": {
         "kind": "workspace",
         "path": "package/logger/core"

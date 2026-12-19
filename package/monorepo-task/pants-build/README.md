@@ -99,6 +99,11 @@ After each arm ends the comparison kills any process whose working directory lie
 in that arm's copy or Pants sandbox directory,
 so a watch task ended at the deadline cannot keep writing into the copy while it
 is snapshotted or removed.
+When the comparison process itself receives `SIGTERM`,
+`SIGINT` or `SIGHUP`,
+it sends `SIGTERM` to every live arm's process group,
+sends `SIGKILL` to those groups after the same grace period as a deadline,
+and exits with the status a process ended by that signal reports.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`,
 `--log-dir`,
@@ -136,6 +141,21 @@ arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
 a `--version` or `-Version` fingerprint probe is answered without recording.
+The `bash` and `sh` shims instead run their body through the host bash in
+restricted mode,
+with `PATH` holding only the directory of probe shims,
+so task-run's `bash -c <body> task-run` wrapper runs the task body and its
+inner commands hit their own stand-ins while a command without one cannot run.
+The handler records the caller's original `PATH` from the marker the shell shim
+sets.
+Because that bash is restricted,
+a body that changes directory,
+redirects output or names a command by path stops with an error instead of
+running.
+The `mise` shim runs a `mise run` task-run handover through the host mise with
+only the probe shims on `PATH` so the task body's own command reaches its
+stand-in,
+while any other mise invocation is recorded and stops before it runs.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
@@ -886,6 +906,12 @@ workspace;
 with its path masked in `pants-compare.json`;
 the manual `run`,
 `run:dev` and `install` targets stay tagged manual.
+Its `--probe --only run:dev` probe records
+`mise watch -w src -r -- node src/index.ts` in both arms and differs in the
+environment names `FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+the root Mise variables the package manifest does not declare.
 
 The package cut over by the declared outputs mechanism for the design pages
 is committed too:
@@ -1360,17 +1386,10 @@ Its `BUILD` file is not committed.
   `package.json`,
   so the probe's defined environment agrees,
   and `pants-compare.json` masks `dist/pagefind/**`.
-  `compare --probe` on the five publish targets still reports 5 probed and
-  5 mismatched:
-  the task-run arm records no command while the Pants arm records
-  `node publish/<task>.ts`.
-  The probe shims intercept `bash` for the root `system_binary` target,
-  so task-run's `bash -c "node publish/..."` wrapper exits before the inner
-  `node` shim records,
-  and the comparison drops that wrapper as not one of the task's own planned
-  commands.
-  In a scratch-only probe that leaves the `bash` shim out,
-  the command matches and the one remaining difference is `PATH`:
+  `compare --probe --only 'publish:*'` on the five manual publish targets
+  records the same `node publish/<task>.ts` command in both arms and reports
+  5 probed and 5 mismatched,
+  each differing only in `PATH`:
   task-run adds the package's ancestor `node_modules/.bin` directories,
   including ones that do not exist.
 
@@ -1458,8 +1477,10 @@ the defined-environment probe round of 2026-12-19,
 the test harness and edit libraries probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19,
 the aquati.cat probe-again round of 2026-12-19,
-the rented-machine probe-again round of 2026-12-19
-and the ignored-file input round of 2026-12-19
-and the second defined-environment probe round of 2026-12-19;
+the rented-machine probe-again round of 2026-12-19,
+the ignored-file input round of 2026-12-19,
+the second defined-environment probe round of 2026-12-19,
+the comparison termination signal round of 2026-12-19
+and the probe shell and mise handover round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

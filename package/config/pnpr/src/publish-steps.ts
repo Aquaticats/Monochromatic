@@ -6,6 +6,7 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
+import { readEnvLocalJson, } from '@monochromatic-dev/env-local-json-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 import { scratchParent, } from '@monochromatic-dev/scratch-parent/ts';
 import spawn from 'nano-spawn';
@@ -207,13 +208,20 @@ export async function packForPnpr({ entry, }: { readonly entry: WorkspaceEntry; 
 }
 
 /**
- Obtains a pnpr workload credential from GitHub Actions, or a local override for testing.
+ Environment variable name holding the local test-registry credential, which the environment
+ or the repository's encrypted `.env.local.json` may supply.
+ */
+const LOCAL_PUBLISH_TOKEN_NAME = 'PNPR_PUBLISH_TOKEN';
+
+/**
+ Obtains a pnpr workload credential from GitHub Actions, or a local test-registry token from
+ the environment or the repository's encrypted `.env.local.json`.
 
  @param audience - OIDC audience configured in pnpr.
 
  @returns Registry token.
 
- @throws Error outside Actions when no override is set, when GitHub answers with a non-success
+ @throws Error outside Actions when no local token is set, when GitHub answers with a non-success
  status, or when its body carries no string `value`.
 
  @example
@@ -221,13 +229,29 @@ export async function packForPnpr({ entry, }: { readonly entry: WorkspaceEntry; 
  await requestPublishToken({ audience: 'https://pnpr.c.aquati.cat' });
  ```
  */
-export async function requestPublishToken({ audience, }: { readonly audience: string; },): Promise<string> {
+export async function requestPublishToken({
+  audience,
+  env = process.env,
+  readStore = readEnvLocalJson,
+}: {
+  readonly audience: string;
+  readonly env?: Readonly<NodeJS.ProcessEnv>;
+  readonly readStore?: typeof readEnvLocalJson;
+},): Promise<string> {
   /**
-   Local-test token, never set in CI.
+   Tokens the encrypted store supplied for names the environment lacked.
    */
-  const override = process.env
-    .PNPR_PUBLISH_TOKEN;
-  if ((override !== undefined) && (override !== ''))
+  const { values: storedTokens, } = await readStore({
+    keys: [LOCAL_PUBLISH_TOKEN_NAME,],
+    cwd: REPOSITORY_ROOT,
+    env,
+  },);
+  /**
+   Local-test token, never set in CI; the environment keeps precedence over the store.
+   */
+  const override = storedTokens[LOCAL_PUBLISH_TOKEN_NAME]
+    ?? env[LOCAL_PUBLISH_TOKEN_NAME];
+  if ((override !== undefined) && (override.trim() !== ''))
     return override;
   /**
    GitHub's ID token request endpoint and bearer, present only with `id-token: write`.
@@ -235,7 +259,7 @@ export async function requestPublishToken({ audience, }: { readonly audience: st
   const {
     ACTIONS_ID_TOKEN_REQUEST_URL: requestUrl,
     ACTIONS_ID_TOKEN_REQUEST_TOKEN: requestToken,
-  } = process.env;
+  } = env;
   if ((requestUrl === undefined) || (requestToken === undefined))
     throw new Error('no GitHub OIDC request environment; the job needs permissions id-token: write',);
   /**
