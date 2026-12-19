@@ -12,11 +12,13 @@ import {
   hasSystemBinaryTarget,
 } from './words.ts';
 import {
-  dependsOf,
   externalInputsTargetName,
   renderTarget,
   workspaceSourcesTargetName,
 } from './render-target.ts';
+import {
+  inheritedFanoutDependencies,
+} from './inherited-fanout-dependencies.ts';
 import {
   fingerprintArgsOf,
 } from './system-binary-probes.ts';
@@ -26,145 +28,6 @@ import type {
   TaskDefinition,
   TaskPlan,
 } from './types.ts';
-
-/**
- Add every executable a task plan names to the binary set.
-
- @param plan - plan to inspect
-
- @param into - binary set updated in place
-
- @example
- ```ts
- collectBinaries({ plan, into });
- ```
- */
-export function collectBinaries({
-  plan,
-  into,
-}: {
-  readonly plan: TaskPlan;
-  readonly into: Set<string>;
-},): void {
-  if ((plan.kind === 'node-inline') || (plan.kind === 'sequence')
-    || (plan.kind === 'fanout')
-    || (plan.kind === 'unsupported')) {
-    into.add('node',);
-  }
-  if ((plan.argv !== undefined) && (plan.argv[0] !== undefined)) {
-    into.add(plan.argv[0],);
-  }
-  for (const binary of plan.extraBinaries ?? []) {
-    into.add(binary,);
-  }
-  for (const step of plan.steps ?? []) {
-    if (step.argv?.[0] !== undefined) {
-      into.add(step.argv[0],);
-    }
-    if (step.plan
-      ?.kind
-      === 'argv') {
-      if (step.plan
-        .argv?.[0]
-        !== undefined) {
-        into.add(step.plan
-          .argv[0],);
-      }
-    }
-    else if (step.plan
-      ?.kind
-      === 'node-inline') {
-      into.add('node',);
-    }
-    for (const binary of step.plan
-      ?.extraBinaries
-      ?? []) {
-      into.add(binary,);
-    }
-  }
-}
-
-
-/**
- Collect dependency addresses fanout tasks pass to their descendant targets.
-
- @param tasksByName - resolved tasks keyed by mise task name
-
- @param plans - plans keyed by mise task name
-
- @param repo - repository task index
-
- @returns inherited dependency addresses keyed by task name
- */
-function inheritedFanoutDependencies({
-  tasksByName,
-  plans,
-  repo,
-}: {
-  readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
-  readonly plans: ReadonlyMap<string, TaskPlan>;
-  readonly repo: RepositoryTasks;
-},): Map<string, string[]> {
-  /**
-   Inherited dependency addresses keyed by task name.
-   */
-  const inherited = new Map<string, string[]>();
-  /**
-   Whether one propagation round added a dependency.
-   */
-  let changed = true;
-  while (changed) {
-    changed = false;
-    for (const [taskName, task] of tasksByName) {
-      /**
-       Plan of the fanout parent, when this task is a fanout.
-       */
-      const plan = plans.get(taskName,);
-      if (plan?.kind !== 'fanout') {
-        continue;
-      }
-      /**
-       Dependencies every child target waits for.
-       */
-      const dependencies = [...new Set([
-        ...(inherited.get(taskName,) ?? []),
-        ...dependsOf({
-          task,
-          repo,
-        },).addresses,
-      ],)];
-      if (dependencies.length === 0) {
-        continue;
-      }
-      for (const childName of plan.children ?? []) {
-        if (!tasksByName.has(childName,)) {
-          continue;
-        }
-        /**
-         Dependencies already inherited by the child.
-         */
-        const current = inherited.get(childName,) ?? [];
-        /**
-         Dependencies inherited by the child after this round.
-         */
-        const next = [...current];
-        for (const address of dependencies) {
-          if (!next.includes(address,)) {
-            next.push(address,);
-          }
-        }
-        if (next.length !== current.length) {
-          inherited.set(
-            childName,
-            next,
-          );
-          changed = true;
-        }
-      }
-    }
-  }
-  return inherited;
-}
 
 /**
  Render one package BUILD file and its notices.
