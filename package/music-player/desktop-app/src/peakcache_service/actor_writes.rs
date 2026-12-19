@@ -1,0 +1,173 @@
+//! Write-side operations of the encrypted peak-cache actor.
+//!
+//! Writes update the library and the dirty overlay,
+//! then schedule or trigger the next save.
+
+/// Import shared ownership for the resolver path slice.
+use std::sync::Arc;
+/// Import the owned path type for batch writes.
+use std::path::PathBuf;
+/// Import the monotonic clock used for dirty timestamps.
+use std::time::Instant;
+
+/// Import the content,
+/// decoder,
+/// and cache types shared with `truepeak-core`.
+use truepeak_core::{
+    ContentFormat,
+    Decision,
+    FileReadAt,
+    PrivacyCacheListed,
+    content_id,
+};
+
+/// Import the queued write request type from the service module.
+use super::Upsert;
+/// Import the actor state whose private fields these writes update.
+use super::actor::ActorState;
+
+/// Return the content ID from a `content_id` result pair.
+fn content_id_from_pair(pair: (u128, u32)) -> u128 {
+    return pair.0;
+}
+
+/// Write-side actor operations over the shared cache state.
+impl ActorState {
+    /// Store a batch of track decisions,
+    /// updating locks and saving if unsaved threshold is hit.
+    pub(super) fn put_batch(
+        &mut self,
+        batch: Vec<Upsert>,
+    ) {
+        if batch.is_empty() {
+            return;
+        }
+        let mut paths_vec: Vec<PathBuf> = Vec::with_capacity(batch.len());
+        let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(batch.len());
+        let mut decisions: Vec<Decision> = Vec::with_capacity(batch.len());
+        for item in batch {
+            if let Some(meta) = crate::peakcache::listed_from_path(&item.path) {
+                paths_vec.push(item.path);
+                listed.push(meta);
+                decisions.push(item.decision);
+            }
+        }
+        if paths_vec.is_empty() {
+            return;
+        }
+        let paths: Arc<[PathBuf]> = Arc::from(paths_vec);
+        if !self.ensure_unlocked(&paths, &listed) {
+            return;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return;
+        };
+        let Ok((found, clusters)) = lib.lookup_page(&listed) else {
+            return;
+        };
+        for idx in 0..paths.len() {
+            let cid = match found[idx] {
+                Some(track) => track.content,
+                None => {
+                    let Ok(reader) = FileReadAt::open(&paths[idx]) else {
+                        continue;
+                    };
+                    let Ok((resolved_cid, _)) = content_id(&reader, ContentFormat::from_name(&listed[idx].name)) else {
+                        continue;
+                    };
+                    let _ = lib.resolve(&listed, &clusters, idx, resolved_cid);
+                    resolved_cid
+                }
+            };
+            // Respect exact-over-probe precedence against both saved store and dirty overlay.
+            let stored_decision = match &found[idx] {
+                Some(track) => track.measured,
+                None => None,
+            };
+            let existing_decision = match stored_decision {
+                Some(decision) => Some(decision),
+                None => match self.dirty.get(&paths[idx]) {
+                    Some((size, mtime_ns, decision))
+                        if *size == listed[idx].size && *mtime_ns == listed[idx].mtime_ns =>
+                    {
+                        Some(*decision)
+                    }
+                    _ => None,
+                },
+            };
+            let skip = match existing_decision {
+                Some(existing) => {
+                    existing.kind != truepeak_core::DecisionKind::ProbeEstimate
+                        && decisions[idx].kind == truepeak_core::DecisionKind::ProbeEstimate
+                }
+                None => false,
+            };
+            if skip {
+                continue;
+            }
+            if let Ok(Some(next_ver)) = lib.cache_mut().next_measure_version(cid) {
+                lib.put_measurement(&listed, &clusters, idx, cid, decisions[idx], next_ver);
+                self.dirty.insert(
+                    paths[idx].clone(),
+                    (listed[idx].size, listed[idx].mtime_ns, decisions[idx]),
+                );
+            }
+        }
+        let now = Instant::now();
+        let over_threshold = lib.cache().unsaved_bytes() >= lib.cache().unsaved_threshold();
+        if self.first_dirty.is_none() {
+            self.first_dirty = Some(now);
+        }
+        self.last_dirty = Some(now);
+        if over_threshold {
+            self.flush();
+        }
+    }
+
+    /// Rebuild folder time and Opus locks across one complete scanned unit.
+    pub(super) fn relock_unit(
+        &mut self,
+        paths: &[PathBuf],
+    ) {
+        if paths.is_empty() {
+            return;
+        }
+        let mut valid_paths_vec: Vec<PathBuf> = Vec::with_capacity(paths.len());
+        let mut listed: Vec<PrivacyCacheListed> = Vec::with_capacity(paths.len());
+        for path in paths {
+            if let Some(meta) = crate::peakcache::listed_from_path(path) {
+                valid_paths_vec.push(path.clone());
+                listed.push(meta);
+            }
+        }
+        if valid_paths_vec.is_empty() {
+            return;
+        }
+        let valid_paths: Arc<[PathBuf]> = Arc::from(valid_paths_vec);
+        if !self.ensure_unlocked(&valid_paths, &listed) {
+            return;
+        }
+        let Some(lib) = self.library.as_mut() else {
+            return;
+        };
+        let mut fresh: Vec<bool> = Vec::with_capacity(listed.len());
+        let mut contents: Vec<Option<u128>> = Vec::with_capacity(listed.len());
+        for (idx, path) in valid_paths.iter().enumerate() {
+            let format = ContentFormat::from_name(&listed[idx].name);
+            let cid = match FileReadAt::open(path) {
+                Ok(reader) => content_id(&reader, format).ok().map(content_id_from_pair),
+                Err(_) => None,
+            };
+            fresh.push(format == ContentFormat::Opus && cid.is_some());
+            contents.push(cid);
+        }
+        match lib.relock(&listed, &fresh, &contents) {
+            Ok(written) => {
+                tracing::debug!(tracks = listed.len(), written, "rebuilt unit locks");
+            }
+            Err(error) => {
+                tracing::warn!(%error, tracks = listed.len(), "failed to rebuild unit locks");
+            }
+        }
+    }
+}

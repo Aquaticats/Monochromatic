@@ -72,10 +72,14 @@ impl Controller {
             return;
         }
         let mut previous = std::mem::take(&mut self.previous_peaks);
-        previous.retain(|pending| {
+        let mut kept = Vec::with_capacity(previous.len());
+        for pending in previous.drain(..) {
             let result = match pending.try_result() {
-                PendingPeakStatus::Pending => return true,
-                PendingPeakStatus::Closed => return false,
+                PendingPeakStatus::Pending => {
+                    kept.push(pending);
+                    continue;
+                }
+                PendingPeakStatus::Closed => continue,
                 PendingPeakStatus::Ready(result) => result,
             };
             if result.fingerprint.is_some()
@@ -86,9 +90,8 @@ impl Controller {
             } else {
                 tracing::debug!("discarded a late measurement for a changed or removed file");
             }
-            return false;
-        });
-        self.previous_peaks = previous;
+        }
+        self.previous_peaks = kept;
     }
 
     /// What:
@@ -209,14 +212,14 @@ impl Controller {
     }
 
     /// Keep row marks independent from the desktop notification history.
-    /// A changed file may fail
-    /// again before any successful measurement.
+    /// A changed file may fail again before any successful measurement.
     /// Read metadata outside the lock and emit after releasing it.
     pub(crate) fn report_unplayable_once(&self, files: Vec<PathBuf>) {
-        let versions: Vec<_> = files.into_iter().map(|file| {
+        let mut versions = Vec::with_capacity(files.len());
+        for file in files {
             let version = crate::peakcache::fingerprint(&file);
-            return (file, version);
-        }).collect();
+            versions.push((file, version));
+        }
         let mut fresh = Vec::new();
         {
             let mut reported =

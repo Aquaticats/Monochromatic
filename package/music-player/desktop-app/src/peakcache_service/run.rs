@@ -1,0 +1,124 @@
+//! Actor loop and on-disk library opening for the encrypted peak cache.
+
+/// Import the owned root path of the cache folder.
+use std::path::PathBuf;
+/// Import shared ownership for the actor queues.
+use std::sync::Arc;
+
+/// Import the cache identity,
+/// library,
+/// and budget types shared with `truepeak-core`.
+use truepeak_core::{
+    CacheIdentity,
+    PrivacyCacheLibrary,
+    cache_budget,
+};
+
+/// Import the actor state from the sibling module.
+use super::actor::ActorState;
+/// Import the queue types and dequeue helper from the service module.
+use super::{
+    NextWork,
+    Read,
+    SharedQueues,
+    next_work,
+};
+
+/// Open the encrypted cache library at `root`.
+fn open_library(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    identity: CacheIdentity,
+) -> Option<PrivacyCacheLibrary> {
+    let Some(cache_dir) = root else {
+        tracing::debug!("no cache root; running degraded (no persistence)");
+        return None;
+    };
+    if cleanup_legacy && let Some(parent) = cache_dir.parent() {
+        crate::peakcache::cleanup_legacy_plain_caches(parent);
+    }
+    let (cap, transient) = cache_budget::current();
+    match PrivacyCacheLibrary::open(&cache_dir, identity, cap, transient) {
+        Ok(lib) => return Some(lib),
+        Err(error) => {
+            tracing::warn!(path = %cache_dir.display(), %error, "encrypted peak cache open failed; running degraded");
+            return None;
+        }
+    }
+}
+
+/// Actor loop serving reads strictly ahead of writes and flushing automatically.
+pub(super) fn run(
+    root: Option<PathBuf>,
+    cleanup_legacy: bool,
+    test_secret: Option<[u8; 32]>,
+    shared: Arc<SharedQueues>,
+) {
+    let identity = crate::peakcache::cache_identity();
+    let library = open_library(root, cleanup_legacy, identity);
+    let degraded = library.is_none();
+    let mut actor = ActorState::new(library, test_secret);
+    tracing::info!(degraded, "encrypted peak cache actor started");
+    loop {
+        match next_work(&shared, actor.save_deadline()) {
+            NextWork::Read(request) => match request {
+                Read::GetPath {
+                    path,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.get_path(&path));
+                }
+                Read::KnownPaths {
+                    paths,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.known_paths(&paths));
+                }
+                #[cfg(test)]
+                Read::Flush {
+                    reply,
+                } => {
+                    actor.flush();
+                    let _ = reply.send(());
+                }
+                Read::SealSelected {
+                    plaintext,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.seal_selected(&plaintext));
+                }
+                Read::OpenSelected {
+                    sealed,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.open_selected(&sealed));
+                }
+                Read::OpaqueRef {
+                    path,
+                    reply,
+                } => {
+                    let _ = reply.send(actor.opaque_ref(&path));
+                }
+            },
+            NextWork::WriteBatch(batch) => actor.put_batch(batch),
+            #[cfg(test)]
+            NextWork::FlushBarrier {
+                pending_writes,
+                reply,
+            } => {
+                if !pending_writes.is_empty() {
+                    actor.put_batch(pending_writes);
+                }
+                actor.flush();
+                let _ = reply.send(());
+            }
+            NextWork::RelockUnit(paths) => actor.relock_unit(&paths),
+            NextWork::SaveTick => actor.flush(),
+            NextWork::Stop => {
+                actor.flush();
+                break;
+            }
+        }
+    }
+    tracing::info!("encrypted peak cache actor stopped");
+}
