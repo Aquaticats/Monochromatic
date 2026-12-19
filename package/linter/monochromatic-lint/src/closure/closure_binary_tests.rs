@@ -850,8 +850,14 @@ fn a_missing_driver_is_a_warning_finding_with_a_status_of_its_own() {
 /// The compiler error of a Dylint library that did not build on a new compiler.
 /// Copied from `doc/troubleshooting/dylint-linting-6-6-0-does-not-compile-on-nightly-2026-12-15.md`,
 /// passage "Symptom",
-/// which records the run of 2026-12-15.
-const LIBRARY_COMPILE_ERROR: &str = "error: unexpected end of macro invocation\n   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69\n    |\n322 |         $crate::declare_lint!($(#[$attr])* $vis $NAME, $Level, $desc);\n    |                                                                     ^ missing tokens in macro arguments\n    |\nnote: while trying to match `,`\n   --> /home/user/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74\n    |\n822 |     ($(#[$attr:meta])* $vis: vis $NAME: ident, $Level: ident, $desc: expr,\n    |                                                                          ^\n\nerror: could not compile `monochromatic-lint-closure` (lib) due to 1 previous error\n";
+/// which records the run of 2026-12-15,
+/// with its paths under the test's fixture home.
+fn library_compile_error(home: &Path) -> String {
+    return format!(
+        "error: unexpected end of macro invocation\n   --> {home}/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69\n    |\n322 |         $crate::declare_lint!($(#[$attr])* $vis $NAME, $Level, $desc);\n    |                                                                     ^ missing tokens in macro arguments\n    |\nnote: while trying to match `,`\n   --> {home}/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74\n    |\n822 |     ($(#[$attr:meta])* $vis: vis $NAME: ident, $Level: ident, $desc: expr,\n    |                                                                          ^\n\nerror: could not compile `monochromatic-lint-closure` (lib) due to 1 previous error\n",
+        home = home.display()
+    );
+}
 
 /// A rule whose library cannot be built fails the run and says so at the end,
 /// naming the rule,
@@ -859,10 +865,11 @@ const LIBRARY_COMPILE_ERROR: &str = "error: unexpected end of macro invocation\n
 #[test]
 fn a_library_that_cannot_be_built_names_the_rule_at_the_end_and_is_no_pass() {
     let fixture: Fixture = Fixture::new();
+    let compile_error: String = library_compile_error(fixture.path.as_path());
     let stub = scenario(&[
         ("dylint-version.stdout", "cargo-dylint 6.3.0\n"),
         ("dylint.status", "101"),
-        ("dylint.stderr", LIBRARY_COMPILE_ERROR),
+        ("dylint.stderr", compile_error.as_str()),
     ]);
     let output: Run = run_on_machine(
         &fixture,
