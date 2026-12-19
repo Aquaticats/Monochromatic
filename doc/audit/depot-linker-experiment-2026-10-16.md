@@ -122,7 +122,7 @@ Allowance attribution and storage remain outside the accessible account evidence
 
 The initial directory choice attempted to create a child of `/home` as an unprivileged user.
 After probing the actual identity and home directory,
-the harness used `/home/runner/linker`.
+the harness used `~/linker` in the cloud sandbox.
 The first consumer assertion looked for scanner findings only on stdout;
 the scanner's diagnostic path uses stderr,
 so the corrected probe checks both streams while preserving exact expected exit statuses.

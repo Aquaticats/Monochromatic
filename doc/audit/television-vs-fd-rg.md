@@ -457,7 +457,7 @@ Tests and CI:
 
 Local validation:
 
-- `GO=/home/user/.local/share/mise/installs/go/1.26.4/bin/go make test` passed.
+- `GO=~/.local/share/mise/installs/go/1.26.4/bin/go make test` passed.
   This is not an exact CI reproduction because fzf CI pins Go `1.23`.
 - `make itest` could not run because local Ruby is not installed.
   This means fzf was not fully validated against its upstream integration suite here.
@@ -832,8 +832,8 @@ CARGO_BUILD_JOBS=2 cargo test --locked --workspace --features pcre2
 
 # fzf
 cd /tmp/agent/fzf-20260615
-GO=/home/user/.local/share/mise/installs/go/1.26.4/bin/go make test
-GO=/home/user/.local/share/mise/installs/go/1.26.4/bin/go make all
+GO=~/.local/share/mise/installs/go/1.26.4/bin/go make test
+GO=~/.local/share/mise/installs/go/1.26.4/bin/go make all
 printf 'alpha\nbeta\ngamma\n' | ./target/fzf-linux_amd64 --filter=alp
 make itest
 

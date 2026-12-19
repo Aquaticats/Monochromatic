@@ -190,12 +190,12 @@
             "source": "7b31a6eebec64e193e4165cf7125f781daebf719",
             "artifacts": [
               {
-                "path": "/home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/release/music-player",
+                "path": "~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/release/music-player",
                 "bytes": 53790520,
                 "sha256": "59e365a380f5a92f2057db7f10b8cb027d15cd8857fa8b1975145e353b1e1da3"
               },
               {
-                "path": "/home/runner/work/Monochromatic/Monochromatic/package/cli/nested-wayland-session/target/release/monochromatic-nested-wayland-session",
+                "path": "~/work/Monochromatic/Monochromatic/package/cli/nested-wayland-session/target/release/monochromatic-nested-wayland-session",
                 "bytes": 9191840,
                 "sha256": "6b112ddb63bde429c9b85ea13eb2d27f839323e1e0a4549f742dbb57995adf23"
               }
@@ -333,12 +333,12 @@
             "source": "7b31a6eebec64e193e4165cf7125f781daebf719",
             "artifacts": [
               {
-                "path": "/home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/release/music-player",
+                "path": "~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/release/music-player",
                 "bytes": 53790520,
                 "sha256": "59e365a380f5a92f2057db7f10b8cb027d15cd8857fa8b1975145e353b1e1da3"
               },
               {
-                "path": "/home/runner/work/Monochromatic/Monochromatic/package/cli/nested-wayland-session/target/release/monochromatic-nested-wayland-session",
+                "path": "~/work/Monochromatic/Monochromatic/package/cli/nested-wayland-session/target/release/monochromatic-nested-wayland-session",
                 "bytes": 9191840,
                 "sha256": "6b112ddb63bde429c9b85ea13eb2d27f839323e1e0a4549f742dbb57995adf23"
               }

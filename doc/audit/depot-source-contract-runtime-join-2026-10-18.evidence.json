@@ -6121,7 +6121,7 @@
         "blob": "24b7e496a781905ce0719444a7eb03a18ac13908",
         "headings": [
           "@monochromatic-dev/dev-script-deps-update",
-          "/var/home/user/Monochromatic",
+          "~/Monochromatic",
           "Why it exists",
           "What it does",
           "Limits",

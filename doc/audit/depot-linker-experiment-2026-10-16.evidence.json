@@ -188,183 +188,183 @@
       "stderr": ""
     },
     "captured": {
-      "cwd": "/home/runner/linker/package/cli/forbidden-strings",
+      "cwd": "~/linker/package/cli/forbidden-strings",
       "args": [
         "-m64",
-        "/home/runner/linker/captured/1-symbols.o",
-        "/home/runner/linker/captured/2-forbidden_strings-cc1d4a79899a7c79.02gb9eu6g4l9n9krxmudtmqix.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/3-forbidden_strings-cc1d4a79899a7c79.03muqqx3nwcnd7887d6swotbt.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/4-forbidden_strings-cc1d4a79899a7c79.05x203my4ila5fjotxj83r71k.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/5-forbidden_strings-cc1d4a79899a7c79.0ayoq8soqnxvlg50ft9ng95pw.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/6-forbidden_strings-cc1d4a79899a7c79.0g53fxkt8f4isurw00hosr140.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/7-forbidden_strings-cc1d4a79899a7c79.10rtp2ce5immph5tykkpdo8f5.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/8-forbidden_strings-cc1d4a79899a7c79.11ul7gte3v9797pl8gpiih73u.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/9-forbidden_strings-cc1d4a79899a7c79.1ppaoahud26t62gdpfxljqrqs.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/10-forbidden_strings-cc1d4a79899a7c79.1qhgost419hern1rn5xrlohh9.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/11-forbidden_strings-cc1d4a79899a7c79.2dq19pcvsiqjy8xek3m4kqetx.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/12-forbidden_strings-cc1d4a79899a7c79.2vli36s1yc4kt0uhpvso32c8n.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/13-forbidden_strings-cc1d4a79899a7c79.35tot5fycpn2g6ux1wwr24xpg.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/14-forbidden_strings-cc1d4a79899a7c79.3faiwp9sa9boihspqj0tcj7xo.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/15-forbidden_strings-cc1d4a79899a7c79.3gg008rzbzyws4tier8otjcz0.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/16-forbidden_strings-cc1d4a79899a7c79.3q729ybxg4smsza2nrk4yu0gv.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/17-forbidden_strings-cc1d4a79899a7c79.3r25gga3kvzgcy25umqb9kf0r.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/18-forbidden_strings-cc1d4a79899a7c79.4ku3my6smosv3e4f0jr59ev7q.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/19-forbidden_strings-cc1d4a79899a7c79.50uzl1oh8otmfyh2tuovzer3q.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/20-forbidden_strings-cc1d4a79899a7c79.5jy1zf7ba003yq0zveu77446o.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/21-forbidden_strings-cc1d4a79899a7c79.5opggms7wy0vgxgyuvo0mddro.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/22-forbidden_strings-cc1d4a79899a7c79.68n0nk5flwfadu3uywewsw490.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/23-forbidden_strings-cc1d4a79899a7c79.6febkb7oxdtv5s2ero0894vsi.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/24-forbidden_strings-cc1d4a79899a7c79.6kaazk52qgx407i1lb9ppfebo.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/25-forbidden_strings-cc1d4a79899a7c79.71lr1afuqmpvryii7mx8fy3k5.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/26-forbidden_strings-cc1d4a79899a7c79.7iikayzckktv9dbxdtqn7rj4j.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/27-forbidden_strings-cc1d4a79899a7c79.889xxlujinnt0yqstb0npegdt.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/28-forbidden_strings-cc1d4a79899a7c79.8dyxclsktojo67y7c2pfp5fit.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/29-forbidden_strings-cc1d4a79899a7c79.8rcdw5pybrd1asmnv683f1y6a.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/30-forbidden_strings-cc1d4a79899a7c79.975lm84d7rnark2joc4t7m23g.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/31-forbidden_strings-cc1d4a79899a7c79.98qmz54f2ojlryizphitibu9i.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/32-forbidden_strings-cc1d4a79899a7c79.99tkcm4z96iiyho24g7wk7e5e.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/33-forbidden_strings-cc1d4a79899a7c79.9vngnytoe4z8b98a5ccmvqqi3.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/34-forbidden_strings-cc1d4a79899a7c79.a45ylc7leg9clpnvmhxiif4nv.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/35-forbidden_strings-cc1d4a79899a7c79.a9ctlzig14x4nw2wrlz6q2eih.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/36-forbidden_strings-cc1d4a79899a7c79.azen53637na2xzi5rp3r2kwkj.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/37-forbidden_strings-cc1d4a79899a7c79.b022t2xyupkxpdf9rnww4keci.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/38-forbidden_strings-cc1d4a79899a7c79.bmbanhtbrcsp60xinwmhuaaaq.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/39-forbidden_strings-cc1d4a79899a7c79.bvpt7ognq8az20t5u30ocer7p.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/40-forbidden_strings-cc1d4a79899a7c79.c0zfqiln1vwkp686obo30nw4n.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/41-forbidden_strings-cc1d4a79899a7c79.c8feolyyw6gwew1d7l4o1igi7.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/42-forbidden_strings-cc1d4a79899a7c79.coibr94i9ox81ff4r26lovajp.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/43-forbidden_strings-cc1d4a79899a7c79.cwclczohq9jeklo0eg9fxhlni.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/44-forbidden_strings-cc1d4a79899a7c79.cz1pbwcgluiyskkaon0njxn2r.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/45-forbidden_strings-cc1d4a79899a7c79.d3qeqb9y63v4ftobrlcsj8fzv.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/46-forbidden_strings-cc1d4a79899a7c79.egxs7a2np9zl9i28m4yj03shf.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/47-forbidden_strings-cc1d4a79899a7c79.eohex4eggt3yj8gerkctd1br8.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/48-forbidden_strings-cc1d4a79899a7c79.erp5ci7fcbdm31ep525lwts24.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/49-forbidden_strings-cc1d4a79899a7c79.errmwcr7eofurmut286fxnryq.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/50-forbidden_strings-cc1d4a79899a7c79.f3quzadx4865l60o47xlgh83z.1x947jy.rcgu.o",
-        "/home/runner/linker/captured/51-forbidden_strings-cc1d4a79899a7c79.1kcthyjrsngznzj4c5fnkchf5.1x947jy.rcgu.o",
+        "~/linker/captured/1-symbols.o",
+        "~/linker/captured/2-forbidden_strings-cc1d4a79899a7c79.02gb9eu6g4l9n9krxmudtmqix.1x947jy.rcgu.o",
+        "~/linker/captured/3-forbidden_strings-cc1d4a79899a7c79.03muqqx3nwcnd7887d6swotbt.1x947jy.rcgu.o",
+        "~/linker/captured/4-forbidden_strings-cc1d4a79899a7c79.05x203my4ila5fjotxj83r71k.1x947jy.rcgu.o",
+        "~/linker/captured/5-forbidden_strings-cc1d4a79899a7c79.0ayoq8soqnxvlg50ft9ng95pw.1x947jy.rcgu.o",
+        "~/linker/captured/6-forbidden_strings-cc1d4a79899a7c79.0g53fxkt8f4isurw00hosr140.1x947jy.rcgu.o",
+        "~/linker/captured/7-forbidden_strings-cc1d4a79899a7c79.10rtp2ce5immph5tykkpdo8f5.1x947jy.rcgu.o",
+        "~/linker/captured/8-forbidden_strings-cc1d4a79899a7c79.11ul7gte3v9797pl8gpiih73u.1x947jy.rcgu.o",
+        "~/linker/captured/9-forbidden_strings-cc1d4a79899a7c79.1ppaoahud26t62gdpfxljqrqs.1x947jy.rcgu.o",
+        "~/linker/captured/10-forbidden_strings-cc1d4a79899a7c79.1qhgost419hern1rn5xrlohh9.1x947jy.rcgu.o",
+        "~/linker/captured/11-forbidden_strings-cc1d4a79899a7c79.2dq19pcvsiqjy8xek3m4kqetx.1x947jy.rcgu.o",
+        "~/linker/captured/12-forbidden_strings-cc1d4a79899a7c79.2vli36s1yc4kt0uhpvso32c8n.1x947jy.rcgu.o",
+        "~/linker/captured/13-forbidden_strings-cc1d4a79899a7c79.35tot5fycpn2g6ux1wwr24xpg.1x947jy.rcgu.o",
+        "~/linker/captured/14-forbidden_strings-cc1d4a79899a7c79.3faiwp9sa9boihspqj0tcj7xo.1x947jy.rcgu.o",
+        "~/linker/captured/15-forbidden_strings-cc1d4a79899a7c79.3gg008rzbzyws4tier8otjcz0.1x947jy.rcgu.o",
+        "~/linker/captured/16-forbidden_strings-cc1d4a79899a7c79.3q729ybxg4smsza2nrk4yu0gv.1x947jy.rcgu.o",
+        "~/linker/captured/17-forbidden_strings-cc1d4a79899a7c79.3r25gga3kvzgcy25umqb9kf0r.1x947jy.rcgu.o",
+        "~/linker/captured/18-forbidden_strings-cc1d4a79899a7c79.4ku3my6smosv3e4f0jr59ev7q.1x947jy.rcgu.o",
+        "~/linker/captured/19-forbidden_strings-cc1d4a79899a7c79.50uzl1oh8otmfyh2tuovzer3q.1x947jy.rcgu.o",
+        "~/linker/captured/20-forbidden_strings-cc1d4a79899a7c79.5jy1zf7ba003yq0zveu77446o.1x947jy.rcgu.o",
+        "~/linker/captured/21-forbidden_strings-cc1d4a79899a7c79.5opggms7wy0vgxgyuvo0mddro.1x947jy.rcgu.o",
+        "~/linker/captured/22-forbidden_strings-cc1d4a79899a7c79.68n0nk5flwfadu3uywewsw490.1x947jy.rcgu.o",
+        "~/linker/captured/23-forbidden_strings-cc1d4a79899a7c79.6febkb7oxdtv5s2ero0894vsi.1x947jy.rcgu.o",
+        "~/linker/captured/24-forbidden_strings-cc1d4a79899a7c79.6kaazk52qgx407i1lb9ppfebo.1x947jy.rcgu.o",
+        "~/linker/captured/25-forbidden_strings-cc1d4a79899a7c79.71lr1afuqmpvryii7mx8fy3k5.1x947jy.rcgu.o",
+        "~/linker/captured/26-forbidden_strings-cc1d4a79899a7c79.7iikayzckktv9dbxdtqn7rj4j.1x947jy.rcgu.o",
+        "~/linker/captured/27-forbidden_strings-cc1d4a79899a7c79.889xxlujinnt0yqstb0npegdt.1x947jy.rcgu.o",
+        "~/linker/captured/28-forbidden_strings-cc1d4a79899a7c79.8dyxclsktojo67y7c2pfp5fit.1x947jy.rcgu.o",
+        "~/linker/captured/29-forbidden_strings-cc1d4a79899a7c79.8rcdw5pybrd1asmnv683f1y6a.1x947jy.rcgu.o",
+        "~/linker/captured/30-forbidden_strings-cc1d4a79899a7c79.975lm84d7rnark2joc4t7m23g.1x947jy.rcgu.o",
+        "~/linker/captured/31-forbidden_strings-cc1d4a79899a7c79.98qmz54f2ojlryizphitibu9i.1x947jy.rcgu.o",
+        "~/linker/captured/32-forbidden_strings-cc1d4a79899a7c79.99tkcm4z96iiyho24g7wk7e5e.1x947jy.rcgu.o",
+        "~/linker/captured/33-forbidden_strings-cc1d4a79899a7c79.9vngnytoe4z8b98a5ccmvqqi3.1x947jy.rcgu.o",
+        "~/linker/captured/34-forbidden_strings-cc1d4a79899a7c79.a45ylc7leg9clpnvmhxiif4nv.1x947jy.rcgu.o",
+        "~/linker/captured/35-forbidden_strings-cc1d4a79899a7c79.a9ctlzig14x4nw2wrlz6q2eih.1x947jy.rcgu.o",
+        "~/linker/captured/36-forbidden_strings-cc1d4a79899a7c79.azen53637na2xzi5rp3r2kwkj.1x947jy.rcgu.o",
+        "~/linker/captured/37-forbidden_strings-cc1d4a79899a7c79.b022t2xyupkxpdf9rnww4keci.1x947jy.rcgu.o",
+        "~/linker/captured/38-forbidden_strings-cc1d4a79899a7c79.bmbanhtbrcsp60xinwmhuaaaq.1x947jy.rcgu.o",
+        "~/linker/captured/39-forbidden_strings-cc1d4a79899a7c79.bvpt7ognq8az20t5u30ocer7p.1x947jy.rcgu.o",
+        "~/linker/captured/40-forbidden_strings-cc1d4a79899a7c79.c0zfqiln1vwkp686obo30nw4n.1x947jy.rcgu.o",
+        "~/linker/captured/41-forbidden_strings-cc1d4a79899a7c79.c8feolyyw6gwew1d7l4o1igi7.1x947jy.rcgu.o",
+        "~/linker/captured/42-forbidden_strings-cc1d4a79899a7c79.coibr94i9ox81ff4r26lovajp.1x947jy.rcgu.o",
+        "~/linker/captured/43-forbidden_strings-cc1d4a79899a7c79.cwclczohq9jeklo0eg9fxhlni.1x947jy.rcgu.o",
+        "~/linker/captured/44-forbidden_strings-cc1d4a79899a7c79.cz1pbwcgluiyskkaon0njxn2r.1x947jy.rcgu.o",
+        "~/linker/captured/45-forbidden_strings-cc1d4a79899a7c79.d3qeqb9y63v4ftobrlcsj8fzv.1x947jy.rcgu.o",
+        "~/linker/captured/46-forbidden_strings-cc1d4a79899a7c79.egxs7a2np9zl9i28m4yj03shf.1x947jy.rcgu.o",
+        "~/linker/captured/47-forbidden_strings-cc1d4a79899a7c79.eohex4eggt3yj8gerkctd1br8.1x947jy.rcgu.o",
+        "~/linker/captured/48-forbidden_strings-cc1d4a79899a7c79.erp5ci7fcbdm31ep525lwts24.1x947jy.rcgu.o",
+        "~/linker/captured/49-forbidden_strings-cc1d4a79899a7c79.errmwcr7eofurmut286fxnryq.1x947jy.rcgu.o",
+        "~/linker/captured/50-forbidden_strings-cc1d4a79899a7c79.f3quzadx4865l60o47xlgh83z.1x947jy.rcgu.o",
+        "~/linker/captured/51-forbidden_strings-cc1d4a79899a7c79.1kcthyjrsngznzj4c5fnkchf5.1x947jy.rcgu.o",
         "-Wl,--as-needed",
         "-Wl,-Bstatic",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_subscriber-64468625bf9a0b75.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsharded_slab-51f407b1f8b48766.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liblazy_static-88555bc1b2914d1d.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libmatchers-bdfe3f06ab66050a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libnu_ansi_term-67b0a71bd97004f0.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libthread_local-d2138b63bb88c1e4.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_log-3f835d4ad9ebb659.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libforbidden_strings-c3e9bfba32d9315e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_index-4269ef24b76dd62e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libfnv-95115466e4c231ec.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_bitmap-8fabf6c6d64a7b0b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_lock-cd91a15d67243df1.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_tempfile-89a7e6490af704f4.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtempfile-24fa2fc54f6ac9dc.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgetrandom-46df31b4812de973.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/librustix-0bbd07584888a30b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liblinux_raw_sys-6d0a3f15496062b8.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_fs-016818e92bf4c909.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_path-755110eecefad119.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_traverse-703f6a14379fac5a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_revwalk-dfad464a79374fce.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_hashtable-35d789ed60c655d5.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libhashbrown-364282455a4940b1.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libequivalent-25399173825e99b6.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liballocator_api2-6e25163fdb1dd883.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libfoldhash-3333ee0b30478997.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_commitgraph-fc0ed7525ab959d1.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_chunk-68fbc80ff388d748.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libnonempty-a7eaac94892ca6c9.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libmemmap2-2f05e234a216319c.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libbitflags-34ffab15ef8c418d.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_object-1b72ea8b5cc98132.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_actor-9abb5a88f74b112b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_date-bfef27d24c4a752e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libitoa-ff69257625bca679.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_error-c5247071e9629b23.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libjiff-bcc8ba8e18d8a82e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_validate-9652c5e5d8376497.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libfiletime-91079610b6b2f402.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_hash-200365cbc30c38fe.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_features-e3404f4e5c501065.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_utils-17a2e17f2a096b9a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libfastrand-24c0f31d71561a4a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libunicode_normalization-0740cfb22d40e415.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtinyvec-1745e34a39112acf.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtinyvec_macros-4fe9bd22c77458c7.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgix_trace-65be3cff336ee12f.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libprodash-20bd71fd5e3dbdcc.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libparking_lot-58d5026e49ccbb61.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libparking_lot_core-24e0142718240f8a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liblibc-8b196f7502cbc52e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsmallvec-4089a1bfab04e640.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liblock_api-ce1e33db51c2bd80.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libscopeguard-e543de243d36abc8.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsha2-c8647970494ddb7f.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libfaster_hex-12334c3fb6c5bb6b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libthiserror-dd9de64efc75fc2a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsha1_checked-7145616ee32f0841.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsha1-cbda71f97751a8e6.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcpufeatures-ea877f994fc11ea8.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcfg_if-64ca5c2fe1696850.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libdigest-13aecc7e83a4a0db.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libblock_buffer-0ced544df8837df8.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcrypto_common-a62630554c452b5f.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libgeneric_array-616f8c6a93aab323.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtypenum-162300667113ba85.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/librayon-d409b04ec6ebfc57.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/librayon_core-16198bbd056e200b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libeither-b6f09237bd5c306b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libignore-fd076a7be0306f69.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libwalkdir-7831a18c15315d66.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libsame_file-0f9f2198881c500d.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_deque-dc608a2ce64f2087.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_epoch-125cfdc38a7bd4a1.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_utils-b5c298dc408ca6a2.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libglobset-dd17e39e676013bf.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/liblog-cbeaf8a056a0628c.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libbstr-fff1ed3d53c95741.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libforbidden_regex-fe80069fcc13fd88.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libbincode-cbfddf06258b6f35.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtracing-622036d08eabe85e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libpin_project_lite-479fbad2e14883e3.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_core-dd7b53d176162bf3.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libonce_cell-46e127293b98af71.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libregex_automata-0c69e61479bf9f09.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libregex_syntax-aaac8cf84799e049.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libaho_corasick-0b69576f8094c913.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libmemchr-bd0e357c88d77aeb.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libserde-34ff24d82e494c52.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libserde_core-f05742c7c75efb9b.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libclap-406acb7c77da6c3d.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libclap_builder-169a3238a244e632.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libstrsim-7f576e2721d67c3a.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libanstream-fc63be38ea4379e1.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle_query-16bbcee7f244ee9d.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libis_terminal_polyfill-e6f86f7a6d0385a6.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libcolorchoice-48bf524e6265ef4e.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle_parse-2ea3a1cb65ba59cf.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libutf8parse-a9ef95d6354caad4.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libclap_lex-9e7648546743d63c.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle-388f1bdbf8983e39.rlib",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/libanyhow-b2680067fd55f306.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libstd-7e719de9c4abc98f.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libpanic_unwind-4c962e8757b7fd52.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libobject-9ab214bf508f4fb2.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libmemchr-e57d23b4cf2c7093.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libaddr2line-b2546485fb156a81.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libgimli-a024a39c5ca178d0.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcfg_if-77a19c181a6f6522.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_demangle-23edf219dcb73297.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libstd_detect-ce90372c8b94015d.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libhashbrown-bd00bf133bcf4229.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_std_workspace_alloc-e4d7e1d94de777fa.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libminiz_oxide-4ee1421476c1c513.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libadler2-e749a99f48dba5bc.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libunwind-87f8da15080ba246.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/liblibc-6cf0fcd942b0e793.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_std_workspace_core-fb3f24e4abf4be88.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/liballoc-3988244237fec6ee.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1d288395a3394ed3.rlib",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcompiler_builtins-2d9557d6e902a200.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_subscriber-64468625bf9a0b75.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsharded_slab-51f407b1f8b48766.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liblazy_static-88555bc1b2914d1d.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libmatchers-bdfe3f06ab66050a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libnu_ansi_term-67b0a71bd97004f0.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libthread_local-d2138b63bb88c1e4.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_log-3f835d4ad9ebb659.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libforbidden_strings-c3e9bfba32d9315e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_index-4269ef24b76dd62e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libfnv-95115466e4c231ec.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_bitmap-8fabf6c6d64a7b0b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_lock-cd91a15d67243df1.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_tempfile-89a7e6490af704f4.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtempfile-24fa2fc54f6ac9dc.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgetrandom-46df31b4812de973.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/librustix-0bbd07584888a30b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liblinux_raw_sys-6d0a3f15496062b8.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_fs-016818e92bf4c909.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_path-755110eecefad119.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_traverse-703f6a14379fac5a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_revwalk-dfad464a79374fce.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_hashtable-35d789ed60c655d5.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libhashbrown-364282455a4940b1.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libequivalent-25399173825e99b6.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liballocator_api2-6e25163fdb1dd883.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libfoldhash-3333ee0b30478997.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_commitgraph-fc0ed7525ab959d1.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_chunk-68fbc80ff388d748.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libnonempty-a7eaac94892ca6c9.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libmemmap2-2f05e234a216319c.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libbitflags-34ffab15ef8c418d.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_object-1b72ea8b5cc98132.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_actor-9abb5a88f74b112b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_date-bfef27d24c4a752e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libitoa-ff69257625bca679.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_error-c5247071e9629b23.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libjiff-bcc8ba8e18d8a82e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_validate-9652c5e5d8376497.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libfiletime-91079610b6b2f402.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_hash-200365cbc30c38fe.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_features-e3404f4e5c501065.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_utils-17a2e17f2a096b9a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libfastrand-24c0f31d71561a4a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libunicode_normalization-0740cfb22d40e415.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtinyvec-1745e34a39112acf.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtinyvec_macros-4fe9bd22c77458c7.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgix_trace-65be3cff336ee12f.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libprodash-20bd71fd5e3dbdcc.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libparking_lot-58d5026e49ccbb61.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libparking_lot_core-24e0142718240f8a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liblibc-8b196f7502cbc52e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsmallvec-4089a1bfab04e640.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liblock_api-ce1e33db51c2bd80.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libscopeguard-e543de243d36abc8.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsha2-c8647970494ddb7f.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libfaster_hex-12334c3fb6c5bb6b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libthiserror-dd9de64efc75fc2a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsha1_checked-7145616ee32f0841.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsha1-cbda71f97751a8e6.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcpufeatures-ea877f994fc11ea8.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcfg_if-64ca5c2fe1696850.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libdigest-13aecc7e83a4a0db.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libblock_buffer-0ced544df8837df8.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcrypto_common-a62630554c452b5f.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libgeneric_array-616f8c6a93aab323.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtypenum-162300667113ba85.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/librayon-d409b04ec6ebfc57.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/librayon_core-16198bbd056e200b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libeither-b6f09237bd5c306b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libignore-fd076a7be0306f69.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libwalkdir-7831a18c15315d66.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libsame_file-0f9f2198881c500d.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_deque-dc608a2ce64f2087.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_epoch-125cfdc38a7bd4a1.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcrossbeam_utils-b5c298dc408ca6a2.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libglobset-dd17e39e676013bf.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/liblog-cbeaf8a056a0628c.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libbstr-fff1ed3d53c95741.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libforbidden_regex-fe80069fcc13fd88.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libbincode-cbfddf06258b6f35.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtracing-622036d08eabe85e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libpin_project_lite-479fbad2e14883e3.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libtracing_core-dd7b53d176162bf3.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libonce_cell-46e127293b98af71.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libregex_automata-0c69e61479bf9f09.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libregex_syntax-aaac8cf84799e049.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libaho_corasick-0b69576f8094c913.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libmemchr-bd0e357c88d77aeb.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libserde-34ff24d82e494c52.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libserde_core-f05742c7c75efb9b.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libclap-406acb7c77da6c3d.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libclap_builder-169a3238a244e632.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libstrsim-7f576e2721d67c3a.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libanstream-fc63be38ea4379e1.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle_query-16bbcee7f244ee9d.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libis_terminal_polyfill-e6f86f7a6d0385a6.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libcolorchoice-48bf524e6265ef4e.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle_parse-2ea3a1cb65ba59cf.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libutf8parse-a9ef95d6354caad4.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libclap_lex-9e7648546743d63c.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libanstyle-388f1bdbf8983e39.rlib",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/libanyhow-b2680067fd55f306.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libstd-7e719de9c4abc98f.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libpanic_unwind-4c962e8757b7fd52.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libobject-9ab214bf508f4fb2.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libmemchr-e57d23b4cf2c7093.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libaddr2line-b2546485fb156a81.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libgimli-a024a39c5ca178d0.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcfg_if-77a19c181a6f6522.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_demangle-23edf219dcb73297.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libstd_detect-ce90372c8b94015d.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libhashbrown-bd00bf133bcf4229.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_std_workspace_alloc-e4d7e1d94de777fa.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libminiz_oxide-4ee1421476c1c513.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libadler2-e749a99f48dba5bc.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libunwind-87f8da15080ba246.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/liblibc-6cf0fcd942b0e793.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/librustc_std_workspace_core-fb3f24e4abf4be88.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/liballoc-3988244237fec6ee.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcore-1d288395a3394ed3.rlib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib/libcompiler_builtins-2d9557d6e902a200.rlib",
         "-Wl,-Bdynamic",
         "-lgcc_s",
         "-lutil",
@@ -374,15 +374,15 @@
         "-ldl",
         "-lc",
         "-L",
-        "/home/runner/linker/package/cli/forbidden-strings/target/debug/deps/rustc7aKJCP/raw-dylibs",
-        "-B/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld",
+        "~/linker/package/cli/forbidden-strings/target/debug/deps/rustc7aKJCP/raw-dylibs",
+        "-B~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/bin/gcc-ld",
         "-fuse-ld=lld",
         "-Wl,--eh-frame-hdr",
         "-Wl,-z,noexecstack",
         "-L",
-        "/home/runner/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib",
+        "~/.rustup/toolchains/stable-x86_64-unknown-linux-gnu/lib/rustlib/x86_64-unknown-linux-gnu/lib",
         "-o",
-        "/home/runner/linker/scanner",
+        "~/linker/scanner",
         "-Wl,--gc-sections",
         "-pie",
         "-Wl,-z,relro,-z,now",
@@ -416,13 +416,13 @@
             "elapsedMs": 2.5132189999999355,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.42545999999993,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -453,13 +453,13 @@
             "elapsedMs": 2.1706190000002152,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.624168999999938,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -490,13 +490,13 @@
             "elapsedMs": 1.7568100000000868,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3549889999999323,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -527,13 +527,13 @@
             "elapsedMs": 1.8826199999998607,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3392590000000837,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -564,13 +564,13 @@
             "elapsedMs": 1.6441690000001472,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.2592689999999038,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -601,13 +601,13 @@
             "elapsedMs": 2.9502689999999347,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.305779000000257,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -638,13 +638,13 @@
             "elapsedMs": 1.8614689999999428,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 3.3393989999999576,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -675,13 +675,13 @@
             "elapsedMs": 1.650050000000192,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.2393090000000484,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -712,13 +712,13 @@
             "elapsedMs": 1.595589999999902,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.1719790000001922,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -749,13 +749,13 @@
             "elapsedMs": 2.003479000000425,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.4669990000002144,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -786,13 +786,13 @@
             "elapsedMs": 2.070369000000028,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.7275600000002669,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -823,13 +823,13 @@
             "elapsedMs": 2.0846200000000863,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.594698999999764,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -860,13 +860,13 @@
             "elapsedMs": 2.163188999999875,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.6366999999991094,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -897,13 +897,13 @@
             "elapsedMs": 2.084708999999748,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.5139790000002904,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -934,13 +934,13 @@
             "elapsedMs": 2.1188090000005104,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.547019000000546,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -971,13 +971,13 @@
             "elapsedMs": 2.1054000000003725,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.553729000000203,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1008,13 +1008,13 @@
             "elapsedMs": 1.8965290000005552,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.4560599999995247,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1045,13 +1045,13 @@
             "elapsedMs": 2.064658999999665,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.547668999999587,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1082,13 +1082,13 @@
             "elapsedMs": 2.1112899999998263,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.526198999999906,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1119,13 +1119,13 @@
             "elapsedMs": 1.8267390000000887,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.2641499999999724,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1156,13 +1156,13 @@
             "elapsedMs": 1.8500889999995707,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3600290000003952,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1193,13 +1193,13 @@
             "elapsedMs": 2.019029000000046,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.5299190000005183,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1230,13 +1230,13 @@
             "elapsedMs": 2.0195089999997435,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.454660000000331,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1267,13 +1267,13 @@
             "elapsedMs": 1.5816190000005008,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.1629599999996572,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1304,13 +1304,13 @@
             "elapsedMs": 1.8532590000004348,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3451500000001033,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1341,13 +1341,13 @@
             "elapsedMs": 2.2446790000003602,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.4756189999998242,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1378,13 +1378,13 @@
             "elapsedMs": 2.115839000000051,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.572349000000031,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1415,13 +1415,13 @@
             "elapsedMs": 1.7322199999998702,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3176690000000235,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1452,13 +1452,13 @@
             "elapsedMs": 1.763928999998825,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3392100000000937,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1489,13 +1489,13 @@
             "elapsedMs": 2.282239000000118,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.6501900000002934,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1526,13 +1526,13 @@
             "elapsedMs": 1.9986389999994572,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.4605289999999513,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1563,13 +1563,13 @@
             "elapsedMs": 1.7098800000003394,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.304958999999144,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1600,13 +1600,13 @@
             "elapsedMs": 1.9495889999998326,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3395990000008169,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1637,13 +1637,13 @@
             "elapsedMs": 2.2019490000002406,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.5720090000013442,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1674,13 +1674,13 @@
             "elapsedMs": 2.0844989999986865,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.5498790000001463,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1711,13 +1711,13 @@
             "elapsedMs": 1.9623289999999542,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.4504890000007435,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1748,13 +1748,13 @@
             "elapsedMs": 1.8676589999995485,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.3656689999988885,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"
@@ -1785,13 +1785,13 @@
             "elapsedMs": 2.1330589999997756,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.7569690000000264,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1822,13 +1822,13 @@
             "elapsedMs": 2.285268999999971,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.731829000000289,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  mold 2.30.0 (compatible with GNU ld)\n  [    25]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    52]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n\n"
@@ -1859,13 +1859,13 @@
             "elapsedMs": 1.7854189999998198,
             "status": 1,
             "stdout": "",
-            "stderr": "/home/runner/linker/fail.txt:1 rule=0\n"
+            "stderr": "~/linker/fail.txt:1 rule=0\n"
           },
           "missing": {
             "elapsedMs": 1.332010000000082,
             "status": 2,
             "stdout": "",
-            "stderr": "forbidden-strings: read rules /home/runner/linker/absent-rules.txt: No such file or directory (os error 2)\n"
+            "stderr": "forbidden-strings: read rules ~/linker/absent-rules.txt: No such file or directory (os error 2)\n"
           }
         },
         "comment": "\nString dump of section '.comment':\n  [     0]  GCC: (Ubuntu 14.2.0-4ubuntu2~24.04.1) 14.2.0\n  [    2e]  rustc version 1.99.1 (58cf8f9c3 2026-10-13)\n  [    5a]  Linker: Ubuntu LLD 18.1.3\n\n"

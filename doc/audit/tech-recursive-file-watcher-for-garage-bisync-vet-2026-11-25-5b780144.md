@@ -310,7 +310,7 @@ Terms that appear later are recorded in the ledger without appending further que
 ## Query log
 
 Every query below ran on 2026-11-25 between 17:22 and 17:41 -05:00,
-from `/home/user/Monochromatic`,
+from `~/Monochromatic`,
 against providers reached over the network or from the local toolchain.
 "New screening survivors" records the outcome after screening,
 not the discovery status at query time.
@@ -2845,7 +2845,7 @@ Common context for every probe:
   x86_64,
   2 CPUs.
 - Working directory:
-  `/home/user/Monochromatic`,
+  `~/Monochromatic`,
   branch `main`.
 - Evidence kinds:
   registry API responses,

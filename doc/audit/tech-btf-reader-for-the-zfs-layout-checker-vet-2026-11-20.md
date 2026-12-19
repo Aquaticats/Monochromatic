@@ -1448,7 +1448,7 @@ Response kept as `keep/crates-io-q-btf-page-1-2026-11-20.json` beside this repor
 No new parser appeared between the round and this report.
 
 The kept discovery artifacts,
-under `/home/user/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/`
+under `~/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -4393,7 +4393,7 @@ Internal:
 
 Kept evidence:
 
-- `/home/user/temp/agent/zfs-layout-checker-reader-vet-report-final-check-wording-fixed-2026-11-20/scratch/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-vet-report-final-check-wording-fixed-2026-11-20/scratch/keep/`,
   this revision's own records:
   the count script that recomputes every family and arm the report prints under the C2 label the report prints,
   its output,
@@ -4402,7 +4402,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/zfs-layout-checker-reader-vet-report-recheck-findings-fixed-2026-11-20/scratch/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-vet-report-recheck-findings-fixed-2026-11-20/scratch/keep/`,
   the third revision's own records:
   the matrix over the remaining finalists,
   its arms and its output,
@@ -4425,7 +4425,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/zfs-layout-checker-reader-vet-report-gate-review-findings-fixed-2026-11-20/scratch/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-vet-report-gate-review-findings-fixed-2026-11-20/scratch/keep/`,
   the second revision's own records:
   the recomputed matrix and its output,
   the staged report and the pre-lint copy,
@@ -4436,7 +4436,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
+- `~/temp/agent/gate-recheck-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
   the gate re-check the third revision answered:
   its review,
   its independent matrix and output,
@@ -4448,7 +4448,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
+- `~/temp/agent/gate-final-check-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
   the gate final check this revision answers:
   its review,
   its count script and output for both matrices in both readings of the C2 label,
@@ -4461,7 +4461,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
+- `~/temp/agent/gate-review-of-the-btf-reader-vet-report-on-sonnet-2026-11-20/keep/`,
   the independent review the second revision answers,
   its recomputation of the first revision's matrix,
   the two `aarch64` build logs and their driver,
@@ -4470,7 +4470,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-finalist-validation-2026-11-20/keep/`,
   its `README.md`,
   `report-from-summary.md`,
   `evidence/btf-rs-2.0.1/`,
@@ -4479,7 +4479,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-discovery-finished-2026-11-20/keep/`,
   its `README.md`,
   `report-from-summary.md`,
   the three query listings,
@@ -4488,7 +4488,7 @@ Kept evidence:
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
-- `/home/user/temp/agent/zfs-layout-checker-reader-vet-report-2026-11-20/keep/`,
+- `~/temp/agent/zfs-layout-checker-reader-vet-report-2026-11-20/keep/`,
   the first revision's fingerprint script,
   registry response and lock record.
   (scratch,

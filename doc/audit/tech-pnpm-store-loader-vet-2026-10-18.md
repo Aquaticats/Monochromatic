@@ -74,7 +74,7 @@ is a separate later action with its own decision record.
 ## Context (measured facts)
 
 Host toolchain,
-measured on 2026-10-18 in `/var/home/user/Monochromatic`:
+measured on 2026-10-18 in `~/Monochromatic`:
 
 - pnpm 12.14.0 (`pnpm --version`),
   installed by mise (`pnpm = "latest"`,

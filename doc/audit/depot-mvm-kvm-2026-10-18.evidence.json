@@ -1605,7 +1605,7 @@
                     "libvirt",
                     "push",
                     "depot-current",
-                    "/home/runner/temp/agent/depot-current-mvm-EvhXPA/owned-input.bin",
+                    "~/temp/agent/depot-current-mvm-EvhXPA/owned-input.bin",
                     "/root/temp/agent/owned-f2ddd6f4e55a621b234e527d6472e63d.bin"
                   ],
                   "startedAt": "2026-10-18T07:48:22.588Z",
@@ -1626,7 +1626,7 @@
                     "pull",
                     "depot-current",
                     "/root/temp/agent/owned-f2ddd6f4e55a621b234e527d6472e63d.bin",
-                    "/home/runner/temp/agent/depot-current-mvm-EvhXPA/owned-output.bin"
+                    "~/temp/agent/depot-current-mvm-EvhXPA/owned-output.bin"
                   ],
                   "startedAt": "2026-10-18T07:48:22.917Z",
                   "finishedAt": "2026-10-18T07:48:23.250Z",
@@ -1691,7 +1691,7 @@
               "rawSha256": "5bd2607e9ff1e56474e4219716307a796d28da8dd5684c24b1aad8701d5736cb",
               "value": {
                 "roots": [
-                  "/home/runner/temp/agent/depot-current-mvm-EvhXPA/.cache/libvirt",
+                  "~/temp/agent/depot-current-mvm-EvhXPA/.cache/libvirt",
                   "/run/user/1001/d-F8hJJO/c/libvirt",
                   "/run/user/1001/d-F8hJJO/libvirt"
                 ],
@@ -2188,7 +2188,7 @@
                       "libvirt",
                       "push",
                       "depot-current",
-                      "/home/runner/temp/agent/depot-current-mvm-EvhXPA/owned-input.bin",
+                      "~/temp/agent/depot-current-mvm-EvhXPA/owned-input.bin",
                       "/root/temp/agent/owned-f2ddd6f4e55a621b234e527d6472e63d.bin"
                     ],
                     "startedAt": "2026-10-18T07:48:22.588Z",
@@ -2209,7 +2209,7 @@
                       "pull",
                       "depot-current",
                       "/root/temp/agent/owned-f2ddd6f4e55a621b234e527d6472e63d.bin",
-                      "/home/runner/temp/agent/depot-current-mvm-EvhXPA/owned-output.bin"
+                      "~/temp/agent/depot-current-mvm-EvhXPA/owned-output.bin"
                     ],
                     "startedAt": "2026-10-18T07:48:22.917Z",
                     "finishedAt": "2026-10-18T07:48:23.250Z",
@@ -3111,7 +3111,7 @@
                   "libvirt",
                   "push",
                   "depot-current",
-                  "/home/runner/temp/agent/depot-current-mvm-Gk0jN3/owned-input.bin",
+                  "~/temp/agent/depot-current-mvm-Gk0jN3/owned-input.bin",
                   "/root/temp/agent/owned-b11ed459b7f1c9f139724bdd494f0026.bin"
                 ],
                 "startedAt": "2026-10-18T08:09:25.969Z",
@@ -3132,7 +3132,7 @@
                   "pull",
                   "depot-current",
                   "/root/temp/agent/owned-b11ed459b7f1c9f139724bdd494f0026.bin",
-                  "/home/runner/temp/agent/depot-current-mvm-Gk0jN3/owned-output.bin"
+                  "~/temp/agent/depot-current-mvm-Gk0jN3/owned-output.bin"
                 ],
                 "startedAt": "2026-10-18T08:09:26.464Z",
                 "finishedAt": "2026-10-18T08:09:26.869Z",
@@ -3197,7 +3197,7 @@
             "rawSha256": "64b99209646900bd6434491c0ba49b8839f49a761b407a06a8e80b5bdb867cc1",
             "value": {
               "roots": [
-                "/home/runner/temp/agent/depot-current-mvm-Gk0jN3/.cache/libvirt",
+                "~/temp/agent/depot-current-mvm-Gk0jN3/.cache/libvirt",
                 "/run/user/1001/d-DErgEb/c/libvirt",
                 "/run/user/1001/d-DErgEb/libvirt"
               ],
@@ -3645,7 +3645,7 @@
                     "libvirt",
                     "push",
                     "depot-current",
-                    "/home/runner/temp/agent/depot-current-mvm-Gk0jN3/owned-input.bin",
+                    "~/temp/agent/depot-current-mvm-Gk0jN3/owned-input.bin",
                     "/root/temp/agent/owned-b11ed459b7f1c9f139724bdd494f0026.bin"
                   ],
                   "startedAt": "2026-10-18T08:09:25.969Z",
@@ -3666,7 +3666,7 @@
                     "pull",
                     "depot-current",
                     "/root/temp/agent/owned-b11ed459b7f1c9f139724bdd494f0026.bin",
-                    "/home/runner/temp/agent/depot-current-mvm-Gk0jN3/owned-output.bin"
+                    "~/temp/agent/depot-current-mvm-Gk0jN3/owned-output.bin"
                   ],
                   "startedAt": "2026-10-18T08:09:26.464Z",
                   "finishedAt": "2026-10-18T08:09:26.869Z",
@@ -4202,7 +4202,7 @@
             "rawSha256": "04a39e68d968abf277ae18cc73d5c4087b716a93d31449407c7560199e7427ea",
             "value": {
               "roots": [
-                "/home/runner/temp/agent/depot-current-mvm-FWgeoJ/.cache/libvirt",
+                "~/temp/agent/depot-current-mvm-FWgeoJ/.cache/libvirt",
                 "/run/user/1001/d-NPrREn/c/libvirt",
                 "/run/user/1001/d-NPrREn/libvirt"
               ],
@@ -13294,7 +13294,7 @@
               "rawSha256": "394421f69d66a73c825457c3576767880ab799d6a8a62bea9c1430ca7bad9344",
               "value": {
                 "roots": [
-                  "/home/runner/temp/agent/depot-current-mvm-zvKukS/.cache/libvirt",
+                  "~/temp/agent/depot-current-mvm-zvKukS/.cache/libvirt",
                   "/run/user/1001/d-NJgUWI/c/libvirt",
                   "/run/user/1001/d-NJgUWI/libvirt"
                 ],
@@ -16044,7 +16044,7 @@
                     "libvirt",
                     "push",
                     "depot-current",
-                    "/home/runner/temp/agent/depot-current-mvm-hPAD34/owned-input.bin",
+                    "~/temp/agent/depot-current-mvm-hPAD34/owned-input.bin",
                     "/root/temp/agent/owned-76265b2b3641542ef8c6e72c278137f8.bin"
                   ],
                   "startedAt": "2026-10-18T12:07:47.966Z",
@@ -16065,7 +16065,7 @@
                     "pull",
                     "depot-current",
                     "/root/temp/agent/owned-76265b2b3641542ef8c6e72c278137f8.bin",
-                    "/home/runner/temp/agent/depot-current-mvm-hPAD34/owned-output.bin"
+                    "~/temp/agent/depot-current-mvm-hPAD34/owned-output.bin"
                   ],
                   "startedAt": "2026-10-18T12:07:48.666Z",
                   "finishedAt": "2026-10-18T12:07:49.274Z",
@@ -16130,7 +16130,7 @@
               "rawSha256": "a5b4d187caea13daa2476182f03712e9656a46cec15aa4f55f8b75347e9b2ddf",
               "value": {
                 "roots": [
-                  "/home/runner/temp/agent/depot-current-mvm-hPAD34/.cache/libvirt",
+                  "~/temp/agent/depot-current-mvm-hPAD34/.cache/libvirt",
                   "/run/user/1001/d-Sd0o2m/c/libvirt",
                   "/run/user/1001/d-Sd0o2m/libvirt"
                 ],
@@ -16600,7 +16600,7 @@
                       "libvirt",
                       "push",
                       "depot-current",
-                      "/home/runner/temp/agent/depot-current-mvm-hPAD34/owned-input.bin",
+                      "~/temp/agent/depot-current-mvm-hPAD34/owned-input.bin",
                       "/root/temp/agent/owned-76265b2b3641542ef8c6e72c278137f8.bin"
                     ],
                     "startedAt": "2026-10-18T12:07:47.966Z",
@@ -16621,7 +16621,7 @@
                       "pull",
                       "depot-current",
                       "/root/temp/agent/owned-76265b2b3641542ef8c6e72c278137f8.bin",
-                      "/home/runner/temp/agent/depot-current-mvm-hPAD34/owned-output.bin"
+                      "~/temp/agent/depot-current-mvm-hPAD34/owned-output.bin"
                     ],
                     "startedAt": "2026-10-18T12:07:48.666Z",
                     "finishedAt": "2026-10-18T12:07:49.274Z",

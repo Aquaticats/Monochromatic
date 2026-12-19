@@ -90,8 +90,8 @@ base category,
 and overlays,
 canonicalized as sorted-key compact JSON
 (RFC 8785 equivalent for this ASCII-only input) and hashed with SHA-256.
-The exact canonical input is `/var/home/user/temp/agent/schemars-vet-2026-10-29/fingerprint-input.json`
-and the generator is `/var/home/user/temp/agent/schemars-vet-2026-10-29/scripts/fingerprint.py`.
+The exact canonical input is `~/temp/agent/schemars-vet-2026-10-29/fingerprint-input.json`
+and the generator is `~/temp/agent/schemars-vet-2026-10-29/scripts/fingerprint.py`.
 
 Active audit owner:
 none;
@@ -235,7 +235,7 @@ so each defaults to weight 1.
 All crates.io API queries used `https://crates.io/api/v1/crates?...&per_page=100&sort=relevance`,
 with no include or exclude filter,
 pages fetched until exhaustion or until the provider returned HTTP 400.
-Raw page files are in `/var/home/user/temp/agent/schemars-vet-2026-10-29/discovery/` as `qNN-*.pN.json`.
+Raw page files are in `~/temp/agent/schemars-vet-2026-10-29/discovery/` as `qNN-*.pN.json`.
 The fetcher is `scripts/crates-query.ts`.
 
 ### Source class 1: crates.io registry
@@ -445,7 +445,7 @@ All are inspectable open-source local technology unless noted.
   593,835,289 total and 224,582,601 recent downloads,
   last published 2026-10-12,
   repository `https://github.com/GREsau/schemars`.
-  Shallow clone `/var/home/user/temp/agent/schemars-2026-10-29` at commit `4791bb7352555d339e45658ca09c092ed9fa1f5d`;
+  Shallow clone `~/temp/agent/schemars-2026-10-29` at commit `4791bb7352555d339e45658ca09c092ed9fa1f5d`;
   `git rev-parse v1.2.3` returns the same commit,
   so the tag equals the clone head.
   The crates.io package has not yet been compared with that tag (`.cargo_vcs_info.json` check pending).
@@ -813,7 +813,7 @@ Two judgement calls were noticed and left open:
 
 ## Scratch paths, clones, and fixtures for reuse
 
-Under `/var/home/user/temp/agent/`:
+Under `~/temp/agent/`:
 
 - `schemars-vet-2026-10-29/scripts/`:
   `crates-query.ts`,

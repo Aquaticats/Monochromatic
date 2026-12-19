@@ -67,7 +67,7 @@ album or track.
   60 Hz frame-callback timer pacing the app (the nested window is minimized in the host session).
   Neither sway nor weston was used.
 - Binary:
-  `bin/music-player` extracted from the release tarball into `/home/user/temp/agent/relmeasure/app/`,
+  `bin/music-player` extracted from the release tarball into `~/temp/agent/relmeasure/app/`,
   run from there;
   no interpreter or build tool ran inside the download directory.
 - Audio:
@@ -89,8 +89,7 @@ album or track.
 
 ### Libraries
 
-`/home/user/temp/agent/relmeasure/tools/make-library.ts` writes 0.5 second mono 16-bit 44.1 kHz sine tones with
-distinct names.
+`~/temp/agent/relmeasure/tools/make-library.ts` writes 0.5 second mono 16-bit 44.1 kHz sine tones with distinct names.
 The tracks are far shorter than real music,
 which makes analysis per track much cheaper than on a real library.
 Claims about analysis therefore name the per-track and the per-row part separately.
@@ -108,7 +107,7 @@ The desktop libraries have one folder `00 Anthology` with half of the tracks and
 
 ### Run kinds
 
-All runs are driven by `/home/user/temp/agent/relmeasure/tools/desktop.ts`,
+All runs are driven by `~/temp/agent/relmeasure/tools/desktop.ts`,
 started by `suite.ts`
 (repetitions interleaved:
 for each repetition every size,
@@ -919,7 +918,7 @@ which is set once in the shell that runs them:
 ```bash
 # shell: private adb environment, then install, library, one cold sweep and one scroll window
 export HOME=relmeasure/emu-3/home ANDROID_USER_HOME=relmeasure/emu-3/home/.android
-export ANDROID_ADB_SERVER_PORT=5857 ANDROID_HOME=/home/user/Android/Sdk
+export ANDROID_ADB_SERVER_PORT=5857 ANDROID_HOME=~/Android/Sdk
 adb -s emulator-5842 uninstall dev.monochromatic.musicplayer
 adb -s emulator-5842 install relmeasure/download/music-player-0.1.3-android.apk
 adb -s emulator-5842 push relmeasure/alib-10000/Music/. /sdcard/Music/
