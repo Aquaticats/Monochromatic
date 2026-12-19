@@ -125,15 +125,15 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeInv
     mtime_ns: jlong,
 ) -> jboolean {
     let Some(service) = service_ref(handle) else {
-        return 0;
+        return false;
     };
     let Some(listed) =
         read_listed(&mut env, "nativeInvalidateTrack", &folder, &name, size, mtime_ns)
     else {
-        return 0;
+        return false;
     };
     let Some(cid) = content_id_from_fd(fd, &listed.name, listed.size) else {
-        return 0;
+        return false;
     };
-    return u8::from(service.forget(listed, cid));
+    return service.forget(listed, cid);
 }
