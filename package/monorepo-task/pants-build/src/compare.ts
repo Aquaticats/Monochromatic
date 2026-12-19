@@ -3458,7 +3458,7 @@ function probeHandlerSource(): string {
 const capturePath = process.argv[2] ?? ''
 const command = process.argv[3] ?? ''
 const args = process.argv.slice(4)
-if ((args.length === 1) && (args[0] === '--version')) {
+if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version'))) {
   process.exit(0)
 }
 const env = {}
@@ -3795,28 +3795,64 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
 }
 
 /**
+ Collect every environment variable name a target and its steps declare, plus
+ the standard environment names the generator always copies.
+
+ @param plan - task plan to inspect
+
+ @returns declared environment names
+ */
+function declaredProbeEnvNames(plan: TaskPlan,): Set<string> {
+  const names = new Set([
+    'PATH',
+    'HOME',
+    'CARGO_HOME',
+    'RUSTUP_HOME',
+    ...Object.keys(plan.extraEnv ?? {},),
+    ...(plan.extraEnvNames ?? []),
+  ],);
+  for (const step of plan.steps ?? []) {
+    if (step.plan !== undefined) {
+      for (const name of declaredProbeEnvNames(step.plan,)) {
+        names.add(name,);
+      }
+    }
+  }
+  return names;
+}
+
+/**
  Normalize one probed invocation against its copy root.
 
  @param invocation - raw captured invocation
 
  @param copyRoot - fresh copy root
 
+ @param allowedEnvNames - environment names the target declares
+
  @returns normalized invocation
  */
 function normalizeProbeInvocation({
   invocation,
   copyRoot,
+  allowedEnvNames,
 }: {
   readonly invocation: ProbeInvocation;
   readonly copyRoot: string;
+  readonly allowedEnvNames: ReadonlySet<string>;
 },): ProbeInvocation {
+  /**
+   Pants shim directory prepended to PATH, which is runner scaffolding.
+   */
+  const pantsShimRoot = invocation.env._PANTS_SHIM_ROOT;
   /**
    normalized environment entries.
    */
   const env: Record<string, string> = {};
   for (const key of Object.keys(invocation.env,)
     .toSorted()) {
-    if (key.startsWith('PANTS_BUILD_COMPARE_PROBE',)
+    if (!allowedEnvNames.has(key,)
+      || key.startsWith('PANTS_BUILD_COMPARE_PROBE',)
       || PROBE_ENV_IGNORED_NAMES.has(key,)) {
       continue;
     }
@@ -3827,8 +3863,29 @@ function normalizeProbeInvocation({
     if (value === undefined) {
       continue;
     }
+    if (key === 'PATH') {
+      const delimiter = sep === '\\' ? ';' : ':';
+      env[key] = value
+        .split(delimiter,)
+        .filter(function notShimRoot(entry: string,): boolean {
+          return pantsShimRoot === undefined
+            || ((entry !== pantsShimRoot)
+              && (!entry.startsWith(`${pantsShimRoot}${sep}`,)));
+        },)
+        .map(function normalizePathEntry(entry: string,): string {
+          return replaceRoot({
+            text: entry,
+            root: copyRoot,
+          },);
+        },)
+        .join(delimiter,);
+      continue;
+    }
+    const normalizedValue = value.startsWith('.',)
+      ? resolvePath(invocation.cwd, value,)
+      : value;
     env[key] = replaceRoot({
-      text: value,
+      text: normalizedValue,
       root: copyRoot,
     },);
   }
@@ -3885,11 +3942,13 @@ function compareProbeInvocations({
   taskRunRoot,
   pantsInvocations,
   pantsRoot,
+  allowedEnvNames,
 }: {
   readonly taskRunInvocations: readonly ProbeInvocation[];
   readonly taskRunRoot: string;
   readonly pantsInvocations: readonly ProbeInvocation[];
   readonly pantsRoot: string;
+  readonly allowedEnvNames: ReadonlySet<string>;
 },): string[] {
   /**
    Canonicalize and sort one arm's invocations.
@@ -3915,6 +3974,7 @@ function compareProbeInvocations({
         return normalizeProbeInvocation({
           invocation,
           copyRoot: root,
+          allowedEnvNames,
         },);
       },)
       .toSorted(function byInvocation(
@@ -4330,6 +4390,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         taskRunRoot: taskRunCopy.root,
         pantsInvocations: await readProbeCapture(pantsCapture,),
         pantsRoot: pantsCopy.root,
+        allowedEnvNames: declaredProbeEnvNames(selected.plan,),
       },);
       results.push({
         taskName: selected.taskName,

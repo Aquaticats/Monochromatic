@@ -114,10 +114,18 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version` fingerprint probe is answered without recording.
+a `--version` or `-Version` fingerprint probe is answered without recording.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
+Only the environment names the target declares are compared:
+`PATH`,
+`HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+its env table and the names it copies;
+Pants' shim directory is removed from `PATH` and relative path values are
+resolved against the command's working directory before comparing.
 The report prints a `probed <spec>` line and one `probe difference:` line for
 each difference in the command arguments or differing environment variable names,
 never printing environment values;

@@ -172,6 +172,7 @@ run = "node release.js"
 run = "node publish.js"
 
 [tasks."publish:differ"]
+env = { PROBE_DIFFERENCE = "same" }
 run = "node publish.js"
 
 [tasks.masked]
@@ -208,7 +209,7 @@ if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.t
 if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
   if (task === 'publish:match' || task === 'publish:differ') {
     const region = task === 'publish:differ' && ARM === 'pants' ? 'eu' : 'us'
-    const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)} }
+    const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)}, UNDECLARED_HOST_VARIABLE: ARM }
     if (task === 'publish:differ') {
       childEnv.PROBE_DIFFERENCE = ARM
     }
