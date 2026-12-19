@@ -42,11 +42,8 @@ use std::fs;
 /// the trait that adds `write_all` to standard error.
 use std::io::Write;
 
-/// Imports the borrowed and owned path types.
-use std::path::{
-    Path,
-    PathBuf,
-};
+/// Imports the owned path type.
+use std::path::PathBuf;
 
 /// Imports `Command` (build and start a program).
 use std::process::Command;
@@ -82,10 +79,10 @@ mod running_as_a_child;
 /// Imports the start that replaces this process with the program that was checked.
 use self::starting_without_a_shell::exec_through_the_kernel;
 
-/// Imports `exit_code_of`,
-/// `run_program`,
-/// `warn_about_workspace` from the child start.
-use self::running_as_a_child::{
+/// Re-exports the child start,
+/// the exit-status mapping,
+/// and the workspace warning the shadow writes before it looks up pnpm.
+pub use self::running_as_a_child::{
     exit_code_of,
     run_program,
     warn_about_workspace,
