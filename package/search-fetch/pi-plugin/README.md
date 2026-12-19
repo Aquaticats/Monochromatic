@@ -62,13 +62,13 @@ The reader locates the store in this order:
    or the filesystem root.
 
 Decryption needs the `sops` executable on `PATH`.
-The identity chain mirrors mise:
-`MISE_SOPS_AGE_KEY`,
-`MISE_SOPS_AGE_KEY_FILE`,
+The identity chain reads:
 `SOPS_AGE_KEY_FILE`,
 `SOPS_AGE_KEY`,
-then `age.txt` in the mise configuration directory
-(`${MISE_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/mise}/age.txt`).
+then `age.txt` in the monochromatic-dev configuration directory
+(`${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`),
+falling back to the legacy mise directory's `age.txt`
+(`${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`) when the new file is missing.
 
 The reader returns only requested keys that the environment did not supply,
 and it never mutates `process.env`.

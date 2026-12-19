@@ -195,7 +195,8 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   `check:builds` reports it when it differs from the lockfile.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
-  `.*`,
+  `.*` stays ignored except `.claude-plugin/` at the root and in plugin packages,
+  whose catalog and plugin manifests the Claude Code plugin source tests declare as inputs;
   `node_modules/`,
   `target/` and the retired package folders stay ignored.
 - Workspace dependency entries include `package.json` workspace links and

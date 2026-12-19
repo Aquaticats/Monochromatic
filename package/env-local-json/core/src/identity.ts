@@ -1,12 +1,13 @@
 /**
- Decryption identity resolution from mise's sops/age environment variable precedence,
- then the configuration directory's `age.txt`; mise's `sops.age_key` and
- `sops.age_key_file` settings are not read.
+ Decryption identity resolution from sops's environment variables, then the age
+ identity file under the monochromatic-dev configuration directory, with a
+ fallback to the legacy mise configuration directory when the new file is
+ missing.
 
- The order is `MISE_SOPS_AGE_KEY`, an existing `MISE_SOPS_AGE_KEY_FILE`, an
- existing `SOPS_AGE_KEY_FILE`, `SOPS_AGE_KEY`, then the mise configuration
- directory's `age.txt` (honoring `MISE_CONFIG_DIR`, then `XDG_CONFIG_HOME`,
- then `$HOME/.config`). Missing identities name every candidate consulted.
+ The order is an existing `SOPS_AGE_KEY_FILE`, `SOPS_AGE_KEY`, then
+ `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`, then
+ `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`. Missing identities name
+ every candidate consulted.
 
  @module
  */
@@ -20,9 +21,11 @@ import {
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
 import {
+  AGE_IDENTITY_FILE_NAME,
   CURATED_CHILD_ENV_NAMES,
   CURATED_EDITOR_ENV_NAMES,
-  MISE_AGE_IDENTITY_FILE_NAME,
+  LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+  MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME,
 } from './constants.ts';
 import { isNonBlank, } from './environment.ts';
 import { EnvLocalJsonMissingIdentityError, } from './errors.ts';
@@ -35,11 +38,6 @@ import type { EnvLocalJsonEnvironment, } from './types.ts';
  */
 const identityLogger = tagged({ tag: 'envLocalJsonIdentity', },);
 
-/**
- Directory name under `$HOME/.config` that holds mise configuration.
- */
-const MISE_CONFIG_DIRECTORY_NAME = 'mise';
-
 //endregion Constants
 
 //region Types
@@ -48,13 +46,42 @@ const MISE_CONFIG_DIRECTORY_NAME = 'mise';
  Environment name or configuration root that supplied the identity.
  */
 export type SopsIdentitySource =
-  | 'MISE_SOPS_AGE_KEY'
-    | 'MISE_SOPS_AGE_KEY_FILE'
-    | 'SOPS_AGE_KEY_FILE'
+  | 'SOPS_AGE_KEY_FILE'
     | 'SOPS_AGE_KEY'
-    | 'mise-config-dir'
-    | 'xdg-config-home'
-    | 'home-config';
+    | 'monochromatic-dev-xdg-config-home'
+    | 'monochromatic-dev-home-config'
+    | 'legacy-mise-xdg-config-home'
+    | 'legacy-mise-home-config';
+
+/**
+ One default age identity file path and where it came from.
+ */
+export type AgeIdentityLocation = {
+  /**
+   Absolute path of the age identity file.
+   */
+  readonly path: string;
+
+  /**
+   Configuration root that supplied the path.
+   */
+  readonly source: SopsIdentitySource;
+};
+
+/**
+ The preferred age identity path and its legacy fallback.
+ */
+export type AgeIdentityLocations = {
+  /**
+   Identity path under the monochromatic-dev configuration directory.
+   */
+  readonly preferred: AgeIdentityLocation;
+
+  /**
+   Legacy identity path under the mise configuration directory.
+   */
+  readonly legacy: AgeIdentityLocation;
+};
 
 /**
  Resolved decryption identity.
@@ -89,7 +116,7 @@ export type ResolveSopsIdentityOptions = {
   readonly env: EnvLocalJsonEnvironment;
 
   /**
-   Home directory used for the default mise configuration path.
+   Home directory used for the default configuration path.
    */
   readonly home: string;
 };
@@ -177,58 +204,76 @@ function describeEnvironmentState(value: unknown,): string {
 //region Configuration directory
 
 /**
- Resolves the mise configuration directory and which source named it.
+ Resolves the default age identity paths under the XDG configuration root or
+ the home directory's `.config` directory.
 
- @param env - environment holding configuration-directory overrides
+ @param env - environment holding the optional XDG configuration override
 
  @param home - fallback home directory
 
- @returns absolute configuration directory and source label
+ @returns preferred and legacy identity locations with their sources
 
  @example
  ```ts
- miseConfigurationBase({ env, home }); // { dir: '/home/user/.config/mise', source: 'home-config' }
+ defaultAgeIdentityLocations({ env, home });
+ // { preferred: { path: '/home/user/.config/monochromatic-dev/age.txt', ... }, ... }
  ```
  */
-function miseConfigurationBase({
+export function defaultAgeIdentityLocations({
   env,
   home,
 }: {
   readonly env: EnvLocalJsonEnvironment;
   readonly home: string;
-},): {
-  readonly dir: string;
-  readonly source: SopsIdentitySource;
-} {
-  /**
-   Explicit mise configuration directory, when set.
-   */
-  const configured = env.MISE_CONFIG_DIR;
-  if (isNonBlank(configured,))
-    return {
-      dir: configured,
-      source: 'mise-config-dir',
-    };
+},): AgeIdentityLocations {
   /**
    XDG configuration root, when set.
    */
   const xdg = env.XDG_CONFIG_HOME;
   if (isNonBlank(xdg,)) {
     return {
-      dir: join(
-        xdg,
-        MISE_CONFIG_DIRECTORY_NAME,
-      ),
-      source: 'xdg-config-home',
+      preferred: {
+        path: join(
+          xdg,
+          MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME,
+          AGE_IDENTITY_FILE_NAME,
+        ),
+        source: 'monochromatic-dev-xdg-config-home',
+      },
+      legacy: {
+        path: join(
+          xdg,
+          LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+          AGE_IDENTITY_FILE_NAME,
+        ),
+        source: 'legacy-mise-xdg-config-home',
+      },
     };
   }
+  /**
+   Default configuration root under the home directory.
+   */
+  const configRoot = join(
+    home,
+    '.config',
+  );
   return {
-    dir: join(
-      home,
-      '.config',
-      MISE_CONFIG_DIRECTORY_NAME,
-    ),
-    source: 'home-config',
+    preferred: {
+      path: join(
+        configRoot,
+        MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME,
+        AGE_IDENTITY_FILE_NAME,
+      ),
+      source: 'monochromatic-dev-home-config',
+    },
+    legacy: {
+      path: join(
+        configRoot,
+        LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+        AGE_IDENTITY_FILE_NAME,
+      ),
+      source: 'legacy-mise-home-config',
+    },
   };
 }
 
@@ -237,13 +282,13 @@ function miseConfigurationBase({
 //region Identity resolution
 
 /**
- Resolves the decryption identity from the environment variables in mise's order,
- then the configuration directory's `age.txt`; mise's settings-file identity
- sources are not read.
+ Resolves the decryption identity from sops's environment variables, then the
+ monochromatic-dev configuration directory's `age.txt`, falling back to the
+ legacy mise directory's `age.txt` when the new file is missing.
 
  @param env - environment holding identity variables
 
- @param home - home directory for the default mise identity path
+ @param home - home directory for the default identity paths
 
  @returns first usable inline or file identity
 
@@ -263,41 +308,6 @@ export async function resolveSopsIdentity({
    Ordered descriptions of every candidate consulted, for the error report.
    */
   const candidates: string[] = [];
-
-  /**
-   Inline key from mise's own variable.
-   */
-  const miseInlineKey = env.MISE_SOPS_AGE_KEY;
-  if (isNonBlank(miseInlineKey,)) {
-    identityLogger.debug('using MISE_SOPS_AGE_KEY as inline identity',);
-    return {
-      kind: 'inline',
-      source: 'MISE_SOPS_AGE_KEY',
-      value: miseInlineKey,
-    };
-  }
-  candidates.push(`MISE_SOPS_AGE_KEY (${describeEnvironmentState(miseInlineKey,)})`,);
-
-  /**
-   Identity file named by mise's file variable.
-   */
-  const miseKeyFile = env.MISE_SOPS_AGE_KEY_FILE;
-  if (isNonBlank(miseKeyFile,)) {
-    if (await isExistingFile({ path: miseKeyFile, },)) {
-      identityLogger.debug(`using MISE_SOPS_AGE_KEY_FILE ${miseKeyFile}`,);
-      return {
-        kind: 'file',
-        source: 'MISE_SOPS_AGE_KEY_FILE',
-        value: miseKeyFile,
-      };
-    }
-    candidates.push(`MISE_SOPS_AGE_KEY_FILE (${miseKeyFile}, missing)`,);
-  }
-  else {
-    candidates.push(
-      `MISE_SOPS_AGE_KEY_FILE (${describeEnvironmentState(miseKeyFile,)})`,
-    );
-  }
 
   /**
    Identity file named by sops's own file variable.
@@ -333,28 +343,35 @@ export async function resolveSopsIdentity({
   candidates.push(`SOPS_AGE_KEY (${describeEnvironmentState(sopsInlineKey,)})`,);
 
   /**
-   Configuration directory holding the default mise age identity.
+   Preferred and legacy default identity locations.
    */
-  const base = miseConfigurationBase({
+  const {
+    preferred,
+    legacy,
+  } = defaultAgeIdentityLocations({
     env,
     home,
   },);
-  /**
-   Default identity path under the resolved mise configuration directory.
-   */
-  const defaultPath = join(
-    base.dir,
-    MISE_AGE_IDENTITY_FILE_NAME,
-  );
-  if (await isExistingFile({ path: defaultPath, },)) {
-    identityLogger.debug(`using mise identity ${defaultPath}`,);
+
+  if (await isExistingFile({ path: preferred.path, },)) {
+    identityLogger.debug(`using monochromatic-dev identity ${preferred.path}`,);
     return {
       kind: 'file',
-      source: base.source,
-      value: defaultPath,
+      source: preferred.source,
+      value: preferred.path,
     };
   }
-  candidates.push(`${defaultPath} (mise identity default, missing)`,);
+  candidates.push(`${preferred.path} (monochromatic-dev identity default, missing)`,);
+
+  if (await isExistingFile({ path: legacy.path, },)) {
+    identityLogger.debug(`using legacy mise identity ${legacy.path}`,);
+    return {
+      kind: 'file',
+      source: legacy.source,
+      value: legacy.path,
+    };
+  }
+  candidates.push(`${legacy.path} (legacy mise identity fallback, missing)`,);
 
   throw new EnvLocalJsonMissingIdentityError({ candidates, },);
 }

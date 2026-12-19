@@ -90,8 +90,9 @@ The harness subprocess scrub in `@deepseek-ai/dsh-subprocess` drops names
 matching `KEY|PASSWORD|SECRET|TOKEN` and names beginning with `DSH_`.
 That drops `SOPS_AGE_KEY_FILE` and the other environment identity names even
 when the host has them,
-so only the final fallback in the identity chain is reachable:
-the mise default `~/.config/mise/age.txt`.
+so only the default identity files in the chain are reachable:
+`~/.config/monochromatic-dev/age.txt`,
+with `~/.config/mise/age.txt` as the legacy fallback when the new file is missing.
 `HOME`,
 `PATH`,
 and `ENV_LOCAL_JSON_PATH` survive the scrub,

@@ -140,9 +140,10 @@ until the owner names it and it joins `MANIFEST_EDITING_VERBS`.
   The shadow leaves the caller's directory and all arguments unchanged.
   A missing,
   repeated or unusable directory leaves the diagnostic to pnpm.
-  Only the file's presence is tested;
-  the YAML is never read.
-  With no such directory the shadow says nothing and pnpm runs.
+  The workspace file is read for its top-level `storeDir:` setting only;
+  no other YAML key is read.
+  With no such directory the shadow says nothing,
+  sets no store variable and pnpm runs.
 - The tree under the workspace root is walked in parallel with the `ignore` crate,
   which honors `.gitignore`,
   even when the workspace is not a git checkout.
@@ -267,8 +268,18 @@ because the notice follows pnpm's text.
 
 The arguments reach pnpm as the caller gave them,
 and so does the environment:
-the shadow adds two variables at every start and removes or rewrites nothing else.
+the shadow adds two shadow-guard variables at every start and removes nothing else.
+When the workspace's `pnpm-workspace.yaml` has a `storeDir:` setting,
+the shadow also sets `PNPM_CONFIG_STORE_DIR` to that setting with `${HOME}` replaced by the
+canonical spelling of the existing home directory,
+overriding an inherited value for the real pnpm (and every shadow between it and the caller).
+Canonicalizing only home works before the store exists on a fresh clone,
+and keeps pnpm's relative workspace links valid when the home directory is reached through a
+symbolic link (`doc/troubleshooting/pnpm-symlinked-store-path.md`).
+A workspace with no `storeDir:` setting leaves the variable untouched.
 Measured 2026-12-10T13:07:22-05:00 against the release binary built from this branch,
+before the store-directory variable was added,
+for the two shadow-guard variables:
 in a folder of the round's own with a `HOME`,
 a `PATH` and an `XDG_RUNTIME_DIR` of its own,
 with a stand-in `pnpm` that printed its `argv[0]`,

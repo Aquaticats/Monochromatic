@@ -8,10 +8,10 @@
  @module
  */
 
-import { join, } from 'node:path';
 import { readOrdinaryFile, } from './read-ordinary-file.ts';
 import { presenceOfPath, } from './what-the-operating-system-answered.ts';
 import {
+  defaultAgeIdentityLocations,
   resolveSopsIdentity,
   type SopsIdentity,
 } from '@monochromatic-dev/env-local-json-core/ts/identity.ts';
@@ -189,7 +189,7 @@ export async function valuesInTheAgeIdentity({
   readonly home: string;
 },): Promise<ValuesInTheAgeIdentity> {
   /**
-   The identity mise and sops agree on, resolved by the reader that owns those rules.
+   The identity sops and the reader agree on, resolved by the reader that owns those rules.
    */
   const identity = await identityOfThisMachine({
     environment,
@@ -208,7 +208,7 @@ export async function valuesInTheAgeIdentity({
 }
 
 /**
- Resolves the identity mise and sops agree on.
+ Resolves the identity sops and the reader agree on.
 
  @param environment - the environment naming an identity
 
@@ -265,11 +265,11 @@ async function identityOfThisMachine({
 }
 
 /**
- Says whether this machine declares an age identity, by one of the variables mise reads or by its own default file.
+ Says whether this machine declares an age identity, by one of the variables sops reads or by one of its default files.
 
  @param environment - the environment naming an identity
 
- @param home - the home folder the default file is in
+ @param home - the home folder the default files are in
 
  @returns whether an identity is declared at all
 
@@ -292,8 +292,6 @@ async function identityIsDeclared({
    Whether one of the variables an identity can be named by holds anything.
    */
   const named = [
-    'MISE_SOPS_AGE_KEY',
-    'MISE_SOPS_AGE_KEY_FILE',
     'SOPS_AGE_KEY_FILE',
     'SOPS_AGE_KEY',
   ].some(function isSet(name,) {
@@ -306,32 +304,43 @@ async function identityIsDeclared({
   if (named) {
     return { declared: true, };
   }
+  /**
+   The preferred and legacy default identity files, in the order the reader tries them.
+   */
+  const {
+    preferred: { path: preferredPath, },
+    legacy: { path: legacyPath, },
+  } = defaultAgeIdentityLocations({
+    env: environment,
+    home,
+  },);
+  /**
+   Default identity paths in the order the reader tries them.
+   */
+  const identityPaths = [
+    preferredPath,
+    legacyPath,
+  ];
   // The default file is the identity when it is there, even when it cannot be read: that is still a declaration, and one this code
   // could not read. It is asked about through the one place that tells absent from could-not.
-  /**
-   What the operating system answered about the default identity file.
-   */
-  const presence = await presenceOfPath({ path: join(
-    environment.MISE_CONFIG_DIR
-      ?? join(
-        environment.XDG_CONFIG_HOME ?? join(
-          home,
-          '.config',
-        ),
-        'mise',
-      ),
-    'age.txt',
-  ), },);
-  if ('present' in presence) {
-    return { declared: true, };
+  /* oxlint-disable eslint/no-await-in-loop -- one path at a time in the reader's own order, and the first identity found ends the search. */
+  for (const path of identityPaths) {
+    /**
+     What the operating system answered about this default identity file.
+     */
+    const presence = await presenceOfPath({ path, },);
+    if ('present' in presence) {
+      return { declared: true, };
+    }
+    if ('couldNot' in presence) {
+      return {
+        couldNot: true,
+        cause: presence.cause,
+      };
+    }
   }
-  if ('absent' in presence) {
-    return { absent: true, };
-  }
-  return {
-    couldNot: true,
-    cause: presence.cause,
-  };
+  /* oxlint-enable eslint/no-await-in-loop */
+  return { absent: true, };
 }
 
 /**

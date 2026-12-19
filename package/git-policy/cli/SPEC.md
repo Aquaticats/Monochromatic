@@ -515,6 +515,8 @@ not a fixed sequence:
      else the environment variable `FORBIDDEN_STRINGS_RULES`,
      else `forbidden-strings.local.txt` at the repository top level,
      which may be absent.
+    This repository's configuration names both repository appendixes directly,
+    so it needs no environment variable.
     The variable is the scanner's comma-separated rules list,
     where a trailing `?` marks an optional entry.
     A file named by `rulesFile` or by the variable must exist unless it is optional;

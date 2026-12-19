@@ -413,6 +413,31 @@ fn checked_invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
 }
 
 /// What:
+/// Resolve the starting directory for any pnpm command using the path pnpm acts on.
+/// Why:
+/// Searching upward from a symlink's parent can otherwise cross into the wrong workspace,
+/// and both the manifest warning and the canonical store-directory override read the workspace from here.
+/// If pnpm cannot enter that directory,
+/// leave the error to pnpm and skip both.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function workspaceStart(args: Buffer[]): Path | undefined
+/// ```
+pub(crate) fn workspace_start(arguments: &[OsString]) -> Option<PathBuf> {
+    return starting_directory(invocation(arguments)?);
+}
+
+/// Resolve the directory one parsed command acts on.
+fn starting_directory(command: Invocation<'_>) -> Option<PathBuf> {
+    let Some(directory) = command.directory else {
+        return std::env::current_dir().ok();
+    };
+    let resolved = std::fs::canonicalize(directory).ok()?;
+    return resolved.is_dir().then_some(resolved);
+}
+
+/// What:
 /// Resolve the starting directory for a checked command using the path pnpm acts on.
 /// Why:
 /// Searching upward from a symlink's parent can otherwise cross into the wrong workspace.
@@ -424,10 +449,5 @@ fn checked_invocation(arguments: &[OsString]) -> Option<Invocation<'_>> {
 /// function warningStart(args: Buffer[]): Path | undefined
 /// ```
 pub(crate) fn warning_start(arguments: &[OsString]) -> Option<PathBuf> {
-    let command = checked_invocation(arguments)?;
-    let Some(directory) = command.directory else {
-        return std::env::current_dir().ok();
-    };
-    let resolved = std::fs::canonicalize(directory).ok()?;
-    return resolved.is_dir().then_some(resolved);
+    return starting_directory(checked_invocation(arguments)?);
 }

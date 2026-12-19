@@ -488,6 +488,8 @@ files(name="workspace_sources_package_zip-writer_core", sources=["package/async-
 
 files(name="external_inputs_package_chromapm_cli", sources=[".github/workflows/cargo-publish.yml"])
 
+files(name="external_inputs_package_claude-code-plugin_source", sources=[".claude-plugin/marketplace.json", "doc/troubleshooting/claude-code-opus-5-premature-turn-end.md", "package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json", "package/claude-code-plugin/claude-spawn/.claude-plugin/plugin.json", "package/claude-code-plugin/claude-spawn/README.md", "package/claude-code-plugin/claude-spawn/bundle/node/cli.mjs", "package/claude-code-plugin/correction-reminder/.claude-plugin/plugin.json", "package/claude-code-plugin/guardrail/.claude-plugin/plugin.json", "package/claude-code-plugin/prompt-time/.claude-plugin/plugin.json", "package/claude-code-plugin/research-agent/.claude-plugin/plugin.json", "package/claude-code-plugin/session-start-housekeeping/.claude-plugin/plugin.json", "package/claude-code-plugin/stop-reminder/.claude-plugin/plugin.json", "package/claude-code-plugin/stop-reminder/README.md", "package/claude-code-plugin/terminal-title/.claude-plugin/plugin.json"])
+
 files(name="external_inputs_package_codex-plugin_bash-limit", sources=[".agents/skills/testing-practices/SKILL.md", "AGENTS.md", "doc/decision/codex-shell-worker-limits.md", "doc/handover/pi-auto-mode-current-frontier.md", "doc/planning/codex-shell-worker-budget.md", "doc/troubleshooting/codex-background-commands.md", "doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md", "doc/troubleshooting/codex-shell-worker-limits.md"])
 
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
