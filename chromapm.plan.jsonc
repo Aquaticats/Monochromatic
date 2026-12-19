@@ -74,21 +74,16 @@
         "cargo-fuzz"
       ]
     },
-    // The repository installs with pnpm, so the row declares node alone.
-    // On a mutable Linux the distribution package nodejs supplies it at any version,
-    // and install installs that package when node is missing; macOS and immutable
-    // systems keep the locked archive (doc/decision/chromapm-adoption.md,
-    // section "Node comes from the distribution on a distribution that is not immutable",
-    // and doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md).
+    // `bin/ocr` in the Mise tree is a stray link into a global npm package,
+    // not a Node binary; the exposure links only Node's own binaries.
     "node": {
       "request": "node@latest",
       "route": "archive",
       "bins": [
-        "node"
-      ],
-      "options": {
-        "systemPackage": "nodejs"
-      }
+        "node",
+        "npm",
+        "npx"
+      ]
     },
     "harper-cli": {
       "request": "github:Automattic/harper@latest",
