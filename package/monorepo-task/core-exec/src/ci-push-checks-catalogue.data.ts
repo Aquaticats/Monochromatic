@@ -65,7 +65,7 @@ const ROOT_CONFIGURATION_FILES: readonly string[] = [
   'clippy.toml',
   'dprint.json',
   'file-enforcer.config.jsonc',
-  'mise.toml',
+  'pants.toml',
   'monochromatic-git-policy-cli.config.jsonc',
   'monochromatic-lint.config.jsonc',
   'node.config.json',

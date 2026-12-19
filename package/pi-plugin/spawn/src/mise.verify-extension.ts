@@ -342,7 +342,7 @@ async function verifySourceCli(): Promise<void> {
 
  @example
  ```sh
- mise run //package/pi-plugin/spawn:verify:extension
+ pants --no-pantsd export-codegen //package/pi-plugin/spawn:verify.extension
  ```
  */
 /**

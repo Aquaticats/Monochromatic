@@ -4,19 +4,13 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import {
-  parseTomlEdit,
-  tomlHas,
-  TomlEditError,
-} from '@monochromatic-dev/toml-edit-core/ts';
 
 import {
   isJsonRecord,
 } from './json-shape.ts';
 
-//region How a package builds in a mise-free CI
+//region How a package builds in CI
 
 /**
  Logger root for build planning.
@@ -52,7 +46,7 @@ const MANIFEST_PATH_FIELDS = [
 export type BuildPlan =
   | {
     /**
-     The package declares `build` in its `mise.toml`, so `pants --no-pantsd export-codegen //<dir>:build` builds it.
+     The package declares a `build` target in its `BUILD`, so `pants --no-pantsd export-codegen //<dir>:build` builds it.
      */
     readonly kind: 'task';
   }
@@ -62,44 +56,6 @@ export type BuildPlan =
      */
       readonly kind: 'none';
     };
-
-/**
- Error for a package whose `mise.toml` the TOML parser rejects.
-
- The publish job reads that file only to learn whether the package has a build, so unreadable file
- contents leave the answer unknown; packing without the build its manifest points at would publish a
- tarball whose `exports` resolve to nothing.
- */
-export class MiseTomlParseError extends Error {
-  /**
-   Creates the error naming the unreadable file and the parser's own message.
-
-   @param directory - Repository-relative package directory.
-
-   @param cause - Failure the TOML parser reported.
-
-   @example
-   ```ts
-   throw new MiseTomlParseError({ directory: 'package/zip-writer/core', cause: error });
-   ```
-   */
-  constructor(
-    {
-      directory,
-      cause,
-    }: {
-      readonly directory: string;
-      readonly cause: unknown;
-    },
-  ) {
-    super(
-      `${directory}/mise.toml is not valid TOML, so pnpr cannot tell whether the package declares a build task: `
-        + `${caughtValueText(cause,)}. Fix that file's syntax.`,
-      { cause, },
-    );
-    this.name = 'MiseTomlParseError';
-  }
-}
 
 /**
  Error for a package whose manifest points at built files but declares no build task to write them.
@@ -129,9 +85,9 @@ export class BuiltFilesWithoutBuildTaskError extends Error {
     },
   ) {
     super(
-      `${directory}/package.json points at built files (${entries.join(', ',)}), but ${directory}/mise.toml `
-        + 'declares no build task, so packing the sources would publish a tarball without them. '
-        + `Resolve it one way: add a build task to ${directory}/mise.toml (package/logger/core/mise.toml is a model), `
+      `${directory}/package.json points at built files (${entries.join(', ',)}), but ${directory}/BUILD `
+        + 'declares no build target, so packing the sources would publish a tarball without them. '
+        + `Resolve it one way: add a build target to ${directory}/BUILD (package/logger/core/BUILD is a model), `
         + 'point the manifest at checked-in files if the package needs no build, '
         + 'or add the package to PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts.',
     );
@@ -225,7 +181,7 @@ function builtEntriesOfManifest(manifest: Readonly<Record<string, unknown>>,): r
 
  @example
  ```ts
- await fileExists({ path: '/repo/package/logger/core/mise.toml' });
+ await fileExists({ path: '/repo/package/logger/core/BUILD' });
  ```
  */
 async function fileExists({ path, }: { readonly path: string; },): Promise<boolean> {
@@ -241,68 +197,38 @@ async function fileExists({ path, }: { readonly path: string; },): Promise<boole
 }
 
 /**
- Whether the package's `mise.toml` declares a `build` task, read as TOML rather than as text.
+ Whether the package's committed `BUILD` declares a `build` target.
 
  @param packageDirectory - Absolute package directory.
 
- @param directory - Repository-relative package directory, for diagnostics.
-
- @returns `true` when the file's `tasks` table holds a `build` key, written any way TOML allows.
-
- @throws {@link MiseTomlParseError} when the file is not valid TOML.
+ @returns `true` when the target file holds a target named `build`.
 
  @example
  ```ts
- await miseFileDeclaresBuild({ packageDirectory: '/repo/package/logger/core', directory: 'package/logger/core' });
+ await buildFileDeclaresBuild({ packageDirectory: '/repo/package/logger/core' });
  ```
  */
-async function miseFileDeclaresBuild(
-  {
-    packageDirectory,
-    directory,
-  }: {
-    readonly packageDirectory: string;
-    readonly directory: string;
-  },
-): Promise<boolean> {
+async function buildFileDeclaresBuild({ packageDirectory, }: { readonly packageDirectory: string; },): Promise<boolean> {
   /**
-   The package's local task file.
+   The package's committed Pants target file.
    */
-  const miseFile = join(
+  const buildFile = join(
     packageDirectory,
-    'mise.toml',
+    'BUILD',
   );
-  if (!(await fileExists({ path: miseFile, },)))
+  if (!(await fileExists({ path: buildFile, },)))
     return false;
   /**
-   Local task file text.
+   Committed Pants target text.
    */
-  const miseToml = await readFile(
-    miseFile,
+  const buildText = await readFile(
+    buildFile,
     'utf8',
   );
-  try {
-    /**
-     The file as a document tree; only the presence of one key is read from it.
-     */
-    const edit = parseTomlEdit({ source: miseToml, },);
-    return tomlHas({
-      edit,
-      path: [
-        'tasks',
-        'build',
-      ],
+  return buildText.split('\n',)
+    .some(function declaresBuild(line,) {
+      return line.trim() === 'name="build",';
     },);
-  }
-  catch (error) {
-    if (error instanceof TomlEditError) {
-      throw new MiseTomlParseError({
-        directory,
-        cause: error,
-      },);
-    }
-    throw error;
-  }
 }
 
 /**
@@ -354,17 +280,15 @@ async function manifestBuiltEntries(
 /**
  Decides how a package builds before it is packed.
 
- The package's `mise.toml` declares whether a build task exists; Pants runs the generated target for it.
+ The package's `BUILD` declares whether a build target exists; Pants runs it for the package.
 
  @param packageDirectory - Absolute package directory.
 
  @param directory - Repository-relative package directory, for diagnostics.
 
- @returns `task` when `mise.toml` declares `build`, `none` when it declares none and the manifest names no built files.
+ @returns `task` when `BUILD` declares `build`, `none` when it declares none and the manifest names no built files.
 
- @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `mise.toml` declares no build task.
-
- @throws {@link MiseTomlParseError} when `mise.toml` is not valid TOML.
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `BUILD` declares no build target.
 
  @example
  ```ts
@@ -380,11 +304,8 @@ export async function planPackageBuild(
     readonly directory: string;
   },
 ): Promise<BuildPlan> {
-  if (await miseFileDeclaresBuild({
-    packageDirectory,
-    directory,
-  },)) {
-    moduleLogger.debug(`${directory}: mise.toml declares build`,);
+  if (await buildFileDeclaresBuild({ packageDirectory, },)) {
+    moduleLogger.debug(`${directory}: BUILD declares build`,);
     return { kind: 'task', };
   }
   /**
@@ -399,8 +320,8 @@ export async function planPackageBuild(
       directory,
       entries: builtEntries,
     },);
-  moduleLogger.debug(`${directory}: no build task in mise.toml`,);
+  moduleLogger.debug(`${directory}: no build target in BUILD`,);
   return { kind: 'none', };
 }
 
-//endregion How a package builds in a mise-free CI
+//endregion How a package builds in CI

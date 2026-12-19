@@ -3,7 +3,7 @@
 /**
  Runs `chromapm` at least at the version `chromapm.lock.json` names, whatever `chromapm` the machine's `PATH` offers.
 
- Every root `chromapm:*` task of `mise.toml` runs through this entry. It finds the repository root (the folder with
+ Every root `chromapm:*` target of the root `BUILD` runs through this entry. It finds the repository root (the folder with
  `chromapm.lock.json`, searched upward from the current directory), finds or fetches a copy at or above the lock's version
  (see {@link resolveLockedChromapm}), and runs it with the arguments it was given, passing its exit status on. Notes about
  which copy runs go to standard error, so standard output stays the program's own (`bin --json` is read by other programs).

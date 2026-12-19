@@ -517,19 +517,19 @@ fn the_readme_documents_what_the_texts_recommend() {
 /// and how to run the command without it.
 #[test]
 fn the_exemption_sentence_names_the_variable_that_exempted_the_repository() {
-    let notice: String = exemption_notice("MISE_DATA_DIR", std::path::Path::new("/work/repo"));
+    let notice: String = exemption_notice("UV_CACHE_DIR", std::path::Path::new("/work/repo"));
     assert!(
         notice.contains("exempt from the worktree guard"),
         "{notice}"
     );
-    assert!(notice.contains("MISE_DATA_DIR"), "{notice}");
+    assert!(notice.contains("UV_CACHE_DIR"), "{notice}");
     assert!(notice.contains("/work/repo"), "{notice}");
     assert!(
         notice.contains("Nothing was measured and nothing was saved"),
         "{notice}"
     );
     assert!(
-        notice.contains("Hint: if MISE_DATA_DIR does not describe a tool cache"),
+        notice.contains("Hint: if UV_CACHE_DIR does not describe a tool cache"),
         "{notice}"
     );
     assert!(notice.ends_with('\n'), "{notice}");

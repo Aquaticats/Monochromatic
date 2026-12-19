@@ -7,7 +7,7 @@
   // Decision: doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md.
   "builtFiles": [
     // Each entry's task must write only that entry's pattern.
-    { "pattern": "/sandbox-deps.json", "task": "//package/monorepo-task/pants-build:write:sandbox-deps" },
+    { "pattern": "/sandbox-deps.json", "task": "//package/monorepo-task/pants-build:write.sandbox-deps" },
     { "pattern": "package/claude-code-plugin/bash-output-filter/bundle/**", "task": "//package/claude-code-plugin/bash-output-filter:build" },
     { "pattern": "package/claude-code-plugin/claude-spawn/bundle/**", "task": "//package/claude-code-plugin/claude-spawn:build" },
     { "pattern": "package/claude-code-plugin/correction-reminder/bundle/**", "task": "//package/claude-code-plugin/correction-reminder:build" },

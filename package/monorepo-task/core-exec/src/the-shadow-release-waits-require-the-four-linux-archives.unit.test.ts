@@ -1,14 +1,15 @@
 /**
- Checks that each of the four shadow tools' `release:wait` task requires what its release actually holds: the four Linux
- archives (gnu and static musl on x86_64 and aarch64) and the checksums file.
+ Checks that each of the four shadow tools' `release.wait` target requires what its release actually holds: the four
+ Linux archives (gnu and static musl on x86_64 and aarch64) and the checksums file.
 
- The shared wait command's default asset list names only the two gnu archives, so a task that leaves the list alone
- reports `PUBLISHED` for a release that never received a static musl archive or its checksums file. The four tasks are
- therefore the only place that requires those assets for these crates, and the option that does it is one long run line
- per file, easy to shorten by accident.
+ The shared wait command's default asset list names only the two gnu archives, so a target that leaves the list alone
+ reports `PUBLISHED` for a release that never received a static musl archive or its checksums file. The four targets are
+ therefore the only place that requires those assets for these crates, and the option that does it is one long argument
+ list per file, easy to shorten by accident.
 
- The check reads the shipped task files as text, because that is what mise reads, and asserts the exact `--asset-template`
- values rather than that a name appears somewhere in the line. It runs no mise, no node task and no network.
+ The check reads the shipped `BUILD` files as text, because that is what Pants reads, and asserts the exact
+ `--asset-template` values rather than that a name appears somewhere in the line. It runs no Pants, no node task and no
+ network.
 
  @module
  */
@@ -21,12 +22,12 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-//region The tasks under test and the assets they must require
+//region The targets under test and the assets they must require
 
 /**
- Header of the task table whose run line is checked, as each package's `mise.toml` declares it.
+ Target name of each shadow package's release wait task.
  */
-const WAIT_TASK_HEADER = '[tasks."release:wait"]';
+const WAIT_TARGET_NAME = 'release.wait';
 
 /**
  The four tools whose releases carry the Linux archives, as their package directories are named.
@@ -53,12 +54,12 @@ const LINUX_TARGETS: readonly string[] = [
 
 /**
  Template of the checksums asset, which the release workflow writes beside the archives and which every one of these
- tasks must require too.
+ targets must require too.
  */
 const CHECKSUMS_TEMPLATE = '{crate}-{version}-sha256sums.txt';
 
 /**
- The `--asset-template` values every one of the four tasks must pass, in the order a report lists them.
+ The `--asset-template` values every one of the four targets must pass, in the order a report lists them.
  */
 const EXPECTED_ASSET_TEMPLATES: readonly string[] = [
   ...LINUX_TARGETS.map(function archiveTemplate(target,) {
@@ -69,113 +70,74 @@ const EXPECTED_ASSET_TEMPLATES: readonly string[] = [
 
 //endregion
 
-//region Reading a run line out of a task file
+//region Reading a target out of a BUILD file
 
 /**
- Read the text of the TOML basic string that starts on a line, applying a multiline string's line-ending backslashes.
-
- @param options - the file's lines and the index of the line that holds the string
-
- @returns the string's text
-
- @throws Error when the line does not start a basic string, or a multiline string never closes
+ One shadow package's `BUILD` file and the runnable and words its `release.wait` target runs.
  */
-function basicStringAt({ lines, at, }: {
-  readonly lines: readonly string[];
-  readonly at: number;
-},): string {
-  const line = lines[at];
-  if (line === undefined) throw new Error(`line ${String(at + 1)} is past the end of the file`,);
-  const first = line.slice('run = '.length,);
-  if (first.startsWith('"""',)) {
-    const parts: string[] = [];
-    let rest = first.slice(3,);
-    let index = at;
-    for (;;) {
-      const closes = rest.endsWith('"""',);
-      parts.push(closes ? rest.slice(0, -3,) : rest,);
-      if (closes) break;
-      index += 1;
-      const next = lines[index];
-      if (next === undefined) throw new Error(`the multiline string at line ${String(at + 1)} never closes`,);
-      rest = next;
-    }
-    let text = '';
-    for (const [position, part,] of parts.entries()) {
-      if (position === 0) text = part;
-      // TOML drops a line-ending backslash, the newline and the next line's indentation.
-      else if (text.endsWith('\\',)) text = text.slice(0, -1,) + part.trimStart();
-      else text = `${text}\n${part}`;
-    }
-    return text.trim();
+type ShadowWaitTask = {
+  readonly packageName: string;
+  readonly runnable: string;
+  readonly words: readonly string[];
+};
+
+/**
+ Quoted strings in one text slice, in order.
+ */
+function quotedStringsIn(text: string,): readonly string[] {
+  const values: string[] = [];
+  let at = 0;
+  while (at < text.length) {
+    const start = text.indexOf('"', at,);
+    if (start === (-1)) break;
+    const end = text.indexOf('"', start + 1,);
+    if (end === (-1)) break;
+    values.push(text.slice(start + 1, end,),);
+    at = end + 1;
   }
-  if ((first.length >= 2) && first.endsWith('"',)) return first.slice(1, -1,);
-  throw new Error(`line ${String(at + 1)} does not start a TOML basic string: ${line}`,);
+  return values;
 }
 
 /**
- Split a run line into words the way mise does for a task without a shell: whitespace separates words and single or
- double quotes group them.
-
- @param text - the run string
-
- @returns the words in order
+ Reads the `release.wait` target's runnable and argument words from one package `BUILD` file.
  */
-function wordsOf(text: string,): readonly string[] {
-  const words: string[] = [];
-  let current = '';
-  // Empty means no quote is open; a run line never opens an empty quoted word.
-  let quote = '';
-  for (const character of text) {
-    if (quote !== '') {
-      if (character === quote) quote = '';
-      else current += character;
-      continue;
+function waitTargetOf({ packageName, text, }: { readonly packageName: string; readonly text: string; },): ShadowWaitTask {
+  const openMarker = 'adhoc_tool(';
+  const closeMarker = '\n)';
+  let from = 0;
+  while (from < text.length) {
+    const open = text.indexOf(openMarker, from,);
+    if (open === (-1)) break;
+    const close = text.indexOf(closeMarker, open + openMarker.length,);
+    if (close === (-1)) break;
+    const block = text.slice(open, close + closeMarker.length,);
+    const lines = block.split('\n',);
+    let name = '';
+    let runnable = '';
+    for (const line of lines) {
+      const trimmed = line.trim();
+      if (trimmed.startsWith('name="',)) name = trimmed.slice('name="'.length, -2,);
+      else if (trimmed.startsWith('runnable="',)) runnable = trimmed.slice('runnable="'.length, -2,);
     }
-    if ((character === "'") || (character === '"')) {
-      quote = character;
-      continue;
-    }
-    if (character.trim() === '') {
-      if (current !== '') {
-        words.push(current,);
-        current = '';
+    if (name === WAIT_TARGET_NAME) {
+      let words: readonly string[] = [];
+      const argsAt = block.indexOf('args=[',);
+      if (argsAt !== (-1)) {
+        const listStart = argsAt + 'args=['.length;
+        const listEnd = block.indexOf(']', listStart,);
+        if (listEnd !== (-1)) words = quotedStringsIn(block.slice(listStart, listEnd,),);
       }
-      continue;
+      return { packageName, runnable, words, };
     }
-    current += character;
+    from = close + closeMarker.length;
   }
-  if (current !== '') words.push(current,);
-  return words;
+  return { packageName, runnable: '', words: [], };
 }
 
 /**
- Read the words of one task file's `release:wait` run line.
+ The values of `--asset-template` in a target's words, in order.
 
- @param text - the task file's text
-
- @returns the words, empty when the file declares no such task or the task has no run line
-
- @throws Error when a run line is present but is not a TOML basic string this reader can read
- */
-function waitRunWords(text: string,): readonly string[] {
-  const lines = text.split('\n',);
-  const headerAt = lines.indexOf(WAIT_TASK_HEADER,);
-  if (headerAt === (-1)) return [];
-  for (let at = headerAt + 1; at < lines.length; at += 1) {
-    const line = lines[at];
-    if (line === undefined) return [];
-    // A line at the file's own left margin opens the next table, which ends this task's.
-    if (line.startsWith('[',)) return [];
-    if (line.startsWith('run = "',)) return wordsOf(basicStringAt({ lines, at, },),);
-  }
-  return [];
-}
-
-/**
- The values of `--asset-template` in a task's words, in order.
-
- @param words - the task's words
+ @param words - the target's words
 
  @returns one entry per occurrence, whether written as a pair or with an `=` sign
 
@@ -186,7 +148,7 @@ function assetTemplatesOf(words: readonly string[],): readonly string[] {
   for (const [index, word,] of words.entries()) {
     if (word === '--asset-template') {
       const value = words[index + 1];
-      if (value === undefined) throw new Error('--asset-template is the last word of the run line',);
+      if (value === undefined) throw new Error('--asset-template is the last word of the argument list',);
       templates.push(value,);
       continue;
     }
@@ -197,38 +159,26 @@ function assetTemplatesOf(words: readonly string[],): readonly string[] {
   return templates;
 }
 
-//endregion
-
-//region The four tasks
-
 /**
- One shadow package's task file and the words its `release:wait` task runs.
- */
-type ShadowWaitTask = {
-  readonly packageName: string;
-  readonly words: readonly string[];
-};
-
-/**
- The four tasks, read from the files that ship them.
+ The four targets, read from the files that ship them.
  */
 const SHADOW_WAIT_TASKS: readonly ShadowWaitTask[] = await Promise.all(SHADOW_PACKAGES.map(async function readTask(packageName,) {
   const text = await readFile(
-    new URL(`../../../../package/${packageName}/cli/mise.toml`, import.meta.url,),
+    new URL(`../../../../package/${packageName}/cli/BUILD`, import.meta.url,),
     'utf8',
   );
-  return { packageName, words: waitRunWords(text,), };
+  return waitTargetOf({ packageName, text, },);
 },),);
 
 //endregion
 
 await describe({
-  name: 'shadow release:wait tasks',
+  name: 'shadow release.wait targets',
   children: [
     it({
-      name: 'are found in all four task files, so a task that lost its run line cannot pass the checks below',
+      name: 'are found in all four target files, so a target that lost its argument list cannot pass the checks below',
       fn: async function findsEveryTask() {
-        const missing = SHADOW_WAIT_TASKS.filter(function hasNoRun(task,) {
+        const missing = SHADOW_WAIT_TASKS.filter(function hasNoWords(task,) {
           return task.words.length === 0;
         },).map(function name(task,) {
           return task.packageName;
@@ -241,14 +191,14 @@ await describe({
       fn: async function runsTheAwaitCommand() {
         const wrong = SHADOW_WAIT_TASKS.filter(function namesAnotherCrate(task,) {
           const expected = [
-            'node',
             '../../crate-release/cli/bin/await-release.ts',
             '--crate',
             `monochromatic-${task.packageName}`,
           ];
-          return expected.some(function differs(word, index,) {
-            return task.words[index] !== word;
-          },);
+          return (task.runnable !== '//:node')
+            || expected.some(function differs(word, index,) {
+              return task.words[index] !== word;
+            },);
         },).map(function nameTask(task,) {
           return `${task.packageName}: ${task.words.join(' ',)}`;
         },);

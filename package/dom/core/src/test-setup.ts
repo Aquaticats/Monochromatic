@@ -41,7 +41,7 @@ export const HARNESS_URL: string = pathToFileURL(
 
 /**
  Absolute path to the built browser bundle that the tests exercise.
- Built by `mise run //package/dom/core:build:js:browser`.
+ Built by `pants --no-pantsd export-codegen //package/dom/core:build.js.browser`.
  */
 const BUNDLE_PATH: string = join(
   import.meta.dirname,
@@ -55,7 +55,7 @@ const BUNDLE_PATH: string = join(
 /**
  Task command that writes {@link BUNDLE_PATH}.
  */
-const BUILD_COMMAND = 'mise run //package/dom/core:build:js:browser';
+const BUILD_COMMAND = 'pants --no-pantsd export-codegen //package/dom/core:build.js.browser';
 
 /**
  Single-entry cache for the rewritten bundle source so each test does

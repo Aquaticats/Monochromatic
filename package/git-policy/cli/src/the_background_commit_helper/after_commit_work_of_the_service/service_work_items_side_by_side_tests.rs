@@ -674,7 +674,7 @@ fn trash_name_of_round(
 /// issue 6477),
 /// and the child is started alone,
 /// as the service's own caps and its one process are what the figure is about:
-/// `mise run //package/git-policy/cli:native:test:host -- --run-ignored side_by_side_measure --success-output=final`
+/// `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored side_by_side_measure --success-output=final`
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

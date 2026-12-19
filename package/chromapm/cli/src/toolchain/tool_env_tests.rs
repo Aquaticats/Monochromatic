@@ -480,6 +480,6 @@ fn a_global_install_writes_no_tool_environment_declaration_because_tool_variable
     );
     assert!(
         !config_home.join("mise").exists(),
-        "no mise config directory is created"
+        "no legacy tool config directory is created"
     );
 }

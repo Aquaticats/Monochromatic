@@ -10,7 +10,7 @@
 //           `==> name <==` section headers this stage emits), and writes the
 //           final `<package>/data/builtin-rules.txt` that `lib.rs` embeds
 //           (see doc/decision/gitignore-negations.md). Run both stages via
-//           `mise run //package/forbidden-strings/cli:generate:rules`.
+//           `pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.rules`.
 //           This module holds the entry point and the section renderer; the
 //           TOML walker lives in `port-betterleaks-parse.ts`, the pattern
 //           conversion in `port-betterleaks-pcre.ts`, and the fixed baseline

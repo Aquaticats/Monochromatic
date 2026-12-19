@@ -366,7 +366,7 @@ async function recordedGitCalls({ directory }: { readonly directory: string; }):
 /**
  Writes the unit test files a fixture package holds, named the way the harness discovers them.
 
- The harness globs `**\/*.unit.test.ts` below the package it runs (`mise.toml`,
+ The harness globs `**\/*.unit.test.ts` below the package it runs (`BUILD`,
  `[task_templates."test.unit"]`), so a fixture package holds however many of these a test writes, and the count a check
  holds its suite lines against is that many.
 

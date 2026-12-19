@@ -2,7 +2,7 @@
 // The resource bound of the IDE's build and test containers, in one place.
 // What: the podman limit arguments, the build environment, and the image build arguments, all derived from one
 // CPU count and one memory size.
-// Why: the bound used to be copied into mise.toml and seventeen inspection scripts, so changing it meant
+// Why: the bound used to be copied into BUILD and seventeen inspection scripts, so changing it meant
 // editing every copy, and the thread count of the test runner never followed the CPU limit of the container.
 // The tasks and scripts import this file (node strips the types); the pure functions are tested in
 // container-bounds.test.ts, and no number below is a host measurement.

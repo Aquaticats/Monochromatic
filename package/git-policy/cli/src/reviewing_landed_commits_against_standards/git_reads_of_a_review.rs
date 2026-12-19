@@ -4,7 +4,7 @@
 //! one `git show`
 //!  for the patch and one `git cat-file --batch -z` for the new-side text of the excerpted code files.
 //! Why:
-//!  The root `mise.toml` task `shadow-review` starts Git twenty-odd times per landing (`rev-parse`,
+//!  The root `BUILD` task `shadow-review` starts Git twenty-odd times per landing (`rev-parse`,
 //! `log`,
 //! `show`,
 //!  `diff-tree`,

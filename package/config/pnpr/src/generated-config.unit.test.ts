@@ -979,7 +979,7 @@ await describe({
                 expect(drift.unexpectedPackages,).toEqual([],);
                 expect(drift.message,).toContain(`${PNPR_CONFIG_PATH} is not what the generator renders`,);
                 expect(drift.message,).toContain('Packages the file lacks (1): @monochromatic-dev/z-pkg',);
-                expect(drift.message,).toContain('mise run //package/config/pnpr:generate:config',);
+                expect(drift.message,).toContain('pants --no-pantsd export-codegen //package/config/pnpr:generate.config',);
                 expect(drift.message,).not.toContain('should not publish',);
               },
             },);

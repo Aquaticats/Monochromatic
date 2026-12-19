@@ -30,7 +30,7 @@ const CLI_ENTRY_LAUNCHER = `#!/usr/bin/env node
 // This file is not the command: it runs the TypeScript source beside this build, so a
 // build can never be older than the code a person's \`mvm\` runs. It is here because a
 // \`node_modules/.bin/mvm\` shim written by an install older than the manifest's \`bin\`
-// still names this path; \`mise run //package/mvm/cli:build\` refreshes it.
+// still names this path; \`pants --no-pantsd export-codegen //package/mvm/cli:build\` refreshes it.
 import '${CLI_SOURCE_FROM_THE_BUILT_ENTRY}';
 `;
 
@@ -148,7 +148,7 @@ function theCommandRunsTheSourceBesideItPlugin(): TheCommandRunsTheSourceBesideI
  TODO: deprecate Optique
  the bin uses `@optique/run`, so the bundle is node-only.
 
- `package.json#bin` points at `src/cli.ts`, so `mvm` runs TypeScript the way `mise run
+ `package.json#bin` points at `src/cli.ts`, so `mvm` runs TypeScript the way `pants --no-pantsd export-codegen
  //package/mvm/cli:run` already does and no build can leave the command running code older
  than the source beside it. The build still emits `dist/final/node/cli.mjs`, as a launcher
  running that source, because a `node_modules/.bin/mvm` shim written by an older install

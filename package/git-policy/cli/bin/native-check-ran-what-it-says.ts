@@ -13,7 +13,7 @@
  standard error and hides unless `MONOCHROMATIC_VERBOSE` is set, so a line this module counts stands for one suite and
  names the tests that suite held, never for one test and never for one file: a file holds one or more suites.
 
- The count of unit test files a package holds is the harness's own discovery (`mise.toml`,
+ The count of unit test files a package holds is the harness's own discovery (`BUILD`,
  `[task_templates."test.unit"]`): `**\/*.unit.test.ts` below the package, never a file under `node_modules`, and never a
  `*.expensive.*` file, which a run counts only when it is given `--all`. That count is read below the folder the task's
  path names, which is looked for in the folder the checks ran in and every folder above it up to the checkout, because

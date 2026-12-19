@@ -41,11 +41,10 @@ giving users an unambiguous signal.
 The `package-deprecated/<category>/<name>/` directory mirrors `package/<category>/<name>/`.
 It is deliberately outside the active workspace:
 `pnpm-workspace.yaml` lists only active package globs (`package/*/*`),
-and `mise.toml` has no `[monorepo] config_roots` list;
-its `task.monorepo_exclude_dirs` names `package-deprecated` and `package-paused`,
-and mise searches three levels deep for the active packages.
+and `pants.toml`'s `pants_ignore` names `package-deprecated/` and `package-paused/`,
+so Pants excludes those trees from source discovery.
 So a deprecated package is not a pnpm workspace member,
-its mise tasks are not discoverable,
+its targets are not discoverable,
 and it is not reached by the root build,
 lint or test fan-out.
 It stays installable through npm and stays in the repository for reference;
@@ -77,7 +76,7 @@ so consumers never run into 404s on private workspace deps.
 
 ### 1. Set up rolldown bundling
 
-Most workspace packages run directly through Node or a built Node bundle managed by mise.
+Most workspace packages run directly through Node or a built Node bundle managed by Pants.
 To produce a publishable Node-compatible bundle:
 
 1.  Create `rolldown.node.config.ts`.
@@ -117,23 +116,11 @@ To produce a publishable Node-compatible bundle:
      so re-list those two
     and add anything else you want self-contained.
 
-2.  Add build mise tasks to the package's `mise.toml`.
-     Mirror the pattern in `package/test-harness/core-matrix/mise.toml`:
-
-    ```toml
-    [tasks.build]
-    extends = "build"
-    [tasks."build:js"]
-    extends = "build:js"
-    [tasks."build:js:node"]
-    extends = "build:js:node"
-    [tasks."watch:build"]
-    extends = "watch:build"
-    [tasks."watch:build:js"]
-    extends = "watch:build:js"
-    [tasks."watch:build:js:node"]
-    extends = "watch:build:js:node"
-    ```
+2.  Add the build targets to the package's `BUILD`.
+     Mirror the `build`, `build.js` and `build.js.node` targets in
+     `package/test-harness/core-matrix/BUILD`.
+     The committed `BUILD` file is the task source:
+     `pants --no-pantsd export-codegen //package/<cat>/<name>:build` runs the package build.
 
 3.  Update `package.json`:
 
@@ -160,7 +147,7 @@ To produce a publishable Node-compatible bundle:
     so a surviving Bun line is left untouched
     and the published bin would then require Bun.
 
-5.  `pnpm install` then `mise run //package/<cat>/<name>:build`.
+5.  `pnpm install` then `pants --no-pantsd export-codegen //package/<cat>/<name>:build`.
      Confirm `dist/final/node/index.mjs` exists,
      has the right shebang,
      and lists only `node:*` imports when grep-ed:
@@ -201,22 +188,20 @@ No edit to `pnpm-workspace.yaml` is needed:
 its `packages` list keeps only `package/*/*`,
 and adding `package-deprecated/*/*` would make the archived tree a workspace member.
 
-`mise.toml` needs no edit either:
-it searches three levels deep for packages and leaves out the folders `task.monorepo_exclude_dirs` names,
-`package-deprecated` among them.
-The root `mise.toml` has no `config_roots` list while its current `mise` release resolves every listed root for every package
-(`doc/decision/mise-searches-for-packages-until-its-own-fault-is-mended.md`).
+`pants.toml` needs no edit either:
+its `pants_ignore` names `package-deprecated/` and `package-paused/`,
+so Pants excludes both trees from source discovery.
 
 Do not add the deprecated tree to `pnpm-workspace.yaml` `packages`,
-remove it from `task.monorepo_exclude_dirs`,
-or add it to any root fan-out task.
+remove `package-deprecated/` from `pants_ignore`,
+or add it to any root fan-out target.
 Confirm the exclusion from the repository root:
 
 ```sh
-rg -n "package-deprecated|package-paused|config_roots" pnpm-workspace.yaml mise.toml
+rg -n "package-deprecated|package-paused" pnpm-workspace.yaml pants.toml
 ```
 
-The matches in `mise.toml` are the exclusion names and comments;
+The matches in `pants.toml` are the ignore entries and comments;
 in `pnpm-workspace.yaml`,
 only comments mention the archived trees,
 never a `packages` entry.
@@ -254,8 +239,8 @@ alongside the original clone-the-monorepo path.
 ### 6. Verify the moved bundle, then commit
 
 The bundle built in step 1 moved with the source.
-Because the deprecated tree is not a workspace member and mise excludes it from task discovery,
-no `pnpm install` or discovered `mise run` task exists under the deprecated tree;
+Because the deprecated tree is not a workspace member and Pants ignores it,
+no `pnpm install` or discovered Pants target exists under the deprecated tree;
 verify the moved bundle directly:
 
 ```sh
@@ -472,6 +457,6 @@ worth flagging if the deprecated package is supposed to stay tiny.
 - [ ] README's DEPRECATED block is present and correct
 - [ ] the moved bundle passes the step 6 shebang,
       import and smoke-test checks
-- [ ] `package-deprecated/` remains excluded from `pnpm-workspace.yaml` and from `mise.toml` through `task.monorepo_exclude_dirs`
+- [ ] `package-deprecated/` remains excluded from `pnpm-workspace.yaml` and from `pants.toml` through `pants_ignore`
 - [ ] Any other workspace packages that depended on this package via
       `workspace:*` were updated or accept the deprecation

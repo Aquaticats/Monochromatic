@@ -5,9 +5,9 @@
  so a limit such as systemd's `TasksMax=300` allows far fewer test processes than the CPU count suggests. A start that
  fails against the limit does not say so: Node reports `spawn ... EAGAIN` or aborts with a failed thread creation, and a
  test that only checks an exit status then reports a bare status 1. The shared test runner caps how many test files run
- at once from a per-file estimate that this package's `mise.toml` gives it, and tells each file the task budget of the run;
+ at once from a per-file estimate that this package's `BUILD` gives it, and tells each file the task budget of the run;
  this module sizes the campaign cases of one file from the same numbers, and names the limit when a program still fails
- against it. The numbers have one source, the `test:unit` task's environment in this package's `mise.toml`.
+ against it. The numbers have one source, the `test:unit` task's environment in this package's `BUILD`.
  */
 import { readFile } from 'node:fs/promises';
 import { dirname } from 'node:path';

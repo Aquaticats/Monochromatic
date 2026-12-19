@@ -126,8 +126,8 @@ fn curl_auth_user_refuses_embedded_option_substrings() {
     let dir = unique_tmp("curl-auth-user-embedded-substrings");
     let target = dir.join("task-paths.txt");
     let content = [
-        "mise run //package/pi-plugin/ask-user-question:build",
-        "mise run //package/pi-plugin/ask-user-question:lint",
+        "pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:build",
+        "pants --no-pantsd export-codegen //package/pi-plugin/ask-user-question:lint",
         "prefix-user-question:build",
     ]
     .join("\n");

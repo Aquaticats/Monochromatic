@@ -205,7 +205,7 @@ fn file_enforcer_run_failure(error: RunError) -> String {
 /// ```
 fn file_enforcer_start_failure(error: std::io::Error) -> String {
     return format!(
-        "could not start file-enforcer ({error}); run `mise run sync:files` to render the raised floors into the manifests"
+        "could not start file-enforcer ({error}); run `pants --no-pantsd export-codegen //:sync.files` to render the raised floors into the manifests"
     );
 }
 

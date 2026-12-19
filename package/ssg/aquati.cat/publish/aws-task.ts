@@ -13,7 +13,7 @@
  by hand passes a directory they filled.
 
  Run through
-`mise run //package/ssg/aquati.cat:publish:aws -- --build <id> --bucket <bucket> --release-assets <dir>`.
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.aws -- --build <id> --bucket <bucket> --release-assets <dir>`.
  */
 
 import { availableParallelism, } from 'node:os';

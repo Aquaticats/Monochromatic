@@ -1,8 +1,8 @@
 /**
  Holds the package lifecycle documents and manifest metadata to the workspace configuration.
 
- pnpm includes only active package category globs, and mise leaves out `package-deprecated` and
- `package-paused` through `task.monorepo_exclude_dirs`, so the deprecation and pause guides,
+ pnpm includes only active package category globs, and Pants leaves out `package-deprecated` and
+ `package-paused` through `pants_ignore`, so the deprecation and pause guides,
  the paused-package inventory, and every paused or deprecated manifest must agree with that exclusion.
 
  @module
@@ -127,19 +127,6 @@ function bracketedArrayAfter(toml: string, marker: string,): string {
 }
 
 /**
- Whether a TOML or Markdown document assigns `config_roots` as a live line, not in prose.
- */
-function hasConfigRootsAssignment(text: string,): boolean {
-  return text.split('\n',).some(function isAssignment(line,): boolean {
-    const trimmed = line.trimStart();
-    if (!trimmed.startsWith('config_roots',)) {
-      return false;
-    }
-    return trimmed.slice('config_roots'.length,).trimStart().startsWith('=',);
-  },);
-}
-
-/**
  Whether the guide mentions `package-deprecated` within a nearby exclusion phrase.
  */
 function hasDeprecatedExclusionNearby(guide: string,): boolean {
@@ -200,10 +187,10 @@ function workspaceGlobs(yaml: string,): readonly string[] {
 }
 
 /**
- Quoted entries of `mise.toml`'s `task.monorepo_exclude_dirs` array.
+ Quoted entries of `pants.toml`'s `pants_ignore` array.
  */
-function miseExcludeDirs(toml: string,): readonly string[] {
-  return quotedStrings(bracketedArrayAfter(toml, 'task.monorepo_exclude_dirs = [',),);
+function pantsIgnoredFolders(toml: string,): readonly string[] {
+  return quotedStrings(bracketedArrayAfter(toml, 'pants_ignore = [',),);
 }
 
 type Fence = {
@@ -339,19 +326,18 @@ await describe({
       name: 'package lifecycle configuration',
       children: [
         it({
-          name: 'includes only the active package glob in pnpm and mise',
+          name: 'includes only the active package glob in pnpm and Pants',
           fn: async function check(): Promise<void> {
             const yaml = await readFile(join(repositoryRoot, 'pnpm-workspace.yaml',), 'utf8',);
-            const toml = await readFile(join(repositoryRoot, 'mise.toml',), 'utf8',);
+            const toml = await readFile(join(repositoryRoot, 'pants.toml',), 'utf8',);
             const globs = workspaceGlobs(yaml,);
             expect(globs,).toContain('package/*/*',);
             expect(globs.filter(function inactive(entry,): boolean {
               return entry.includes('package-deprecated',) || entry.includes('package-paused',);
             },),).toStrictEqual([],);
-            expect(hasConfigRootsAssignment(toml,),).toBe(false,);
-            const excluded = miseExcludeDirs(toml,);
-            expect(excluded,).toContain('package-paused',);
-            expect(excluded,).toContain('package-deprecated',);
+            const ignored = pantsIgnoredFolders(toml,);
+            expect(ignored,).toContain('package-paused/',);
+            expect(ignored,).toContain('package-deprecated/',);
           },
         },),
         it({
@@ -364,8 +350,7 @@ await describe({
             expect(wiringFences,).toStrictEqual([],);
             expect(guide,).not.toContain('//package-deprecated/',);
             expect(hasDeprecatedExclusionNearby(guide,),).toBe(true,);
-            expect(guide,).toContain('task.monorepo_exclude_dirs',);
-            expect(hasConfigRootsAssignment(guide,),).toBe(false,);
+            expect(guide,).toContain('pants_ignore',);
           },
         },),
       ],

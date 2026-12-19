@@ -8,7 +8,7 @@
  visible before it costs a session.
  A pi-ai upgrade that changes any row fails here until the diff is reviewed
  and the fixture is regenerated with
- `mise run //package/pi-plugin/qwen-token-plan-individual:fixture:builtin-catalog`.
+ `pants --no-pantsd export-codegen //package/pi-plugin/qwen-token-plan-individual:fixture.builtin-catalog`.
 
  @module
  */

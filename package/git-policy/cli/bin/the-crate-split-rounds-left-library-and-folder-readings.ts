@@ -27,7 +27,7 @@ import { everyLibrarySentenceOf, } from './the-crate-split-rounds-left-the-sente
 
  Each library the plan lifts has left the program crate when every fact the plan's step 10 and its stand-alone test give can
  be read from the tree can hold, which `the-crate-split-rounds-left-whether-a-library-has-left.ts` reads together: a
- manifest stands at `package/<job>/core-rust/Cargo.toml` and declares a package, with a `README.md` and a `mise.toml`
+ manifest stands at `package/<job>/core-rust/Cargo.toml` and declares a package, with a `README.md` and a `BUILD`
  beside it; the package holds source of its own; no file the placing gives the library still stands under the program
  crate's `src` folder; every file the placing gives it stands at the path its placement names; its files write no crate of
  the program; its manifest names a path dependency pinned to one version for every library crate its files name and names

@@ -13,7 +13,7 @@
  `new Worker(new URL(import.meta.url))` and takes the worker branch below. The
  pure logic (heuristic, distribution, compression) lives in `./compress-lib.ts`.
  
- Run via `mise run build:compress` or `node src/build/compress.ts`.
+ Run via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:build.compress` or `node src/build/compress.ts`.
  
  @see doc/decision/zstd-cli-to-node-zlib.md for the engine, level, and threading evidence.
  */

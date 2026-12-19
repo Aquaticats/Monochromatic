@@ -87,7 +87,7 @@ type Tables = {
 
  @example
  ```ts
- normalizePath('/repo/a/../mise.toml'); // '/repo/mise.toml'
+ normalizePath('/repo/a/../BUILD'); // '/repo/BUILD'
  ```
  */
 function normalizePath(path: string,): string {
@@ -131,7 +131,7 @@ function ancestorsOf(path: string,): readonly string[] {
 
  @example
  ```ts
- const tables = buildTables({ files: { '/repo/mise.toml': '' } });
+ const tables = buildTables({ files: { '/repo/BUILD': '' } });
  ```
  */
 function buildTables(tree: MemoryTree,): Tables {

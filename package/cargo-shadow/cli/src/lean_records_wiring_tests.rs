@@ -27,11 +27,6 @@ use std::{
     },
 };
 
-/// Reads the task files.
-use toml_edit::{
-    DocumentMut,
-    Item,
-};
 
 /// Imports the name this file uses from `crate::lean_run_records`.
 use crate::lean_run_records::is_record_name;
@@ -155,7 +150,7 @@ const PRODUCERS: [Producer; 16] = [
     },
 ];
 
-/// One task of a package's `mise.toml`.
+/// One target of a package's `BUILD`.
 #[derive(Default)]
 struct Task {
     /// Every element of its `run`.
@@ -177,59 +172,91 @@ fn repository_root() -> PathBuf {
     return crate::test_scratch::crate_folder().join("../../..");
 }
 
-/// What:
-/// `fn text_elements(item: &Item) -> Vec<String>` are the strings of a `run` or `depends` value,
-/// whether it is one string or an array.
-/// Why:
-/// A task file writes either shape,
-/// and a table element (`{ tasks = [...] }`) has no program to look for.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const textElements = (item: Item): string[] => typeof item === 'string' ? [item] : (item ?? []).flatMap((one) => typeof one === 'string' ? [one] : []);
-/// ```
-fn text_elements(item: &Item) -> Vec<String> {
-    let Some(text) = item.as_str() else {
-        let Some(array) = item.as_array() else {
-            return Vec::new();
-        };
-        let mut found: Vec<String> = Vec::new();
-        for element in array {
-            if let Some(one) = element.as_str() {
-                found.push(one.to_string());
-            }
+/// Quoted strings in one text slice, in order.
+fn quoted_strings(text: &str) -> Vec<String> {
+    let mut values: Vec<String> = Vec::new();
+    let mut characters = text.chars();
+    while let Some(character) = characters.next() {
+        if character != '"' {
+            continue;
         }
-        return found;
-    };
-    return vec![text.to_string()];
+        let mut value: String = String::new();
+        let mut escaped: bool = false;
+        for next in characters.by_ref() {
+            if escaped {
+                value.push(next);
+                escaped = false;
+                continue;
+            }
+            if next == '\\' {
+                value.push(next);
+                escaped = true;
+                continue;
+            }
+            if next == '"' {
+                break;
+            }
+            value.push(next);
+        }
+        values.push(value);
+    }
+    return values;
 }
 
 /// What:
-/// `fn tasks_of(package: &Path) -> BTreeMap<String, Task>` reads the tasks of one package's `mise.toml`.
+/// `fn tasks_of(package: &Path) -> BTreeMap<String, Task>` reads the targets of one package's `BUILD`.
 /// Why:
-/// The wiring is a property of the task file,
+/// The wiring is a property of the committed target definitions,
 /// so the test reads the file a person edits.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const tasksOf = (package_: string): Map<string, Task> => new Map(Object.entries(parse(readFileSync(join(package_, 'mise.toml'), 'utf8')).tasks ?? {}));
+/// const tasksOf = (package_: string): Map<string, Task> => new Map(Object.entries(readBuild(join(package_, 'BUILD'))));
 /// ```
 fn tasks_of(package: &Path) -> BTreeMap<String, Task> {
-    let text: String = fs::read_to_string(package.join("mise.toml")).expect("read a task file");
-    let document: DocumentMut = text.parse().expect("parse a task file");
+    let text: String = fs::read_to_string(package.join("BUILD")).expect("read a BUILD file");
     let mut found: BTreeMap<String, Task> = BTreeMap::new();
-    let Some(tasks) = document.get("tasks").and_then(Item::as_table_like) else {
-        return found;
-    };
-    for (name, item) in tasks.iter() {
-        let mut task: Task = Task::default();
-        if let Some(run) = item.get("run") {
-            task.run = text_elements(run);
+    let open_marker: &str = "adhoc_tool(";
+    let close_marker: &str = "\n)";
+    let mut from: usize = 0;
+    while from < text.len() {
+        let Some(open) = text[from..].find(open_marker) else {
+            break;
+        };
+        let open = from + open;
+        let Some(close_offset) = text[open + open_marker.len()..].find(close_marker) else {
+            break;
+        };
+        let close = open + open_marker.len() + close_offset;
+        let block: &str = &text[open..close + close_marker.len()];
+        let mut name: String = String::new();
+        let mut runnable: String = String::new();
+        let mut args: Vec<String> = Vec::new();
+        let mut depends: Vec<String> = Vec::new();
+        for line in block.lines() {
+            let trimmed: &str = line.trim();
+            if trimmed.starts_with("name=\"") {
+                name = trimmed["name=\"".len()..trimmed.len() - 2].to_string();
+            } else if trimmed.starts_with("runnable=\"") {
+                runnable = trimmed["runnable=\"".len()..trimmed.len() - 2].to_string();
+            } else if trimmed.starts_with("args=[") {
+                args = quoted_strings(trimmed["args=[".len()..].trim_end_matches(','));
+            } else if trimmed.starts_with("execution_dependencies=[") {
+                depends = quoted_strings(trimmed["execution_dependencies=[".len()..].trim_end_matches(','));
+            }
         }
-        if let Some(depends) = item.get("depends") {
-            task.depends = text_elements(depends);
+        if !name.is_empty() {
+            let mut task: Task = Task::default();
+            let executable: String = runnable.trim_start_matches("//").trim_start_matches(':').to_string();
+            task.run = vec![format!("{executable} {}", args.join(" ")).trim().to_string()];
+            task.depends = depends
+                .into_iter()
+                .filter(|dependency| return dependency.starts_with(':'))
+                .map(|dependency| return dependency[1..].to_string())
+                .collect();
+            found.insert(name, task);
         }
-        found.insert(name.to_string(), task);
+        from = close + close_marker.len();
     }
     return found;
 }
@@ -314,7 +341,7 @@ fn sweeps_before(
 /// directly or through another dependency,
 /// runs the sweep.
 /// Why:
-/// `mise` runs a task's dependencies before it,
+/// Pants runs a target's execution dependencies before it,
 /// so a producer started after them is swept.
 ///
 /// In TS you'd write (pseudocode):

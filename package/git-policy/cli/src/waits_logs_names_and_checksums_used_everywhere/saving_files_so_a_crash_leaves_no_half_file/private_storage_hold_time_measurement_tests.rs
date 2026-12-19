@@ -6,7 +6,7 @@
 //! once alone and with threads publishing beside it.
 //! `HELD_NAME_WAIT` cites its result.
 //!  Run:
-//! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_how_long_a_name_is_held`.
+//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture measure_how_long_a_name_is_held`.
 #![cfg(unix)]
 
 use super::*;

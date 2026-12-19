@@ -1,7 +1,7 @@
 /**
  Runs the install command for the built watcher bundle and prints what it did.
 
- `mise run //package/claude-cpu-cap/daemon:install` runs this entry. `--home`, `--node` and `--bundle` override the
+ `pants --no-pantsd export-codegen //package/claude-cpu-cap/daemon:install` runs this entry. `--home`, `--node` and `--bundle` override the
  folders and files the task uses, which is how the tests install into disposable homes. A failed start leaves the old
  `current` copy in place and prints why; nothing here restarts a service unit.
 

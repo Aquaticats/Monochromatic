@@ -178,7 +178,7 @@ function registersOneHandlerPerEventWhenTurnedOn(
 
  @example
  ```sh
- mise run //package/pi-plugin/cost-dismissal:verify:extension
+ pants --no-pantsd export-codegen //package/pi-plugin/cost-dismissal:verify.extension
  ```
  */
 const { message, } = await verifyBuiltExtension({

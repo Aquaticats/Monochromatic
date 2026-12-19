@@ -4,7 +4,7 @@
  Two claims are this file's subject.
 
  The first is that an action's words are the words of its local task: the three `cargo` lines are copied from
- `mise.toml` into `native-rented-machine-command.ts`, and a copy that drifts is a rented machine that checks something
+ `BUILD` into `native-rented-machine-command.ts`, and a copy that drifts is a rented machine that checks something
  the local task does not. So each action is compared with the `run` line of the task it repeats, read out of the file
  itself.
 
@@ -607,7 +607,7 @@ const SELECTION_FLAGS_THAT_NAME_A_TARGET: ReadonlySet<string> = new Set([
  Two lines whose answers agree here build and run one population, whatever order their other flags stand in, so the
  archive a guest runs is held to the btrfs host task by this view of their words.
 
- @param words - a task's `run` words, as `taskRunWordsOf` reads them out of `mise.toml`
+ @param words - a task's `run` words, as `taskRunWordsOf` reads them out of `BUILD`
 
  @returns the target-selection words in the order the line writes them
 

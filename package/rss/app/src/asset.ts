@@ -44,7 +44,7 @@ const PACKAGE_ROOT: string = await findRoot({
 
 /**
  Bundled client-side JavaScript for the RSS reader interface.
- Pre-built by tsdown via `mise run build:js:client` and read from disk at startup.
+ Pre-built by tsdown via `pants --no-pantsd export-codegen //package/rss/app:build.js.client` and read from disk at startup.
  Resolved from {@link PACKAGE_ROOT} so the server starts from any working directory.
  
  @see {@link indexHtmlStart} for where it is inlined into the page

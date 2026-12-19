@@ -57,7 +57,7 @@ pub(crate) const BUILT_FILE_LIMIT: u64 = 64 * 1024 * 1024;
 /// Why:
 ///  Dropping the value removes all three,
 ///  so a failed merge leaves no build folder,
-///  index or mise state behind.
+///  index or build state behind.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -70,8 +70,8 @@ pub(crate) struct BuildFolder {
     /// The private index `checkout-index` read,
     ///  outside `root`.
     pub(crate) index: PathBuf,
-    /// Where mise keeps its state for this build,
-    ///  removed with the folder instead of writing into the person's trusted-configs list.
+    /// Scratch state for this build's checkout,
+    ///  removed with the folder.
     pub(crate) state: PathBuf,
     /// Whether the build tree was already removed by its parallel removal.
     root_gone: bool,
@@ -336,7 +336,7 @@ pub(crate) async fn materialize_build_folder(
     let folder: BuildFolder = BuildFolder {
         root: scratch.join(format!("built-files-{name}")),
         index: scratch.join(format!("built-files-{name}.index")),
-        state: scratch.join(format!("built-files-{name}-mise-state")),
+        state: scratch.join(format!("built-files-{name}-build-state")),
         root_gone: false,
     };
     let root: PathBuf = folder.root.clone();

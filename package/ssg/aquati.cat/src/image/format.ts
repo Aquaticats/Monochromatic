@@ -5,7 +5,7 @@
  counterparts using sharp. Only converts files that do not already
  have a sibling `.avif` file on disk.
  
- Run via `mise run format:images`.
+ Run via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.images`.
  */
 import type { ReadonlyDeep, } from 'type-fest';
 import {

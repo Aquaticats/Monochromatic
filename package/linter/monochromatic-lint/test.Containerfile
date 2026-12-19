@@ -1,4 +1,4 @@
-# What:  the subject test image of `mise run //package/linter/monochromatic-lint:test:container`, its `test:rust-style`,
+# What:  the subject test image of `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.container`, its `test.rust-style`,
 #        `test:markdown` and `test:inferred-constants` slices, the Clippy step, and the base `test:processors` snapshots
 #        from: the newest CachyOS image the building host's CPU can run, with the Rust toolchain and its `rust-src`
 #        component, the compiler and linker that build the crates, and the `cargo-nextest` runner.

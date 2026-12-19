@@ -12,7 +12,7 @@
  `src/the_zfs_kernel_gate/` measured (`1a3fe5a33e` against `0ee04cbb5a`): the moved files and their sidecars, the
  folder's index, `src/lib.rs`, every `crate::<folder>::<module>` path in `use` trees and bodies, the `super::`
  paths between files that end in different folders, the `uses/` links, the two lists under `layout-allow-list/`, the
- published-name list, the planted-control tables and the paths in `mise.toml` and `e2e/`, and the two release documents.
+ published-name list, the planted-control tables and the paths in `BUILD` and `e2e/`, and the two release documents.
 
  What the tool refuses, and the sentence it refuses with: a file no row and no rule places, a target path that already
  holds a file, two source files that would end at one target name, a line of a folder's index that the splitting module

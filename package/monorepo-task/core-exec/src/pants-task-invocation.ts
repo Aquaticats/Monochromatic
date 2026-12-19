@@ -1,8 +1,8 @@
 /**
  Builds the Pants invocation for one task line the push checks or a workflow step names.
 
- A task reference keeps the colon-separated task name its `mise.toml` declares, while Pants target names replace each
- colon with a dot. Forwarded words use mise's usage flags (`-- --budget 3000`); an `adhoc_tool` target has a static
+ A task reference keeps the colon-separated task name its `BUILD` target declares, while Pants target names replace each
+ colon with a dot. Forwarded words use the task's usage flags (`-- --budget 3000`); an `adhoc_tool` target has a static
  argument list, so those flags become the `usage_*` environment variables the generated task reads, and the target
  package declares each name it accepts.
 

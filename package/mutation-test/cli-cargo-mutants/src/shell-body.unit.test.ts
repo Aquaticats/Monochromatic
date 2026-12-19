@@ -8,7 +8,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { adversarialValues } from './adversarial-fixture.ts';
-import { defaultRetryMarker } from './constants.ts';
+import { defaultRetryMarker, taskRunnerProgram } from './constants.ts';
 import { CargoMutantsToolingError } from './error.ts';
 import {
   createFakeTools,
@@ -116,7 +116,7 @@ await describe({
             expect(
               buildShellBody(baseArguments('/l/c.log')),
             ).toContain(
-              `node '/x/gate-slot.ts' mise run '//package/p/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> "$log.$attempt" 2>&1`,
+              `node '/x/gate-slot.ts' ${taskRunnerProgram} run '//package/p/cli:native:mutation:scoped' -- '--timeout' '900' '--file' 'src/native/a.rs' >> "$log.$attempt" 2>&1`,
             );
           },
         }),
@@ -126,7 +126,7 @@ await describe({
             expect(buildShellBody({
               ...baseArguments('/l/c.log'),
               gateSlotArguments: ['--slot-count', '4'],
-            })).toContain(`node '/x/gate-slot.ts' '--slot-count' '4' mise run `);
+            })).toContain(`node '/x/gate-slot.ts' '--slot-count' '4' ${taskRunnerProgram} run `);
           },
         }),
         it({

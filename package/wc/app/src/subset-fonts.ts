@@ -7,7 +7,7 @@
  subsets the font, and writes the result to `public/inter.woff2` where
  `src/build.ts` inlines it into the final HTML as a data URI.
  
- Not part of `build`. Run via `mise run format:fonts` whenever:
+ Not part of `build`. Run via `pants --no-pantsd export-codegen //package/wc/app:format.fonts` whenever:
  
  - page text gains characters outside printable ASCII (the charset
    scan picks up literal characters, not escape sequences)

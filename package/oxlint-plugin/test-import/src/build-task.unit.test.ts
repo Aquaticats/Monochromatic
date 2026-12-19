@@ -8,7 +8,7 @@ import { resolve, } from 'node:path';
 import {
   declaresBuildTask,
   isBuildTaskName,
-  taskNameOfHeader,
+  targetNameOfLine,
 } from '../dist/final/node/index.mjs';
 
 /** Fixture package holding one nested pseudo-package per manifest shape. */
@@ -21,48 +21,42 @@ await describe({
   name: 'build task detection',
   children: [
     describe({
-      name: taskNameOfHeader.name,
+      name: targetNameOfLine.name,
       children: [
         it({
-          name: 'reads an unquoted task name',
+          name: 'reads an unquoted target name',
           fn: async () => {
-            expect(taskNameOfHeader({ line: '[tasks.build]', },),).toBe('build',);
+            expect(targetNameOfLine({ line: 'name="build",', },),).toBe('build',);
           },
         },),
         it({
-          name: 'reads a quoted task name, which names containing colons require',
+          name: 'reads a target name containing dots',
           fn: async () => {
-            expect(taskNameOfHeader({ line: '[tasks."build:js:node"]', },),).toBe('build:js:node',);
+            expect(targetNameOfLine({ line: 'name="build.js.node",', },),).toBe('build.js.node',);
           },
         },),
         it({
-          name: 'reads a non-build task name',
+          name: 'reads a non-build target name',
           fn: async () => {
-            expect(taskNameOfHeader({ line: '[tasks.lint]', },),).toBe('lint',);
+            expect(targetNameOfLine({ line: 'name="lint",', },),).toBe('lint',);
           },
         },),
         it({
-          name: 'returns nothing for a non-task table header',
+          name: 'returns nothing for a non-target line',
           fn: async () => {
-            expect(taskNameOfHeader({ line: '[env]', },),).toBe('',);
+            expect(targetNameOfLine({ line: 'args=["-e", ""],', },),).toBe('',);
           },
         },),
         it({
-          name: 'returns nothing for a key-value line',
+          name: 'returns nothing for an unterminated target name',
           fn: async () => {
-            expect(taskNameOfHeader({ line: 'extends = "build"', },),).toBe('',);
+            expect(targetNameOfLine({ line: 'name="build', },),).toBe('',);
           },
         },),
         it({
           name: 'returns nothing for an empty line',
           fn: async () => {
-            expect(taskNameOfHeader({ line: '', },),).toBe('',);
-          },
-        },),
-        it({
-          name: 'returns nothing for an unterminated header',
-          fn: async () => {
-            expect(taskNameOfHeader({ line: '[tasks.build', },),).toBe('',);
+            expect(targetNameOfLine({ line: '', },),).toBe('',);
           },
         },),
       ],
@@ -72,25 +66,25 @@ await describe({
       name: isBuildTaskName.name,
       children: [
         it({
-          name: 'accepts the plain build task',
+          name: 'accepts the plain build target',
           fn: async () => {
             expect(isBuildTaskName({ name: 'build', },),).toBe(true,);
           },
         },),
         it({
-          name: 'accepts a scoped build task',
+          name: 'accepts a scoped build target',
           fn: async () => {
-            expect(isBuildTaskName({ name: 'build:js:node', },),).toBe(true,);
+            expect(isBuildTaskName({ name: 'build.js.node', },),).toBe(true,);
           },
         },),
         it({
-          name: 'rejects a task merely starting with the same letters',
+          name: 'rejects a target merely starting with the same letters',
           fn: async () => {
             expect(isBuildTaskName({ name: 'buildless', },),).toBe(false,);
           },
         },),
         it({
-          name: 'rejects an unrelated task',
+          name: 'rejects an unrelated target',
           fn: async () => {
             expect(isBuildTaskName({ name: 'lint', },),).toBe(false,);
           },
@@ -102,7 +96,7 @@ await describe({
       name: declaresBuildTask.name,
       children: [
         it({
-          name: 'accepts a package declaring a plain build task',
+          name: 'accepts a package declaring a plain build target',
           fn: async () => {
             expect(declaresBuildTask({
               packageRoot: resolve(
@@ -113,7 +107,7 @@ await describe({
           },
         },),
         it({
-          name: 'accepts a package declaring only a scoped build task',
+          name: 'accepts a package declaring only a scoped build target',
           fn: async () => {
             expect(declaresBuildTask({
               packageRoot: resolve(
@@ -124,7 +118,7 @@ await describe({
           },
         },),
         it({
-          name: 'rejects a package with no task file at all',
+          name: 'rejects a package with no target file at all',
           fn: async () => {
             expect(declaresBuildTask({
               packageRoot: resolve(
