@@ -202,6 +202,19 @@ const PROBE_BASE_COMMANDS = [
 ];
 
 /**
+ Arguments of the Git config query Pants runs itself before a workspace task.
+ */
+const PANTS_GIT_CONFIG_ARGS = [
+  'config',
+  '-lz',
+  '--show-origin',
+  '--no-includes',
+  '--show-scope',
+  '--name-only',
+] as const;
+
+
+/**
  Environment names that differ only because the probe harness runs the command.
  */
 const PROBE_ENV_IGNORED_NAMES = new Set([
@@ -4678,6 +4691,16 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
     && (argumentCount === 2)
     && (args[0] === '-e')
     && ((args[1] ?? '') === '')) {
+    return true;
+  }
+  if ((command === 'git')
+    && (argumentCount === PANTS_GIT_CONFIG_ARGS.length)
+    && PANTS_GIT_CONFIG_ARGS.every(function sameGitConfigArg(
+      arg: string,
+      index: number,
+    ): boolean {
+      return args[index] === arg;
+    },)) {
     return true;
   }
   return args

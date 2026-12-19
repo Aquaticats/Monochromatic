@@ -156,7 +156,8 @@ The `mise` shim runs a `mise run` task-run handover through the host mise with
 only the probe shims on `PATH` so the task body's own command reaches its
 stand-in,
 while any other mise invocation is recorded and stops before it runs.
-Commands that are only Pants' no-op wrapper (`node -e ''`) or its
+Commands that are only Pants' no-op wrapper (`node -e ''`), its Git config query
+(`git config -lz --show-origin --no-includes --show-scope --name-only`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
 When an arm captures the selected task's own planned command,
