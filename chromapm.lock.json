@@ -1145,6 +1145,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "0e095a6c1f26f59fb9afbd5e330ace2fb6a389f8b04faa808d562d02bd95ea35"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-aarch64-apple-darwin.tar.gz",
+          "sha256": "955132f6a20e44fcfb1bac4b1ae53996e463b00679ee27fb752f4f70c70531b6"
         }
       }
     },
@@ -1644,5 +1648,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:bc2320c053a7ff1b40d6863d71c1e9872202dfbf15f4d0b003cce5c350438b96"
+  "digest": "sha256:4c9f64531b3b0fc8e3cbc207dd13f1e18e5061b94da7ce59bf42e841a297b3ab"
 }
