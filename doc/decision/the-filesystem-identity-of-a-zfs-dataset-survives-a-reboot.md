@@ -51,7 +51,7 @@ at commit `443d76f01410fe4e9365039b6950292a6a1d6119`:
   the number is [read back from the disk](https://github.com/openzfs/zfs/blob/443d76f01410fe4e9365039b6950292a6a1d6119/module/zfs/dsl_dataset.c#L757-L768):
   `ds->ds_fsid_guid = unique_insert(dsl_dataset_phys(ds)->ds_fsid_guid);`.
 - [`unique_insert`](https://github.com/openzfs/zfs/blob/443d76f01410fe4e9365039b6950292a6a1d6119/module/zfs/unique.c#L76-L91) keeps a number unless it is zero,
-  wider than 56 bits,
+  wider than [56 bits](https://github.com/openzfs/zfs/blob/443d76f01410fe4e9365039b6950292a6a1d6119/include/sys/unique.h#L37),
   or already held by another open dataset;
   then it draws a new one.
   A new number is [written back to the disk](https://github.com/openzfs/zfs/blob/443d76f01410fe4e9365039b6950292a6a1d6119/module/zfs/dsl_dataset.c#L2119-L2124):
@@ -124,5 +124,20 @@ and the clone had a number of its own.
   `/proc`,
   `/dev` and `/run` lose their contents at a reboot,
   so an identity for one boot is the honest answer.
-- FUSE mounts and network shares on macOS give nothing stored on a volume.
-  A name made of the mount source and the path would let another volume mounted later at the same path match.
+- A FUSE mount has no UUID for `findmnt`
+  and the `f_fsid` zero
+  ([why](../troubleshooting/linux-statfs-gives-every-fuse-mount-the-filesystem-id-zero.md)).
+  A name made of the mount source and the path would let another volume mounted later at the same path match,
+  which this package exists to prevent.
+- Nobody examined NFS,
+  CIFS or overlayfs on Linux,
+  or the volumes of macOS without a Volume UUID,
+  for something stored on the volume.
+
+## Other text that names a ZFS dataset
+
+No other code in `package/` or `package-paused/` writes `f-fsid_` text
+(`rg --files-with-matches --fixed-strings f-fsid` on 2026-12-19,
+which finds only `package/fs-id`).
+`doc/planning/cli-git-spawn-and-sync-reduction.md` describes records of the Git wrapper written that way,
+but no code writes them.

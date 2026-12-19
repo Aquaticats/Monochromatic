@@ -280,6 +280,23 @@ fn windows_takes_the_volume_serial_of_the_path() {
     }
 }
 
+/// A serial of zero names no volume,
+/// so it is not taken for an identity.
+#[test]
+fn windows_does_not_take_a_zero_serial() {
+    let mut computer: PlayedComputer = PlayedComputer::new("windows", &[]);
+    computer.volume_serial = Ok("00000000");
+    computer.device_number = Ok("0");
+    let message: String = computer
+        .resolve(r"C:\repo")
+        .expect_err("no usable serial")
+        .to_string();
+    assert!(
+        message.contains("the volume serial is zero"),
+        "{message}"
+    );
+}
+
 /// A network share has no drive,
 /// so nothing is started for it and the device number answers.
 #[test]
