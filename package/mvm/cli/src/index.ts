@@ -292,6 +292,7 @@ export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
+export * from './fixed-image-templates.ts';
 /**
  Download progress display, exposed for built-artifact verification of the
  poller's end when a stream fails.

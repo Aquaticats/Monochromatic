@@ -845,8 +845,10 @@ const definedDirectory = join(
  Handles `define <xml file>`: remembers the domain's XML under its name.
 
  @param xmlPath - File holding the domain XML
+
+ @returns the defined domain's name
  */
-async function defineDomain(xmlPath: string,): Promise<void> {
+async function defineDomain(xmlPath: string,): Promise<string> {
   /**
    Domain XML as mvm wrote it.
    */
@@ -874,6 +876,7 @@ async function defineDomain(xmlPath: string,): Promise<void> {
   );
   process.stdout
     .write(`Domain '${name}' defined from ${xmlPath}\n\n`,);
+  return name;
 }
 
 /**
@@ -1374,7 +1377,18 @@ else if (subcommand === 'list') {
   }
 }
 else if (subcommand === 'define') {
-  await defineDomain(String(tokens[0],),);
+  /**
+   Name the defined domain carries, so a definition this stand-in's `undefine`
+   removed before stands again.
+   */
+  const definedName = await defineDomain(String(tokens[0],),);
+  await writeState({
+    ...state,
+    removedDefinitions: state.removedDefinitions
+      .filter(function stillRemoved(name,) {
+        return name !== definedName;
+      },),
+  },);
 }
 else if (subcommand === 'start') {
   await startDomain({
