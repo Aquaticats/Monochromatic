@@ -28,7 +28,8 @@ with the field type as their span.
 The lint reports them at `crate_argument: PathBuf`,
 `list: bool`,
 `function: Option<String>`,
-`words: Vec<String>` and `release: bool`,
+`words: Vec<String>`,
+`expression: Option<String>` and `release: bool`,
 although no author-written closure exists there to refactor.
 The module-level attribute names the derive as the cause.
 `package/fs-id/cli/doc/closure-lint-suppressions.md` and
