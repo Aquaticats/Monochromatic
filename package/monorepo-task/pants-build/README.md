@@ -824,6 +824,25 @@ with its path masked in `pants-compare.json`;
 the manual `run`,
 `run:dev` and `install` targets stay tagged manual.
 
+The package cut over by the declared outputs mechanism for the design pages
+is committed too:
+`package/music-player/design`.
+Its comparison matched 61 compared tasks with 0 unsupported and 0 mismatched:
+every generated question page and the Gboard evidence files are declared
+outputs of their build and verify tasks,
+so those tasks run as workspace session writers with the output paths excluded
+from package sources and invalidation entries;
+the browser and image tools resolve through
+`//:agent-browser`,
+`//:fc-match` and
+`//:magick` system binary targets;
+`evidence:gboard` exits 1 in both arms because
+`MUSIC_PLAYER_GBOARD_INPUT` is unset;
+and a focused rerun of `test:offline-pages:render` with a short home folder
+matched 1 compared task with 0 differing files,
+after the full run's long container home made its browser session socket path
+exceed the limit in both arms.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -1380,21 +1399,11 @@ in runner and ambient environment names.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
-These packages stay on `task-run` because the generator cannot express the
-route of the plan's step 10 for them yet,
-or,
-for `package/ssg/aquati.cat`,
-because the probe comparison of its publish
-targets still differs;
+`package/ssg/aquati.cat` stays on `task-run`
+because the probe comparison of its publish targets still differs;
 the generator source is not this step's to change.
-Their `BUILD` files are not committed.
+Its `BUILD` file is not committed.
 
-- `package/music-player/design`:
-  `test:offline-pages:render` starts `agent-browser` and the cover validation
-  calls `magick` from Node bodies;
-  the generator emits no `system_binary` target for either and runs the
-  read-only tasks in the sandbox with `cache_scope="success"`,
-  not in the browser route's workspace environment with session scope.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
