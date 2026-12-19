@@ -19,7 +19,7 @@
 use super::*;
 
 // What:     `#[test]` marks this function as a unit test.
-// Why:      Cargo runs it under the package `test` mise task.
+// Why:      Cargo runs it under the package `test` task.
 //
 // In TS you'd write (pseudocode):
 // ```ts
