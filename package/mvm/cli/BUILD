@@ -5,18 +5,11 @@ files(name="build_outputs", sources=["dist/**"])
 
 # task //package/mvm/cli:run
 # Workspace: run tasks execute in the checkout and are never cached
-adhoc_tool(
+run_shell_command(
     name="run",
-    runnable="//:node",
-    args=["src/cli.ts"],
+    command="exec node src/cli.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/mvm/cli:build
