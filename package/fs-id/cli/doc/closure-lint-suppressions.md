@@ -25,7 +25,7 @@ and lowering the severity would also let a replaceable closure in
 
 `#[derive(Parser)]` generates the missing-argument closures of clap's `FromArgMatches` implementation,
 with the field type as their span.
-The lint reports them at `no_follow: bool` and `paths: Vec<PathBuf>`,
+The lint reports them at `no_canonicalize: bool` and `paths: Vec<PathBuf>`,
 although no author-written closure exists there to refactor.
 The module-level attribute names the derive as the cause.
 `package/forbidden-strings/cli/doc/closure-lint-suppressions.md` and

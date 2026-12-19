@@ -214,11 +214,7 @@ fn linux_zfs_without_a_number_goes_on() {
     let mut unreadable: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
     unreadable.is_zfs = true;
     assert_eq!(
-        unreadable
-            .resolve("/repo")
-            .expect("a UUID")
-            .value
-            .as_str(),
+        unreadable.resolve("/repo").expect("a UUID").value.as_str(),
         "fs-uuid_abcd"
     );
     let mut zero: PlayedComputer = PlayedComputer::new("linux", &[Ok("\n")]);
@@ -306,10 +302,7 @@ fn windows_does_not_take_a_zero_serial() {
         .resolve(r"C:\repo")
         .expect_err("no usable serial")
         .to_string();
-    assert!(
-        message.contains("the volume serial is zero"),
-        "{message}"
-    );
+    assert!(message.contains("the volume serial is zero"), "{message}");
 }
 
 /// A network share has no drive,
@@ -372,9 +365,9 @@ fn a_missing_path_is_its_own_error() {
     assert!(std::error::Error::source(&error).is_some());
 }
 
-/// A path that names an open file is asked about as it is.
+/// A path that names an open file is asked about without canonicalizing it.
 #[test]
-fn a_preserved_path_is_not_resolved() {
+fn a_preserved_path_is_not_canonicalized() {
     let computer: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
     // `..` takes the fields not named here from another value, like `{ ...defaults, preserveTargetPath: true }`.
     let options: ResolveOptions = ResolveOptions {
@@ -385,6 +378,27 @@ fn a_preserved_path_is_not_resolved() {
     assert_eq!(
         *computer.commands.borrow(),
         ["findmnt --target /alias --output=UUID --noheadings"]
+    );
+}
+
+/// A relative path is made absolute without resolving links when canonicalizing is skipped.
+#[test]
+fn a_preserved_relative_path_is_made_absolute() {
+    let computer: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
+    let options: ResolveOptions = ResolveOptions {
+        preserve_target_path: true,
+        ..ResolveOptions::default()
+    };
+    resolve_on(&computer, Path::new("relative"), options).expect("a UUID");
+    // `std::path::absolute` is the same platform call the library makes, so the expected target is runnable here.
+    let absolute: PathBuf =
+        std::path::absolute(Path::new("relative")).expect("the current folder is readable");
+    assert_eq!(
+        *computer.commands.borrow(),
+        [format!(
+            "findmnt --target {} --output=UUID --noheadings",
+            absolute.display()
+        )]
     );
 }
 

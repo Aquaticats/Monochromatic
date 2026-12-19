@@ -5,6 +5,18 @@
 //!     It shows on a real computer what `monochromatic-fs-id` answers,
 //!     without needing a checkout or Node.
 //!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `cli.rs`:
+//!   the command-line options and clap's derive declaration.
+//! - `text_escaping.rs`:
+//!   escapes paths and text for single-line records.
+//! - `output_lines.rs`:
+//!   formats each stdout record and each stderr failure line.
+//! - `main.rs`:
+//!   asks the library for each path and writes the records.
+//!
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! for (const path of process.argv.slice(2)) console.log(resolveFsId(path));
@@ -23,12 +35,32 @@
 /// import { parseArgs } from 'node:util';
 /// ```
 mod cli;
+/// What:
+///     The text of each line the command prints.
+/// Why:
+///     Formatting and escaping are tested apart from process startup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { errorLineFor, lineFor, writeErrorLineFor } from './output_lines.ts';
+/// ```
+mod output_lines;
+/// What:
+///     The escaping of paths and text.
+/// Why:
+///     Every stdout and stderr line stays one line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { escapedPath, escapedText } from './text_escaping.ts';
+/// ```
+mod text_escaping;
 
 /// What:
-///     `Cli`,
-///     declared beside this file.
+///     `Cli` is the parsed command line,
+///     and `Parser` gives `Cli::parse()`.
 /// Why:
-///     `main` parses the conditions itself rather than adding a second parser.
+///     This file turns those options into the paths to ask about.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -36,46 +68,61 @@ mod cli;
 /// ```
 use crate::cli::Cli;
 /// What:
-///     `Cli` is the parsed command line and `Parser` gives `Cli::parse()`.
+///     The line formatters beside this file.
 /// Why:
-///     This file turns those options into the paths to ask about.
+///     `run` writes their strings without formatting records itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { errorLineFor, lineFor, writeErrorLineFor } from './output_lines.ts';
+/// ```
+use crate::output_lines::{
+    error_line_for,
+    line_for,
+    write_error_line_for,
+};
+/// What:
+///     `Parser` gives the `Cli::parse()` method that reads process arguments.
+/// Why:
+///     Parsing,
+///     help and version come from clap's declaration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { parseArgs } from 'node:util';
-/// // const options = parseArgs({ allowPositionals: true });
 /// ```
 use clap::Parser;
 /// What:
-///     The library's entry points and result types.
+///     The library's entry point and options type.
 /// Why:
-///     The command prints what they hold and nothing else.
+///     The command asks the library for each path's answer.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { FsIdError, type FsIdResolution, resolveFsIdWith } from '@monochromatic-dev/fs-id-core';
+/// import { resolveFsIdWith, type ResolveOptions } from '@monochromatic-dev/fs-id-core';
 /// ```
 use monochromatic_fs_id::{
-    FsIdError,
-    FsIdResolution,
     ResolveOptions,
     resolve_fs_id_with,
 };
 /// What:
-///     A borrowed path.
-///     Its sibling `PathBuf` owns the text of the path.
+///     The standard output and error streams,
+///     and the `Write` trait behind their write calls.
 /// Why:
-///     The error line names the path without taking ownership from the loop.
+///     A closed pipe and a full disk must not panic the program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // A plain string.
+/// import { stderr, stdout } from 'node:process';
 /// ```
-use std::path::Path;
+use std::io::{
+    self,
+    Write,
+};
 /// What:
 ///     `ExitCode` is the status a program returns to the operating system.
 /// Why:
-///     A failed path makes the command end with a failing status.
+///     A failed path or a failed write makes the command end with a failing status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -98,33 +145,82 @@ fn main() -> ExitCode {
 }
 
 /// What:
-///     Prints one line for each path and keeps going after a path fails.
+///     Locks both output streams and runs the command through them.
+/// Why:
+///     Writing through locked handles reports a closed pipe or full disk as an error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function run(cli: Cli): number {
+///   return runWith(cli, process.stdout, process.stderr);
+/// }
+/// ```
+fn run(cli: Cli) -> ExitCode {
+    let stdout = io::stdout();
+    let stderr = io::stderr();
+    let mut output = stdout.lock();
+    let mut errors = stderr.lock();
+    return run_with(cli, &mut output, &mut errors);
+}
+
+/// What:
+///     Prints one record for each path and keeps going after a path fails.
 /// Why:
 ///     One bad path must not hide the answers for the other paths,
 ///     and a script still sees a failing status.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function run(cli: Cli): number { ... }
+/// function runWith(cli: Cli, output: Writer, errors: Writer): number { ... }
 /// ```
-fn run(cli: Cli) -> ExitCode {
+fn run_with<W: Write, E: Write>(
+    cli: Cli,
+    output: &mut W,
+    errors: &mut E,
+) -> ExitCode {
+    let preserve_target_path: bool = cli.no_canonicalize;
     // `mut` lets the failure flag change while the loop runs.
     let mut failed: bool = false;
     for path in cli.paths {
         // `ResolveOptions` is a struct literal: every field is named here.
         let options: ResolveOptions = ResolveOptions {
             emit_diagnostics: false,
-            preserve_target_path: cli.no_follow,
+            preserve_target_path,
         };
         // `match` looks inside `Result`: an answer on the left, an error on the right.
         match resolve_fs_id_with(&path, options) {
             Ok(resolution) => {
-                println!("{}", line_for(resolution));
+                let line: String = line_for(&path, resolution);
+                // `match` handles the write result, whose `Err` arm names the error's kind.
+                match write_record(output, &line) {
+                    Ok(()) => {}
+                    Err(write_error) if write_error.kind() == io::ErrorKind::BrokenPipe => {
+                        if failed {
+                            return ExitCode::FAILURE;
+                        }
+                        return ExitCode::SUCCESS;
+                    }
+                    Err(write_error) => {
+                        let report: String = write_error_line_for("standard output", &write_error);
+                        // Standard error may be closed too; the failing status is all that is left.
+                        let _report_result: io::Result<()> = write_record(errors, &report);
+                        return ExitCode::FAILURE;
+                    }
+                }
             }
             Err(error) => {
-                // `eprintln!` writes the diagnostic to standard error.
-                eprintln!("{}", error_line_for(&path, &error));
-                failed = true;
+                let line: String = error_line_for(&path, &error);
+                match write_record(errors, &line) {
+                    Ok(()) => {
+                        failed = true;
+                    }
+                    Err(write_error) if write_error.kind() == io::ErrorKind::BrokenPipe => {
+                        return ExitCode::FAILURE;
+                    }
+                    Err(_) => {
+                        failed = true;
+                    }
+                }
             }
         }
     }
@@ -135,51 +231,24 @@ fn run(cli: Cli) -> ExitCode {
 }
 
 /// What:
-///     One output line:
-///     the identity,
-///     a tab,
-///     `stable` or `runtime`,
-///     a tab,
-///     and the reason when there is no stable identity.
+///     Writes one record and its newline,
+///     then flushes so a closed pipe or full disk reports its error here.
 /// Why:
-///     It keeps the format the removed example program printed.
+///     `println!` panics on a write failure instead of returning it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function lineFor(resolution: FsIdResolution): string {
-///   return `${resolution.value}\t${resolution.isStable ? 'stable' : 'runtime'}\t${resolution.reason ?? ''}`;
-/// }
+/// function writeRecord(writer: Writer, line: string): void // throws
 /// ```
-fn line_for(resolution: FsIdResolution) -> String {
-    // Whether the identity survives a reboot is read before the fields are moved out.
-    let stability: &str = if resolution.is_stable() {
-        "stable"
-    } else {
-        "runtime"
-    };
-    // `unwrap_or_default` gives an empty text when there is no reason.
-    let reason: String = resolution.reason.unwrap_or_default();
-    return format!("{}\t{stability}\t{reason}", resolution.value);
-}
-
-/// What:
-///     The line a failed path writes to standard error,
-///     naming the path and the library's error.
-/// Why:
-///     A caller must know which of several paths failed,
-///     even when the error itself does not name one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function errorLineFor(path: string, error: FsIdError): string {
-///   return `fs-id: ${path}: ${error}`;
-/// }
-/// ```
-fn error_line_for(
-    path: &Path,
-    error: &FsIdError,
-) -> String {
-    return format!("fs-id: {}: {error}", path.display());
+fn write_record<W: Write>(
+    writer: &mut W,
+    line: &str,
+) -> io::Result<()> {
+    // `?` returns the write error without panicking.
+    writer.write_all(line.as_bytes())?;
+    writer.write_all(b"\n")?;
+    writer.flush()?;
+    return Ok(());
 }
 
 /// The controls of this file,

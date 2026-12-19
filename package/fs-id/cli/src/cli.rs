@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Cli = { noFollow: boolean; paths: string[] };
+//! type Cli = { noCanonicalize: boolean; paths: string[] };
 //! ```
 
 #![cfg_attr(
@@ -53,33 +53,38 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Cli = { noFollow: boolean; paths: string[] };
+/// type Cli = { noCanonicalize: boolean; paths: string[] };
 /// ```
 #[derive(Debug, Parser, PartialEq)]
 #[command(
     name = "fs-id",
     version,
-    about = "Print the filesystem identity of each path, and whether it survives a reboot."
+    about = "Print the filesystem identity of each path, and whether it survives a reboot.",
+    long_about = None
 )]
 pub struct Cli {
     /// What:
-    ///     `pub no_follow: bool` is true when `--no-follow` is given.
+    ///     `pub no_canonicalize: bool` is true when `--no-canonicalize` is given.
     ///     `bool` is either true or false;
     ///     its sibling `Option<bool>` would also model a flag nobody gave.
     /// Why:
-    ///     It tells the library to ask about the path as it is,
-    ///     without following links.
+    ///     It tells the library to skip canonicalizing each path.
+    ///     A path such as `/proc/<pid>/fd/<number>` of a deleted file cannot be canonicalized,
+    ///     but the filesystem can still be asked about it.
+    ///     A relative path is made absolute without resolving links,
+    ///     and the operating system may still follow a link when it is asked.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// // @option("--no-follow")
-    /// noFollow: boolean;
+    /// // @option("--no-canonicalize")
+    /// noCanonicalize: boolean;
     /// ```
     #[arg(
-        long = "no-follow",
-        help = "Ask about each path as it is, without following links"
+        long = "no-canonicalize",
+        help = "Skip canonicalizing paths; relative paths are made absolute without resolving links",
+        long_help = None
     )]
-    pub no_follow: bool,
+    pub no_canonicalize: bool,
     /// What:
     ///     `pub paths: Vec<PathBuf>` is the list of positional paths,
     ///     each an owned path.
@@ -95,7 +100,8 @@ pub struct Cli {
     #[arg(
         value_name = "PATH",
         required = true,
-        help = "Path whose filesystem identity is printed"
+        help = "Path whose filesystem identity is printed",
+        long_help = None
     )]
     pub paths: Vec<PathBuf>,
 }
