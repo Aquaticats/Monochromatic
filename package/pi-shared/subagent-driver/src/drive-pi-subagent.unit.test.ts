@@ -401,7 +401,7 @@ function outerDeadlineMilliseconds(wallSeconds: number,): number {
 /**
  A variable name the credential rule removes: the one an agent's `env` dump leaked into a model provider's context.
  */
-const CREDENTIAL_SHAPED_VARIABLE = 'MISE_GITHUB_TOKEN';
+const CREDENTIAL_SHAPED_VARIABLE = 'EXAMPLE_GITHUB_TOKEN';
 
 /**
  A value a test hands the driver, which no command may read. The run reads names, so a leak shows as a name nothing asked for.

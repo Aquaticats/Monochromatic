@@ -89,28 +89,22 @@ and each offers the step it owns:
   one at a time,
   and prints the line each entry ended with.
 
-Each has a `mise` task of its own name under `//package/pi-shared/subagent-driver:`.
+Each has a Pants target of its own name under `//package/pi-shared/subagent-driver:`,
+run as `pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:<name>`.
 
-A start that runs for the whole life of a run is started with `mise exec -- node <entry>` rather than through its task:
-`mise run` stays as a parent for the whole life of the command it started (issue 6991),
-while `mise exec -- node ...` replaces the mise process with node and leaves nothing behind.
+A start that runs for the whole life of a run is started with `node <entry>` directly, with the `PATH` the environment
+launcher computed, rather than through a task runner:
+a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),
+while a program run directly leaves nothing behind.
 The package's own commands already start each other with their own Node (`process.execPath`).
-The task of each command stays for `--help` and for a caller that needs only its short work.
+The Pants target of each command stays for a caller that needs only its short work.
 
-A task hands every word after `--` to its command as an argument,
-so `-- --name=copy-route` reaches the command's own command line,
-and `-- --help` prints that command's usage line and exits zero.
-Before 2026-11-11 the tasks were `node -e` scripts reading mise's `usage_args`,
-and mise appends a word its `usage` spec does not claim to the script's text instead:
-`--help` is mise's own flag,
-so `mise run ...:start-reviews-of-finished-branches -- --help` ended in
-`SyntaxError [ERR_INVALID_TYPESCRIPT_SYNTAX]` rather than help.
-A task declares no `usage` argument for the words after `--`,
-because mise claims a word any declared argument could take and refuses one it cannot place,
-which is how `--help` came to be appended to the task's script.
-`mise run ...:<command> --help` therefore prints mise's own help for the task,
-and `mise run ...:<command> -- --help` prints the command's usage line with its options.
-The description of each task says what the command does and which options it needs.
+Every word after the command's source name is the command's own argument,
+so `--name=copy-route` reaches the command's own command line,
+and `--help` prints that command's usage line and exits zero.
+Before 2026-11-11 the tasks were `node -e` scripts and a task runner appended a word its `usage` spec did not claim to the script's
+text; the commands now answer `--help` themselves, before they read an option or touch anything.
+The description of each target says what the command does and which options it needs.
 
 ### The git a session would run
 
@@ -179,7 +173,7 @@ and it exits 1 saying:
 - what that program answered,
 - and the fix:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-  which `mise run chromapm:install` makes,
+  which `pants --no-pantsd export-codegen //:chromapm.install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
 What the preflight asks has not changed:
@@ -251,16 +245,15 @@ because a merge can land while the worktree is made.
 - What is built is every plugin package whose manifest names a built file,
   by the same rolldown command the package's own `build:js:node` task runs,
   after whatever the package declares must run before it bundles.
-  A package's `mise.toml` declares that as the `depends` of its `build` task and of its `build:js:node` task,
-  in the order mise runs them,
-  and the refresh reads both from `mise tasks --hidden --json`,
-  asked in the package's own folder,
+  A package's committed `BUILD` file declares that as the `execution_dependencies` of its `build.js.node` target,
+  in the order the target names them,
+  and the refresh reads them from that target,
   rather than from a list of package names kept here
   (`src/steps-a-plugin-declares-before-its-bundle.ts`).
-  Each step is run as `mise run --raw --quiet <the task the package named>`,
-  so mise still owns that task's own dependencies,
+  Each step is run as `pants --no-pantsd export-codegen <the target address the package named>`,
+  so Pants still owns that target's own dependencies,
   its shell and its environment,
-  and a task another package declares is run by the name this package declared.
+  and a target another package declares is run by the address this package declared.
   A package whose bundle is the whole of its build declares nothing there and pays nothing.
   Three packages do it today,
   each writing a module its bundle imports and Git ignores:
@@ -269,10 +262,9 @@ because a merge can land while the worktree is made.
   and `package/pi-plugin/rate-limit-fallback`
   (issue 6792).
   The bundler is still called directly and not through the package's `build` task:
-  the three nested `mise run` tasks around it measured 10.4 s a package against 0.6 s of rolldown,
-  and reading the declarations is one `mise tasks` answer per package,
-  which measured 0.32 to 0.36 s for the eighteen packages of this repository asked at once
-  against 0.60 to 0.71 s for one `--all` listing of the same graph.
+  the task runner's nested commands around it measured 10.4 s a package against 0.6 s of rolldown,
+  and reading a package's BUILD file is one small file read,
+  rather than a task-graph listing.
   A gate a package hangs anywhere else,
   in another task's `run` list for one,
   does not run here:
@@ -326,7 +318,7 @@ because a merge can land while the worktree is made.
     the other plugins are still rebuilt and this start loads the file `neuralwatt` had before it;
   - a build that failed:
     the line names the plugin,
-    what the build answered and the `mise run //<the plugin's own folder>:build` that mends it by hand;
+    what the build answered and the `pants --no-pantsd export-codegen //<the plugin's own folder>:build` that mends it by hand;
   - a claim that could not be made,
     and another start still rebuilding at the bound;
   - anything else this work did not expect,
@@ -405,7 +397,7 @@ it names the build and what it answered,
 and it ends with the command that mends it by hand.
 
 ```text
-the driver's build in <checkout> for <commit> failed (1: ERROR  Failed to load the config file "rolldown.node.config.ts" ...), so this batch is not started on files built before it; mend it by hand with mise run //package/pi-shared/subagent-driver:build
+the driver's build in <checkout> for <commit> failed (1: ERROR  Failed to load the config file "rolldown.node.config.ts" ...), so this batch is not started on files built before it; mend it by hand with pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build
 ```
 
 The batch's held file stays where it is,
@@ -445,7 +437,7 @@ The line
 
 ```text
 pi plugins: could not rebuild <package> in <checkout> for main at <commit> (<why>), so this start
-loads the file built before it at <file>; mend it by hand with mise run //<package>:build
+loads the file built before it at <file>; mend it by hand with pants --no-pantsd export-codegen //<package>:build
 ```
 
 says four things,
@@ -475,7 +467,7 @@ the next start says the files were rebuilt and records what they hold.
 The same line is written to `pi-plugins-refresh.txt` of the run folder,
 so a run that ended hours ago still says which code it loaded.
 
-`mise run //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
+`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins` is the same work asked for by hand,
 which is what a person whose own Pi session started on a file older than `main` runs,
 though `package/pi-plugin/refresh-before-load` does it at each Pi start once it is in the settings.
 It prints the same lines and exits non-zero when the built files are not the ones the checkout's commit would produce:
@@ -526,7 +518,7 @@ and this package ships it as two systemd user units beside the code they run:
   which failed both units,
   and no move of `main` started a rebuild for the next five hours.
 
-`mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` writes both units into
+`pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install` writes both units into
 `<home>/.config/systemd/user`,
 checks them with `systemd-analyze --user verify`,
 and enables and starts the path unit.
@@ -538,7 +530,7 @@ and they find it from the folder the command's own code lies in:
 the walk up to the nearest folder a checkout marks,
 then the Git directory every worktree of it shares
 (`src/checkout-of-a-command.ts`).
-So the task works wherever `mise` starts it,
+So the task works wherever Pants starts it,
 in the package's own folder,
 and in any worktree of the checkout,
 whose markers answer the checkout itself,
@@ -829,7 +821,7 @@ in place of the fifteen-minute watch the handover describes
 "The merge owner"):
 
 ```sh
-mise run //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-drivers-source
+pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:check-a-start-after-a-merge-to-the-drivers-source
 ```
 
 Nothing runs it by itself:
@@ -842,7 +834,7 @@ before anybody read the note it left
 (`gh issue view 6747 --comments`).
 What it does not cover is anything outside the driver's own start:
 the stand-ins for Pi,
-`mise` and the manager answer in the shapes this package's tests hand the driver,
+`launcher` and the manager answer in the shapes this package's tests hand the driver,
 so a real Pi that answers differently is the first real run's to show,
 and the worktree add,
 the refresh of Pi's built plugin files,
@@ -2955,7 +2947,7 @@ A branch whose manifests and lock agree,
 a run without a worktree of its own,
 and a checkout with no `pnpm-workspace.yaml` all answer with no line.
 Each disagreement is named in one line and written into the run's summary under `packageLock`,
-with `mise exec -- pnpm install --lockfile-only` as the command that mends it.
+with `pnpm install --lockfile-only` as the command that mends it.
 A file the step cannot read and a git question that failed are named there instead of reading as a pass.
 `src/the-pnpm-lock-a-finished-runs-branch-owes.unit.test.ts` holds the controls,
 over fixture repositories whose git commands run the standing Git under the harness's fixture environment.
@@ -3253,8 +3245,7 @@ so its first prompt is the brief's text exactly as it stood.
 then the pool gate's words.
 A `--` between them is optional:
 the command reads its own two options wherever they stand,
-because `mise run //package/pi-shared/subagent-driver:retry-pi-run-start-until-a-pool-has-room -- --deadline-seconds=1 --period-seconds=1 -- --name=a`
-lost its second `--` before the script saw it,
+because a task run of it lost its second `--` before the script saw it,
 so the task could not be used as its own usage line said.
 It ends when the gate starts the run,
 when the gate answers something other than "no slot",
@@ -4519,7 +4510,7 @@ systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones
   --property=CPUQuota=50% --property=TasksMax=256 --property=IOWeight=1 \
   --property=StandardOutput=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
   --property=StandardError=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
-  --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
+  --setenv=HOME=/home/user --setenv=PATH=/home/user/Monochromatic/.cache/chromapm-bin:/usr/bin \
   --working-directory=/home/user/Monochromatic \
   /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs \
     --resume=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs \
@@ -4748,7 +4739,7 @@ gave a check entry that named no batch list its one `NOT STARTED` line,
 and kept that entry's file.
 
 1.
-   Build the package in the main checkout (`mise run //package/pi-shared/subagent-driver:build`):
+   Build the package in the main checkout (`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build`):
    the pass starts its gate and its launcher from built files,
    and a merge does not rebuild them at once.
    At the session's second move both were from 2026-12-04T17:55:41-05:00,
@@ -4782,9 +4773,9 @@ and kept that entry's file.
      --property=CPUQuota=100% --property=TasksMax=512 --property=IOWeight=1 \
      --property=StandardOutput=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
      --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
-     --setenv=HOME=/home/user --setenv=PATH=/home/user/.local/share/mise/shims:/usr/bin \
+     --setenv=HOME=/home/user --setenv=PATH=/home/user/Monochromatic/.cache/chromapm-bin:/usr/bin \
      --working-directory=/home/user/Monochromatic \
-     mise exec -- node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
+     node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
        --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
        --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
        --runs-folder=/home/user/temp/agent/pi-runs \
@@ -4883,8 +4874,8 @@ each written as `--name=value`:
   instead of taking readings.
 
 ```sh
-mise run //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
-mise run //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build.write-four-kibibytes-and-sync-it &&
+pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
   --level=20 --hold-seconds=28800 --period-seconds=60 \
   --readings-file=<the session's folder>/probe-readings.jsonl \
   --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
@@ -4991,7 +4982,7 @@ The files are the `.rs` and `.ts` code the ranges touched,
 and the manifests and tool configurations that decide how that code is built,
 checked or run,
 such as `Cargo.toml`,
-`mise.toml`,
+`BUILD`,
 `package.json`,
 `tsconfig.json` and its variants,
 `nextest.toml`,
@@ -5316,7 +5307,7 @@ a test of that round left a process in its worktree,
 and that process held each launcher for the run's whole wall clock,
 which was hours after the run's summary was written,
 and the command a coordinator acts on is this one:
-`mise run //package/pi-shared/subagent-driver:list-launchers-whose-unit-has-ended -- --stop`.
+`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:list-launchers-whose-unit-has-ended`.
 
 `--stop` sends `SIGTERM` to each child before the launcher itself,
 because ending the launcher alone can leave its waiter holding the unit's name.
@@ -5391,7 +5382,7 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `mise run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+so `pants --no-pantsd export-codegen //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
 remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
 A round asks for no listing of its own on that backend:
@@ -6695,7 +6686,7 @@ says it has no details,
 and the reader is told why.
 
 An agent reads a marker that names where the value came from,
-`[masked secret value of MISE_GITHUB_TOKEN]`,
+`[masked secret value of EXAMPLE_GITHUB_TOKEN]`,
 and goes on without it.
 The masking covers the value itself,
 the value as JSON escapes it,
@@ -8221,7 +8212,7 @@ The commands' unit tests are `src/send-back-an-ended-agent.unit.test.ts`,
 Each uses a throwaway home and stand-ins for the manager,
 `systemd-run`,
 `git`,
-`mise`,
+`launcher`,
 `ps` and the process
 records,
 and touches no unit of this account and no folder of the account's runs.
@@ -8246,9 +8237,9 @@ keeping the settings file shape and the printed words so the session switches by
   `close`,
   `leave`,
   and the optional `after` commands;
-  its `mise.toml` task sets `raw = true`,
-  so `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time -- ... < spec.json`
-  connects standard input to the command rather than mise reading its output by line;
+  the command connects standard input to its own process,
+  so `pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.ts -- ... < spec.json`
+  hands the settings file on standard input;
 - `--line <spec.json>...` lands each settings file in turn,
   keeping each one's output in a `.log` file beside it,
   and running its `after` commands in the main checkout once it landed;
@@ -8287,8 +8278,8 @@ A landing:
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
    `node_modules` and no relink record,
    and runs each check the settings name there,
-   adding a package's `build` task before its first check when that worktree's `mise.toml` declares one and the package's
-   `BUILD` target for the check does not already depend on `build`,
+   adding a package's `build` target before its first check when that worktree holds the package's `BUILD` file and its
+   target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
    one second is the smallest whole number of seconds the setting accepts,
@@ -8302,7 +8293,7 @@ A landing:
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
    and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
-   Package tasks run through `pants --no-pantsd export-codegen` and root tasks through `mise run`;
+   Package and root tasks run through `pants --no-pantsd export-codegen`;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
 6. On any failing check prints
@@ -8337,7 +8328,6 @@ The command's unit tests are in `src/land-a-finished-branch-onto-main-one-at-a-t
 They run against a throwaway Git repository with its own `HOME`,
 `runs` and `state` folders,
 with stand-ins for `pants`,
-`mise`,
 `gh` and a merge that rebuilds a conflicted built file;
 the real Git creates the merge and the worktree,
 and the tests cover a clean merge,
@@ -8351,7 +8341,7 @@ and a held lock.
 
 ## Running this package's tests
 
-`mise run //package/pi-shared/subagent-driver:test:unit` runs the package's unit test files,
+`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:test.unit` runs the package's unit test files,
 one Node process per file,
 and prints one `[PASS]` line for each suite that came back and a `[FAIL]` line for each that did not;
 setting `MONOCHROMATIC_VERBOSE=true` also prints one line per test.
@@ -8362,14 +8352,14 @@ which is the copy the exports map hands a user of the package,
 so the suite exercises the built artifact and not the sources.
 Two of the 81 unit test files import no built copy
 (counted over the import statements on 2026-11-28):
-they run `.ts` stand-ins and `mise` itself.
+they run `.ts` stand-ins and the environment launcher itself.
 The tasks that read that copy are held by the one guard test in
 `package/monorepo-task/core-exec/src/package-tasks-that-read-the-built-copy-build-it-first.unit.test.ts`,
 which keeps this package and the 22 others that had the same guard copy checked
-without starting `mise` (since 2026-12-17).
+without starting a task runner (since 2026-12-17).
 
-The task therefore declares `depends = ["build"]` in the package's `mise.toml`,
-and mise builds the package before the first test file starts,
+The task therefore depends on `:build` in its committed Pants target,
+so Pants builds the package before the first test file starts,
 so no test reads a copy older than the sources it was built from.
 A worktree with no built copy and a worktree whose copy is older than a source file now run the same way:
 the build runs first,
@@ -8380,13 +8370,13 @@ measured at 5.053 s alone in the same control group and cap as the suite.
 The suite itself took 107.0 s before the declaration and 109.4 s after it,
 one run each on a host whose load average was 28.66 and 22.30 at the minute each started,
 so the build's own 5 s is what the declaration adds rather than the difference of those two runs.
-`mise run //package/pi-shared/subagent-driver:buildAndTest` still builds before it calls this task,
+`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:buildAndTest` still builds before it calls this task,
 so it builds twice;
 the second build rewrites the same artifact and costs the same 5 s.
 
 The reader tasks that lint the same copy carry the build that writes it:
-`lint:oxlint` and `format:oxlint` carry `depends = ["build:js:node"]`,
-the task that writes `dist/final/node`.
+`lint.oxlint` and `format.oxlint` depend on `build.js.node`,
+the target that writes `dist/final/node`.
 `lint:types` builds nothing,
 by the owner's answer of 2026-11-29,
 and a caller that needs a fresh build runs `buildAndLint:types`,
@@ -8408,7 +8398,7 @@ so `lint` builds twice.
 
 ## Where this package's lint stands
 
-`mise run //package/pi-shared/subagent-driver:lint:oxlint` reports no finding,
+`pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:lint.oxlint` reports no finding,
 and it exits 0 with the line `Found 0 warnings and 0 errors.` and no finding of its own:
 measured 2026-11-30 at `387eb26ac2`,
 over 340 files and 492 rules.

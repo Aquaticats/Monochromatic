@@ -7,7 +7,7 @@
  did not touch.
 
  A bundle is not always the whole of a package's build: three plugin packages write a file their bundle imports, and the package's own
- `mise.toml` says which task writes it. Those steps are run first, through mise, in the order the package declares them
+ Pants targets say which target writes it. Those steps are run first, through Pants, in the order the package declares them
  (`./steps-a-plugin-declares-before-its-bundle.ts`), and a step that does not end at 0 keeps the bundler from running at all: a bundle
  made without the file the step writes is not the one the package's own build would produce, and writing it would replace the file Pi
  loads with bytes no commit produces.
@@ -40,8 +40,8 @@ import { complaintOf, } from './the-complaint-of-a-failed-command.ts';
 
 /**
  The file, beside a package's own sources, that emits the built entry. It is the command the package's own `build:js:node` task runs,
- named here because the three nested `mise run` tasks around it measured 10.4 s a package against 0.6 s of rolldown, which is a
- start's delay and not a start's work. What those nested tasks run before the bundler is read from the package and run here instead of
+ named here because the task runner's nested commands measured 10.4 s a package against 0.6 s of rolldown, which is a start's delay
+ and not a start's work. What those nested tasks run before the bundler is read from the package and run here instead of
  dropped (`./steps-a-plugin-declares-before-its-bundle.ts`), and a bundle that cannot load is caught by the start's own question about
  Pi.
  */

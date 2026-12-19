@@ -160,7 +160,7 @@ async function makeFolder({
   },);
   await writeProgram({
     folder: bins,
-    name: 'mise',
+    name: 'launcher',
     body: `printf '%s\\n' '/bin:/usr/bin'`,
   },);
   await writeProgram({

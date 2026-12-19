@@ -7,7 +7,7 @@
  a working tree holding this package's own changes, a working tree no reader could read, an install that was not made from the lock file,
  another start's claim, a claim whose holder has gone, a record no reader can read, and a manifest no reader can read.
 
- None of these commands is run, and no claim about a real git, mise or rolldown rests on what they answer.
+ None of these commands is run, and no claim about a real git, Pants or rolldown rests on what they answer.
 
  @module
  */
@@ -234,8 +234,8 @@ async function makeFixture({
       'utf8',
     ));
   await writeFile(
-    join(driverFolder, 'mise.toml',),
-    '[tasks.build]\nextends = "build"\n',
+    join(driverFolder, 'BUILD',),
+    'adhoc_tool(\n    name="build",\n)\n',
     'utf8',
   );
   if (builtFolderIsMade) {
@@ -419,7 +419,7 @@ async function printsOfTheBuiltFiles({ fixture, }: { readonly fixture: Fixture }
 }
 
 /**
- The command runner a case gives the start: git's three questions answered from the fixture, mise's task listing answered with no
+ The command runner a case gives the start: git's three questions answered from the fixture, with
  declared step, and the bundler writing the fixture's built files.
 
  @param fixture - the checkout the answers come from
@@ -462,14 +462,6 @@ function runnerFor({ fixture, }: { readonly fixture: Fixture },): RunCommand {
           }`,
           stderr: '',
         };
-    }
-    if ((request.command === 'mise') && (request.words.at(0,) === 'tasks')) {
-      // The package declares no step before its bundle, which is the listing mise answers for it.
-      return {
-        status: 0,
-        stdout: '[]',
-        stderr: '',
-      };
     }
     if (request.words.some(function isTheBundlersWord(word: string,): boolean {
       return word === BUNDLER_WORD;
@@ -697,7 +689,7 @@ await describe({
         await using built = await started({ fixture, },);
         expect(built.stop,).toBeDefined();
         expect(built.stop ?? '',).toContain('failed',);
-        expect(built.stop ?? '',).toContain('mise run //package/pi-shared/subagent-driver:build',);
+        expect(built.stop ?? '',).toContain('pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build',);
         expect(built.current,).toBe(false,);
         // No record is written for a build that failed, so the start after this one builds again.
         /**

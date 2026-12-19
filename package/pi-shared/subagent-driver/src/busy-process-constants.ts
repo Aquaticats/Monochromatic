@@ -3,7 +3,7 @@
  on.
 
  Measured by script from the finished transient scopes in this machine's user journal over 2026-12-16 and 2026-12-17: 16,431
- scopes finished, 10,691 of them building, testing, linting or running a task. The busiest finished build (`mise run build`) ran
+ scopes finished, 10,691 of them building, testing, linting or running a task. The busiest finished build (a package build) ran
  35.8 minutes at 3.48 processors on average, and the longest ran 36.8 minutes at 0.46; the longest test suite ran 190.3 minutes at
  0.22. The highest average of any finished build or test lasting ten minutes or more, and of any finished lint outside the
  incident linters, was 3.60 processors over 15.1 minutes of whole-tree `monochromatic-lint`. A short conformance test averaged

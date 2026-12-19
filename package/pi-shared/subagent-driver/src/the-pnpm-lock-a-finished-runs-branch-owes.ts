@@ -45,7 +45,7 @@ const WORKSPACE_FILE_NAME = 'pnpm-workspace.yaml';
 /**
  The command the line names to mend a branch whose manifests and lock disagree.
  */
-const MENDING_COMMAND = 'mise exec -- pnpm install --lockfile-only';
+const MENDING_COMMAND = 'pnpm install --lockfile-only';
 
 /**
  The code the operating system gives a path that is not there.

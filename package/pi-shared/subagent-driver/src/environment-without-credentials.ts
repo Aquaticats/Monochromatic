@@ -11,8 +11,9 @@
  `DBUS_SESSION_BUS_ADDRESS` stays because the notification the settled-agent plugin sends goes over the session bus, and
  `monochromatic-nested-wayland-session --headless` makes its own display.
 
- What this bounds is inheritance, not access: the credential stores stay where they are (`auth.json`, gh's keyring, mise's own
- store), an ancestor process still holds the driver's own environment, and a command that reads a file can still find a secret.
+ What this bounds is inheritance, not access: the credential stores stay where they are (`auth.json`, gh's keyring, the checkout's
+ encrypted store), an ancestor process still holds the driver's own environment, and a command that reads a file can still find a
+ secret.
 
  @module
  */
@@ -91,7 +92,7 @@ export type EnvironmentWithoutCredentials = {
 
  @example
  ```ts
- carriesCredentialName({ name: 'MISE_GITHUB_TOKEN', },); // true
+ carriesCredentialName({ name: 'EXAMPLE_GITHUB_TOKEN', },); // true
  ```
  */
 export function carriesCredentialName({ name, }: { readonly name: string },): boolean {

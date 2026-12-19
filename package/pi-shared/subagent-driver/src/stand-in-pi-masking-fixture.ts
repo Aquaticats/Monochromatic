@@ -343,7 +343,7 @@ export function answerCommands({
  Plays a run whose tool result printed a value of this machine's secret environment, in the order Pi runs its hooks: the masking
  first, then the end of the call, then the message the session keeps.
 
- The text is the value as a command that prints `NAME=value` lines writes it, so a test reads what a real `mise env` leak would
+ The text is the value as a command that prints `NAME=value` lines writes it, so a test reads what a real `printenv` leak would
  have left in the run's files.
 
  @param id - command's identifier
@@ -365,7 +365,7 @@ export async function printOneSecretValue({ id, }: { readonly id: unknown },): P
     type: 'tool_execution_start',
     toolCallId: 'call-1',
     toolName: 'bash',
-    args: { command: 'mise env', },
+    args: { command: 'printenv', },
   },);
   /**
    The value the tool result prints, which is this machine's own value when the driver handed one over.
@@ -374,7 +374,7 @@ export async function printOneSecretValue({ id, }: { readonly id: unknown },): P
   /**
    What the command printed, which is a line naming the variable and holding its value.
    */
-  const printed = (value === undefined) ? 'MISE_EXAMPLE_TOKEN=no value was handed over' : `${value.name}=${value.value}`;
+  const printed = (value === undefined) ? 'EXAMPLE_TOKEN=no value was handed over' : `${value.name}=${value.value}`;
   /**
    What Pi's masking made of the printed result.
    */
@@ -382,7 +382,7 @@ export async function printOneSecretValue({ id, }: { readonly id: unknown },): P
     type: 'tool_result',
     toolCallId: 'call-1',
     toolName: 'bash',
-    input: { command: 'mise env', },
+    input: { command: 'printenv', },
     content: [{
       type: 'text',
       text: printed,
