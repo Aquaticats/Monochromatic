@@ -115,13 +115,14 @@ mod config_reader_value_expr;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself whose fields fit beside one reader each:
+///  `config_decode_rules_built_in_kinds` decodes the nine kinds this crate implements itself whose fields fit beside one reader each:
 /// `concat`,
 /// `mode-only`,
 /// `mirror`,
 /// `toml-keys`,
 /// `json-keys`,
 /// `publish-exports`,
+/// `mise-path-list`,
 /// `directory-path-list` and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
@@ -456,6 +457,19 @@ pub mod kind_concat;
 /// export class ModeOnlyRule implements Rule { plan(view: View): RulePlan }
 /// ```
 pub mod kind_mode_only;
+
+/// What:
+///  `kind_mise_path_list` implements the `mise-path-list` kind:
+/// a Mise config that lists the existing,
+/// non-empty directories matching globs.
+/// Why:
+///  The old rule stays while the installed file-enforcer still reads it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class MisePathListRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_mise_path_list;
 
 /// What:
 ///  `kind_directory_path_list` implements the `directory-path-list` kind:

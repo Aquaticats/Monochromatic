@@ -133,6 +133,12 @@
     "publish-exports full": {
       "rules": [{ "kind": "publish-exports", "id": "p", "manifests": ["package/*/*/package.json"] }],
     },
+    "mise-path-list minimal": {
+      "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o.toml", "directories": ["a/*/.bin"] }],
+    },
+    "mise-path-list with header": {
+      "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o.toml", "directories": [], "header": "# x\n" }],
+    },
     "directory-path-list minimal": {
       "rules": [{ "kind": "directory-path-list", "id": "b", "output": "o.json", "directories": ["a/*/.bin"] }],
     },
@@ -304,6 +310,7 @@
     "publish-exports manifests missing": { "rules": [{ "kind": "publish-exports", "id": "p" }] },
     "publish-exports manifests not strings": { "rules": [{ "kind": "publish-exports", "id": "p", "manifests": [1] }] },
     "publish-exports unknown key": { "rules": [{ "kind": "publish-exports", "id": "p", "manifests": [], "onlyDirs": [] }] },
+    "mise-path-list directories missing": { "rules": [{ "kind": "mise-path-list", "id": "b", "output": "o" }] },
     "directory-path-list directories missing": { "rules": [{ "kind": "directory-path-list", "id": "b", "output": "o" }] },
     "directory-path-list header is not a field": { "rules": [{ "kind": "directory-path-list", "id": "b", "output": "o", "directories": [], "header": "# x\n" }] },
     "split-lines maxBytes missing": {

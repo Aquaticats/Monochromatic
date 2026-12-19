@@ -293,6 +293,11 @@ and the warning says the rule's outputs are neither written nor checked.
   a manifest without a `./ts` export,
   and one that already carries the wanted value are left untouched;
   a `publishConfig` that is not an object is a `manifest-shape` finding.
+- `mise-path-list`:
+  a Mise config listing the existing non-empty directories matching the globs.
+  Each path is quoted as a TOML basic string,
+  with quotes,
+  backslashes and control characters escaped.
 - `directory-path-list`:
   a JSON array listing the existing non-empty directories matching the globs,
   one path per line in sorted order.
@@ -582,7 +587,7 @@ never `$XDG_RUNTIME_DIR`.
   instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
-- `check` of `directory-path-list` depends on installed `node_modules`,
+- `check` of `mise-path-list` and `directory-path-list` depends on installed `node_modules`,
   as the accepted design says.
 - The `JsonSchema` derive and `serde_json::json!` trip the repository's `disallowed_methods` lint;
   see

@@ -1256,6 +1256,55 @@ fn publish_exports_manages_a_manifest_that_omits_private() {
 }
 
 #[test]
+fn mise_path_list_lists_sorted_non_empty_directories_only() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("package/b/c/node_modules/.bin/tool", "x"),
+            ("package/a/c/node_modules/.bin/tool", "x"),
+        ],
+    );
+    fs::create_dir_all(dir.path().join("package/z/c/node_modules/.bin")).expect("empty bin");
+    let config = r##"{"rules": [{"kind": "mise-path-list", "id": "bin", "output": ".config/mise/conf.d/10-bin.local.toml",
+        "directories": ["package/*/*/node_modules/.bin"], "header": "# generated\n"}]}"##;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let text = read_text(dir.path(), ".config/mise/conf.d/10-bin.local.toml");
+    assert_eq!(
+        text,
+        "# generated\n[env]\n_.path = [\n  \"package/a/c/node_modules/.bin\",\n  \"package/b/c/node_modules/.bin\",\n]\n"
+    );
+}
+
+#[test]
+fn mise_path_list_escapes_control_characters_and_quotes_in_toml_strings() {
+    let dir = scratch_dir();
+    let bin_dir = "package/a\u{1}\r\"\\/b/node_modules/.bin";
+    write_files(dir.path(), &[(&format!("{bin_dir}/tool"), "x")]);
+    let config = r##"{"rules": [{"kind": "mise-path-list", "id": "bin", "output": ".config/mise/conf.d/10-bin.local.toml",
+        "directories": ["package/*/*/node_modules/.bin"]}]}"##;
+    let (code, events) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let text = read_text(dir.path(), ".config/mise/conf.d/10-bin.local.toml");
+    assert!(text.contains("\\u0001"), "{text:?}");
+    assert!(text.contains("\\r"), "{text:?}");
+    assert!(text.contains("\\\""), "{text:?}");
+    assert!(text.contains("\\\\"), "{text:?}");
+    let document: toml_edit::DocumentMut = text
+        .parse()
+        .expect("the generated file is valid TOML");
+    let env = document.get("env").expect("the env table");
+    let path_list = env
+        .get("_")
+        .and_then(|dotted| return dotted.get("path"))
+        .expect("the dotted _.path key");
+    let array = path_list.as_array().expect("an array of paths");
+    let listed: Vec<&str> = array.iter().filter_map(|value| return value.as_str()).collect();
+    assert_eq!(listed, [bin_dir]);
+}
+
+#[test]
 fn directory_path_list_lists_sorted_non_empty_directories_only() {
     let dir = scratch_dir();
     write_files(
