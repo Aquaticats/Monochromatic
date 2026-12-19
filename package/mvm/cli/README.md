@@ -2416,7 +2416,9 @@ as on Windows.
 A ReactOS guest has no console on its serial port,
 so everything goes through the guest agent,
 the QEMU guest agent 7.6.2 for Windows from Fedora's archive,
-the last release that runs before Windows 8.
+which runs on ReactOS,
+where the agent in the current `virtio-win.iso` does not
+because it needs functions Windows 8 added.
 mvm downloads it once,
 checks its SHA-256,
 and installs it with a VirtIO serial driver from `virtio-win.iso`.
@@ -2433,13 +2435,18 @@ and a literal percent sign is written twice (`50%%`).
 Several words are joined with spaces into that one line.
 The exit status is the command's own,
 `exit /b` included.
+Quote the line as one word for the shell on this machine,
+so that it reaches the guest whole:
 
 ```sh
 # package/mvm/cli/README.md
-mvm --backend libvirt exec ros-box -- echo "two words" 50%% & exit 3
+mvm --backend libvirt exec ros-box -- 'echo "two words" 50%% & exit 3'
 ```
 
 prints `"two words" 50%` and exits with status 3.
+ReactOS's own programs are not always Windows':
+its `findstr` refuses `/c:`,
+where `find "text" file` works.
 
 `mvm shell` reads one line at a time and runs each as a command of its own,
 in the folder the last `cd`,
@@ -2454,9 +2461,10 @@ and a program reads no input.
 - It cannot shut down or restart itself:
   ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
   `mvm destroy` ends the machine.
-- `mvm create --from` fails while the source runs,
-  as for every family,
-  because `qemu-img` cannot read a running guest's disk.
+- It cannot be cloned:
+  `mvm create --from` and `mvm run --from` refuse a ReactOS source.
+  mvm has no clean way to stop one,
+  and a copy of one stopped by force started without its guest agent answering.
 - Its screen has a video card and no tablet:
   ReactOS does not recognize QEMU's USB tablet,
   so the picture is there and the pointer is not driven from outside.

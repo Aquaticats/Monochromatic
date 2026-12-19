@@ -168,6 +168,16 @@ export async function clone(
     );
   }
 
+  /**
+   Source VM metadata; the image field is preserved so the clone inherits the same guest config.
+   */
+  const meta = await readVmMeta(srcVmDir,);
+  if (meta.osFamily === 'reactos') {
+    throw new Error(
+      `VM ${source} is a ReactOS guest, which mvm does not clone: a ReactOS guest crashes as it shuts down, so mvm has no clean way to stop it, and a copy of one stopped by force started without its guest agent ever answering. Make a fresh guest instead: mvm --backend libvirt create --image reactos ${destination}`,
+    );
+  }
+
   rl.info('copying disk (this may take a moment)...',);
   await qemuImg({
     args: [
@@ -179,10 +189,6 @@ export async function clone(
     ],
   },);
 
-  /**
-   Source VM metadata; the image field is preserved so the clone inherits the same guest config.
-   */
-  const meta = await readVmMeta(srcVmDir,);
   /**
    Resolved image record; either a registry spec or a fall-through for custom images.
    */

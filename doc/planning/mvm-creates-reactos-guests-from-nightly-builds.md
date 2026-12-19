@@ -397,7 +397,7 @@ this record cites no acceptance or rejection of it.
 The live run ran from 2026-12-19T02:47:26+00:00 to 2026-12-19T02:56:59+00:00,
 on this machine with a throwaway home and cache,
 against build `0.4.17-dev-1443-ga9f9b6b`.
-Its logs are `run.log` and `run-2.log` of that run;
+Its logs were scratch that expires;
 the results that matter are here.
 
 - The first create took 344.2 seconds:
@@ -429,8 +429,37 @@ What the run found:
   This is not new:
   `doc/handover/mvm-flatpak-libvirt.md` records it for every family,
   with its two options waiting for a decision.
-  It weighs more for ReactOS,
-  whose guest cannot shut itself down.
+
+A third run,
+from 2026-12-19T03:03:43+00:00 to 2026-12-19T03:10:58+00:00,
+checked what the first two left open:
+
+- `exec ros-d -- find '"[fonts]"' 'C:\ReactOS\win.ini'`,
+  three words,
+  found the line,
+  as the same command as one word did,
+  so joining words works.
+  The first run's `findstr /c:"[fonts]"` failed because ReactOS's `findstr` refuses `/c:`
+  even as one word;
+  `findstr fonts` works.
+- The README's example,
+  run through `sh` exactly as written with the line quoted as one word,
+  printed `"two words" 50%` and exited 3.
+- A ReactOS guest stopped by force with `virsh destroy` and then cloned
+  copied its disk in under a second and reached the desktop,
+  but its guest agent never answered in 300 seconds.
+  A ReactOS guest has no clean stop,
+  so `create --from` and `run --from` now refuse a ReactOS source,
+  covered by `a-clone-of-a-reactos-guest-is-refused.unit.test.ts`.
+  Why the agent stays silent after a forced stop is not known.
+- An Alpine guest created with `--screen on` got a VGA card and a USB tablet,
+  and `screenshot` saved its login screen;
+  one created without it had `screenshot` refused.
+- An Alpine guest stopped by force and cloned booted,
+  its agent answered,
+  and `hostname` printed the clone's name,
+  the first live clone since the clone took its source's size,
+  screen and name.
 
 Unit tests cover the texts a guest is built and driven with,
 the build list against a stand-in server,
@@ -447,5 +476,6 @@ and which template a create uses.
 ## Next steps
 
 - Write the troubleshooting records of what ReactOS and its tools did
-  that the design had to work around.
+  that the design had to work around,
+  and find why a ReactOS guest's agent stays silent after a forced stop.
 - Merge the branch into `main`.
