@@ -7,19 +7,18 @@ Done and checked:
 the `pciidex.sys` screen at 8 GiB and the `fastfat.sys` screen at 4 GiB were mapped
 to instructions in the boot CD's two drivers and traced to source at commit `a9f9b6b3564265852255ed984eca1db303a785bb`;
 the SATA/AHCI path was rechecked live through `mvm` at 4 GiB and 8 GiB on 2026-12-19;
-a GitHub Actions reproduction repository passed its 3 GiB control boot and failed its
-8 GiB IDE assertion in two runs on 2026-12-19;
-a minimal HAL patch was built as `halmp.dll`,
-booted in `mvm` guests at 3 and 8 GiB,
-and its `patched-hal` workflow job passed the 8 GiB IDE boot in one of three runs on 2026-12-19;
-the other two stopped at a separate `ntoskrnl.exe` assertion that also stops some unpatched 3 GiB control boots
-(section `Patched HAL prototype on 2026-12-19`).
+the GitHub Actions reproduction repository,
+run with QEMU TCG,
+passed its 3 GiB control boot and failed its 8 GiB IDE assertion in two runs on 2026-12-19,
+and its `patched-hal` job passed the 8 GiB IDE boot in both runs;
+the earlier KVM failures of the patched job and of an unpatched control boot were traced to a separate `ntoskrnl.exe` assertion at `IoCreateFile`'s `PAGED_CODE` check,
+captured with a serial debug log and avoided by TCG
+([the separate record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md));
+a minimal HAL patch was built as `halmp.dll` and booted in `mvm` guests at 3 and 8 GiB.
 Open:
 the IDE runs were not repeated through `mvm`,
 whose ReactOS guests use a SATA disk;
 the `fastfat.sys` catch path is inferred from source rather than from a backtrace;
-that separate `ntoskrnl.exe` assertion is not identified,
-so the patch's IDE result rests on one CI run;
 the `mvm` guests use a SATA disk,
 which reached the desktop at 8 GiB without the patch,
 so they do not test the IDE path;
@@ -424,6 +423,12 @@ The spike ran this QEMU harness with `-memory` at 2,
 3,
 4 and 8 GiB and with 10 GiB or 40 GiB disks.
 
+The public reproduction repository's GitHub Actions workflow installs the build on a 2 GiB IDE disk and boots the installed disk at 3 and 8 GiB.
+Since commit `1a8eaf9ac3162127e3879e83b0be2ec5fa91e1b0` that workflow runs QEMU with `pc,accel=tcg` instead of KVM,
+because KVM on an AMD EPYC GitHub runner stopped the build at the separate `ntoskrnl.exe` assertion recorded in
+[the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md);
+commit `dc67aa35bd1b7301f4d760b81294aaa15160fd5f` then dropped the workflow's `/dev/kvm` setup and device mount.
+
 ### Working configurations
 
 - IDE,
@@ -564,32 +569,43 @@ An earlier bounce-buffer variant of the patch produced `INACCESSIBLE_BOOT_DEVICE
 (`0x0000007B`,
 `0xC0000034`) on the 8 GiB IDE boot;
 the refusal patch replaces it.
-The public repository's `patched-hal` job runs the same patch against the IDE-installed nightly and boots it at 8 GiB;
-its job in [CI run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105) succeeded on 2026-12-19:
-the 8 GiB IDE boot reached the desktop with the patched HAL.
+The public repository's `patched-hal` job runs the same patch against the IDE-installed nightly and boots it at 8 GiB.
+After the workflow was changed to QEMU TCG (commit `1a8eaf9ac3162127e3879e83b0be2ec5fa91e1b0`) and the `/dev/kvm` device setup was dropped (commit `dc67aa35bd1b7301f4d760b81294aaa15160fd5f`),
+both jobs produced the expected result in two runs on 2026-12-19:
 
-The coordinating session dispatched the same workflow twice more on 2026-12-19 at commit `98caab2289fe16ba9ca96470f2448990c2911b79`,
-and the patched job failed both:
+- [Run 50493259632](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632):
+  the `reproduce` job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` assertion;
+  the `patched-hal` job reached the desktop at 8 GiB.
+- [Run 50494220833](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833):
+  the `reproduce` job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` assertion;
+  the `patched-hal` job on an AMD EPYC 9V74 runner with `kvm_amd` loaded reached the desktop at 8 GiB under TCG.
 
+The earlier KVM runs had two `patched-hal` passes;
+three job failures hit a separate `ntoskrnl.exe` assertion (two patched jobs and one unpatched control):
+
+- [Run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105)'s `patched-hal` job passed on 2026-12-19.
 - [Run 50486320835](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50486320835):
   the patched 8 GiB boot failed all three attempts,
   and the unpatched job's 3 GiB control failed all three attempts too,
   each on STOP `0x0000007E` with `0xC0000420` in `ntoskrnl.exe` at `FFFFF8000047C44D`.
 - [Run 50486330687](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50486330687):
   the patched 8 GiB boot failed all three attempts on the same `ntoskrnl.exe` stop at `FFFFF8000047C44D`;
-  the unpatched job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` crash this record is about.
+  the unpatched job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` crash.
+- [Run 50490287728](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50490287728),
+  after commit `cb53e424d04e73645f310cb20086714da0ec54a9` added runner CPU logging and a serial debug capture:
+  the unpatched job ran on an AMD EPYC 7763 with `kvm_amd` and its 3 GiB control failed at `ntoskrnl.exe` address `FFFFFB000047C44D`;
+  the `patched-hal` job ran on an Intel Xeon 8370C with `kvm_intel` and passed at 8 GiB.
 
-The stop at `FFFFF8000047C44D` is not the `pciidex.sys` assertion:
-it also stops the unpatched 3 GiB control,
-and the nightly job of the `cmd` reproduction repository hit it during setup
-(`doc/troubleshooting/reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.md`).
-Within one run it repeated on every attempt,
-and some runs never met it,
-which fits a dependence on the runner rather than on the patch;
-that is not established,
-and what the assertion is was not identified.
-So the patch's IDE result is one passing run out of three,
-and the two failures say nothing either way about the `pciidex.sys` path.
+The serial artifact from run 50490287728,
+`control-debug-serial.txt`,
+ends with `NTDDK: Pageable code called at IRQL > APC_LEVEL (12)` after `Loading: ... mouclass.sys`.
+The address maps to the `PAGED_CODE()` check at `IoCreateFile` entry in the installed SMP kernel,
+and the assertion is absent when both jobs run with TCG.
+[The nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)
+records the mapping,
+the capture and the TCG workaround.
+The KVM failures therefore say nothing either way about the `pciidex.sys` path;
+under TCG the patch's IDE result is two passing runs in a row with both jobs showing the expected outcome.
 
 ## Verified workarounds
 
@@ -738,28 +754,27 @@ The filer should check the live repository again on the day of posting.
    but that change does not alter the PATA path and no current fix was found.
    No documented non-goal or won't-fix was found.
 6. Prototype of a minimal fix:
-   **attempted,
-   not yet shown reliably**
-   (corrected by the coordinating session on 2026-12-19 after two more CI runs;
-   the run that wrote this item read it as met for the IDE path).
+   **yes**.
    [The patch file](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.patch)
    applies at `a9f9b6b` and built as `halmp.dll` with RosBE-Unix 2.2.1.
    It makes `HalBuildScatterGatherList` refuse a scatter/gather request from a
    32-bit bus master when any spanned page lies above the adapter's maximum physical address,
    so ATAPI falls back to PIO instead of reaching the 32-bit PRD assertion.
+   In the public reproduction repository's two TCG runs of 2026-12-19
+   ([run 50493259632](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632) and
+   [run 50494220833](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833)),
+   the `patched-hal` job reached the desktop at 8 GiB,
+   while the unpatched job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` assertion.
    The patched 8 GiB `mvm` guest reached the desktop and its agent answered `ver`;
-   the 3 GiB control kept `10.0.2.15`.
-   The public reproduction repository's `patched-hal` job succeeded on the IDE-installed nightly at 8 GiB in
-   [run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105).
-   The 8 GiB `mvm` guest still had no network adapter in `ipconfig`.
-
-The patched job then failed two more runs on a separate `ntoskrnl.exe` assertion
-(section `Patched HAL prototype on 2026-12-19`),
-so the patch's IDE result rests on one run out of three,
-and the `mvm` guests,
-on a SATA disk,
-do not test the IDE path.
-No filing recommendation is made until the patched job passes repeatably.
+   the 3 GiB control kept `10.0.2.15`;
+   the 8 GiB `mvm` guest still had no network adapter in `ipconfig`.
+   The two earlier KVM patched-job failures and the run 50490287728 control failure were the separate
+   `ntoskrnl.exe` assertion at `IoCreateFile`'s `PAGED_CODE` check,
+   captured in run 50490287728 and avoided by TCG
+   ([the separate record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)).
+   The `mvm` guests,
+   on a SATA disk,
+   do not test the IDE path.
 
 ### Readiness check
 
@@ -819,13 +834,20 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    The owner should repeat this on the actual posting day.
 6. Run the draft's reproduction exactly as written:
    **run on 2026-12-19**.
-   The GitHub Actions workflow in the reproduction repository passed the 3 GiB
-   control boot and failed the 8 GiB assertion step in two runs:
-   [run 1](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172) and [run 2](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611).
-   The `patched-hal` job built the patch and passed the 8 GiB IDE boot in
-   [run 3](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105),
-   then failed runs 50486320835 and 50486330687 on a separate `ntoskrnl.exe` assertion;
-   run 50486330687's unpatched job reproduced the `pciidex.sys` crash after its control passed.
+   The GitHub Actions workflow in the reproduction repository,
+   using QEMU TCG and no `/dev/kvm` mount,
+   passed the 3 GiB control boot and failed the 8 GiB assertion step on the `pciidex.sys` crash in two runs:
+   [run 50493259632](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632) and
+   [run 50494220833](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833).
+   In both runs the `patched-hal` job built the patch and passed the 8 GiB IDE boot.
+   Earlier KVM runs gave the same unpatched result in
+   [runs 50465721172](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172) and
+   [50466237611](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611)
+   before runner CPU logging,
+   passed the patched job in [run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105),
+   and failed runs 50486320835,
+   50486330687 and run 50490287728's unpatched control on the separate `ntoskrnl.exe` assertion
+   recorded in [the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md).
    The local mvm 3 GiB and 8 GiB `ipconfig` runs are recorded in Verification.
 7. Make the reproduction runnable by others:
    **run on 2026-12-19**.
@@ -842,13 +864,14 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    it holds none of this repository's code,
    no local path and no token.
 8. Verdict:
-   **prepared,
-   with no filing recommendation** (corrected by the coordinating session on 2026-12-19;
-   the run that wrote this item recommended filing):
-   the patched job passed one of three runs,
-   the other two stopped at a separate `ntoskrnl.exe` assertion,
-   and the comment's prototype claim needs repeatable passes first.
-   Filing is the poster's decision.
+   **recommended for posting as the additive comment on CORE-20869;
+   filing is the poster's decision**.
+   Checked on 2026-12-19:
+   all six constraints hold,
+   the reproduction passed its 3 GiB control and failed its 8 GiB step on `pciidex.sys` in two TCG runs,
+   the `patched-hal` job passed both runs,
+   and the KVM `ntoskrnl.exe` assertion was identified and avoided with TCG
+   ([the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)).
    Risk to the poster:
    a public Jira comment is tied to the poster's account;
    ReactOS's contribution policy requires clear AI labels and says contributions
@@ -860,10 +883,7 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
 
 ### Final additive comment for CORE-20869
 
-**Do not post as-is.**
-The coordinating session found on 2026-12-19
-that its prototype paragraph rests on one passing run of three,
-as section `Patched HAL prototype on 2026-12-19` records.
+The comment is ready to post after the owner checks listed next.
 
 Outside the fence,
 the fields only the poster can answer are the Jira account that posts and the
@@ -896,7 +916,7 @@ switch Jira's editor to its preview to see the text rendered,
 and post from their own Jira account.
 
 ~~~text
-\[OWNER MESSAGE PLACEHOLDER: replace this bracket with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository carries two failing CI runs and a minimal HAL patch, that the patched-HAL CI job booted the IDE disk at 8 GiB while the 8 GiB mvm guest still had no network adapter, and that no upstream submission has been posted. This message must make sense without the block below.\]
+\[OWNER MESSAGE PLACEHOLDER: replace this bracket with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository reproduces the 8 GiB IDE assertion after its 3 GiB control passes in two CI runs and its patched-HAL job boots the same disk at 8 GiB, that the 8 GiB mvm guest still had no network adapter, and that no upstream submission has been posted. This message must make sense without the block below.\]
 
 {quote}
 *AI-generated analysis* (written by an AI coding assistant; machine-checked by the linked CI runs and guest runs, not verified by the poster)
@@ -915,7 +935,7 @@ The AHCI channel sets {{CHANNEL_FLAG_64_BIT_DMA}} only when the controller repor
 
 In a local mvm test with a SATA disk, an 8 GiB ReactOS guest also had no network adapter in {{ipconfig}}, while a 3 GiB guest showed {{10.0.2.15}}; the network driver was not traced separately. With the minimal HAL patch, the 8 GiB mvm guest reached the desktop and its agent answered {{ver}}, but {{ipconfig}} still listed no adapter; the 3 GiB control kept {{10.0.2.15}}.
 
-*Reproduction.* A minimal reproduction repository is at [https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction]. Its GitHub Actions workflow pins this build by SHA-256, installs it unattended on an IDE disk, runs a 3 GiB control boot that reaches the desktop, and fails the 8 GiB boot on the assertion. Two runs on 2026-12-19 failed on that 8 GiB assertion step after the control passed: [run 1|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172] and [run 2|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611]. It also carries the minimal HAL patch as {{reactos-hal-above-4gib.patch}} and a {{patched-hal}} workflow job that builds {{halmp.dll}} from the same commit, writes it into the installed disk, and boots it at 8 GiB; that job passed in [run 3|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105].
+*Reproduction.* A minimal reproduction repository is at [https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction]. Its GitHub Actions workflow pins this build by SHA-256, installs it unattended on an IDE disk, runs a 3 GiB control boot that reaches the desktop, and fails the 8 GiB boot on the assertion. Two runs on 2026-12-19 with QEMU TCG passed the 3 GiB control and failed on that 8 GiB assertion step: [run 1|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632] and [run 2|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833]. It also carries the minimal HAL patch as {{reactos-hal-above-4gib.patch}} and a {{patched-hal}} workflow job that builds {{halmp.dll}} from the same commit, writes it into the installed disk, and boots it at 8 GiB; that job passed in both runs ([run 1|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632], [run 2|https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833]).
 
 *Suggested fix.* The fix belongs in the HAL's 32-bit scatter/gather path (allocate map registers and bounce buffers, or refuse or fall back for buffers above 4 GiB), or in the PATA driver's DMA decision and {{USBPORT_StartDevice}}'s DMA description. The minimal patch in the reproduction repository makes {{HalBuildScatterGatherList}} refuse a 32-bit bus master scatter/gather request when any spanned page lies above the adapter's maximum physical address, so ATAPI falls back to PIO; it booted the installed disk at 8 GiB on PIIX3 IDE, and the 3 GiB control kept working. It did not restore the 8 GiB mvm guest's network adapter.
 {quote}
