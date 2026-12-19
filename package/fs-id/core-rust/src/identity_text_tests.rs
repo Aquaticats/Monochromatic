@@ -33,6 +33,17 @@ fn unsafe_output_is_refused() {
     assert!(FsId::from_output(FsIdSource::FsUuid, &longest).is_ok());
 }
 
+/// The same characters count as space here as in TypeScript's `trim`:
+/// a byte order mark does,
+/// and the control character U+0085 does not.
+#[test]
+fn space_is_what_typescript_trims() {
+    let id: FsId = FsId::from_output(FsIdSource::VolumeSerial, "\u{feff}\u{a0}1A2B\r\n")
+        .expect("only space around it");
+    assert_eq!(id.as_str(), "volume-serial_1a2b");
+    assert!(FsId::from_output(FsIdSource::VolumeSerial, "\u{85}1A2B").is_err());
+}
+
 /// Every identity this package makes can be read back unchanged.
 #[test]
 fn every_source_reads_back() {

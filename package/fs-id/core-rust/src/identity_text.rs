@@ -219,7 +219,7 @@ impl FsId {
         source: FsIdSource,
         output: &str,
     ) -> Result<FsId, InvalidFsId> {
-        let value: String = output.trim().to_lowercase();
+        let value: String = output.trim_matches(is_space).to_lowercase();
         if !is_safe_value(&value) {
             // `Err(...)` is the failure side of `Result`, in place of `throw`.
             return Err(InvalidFsId {
@@ -284,6 +284,24 @@ impl FromStr for FsId {
             text: text.to_string(),
         });
     }
+}
+
+/// What:
+///     Whether a character counts as space around a value.
+///     Rust's own list has U+0085,
+///     an old line break,
+///     where the JavaScript list has U+FEFF,
+///     the byte order mark some Windows programs print first.
+/// Why:
+///     The TypeScript package trims with the JavaScript list,
+///     and both must accept the same output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isSpace = (character: string) => character.trim() === '';
+/// ```
+fn is_space(character: char) -> bool {
+    return character == '\u{feff}' || (character.is_whitespace() && character != '\u{85}');
 }
 
 /// What:
