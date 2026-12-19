@@ -185,6 +185,14 @@ the library's tests,
 macOS and Windows build it first in the daily push checks
 ([`doc/handover/fs-id-on-macos-and-windows-in-the-daily-run.md`](../handover/fs-id-on-macos-and-windows-in-the-daily-run.md)).
 
+Piece one of the Rust `cli-fy`,
+the plain-word call,
+was built by a Pi writer,
+held by a gate review on Claude Sonnet,
+fixed by the same writer,
+and merged into `main` as `d88f1281ac5` after its tests,
+`clippy` and real calls passed on the merged tree.
+
 A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
 a review on Claude Sonnet sent it back for a revision.
