@@ -71,8 +71,8 @@ const WAIT_MILLISECONDS = 10_000;
  What a waiter process printed and how it ended.
  */
 type WaiterResult = {
-  readonly status: number | null;
-  readonly signal: NodeJS.Signals | null;
+  readonly status: number;
+  readonly signal: string;
   readonly stdout: string;
   readonly stderr: string;
 };
@@ -250,7 +250,7 @@ async function waitForTickets({
 
  @param request - the tickets folder and the process number
 
- @returns the ticket path, or undefined when no ticket names that process
+ @returns an object holding the ticket path when one names that process
 
  @example
  ```ts
@@ -263,8 +263,11 @@ async function ticketOfProcess({
 }: {
   readonly ticketsFolder: string;
   readonly pid: number;
-},): Promise<string | undefined> {
-  for (const name of await ticketNamesIn(ticketsFolder,)) {
+},): Promise<{ readonly path?: string }> {
+  /**
+   Each ticket's path when its owner file names the process.
+   */
+  const owners = await Promise.all((await ticketNamesIn(ticketsFolder,)).map(async function ownedBy(name,) {
     /**
      The ticket directory's path.
      */
@@ -290,14 +293,21 @@ async function ticketOfProcess({
           owner,
           'pid',
         ) === pid)) {
-        return ticketPath;
+        return { path: ticketPath, };
       }
     }
     catch (_error: unknown) {
       // A ticket removed or not yet written is not this process's ticket at this look.
     }
-  }
-  return undefined;
+    return {};
+  },),);
+  /**
+   The entry whose owner file named the process.
+   */
+  const match = owners.find(function hasPath(entry,) {
+    return entry.path !== undefined;
+  },);
+  return match ?? {};
 }
 
 /**
@@ -424,12 +434,13 @@ function startWaiter({
     {
       cwd: sandbox.path,
       stdio: [
-        'ignore',
+        'pipe',
         'pipe',
         'pipe',
       ],
     },
   );
+  child.stdin.end();
   /**
    What standard output has printed so far.
    */
@@ -444,7 +455,7 @@ function startWaiter({
   let recorded = false;
   child.stdout.on('data', function take(chunk: Buffer,) {
     stdout += String(chunk,);
-    if (!recorded && stdout.includes('acquired\n',)) {
+    if ((!recorded) && stdout.includes('acquired\n',)) {
       recorded = true;
       sandbox.events.push(label,);
     }
@@ -471,11 +482,11 @@ function startWaiter({
       clearTimeout(timer,);
       reject(error,);
     },);
-    child.on('close', function ended(code: number | null, signal: NodeJS.Signals | null,) {
+    child.on('close', function ended(code, signal,) {
       clearTimeout(timer,);
       resolve({
-        status: code,
-        signal,
+        status: code ?? 1,
+        signal: signal ?? '',
         stdout,
         stderr,
       },);
@@ -594,13 +605,22 @@ await describe({
               milliseconds: WAIT_MILLISECONDS,
             },);
             /**
+             The process number of the waiter that dies while it waits.
+             */
+            const doomedPid = doomed.child.pid;
+            if (doomedPid === undefined) {
+              throw new Error('the doomed waiter process has no process number',);
+            }
+            /**
              The ticket the doomed waiter left when it was killed.
              */
-            const doomedTicket = await ticketOfProcess({
+            const { path: doomedTicket, } = await ticketOfProcess({
               ticketsFolder: sandbox.ticketsFolder,
-              pid: doomed.child.pid ?? 0,
+              pid: doomedPid,
             },);
-            expect(doomedTicket,).toBeDefined();
+            if (doomedTicket === undefined) {
+              throw new Error('the doomed waiter never wrote a ticket naming its process',);
+            }
             /**
              The waiter that should take the lock once the earlier waiter's ticket is cleared.
              */
@@ -626,7 +646,7 @@ await describe({
             expect(laterResult.status,).toBe(0,);
             expect(laterResult.stdout,).toContain('acquired',);
             expect(laterResult.stderr,).toBe('',);
-            expect(await pathExists(doomedTicket ?? '',),).toBe(false,);
+            expect(await pathExists(doomedTicket,),).toBe(false,);
           },
         },),
       ],

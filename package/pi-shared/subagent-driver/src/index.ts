@@ -473,13 +473,7 @@ export * from './index-of-the-pnpm-lock-a-run-owes.ts';
  */
 export * from './index-of-the-agent-watch-and-send-back.ts';
 
-export {
-  acquireLandingLock,
-  DEFAULT_LOCK_WAIT_SECONDS,
-  defaultLandingLockOf,
-  type HeldLandingLock,
-  LANDING_LOCK_NAME,
-  LandingLockTimeoutError,
-  landingLockTicketsFolderOf,
-  withLandingLock,
-} from './lock-of-a-landing.ts';
+/**
+ The landing lock's library surface.
+ */
+export * from './index-of-the-landing-lock.ts';
