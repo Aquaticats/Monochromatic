@@ -169,27 +169,35 @@ env-local-json exec --keys EXA_API_KEY,LINKUP_API_KEY -- node script.mjs
 `exec --keys <names> -- <program> [<arguments>...]` resolves the requested
 keys through the same reader and starts `<program>` without a shell.
 Key names after one `--keys` may be comma-separated or separate words before
-`--`; `--keys` may also repeat.
+`--`;
+`--keys` may also repeat.
 
 - The child inherits the caller's environment and receives only the requested
   keys that the encrypted store supplies.
   An environment value already non-blank for a requested key takes precedence
-  over the store, and the parent environment is never mutated.
+  over the store,
+  and the parent environment is never mutated.
 - The child's standard input is inherited.
   Its standard output and standard error pass through a streaming redactor,
   so values split across chunk boundaries are still masked.
 - Each resolved requested value is replaced with
   `[masked secret value of <KEY>]` (or a position alias when the key name
-  itself holds another secret value) in standard output, standard error,
+  itself holds another secret value) in standard output,
+  standard error,
   and the launcher's own failure diagnostics.
 - The child's exit status passes through.
-  When a signal terminates the child, or a signal reaches the launcher, the
-  signal is forwarded and then passed through to the launcher's caller after
+  When a signal terminates the child,
+  or a signal reaches the launcher,
+  the signal is forwarded and then passed through to the launcher's caller after
   redacted output is flushed.
-- Missing identity, missing `sops`, a plaintext store, and spawn failures exit
+- Missing identity,
+  missing `sops`,
+  a plaintext store,
+  and spawn failures exit
   `1` before or without running the child.
   Malformed usage exits `2`.
-  The launcher creates no plaintext file; the only files read are the store
+  The launcher creates no plaintext file;
+  the only files read are the store
   and the identity.
 
 ## Internal capabilities
@@ -228,7 +236,9 @@ not from the public index:
 
 The `exec` command uses the same reader errors and exits `1` after printing
 their redacted message.
-Internally, spawn failures use `EnvLocalJsonExecError`, and malformed arguments
+Internally,
+spawn failures use `EnvLocalJsonExecError`,
+and malformed arguments
 use `EnvLocalJsonUsageError` before any secret value is resolved.
 
 ## Test fixtures
