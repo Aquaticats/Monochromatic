@@ -113,6 +113,7 @@ run = "FOO=1 node x.js"
         'probe:own': { env: ['TASK_DEFINED_ONLY'], },
         'probe:wrapped': { env: ['TASK_DEFINED_ONLY'], },
         'probe:nodeinline': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:sequence': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
   },)}\n`,);
@@ -217,6 +218,9 @@ run = "node publish.js --target site"
 
 [tasks."probe:nodeinline"]
 run = "node --input-type=module-typescript -e 'const x = 1'"
+
+[tasks."probe:sequence"]
+depends = ["probe:nodeinline"]
 `,);
   await writeFixtureFile(root, '.config/mise/conf.d/20-env.toml', `
 [env]
@@ -295,6 +299,13 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
     else {
       spawnSync('node', ['--input-type=module-typescript', '-e', 'const x = 1'], { cwd, env: process.env, stdio: 'inherit' })
     }
+    process.exit(0)
+  }
+  if (task === 'probe:sequence') {
+    if (ARM === 'pants') {
+      spawnSync('sh', ['-c', 'true'], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    spawnSync('node', ['publish.js', '--target', 'site'], { cwd, env: process.env, stdio: 'inherit' })
     process.exit(0)
   }
   if (task === 'publish:match' || task === 'publish:differ') {
@@ -1248,6 +1259,24 @@ await describe({
             },);
             expect(nodeInline.mismatched,).toBe(false,);
             expect(nodeInline.tasks[0]?.probeDifferences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'ignores the sh fingerprint probe Pants runs beside a sequence task command',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:sequence',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
           },
         },),
         it({

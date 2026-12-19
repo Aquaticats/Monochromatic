@@ -4223,6 +4223,12 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
     && ((args[1] ?? '') === '')) {
     return true;
   }
+  if (((command === 'sh') || (command === 'bash'))
+    && (argumentCount === 2)
+    && (args[0] === '-c')
+    && (args[1] === 'true')) {
+    return true;
+  }
   return args
     .some(function mentionsSandboxSetup(
       arg: string,
