@@ -702,7 +702,8 @@ declares the repository Mise environment names for those three tasks,
 and defines the live verification body once as the package
 `verify_live_script` variable that `verify:installed` runs directly with
 `PI_OPENAI_FAST_VERIFY_INSTALLED=1` in its task environment instead of a nested
-`mise run`, so all three manual probes match.
+`mise run`,
+so all three manual probes match.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
