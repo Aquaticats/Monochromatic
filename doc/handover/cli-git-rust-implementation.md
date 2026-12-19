@@ -225,10 +225,17 @@ Each is landed when it ends:
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+  sent back at 19:42.
+  Its branch compares every task against one frozen source snapshot and prints a line per task;
+  its comparisons found regressions on main in packages already on Pants
+  (task-run passes,
+  Pants fails):
+  `qwen-token-plan-individual`'s `test:unit` and `verify:extension`,
+  and `ask-user-question`'s `verify:terminal` and `verify:terminal:run`,
+  which hang because the generator drops the Wayland session variables.
+  It now fixes those,
+  may change the generator,
+  and merges `main` over a `README` conflict.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - Ten retries of the packages earlier steps left on task-run,
