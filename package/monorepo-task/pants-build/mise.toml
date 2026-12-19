@@ -36,7 +36,7 @@ description = "Write the root BUILD file without writing package BUILD files or 
 run = "node src/generate.ts --write --root-build-only"
 
 [tasks."write:sandbox-deps"]
-description = "Write sandbox-deps.json for the installed pnpm store entries without writing BUILD files"
+description = "Write sandbox-deps.json from the lockfile without writing BUILD files"
 run = "node src/generate.ts --write --sandbox-deps-only"
 
 [tasks."check:builds"]

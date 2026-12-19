@@ -166,7 +166,7 @@ export function runCli(args: readonly string[] = process.argv
     const wrote = writeSandboxDeps(parsed.rootDir,);
     console.log(wrote
       ? 'wrote sandbox-deps.json'
-      : 'no pnpm-lock.yaml or node_modules: sandbox-deps.json was not written',);
+      : 'no pnpm-lock.yaml: sandbox-deps.json was not written',);
     return 0;
   }
   if (parsed.check) {
