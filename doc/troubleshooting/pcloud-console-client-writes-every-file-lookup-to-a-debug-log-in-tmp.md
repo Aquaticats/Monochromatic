@@ -134,7 +134,21 @@ read from `/tmp/psync_err.log` by their timestamps:
   5 `WARNING` lines and no `NOTICE`.
 
 The drive mounted one second after each start.
-How the file grows under the backup snapshot of 01:28 is not yet recorded here.
+
+The Kopia backup snapshot that ran from 01:28:19 to 01:28:40 on 2026-12-19 ended `Result=success`,
+with the drive mounted throughout.
+From the `abae94f` start to its end the daemon wrote 93 `WARNING`,
+6 `ERROR` and 4 `BUG` lines,
+no `NOTICE`,
+and the file held 24,574 bytes.
+The `ERROR` and `BUG` lines are the library's own database failures while the snapshot created and removed `.tmp` files on the drive
+(`plibs.c:1492` `FOREIGN KEY constraint failed: INSERT OR IGNORE INTO fstaskde…`,
+`plibs.c:1497` `transaction query failed, this may lead to restarting transaction over and over`,
+`plibs.c:867` `rolling back transaction as some statements failed`).
+The level change cannot cause them:
+it only drops lines below `D_WARNING`,
+and `IS_DEBUG` and the assert checks are unchanged.
+Whether they lose anything on pCloud is not established here.
 
 ## Verified workarounds
 

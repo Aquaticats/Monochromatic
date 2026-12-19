@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T01:19:10-05:00)
+### The coordinating session's open work (2026-12-19T01:29:34-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -560,15 +560,20 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `abae94f`),
     and the library built from `abae94f` is installed in `/usr/local/lib` since 00:47:01,
     with the drive mounted one second after the restart.
-    The libraries it replaced are in
-    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`.
+    The backup snapshot of 01:28 succeeded with the new build,
+    and the file held 24,574 bytes after it
+    (`doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
+    section "Verification").
+    The owner's option named errors only or a log on disk;
+    the coordinating session kept warnings in `/tmp` instead,
+    because errors only would also switch off the client's assert checks,
+    and told the owner so.
     Open:
-    read what the backup snapshot of 01:28 left in the file,
-    add it to the section "Verification" of
-    `doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
-    and copy the kept libraries into the repository's records or let them expire once a day passes with the new build.
-    The owner chose warnings and errors in `/tmp` over errors only:
-    errors only would also switch off the client's assert checks.
+    the snapshot showed the library's own `FOREIGN KEY constraint failed` and rolled-back transactions on `.tmp` files,
+    and whether they lose anything on pCloud is not established.
+    The libraries the new build replaced stay in
+    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`
+    until that scratch folder expires.
 4.  The connection retry is finished:
     the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
     is installed for the account and root since 2026-12-18 at 18:21:55,
