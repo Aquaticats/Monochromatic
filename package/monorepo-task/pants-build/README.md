@@ -1311,37 +1311,50 @@ Their declarations are committed:
 The three packages below were left on `task-run` while the probe compared the
 machine's ambient environment.
 With the probe comparing the environment a task is defined with and each manual
-task declaring the four repository Mise environment names, their probes read
+task declaring the four repository Mise environment names,
+their probes read
 0 mismatched and they are cut over:
 
 - `package/mvm/cli`:
   its manual `test:hetzner` and `test:ovh` tasks probe at 0 mismatched after
-declaring `FORBIDDEN_STRINGS_RULES`, `PNPM_CONFIG_STORE_DIR`,
+declaring `FORBIDDEN_STRINGS_RULES`,
+  `PNPM_CONFIG_STORE_DIR`,
 `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` beside
 `binaries: ["scp", "ssh", "ssh-keygen"]` and `manual: true`.
   The manual programs read `HCLOUD_TOKEN` and the five OVHcloud names from the
 encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`
-when the environment lacks them, keeping store values out of `process.env` and
-child processes; a missing credential names the store failure when the store
+when the environment lacks them,
+  keeping store values out of `process.env` and
+child processes;
+  a missing credential names the store failure when the store
 was tried and could not supply it.
   `scan:branch` declares workspace and session placement.
 - `package/vm-builder/cli`:
-  its five manual tasks `run`, `image:build`, `image:check`, `import` and `push`
+  its five manual tasks `run`,
+  `image:build`,
+  `image:check`,
+  `import` and `push`
 probe at 0 mismatched after declaring the same four environment names beside
-their binaries, workspace and session placement.
+their binaries,
+  workspace and session placement.
   The manifest also keeps `pants.inputs` naming
-`package/config/dotfiles/odytty`, `package/config/dotfiles/kdeglobals` and
-`package/config/dotfiles/xdg-terminals.list`, which the image build copies.
+`package/config/dotfiles/odytty`,
+  `package/config/dotfiles/kdeglobals` and `package/config/dotfiles/xdg-terminals.list`,
+  which the image build copies.
 - `package/vmsync/cli`:
   its manual `test:e2e` task probes at 0 mismatched after declaring the same
 four environment names beside `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`,
-workspace, session and manual placement.
+workspace,
+  session and manual placement.
 
-The probes compare only the selected task's own command, so the earlier
-dependency-command difference no longer appears; the remaining runner and
+The probes compare only the selected task's own command,
+so the earlier
+dependency-command difference no longer appears;
+the remaining runner and
 ambient names are reported on the ambient-only line and do not fail the probe.
 The normal comparisons match `task-run` in exit status and files for all three
-packages, and their `BUILD` files are committed.
+packages,
+and their `BUILD` files are committed.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 

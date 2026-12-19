@@ -2369,7 +2369,8 @@ so a template baked by an earlier mvm keeps the confined agent.
 `mvm update` bakes a new dated `template-fedora-<date>.qcow2`,
 which new Fedora guests use at once;
 each older template is removed once no running guest's disk is backed by it.
-To bake only Fedora again, delete its template files once no running guest's disk
+To bake only Fedora again,
+delete its template files once no running guest's disk
 is backed by any of them:
 
 ```sh
@@ -2542,8 +2543,9 @@ so an `HCLOUD_TOKEN` must be available in the environment or the repository's
 encrypted `.env.local.json`.
 
 Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
-mvm reads it from the environment first and, when that lacks it, from
-`.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+mvm reads it from the environment first and,
+when that lacks it,
+from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
 keeping a store value out of `process.env` and out of child processes.
 
 ```sh
@@ -2732,8 +2734,9 @@ Store the five names with `mise run --raw secrets:edit`:
   the Public Cloud project's identifier,
   the `serviceName` every API path carries
 
-mvm reads them from the environment first and, when that lacks them, from
-`.env.local.json` through `@monochromatic-dev/env-local-json-core`,
+mvm reads them from the environment first and,
+when that lacks them,
+from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
 keeping store values out of `process.env` and out of child processes.
 `mvm --backend ovh list` with any of them missing names the first missing one
 and exits non-zero.
@@ -3281,7 +3284,8 @@ and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurem
 - **Base images** are cached in `~/.cache/mvm/images/`
   (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
 - **Per-image templates** are stored alongside base images as dated files
-  (e.g. `template-ubuntu-<date>.qcow2`), with an undated one from an earlier mvm as the oldest
+  (e.g. `template-ubuntu-<date>.qcow2`),
+  with an undated one from an earlier mvm as the oldest
 - **A template you build by hand** stays in `~/.local/share/mvm/images/`,
   which is where `--image <name>` looks for it,
   and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
