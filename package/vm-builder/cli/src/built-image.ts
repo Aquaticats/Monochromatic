@@ -24,7 +24,7 @@ import { l, } from './logger.ts';
  @example
  ```ts
  throw new NoBuiltImageError({
-   builtQcow2Path: '/home/user/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
+   builtQcow2Path: '~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
    retiredQcow2Path: '/repo/package/vm-builder/cli/output/qcow2/disk.qcow2',
  });
  ```

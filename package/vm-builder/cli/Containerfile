@@ -93,22 +93,31 @@ RUN mkdir -p /etc/sddm.conf.d \
 # Done after useradd so the home directory exists.
 USER user
 RUN set -eux; \
-    mkdir --parents /home/user/.local/bin; \
+    home="$(getent passwd "$(id -un)" | cut -d: -f6)"; \
+    mkdir --parents "$home/.local/bin"; \
     curl --fail --silent --show-error --location \
       "${PANTS_URL}" \
       --output /tmp/pants; \
     printf '%s  %s\n' "${PANTS_SHA256_LINUX_X64}" /tmp/pants | sha256sum --check --strict; \
-    install --mode 0755 /tmp/pants /home/user/.local/bin/pants; \
+    install --mode 0755 /tmp/pants "$home/.local/bin/pants"; \
     rm --force /tmp/pants; \
     mkdir --parents /tmp/pants-check; \
     touch /tmp/pants-check/BUILDROOT; \
     cd /tmp/pants-check; \
-    /home/user/.local/bin/pants --version; \
+    "$home/.local/bin/pants" --version; \
     cd /; \
     rm --recursive --force /tmp/pants-check
 USER root
 
 # Bake dotfiles from package/config/dotfiles/ into the user's ~/.config/.
 # The build context stages these paths in their package/config/dotfiles layout.
-COPY --chown=user:user package/config/dotfiles/odytty/ /home/user/.config/odytty/
-COPY --chown=user:user package/config/dotfiles/kdeglobals package/config/dotfiles/xdg-terminals.list /home/user/.config/
+COPY --chown=user:user package/config/dotfiles/odytty/ /tmp/vm-builder-odytty/
+COPY --chown=user:user package/config/dotfiles/kdeglobals package/config/dotfiles/xdg-terminals.list /tmp/vm-builder-config/
+USER user
+RUN set -eux; \
+    home="$(getent passwd "$(id -un)" | cut -d: -f6)"; \
+    mkdir --parents "$home/.config/odytty"; \
+    cp --recursive /tmp/vm-builder-odytty/. "$home/.config/odytty/"; \
+    cp /tmp/vm-builder-config/kdeglobals /tmp/vm-builder-config/xdg-terminals.list "$home/.config/"; \
+    rm --recursive --force /tmp/vm-builder-odytty /tmp/vm-builder-config
+USER root
