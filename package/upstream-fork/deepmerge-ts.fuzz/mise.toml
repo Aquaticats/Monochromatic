@@ -32,6 +32,7 @@ extends = "test:unit"
 # checkout; only the failure directory is writable.
 [tasks.fuzz]
 description = "Unbounded fast-check campaign in a 2 GiB / 2 CPU podman container; stops at the first counterexample and writes its seed and path under dist/fuzz-failure/"
+timeout = "24h"
 usage = '''
 flag "--round-runs <runs>" help="fast-check runs per property per round (default 10000)"
 '''
