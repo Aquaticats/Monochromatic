@@ -111,6 +111,7 @@ run = "FOO=1 node x.js"
         'probe:path': { env: ['TASK_DEFINED_ONLY'], },
         'probe:ambient': { env: ['TASK_DEFINED_ONLY'], },
         'probe:own': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:bash': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
   },)}\n`,);
@@ -209,6 +210,9 @@ run = "node publish.js"
 
 [tasks."probe:own"]
 run = "node publish.js"
+
+[tasks."probe:bash"]
+run = "node publish.js"
 `,);
   await writeFixtureFile(root, '.config/mise/conf.d/20-env.toml', `
 [env]
@@ -218,6 +222,11 @@ _.path = [".cache/example-bin"]
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   const publishOutput = join(runner.path, 'published.txt',);
   const publishScript = join(runner.path, 'publish-run.js',);
+  await writeFixtureFile(
+    root,
+    'package/demo/ts/publish.js',
+    `const { writeFileSync } = require('node:fs'); writeFileSync(${JSON.stringify(publishOutput)}, 'published\\n');\n`,
+  );
   await writeFile(publishScript, "const { writeFileSync } = require('node:fs'); writeFileSync(process.env.PUBLISH_OUTPUT, 'published\\n');\n",);
   function runnerSourceOf(arm: string,): string {
     return `#!${process.execPath}
@@ -268,6 +277,16 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
     const packageDir = join(cwd, 'package/demo/ts')
     spawnSync('node', ['publish.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
     spawnSync('node', ['dependency-' + ARM + '.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
+    process.exit(0)
+  }
+  if (task === 'probe:bash') {
+    const packageDir = join(cwd, 'package/demo/ts')
+    if (ARM === 'task-run') {
+      spawnSync('bash', ['-c', 'node publish.js', 'task-run'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
+    }
+    else {
+      spawnSync('node', ['publish.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
+    }
     process.exit(0)
   }
   if (task === 'publish:match' || task === 'publish:differ') {
@@ -424,6 +443,7 @@ if (task === 'commitwrite') {
     '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
+    'package/demo/ts/publish.js',
   ],);
   await runGit([
     '-c',
@@ -442,6 +462,7 @@ if (task === 'commitwrite') {
     '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
+    'package/demo/ts/publish.js',
   ],);
   await writeFixtureFile(
     root,
@@ -1191,6 +1212,25 @@ await describe({
             },);
             expect(result.mismatched,).toBe(false,);
             expect(result.tasks[0]?.probeDifferences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'probes a fixture task run through bash without running its publish command',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:bash',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
+            expect(existsSync(fixture.publishOutput,),).toBe(false,);
           },
         },),
         it({

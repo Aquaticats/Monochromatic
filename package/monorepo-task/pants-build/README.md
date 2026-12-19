@@ -133,6 +133,13 @@ arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
 a `--version` or `-Version` fingerprint probe is answered without recording.
+The `bash` and `sh` shims instead run their body through the host bash in
+restricted mode,
+with `PATH` holding only the directory of probe shims,
+so task-run's `bash -c <body> task-run` wrapper runs the task body and its
+inner commands hit their own stand-ins while a command without one cannot run.
+The handler records the caller's original `PATH` from the marker the shell shim
+sets.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
