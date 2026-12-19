@@ -810,10 +810,15 @@ non-deterministic:
   Its normal comparison read 0 mismatched,
   and with `test:mutation` tagged manual its probe matches the command and
   differs in the environment variables Mise and Pants add
-  (`FORBIDDEN_STRINGS_RULES`, `HOSTNAME`, the `MISE_*` bookkeeping names,
-  `PATH`, `PNPM_CONFIG_STORE_DIR`, the two `SLINT_*` names, `__MISE_DIFF`,
-  `container`, `_PANTS_SHIM_ROOT` and
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
+  (`FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` bookkeeping names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  the two `SLINT_*` names,
+  `__MISE_DIFF`,
+  `container`,
+  `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
   It needs `test:mutation` manual.
 - `package/runtime-error/bun`:
   the eight `run:*` tasks start the Bun runtime and several crash or hang;
@@ -841,10 +846,17 @@ non-deterministic:
   and with `test:mutation` tagged manual its probe differs in command because
   the `task.ts` body's shared prelude differs from the `mise.toml` body the
   Pants target expands,
-  and in the environment variables `HOSTNAME`, `MISE_CONFIG_ROOT`,
-  `MISE_MONOREPO_ROOT`, `MISE_TASK_NAME`, `MISE_TRUSTED_CONFIG_PATHS`, `PATH`,
-  `TASK_AVAILABLE_PROCESSORS`, `TASK_PACKAGE_PATH`, `TASK_REPO_ROOT`,
-  `usage_args`, `_PANTS_SHIM_ROOT`,
+  and in the environment variables `HOSTNAME`,
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
+  `MISE_TRUSTED_CONFIG_PATHS`,
+  `PATH`,
+  `TASK_AVAILABLE_PROCESSORS`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_REPO_ROOT`,
+  `usage_args`,
+  `_PANTS_SHIM_ROOT`,
   `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container`.
   It needs `test:mutation` manual and the fixture input.
 
