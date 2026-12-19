@@ -51,7 +51,8 @@ and the root `package.json` does not depend on it either.
 The reason:
 the npm distribution of `dprint` is a Node wrapper that re-execs the real native binary,
 adding multi-second startup overhead per invocation
-even when the native binary itself returns in under 100ms. Running the chromapm-managed `dprint` binary bypasses the wrapper.
+even when the native binary itself returns in under 100ms.
+Running the chromapm-managed `dprint` binary bypasses the wrapper.
 See
 [`TROUBLESHOOTING.dprint.md`](../../../doc/troubleshooting/dprint.md#bug-1-dprint-installed-as-a-workspace-dev-dependency-causes-5-second-startup-overhead)
 for the full diagnosis and measurements.

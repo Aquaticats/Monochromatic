@@ -246,10 +246,18 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
   },);
 
   // Install the Node release the workstation lock names, so the guest runs the bundle on the same runtime.
+  const nodeArchiveUrl =
+    `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz`;
   await execInVm({
     vmName: VM,
-    command:
-      `set -eu; curl -fsSL https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz -o /tmp/node.tar.gz; sudo mkdir -p /opt/node; sudo tar -xzf /tmp/node.tar.gz -C /opt/node --strip-components=1; rm /tmp/node.tar.gz`,
+    command: [
+      'set -eu',
+      `curl -fsSL ${nodeArchiveUrl} -o /tmp/node.tar.gz`,
+      'sudo mkdir -p /opt/node',
+      'sudo tar -xzf /tmp/node.tar.gz -C /opt/node --strip-components=1',
+      'rm /tmp/node.tar.gz',
+    ]
+      .join('; ',),
     timeout: EXEC_TIMEOUT_MS,
   },);
 
@@ -383,7 +391,10 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
    */
   const BUNDLE = String.raw`Z:\index.mjs`;
 
-  /** PowerShell preamble to put the installed Node on PATH. */
+  /**
+   PowerShell preamble to put the installed Node on PATH.
+   The guest agent runs as SYSTEM, so Node is installed under Program Files for every account.
+   */
   const NODE = String.raw`$env:PATH = "C:\Program Files\nodejs;" + $env:PATH`;
 
   /** Guest command to run vmsync via Node on Windows. */
@@ -414,16 +425,19 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
   },);
 
   // Install the Node release the workstation lock names, so the guest runs the bundle on the same runtime.
+  const nodeArchiveUrl =
+    `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-win-x64.zip`;
+  const nodeFolder = `node-v${NODE_VERSION}-win-x64`;
   await execInVm({
     vmName: VM,
     command: [
       '$ProgressPreference = "SilentlyContinue"',
-      String.raw`$url = "https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-win-x64.zip"`,
+      `$url = "${nodeArchiveUrl}"`,
       String.raw`Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\node.zip" -UseBasicParsing`,
       String.raw`Expand-Archive -Path "$env:TEMP\node.zip" -DestinationPath "$env:TEMP\node" -Force`,
       String.raw`$dir = "C:\Program Files\nodejs"`,
       String.raw`New-Item -ItemType Directory -Path $dir -Force | Out-Null`,
-      String.raw`Copy-Item "$env:TEMP\node\node-v${NODE_VERSION}-win-x64\*" $dir -Recurse -Force`,
+      String.raw`Copy-Item "$env:TEMP\node\${nodeFolder}\*" $dir -Recurse -Force`,
       String.raw`Remove-Item "$env:TEMP\node.zip","$env:TEMP\node" -Recurse -Force`,
     ]
       .join('; ',),
