@@ -52,8 +52,12 @@ pub struct Session {
     /// Opened directory whose scan produces the queue.
     pub source_root: Option<PathBuf>,
     /// Selected track path,
-    ///  or no selection.
+    ///  or no selection (legacy plaintext reads only; new saves seal into `selected_sealed`).
+    #[serde(skip_serializing_if = "Option::is_none")]
     pub selected: Option<PathBuf>,
+    /// Hex-encoded AES-256-GCM sealed relative path of the selected track.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub selected_sealed: Option<String>,
     /// Resume position in seconds.
     pub position_secs: f64,
     /// Output gain from zero to one.
@@ -86,8 +90,10 @@ pub struct Session {
 pub(super) struct StoredSession {
     /// Current source root.
     pub(super) source_root: Option<PathBuf>,
-    /// Current selected track.
+    /// Current selected track (legacy plaintext).
     pub(super) selected: Option<PathBuf>,
+    /// Hex-encoded sealed selected track relative path.
+    pub(super) selected_sealed: Option<String>,
     /// Current resume position.
     pub(super) position_secs: f64,
     /// Current output gain.
@@ -129,6 +135,7 @@ impl Default for StoredSession {
         return StoredSession {
             source_root: None,
             selected: None,
+            selected_sealed: None,
             position_secs: 0.0,
             volume: 1.0,
             playback_mode: None,
@@ -150,6 +157,7 @@ impl Default for Session {
         return Session {
             source_root: None,
             selected: None,
+            selected_sealed: None,
             position_secs: 0.0,
             volume: 1.0,
             playback_mode: PlaybackMode::InOrder,

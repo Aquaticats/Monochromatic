@@ -1,0 +1,556 @@
+//! Comprehensive tests for the encrypted peak cache modules and all five fixed reference bugs.
+
+use crate::cache_budget;
+use crate::cache_content::{
+    self,
+    Format,
+    ReadAt,
+};
+use crate::cache_derive::{
+    self,
+    Key,
+};
+use crate::cache_flow::{
+    Cache,
+    Listed,
+    Opened,
+};
+use crate::cache_library::{
+    Answer,
+    Library,
+};
+use crate::cache_record::{
+    self,
+    Kind,
+    StoredDecision,
+};
+use crate::cache_store::{
+    Config,
+    Store,
+};
+use crate::decision::{
+    Decision,
+    DecisionKind,
+};
+use crate::policy::CacheIdentity;
+use std::collections::BTreeMap;
+use std::fs;
+use std::io;
+use std::path::{
+    Path,
+    PathBuf,
+};
+use std::sync::atomic::{
+    AtomicU64,
+    Ordering,
+};
+use twox_hash::XxHash3_128;
+
+const TEST_ID: CacheIdentity = CacheIdentity {
+    policy_id: 1,
+    meter_id: 2,
+    decoder_stack_id: 3,
+    schema_version: 2,
+};
+
+static SCRATCH_SEQ: AtomicU64 = AtomicU64::new(0);
+
+/// Create a unique disposable directory under the crate's test scratch root.
+struct ScratchDir(PathBuf);
+
+impl ScratchDir {
+    fn new(label: &str) -> ScratchDir {
+        let seq = SCRATCH_SEQ.fetch_add(1, Ordering::Relaxed);
+        let pid = std::process::id();
+        let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("target")
+            .join("test-scratch")
+            .join(format!("privacy-cache-{label}-{pid}-{seq}"));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("scratch dir created");
+        return ScratchDir(dir);
+    }
+
+    fn path(&self) -> &Path {
+        return &self.0;
+    }
+}
+
+impl Drop for ScratchDir {
+    fn drop(&mut self) {
+        let _ = fs::remove_dir_all(&self.0);
+    }
+}
+
+/// In-memory random-access file for content ID tests.
+struct MemFile(Vec<u8>);
+
+impl ReadAt for MemFile {
+    fn size(&self) -> u64 {
+        return self.0.len() as u64;
+    }
+
+    fn read_at(
+        &self,
+        offset: u64,
+        buf: &mut [u8],
+    ) -> io::Result<()> {
+        let start = offset as usize;
+        buf.copy_from_slice(&self.0[start..start + buf.len()]);
+        return Ok(());
+    }
+}
+
+fn ogg_crc(data: &[u8]) -> u32 {
+    let mut crc: u32 = 0;
+    for byte in data {
+        crc ^= u32::from(*byte) << 24;
+        for _ in 0..8 {
+            if (crc & 0x8000_0000) != 0 {
+                crc = (crc << 1) ^ 0x04c1_1db7;
+            } else {
+                crc <<= 1;
+            }
+        }
+    }
+    return crc;
+}
+
+fn ogg_page(
+    header_type: u8,
+    granule: i64,
+    serial: u32,
+    seq: u32,
+    payload: &[u8],
+) -> Vec<u8> {
+    let mut segs: Vec<u8> = Vec::new();
+    let mut left = payload.len();
+    loop {
+        let piece = left.min(255);
+        segs.push(piece as u8);
+        left -= piece;
+        if piece < 255 {
+            break;
+        }
+    }
+    let mut page: Vec<u8> = b"OggS".to_vec();
+    page.push(0);
+    page.push(header_type);
+    page.extend_from_slice(&granule.to_le_bytes());
+    page.extend_from_slice(&serial.to_le_bytes());
+    page.extend_from_slice(&seq.to_le_bytes());
+    page.extend_from_slice(&[0; 4]);
+    page.push(segs.len() as u8);
+    page.extend_from_slice(&segs);
+    page.extend_from_slice(payload);
+    let crc = ogg_crc(&page);
+    page[22..26].copy_from_slice(&crc.to_le_bytes());
+    return page;
+}
+
+fn opus_head(
+    pre_skip: u16,
+    gain: i16,
+) -> Vec<u8> {
+    let mut head: Vec<u8> = b"OpusHead".to_vec();
+    head.push(1);
+    head.push(2);
+    head.extend_from_slice(&pre_skip.to_le_bytes());
+    head.extend_from_slice(&48_000_u32.to_le_bytes());
+    head.extend_from_slice(&gain.to_le_bytes());
+    head.push(0);
+    return head;
+}
+
+fn flac_head(
+    md5: [u8; 16],
+    total_samples: u64,
+) -> Vec<u8> {
+    let mut head: Vec<u8> = b"fLaC".to_vec();
+    head.push(0x80);
+    head.extend_from_slice(&[0, 0, 34]);
+    let mut info: [u8; 34] = [0_u8; 34];
+    info[0..2].copy_from_slice(&4096_u16.to_be_bytes());
+    info[2..4].copy_from_slice(&4096_u16.to_be_bytes());
+    let packed: u64 = (44_100_u64 << 44) | (1_u64 << 41) | (15_u64 << 36) | (total_samples & 0xF_FFFF_FFFF);
+    info[10..18].copy_from_slice(&packed.to_be_bytes());
+    info[18..34].copy_from_slice(&md5);
+    head.extend_from_slice(&info);
+    head.resize(4096, 0);
+    return head;
+}
+
+fn decision_sample(
+    kind: DecisionKind,
+    gain: f32,
+) -> Decision {
+    return Decision {
+        gain,
+        kind,
+        measured_peak: 0.9,
+        duration_secs: 210.5,
+    };
+}
+
+fn synthetic_library(
+    seed: u32,
+    time_shift: i128,
+    flac_only: bool,
+) -> (Vec<Listed>, Vec<MemFile>) {
+    let mut view: Vec<Listed> = Vec::new();
+    let mut files: Vec<MemFile> = Vec::new();
+    for album in 0..4_u32 {
+        if flac_only && album < 2 {
+            continue;
+        }
+        for track in 0..10_u32 {
+            let is_opus = album < 2;
+            let bytes = if is_opus {
+                let serial = 1000 + seed * 10_000 + album * 100 + track;
+                let mut f = ogg_page(2, 0, serial, 0, &opus_head(312, 0));
+                f.extend(ogg_page(0, 0, serial, 1, b"OpusTags"));
+                for p in 0..20_u32 {
+                    let payload_len = 1500 + track as usize + seed as usize;
+                    let fill = (seed * 7 + album * 31 + track * 7 + p) as u8;
+                    f.extend(ogg_page(0, 960 * (i64::from(p) + 1), serial, 2 + p, &vec![fill; payload_len]));
+                }
+                f.extend(ogg_page(4, 960 * 21, serial, 22, &[album as u8, track as u8, seed as u8]));
+                f
+            } else {
+                let mut md5: [u8; 16] = [0_u8; 16];
+                md5[0] = album as u8;
+                md5[1] = track as u8;
+                md5[2] = 1 + seed as u8;
+                let mut f = flac_head(md5, 9_000_000 + u64::from(track));
+                let body_len = 50_000 + 977 * track as usize + 13 * seed as usize;
+                f.extend(vec![(album + track + seed) as u8; body_len]);
+                f
+            };
+            let ext = if is_opus { "opus" } else { "flac" };
+            let mtime = 1_650_000_000_123_456_789_i128
+                + (i128::from(seed) * 100_000 + i128::from(album) * 1000 + i128::from(track))
+                    * 4_000_000_321_i128
+                + time_shift;
+            view.push(Listed {
+                folder: vec![format!("Album {album}")],
+                name: format!("{track:02} Track {seed}.{ext}"),
+                size: bytes.len() as u64,
+                mtime_ns: mtime,
+                btime_ns: None,
+            });
+            files.push(MemFile(bytes));
+        }
+    }
+    return (view, files);
+}
+
+fn snapshot_tree(
+    dir: &Path,
+    out: &mut BTreeMap<String, (u64, std::time::SystemTime)>,
+) {
+    let Ok(entries) = fs::read_dir(dir) else {
+        return;
+    };
+    for entry_res in entries {
+        let entry = entry_res.expect("entry readable");
+        let meta = entry.metadata().expect("metadata readable");
+        if meta.is_dir() {
+            snapshot_tree(&entry.path(), out);
+        } else {
+            out.insert(
+                entry.path().to_string_lossy().to_string(),
+                (meta.len(), meta.modified().expect("mtime readable")),
+            );
+        }
+    }
+}
+
+fn tree_state(dir: &Path) -> BTreeMap<String, (u64, std::time::SystemTime)> {
+    let mut map: BTreeMap<String, (u64, std::time::SystemTime)> = BTreeMap::new();
+    snapshot_tree(dir, &mut map);
+    return map;
+}
+
+#[test]
+fn budget_caps_match_spec() {
+    assert_eq!(cache_budget::cap_for(2 << 30), 16 << 20);
+    assert_eq!(cache_budget::cap_for(16 << 30), cache_budget::CAP_MAX);
+    assert_eq!(cache_budget::cap_for(64 << 30), cache_budget::CAP_MAX);
+    let split = cache_budget::split(16 << 20);
+    assert!(split.ids_cache + split.measure_cache + split.locks_cache + split.sort_floor + split.unsaved <= (16 << 20));
+}
+
+#[test]
+fn non_opus_ogg_skips_wasted_tail_reads() {
+    let mut vorbis = ogg_page(2, 0, 77, 0, b"\x01vorbis\x00\x00\x00\x00\x02\x44\xac\x00\x00");
+    vorbis.extend(vec![0x55_u8; 200_000]);
+    let (_, reads) = cache_content::content_id(&MemFile(vorbis), Format::Opus).expect("content id succeeds");
+    // 1 head read checking OpusHead, then 2 raw reads (head + tail). Zero wasted Opus tail reads.
+    assert_eq!(reads, 3);
+}
+
+#[test]
+fn opus_and_flac_content_ids_survive_tag_edits() {
+    let mut flac_a = flac_head([9; 16], 1_000_000);
+    flac_a.extend(vec![1_u8; 100_000]);
+    let mut flac_b = flac_head([9; 16], 1_000_000);
+    flac_b.extend(vec![2_u8; 150_000]);
+    let (id_a, reads_a) = cache_content::content_id(&MemFile(flac_a), Format::Flac).expect("flac a");
+    let (id_b, _) = cache_content::content_id(&MemFile(flac_b), Format::Flac).expect("flac b");
+    assert_eq!(reads_a, 1);
+    assert_eq!(id_a, id_b);
+
+    let mut opus_a = ogg_page(2, 0, 0x1234, 0, &opus_head(312, 0));
+    opus_a.extend(ogg_page(0, 0, 0x1234, 1, b"OpusTags artist=A"));
+    opus_a.extend(ogg_page(4, 9600, 0x1234, 2, &[7_u8; 300]));
+    let mut opus_b = ogg_page(2, 0, 0x1234, 0, &opus_head(312, 0));
+    opus_b.extend(ogg_page(0, 0, 0x1234, 1, &vec![b'x'; 5000]));
+    opus_b.extend(ogg_page(4, 9600, 0x1234, 2, &[7_u8; 300]));
+    let (cid_a, _) = cache_content::content_id(&MemFile(opus_a), Format::Opus).expect("opus a");
+    let (cid_b, _) = cache_content::content_id(&MemFile(opus_b), Format::Opus).expect("opus b");
+    assert_eq!(cid_a, cid_b);
+}
+
+#[test]
+fn record_u16_versions_round_trip_and_handle_forgotten() {
+    let key: Key = [3_u8; 32];
+    let input = cache_derive::measure_input(42_u128, TEST_ID);
+    let est = StoredDecision::Present(decision_sample(DecisionKind::ProbeEstimate, 0.5));
+    let exact = StoredDecision::Present(decision_sample(DecisionKind::FullScanExact, 0.7));
+    let forgotten = StoredDecision::Forgotten;
+    let recs = vec![
+        cache_record::encode(Kind::Measure, &key, &input, &est.to_bytes(), 0),
+        cache_record::encode(Kind::Measure, &key, &input, &exact.to_bytes(), 300),
+        cache_record::encode(Kind::Measure, &key, &input, &forgotten.to_bytes(), 301),
+    ];
+    let (ver, val) = cache_record::pick(Kind::Measure, &key, &input, &recs).expect("picked newest");
+    assert_eq!(ver, 301);
+    let decoded = StoredDecision::from_bytes(&val).expect("decoded");
+    assert_eq!(decoded, StoredDecision::Forgotten);
+    assert!(decoded.is_final());
+    assert_eq!(decoded.decision(), None);
+}
+
+#[test]
+fn store_saves_merges_spills_and_handles_equal_ids() {
+    let scratch = ScratchDir::new("store");
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![31],
+        key: [9_u8; 32],
+        cache_bytes: 32 << 10,
+        transient_bytes: 16 << 10,
+        merge: true,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg.clone()).expect("store opens");
+    for seg_idx in 0..12_u64 {
+        let mut batch: Vec<u8> = Vec::new();
+        for t in (seg_idx * 400)..((seg_idx + 1) * 400) {
+            let id = ((t.wrapping_mul(0x9E37_79B9_7F4A_7C15)) >> 56) << 56;
+            let mut rec: Vec<u8> = id.to_be_bytes().to_vec();
+            rec.extend_from_slice(&t.to_le_bytes());
+            rec.resize(31, 0xAB);
+            batch.extend(rec);
+        }
+        store.save(&[batch]).expect("save succeeds");
+    }
+    assert!(store.segments() < 12, "tier merge ran");
+    assert_eq!(store.records(0), 4800);
+    // Repeated preload after drop_cache must not panic from EOF cursor.
+    let saved_cap = store.cache_bytes();
+    store.set_cache_bytes(512 << 10);
+    assert!(store.preload(&[0]).expect("first preload ok"));
+    store.drop_cache();
+    assert!(store.preload(&[0]).expect("second preload ok"));
+    store.set_cache_bytes(saved_cap);
+    let mut found: Vec<bool> = vec![false; 4800];
+    let mut iter = (0..4800_u64).map(|t| {
+        let id = ((t.wrapping_mul(0x9E37_79B9_7F4A_7C15)) >> 56) << 56;
+        return (id, t);
+    });
+    store
+        .batch_until(
+            0,
+            &mut iter,
+            &mut |_, _| return false,
+            &mut |tag, recs| {
+                let matched = recs.iter().any(|raw| {
+                    let stored = u64::from_le_bytes([
+                        raw[8], raw[9], raw[10], raw[11], raw[12], raw[13], raw[14], raw[15],
+                    ]);
+                    return stored == tag;
+                });
+                if matched {
+                    found[tag as usize] = true;
+                }
+            },
+        )
+        .expect("batch ok");
+    assert!(found.iter().all(|ok| return *ok));
+    assert!(store.stats.temp_bytes > 0);
+}
+
+#[test]
+fn prefetch_range_reads_largest_segment_not_tiny_last_hit() {
+    let scratch = ScratchDir::new("prefetch-order");
+    let cfg = Config {
+        family: 2,
+        rec_lens: vec![47],
+        key: [5_u8; 32],
+        cache_bytes: 2 << 20,
+        transient_bytes: 1 << 20,
+        merge: false,
+        fan_in: 8,
+    };
+    let mut store = Store::open(scratch.path(), cfg).expect("store opens");
+    let prefix = 0x0001_0002_0003_0000_u64;
+    let mut big_seg: Vec<u8> = Vec::new();
+    for idx in 1..=500_u64 {
+        let mut rec = (prefix + idx).to_be_bytes().to_vec();
+        rec.resize(47, 0x11);
+        big_seg.extend(rec);
+    }
+    store.save(&[big_seg]).expect("big segment saved");
+    let mut tiny_seg: Vec<u8> = Vec::new();
+    let mut tiny_rec = (prefix + 999).to_be_bytes().to_vec();
+    tiny_rec.resize(47, 0x22);
+    tiny_seg.extend(tiny_rec);
+    store.save(&[tiny_seg]).expect("tiny segment saved");
+
+    // Set last_hit to the tiny segment via a point lookup.
+    let mut out: Vec<Vec<u8>> = Vec::new();
+    store
+        .get_until(0, prefix + 999, &mut out, &mut |recs| return !recs.is_empty())
+        .expect("point lookup ok");
+    assert_eq!(out.len(), 1);
+    store.drop_cache();
+    let before_bytes = store.stats.read_bytes;
+    let too_wide = store
+        .prefetch_range(0, prefix, prefix + 0x1000, 512 << 10)
+        .expect("prefetch ok");
+    assert!(!too_wide);
+    let read_delta = store.stats.read_bytes - before_bytes;
+    // Must have read the large 500-row segment (~23 KB), not stopped after the 1-row segment (~63 B).
+    assert!(read_delta > 10_000, "expected large segment read, got {read_delta} bytes");
+}
+
+#[test]
+fn unchanged_reopen_writes_zero_bytes_and_fat_shift_opens() {
+    let scratch = ScratchDir::new("cycle");
+    let (mut view, files) = synthetic_library(1, 0, false);
+    for (idx, item) in view.iter_mut().enumerate() {
+        // Whole-second FAT32 timestamps plus btime to exercise shift folding.
+        item.mtime_ns = 1_700_000_000_000_000_000 + (idx as i128) * 2_000_000_000;
+        item.btime_ns = Some(1_700_000_100_000_000_000 + (idx as i128) * 37_000_000);
+    }
+    let mut cache = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("open");
+    let opened = cache
+        .unlock(&view, None, &mut |idx| {
+            return cache_content::content_id(&files[idx], Format::Opus).ok().map(|pair| return pair.0);
+        })
+        .expect("unlock");
+    assert_eq!(opened, Opened::New);
+    let clusters = cache.clusters(&view);
+    let lookup = cache.lookup(&view, &clusters).expect("lookup");
+    let fresh: Vec<bool> = lookup.iter().map(|t| return t.is_none()).collect();
+    let mut contents: Vec<Option<u128>> = vec![None; view.len()];
+    for idx in 0..view.len() {
+        let (cid, _) = cache_content::content_id(&files[idx], Format::from_name(&view[idx].name)).expect("cid");
+        cache.resolve(&view, &clusters, idx, cid).expect("resolve");
+        cache.put_measurement(&view, &clusters, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.8), 0);
+        contents[idx] = Some(cid);
+    }
+    cache.save().expect("save");
+    cache.relock(&view, &fresh, &contents).expect("relock");
+    drop(cache);
+
+    let before = tree_state(scratch.path());
+    let mut reopened = Cache::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("reopen");
+    let mut shifted = view.clone();
+    for item in &mut shifted {
+        item.mtime_ns += 3_600_000_000_000;
+        item.btime_ns = item.btime_ns.map(|b| return b + 3_600_000_000_000);
+    }
+    let reopened_state = reopened.unlock(&shifted, None, &mut |_| return None).expect("unlock shifted");
+    assert_eq!(reopened_state, Opened::TimeLock);
+    let shifted_clusters = reopened.clusters(&shifted);
+    let shifted_lookup = reopened.lookup(&shifted, &shifted_clusters).expect("lookup shifted");
+    assert!(shifted_lookup.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    reopened.save().expect("save empty");
+    assert_eq!(tree_state(scratch.path()), before);
+}
+
+#[test]
+fn library_handles_broken_keystore_generations_and_session_sealing() {
+    let scratch = ScratchDir::new("library");
+    let (a_view, a_files) = synthetic_library(1, 0, false);
+    let (b_view, b_files) = synthetic_library(2, 0, false);
+
+    // First run without keystore daemon.
+    let mut lib1 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib1");
+    let u1 = lib1
+        .unlock(&a_view, Answer::Unreachable, &mut |idx| {
+            return cache_content::content_id(&a_files[idx], Format::Opus).ok().map(|p| return p.0);
+        })
+        .expect("u1");
+    assert_eq!(u1.opened, Opened::New);
+    let (found1, cl1) = lib1.lookup_page(&a_view).expect("lookup1");
+    let fresh1: Vec<bool> = found1.iter().map(|t| return t.is_none()).collect();
+    let mut c1: Vec<Option<u128>> = vec![None; a_view.len()];
+    for idx in 0..a_view.len() {
+        let (cid, _) = cache_content::content_id(&a_files[idx], Format::from_name(&a_view[idx].name)).expect("cid");
+        lib1.resolve(&a_view, &cl1, idx, cid).expect("resolve");
+        lib1.put_measurement(&a_view, &cl1, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.75), 0);
+        c1[idx] = Some(cid);
+    }
+    lib1.save().expect("save1");
+    lib1.relock(&a_view, &fresh1, &c1).expect("relock1");
+    let sealed = lib1.seal_session_selected(b"Album 0/00 Track 1.opus").expect("seal");
+    assert_eq!(lib1.open_session_selected(&sealed).as_deref(), Some(b"Album 0/00 Track 1.opus".as_slice()));
+    drop(lib1);
+
+    // Second launch with a never-seen folder and unreachable keystore: starts generation 2, keeps gen 1.
+    let mut lib2 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib2");
+    let u2 = lib2
+        .unlock(&b_view, Answer::Unreachable, &mut |idx| {
+            return cache_content::content_id(&b_files[idx], Format::Opus).ok().map(|p| return p.0);
+        })
+        .expect("u2");
+    assert_eq!(u2.opened, Opened::New);
+    assert_eq!(lib2.generations(), 2);
+    let (found2, cl2) = lib2.lookup_page(&b_view).expect("lookup2");
+    let fresh2: Vec<bool> = found2.iter().map(|t| return t.is_none()).collect();
+    let mut c2: Vec<Option<u128>> = vec![None; b_view.len()];
+    for idx in 0..b_view.len() {
+        let (cid, _) = cache_content::content_id(&b_files[idx], Format::from_name(&b_view[idx].name)).expect("cid");
+        lib2.resolve(&b_view, &cl2, idx, cid).expect("resolve");
+        lib2.put_measurement(&b_view, &cl2, idx, cid, decision_sample(DecisionKind::FullScanExact, 0.65), 0);
+        c2[idx] = Some(cid);
+    }
+    lib2.save().expect("save2");
+    lib2.relock(&b_view, &fresh2, &c2).expect("relock2");
+    drop(lib2);
+
+    // Third launch opens both via time locks (b opens gen 2, a opens gen 1), chains them, and copies folder A rows into gen 2.
+    let mut lib3 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib3");
+    let u3_b = lib3.unlock(&b_view, Answer::Unreachable, &mut |_| return None).expect("u3 b");
+    assert_eq!(u3_b.opened, Opened::TimeLock);
+    let u3_a = lib3.unlock(&a_view, Answer::Unreachable, &mut |_| return None).expect("u3 a");
+    assert!(u3_a.previous_open);
+    let (res_a, _) = lib3.lookup_page(&a_view).expect("lookup a");
+    assert!(res_a.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    assert_eq!(lib3.copied, a_view.len() as u64);
+    assert!(lib3.open_session_selected(&sealed).is_some());
+    assert!(lib3.opaque_ref(XxHash3_128::oneshot(b"track")).is_some());
+    lib3.save().expect("save3");
+    drop(lib3);
+
+    // Fourth launch opens gen 2 via b_view, follows chain to gen 1, and finds A already copied into gen 2.
+    let mut lib4 = Library::open(scratch.path(), TEST_ID, 16 << 20, 4 << 20).expect("lib4");
+    let u4 = lib4.unlock(&b_view, Answer::Unreachable, &mut |_| return None).expect("u4");
+    assert!(u4.previous_open);
+    let (res_a4, _) = lib4.lookup_page(&a_view).expect("lookup a4");
+    assert!(res_a4.iter().all(|item| return item.is_some_and(|t| return t.measured.is_some())));
+    assert_eq!(lib4.copied, 0);
+}

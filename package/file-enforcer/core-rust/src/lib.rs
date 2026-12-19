@@ -115,14 +115,15 @@ mod config_reader_value_expr;
 mod config_decode_rules;
 
 /// What:
-///  `config_decode_rules_built_in_kinds` decodes the eight kinds this crate implements itself whose fields fit beside one reader each:
+///  `config_decode_rules_built_in_kinds` decodes the nine kinds this crate implements itself whose fields fit beside one reader each:
 /// `concat`,
 /// `mode-only`,
 /// `mirror`,
 /// `toml-keys`,
 /// `json-keys`,
 /// `publish-exports`,
-/// `mise-path-list` and `split-lines`;
+/// `mise-path-list`,
+/// `directory-path-list` and `split-lines`;
 /// it is private and split out of `config_decode_rules`.
 /// Why:
 ///  A kind's accepted keys belong next to the fields that read them,
@@ -462,14 +463,27 @@ pub mod kind_mode_only;
 /// a Mise config that lists the existing,
 /// non-empty directories matching globs.
 /// Why:
-///  Mise needs an explicit list,
-/// and keeping it generated means a new package directory appears without a hand edit.
+///  The old rule stays while the installed file-enforcer still reads it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// export class MisePathListRule implements Rule { plan(view: View): RulePlan }
 /// ```
 pub mod kind_mise_path_list;
+
+/// What:
+///  `kind_directory_path_list` implements the `directory-path-list` kind:
+/// a JSON array of the existing,
+/// non-empty directories matching globs.
+/// Why:
+///  The environment launcher needs an explicit list,
+/// and keeping it generated means a new package directory appears without a hand edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class DirectoryPathListRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_directory_path_list;
 
 /// What:
 ///  `kind_split_lines` implements the `split-lines` kind:

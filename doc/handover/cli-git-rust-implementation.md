@@ -526,6 +526,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     section "What is open"),
     and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
     at 02:27 no machine of this session's agents ran there.
+    Checked again at 09:34 on the owner's word that Beam should work:
+    `beam whoami` answered with a token,
+    and `mvm --backend beam run --vcpus 1 --memory 1 -- uname -srm` made a spot machine,
+    printed `Linux 6.18.64 x86_64` and destroyed it in 13 s,
+    leaving only the paused `fg-r1`,
+    which no run of this session made.
 2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
     pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
     so every checkout had its own store folders
@@ -692,9 +698,69 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Issue 1658 and the branches held "until Pants" stay held:
     the owner's later "Hold all old issues" covers them,
     and on 2026-12-19 the owner chose to hold old issues until Mise is gone from the Mac too.
-    No push-checks run holding the runner fixes has finished yet:
-    each push to `main` cancels the run before it,
-    and a wait for a finished run started at 09:23.
+    The first push-checks run holding the runner fixes to finish (50496832081,
+    commit `170e0f65e9d`) passed 30 checks and failed only `oxlint-packages`:
+    `monorepo-task/core-exec` (`max-lines` in `src/import-specifiers-in-source.ts`,
+    one `no-nullish-union`),
+    `monorepo-task/pants-build` (two `require-tsdoc` in `src/plan.ts`) and `ssg/aquati.cat` (one `no-nullish-union`),
+    all still red on `main` at 09:43;
+    agent `push-checks-oxlint-green-in-three-packages` fixes them.
+    Two of them came in through landings of this session whose specs named `test:unit` and `lint:types` only,
+    so every landing spec of a TypeScript package now names `lint:oxlint` too.
+    The same run showed `rate-limit-fallback:build.js.node` starting before `:generate.pi-fallback-limits` had written its file
+    (the target depends only on `:sources`);
+    agent `build-waits-for-the-file-its-generate-step-writes` fixes the generator.
+    `file-enforcer-watch.service` is installed and enabled from the branch `feat/file-enforcer-watch-runs-at-login`,
+    not yet landed:
+    its `MemoryMax=32M` came from the trial's 4,084 kB,
+    which measured only the parent process,
+    while the watcher child holds about 36 MB,
+    so the cgroup hit its cap 1,369 times in its first five and a half minutes;
+    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`,
+    measured 56,868,864 bytes,
+    and set `MemoryMax=128M`.
+    Three defects found at 09:46 to 09:58 that make agents' checks lie or fail,
+    each with its own agent:
+    Pants fingerprints the `//:podman` candidates with an empty `PATH`,
+    the run's Podman hand-over refuses then,
+    so Pants runs the distribution's Podman inside the confined unit,
+    which fails with "unable to create a new pause process" (`podman-hand-over-works-when-pants-runs-it`;
+    step 29's `podman build` failure was the same);
+    three packages' unit tests read files their Pants target does not carry
+    (`claude-code-plugin/source`,
+    `pi-plugin/rate-limit-fallback`,
+    `mutation-test/cli-cargo-mutants`),
+    so landings leave exactly those three `test:unit` targets out until their agents land;
+    and `package/test-harness/core-matrix/src/matrix.ts` mounts the root `findRootCached({ marker: MISE_MONOREPO })` finds,
+    which named the main checkout from inside the landing's linked worktree,
+    so step 3's landing at 09:54:10 ran its new container case against the main checkout's older `dist/` and landed RED;
+    the step 1 agent was steered at 09:58 to make that mount the checkout the test runs in,
+    with a test.
+    Rebuilt in the main checkout,
+    the same container test still failed its non-root cell with `EACCES` on a tracked file:
+    1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
+    the newest written at 01:22:56 that day,
+    though Git records them 100644 or 100755 and the umask is 0022.
+    Their list with change times is in the coordinating session's scratch `keep/tracked-files-not-world-readable-2026-12-19.txt`;
+    the read bits were restored at 09:58,
+    the container test then passed on `main`,
+    and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
+    The file-enforcer login service landed at 09:56:37;
+    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
+    landed at 10:15:12,
+    and its migration ran on this machine at 10:15:41:
+    `~/.config/monochromatic-dev/age.txt` now holds a copy (mode 600,
+    same size) and `~/.config/mise/age.txt` stays untouched for rollback,
+    as the owner's answer asks.
+    Landed besides by 10:16:
+    the oxlint fix (10:05:18),
+    step 4 (10:09:02),
+    the plugin source and `rate-limit-fallback` sandbox fixes (10:09:55,
+    10:11:31) and the regenerated `BUILD` files of the packages that read step 4's new decision record (`9e461d7b788`).
+    Step 2 was sent back at 10:12 to land in two parts around a file-enforcer release
+    (the installed 0.1.4-alpha.7 answers its renamed rule kind with `config-invalid`;
+    `doc/planning/the-end-of-mise.md` step 2 records the order),
+    and the mutation-test fix and step 9's build-and-test part were sent back to merge `main`.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

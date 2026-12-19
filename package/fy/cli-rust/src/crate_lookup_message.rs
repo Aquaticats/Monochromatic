@@ -129,7 +129,7 @@ pub(crate) fn package_not_found_error(
             root.display()
         ),
         None => format!(
-            "no repository root was found at or above {} (no mise.toml with [monorepo])",
+            "no repository root was found at or above {} (no pnpm-workspace.yaml)",
             current_directory.display()
         ),
     };

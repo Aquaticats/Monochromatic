@@ -17,7 +17,7 @@ import {
 import {
   findRoot,
   GIT_REPOSITORY,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 
 //region Constants
@@ -78,7 +78,7 @@ export function isAncestorOrEqual({
 //region Repository roots
 
 /**
- Finds the nearest ancestor that is a Git repository or a mise monorepo.
+ Finds the nearest ancestor that is a Git repository or a pnpm workspace.
 
  Both markers are probed concurrently; when both match at different depths,
  the deeper root wins, matching "nearest repository root".
@@ -107,7 +107,7 @@ export async function findNearestRepositoryRoot({
     },),
     findRoot({
       cwd,
-      marker: MISE_MONOREPO,
+      marker: PNPM_WORKSPACE,
     },),
   ],);
 

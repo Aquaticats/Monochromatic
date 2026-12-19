@@ -86,7 +86,7 @@ each path and its bytes.
 At start it reads those files and compares the digest.
 When at least one source file is present and one is missing or changed,
 it writes a warning on standard error naming the built file and the rebuild task
-(for example `mise run //package/css/cli:build`).
+(for example `pants --no-pantsd export-codegen //package/css/cli:build`).
 It is silent when an installed package carries no source files.
 
 The check names the stale copy instead of refusing to run:
@@ -100,6 +100,10 @@ the control for a stale copy on `build-css` changed `package/css/cli/src/cli.ts`
 ```text
 warning: <worktree>/package/css/cli/dist/final/node/cli.mjs is a built copy whose source has changed since it was built, so this command runs code older than the source beside it. Run `mise run //package/css/cli:build` to rebuild it.
 ```
+
+The warning was captured on 2026-12-17 when the guard printed that Mise command.
+The rebuild command the guard names now is `pants --no-pantsd export-codegen //package/css/cli:build`,
+changed on 2026-12-19 with the end of Mise.
 
 The full output is in the scratch record named in the round's report.
 

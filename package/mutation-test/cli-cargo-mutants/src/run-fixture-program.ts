@@ -332,7 +332,7 @@ export function runScript({
 }
 
 /**
- Run TypeScript source the way a mise task with `shell = "node --input-type=module-typescript -e"` does.
+ Run TypeScript source the way a Pants `//:node` target with `--input-type=module-typescript -e` does.
 
  @param fake - fixture
  
@@ -369,7 +369,7 @@ export function runInlineSource({
 }
 
 /**
- Run a shell command the way a mise task with a plain `run` string does, from a given directory.
+ Run a shell command the way a Pants `//:sh` target does, from a given directory.
 
  @param fake - fixture
  

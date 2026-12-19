@@ -61,9 +61,9 @@ pub use rules_list::{
     RulesListError,
     parse_rules_list,
 };
-/// The default rules path and resolved list entries are owned by the rules-list module.
+/// The default rules list and resolved entries are owned by the rules-list module.
 use rules_list::{
-    default_rules_path,
+    default_rules_entries,
     resolve_rules_list_entries,
 };
 /// Reads the files of a rules list once and joins them into the text the scanner compiles.
@@ -735,14 +735,7 @@ pub fn run_cli_from_env() -> Result<i32> {
                 return Ok(2);
             }
         },
-        None => {
-            let default_path: std::path::PathBuf = default_rules_path(repository_root.as_deref());
-            vec![frx_load::single_entry(
-                default_path.as_path(),
-                builtin_rules,
-                false,
-            )]
-        }
+        None => default_rules_entries(repository_root.as_deref(), builtin_rules),
     };
 
     // What:     `let all = cli.all;` copies the parsed boolean flag. `bool` is a

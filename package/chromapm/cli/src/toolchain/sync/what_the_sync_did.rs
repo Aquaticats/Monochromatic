@@ -127,9 +127,9 @@ pub struct SyncReport {
     /// One sentence per temporary link this run left in the exposure directory
     /// because it could not judge the install its name records.
     pub exposure_links_left: Vec<String>,
-    /// The environment variable names the generated mise fragment holds after this run
+    /// The environment variable names the generated tool environment declaration holds after this run
     /// (empty when the lock declares none,
-    /// or for a partial sync that leaves the fragment alone).
+    /// or for a partial sync that leaves the declaration alone).
     pub exported_env: Vec<String>,
 }
 

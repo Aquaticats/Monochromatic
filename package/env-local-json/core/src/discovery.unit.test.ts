@@ -97,22 +97,22 @@ async function writeGitMarker({ dir, }: { readonly dir: string; },): Promise<voi
 }
 
 /**
- Writes the mise monorepo marker.
+ Writes the pnpm workspace marker.
 
- @param dir - directory that becomes the monorepo root
+ @param dir - directory that becomes the workspace root
 
  @example
  ```ts
- await writeMonorepoMarker({ dir: repoRoot });
+ await writeWorkspaceMarker({ dir: workspaceRoot });
  ```
  */
-async function writeMonorepoMarker({ dir, }: { readonly dir: string; },): Promise<void> {
+async function writeWorkspaceMarker({ dir, }: { readonly dir: string; },): Promise<void> {
   await writeFile(
     join(
       dir,
-      'mise.toml',
+      'pnpm-workspace.yaml',
     ),
-    '[monorepo]\n',
+    'packages:\n  - package/*\n',
     'utf8',
   );
 }
@@ -179,9 +179,9 @@ await describe({
         await using fixture = await createSopsFixture({
           values: { EXA_API_KEY: STORE_VALUE, },
         },);
-        await writeMonorepoMarker({ dir: fixture.root, },);
+        await writeWorkspaceMarker({ dir: fixture.root, },);
         /**
-         Nested working directory inside the monorepo.
+         Nested working directory inside the workspace.
          */
         const cwd = join(
           fixture.root,
@@ -190,7 +190,7 @@ await describe({
         );
         await mkdir(cwd, { recursive: true, },);
         /**
-         Reader result anchored at the mise monorepo root.
+         Reader result anchored at the pnpm workspace root.
          */
         const result = await readEnvLocalJson({
           cwd,
@@ -201,7 +201,7 @@ await describe({
         expect(result.loaded,).toBe(true,);
         expect(result.path,).toBe(await realpath(fixture.storePath,),);
       },
-      name: 'anchors at a mise monorepo root containing the store',
+      name: 'anchors at a pnpm workspace root containing the store',
     },),
     it({
       fn: async () => {
@@ -345,6 +345,39 @@ await describe({
         expect(result.loaded,).toBe(false,);
       },
       name: 'stops at the repository-root bound',
+    },),
+    it({
+      fn: async () => {
+        await using fixture = await createSopsFixture({
+          values: { EXA_API_KEY: STORE_VALUE, },
+        },);
+        /**
+         Workspace root below the outer store.
+         */
+        const workspaceRoot = join(fixture.root, 'workspace',);
+        await mkdir(workspaceRoot, { recursive: true, },);
+        await writeWorkspaceMarker({ dir: workspaceRoot, },);
+        /**
+         Working directory inside the workspace.
+         */
+        const cwd = join(
+          workspaceRoot,
+          'package',
+          'deep',
+        );
+        await mkdir(cwd, { recursive: true, },);
+        /**
+         Reader result that must not climb above the workspace root.
+         */
+        const result = await readEnvLocalJson({
+          cwd,
+          env: discoveryEnvironment(fixture,),
+          home: outsideHome,
+          keys: ['EXA_API_KEY',],
+        },);
+        expect(result.loaded,).toBe(false,);
+      },
+      name: 'stops at the pnpm-workspace-root bound',
     },),
   ],
   name: 'walk bounds',

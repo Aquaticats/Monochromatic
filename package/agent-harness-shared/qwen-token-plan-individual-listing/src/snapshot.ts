@@ -13,8 +13,9 @@ import type { QwenTokenPlanListingEntry, } from './listing.ts';
  2026-11-11T05:00:34-05:00: every id the endpoint returned then, in endpoint
  order, with the `created` stamp each entry carried. Facts come from
  `qwenTokenPlanIndividualFacts`, so this snapshot pins membership only.
- Regenerate it with the `refresh-snapshot` mise task, which prints the drift
- the rewrite would change.
+ Regenerate it with the
+ `pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:refresh-snapshot`
+ task, which prints the drift the rewrite would change.
 
  Two entries are newer than that read: `deepseek-v4.1-flash-1214` and `qwen4-max`,
  with the stamps the same endpoint gave them on 2026-12-15. Pi resolves the model a

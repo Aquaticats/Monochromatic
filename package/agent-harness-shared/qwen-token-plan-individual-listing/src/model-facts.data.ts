@@ -53,7 +53,7 @@ function catalogRowOf({
   const fromPi = catalogFacts[id];
   if (fromPi === undefined) {
     throw new Error(
-      `the generated Pi facts carry no row for ${id}; run \`mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate\` to write them from the installed Pi`,
+      `the generated Pi facts carry no row for ${id}; run \`pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate\` to write them from the installed Pi`,
     );
   }
   return {
@@ -248,7 +248,7 @@ export function qwenTokenPlanIndividualFactsFrom({
  - catalog rows: the installed `@earendil-works/pi-ai`, read at build time for
    the name, window, output cap, input kinds, reasoning flag and image-input
    limits, through
-   `mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate`.
+   `pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate`.
    The ids and their effort maps are the table's own
    (`src/model-facts.catalog-rows.ts`) and the generated file is never checked
    in;

@@ -94,20 +94,20 @@ object SessionStore {
     /** App-private preferences file name. */
     private const val PREFS_NAME: String = "session"
 
-    /** Selected-track content URI key. */
+    /** Selected-track content URI key (legacy plaintext; removed on save when sealed). */
     private const val KEY_SELECTED: String = "selected"
 
-    // What:     `private const val KEY_SELECTED_DISPLAY: String = "selected_display"` names the key that holds the
-    //           display path the library showed for the selected track.
-    // Why:      The resume that answers a Play key on a dead process happens before any scan, so the name to show has
-    //           to come from the store; a file without the key reads as null, so an old store loads unchanged.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const KEY_SELECTED_DISPLAY = "selected_display";
-    // ```
-    /** Selected-track display-path key. */
+    /** Selected-track display-path key (legacy plaintext; removed on save when sealed). */
     private const val KEY_SELECTED_DISPLAY: String = "selected_display"
+
+    /** Base64 AES-256-GCM sealed selected URI and display path. */
+    private const val KEY_SELECTED_SEALED: String = "selected_sealed"
+
+    /** Sealing hook defaulting to native AES-256-GCM; JVM tests without the Android .so may swap it. */
+    internal var sealBytes: (Context, ByteArray) -> ByteArray? = TruePeakGain::sealSelected
+
+    /** Opening hook defaulting to native AES-256-GCM; JVM tests without the Android .so may swap it. */
+    internal var openBytes: (Context, ByteArray) -> ByteArray? = TruePeakGain::openSelected
 
     /** Raw Double-bit resume-position key. */
     private const val KEY_POSITION: String = "position_bits"
@@ -233,28 +233,49 @@ object SessionStore {
                 remove(LEGACY_KEY_REPEAT)
             }
         }
+        val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
+        val unsealedPair: Pair<String?, String?> = if (sealedText != null) {
+            try {
+                val sealedBytes = android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
+                val plainBytes = openBytes(context, sealedBytes)
+                if (plainBytes != null) {
+                    val parts = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
+                    parts.getOrNull(0)?.takeIf { it.isNotEmpty() } to parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
+                } else {
+                    null to null
+                }
+            } catch (_: Exception) {
+                null to null
+            }
+        } else {
+            preferences.getString(KEY_SELECTED, null) to preferences.getString(KEY_SELECTED_DISPLAY, null)
+        }
         return Session(
-            selected = preferences.getString(KEY_SELECTED, null),
-            selectedDisplay = preferences.getString(KEY_SELECTED_DISPLAY, null),
+            selected = unsealedPair.first,
+            selectedDisplay = unsealedPair.second,
             positionSecs = Double.fromBits(preferences.getLong(KEY_POSITION, 0L)),
             volume = preferences.getFloat(KEY_VOLUME, 1.0f),
             playbackMode = playbackMode,
         )
     }
 
-    // What:     `fun save(context, session)` batches primitive writes through an
-    //           editor receiver. `toRawBits` preserves the 64-bit Double exactly.
-    // Why:      New saves contain one playback mode and proactively erase stale old keys.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function save(context: Context, session: Session): void { /* batch writes */ }
-    // ```
-    /** Persists current state using only the four-state playback schema. */
+    /** Persists current state using only the four-state playback schema and sealed selected-track fields. */
     fun save(context: Context, session: Session) {
+        val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
+            val payload = "${session.selected.orEmpty()}\n${session.selectedDisplay.orEmpty()}"
+            sealBytes(context, payload.toByteArray(Charsets.UTF_8))
+                ?.let { bytes -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }
+        } else {
+            null
+        }
         prefs(context).edit {
-            putString(KEY_SELECTED, session.selected)
-            putString(KEY_SELECTED_DISPLAY, session.selectedDisplay)
+            remove(KEY_SELECTED)
+            remove(KEY_SELECTED_DISPLAY)
+            if (sealedEncoded != null) {
+                putString(KEY_SELECTED_SEALED, sealedEncoded)
+            } else {
+                remove(KEY_SELECTED_SEALED)
+            }
             putLong(KEY_POSITION, session.positionSecs.toRawBits())
             putFloat(KEY_VOLUME, session.volume)
             putString(KEY_PLAYBACK_MODE, session.playbackMode.storedName)

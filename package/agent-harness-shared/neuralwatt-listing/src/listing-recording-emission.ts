@@ -48,7 +48,7 @@ const MODULE_SUFFIX = '.ts';
 /**
  The task a person runs to write the recording, named in every generated module.
  */
-export const WRITING_TASK = 'mise run //package/agent-harness-shared/neuralwatt-listing:generate:listing-recording';
+export const WRITING_TASK = 'pants --no-pantsd export-codegen //package/agent-harness-shared/neuralwatt-listing:generate.listing-recording';
 
 //endregion Layout
 

@@ -42,12 +42,12 @@ import {
 //region Workspace prefix resolution
 
 /**
- Resolves the monorepo root directory (with trailing slash) by
- calling `findRootCached` with `MISE_MONOREPO` from
+ Resolves the workspace root directory (with trailing slash) by
+ calling `findRootCached` with `PNPM_WORKSPACE` from
  `@monochromatic-dev/fs-path-core`. The shared cached variant
  memoises the result process-wide, so no local cache is needed.
  Falls back to `process.cwd()` when the cached variant rejects
- (no `mise.toml` with `[monorepo]` found), and to the empty string
+ (no `pnpm-workspace.yaml` found), and to the empty string
  outside Node or when `process.cwd()` is unavailable.
  The filesystem dependency stays behind the Node runtime check
  so neutral browser consumers can import this module.
@@ -56,7 +56,7 @@ import {
  is in module-fs-path's devDependencies); accepted because the
  cycle is build-time only and does not affect runtime resolution.
  
- @returns trailing-slashed monorepo root, cwd prefix, or empty
+ @returns trailing-slashed workspace root, cwd prefix, or empty
    string when unavailable
  */
 async function resolveWorkspacePrefix(): Promise<string> {
@@ -69,19 +69,19 @@ async function resolveWorkspacePrefix(): Promise<string> {
      */
     const {
       findRootCached,
-      MISE_MONOREPO,
+      PNPM_WORKSPACE,
     } = await import('@monochromatic-dev/fs-path-core/ts');
     /**
      Captured root so the trailing slash can be appended exactly once before returning.
      */
-    const root = await findRootCached({ marker: MISE_MONOREPO, },);
+    const root = await findRootCached({ marker: PNPM_WORKSPACE, },);
     return `${root}/`;
   }
   catch (error: unknown) {
     if (!Error.isError(error,))
       throw error;
     /**
-     The cached variant rejected (no mise.toml with [monorepo],
+     The cached variant rejected (no pnpm-workspace.yaml,
      browser without OPFS, etc.) and caches the rejection, so the
      fallback path runs on every call. Compute the cwd-based prefix
      directly; `process.cwd()` is cheap (single syscall).

@@ -89,7 +89,7 @@ fn run_program_returns_the_childs_code_with_the_arguments_untouched() {
         OsString::from(format!("exit {DISTINCT_EXIT_CODE}")),
     ];
 
-    let code = run_program(Path::new("/bin/sh"), &arguments, None).expect("sh runs");
+    let code = run_program(Path::new("/bin/sh"), &arguments, None, None).expect("sh runs");
     // What: this thread states no folder again, so no later test of it is told a folder by this one.
     // Why: the choice is this thread's, and a test that reuses the thread must state its own.
     //
@@ -106,7 +106,7 @@ fn run_program_returns_the_childs_code_with_the_arguments_untouched() {
 fn run_program_reports_a_program_that_cannot_start() {
     let missing = scratch().path().join("no-such-program");
 
-    assert!(run_program(&missing, &[], None).is_err());
+    assert!(run_program(&missing, &[], None, None).is_err());
 }
 
 #[test]

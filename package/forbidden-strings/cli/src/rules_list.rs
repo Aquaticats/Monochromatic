@@ -46,6 +46,10 @@ use std::path::{
 const SEPARATOR: char = ',';
 /// The suffix marking an entry that may be absent.
 const OPTIONAL_MARKER: char = '?';
+/// The committed shared appendix of repository-wide rules.
+const SHARED_APPENDIX_FILE: &str = "forbidden-strings.append.txt";
+/// The optional gitignored local appendix of repository-wide rules.
+const LOCAL_APPENDIX_FILE: &str = "forbidden-strings.append.local.txt";
 
 /// One rules file named by a list.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -185,6 +189,53 @@ pub(crate) fn default_rules_path(repository_root: Option<&std::path::Path>) -> s
         Some(root) => return root.join("forbidden-strings.local.txt"),
         None => return std::path::PathBuf::from("forbidden-strings.local.txt"),
     }
+}
+
+/// What:
+///  The implicit rules list when neither `--rules` nor `FORBIDDEN_STRINGS_RULES` names one.
+/// Why:
+///  This repository keeps its rules in a committed shared appendix and an optional
+///  gitignored local appendix instead of a root `forbidden-strings.local.txt`.
+///  When the shared appendix exists,
+///  the scanner loads both appendixes without any
+///  environment variable;
+///  otherwise it keeps the historical single-file default.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function defaultRulesEntries(root: string | undefined, builtin: boolean): RulesEntry[] {
+///   const anchor = root ?? '.';
+///   const shared = join(anchor, 'forbidden-strings.append.txt');
+///   if (isFile(shared)) return [{ path: shared, optional: false }, { path: join(anchor, 'forbidden-strings.append.local.txt'), optional: true }];
+///   return [{ path: defaultRulesPath(root), optional: builtin }];
+/// }
+/// ```
+pub(crate) fn default_rules_entries(
+    repository_root: Option<&Path>,
+    builtin_rules: bool,
+) -> Vec<RulesEntry> {
+    let anchor: PathBuf = match repository_root {
+        Some(root) => root.to_path_buf(),
+        None => PathBuf::from("."),
+    };
+    let shared: PathBuf = anchor.join(SHARED_APPENDIX_FILE);
+    if shared.is_file() {
+        let local: PathBuf = anchor.join(LOCAL_APPENDIX_FILE);
+        return vec![
+            RulesEntry {
+                path: shared,
+                optional: false,
+            },
+            RulesEntry {
+                path: local,
+                optional: true,
+            },
+        ];
+    }
+    return vec![RulesEntry {
+        path: default_rules_path(repository_root),
+        optional: builtin_rules,
+    }];
 }
 
 /// Resolves relative rules-list entries against the repository root when the

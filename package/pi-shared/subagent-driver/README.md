@@ -2404,6 +2404,18 @@ outside the unit's namespace and mounts,
 and that container is therefore outside the confinement:
 it can mount the checkout writable and write it,
 and it reads the manager's environment rather than the run's.
+The launcher resolves the account's own `podman` once from the session's path when it makes the run's `bin/` folder,
+and writes that path in `bin/account-podman.json` beside its `podman` link
+(`src/the-account-podman-of-a-run.ts`).
+The hand-over reads that record before it falls back to the `PATH` it was started with,
+so a hand-over started with no `PATH`,
+as Pants fingerprints a `system_binary` candidate,
+still answers through the account's podman,
+and it still refuses any candidate that resolves to the hand-over itself.
+When its environment lacks `XDG_RUNTIME_DIR`,
+the hand-over adds the account's `/run/user/<uid>` folder
+when the manager's own socket is there,
+so `systemd-run` reaches the manager from the empty environment Pants fingerprints with.
 A container is not in the run's unit either,
 and its `conmon` runs under the account manager's pause process,
 so stopping the service or its `RuntimeMaxSec` alone left the container running
@@ -2474,6 +2486,9 @@ The guard's stand-in tests are `src/a-podman-command-that-reaches-containers-of-
 they use a stand-in `podman` that prints a container list and writes down what it was asked,
 with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
+`src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
+`PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
+and that a record naming the hand-over itself is refused.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,
 ends the unit named to the hand-over,
@@ -6162,7 +6177,9 @@ before it makes anything
   the folder holding the run's own `podman`,
   a link named `podman` to the package's `hand-a-podman-command-to-the-manager` entry
   (`src/podman-for-a-run.ts`),
-  put first on the `PATH` of every unit of the run;
+  and `account-podman.json`,
+  which names the account's own `podman` the launcher resolved from the session's path,
+  with the `bin` folder put first on the `PATH` of every unit of the run;
   that entry hands the command to the account's manager and refuses one that would reach a container another run owns
   (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
   with).
@@ -6606,6 +6623,13 @@ while an ancestor process still holds them,
 which is what `tr '\0' '\n' < /proc/$pid/environ` reads.
 The age identity that decrypts the store is read too,
 because it is the one key that opens every other value.
+It is read from `SOPS_AGE_KEY_FILE` or `SOPS_AGE_KEY` when set,
+otherwise from `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`,
+falling back to the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
+when the new file is missing.
+The `MISE_SOPS_AGE_KEY`,
+`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR`
+fallbacks are no longer read.
 
 The values are read once in the driver's own process.
 Nothing writes them to disk,
