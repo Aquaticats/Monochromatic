@@ -12,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { displayWidthCss, SCHEMES, } from '../capture-plan.ts';
+import { sessionsToRun, } from './capture.ts';
 import {
   ANDROID_SESSIONS,
   androidImageName,
@@ -43,6 +44,22 @@ await describe({
     describe({
       name: 'ANDROID_SESSIONS',
       children: [
+        it({
+          name: 'retries the selected Android views in device order with one launch per device',
+          fn: async () => {
+            const sessions = sessionsOfDevice('fold',);
+            const only = 'fold-tabletop-light,fold-inner-dark,phone-landscape-light,fold-inner-dark';
+            const chosen = sessionsToRun({ only, sessions, },);
+            expect(chosen.map(function label(entry,) {
+              return entry.label;
+            },),).toEqual(['fold-inner-dark', 'fold-tabletop-light',],);
+            expect(sessionsToRun({ only: '', sessions, },),).toBe(sessions,);
+            expect(sessionsToRun({ only: 'phone-landscape-light', sessions, },),).toEqual([],);
+            expect(function unknown() {
+              sessionsToRun({ only: 'fold-inner-dark,missing', sessions, },);
+            },).toThrow('missing',);
+          },
+        },),
         it({
           name: 'names every session once',
           fn: async () => {

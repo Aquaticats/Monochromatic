@@ -78,7 +78,8 @@ export async function waitForLabel(
     return matchingNodes({
       label,
       nodes,
-    },).length > 0;
+    },)
+      .length > 0;
   }
   /**
    Whether the label arrived in time.
@@ -287,8 +288,15 @@ export function matchingNodes(
     if (label.inSearchResults === true) {
       if (field === undefined)
         return false;
+      /**
+       The result starts under the field and overlaps its column on either display.
+       */
       const { rect, } = node;
-      if ((rect.top < field.rect.bottom) || (rect.left >= field.rect.right) || (rect.right <= field.rect.left))
+      /**
+       Field bounds on this display after the keyboard hides.
+       */
+      const { rect: column, } = field;
+      if ((rect.top < column.bottom) || (rect.left >= column.right) || (rect.right <= column.left))
         return false;
     }
     return labelMatches({
