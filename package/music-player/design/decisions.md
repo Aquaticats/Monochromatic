@@ -1108,7 +1108,7 @@ not a mandatory blank width.
 Keep the 1dp letter-rail boundary in dynamic `outlineVariant`;
 keep pane and track-row outlines absent.
 The user chose clarification option D2 and marked the horizontal divider in
-`/var/home/user/Pictures/Screenshots/Screenshot_20260904_191909.png` (outside this repository).
+`~/Pictures/Screenshots/Screenshot_20260904_191909.png` (outside this repository).
 **Why.**
 White removes the two prominent gray bars while the thin rail boundary still
 separates the letter targets from folder names.
@@ -3044,7 +3044,7 @@ then on a Pixel Tablet,
 and said
 that if neither shows two panes the conclusion is that two-pane Settings does not exist.
 It was measured with a headful emulator (record outside this repository,
-in `/home/user/temp/agent/agent-settings-ref3/notes.txt`):
+in `~/temp/agent/agent-settings-ref3/notes.txt`):
 stock Settings of the Play-store Android 17 image shows one full-width column at every size tried,
 from 320 dp to 1200 dp on the Fold's inner display (default 851 dp),
 at all five Display size steps,
@@ -3063,7 +3063,7 @@ on a rootable image (`google_apis_ps16k`,
 API 37.1,
 `userdebug`) setting one gives two panes at 720 dp current width and above.
 Measurements of that stock two-pane form are outside this repository,
-in `/home/user/temp/agent/agent-settings-ref3/round4/`:
+in `~/temp/agent/agent-settings-ref3/round4/`:
 list pane 0.3632 of the window,
 rows 72.6 dp,
 selected row filled in the detail pane's color as a pill of about 27.5 dp corners,
@@ -3232,7 +3232,7 @@ It binds both platforms and whatever engine D47 to D74 end up on:
 The human suggested replacing the app's own search algorithm with Turso's built-in search.
 Both Turso mechanisms were measured against D47 to D74,
 D111 and the 1,000,000-track bar (scratch record outside this repository,
-in `/home/user/temp/agent/agent-tursofts/`):
+in `~/temp/agent/agent-tursofts/`):
 
 - Turso's two ways to search are full-text search (Tantivy,
   `USING fts`) and vector search.

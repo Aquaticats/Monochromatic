@@ -167,7 +167,7 @@ const HOST_PLATFORM = process.platform;
  
  @example
  ```ts
- resolvedFooNodejs(); // '/home/me/.config/foo-nodejs'
+ resolvedFooNodejs(); // '~/.config/foo-nodejs'
  ```
  */
 function resolvedFooNodejs(): string {

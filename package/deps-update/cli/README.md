@@ -4,7 +4,7 @@ Runs `pnpm update --recursive --no-save`
 and explains the one refusal pnpm leaves unexplained.
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pants --no-pantsd export-codegen //:deps.update
 ```
 

@@ -16,12 +16,12 @@ await describe({
       name: 'shows the home directory as a tilde wherever it stands as a whole path prefix',
       fn: async () => {
         expect(abbreviateHome({
-          text: '/home/me/bin/tool (command line: /home/me/bin/tool arg)',
-          homes: ['/home/me',],
+          text: '/srv/me/bin/tool (command line: /srv/me/bin/tool arg)',
+          homes: ['/srv/me',],
         },),).toBe('~/bin/tool (command line: ~/bin/tool arg)',);
         expect(abbreviateHome({
-          text: "regexp process.path '^(?:/home/me|/var/home/me)/x$'",
-          homes: ['/home/me', '/var/home/me',],
+          text: "regexp process.path '^(?:/srv/me|/mnt/srv/me)/x$'",
+          homes: ['/srv/me', '/mnt/srv/me',],
         },),).toBe("regexp process.path '^(?:~|~)/x$'",);
       },
     },),
@@ -29,17 +29,17 @@ await describe({
       name: 'leaves a longer name that starts with the home path alone',
       fn: async () => {
         expect(abbreviateHome({
-          text: '/home/me2/bin/tool /srv/home/me/bin',
-          homes: ['/home/me',],
-        },),).toBe('/home/me2/bin/tool /srv/home/me/bin',);
+          text: '/srv/me2/bin/tool /tmp/srv/me/bin',
+          homes: ['/srv/me',],
+        },),).toBe('/srv/me2/bin/tool /tmp/srv/me/bin',);
       },
     },),
     it({
-      name: 'replaces the real home spelling before the configured one',
+      name: 'replaces the longer home spelling before the shorter one',
       fn: async () => {
         expect(abbreviateHome({
-          text: '/var/home/me/bin/node',
-          homes: ['/home/me', '/var/home/me',],
+          text: '/mnt/srv/me/bin/node',
+          homes: ['/srv/me', '/mnt/srv/me',],
         },),).toBe('~/bin/node',);
       },
     },),
@@ -55,11 +55,11 @@ await describe({
         expect(formatCheckOutcome({
           outcome: {
             verdict: 'allow',
-            target: '/home/me/bin/tool',
+            target: '/srv/me/bin/tool',
             ruleName: 'allow-tool',
-            detail: "simple process.path '/home/me/bin/tool'",
+            detail: "simple process.path '/srv/me/bin/tool'",
           },
-          homes: ['/home/me',],
+          homes: ['/srv/me',],
         },),).toBe("allow\t~/bin/tool\tallow-tool\tsimple process.path '~/bin/tool'",);
         expect(formatCheckOutcome({
           outcome: {

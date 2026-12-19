@@ -33,7 +33,7 @@
       "geometry": "Physical size: 2076x2152\nPhysical density: 390",
       "fingerprint": "google/sdk_gphone16k_x86_64/emu64xa16k:17/CE2A.260420.050/16231978:user/dev-keys"
     },
-    "restoredToBaselineOf": "/home/user/temp/agent/settings-pane-native-private/runtime-first/initial-settings.json",
+    "restoredToBaselineOf": "~/temp/agent/settings-pane-native-private/runtime-first/initial-settings.json",
     "ownedContainerAbsent": true,
     "matchingEmulatorProcessAbsent": true,
     "limitation": "Only recorded identifiers and settings are compared; the read-back happens before shutdown."

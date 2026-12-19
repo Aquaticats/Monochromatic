@@ -86,7 +86,7 @@ export class InstalledCopyError extends Error {
 
  @example
  ```ts
- installedDaemonDirectory('/home/example',); // '/home/example/.local/share/claude-cpu-cap/daemon'
+ installedDaemonDirectory('~',); // '~/.local/share/claude-cpu-cap/daemon'
  ```
  */
 export function installedDaemonDirectory(home: string,): string {
@@ -105,7 +105,7 @@ export function installedDaemonDirectory(home: string,): string {
 
  @example
  ```ts
- releasesDirectoryOf('/home/example/.local/share/claude-cpu-cap/daemon',);
+ releasesDirectoryOf('~/.local/share/claude-cpu-cap/daemon',);
  ```
  */
 export function releasesDirectoryOf(daemonDirectory: string,): string {
@@ -181,7 +181,7 @@ export function installedBundlePath({
 
  @example
  ```ts
- currentReleaseLinkOf('/home/example/.local/share/claude-cpu-cap/daemon',);
+ currentReleaseLinkOf('~/.local/share/claude-cpu-cap/daemon',);
  ```
  */
 export function currentReleaseLinkOf(daemonDirectory: string,): string {

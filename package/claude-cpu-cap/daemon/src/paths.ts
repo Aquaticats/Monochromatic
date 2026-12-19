@@ -240,7 +240,7 @@ export function resolveThermalTuning(env: Readonly<NodeJS.ProcessEnv>,): Readonl
 
  @example
  ```ts
- resolvePaths({ env: {}, uid: 1000, home: '/home/user', },).capFile; // '/home/user/.config/claude-cpu-cap/threads'
+ resolvePaths({ env: {}, uid: 1000, home: '~', },).capFile; // '~/.config/claude-cpu-cap/threads'
  ```
  */
 export function resolvePaths({

@@ -26,7 +26,7 @@ import { resolveDatabasePath, } from './database-path.ts';
  
  @example
  ```ts
- ensureDatabaseDirectoryExists('/home/user/.local/share/done/tasks.db');
+ ensureDatabaseDirectoryExists('~/.local/share/done/tasks.db');
  ```
  */
 async function ensureDatabaseDirectoryExists(databasePath: string,): Promise<void> {

@@ -77,7 +77,7 @@ so the manifest names the event and the handler decides what runs.
 
 ## The hook commands this workstation's settings register
 
-`/home/user/.claude/settings.json` holds two command hooks,
+`~/.claude/settings.json` holds two command hooks,
 both of them the bash output filter's bundle:
 `SessionStart` for `startup`,
 and `PreToolUse` for `Bash`.
@@ -98,7 +98,7 @@ what the plugin manifests register is listed above whatever is installed.
 ### `ccssh`, the session-start housekeeping hook
 
 - Where it is registered on this workstation:
-  `/home/user/.claude/settings.json` has no `ccssh` entry,
+  `~/.claude/settings.json` has no `ccssh` entry,
   and the checkout's `.claude/settings.local.json` registers it for `SessionStart` with the matcher `startup|resume`
   (the same event the plugin registers).
 - The wait:

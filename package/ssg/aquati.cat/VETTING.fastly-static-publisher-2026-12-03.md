@@ -68,7 +68,7 @@ and the two items the design defers to its runbook step 10.
   No file under `doc/audit/` or in this package names the publisher or a Compute service
   (`rg --files -g '*vet-20*' doc/audit` and the package's own file list).
 - **Lock**:
-  `/home/user/temp/agent/technology-vet-locks/lock-fastly-static-publisher-vet-2026-12-03.lock`,
+  `~/temp/agent/technology-vet-locks/lock-fastly-static-publisher-vet-2026-12-03.lock`,
   taken before the first write,
   released by the run ending.
 
