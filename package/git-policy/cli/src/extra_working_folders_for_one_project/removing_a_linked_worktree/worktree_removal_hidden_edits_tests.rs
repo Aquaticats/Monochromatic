@@ -71,18 +71,6 @@ struct ARegisteredWorktreeWithoutAnIndex {
 fn a_registered_worktree_without_an_index(name: &str) -> ARegisteredWorktreeWithoutAnIndex {
     let fixture: PathBuf = fixture(name);
     let repository: PathBuf = repository(fixture.as_path(), "repo");
-    std::fs::write(repository.join("tracked.txt"), b"tracked\n").expect("a tracked file");
-    git(repository.as_path(), &["add", "--", "tracked.txt"]);
-    git(
-        repository.as_path(),
-        &[
-            "commit",
-            "--quiet",
-            "--message=tracked",
-            "--",
-            "tracked.txt",
-        ],
-    );
     git(
         repository.as_path(),
         &[
@@ -162,10 +150,37 @@ fn a_cut_off_add_whose_folder_holds_only_its_git_file_has_no_hidden_edits() {
 ///  and only comparing them with `HEAD` tells their clean state from a person's edit.
 #[test]
 fn an_indexless_worktree_with_checked_out_files_has_no_hidden_edits_until_one_is_changed() {
-    let made: ARegisteredWorktreeWithoutAnIndex =
-        a_registered_worktree_without_an_index("hidden-edits-checked-out-files");
-    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"tracked\n")
-        .expect("the committed file is checked out");
+    let fixture_path: PathBuf = fixture("hidden-edits-checked-out-files");
+    let repository_path: PathBuf = repository(fixture_path.as_path(), "repo");
+    std::fs::write(repository_path.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(repository_path.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        repository_path.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=tracked",
+            "--",
+            "tracked.txt",
+        ],
+    );
+    git(
+        repository_path.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+    );
+    let worktree: PathBuf =
+        std::fs::canonicalize(fixture_path.join("topic")).expect("the worktree's canonical path");
+    let common: PathBuf = std::fs::canonicalize(repository_path.join(".git"))
+        .expect("the common Git directory's canonical path");
+    let admin: PathBuf = common.join("worktrees").join("topic");
+    std::fs::remove_file(admin.join("index").as_path())
+        .expect("the index is taken away before it was published");
+    let made: ARegisteredWorktreeWithoutAnIndex = ARegisteredWorktreeWithoutAnIndex {
+        fixture: fixture_path,
+        worktree,
+        common,
+        admin,
+    };
     assert_eq!(
         hidden_edits_of(&made),
         Ok(Vec::new()),
