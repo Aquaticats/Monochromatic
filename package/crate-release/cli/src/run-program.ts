@@ -5,6 +5,7 @@ import { caughtValueText } from '@monochromatic-dev/caught-value-core/ts';
 
 import { failureExitCode } from './constants.ts';
 import { CrateReleaseError } from './error.ts';
+import { resolveProgramExecutable, } from './program-executable.ts';
 
 /**
  One program call: what to start, with which arguments, and where.
@@ -62,10 +63,17 @@ export async function spawnProgram({
   readonly capture: boolean;
 }): Promise<ProgramResult> {
   /**
+   Absolute executable resolved without the runner's PATH.
+   */
+  const executable = await resolveProgramExecutable({
+    program,
+    cwd,
+  },);
+  /**
    The running child.
    */
   const child = spawn(
-    program,
+    executable,
     [...args],
     {
       cwd,
@@ -120,7 +128,7 @@ export async function spawnProgram({
   }
   catch (error) {
     throw new CrateReleaseError(
-      `Could not run ${program} in ${cwd}: ${caughtValueText(error)}. Is ${program} installed and on the search path?`,
+      `Could not run ${program} in ${cwd}: ${caughtValueText(error)}. Is ${program} installed in the checkout's tool exposure directory or a system program directory?`,
       { cause: error },
     );
   }

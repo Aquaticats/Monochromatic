@@ -95,7 +95,7 @@ function takenText(address: bigint,): string {
  
  @param path - path without a zero character, which would cut it short
  
- @param preserveTargetPath - whether the path is asked about without following links
+ @param preserveTargetPath - whether to skip canonicalizing the path; relative paths are made absolute without resolving links, and the operating system may still follow a link when asked
  
  @returns lines written by `package/fs-id/c-library/src/answer_text.rs`
  

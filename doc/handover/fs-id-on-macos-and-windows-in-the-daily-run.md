@@ -3,7 +3,9 @@
 ## What is open
 
 CI has not yet run `package/fs-id` on macOS or Windows since the TypeScript package began calling the Rust library through `node:ffi`,
-nor since the ZFS and Windows changes of 2026-12-19.
+nor since the ZFS and Windows changes of 2026-12-19,
+nor built the `fs-id` command of `package/fs-id/cli`,
+whose tests `package/fs-id/core/bin/run-host-evidence.ts` runs since `9b6a5283074`.
 Linux passed in the push checks.
 A push starts only the Linux job:
 the daily run of `push-checks` starts `fs-id-macos` and `fs-id-windows`

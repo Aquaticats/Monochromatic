@@ -24,10 +24,11 @@ because another volume may be mounted at the same path by then.
 
 - `emit_diagnostics` logs the outcome through `tracing` with the field `tag = "fsId"`.
   Turn it off when the caller reports the answer itself.
-- `preserve_target_path` asks about the path as it is,
-  without following links.
-  It is meant for paths such as `/proc/<pid>/fd/<number>`,
-  which name an open file.
+- `preserve_target_path` skips canonicalizing the path.
+  A relative path is made absolute without resolving links,
+  and the operating system may still follow a link when it is asked.
+  It is meant for paths such as `/proc/<pid>/fd/<number>` of a deleted file,
+  which cannot be canonicalized.
 
 ## Where an identity comes from
 
@@ -81,13 +82,15 @@ and a volume that gives no usable answer are errors.
 ## The text of an identity
 
 ```text
-fs-uuid_1bb3d23e-...
-volume-uuid_1234abcd-...
-volume-serial_1a2b3c4d
-zfs-fsid_9979e8b900c1ddb3
-f-fsid_a281dfd5d0534daf
-device-number_2049
+fs-uuid_<uuid>
+volume-uuid_<uuid>
+volume-serial_<serial>
+zfs-fsid_<number>
+f-fsid_<number>
+device-number_<number>
 ```
+
+Run `fs-id .` from [`package/fs-id/cli`](../cli/README.md) to print a real identity for this checkout.
 
 The part after the underscore holds lowercase ASCII letters,
 digits,
@@ -109,8 +112,10 @@ which other languages can open too.
 ```text
 task-run //package/fs-id/core-rust:lint:types
 task-run //package/fs-id/core-rust:test
-task-run //package/fs-id/core-rust:print:identity -- <path>...
 ```
+
+The `fs-id` command in [`package/fs-id/cli`](../cli/README.md)
+prints what this library answers for paths given on its command line.
 
 The tests play all three operating systems on whichever one runs them,
 and compare the real answers of that computer with what `stat` prints there.

@@ -96,5 +96,30 @@ and go to the owner as questions with the design proposal.
 ## Who did what
 
 Claude Code ran the survey and asked the questions.
-Pi writers build `package/fs-id/cli` and write the design proposal;
-Claude Code rewords the reason and merges.
+
+Claude Code reworded the reason in `ef8b2632011`.
+The new test `linux_says_when_findmnt_prints_no_uuid` failed on the old code with the old text and passes with the change.
+
+A Pi writer on DeepSeek built `package/fs-id/cli` (`da5ebe23e0b`).
+A gate review on Claude Sonnet found that output lines did not name their path,
+reasons and paths were not escaped,
+`--no-follow` did not do what its name says,
+`--help` showed the code's comments,
+an order test could not fail where CI runs it,
+and a relative Windows path lost its stable identity when canonicalizing was skipped.
+The same writer fixed them in `26946731162`,
+showing each new test fail with its fix removed.
+Claude Code decided that each output line starts with its path;
+that choice is the owner's to veto.
+The flag is now `--no-canonicalize`,
+and the library makes a path absolute without resolving links when it skips canonicalizing.
+Claude Code merged the branch into `main` as `9b6a5283074`,
+after the command's tests,
+the library's tests,
+`clippy` and the TypeScript type check passed on the merged tree on Linux.
+macOS and Windows build it first in the daily push checks
+([`doc/handover/fs-id-on-macos-and-windows-in-the-daily-run.md`](../handover/fs-id-on-macos-and-windows-in-the-daily-run.md)).
+
+A Pi writer wrote the design proposal
+[`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
+a review on Claude Sonnet sent it back for a revision.

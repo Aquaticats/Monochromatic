@@ -120,10 +120,14 @@ pub struct ResolveOptions {
     /// Whether to log what happened.
     /// Turn it off when the caller reports the answer itself.
     pub emit_diagnostics: bool,
-    /// Whether to ask about the path as it is,
-    /// without following links.
-    /// Meant for paths such as `/proc/<pid>/fd/<number>`,
-    /// which name an open file.
+    /// What:
+    ///     Whether to skip canonicalizing the path.
+    ///     Its sibling `emit_diagnostics` controls logging.
+    /// Why:
+    ///     A path such as `/proc/<pid>/fd/<number>` of a deleted file cannot be canonicalized,
+    ///     but its filesystem can still be asked about.
+    ///     A relative path is made absolute without resolving links,
+    ///     and the operating system may still follow a link when it is asked.
     pub preserve_target_path: bool,
 }
 
@@ -138,7 +142,7 @@ pub struct ResolveOptions {
 /// ```
 impl Default for ResolveOptions {
     /// Log,
-    /// and follow links.
+    /// and canonicalize the path.
     fn default() -> ResolveOptions {
         return ResolveOptions {
             emit_diagnostics: true,
@@ -203,9 +207,19 @@ fn resolve_on(
     options: ResolveOptions,
 ) -> Result<FsIdResolution, FsIdError> {
     let target: PathBuf = if options.preserve_target_path {
-        path.to_path_buf()
-    } else {
+        // What: `std::path::absolute` makes a relative path absolute without resolving links.
+        // Why: a relative path on Windows would reach `windows_drive` without a drive letter.
         // `Ok` and `Err` are the two sides of a `Result`; `match` looks inside.
+        match std::path::absolute(path) {
+            Ok(absolute) => absolute,
+            Err(source) => {
+                return Err(FsIdError::Path {
+                    path: path.to_path_buf(),
+                    source,
+                });
+            }
+        }
+    } else {
         match computer.canonical_path(path) {
             Ok(canonical) => canonical,
             Err(source) => {
