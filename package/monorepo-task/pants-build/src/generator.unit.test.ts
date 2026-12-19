@@ -10,19 +10,19 @@
 
 
 import {
+  spawnSync,
+} from 'node:child_process';
+import {
   mkdir,
   mkdtempDisposable,
   readdir,
   readFile,
   rm,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import {
-  homedir,
-} from 'node:os';
-import {
   join,
-  relative,
 } from 'node:path';
 
 import {
@@ -62,6 +62,115 @@ async function writeFixtureFile(root: string, relativePath: string, text: string
   const absolute = join(root, relativePath,);
   await mkdir(join(absolute, '..',), { recursive: true, },);
   await writeFile(absolute, text,);
+}
+
+/**
+ Package name of the fixture's external dependency.
+ */
+const FIXTURE_STORE_PACKAGE = '@demo/dep';
+
+/**
+ Version of the fixture's external dependency.
+ */
+const FIXTURE_STORE_VERSION = '1.2.3';
+
+/**
+ Write a lockfile naming one external dependency and one workspace link.
+
+ @param root - fixture repository root
+ */
+async function writeDependencyLockfile(root: string,): Promise<void> {
+  await writeFixtureFile(
+    root,
+    'pnpm-lock.yaml',
+    `lockfileVersion: '9.0'
+importers:
+  .:
+    dependencies:
+      '${FIXTURE_STORE_PACKAGE}':
+        specifier: ${FIXTURE_STORE_VERSION}
+        version: ${FIXTURE_STORE_VERSION}
+  package/demo/ts:
+    dependencies:
+      '@monochromatic-dev/config-typescript':
+        specifier: 'workspace:*'
+        version: link:../../config/typescript
+`,
+  );
+}
+
+/**
+ Write one package directory into a fixture store slot and link it from node_modules.
+
+ @param root - fixture repository root
+
+ @param storeRoot - fixture store links root
+
+ @param hash - graph-hash slot folder name
+
+ @param link - whether to create the checkout's node_modules link
+ */
+async function writeStoreSlot({ root, storeRoot, hash, link, }: {
+  readonly root: string;
+  readonly storeRoot: string;
+  readonly hash: string;
+  readonly link: boolean;
+},): Promise<void> {
+  const packageDir = join(
+    storeRoot,
+    FIXTURE_STORE_PACKAGE,
+    FIXTURE_STORE_VERSION,
+    hash,
+    'node_modules',
+    FIXTURE_STORE_PACKAGE,
+  );
+  await mkdir(packageDir, { recursive: true, },);
+  await writeFile(
+    join(packageDir, 'package.json',),
+    `${JSON.stringify({ name: FIXTURE_STORE_PACKAGE, version: FIXTURE_STORE_VERSION, })}\n`,
+  );
+  if (!link) {
+    return;
+  }
+  const linkPath = join(
+    root,
+    'node_modules',
+    FIXTURE_STORE_PACKAGE,
+  );
+  await mkdir(join(linkPath, '..',), { recursive: true, },);
+  await symlink(packageDir, linkPath, 'dir',);
+}
+
+/**
+ Run the built generator's sandbox-deps writer in a child process.
+
+ @param root - fixture repository root
+
+ @param storeRoot - fixture store root
+
+ @returns spawn result
+ */
+function runSandboxDepsWriter({ root, storeRoot, }: {
+  readonly root: string;
+  readonly storeRoot: string;
+},): ReturnType<typeof spawnSync> {
+  return spawnSync(
+    process.execPath,
+    [
+      join(import.meta.dirname, '../dist/final/node/generate.mjs',),
+      '--write',
+      '--sandbox-deps-only',
+      '--root',
+      root,
+    ],
+    {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        PNPM_STORE_DIR: storeRoot,
+      },
+    },
+  );
 }
 
 /**
@@ -1466,16 +1575,79 @@ run = "node test-empty.ts"
       name: 'generateRepository and check',
       children: [
         it({
-          name: 'records the pnpm store relative to the home folder in sandbox-deps.json',
+          name: 'writes the same sandbox-deps.json when two checkouts link the same package to different store hashes',
+          fn: async () => {
+            const first = await makeFixture();
+            const second = await makeFixture();
+            await writeDependencyLockfile(first.root,);
+            await writeDependencyLockfile(second.root,);
+            const storeRoot = join(first.root, 'store',);
+            await writeStoreSlot({ root: first.root, storeRoot, hash: 'firsthash', link: true, },);
+            await writeStoreSlot({ root: second.root, storeRoot, hash: 'secondhash', link: true, },);
+            const firstRun = runSandboxDepsWriter({ root: first.root, storeRoot, },);
+            const secondRun = runSandboxDepsWriter({ root: second.root, storeRoot, },);
+            expect(firstRun.status,).toBe(0,);
+            expect(secondRun.status,).toBe(0,);
+            const firstText = await readFile(join(first.root, 'sandbox-deps.json',), 'utf8',);
+            const secondText = await readFile(join(second.root, 'sandbox-deps.json',), 'utf8',);
+            expect(firstText,).toBe(secondText,);
+            expect(JSON.parse(firstText,),).toEqual({
+              packages: {
+                '.': {
+                  [FIXTURE_STORE_PACKAGE]: {
+                    kind: 'store',
+                    version: FIXTURE_STORE_VERSION,
+                  },
+                },
+                'package/demo/ts': {
+                  '@monochromatic-dev/config-typescript': {
+                    kind: 'workspace',
+                    path: 'package/config/typescript',
+                  },
+                },
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'writes sandbox-deps.json from the lockfile when node_modules is absent',
           fn: async () => {
             const fixture = await makeFixture();
-            writeBuilds({ rootDir: fixture.root, },);
+            await rm(join(fixture.root, 'node_modules',), { recursive: true, force: true, },);
+            await writeDependencyLockfile(fixture.root,);
+            expect(runCli(['--write', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(0,);
             const manifest = JSON.parse(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),) as {
-              readonly storeRoot?: string;
+              readonly packages?: Record<string, Record<string, unknown>>;
             };
-            const storeRoot = process.env.PNPM_STORE_DIR
-              ?? join(homedir(), '.local/share/pnpm/store/v11/links',);
-            expect(manifest.storeRoot,).toBe(relative(homedir(), storeRoot,),);
+            expect(manifest,).toEqual({
+              packages: {
+                '.': {
+                  [FIXTURE_STORE_PACKAGE]: {
+                    kind: 'store',
+                    version: FIXTURE_STORE_VERSION,
+                  },
+                },
+                'package/demo/ts': {
+                  '@monochromatic-dev/config-typescript': {
+                    kind: 'workspace',
+                    path: 'package/config/typescript',
+                  },
+                },
+              },
+            },);
+          },
+        },),
+        it({
+          name: 'generates the same BUILD files with and without node_modules',
+          fn: async () => {
+            const installed = await makeFixture();
+            const bare = await makeFixture();
+            await rm(join(bare.root, 'node_modules',), { recursive: true, force: true, },);
+            expect(
+              [...generateRepository(bare.root,).files],
+            ).toEqual(
+              [...generateRepository(installed.root,).files],
+            );
           },
         },),
         it({
@@ -1492,14 +1664,14 @@ run = "node test-empty.ts"
           },
         },),
         it({
-          name: 'names sandbox-deps.json when it differs from the installed store',
+          name: 'names sandbox-deps.json when it differs from the lockfile',
           fn: async () => {
             const fixture = await makeFixture();
             writeBuilds({ rootDir: fixture.root, },);
             expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([],);
             await writeFile(
               join(fixture.root, 'sandbox-deps.json',),
-              '{"storeRoot":"stale","packages":{}}\n',
+              '{"packages":{}}\n',
             );
             expect(checkBuilds({ rootDir: fixture.root, },).differences,).toEqual([
               'differs: sandbox-deps.json',
@@ -1690,7 +1862,7 @@ run = "node build.ts"
             const fixture = await makeFixture();
             expect(runCli(['--write', '--root-only', '--root', fixture.root,],),).toBe(0,);
             expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
-            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"storeRoot"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"packages"',);
             const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
             expect(packageEntries,).not.toContain('BUILD',);
           },
