@@ -155,7 +155,7 @@ but runner-level reporter tests become the main test surface for failure behavio
   - suite timeout still rethrows the raw timeout error
 - Formatting property tests remain in `format-error.property.unit.test.ts`.
 - Verification command:
-  `mise run //package/test-harness/core:buildAndTest`.
+  `pants --no-pantsd export-codegen //package/test-harness/core:buildAndTest`.
 
 ## Non-goals
 
@@ -175,4 +175,4 @@ but runner-level reporter tests become the main test surface for failure behavio
 - `it.ts` and `describe.ts` no longer construct synthetic failure causes or format failure logs inline.
 - The existing throw contracts are preserved.
 - The log stream alone remains sufficient for diagnosis.
-- `mise run //package/test-harness/core:buildAndTest` passes.
+- `pants --no-pantsd export-codegen //package/test-harness/core:buildAndTest` passes.

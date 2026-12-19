@@ -27,52 +27,6 @@
             </SchemaInfo>
           </value>
         </entry>
-        <entry key='mise'>
-          <value>
-            <SchemaInfo>
-              <option
-                name='name'
-                value='mise'
-              />
-              <option
-                name='relativePathToSchema'
-                value='https://mise.jdx.dev/schema/mise.json'
-              />
-              <option
-                name='applicationDefined'
-                value='true'
-              />
-              <option name='patterns'>
-                <list>
-                  <Item>
-                    <option
-                      name='path'
-                      value='mise.toml'
-                    />
-                  </Item>
-                  <Item>
-                    <option
-                      name='path'
-                      value='.config/mise/conf.d/20-env.toml'
-                    />
-                  </Item>
-                  <Item>
-                    <option
-                      name='path'
-                      value='.config/mise/conf.d/10-bin.local.toml'
-                    />
-                  </Item>
-                  <Item>
-                    <option
-                      name='path'
-                      value='packages/rust-module/forbidden-regex.bench/mise.toml'
-                    />
-                  </Item>
-                </list>
-              </option>
-            </SchemaInfo>
-          </value>
-        </entry>
       </map>
     </state>
   </component>

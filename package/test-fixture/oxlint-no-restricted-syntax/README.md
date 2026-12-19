@@ -90,7 +90,7 @@ do not remove the dependency.
   whose plugin tests assert by count alone.
 
 This package has no build or lint task:
-its `mise.toml` leaves `lint` and `lint:types` commented out because the invalid fixtures intentionally
+its `BUILD` file omits the `lint` and `lint.types` targets because the invalid fixtures intentionally
 break rules and types,
 and the root Oxlint configuration ignores `package/test-fixture/`.
 

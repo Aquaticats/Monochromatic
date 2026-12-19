@@ -21,7 +21,7 @@ See `../../../doc/decision/deps-cube.md` for the design rationale.
 deps-cube
 
 # mise task
-mise run //package/dependency-catalog/cli-cube:run
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-cube:run
 ```
 
 Output:
@@ -205,7 +205,7 @@ Run the package build before the unit suite because these tests and tooltip test
 
 ```sh
 # From the repository root
-mise run //package/dependency-catalog/cli-cube:build:js:node
-mise run //package/dependency-catalog/cli-cube:test:unit
-mise run //package/dependency-catalog/cli-cube:lint:types
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-cube:build.js.node
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-cube:test.unit
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-cube:lint.types
 ```

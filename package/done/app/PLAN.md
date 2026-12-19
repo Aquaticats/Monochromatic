@@ -31,14 +31,14 @@ unified by Node and tsdown.
    chip editor,
    collapsible section).
 - **Build:
-  ** h-css runtime-generated styles and tsdown client bundles are built through mise tasks.
+  ** h-css runtime-generated styles and tsdown client bundles are built through Pants targets.
 - **CSS:
   ** h-css generates rule strings from typed TypeScript declarations;
    there are no `.css` files and no separate CSS compiler.
    The style strings are imported in client TS and injected at runtime;
    no `<link>` tags are needed.
 - **Dev:
-  ** `mise watch -w src -r -- node src/server.ts` restarts the server process on source changes.
+  ** `pants --no-pantsd export-codegen //package/done/app:dev.site` restarts the server process on source changes.
 - **Operational advantage:
   ** The orchestrator spawns per-user Node processes.
    Each process runs the build pipeline at startup,
@@ -53,14 +53,14 @@ or Web Components frameworks.
 ### 1.1 Project setup (~1.5h) **done**
 
 - (0.25h) Initialize project at `package/site/done/` with `package.json` (`workspace:*` references to monorepo packages)
-- (0.25h) Add `mise.toml` with `dev`,
+- (0.25h) Add a `BUILD` file with `dev`,
    `build`,
    and `start` tasks
 - (0.25h) Create `src/server.ts`:
    entry point with h3 `H3` route registration and static serving
 - (0.25h) Create `src/client/` directory with a minimal `inbox.ts` entry point to verify the build pipeline
 - (0.25h) Verify:
-   `mise run dev:site` starts the Node server,
+   `pants --no-pantsd export-codegen //package/done/app:dev.site` starts the Node server,
    serves the built JS,
    and restarts on file change
 

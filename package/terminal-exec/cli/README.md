@@ -91,7 +91,7 @@ for the updater and terminals and checks whether a change in KDE changes the ter
 The [standalone command tests](src/standalone-commands.unit.test.ts) copy the built modules into a disposable home.
 Each test makes only Node and the name under test available on `PATH`.
 The terminal stand-in reports its arguments so the test can detect an unwanted launch.
-Run `mise run //package/terminal-exec/cli:buildAndTest` from the repository root.
+Run `pants --no-pantsd export-codegen //package/terminal-exec/cli:buildAndTest` from the repository root.
 
 [gio]: ../../../doc/troubleshooting/glib-terminal-true-ignores-kde-default.md
 
@@ -105,7 +105,7 @@ From the repository root,
 run the task as the user who launches the desktop applications:
 
 ```sh
-mise run //package/terminal-exec/cli:install
+pants --no-pantsd export-codegen //package/terminal-exec/cli:install
 ```
 
 The task builds the package and copies its modules into `~/.local/bin/.terminal-launches`,

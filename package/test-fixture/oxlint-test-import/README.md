@@ -15,7 +15,7 @@ with the test-import rule enabled.
   a package whose single export is an asset directly under `dist`,
   which must not bless all of `dist`.
 - [`case/buildless`](case/buildless/README.md):
-  a package with no `mise.toml` build task,
+  a package whose committed `BUILD` declares no `build` target,
   so the rule is exempt.
 - [`case/electron`](case/electron/README.md):
   a package whose `main` entry sits under `dist/app`,

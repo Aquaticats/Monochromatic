@@ -54,7 +54,7 @@ Each sidecar is private and imports this package through its `/ts` source subpat
 Mutation testing runs against this package via container-isolated Stryker:
 
 ```sh
-mise run //package/jsonc-edit/core-ts:test:mutation -- --full-suite
+pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/jsonc-edit/core-ts --full-suite
 ```
 
 `--full-suite` is required here because the unit tests are organized by API surface
@@ -145,7 +145,7 @@ The Rust port answers the same way for that address.
 
 ## Performance
 
-The `mise run //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
+The `pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
 microsoft `jsonc-parser` and `jsonc-eslint-parser`.
 On a representative run (300 entries,
 3000 iterations,

@@ -22,5 +22,5 @@ invalid cases must throw `CssParseError` with a stable message fragment.
 ## Running
 
 ```bash
-mise run //package/css/core-edit.conformance:test:unit
+pants --no-pantsd export-codegen //package/css/core-edit.conformance:test.unit
 ```

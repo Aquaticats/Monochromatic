@@ -487,7 +487,7 @@ jobs:
       run: pants --no-pantsd --subprocess-environment-env-vars="+['GITHUB_TOKEN']" export-codegen //:prepare.android
 
     # `chromapm:install` links every locked tool (cargo-about for the APK's notices, cargo-ndk for build:native)
-    # into the repository's exposure directory and prints it; locally the repository's environment launcher puts that
+    # into the repository's exposure directory and prints it; locally the environment launcher puts that
     # directory first on PATH, and CI, which calls the same task through Pants, has to say it itself. Without this
     # step both tools sit in the workspace unreachable by name and their steps fail.
     - name: Put the provisioned toolchain on PATH
@@ -496,21 +496,25 @@ jobs:
         echo "$(chromapm bin)" >> "$GITHUB_PATH"
 
     # `prepare:android` installs the lock's `androidPackages` (platform 37.2, build-tools 37.0.0, NDK 29.0.13846066,
-    # platform-tools) into the toolchain's own SDK, and `chromapm:install` writes the tool environment declaration from
-    # the lock's `env` blocks with each relative value made absolute. The environment launcher reads that declaration;
-    # nothing in CI runs through it, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK
-    # at its own ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps above
-    # set JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
+    # platform-tools) into the toolchain's own SDK, and `chromapm:install` writes `.cache/chromapm.env.json` from the
+    # lock's `env` blocks with each relative value made absolute. Locally the environment launcher reads that file;
+    # nothing in CI does, so without this step Gradle and cargo-ndk find the runner image's preinstalled SDK at its own
+    # ANDROID_HOME instead: another SDK, and an NDK that is not the locked one. The JDK and Rust steps above set
+    # JAVA_HOME and RUSTUP_TOOLCHAIN from the same lock, so only the two Android names are exported here.
     - name: Export the Android SDK the toolchain installed
-      env:
-        TOOLCHAIN_ENV_FILE: .cache/chromapm.env.json
+      shell: node {0}
       run: |
-        set -euo pipefail
-        if [ ! -f "$TOOLCHAIN_ENV_FILE" ]; then
-          echo "::error::${TOOLCHAIN_ENV_FILE} is missing; run pants --no-pantsd export-codegen //:prepare.android first."
-          exit 1
-        fi
-        node --input-type=module -e 'import { readFileSync } from "node:fs"; const values = JSON.parse(readFileSync(process.argv[1], "utf8")); const home = values.ANDROID_HOME; if (typeof home !== "string" || !home.startsWith("/")) { console.error(`${process.argv[1]} names no absolute ANDROID_HOME; run pants --no-pantsd export-codegen //:prepare.android first.`); process.exit(1); } for (const name of ["ANDROID_HOME", "ANDROID_SDK_ROOT"]) { const value = values[name]; if (typeof value === "string") console.log(`${name}=${value}`); }' "$TOOLCHAIN_ENV_FILE" >> "$GITHUB_ENV"
+        import { appendFileSync, readFileSync } from 'node:fs';
+        const declarationPath = '.cache/chromapm.env.json';
+        const declaration = JSON.parse(readFileSync(declarationPath, 'utf8'));
+        for (const name of ['ANDROID_HOME', 'ANDROID_SDK_ROOT']) {
+          const value = declaration[name];
+          if (typeof value !== 'string' || value.length === 0) {
+            console.error(`::error::${declarationPath} names no ${name}; run pants --no-pantsd export-codegen //:prepare.android first.`);
+            process.exit(1);
+          }
+          appendFileSync(process.env.GITHUB_ENV, `${name}=${value}\n`);
+        }
 
     - name: Restore the project release key
       if: ${{ needs.detect.outputs.use_release_key == 'true' }}

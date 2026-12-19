@@ -1145,7 +1145,7 @@ the launcher behind it learns the tree from the path it was started under.
 A folder is a toolchain project when `chromapm.plan.jsonc` exists at it or at the closest directory above it;
 a folder without one is never asked about.
 A worktree that has the plan but no `chromapm` link yet (nothing installed)
-is a failed lookup whose notice names `mise run chromapm:install`.
+is a failed lookup whose notice names `pants --no-pantsd export-codegen //:chromapm.install`.
 The program prints the pinned answer of `package/chromapm/cli/README.md`:
 the worktree's exposure directory,
 the `PATH` directories,
@@ -1157,14 +1157,14 @@ The whole pinned shape is checked:
 an answer of another shape fails the lookup instead of being half-read.
 
 No program of the machine is looked up for the lookup itself:
-`mise run chromapm:install` links `chromapm` into the worktree,
+`pants --no-pantsd export-codegen //:chromapm.install` links `chromapm` into the worktree,
 and that link is the only program run.
 
 The answer is kept for the session.
 It is asked again only when it may have changed:
 two seconds or more after a failure,
 or two seconds or more after the last answer when a server of the file's language is missing
-(the user may have run `mise run chromapm:install`).
+(the user may have run `pants --no-pantsd export-codegen //:chromapm.install`).
 A folder the toolchain does not serve stays that way until the application restarts.
 The one run has a limit of 10 seconds (`TIME_LIMIT`),
 and it runs on the language thread,
@@ -1190,9 +1190,7 @@ and a private `/tmp`.
 No credential,
 no `NODE_OPTIONS`,
 and no setting of the application beyond those place names can reach the run.
-The application never runs `mise exec`,
-`mise install`,
-or `mise trust`.
+The application never installs a tool or runs the environment launcher.
 
 #### What the servers get
 
@@ -1222,7 +1220,7 @@ that the toolchain lookup could not be used for the folder,
 the remedy,
 and the lookup's own message.
 The remedy names the commands the user runs
-(`chromapm bin --json` at the worktree root and `mise run chromapm:install` when nothing is installed yet);
+(`chromapm bin --json` at the worktree root and `pants --no-pantsd export-codegen //:chromapm.install` when nothing is installed yet);
 the application never repairs the toolchain.
 A lookup that does not finish in 10 seconds is stopped and reported the same way.
 A sandbox that cannot be set up is not a lookup failure:
@@ -1268,7 +1266,7 @@ and every project tree is the same before and after
 The Markdown server roots its workspace at a folder with `.marksman.toml` or `.git`;
 without one it answers no hover.
 
-The measurements of the mise runs this lookup replaced,
+The measurements of the task runs this lookup replaced,
 the failure causes and the tradeoffs are in `doc/troubleshooting/mise-servers-for-the-confined-ide.md`.
 
 ## Language navigation
@@ -3833,7 +3831,7 @@ section "Stages 5 and 6".
 
 ### Minimap checks
 
-`mise run //package/ide/app:test:minimap` runs the integration tests without a window:
+`pants --no-pantsd export-codegen //package/ide/app:test.minimap` runs the integration tests without a window:
 the geometry (`tests/minimap.rs`) and the scene (`tests/minimap_scene.rs`:
 the plan of bands and chunks,
 the most bands a texture holds at every scale and limit,
@@ -3961,7 +3959,7 @@ and a frame scaled down keeps the coverage of its edges).
 `minimap-aim-drag-start`,
 and `overscan-early-return`.
 
-Two native tests failed in full runs of the suite that run its tests in parallel (`mise run test:native` without a
+Two native tests failed in full runs of the suite that run its tests in parallel (`pants --no-pantsd export-codegen //package/ide/app:test.native` without a
 filter;
 a filtered run is serial,
 and none of its 42 runs on this branch or on `main` failed).
@@ -5120,7 +5118,7 @@ The guard tool stops keeping lines,
 stops waiting for the end of the stream,
 and reports the lines on a clean shutdown,
 and observes the named test fail each time.
-`mise run //package/ide/app:inspect:log-stall <cache> [cargo] [seconds]`
+`pants --no-pantsd export-codegen //package/ide/app:inspect.log-stall <cache> [cargo] [seconds]`
 runs the IDE in the nested compositor with every application record on
 and its standard output on a FIFO that is never read,
 moves the caret with key presses for 30 s,
@@ -5233,7 +5231,7 @@ sets these variables for the task:
   which otherwise equals the whole CPUs of the bound.
 
 For example,
-`IDE_CONTAINER_CPUS=2 IDE_CONTAINER_MEMORY=2g mise run //package/ide/app:test` reproduces the
+`IDE_CONTAINER_CPUS=2 IDE_CONTAINER_MEMORY=2g pants --no-pantsd export-codegen //package/ide/app:test` reproduces the
 fixed bound of 2 GiB and 2 CPUs that the tasks used before 2026-10-18.
 A value that does not match its form stops the task with a message that names the variable and the accepted form.
 The container tasks print the bound they use on standard error before they start the container.
@@ -5339,7 +5337,7 @@ and `module.stripTypeScriptTypes` accepts each of them.
 
 ### Running the tests
 
-`mise run //package/ide/app:test` runs every library and integration test.
+`pants --no-pantsd export-codegen //package/ide/app:test` runs every library and integration test.
 `test:wrap` runs the soft-wrap tests,
 which `test` already contains,
 so running both repeats them.
@@ -5348,8 +5346,8 @@ Run only the tests a change can reach.
 `test:native` takes one as well:
 
 ```text
-mise run //package/ide/app:test 'test(/wrap/)'
-mise run //package/ide/app:test 'not test(/every_row_of_real_source/)'
+pants --no-pantsd export-codegen //package/ide/app:test 'test(/wrap/)'
+pants --no-pantsd export-codegen //package/ide/app:test 'not test(/every_row_of_real_source/)'
 ```
 
 With a filter the run does not stop at the first failure.
@@ -5377,7 +5375,7 @@ and width 1400 asserts more than zero wrapped lines,
 so each width asserts its share of the totals the single test asserted.
 
 `.config/nextest.toml` gives the default profile a slow-timeout that kills a hung test after 1800 seconds.
-`mise run //package/ide/app:test:nextest-config` shows in the container that nextest reads that file
+`pants --no-pantsd export-codegen //package/ide/app:test.nextest-config` shows in the container that nextest reads that file
 from the package directory (the package is its own workspace root)
 and that the timeout terminates a test that sleeps for a minute.
 
@@ -5410,8 +5408,7 @@ so the load average at the start of each run is given.
   81.8 s at load 2.3 after (a first run at load 55 took 139.5 s and is not comparable).
   `opt-level = 1` took 72.8 s at load 2.7.
   A clean debug build is about 1.6 times slower.
-- Incremental rebuild after `touch src/lib.rs` (`mise run --skip-deps`,
-  wall time including mise):
+- Incremental rebuild after `touch src/lib.rs` (wall time including the task runner):
   4.5 s,
   4.2 s,
   and 4.4 s before;
@@ -5453,7 +5450,7 @@ has the same shape and passed in every run here.
 
 ### Frame cadence check
 
-`mise run //package/ide/app:inspect:cadence <scenario> <project> <file> [profile] [size] [steps]` records what
+`pants --no-pantsd export-codegen //package/ide/app:inspect.cadence <scenario> <project> <file> [profile] [size] [steps]` records what
 the window shows while an input stream runs.
 It builds the application binary of the profile (`debug` by default,
 or `release`) in the bounded container,
@@ -5495,7 +5492,7 @@ and compositor log stay in `~/temp/agent/ide-cadence-*`.
 The pure part,
 the frame hash and the window and run counting,
 is in `bin/cadence.ts`
-and tested by `bin/cadence.test.ts` through `mise run //package/ide/app:test:bin`.
+and tested by `bin/cadence.test.ts` through `pants --no-pantsd export-codegen //package/ide/app:test.bin`.
 The script `bin/inspect-cadence.ts` only drives the compositor.
 
 Tuning variables:
@@ -5552,7 +5549,7 @@ the application does not inherit Helix's modal commands or editing features.
 
 ### Lint gates
 
-`mise run //package/ide/app:lint` runs these gates in order:
+`pants --no-pantsd export-codegen //package/ide/app:lint` runs these gates in order:
 
 - Clippy over all targets with warnings denied,
   in the bounded container.
@@ -5655,9 +5652,9 @@ the linter's run covers the library and binaries only.
 
 ## Release build and single executable
 
-`mise run //package/ide/app:build` builds the optimized `monochromatic-ide` binary
+`pants --no-pantsd export-codegen //package/ide/app:build` builds the optimized `monochromatic-ide` binary
 in the bounded container described under [Build boundary](#build-boundary).
-`mise run //package/ide/app:bundle` runs that build and copies the binary,
+`pants --no-pantsd export-codegen //package/ide/app:bundle` runs that build and copies the binary,
 unstripped,
 to `dist/monochromatic-ide`:
 one executable that carries its language runtime and its license texts
@@ -5671,13 +5668,13 @@ without the source tree and without `HELIX_RUNTIME` in the environment.
 Run it as `dist/monochromatic-ide [PROJECT]`,
 with `--file FILE` as under [Project startup](#project-startup);
 without `PROJECT` it opens the home folder.
-`mise run //package/ide/app:run:bundle [PROJECT]` does the same from the package directory.
+`pants --no-pantsd export-codegen //package/ide/app:run.bundle [PROJECT]` does the same from the package directory.
 As in the sibling applications,
 `build` is the release build and `build:debug` the debug build;
 `run` starts the debug binary that `build:debug`,
 the tests,
 and the inspection tasks use.
-`mise run //package/ide/app:lint:release` checks the application binary under the release profile,
+`pants --no-pantsd export-codegen //package/ide/app:lint.release` checks the application binary under the release profile,
 where code behind `cfg(debug_assertions)` is absent and unused items show only there.
 The release build unsets `SLINT_EMIT_DEBUG_INFO`,
 which the debug tasks set so the native tests can address interface elements by name,
@@ -5694,7 +5691,7 @@ Slint's FemtoVG drawing through wgpu 30 on the Vulkan backend (`renderer-femtovg
 design C of `doc/planning/ide-vello-text.md`).
 There is no OpenGL renderer and no software renderer in the executable,
 and no fallback to either:
-`mise run //package/ide/app:inspect:no-software-renderer` fails if Slint's software renderer is linked again.
+`pants --no-pantsd export-codegen //package/ide/app:inspect.no-software-renderer` fails if Slint's software renderer is linked again.
 A host without a Vulkan driver for a hardware GPU therefore cannot start the IDE
 (see below for the message it gets).
 
@@ -6059,7 +6056,7 @@ and the compositor has no command that invokes an element's default action.
 No script in this package used those two tools;
 the native tests that need them use `ElementHandle` of `i-slint-backend-testing` in the test process.
 
-`mise run //package/ide/app:inspect:no-software-renderer` runs `cargo tree` over every feature of the package
+`pants --no-pantsd export-codegen //package/ide/app:inspect.no-software-renderer` runs `cargo tree` over every feature of the package
 and fails if the software renderer is in the graph.
 It also runs the same query with `--features slint/renderer-software` and with `--features slint/mcp`,
 and fails unless both reach the renderer,
@@ -6206,7 +6203,7 @@ Just it."
 
 - `Containerfile` and `Containerfile.release` install the cargo-about version the repository lock records
   (`chromapm.lock.json`) into the build image
-  (`mise run //package/ide/app:image` passes it as the build argument `CARGO_ABOUT_VERSION`;
+  (`pants --no-pantsd export-codegen //package/ide/app:image` passes it as the build argument `CARGO_ABOUT_VERSION`;
   0.9.2 is the version this section vetted,
   and the lock has moved on).
   The `notices` task first checks `cargo-about --version` against the lock and,
@@ -6427,7 +6424,7 @@ warnings and errors by default and more with `RUST_LOG` (see "Log").
 
 ### Install and launcher entry
 
-`mise run //package/ide/app:install` runs `bundle`,
+`pants --no-pantsd export-codegen //package/ide/app:install` runs `bundle`,
 then `bin/install.ts`,
 which copies `dist/monochromatic-ide` to `~/.local/bin/monochromatic-ide` (mode 0755)
 and `share/applications/monochromatic.ide.desktop` to `${XDG_DATA_HOME:-~/.local/share}/applications`,
@@ -6515,7 +6512,7 @@ What changes:
 
 ### Bundle checks
 
-`mise run //package/ide/app:inspect:bundle [file] [runtime] [only]` checks a single executable,
+`pants --no-pantsd export-codegen //package/ide/app:inspect.bundle [file] [runtime] [only]` checks a single executable,
 `dist/monochromatic-ide` by default,
 against the runtime directory it was built from,
 `target/release/runtime` by default,
@@ -6585,7 +6582,7 @@ with each scanline's PNG filter undone before sampling.
 `RUST_LOG` is given to the application alone,
 because the compositor reads it too.
 
-`mise run //package/ide/app:inspect:bundle-guards [file] [runtime] [only]` damages one copy per case
+`pants --no-pantsd export-codegen //package/ide/app:inspect.bundle-guards [file] [runtime] [only]` damages one copy per case
 and requires the matching checks to fail on it while the unrelated ones still pass:
 a cleared executable bit,
 and one changed byte inside the embedded SQL highlighting rules,

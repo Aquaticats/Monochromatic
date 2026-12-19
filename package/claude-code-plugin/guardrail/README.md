@@ -66,7 +66,7 @@ The handler implements denial responses for these cases:
 
 3. **`bun test` blocking**:
     when a Bash call invokes `bun test`,
-    it is denied with a message directing the caller to `mise run //package/<path>:test:unit`
+    it is denied with a message directing the caller to `pants --no-pantsd export-codegen //package/<path>:test.unit`
    (or `node <file>` for ad-hoc single-file runs).
 
 4. **Process-name wait loop blocking**:
@@ -594,7 +594,7 @@ Claude Code GuardRail
 ### Rebuilding the bundle
 
 `bundle/node/index.mjs` is tracked because Claude Code's marketplace install runs it with no build step.
-Rebuild it with `mise run //package/claude-code-plugin/guardrail:build`,
+Rebuild it with `pants --no-pantsd export-codegen //package/claude-code-plugin/guardrail:build`,
 never a raw bundler.
 `git diff` on the bundle is a line diff over minified lines that are tens of kilobytes each,
 so a rebuild that changes six lines can print a patch of hundreds of kilobytes.
@@ -630,7 +630,7 @@ Source commits that landed in between left the bundle behind:
 and the `unbash` bumps in `581190711e` and `d48e67b24e`.
 Their effects stayed out of every session until this rebuild.
 `file-enforcer check --outputs committed` is the check this repository has that committed outputs match their sources
-(a search of the mise tasks,
+(a search of the BUILD targets,
 the workflows and the file-enforcer rules found no other),
 and CI runs it in `.github/workflows/advisory-core.yml`;
 Note 2026-12-06T15:40:00-05:00:
@@ -689,7 +689,7 @@ Option B,
 a file-enforcer rule kind that runs a command and compares its output:
 Pros:
 it reuses the existing `check` and `write` pair,
-so `mise run sync:files` would repair the bundles too.
+so `pants --no-pantsd export-codegen //:sync.files` would repair the bundles too.
 Cons:
 it makes a file-enforcer rewrite carry a build toolchain,
 widens a tool that today renders text and TOML only,

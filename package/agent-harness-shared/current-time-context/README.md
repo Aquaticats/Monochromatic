@@ -49,6 +49,6 @@ formatTimeContext(new Date(2_026, 4, 1, 20, 48,),);
 Run package validation from the repository root:
 
 ```sh
-mise run //package/agent-harness-shared/current-time-context:test:unit
-mise run //package/agent-harness-shared/current-time-context:lint
+pants --no-pantsd export-codegen //package/agent-harness-shared/current-time-context:test.unit
+pants --no-pantsd export-codegen //package/agent-harness-shared/current-time-context:lint
 ```

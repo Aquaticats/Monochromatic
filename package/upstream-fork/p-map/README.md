@@ -276,17 +276,17 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/p-map/mise.toml
+# package/upstream-fork/p-map/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/p-map:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/p-map:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
-mise run //package/upstream-fork/p-map.fuzz:fuzz
+pants --no-pantsd export-codegen //package/upstream-fork/p-map.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-mise run //package/upstream-fork/p-map.fuzz:fuzz:coverage
+pants --no-pantsd export-codegen //package/upstream-fork/p-map.fuzz:fuzz.coverage
 
 # Container-isolated mutation testing
-mise run //package/upstream-fork/p-map:test:mutation
+pants --no-pantsd export-codegen //package/upstream-fork/p-map:test.mutation
 ```

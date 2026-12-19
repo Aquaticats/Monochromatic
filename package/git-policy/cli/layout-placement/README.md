@@ -273,7 +273,7 @@ The check is `bin/the-group-of-each-target-folder.ts`,
 and its cases are in `bin/the-group-of-each-target-folder.unit.test.ts`,
 whose eleven planted faults show each refusal by name.
 The command is:
-`mise run //package/git-policy/cli:test:unit --`
+`pants --no-pantsd export-codegen //package/git-policy/cli:test.unit --`
 followed by `package/git-policy/cli/bin/the-group-of-each-target-folder.unit.test.ts`.
 
 The uses between the shelves this file makes,

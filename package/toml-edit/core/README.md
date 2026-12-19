@@ -17,7 +17,7 @@ pnpm add @monochromatic-dev/toml-edit-core
 Run the repository's container-isolated mutation tester from the repository root:
 
 ```sh
-mise run //package/toml-edit/core:test:mutation
+pants --no-pantsd export-codegen //package/toml-edit/core:test.mutation
 ```
 
 The task always passes `--full-suite` because tests are organized across API and cross-path files,
@@ -34,8 +34,8 @@ Preview mutant and test selection without starting containers,
 or limit the run to a package-relative source file:
 
 ```sh
-mise run //package/toml-edit/core:test:mutation -- --dry-run src/toml-has.ts
-mise run //package/toml-edit/core:test:mutation -- src/toml-has.ts
+pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/toml-edit/core --full-suite --dry-run src/toml-has.ts
+pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/toml-edit/core --full-suite src/toml-has.ts
 ```
 
 ## Sidecars
@@ -63,7 +63,7 @@ import {
   tomlStringify,
 } from '@monochromatic-dev/toml-edit-core';
 
-const source = await Bun.file('mise.toml',).text();
+const source = await Bun.file('example.toml',).text();
 const edit = parseTomlEdit({ source, },);
 const text = tomlStringify({ edit, },);
 // text === source (for LF input; CRLF input round-trips as LF, see Newlines)
@@ -91,7 +91,7 @@ import {
 
 const e0 = parseTomlEdit({ source, },);
 const e1 = tomlSet({ edit: e0, path: ['tools', 'bun',], value: 'latest', },);
-await Bun.write('mise.toml', tomlStringify({ edit: e1, },),);
+await Bun.write('example.toml', tomlStringify({ edit: e1, },),);
 ```
 
 Build a TOML file from scratch (canonical mode):

@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-stylistic",
-  "version": "0.0.5",
+  "version": "0.0.7",
   "private": false,
   "keywords": [
     "oxlint",

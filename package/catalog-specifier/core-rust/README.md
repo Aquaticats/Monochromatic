@@ -183,7 +183,7 @@ A dependency name that holds an unpaired surrogate is shown with the replacement
 ## Checks
 
 ```bash
-mise run //package/catalog-specifier/core-rust:lint
-mise run //package/catalog-specifier/core-rust:lint:clippy
-mise run //package/catalog-specifier/core-rust:test
+pants --no-pantsd export-codegen //package/catalog-specifier/core-rust:lint
+pants --no-pantsd export-codegen //package/catalog-specifier/core-rust:lint.clippy
+pants --no-pantsd export-codegen //package/catalog-specifier/core-rust:test
 ```

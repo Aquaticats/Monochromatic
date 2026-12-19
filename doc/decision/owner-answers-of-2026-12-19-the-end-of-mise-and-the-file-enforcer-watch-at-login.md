@@ -139,6 +139,29 @@ This answers the owner's words of 2026-12-16,
 "we'll enable it and run it as a service at login once we are more confident in it",
 recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.
 
+## Two held issues fixed by mistake stay fixed
+
+On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
+and started issues 7022 (aquati.cat dated a post by a commit that only changed a code block's line endings)
+and 7030 (three chromapm tests counted the whole machine's processes),
+both filed on 2026-12-17,
+before the owner's "Hold all old issues (Recommended)" of 2026-12-18T22:51:20-05:00.
+Both fixes had landed when the misreading was found.
+Asked whether to keep or revert them,
+the owner chose "Keep both (Recommended)".
+The option's text:
+"Leave both fixes on main;
+the hold correction stays in the plan.
+Pros:
+no extra landings,
+the two defects stay fixed,
+and #7030's fix took a second round to get right,
+which reverting would waste.
+Cons:
+two held issues were worked on before Mise was gone."
+The hold itself is unchanged:
+every issue filed before that answer waits for the gate in `doc/planning/the-end-of-mise.md`.
+
 ## Adopted from earlier answers, not asked again
 
 - "Paused packages,

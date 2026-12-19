@@ -19,7 +19,7 @@ Minimize Pi dependencies,
 including in Pi and DSH integrations.
 Pi's dependency hygiene and code quality have not been cleared for high trust.
 
-`mise run //package/pi-plugin/advisor:verify:source-lint` checks every source file with the normal lint rules.
+`pants --no-pantsd export-codegen //package/pi-plugin/advisor:verify.source-lint` checks every source file with the normal lint rules.
 It provides a bounded source check when TypeScript's native semantic worker crashes during
 whole-package discovery of task or bundler configuration files.
 The ordinary lint task remains unchanged;
@@ -305,7 +305,7 @@ and review text.
 Final results retain the operation ledger and display every attempted model.
 
 Probe of the rule above,
-measured on this branch with `mise run //package/pi-plugin/advisor:verify:host`:
+measured on this branch with `pants --no-pantsd export-codegen //package/pi-plugin/advisor:verify.host`:
 a fallback reads `fallback to this model`,
 an empty answer's retry reads `recovery=no-text-lower-reasoning`,
 and a provider that never answers leaves a row naming `fixture-credit/a attempt 1: running`
@@ -479,12 +479,12 @@ Package checks:
 
 ```bash
 # package/pi-plugin/advisor/README.md
-mise run //package/pi-plugin/advisor:build
-mise run //package/pi-plugin/advisor:test:unit
-mise run //package/pi-plugin/advisor:lint:types
-mise run //package/pi-plugin/advisor:lint:oxlint
-mise run //package/pi-plugin/advisor:verify:extension
-mise run //package/pi-plugin/advisor:verify:host
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:build
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:lint.types
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:lint.oxlint
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/advisor:verify.host
 ```
 
 `verify:extension` imports the built artifact and calls its factory against

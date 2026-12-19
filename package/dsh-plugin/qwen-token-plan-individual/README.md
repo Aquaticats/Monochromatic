@@ -218,8 +218,8 @@ because base URLs stay per harness
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one from the repository root with `mise run //package/dsh-plugin/qwen-token-plan-individual:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one from the repository root with `pants --no-pantsd export-codegen //package/dsh-plugin/qwen-token-plan-individual:<task>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build`

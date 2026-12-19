@@ -68,8 +68,8 @@ The generator argument is required because the same bytes decode differently thr
 
 ## Commands
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/forbidden-strings/core.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/forbidden-strings/core.fuzz:<task>`.
 A crash artifact or corpus directory is passed as an input path before the cargo-fuzz `--`;
 libFuzzer flags go after it.
 

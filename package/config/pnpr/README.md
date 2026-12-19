@@ -59,11 +59,11 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
    generated and checked by this package
    (`src/generated-config-sync.ts`,
   command line `src/generate-config.ts`).
-   Run `mise run //package/config/pnpr:generate:config` after adding,
+   Run `pants --no-pantsd export-codegen //package/config/pnpr:generate.config` after adding,
     removing,
     or changing the entry points of a workspace package;
    file-enforcer does not write this file.
-   `mise run //package/config/pnpr:check:config` writes nothing and exits non-zero,
+   `pants --no-pantsd export-codegen //package/config/pnpr:check.config` writes nothing and exits non-zero,
    naming the file and every package that differs,
    when the checked-in file is not what the generator renders.
    Never edit it by hand.
@@ -140,11 +140,11 @@ the latest run reads every manifest and publishes every missing version.
       the other missing versions publish first,
       and the refused name is retried until the redeploy window closes without building or packing
       it (a dry run has no credential and skips the probe),
-4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when `mise.toml` declares `build`;
-      `mise.toml` is read as TOML to decide that,
-      so a package whose `mise.toml` does not parse fails with a diagnostic
+4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when the committed `BUILD` declares `build`;
+      the `BUILD` file is read as Starlark to decide that,
+      so a package whose `BUILD` does not parse fails with a diagnostic
       instead of publishing a tarball without its `dist`,
-      as does a package whose manifest points at built files while `mise.toml` declares no build task),
+      as does a package whose manifest points at built files while `BUILD` declares no build target),
       packs with pnpm,
       rewrites the packed manifest for every missing version in dependency order
       (refusing before upload when every command in `bin` names TypeScript source and none would remain,
@@ -188,7 +188,7 @@ Locally,
 and `PNPR_PUBLISH_ONLY` point the same script at a test registry;
 `PNPR_PUBLISH_TOKEN` is read from the environment or the repository's encrypted `.env.local.json`
 through `@monochromatic-dev/env-local-json-core`;
-`mise run //package/config/pnpr:publish:dry-run` builds and packs without publishing or probing trust.
+`pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run` builds and packs without publishing or probing trust.
 
 The workflow's `rebuild_check` input runs that same build-and-pack path against an empty disposable registry.
 Its `verify_image` input tests a digest-pinned image with real GitHub workload credentials
@@ -277,7 +277,7 @@ so the old `/-/metrics` version probe is not a deployment health check.
 
 ```bash
 # package/config/pnpr
-mise run //package/config/pnpr:start:image
+pants --no-pantsd export-codegen //package/config/pnpr:start.image
 curl http://127.0.0.1:17677/-/ping
 ```
 

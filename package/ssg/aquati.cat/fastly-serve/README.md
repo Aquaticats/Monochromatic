@@ -81,7 +81,7 @@ because RFC 9110's section 15.4.5 lists `Cache-Control` among the headers a 304 
 and the publisher drops every override it is given on a 304.
 
 `src/cache-header-class.unit.test.ts` is the control,
-run by `mise run //package/ssg/aquati.cat:test:unit`.
+run by `pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.unit`.
 
 ## What the publish excludes, and what it names
 
@@ -102,7 +102,7 @@ run by `mise run //package/ssg/aquati.cat:test:unit`.
 
 ## A publish, and the cleanup
 
-`mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` runs three steps of the publisher's CLI,
+`pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/fastly-task.ts --build <id>` runs three steps of the publisher's CLI,
 one after another:
 
 1. `publish-content --collection-name=<id with dashes> --expires-in=30d` writes a new collection named for the build.

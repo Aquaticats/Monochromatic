@@ -195,7 +195,7 @@ circular imports resolve to nothing on revisit.
 
 ```bash
 # Build, then run all module-test files in this package
-mise run //package/css/cli:buildAndTest
+pants --no-pantsd export-codegen //package/css/cli:buildAndTest
 ```
 
 Integration tests exercise two CSS import resolution strategies using fixture packages:

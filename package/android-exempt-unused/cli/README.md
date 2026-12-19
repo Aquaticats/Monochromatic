@@ -47,7 +47,7 @@ the CLI prompts you to pick one.
 ```bash
 # from the repo (quoted: the bare task path's "-unused:run" tail otherwise
 # matches the repo deny-list's curl basic-auth credential rule)
-mise run '//package/android-exempt-unused/cli:run'
+pants --no-pantsd export-codegen //package/android-exempt-unused/cli:run
 
 # or, once built and linked, via its bin
 android-exempt-unused

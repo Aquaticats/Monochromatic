@@ -4,7 +4,7 @@ name: crate-release
 # (doc/decision/releases-run-in-ci.md): bumps the version and the exact pins of
 # it, checks the crate, dry-runs the publish, commits the bump to main, and
 # starts cargo-publish.yml, which publishes. Start it with
-# `pants --no-pantsd run //:node -- package/crate-release/cli/bin/dispatch-release.ts --crate <crate> <from> <to> <note>`, which dispatches
+# `node package/crate-release/cli/bin/dispatch-release.ts --crate <name> <from> <to> <note>`, which dispatches
 # this workflow; the arguments of each crate come from
 # package/crate-release/cli/releasable-crates.json, and the `crate` choices
 # below must list exactly its crates (a unit test compares them).

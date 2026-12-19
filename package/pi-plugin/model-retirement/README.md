@@ -129,7 +129,7 @@ while a missed one costs a single row in the picker.
 
 Every count below is a reading of one catalog,
 and a catalog bump moves it.
-`mise run //package/pi-plugin/model-retirement:read:installed-catalog` prints today's reading:
+`pants --no-pantsd export-codegen //package/pi-plugin/model-retirement:read.installed-catalog` prints today's reading:
 the catalog's stamp,
 its chat model and retirement counts,
 the providers those retirements sit in,
@@ -225,7 +225,7 @@ Build the package,
 then install it by its repository path:
 
 ```bash
-mise run //package/pi-plugin/model-retirement:build
+pants --no-pantsd export-codegen //package/pi-plugin/model-retirement:build
 pi install /var/home/user/Monochromatic/package/pi-plugin/model-retirement
 ```
 
@@ -249,12 +249,12 @@ so ordering only matters against an extension that registers providers from a la
 
 If you script the install,
 snapshot `~/.pi/agent/settings.json` before and after and fail on any change outside the `packages` array,
-the way `package/pi-plugin/openai-fast/mise.toml` guards its `install:global` task.
+the way `package/pi-plugin/openai-fast/BUILD` guards its `install.global` target.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/pi-plugin/model-retirement:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/pi-plugin/model-retirement:<task>`.
 
 `verify:extension` boots the built artifact against the shared fake Pi host from
 [`package/pi-shared/extension-verification`](../../pi-shared/extension-verification/README.md),

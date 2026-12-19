@@ -228,14 +228,14 @@ only a `routes` entry in `wrangler.toml` and DNS.
 
 ## Deploy
 
-Deploy and dry run are mise tasks,
+Deploy and dry run are Pants targets,
 and each needs a prior `wrangler login`.
 The operator procedure for that login is in `doc/runbook/lfs-r2-worker.md`,
 which covers the same account and the same interactive browser OAuth step.
 
 ```sh
-mise run //package/cloudflare-worker/rand:deploy
-mise run //package/cloudflare-worker/rand:deploy:dry-run
+pants --no-pantsd export-codegen //package/cloudflare-worker/rand:deploy
+pants --no-pantsd export-codegen //package/cloudflare-worker/rand:deploy.dry-run
 ```
 
 There are no secrets and no bindings to provision,
@@ -244,9 +244,9 @@ so deploying is the whole operation.
 ## Develop
 
 ```sh
-mise run //package/cloudflare-worker/rand:build
-mise run //package/cloudflare-worker/rand:test:unit
-mise run //package/cloudflare-worker/rand:lint
+pants --no-pantsd export-codegen //package/cloudflare-worker/rand:build
+pants --no-pantsd export-codegen //package/cloudflare-worker/rand:test.unit
+pants --no-pantsd export-codegen //package/cloudflare-worker/rand:lint
 ```
 
 `src/worker.ts` is the wrangler entry and exports only the `fetch` handler,

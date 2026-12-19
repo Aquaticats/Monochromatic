@@ -26,7 +26,7 @@ Build from the repository root.
 
 ```bash
 # Monochromatic/
-mise run //package/cpu-temperature/cli:build
+pants --no-pantsd export-codegen //package/cpu-temperature/cli:build
 ```
 
 Select CPU sensor inputs by hwmon driver name and temperature label or input filename.
@@ -165,5 +165,5 @@ The ACPI law has not been measured on real work yet.
 
 ```bash
 # Monochromatic/
-mise run //package/cpu-temperature/cli:test
+pants --no-pantsd export-codegen //package/cpu-temperature/cli:test
 ```

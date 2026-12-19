@@ -674,7 +674,7 @@ Each entry has exactly two non-empty string keys,
 `pattern` and `task`.
 `pattern` is gitignore syntax relative to the repository top level,
 is not negated and is not repeated in the array.
-`task` is the task `mise run` is given in the merge's separate build folder.
+`task` is the task `pants --no-pantsd export-codegen` is given in the merge's separate build folder.
 An unknown key,
 a wrong type,
 a missing key,

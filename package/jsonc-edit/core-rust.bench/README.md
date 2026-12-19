@@ -4,7 +4,7 @@ Times `monochromatic-jsonc-edit` against `serde_json`.
 
 ```sh
 # run from anywhere in the repository
-mise run //package/jsonc-edit/core-rust.bench:bench
+pants --no-pantsd export-codegen //package/jsonc-edit/core-rust.bench:bench
 ```
 
 Each line is one job on one document:

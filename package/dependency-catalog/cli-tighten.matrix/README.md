@@ -85,10 +85,10 @@ so this is not part of the standard `test:unit` run.
 
 ```sh
 # Run the full container matrix (needs podman + network)
-mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-tighten.matrix:test.matrix
 
 # Fast host-only unit tests for the fixture builder
-mise run //package/dependency-catalog/cli-tighten.matrix:test:unit
+pants --no-pantsd export-codegen //package/dependency-catalog/cli-tighten.matrix:test.unit
 ```
 
 ## Layout

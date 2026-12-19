@@ -71,10 +71,10 @@ The two halves talk over the session bus under `org.monochromatic.KeyHelper`.
 
 ```sh
 # Build the daemon (writes the KWin script's browser classes, then bundles the daemon).
-mise run //package/kwin/key-helper:build
+pants --no-pantsd export-codegen //package/kwin/key-helper:build
 
 # Build the daemon binary (ESM bundle, then embed into a Node SEA executable).
-mise run //package/kwin/key-helper:binary
+pants --no-pantsd export-codegen //package/kwin/key-helper:binary
 ```
 
 This produces `key-helper-service` in the package directory.
@@ -88,7 +88,7 @@ and a failed build leaves the old binary in place.
 ```sh
 # Symlink the KWin script into ~/.local/share/kwin/scripts, point autostart at
 # the in-repo binary, and enable the script in kwinrc.
-mise run //package/kwin/key-helper:install
+pants --no-pantsd export-codegen //package/kwin/key-helper:install
 ```
 
 The repo is the source of truth:
@@ -102,13 +102,13 @@ or reload the KWin script and restart the service.
 
 ```sh
 # Run the daemon from source (no build step).
-mise run //package/kwin/key-helper:run
+pants --no-pantsd export-codegen //package/kwin/key-helper:run
 
 # Run with file-watch auto-restart.
-mise run //package/kwin/key-helper:run:dev
+pants --no-pantsd export-codegen //package/kwin/key-helper:run.dev
 
 # Unit tests for the pure logic.
-mise run //package/kwin/key-helper:test:unit
+pants --no-pantsd export-codegen //package/kwin/key-helper:test.unit
 ```
 
 ## D-Bus interface
