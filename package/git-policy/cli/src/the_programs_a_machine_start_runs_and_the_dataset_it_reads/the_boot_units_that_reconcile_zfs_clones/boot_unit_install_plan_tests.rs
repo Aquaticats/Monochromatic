@@ -36,7 +36,7 @@ use std::path::PathBuf;
 /// The route's facts.
 fn facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
-        checkout: PathBuf::from("/srv/route-fixture/account/Monochromatic"),
+        checkout: PathBuf::from("/srv/routefixture/account/Monochromatic"),
         root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
         key_unit: None,
     };
@@ -48,7 +48,7 @@ fn nested() -> NestedDatasetMount {
     return NestedDatasetMount {
         dataset: String::from("zpcachyos/nosnap/vm-builder-output"),
         mountpoint: PathBuf::from(
-            "/srv/route-fixture/account/Monochromatic/package/vm-builder/cli/output",
+            "/srv/routefixture/account/Monochromatic/package/vm-builder/cli/output",
         ),
         slug: String::from("output"),
     };
@@ -74,7 +74,7 @@ fn the_plan_holds_every_file_in_the_order_a_setup_writes_them() {
             ),
             String::from("/etc/systemd/system/checkout-propagation.service"),
             String::from(
-                "/etc/systemd/system/srv-route-fixture-account-Monochromatic.mount.d/10-upholds-propagation.conf"
+                "/etc/systemd/system/srv-routefixture-account-Monochromatic.mount.d/10-upholds-propagation.conf"
             ),
             String::from("/etc/systemd/system/git-worktree-nested-output-mount.service"),
         ],
@@ -146,7 +146,7 @@ fn a_refused_fact_returns_no_file_at_all() {
 fn two_nested_datasets_get_two_units_in_the_order_they_were_given() {
     let second: NestedDatasetMount = NestedDatasetMount {
         dataset: String::from("zpcachyos/nosnap/cargo-build"),
-        mountpoint: PathBuf::from("/srv/route-fixture/account/Monochromatic/.cargo/build"),
+        mountpoint: PathBuf::from("/srv/routefixture/account/Monochromatic/.cargo/build"),
         slug: String::from("cargo-build"),
     };
     let plan: Vec<InstalledUnitFile> =

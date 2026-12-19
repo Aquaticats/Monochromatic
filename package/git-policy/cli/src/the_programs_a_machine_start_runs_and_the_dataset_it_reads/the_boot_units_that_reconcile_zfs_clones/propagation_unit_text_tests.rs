@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(linesOf(propagationService(facts), '[Unit]')).toContain('BindsTo=srv-route-fixture-account-Monochromatic.mount');
+//! expect(linesOf(propagationService(facts), '[Unit]')).toContain('BindsTo=srv-routefixture-account-Monochromatic.mount');
 //! ```
 
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_facts::{
@@ -42,7 +42,7 @@ use std::path::PathBuf;
 /// with this machine's checkout path.
 fn facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
-        checkout: PathBuf::from("/srv/route-fixture/account/Monochromatic"),
+        checkout: PathBuf::from("/srv/routefixture/account/Monochromatic"),
         root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
         key_unit: None,
     };
@@ -56,7 +56,7 @@ fn the_service_binds_to_the_mount_unit_the_checkout_path_escapes_to() {
         holds(
             &text,
             "[Unit]",
-            "BindsTo=srv-route-fixture-account-Monochromatic.mount"
+            "BindsTo=srv-routefixture-account-Monochromatic.mount"
         ),
         "the service stops with the mount it serves: {text}"
     );
@@ -64,7 +64,7 @@ fn the_service_binds_to_the_mount_unit_the_checkout_path_escapes_to() {
         holds(
             &text,
             "[Unit]",
-            "After=srv-route-fixture-account-Monochromatic.mount"
+            "After=srv-routefixture-account-Monochromatic.mount"
         ),
         "and starts after it: {text}"
     );
@@ -113,7 +113,7 @@ fn the_mount_drop_in_upholds_the_service() {
         "the mount unit is what starts the service: {text}"
     );
     assert!(
-        text.contains("srv-route-fixture-account-Monochromatic.mount.d"),
+        text.contains("srv-routefixture-account-Monochromatic.mount.d"),
         "the file's own path is the mount unit's drop-in folder: {text}"
     );
     assert_eq!(
@@ -125,10 +125,10 @@ fn the_mount_drop_in_upholds_the_service() {
 #[test]
 fn a_guest_path_with_dashes_is_escaped_in_both_files() {
     let guest: CheckoutBootFacts = CheckoutBootFacts {
-        checkout: PathBuf::from("/srv/route-fixture/account/Monochromatic"),
+        checkout: PathBuf::from("/srv/zfs-step-19-fixture/account/Monochromatic"),
         ..facts()
     };
-    let escaped: &str = r"srv-route-fixture-account-Monochromatic.mount";
+    let escaped: &str = r"srv-zfs\x2dstep\x2d19\x2dfixture-account-Monochromatic.mount";
     let service: String = propagation_service(&guest).expect("a guest path is text");
     assert!(
         holds(&service, "[Unit]", format!("BindsTo={escaped}").as_str()),
@@ -144,7 +144,7 @@ fn a_guest_path_with_dashes_is_escaped_in_both_files() {
 #[test]
 fn a_checkout_path_a_unit_line_cannot_carry_is_refused_by_both_files() {
     let spaced: CheckoutBootFacts = CheckoutBootFacts {
-        checkout: PathBuf::from("/srv/route-fixture/account/Mono chrome"),
+        checkout: PathBuf::from("/srv/routefixture/account/Mono chrome"),
         ..facts()
     };
     let service: UnitTextRefusal =

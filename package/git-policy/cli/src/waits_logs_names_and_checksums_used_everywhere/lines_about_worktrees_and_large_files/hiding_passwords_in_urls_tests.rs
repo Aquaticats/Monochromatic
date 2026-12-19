@@ -196,8 +196,8 @@ fn any_scheme_counts_and_a_bare_separator_does_not() {
         format!("x-y.z1://{CREDENTIALS_MASK}@host/r")
     );
     assert_eq!(
-        masked(format!("file://{}", control_home("u", "u@x/repo")).as_str()),
-        format!("file://{}/{CREDENTIALS_MASK}/repo", control_home("u", ""))
+        masked("file:///srv/u@x/repo"),
+        format!("file:///srv/{CREDENTIALS_MASK}/repo")
     );
     assert_eq!(masked(" ://u:p@host/r"), " ://u:p@host/r");
     assert_eq!(masked("://u:p@host"), "://u:p@host");
