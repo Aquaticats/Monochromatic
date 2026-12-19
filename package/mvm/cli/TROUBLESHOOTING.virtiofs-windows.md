@@ -180,7 +180,7 @@ This means:
 
 - `$env:HOME` is not set (or points to `C:\WINDOWS\system32\config\systemprofile`)
 - `$env:USERPROFILE` is `C:\WINDOWS\system32\config\systemprofile`
-- mise installs tools under `systemprofile`,
+- Mise installs tools under `systemprofile`,
    not `Administrator`
 - There is no login shell,
    no PATH customisation,

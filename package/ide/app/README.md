@@ -1266,7 +1266,7 @@ and every project tree is the same before and after
 The Markdown server roots its workspace at a folder with `.marksman.toml` or `.git`;
 without one it answers no hover.
 
-The measurements of the mise runs this lookup replaced,
+The measurements of the task runs this lookup replaced,
 the failure causes and the tradeoffs are in `doc/troubleshooting/mise-servers-for-the-confined-ide.md`.
 
 ## Language navigation

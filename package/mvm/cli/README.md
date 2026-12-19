@@ -1250,7 +1250,7 @@ the one part it reports itself is rolldown's own line,
 0.10 to 0.17 s across those eight runs.
 A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
 almost all of it mise's start-up rather than the build,
-and the check does not pay that a second time because mise runs the dependency in its own process.
+and the check does not pay that a second time because the task runner runs the dependency in its own process.
 `buildAndTest` still builds before it calls `test:unit`,
 which now builds a second time;
 the second build rewrites the same artifact.
