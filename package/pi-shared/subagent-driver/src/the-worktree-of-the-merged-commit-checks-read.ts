@@ -23,8 +23,7 @@ import {
   timedLineOf,
 } from './landing-report.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
-import type { RunCommand, } from './run-command.ts';
-import { shutdownFileEnforcerServerOf, } from './the-file-enforcer-server-of-a-checks-worktree.ts';
+import { waitForFileEnforcerServersToEnd, } from './the-file-enforcer-servers-of-a-worktree.ts';
 import {
   type GitRunner,
   WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
@@ -81,8 +80,6 @@ export type ChecksWorktree = {
  
  @param commit - one of the fields the request names.
  
- @param run - how a command is run, for ending a server before removal
- 
  @param report - where a cleanup that could not finish is named
 
  @returns the worktree, what the add printed, and its disposer
@@ -91,20 +88,18 @@ export type ChecksWorktree = {
 
  @example
  ```ts
- await using worktree = await makeChecksWorktreeOfTheMergedCommit({ git, checkoutFolder: '/repo', commit: 'abc123', run, report, });
+ await using worktree = await makeChecksWorktreeOfTheMergedCommit({ git, checkoutFolder: '/repo', commit: 'abc123', report, });
  ```
  */
 export async function makeChecksWorktreeOfTheMergedCommit({
   git,
   checkoutFolder,
   commit,
-  run,
   report,
 }: {
   readonly git: GitRunner;
   readonly checkoutFolder: string;
   readonly commit: string;
-  readonly run: RunCommand;
   readonly report: Report;
 },): Promise<ChecksWorktree> {
   /**
@@ -144,10 +139,7 @@ export async function makeChecksWorktreeOfTheMergedCommit({
     addedOutput: `${added.stdout}${added.stderr}`,
     async [Symbol.asyncDispose](): Promise<void> {
       try {
-        await shutdownFileEnforcerServerOf({
-          worktree,
-          run,
-        },);
+        await waitForFileEnforcerServersToEnd({ worktree, },);
       }
       catch (error) {
         report(`${timedLineOf({ line: `checks worktree server could not be ended: ${caughtValueText(error,)}`, },)}\n`,);

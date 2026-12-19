@@ -32,6 +32,13 @@ import type { GitRunner, } from './worktree-of-a-run.ts';
 const LOG_NAME_CHARACTERS = 140;
 
 /**
+ What `FILE_ENFORCER_IDLE_SECONDS` is set to for every check: one second, the smallest whole number of seconds the setting
+ accepts, so the per-worktree server leaves about one second after the check's last client and the worktree disposer can wait for
+ its PID to end instead of finding it still holding the folder (`package/file-enforcer/cli/README.md`, "The server").
+ */
+const FILE_ENFORCER_IDLE_SECONDS = '1';
+
+/**
  How many details of a failed check the line carries.
  */
 const FAILURE_DETAIL_LINES = 5;
@@ -338,7 +345,10 @@ async function runOneCheck({
       ...extra,
     ],
     folder: checkoutFolder,
-    environment: { NODE_OPTIONS: '', },
+    environment: {
+      NODE_OPTIONS: '',
+      FILE_ENFORCER_IDLE_SECONDS,
+    },
     timeoutMilliseconds,
   },);
   /**
@@ -439,7 +449,6 @@ export async function runChecksOfALanding({
     git,
     checkoutFolder,
     commit,
-    run,
     report,
   },);
   await ensurePackageLinksOfChecksWorktree({

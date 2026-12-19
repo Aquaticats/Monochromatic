@@ -59,98 +59,20 @@ const LOCK_HOLD_MILLISECONDS = 1_000;
 const LOOK_MILLISECONDS = 50;
 
 /**
- The stand-in `file-enforcer` program: a tiny server that speaks the per-worktree JSON-RPC protocol and holds its working folder
- until the landing's disposer asks it to shut down. The protocol lines are the producer's: `package/file-enforcer/core-rust/src/`
- `rpc_protocol.rs` and `server_connection.rs`.
+ The stand-in `file-enforcer` program: a server process that holds its working folder until its `--idle-seconds` time passes
+ and writes its PID to `STAND_IN_FILE_ENFORCER_READY` so the test can check that the landing waited for it to end.
  */
 const STAND_IN_FILE_ENFORCER = String.raw`#!/usr/bin/env node
 const fs = require('node:fs');
-const path = require('node:path');
-const net = require('node:net');
-const crypto = require('node:crypto');
-const os = require('node:os');
-const VERSION = '9.9.9';
-function buildId() {
-  const real = fs.realpathSync(process.argv[1]);
-  const st = fs.statSync(real, { bigint: true });
-  return VERSION + ':' + String(st.size) + ':' + String(st.mtimeNs);
-}
-function runtimeDir() {
-  const xdg = process.env.XDG_RUNTIME_DIR;
-  if (xdg && path.isAbsolute(xdg)) {
-    try {
-      const st = fs.statSync(xdg);
-      if (st.isDirectory() && st.uid === process.getuid() && (st.mode & 0o077) === 0) {
-        const dir = path.join(xdg, 'file-enforcer');
-        fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-        return dir;
-      }
-    } catch (_error) {}
-  }
-  const cache = process.env.XDG_CACHE_HOME && path.isAbsolute(process.env.XDG_CACHE_HOME)
-    ? process.env.XDG_CACHE_HOME
-    : path.join(process.env.HOME || os.homedir(), '.cache');
-  const dir = path.join(cache, 'file-enforcer', 'run');
-  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
-  return dir;
-}
-if (process.argv[2] === '--version') {
-  process.stdout.write(JSON.stringify({ message: 'file-enforcer ' + VERSION }) + '\n');
-  process.exit(0);
-}
 if (process.argv[2] === 'serve') {
-  const cwd = fs.realpathSync(process.cwd());
-  const key = crypto.createHash('sha256').update(cwd).digest('hex').slice(0, 16);
-  const socket = path.join(runtimeDir(), key + '.sock');
-  try { fs.unlinkSync(socket); } catch (_error) {}
-  const st = fs.statSync(cwd, { bigint: true });
-  const expected = buildId();
-  let timer;
-  const server = net.createServer(function connection(stream) {
-    let buffer = '';
-    stream.setEncoding('utf8');
-    stream.on('data', function data(chunk) {
-      buffer += chunk;
-      let nl = buffer.indexOf('\n');
-      while (nl !== -1) {
-        const line = buffer.slice(0, nl);
-        buffer = buffer.slice(nl + 1);
-        let request;
-        try { request = JSON.parse(line); } catch (_error) { stream.end(); return; }
-        if (request.method === 'handshake') {
-          const p = request.params || {};
-          const wt = p.worktree || {};
-          if (p.protocolVersion !== 1 || p.buildId !== expected || wt.path !== cwd || Number(wt.dev) !== Number(st.dev) || Number(wt.ino) !== Number(st.ino)) {
-            stream.write(JSON.stringify({ jsonrpc: '2.0', id: request.id, error: { code: -32001, message: 'handshake mismatch' } }) + '\n');
-            stop(stream);
-            return;
-          }
-          stream.write(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { ok: true, pid: process.pid } }) + '\n');
-        } else if (request.method === 'shutdown') {
-          stream.write(JSON.stringify({ jsonrpc: '2.0', id: request.id, result: { ok: true, pid: process.pid } }) + '\n');
-          stop(stream);
-        }
-        nl = buffer.indexOf('\n');
-      }
-    });
-  });
-  function stop(stream) {
-    clearTimeout(timer);
-    try { server.close(); } catch (_error) {}
-    try { fs.unlinkSync(socket); } catch (_error) {}
-    if (stream) {
-      stream.end(function ended() { process.exit(0); });
-    } else {
-      process.exit(0);
-    }
+  let idle = Number(process.env.FILE_ENFORCER_IDLE_SECONDS || '120');
+  for (let at = 3; at < process.argv.length; at += 1) {
+    if (process.argv[at] === '--idle-seconds' && process.argv[at + 1]) idle = Number(process.argv[at + 1]);
   }
-  server.listen(socket, function listening() {
-    try { fs.chmodSync(socket, 0o600); } catch (_error) {}
-    if (process.env.STAND_IN_FILE_ENFORCER_READY) {
-      fs.writeFileSync(process.env.STAND_IN_FILE_ENFORCER_READY, socket);
-    }
-  });
-  timer = setTimeout(function idle() { stop(null); }, 2000);
+  if (process.env.STAND_IN_FILE_ENFORCER_READY) {
+    fs.writeFileSync(process.env.STAND_IN_FILE_ENFORCER_READY, String(process.pid));
+  }
+  setTimeout(function idleExit() { process.exit(0); }, idle * 1000);
 }
 `;
 
@@ -289,8 +211,7 @@ async function makeFixture(): Promise<Fixture> {
     'stand-ins.log',
   );
   /**
-   The test's runtime folder. It sits directly under the short scratch root so the file-enforcer socket path stays under the
-   kernel's Unix socket limit.
+   The test's runtime folder, short and owner-only.
    */
   const runtime = await mkdtemp(join(
     scratchRoot(),
@@ -359,7 +280,7 @@ async function makeFixture(): Promise<Fixture> {
       'fi',
       'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
       String.raw`  case "$*" in *"//:check:files"*)`,
-      '    file-enforcer serve </dev/null >/dev/null 2>&1 &',
+      '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
       '    i=0',
       '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
       '    ;;',
@@ -1270,7 +1191,7 @@ await describe({
       },
     },),
     it({
-      name: 'ends the file-enforcer server before removing the checks worktree and still reports a red merge as LANDED, RED',
+      name: 'waits for the file-enforcer server to end before removing the checks worktree and still reports a red merge as LANDED, RED',
       fn: async () => {
         await using fixture = await makeFixture();
         await addBranch({
@@ -1321,15 +1242,14 @@ await describe({
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
         expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
-        expect(await pathExists(ready,),).toBe(true,);
         /**
-         The socket the stand-in server bound, which it removes when it ends.
+         The PID the stand-in server wrote when it started.
          */
-        const socket = await readFile(
+        const pid = (await readFile(
           ready,
           { encoding: 'utf8', },
-        );
-        expect(await pathExists(socket,),).toBe(false,);
+        )).trim();
+        expect(await pathExists(`/proc/${pid}`,),).toBe(false,);
         /**
          What Git lists as worktrees standing after the landing.
          */

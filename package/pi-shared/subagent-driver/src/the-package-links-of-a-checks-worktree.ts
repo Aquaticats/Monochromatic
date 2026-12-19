@@ -1,7 +1,7 @@
 /**
- The package links a landing's checks read in their fresh worktree: wait for the relink the Git wrapper handed to the commit
- service, or run the same offline install when no relink record was handed over, and run no check while the links still name the
- folder depth of the main checkout.
+ Waits until the package links of a landing's fresh checks worktree resolve before any check runs there: waits for the relink
+ record the Git wrapper handed the commit service, or runs `pnpm install --offline --frozen-lockfile` when a plain Git add left a
+ lockfile and `node_modules` and no record.
 
  @module
  */
@@ -28,44 +28,6 @@ const MISSING_PATH_CODE = 'ENOENT';
  How often the relink queue's states are read while the checks wait.
  */
 const RELINK_POLL_MILLISECONDS = 100;
-
-/**
- The name of the file whose presence shows pnpm has links to rewrite.
- */
-const LOCKFILE_NAME = 'pnpm-lock.yaml';
-
-/**
- The folder pnpm links packages into.
- */
-const MODULES_FOLDER_NAME = 'node_modules';
-
-/**
- The marker before a relink record id in the wrapper's worktree-add line.
- */
-const RECORD_MARKER = 'record ';
-
-/**
- The marker after a relink record id in that line.
- */
-const PROGRESS_MARKER = ' shows its progress';
-
-/**
- The prefix every relink record id carries.
- */
-const RELINK_ID_PREFIX = 'relink-';
-
-/**
- The queue states text the wrapper's line puts after the queue folder.
- */
-const QUEUE_STATES_SUFFIX = '/{pending,claimed,done,failed}`';
-
-/**
- The folder below the common Git directory that holds the wrapper's work queue.
- */
-const WORK_QUEUE_FOLDER_PARTS = [
-  'monochromatic-git-policy-cli',
-  'work',
-];
 
 /**
  The worktree's package links could not be brought up to its depth.
@@ -127,101 +89,40 @@ async function folderIsThere(path: string,): Promise<boolean> {
 }
 
 /**
- Reads the queue folder from the wrapper's worktree-add line.
+ Reads the relink record id from the wrapper's worktree-add line.
 
  @param output - what the wrapper printed
 
- @returns the queue folder, when the line named one
+ @returns the id, when the line named one
 
  @example
  ```ts
- const found = queueDirectoryIn({ output: '... `/repo/.git/monochromatic-git-policy-cli/work/{pending,claimed,done,failed}` ...', });
+ const found = relinkIdIn({ output: '... its record relink-0123 shows its progress ...', });
  ```
  */
-function queueDirectoryIn({ output, }: { readonly output: string },): { readonly workDirectory?: string } {
+function relinkIdIn({ output, }: { readonly output: string },): { readonly id?: string } {
   /**
-   Where the queue states suffix begins.
+   Where `record relink-` begins.
    */
-  const end = output.indexOf(QUEUE_STATES_SUFFIX,);
-  if (end === (-1)) {
+  const at = output.indexOf('record relink-',);
+  if (at === (-1)) {
     return {};
   }
   /**
-   Where the backtick before the folder begins.
+   Where the id begins.
    */
-  const start = output.lastIndexOf(
-    '`',
-    end,
-  );
-  if (start === (-1)) {
-    return {};
-  }
+  const start = at + 'record '.length;
   /**
-   The folder text.
+   Where the id ends.
    */
-  const workDirectory = output.slice(
-    start + 1,
-    end,
+  const end = output.indexOf(
+    ' ',
+    start,
   );
-  return (workDirectory === '') ? {} : { workDirectory, };
-}
-
-/**
- Reads the relink record id the wrapper's worktree-add line names.
-
- @param output - what the wrapper printed
-
- @returns the record id and queue folder, when it queued one
-
- @example
- ```ts
- const queued = relinkRecordOf({ output: '... its record relink-0123 shows its progress in `/repo/.git/.../work/{pending,claimed,done,failed}`', });
- ```
- */
-function relinkRecordOf({ output, }: { readonly output: string },): {
-  readonly id?: string;
-  readonly workDirectory?: string;
-} {
-  for (let from = 0; ;) {
-    /**
-     Where the next record marker begins.
-     */
-    const markerAt = output.indexOf(
-      RECORD_MARKER,
-      from,
-    );
-    if (markerAt === (-1)) {
-      return {};
-    }
-    /**
-     Where the id begins.
-     */
-    const idStart = markerAt + RECORD_MARKER.length;
-    /**
-     Where its progress text begins.
-     */
-    const idEnd = output.indexOf(
-      PROGRESS_MARKER,
-      idStart,
-    );
-    if (idEnd === (-1)) {
-      return {};
-    }
-    /**
-     The id text.
-     */
-    const id = output.slice(
-      idStart,
-      idEnd,
-    );
-    if (id.startsWith(RELINK_ID_PREFIX,)) {
-      return {
-        id,
-        ...queueDirectoryIn({ output, },),
-      };
-    }
-    from = idEnd + PROGRESS_MARKER.length;
-  }
+  return (end === (-1)) ? {} : { id: output.slice(
+    start,
+    end,
+  ), };
 }
 
 /**
@@ -235,16 +136,16 @@ function relinkRecordOf({ output, }: { readonly output: string },): {
 
  @example
  ```ts
- const found = await workDirectoryFromGit({ git, checkoutFolder: '/repo', });
+ const found = await queueFolderOf({ git, checkoutFolder: '/repo', });
  ```
  */
-async function workDirectoryFromGit({
+async function queueFolderOf({
   git,
   checkoutFolder,
 }: {
   readonly git: GitRunner;
   readonly checkoutFolder: string;
-},): Promise<{ readonly workDirectory?: string }> {
+},): Promise<{ readonly folder?: string }> {
   /**
    What `git rev-parse --path-format=absolute --git-common-dir` answered.
    */
@@ -264,73 +165,35 @@ async function workDirectoryFromGit({
    */
   const common = answered.stdout
     .trim();
-  if (common === '') {
-    return {};
-  }
-  return { workDirectory: join(
+  return (common === '') ? {} : { folder: join(
     common,
-    ...WORK_QUEUE_FOLDER_PARTS,
+    'monochromatic-git-policy-cli',
+    'work',
   ), };
 }
 
 /**
- Says which state of the queue the record is in.
+ Waits until the commit service has settled one relink record.
 
- @param workDirectory - the queue folder
- 
- @param id - the record id
-
- @returns `done`, `failed`, or `waiting` when it is still pending or claimed
-
- @example
- ```ts
- const state = await relinkStateOf({ workDirectory: '/repo/.git/monochromatic-git-policy-cli/work', id: 'relink-0123', });
- ```
- */
-async function relinkStateOf({
-  workDirectory,
-  id,
-}: {
-  readonly workDirectory: string;
-  readonly id: string;
-},): Promise<'done' | 'failed' | 'waiting'> {
-  if (await pathIsThere(join(
-    workDirectory,
-    'done',
-    id,
-  ),)) {
-    return 'done';
-  }
-  if (await pathIsThere(join(
-    workDirectory,
-    'failed',
-    id,
-  ),)) {
-    return 'failed';
-  }
-  return 'waiting';
-}
-
-/**
- Waits until the commit service has settled the relink record.
-
- @param workDirectory - the queue folder
+ @param folder - the queue folder
  
  @param id - the record id
  
  @param timeoutMilliseconds - the bound on waiting
 
+ @throws PackageLinksNotRelinkedError when the record failed or did not settle in the bound
+
  @example
  ```ts
- await waitForRelinkRecord({ workDirectory: '/repo/.git/monochromatic-git-policy-cli/work', id: 'relink-0123', timeoutMilliseconds: 60_000, });
+ await waitForRelinkRecord({ folder: '/repo/.git/monochromatic-git-policy-cli/work', id: 'relink-0123', timeoutMilliseconds: 60_000, });
  ```
  */
 async function waitForRelinkRecord({
-  workDirectory,
+  folder,
   id,
   timeoutMilliseconds,
 }: {
-  readonly workDirectory: string;
+  readonly folder: string;
   readonly id: string;
   readonly timeoutMilliseconds: number;
 },): Promise<void> {
@@ -341,24 +204,25 @@ async function waitForRelinkRecord({
   /* oxlint-disable eslint/no-await-in-loop -- the queue's state is read after a short pause until the service settles the record
      or the bound passes. See doc/lint/sequential-awaits.md. */
   for (;;) {
-    /**
-     What the queue says about the record now.
-     */
-    const state = await relinkStateOf({
-      workDirectory,
+    if (await pathIsThere(join(
+      folder,
+      'done',
       id,
-    },);
-    if (state === 'done') {
+    ),)) {
       return;
     }
-    if (state === 'failed') {
+    if (await pathIsThere(join(
+      folder,
+      'failed',
+      id,
+    ),)) {
       throw new PackageLinksNotRelinkedError(
-        `the commit service settled the checks worktree's relink record ${id} as failed in ${workDirectory}, so the checks were not run on package links that may not resolve.`,
+        `the commit service settled the checks worktree's relink record ${id} as failed in ${folder}, so the checks were not run on package links that may not resolve.`,
       );
     }
     if (Date.now() >= deadline) {
       throw new PackageLinksNotRelinkedError(
-        `the checks worktree's relink record ${id} in ${workDirectory} did not settle within ${String(timeoutMilliseconds,)} ms, so the checks were not run on package links that may not resolve.`,
+        `the checks worktree's relink record ${id} in ${folder} did not settle within ${String(timeoutMilliseconds,)} ms, so the checks were not run on package links that may not resolve.`,
       );
     }
     await wait(RELINK_POLL_MILLISECONDS,);
@@ -367,7 +231,7 @@ async function waitForRelinkRecord({
 }
 
 /**
- Runs the wrapper's own offline pnpm install in the checks worktree when no relink record was handed over.
+ Runs the wrapper's own offline pnpm install in the checks worktree.
 
  @param worktree - the checks worktree
  
@@ -375,12 +239,14 @@ async function waitForRelinkRecord({
  
  @param timeoutMilliseconds - the bound on the install
 
+ @throws PackageLinksNotRelinkedError when pnpm did not relink the worktree's links
+
  @example
  ```ts
- await relinkPnpmInTheWorktree({ worktree: '/repo/.claude/worktrees/landing-checks-a', run, timeoutMilliseconds: 60_000, });
+ await relinkWithPnpm({ worktree: '/repo/.claude/worktrees/landing-checks-a', run, timeoutMilliseconds: 60_000, });
  ```
  */
-async function relinkPnpmInTheWorktree({
+async function relinkWithPnpm({
   worktree,
   run,
   timeoutMilliseconds,
@@ -450,22 +316,22 @@ export async function ensurePackageLinksOfChecksWorktree({
   /**
    The queued relink record the wrapper's line names, when one was handed to the commit service.
    */
-  const queued = relinkRecordOf({ output: addedOutput, },);
+  const queued = relinkIdIn({ output: addedOutput, },);
   if (queued.id !== undefined) {
     /**
-     The queue folder, from the wrapper's line or the repository's common Git directory.
+     The queue folder below the repository's common Git directory.
      */
-    const workDirectory = queued.workDirectory ?? (await workDirectoryFromGit({
+    const { folder, } = await queueFolderOf({
       git,
       checkoutFolder,
-    },)).workDirectory;
-    if (workDirectory === undefined) {
+    },);
+    if (folder === undefined) {
       throw new PackageLinksNotRelinkedError(
         `the worktree add queued the relink record ${queued.id}, but its queue folder could not be read, so the checks were not run on package links that may not resolve.`,
       );
     }
     await waitForRelinkRecord({
-      workDirectory,
+      folder,
       id: queued.id,
       timeoutMilliseconds,
     },);
@@ -476,29 +342,21 @@ export async function ensurePackageLinksOfChecksWorktree({
       'the worktree add queued package relinking, but no relink record id could be read from its output, so the checks were not run on package links that may not resolve.',
     );
   }
-  // A wrapper that ran the repair itself prints this line; a plain Git add used by a test or another tool prints nothing, and
-  // one whose worktree has a lockfile and node_modules runs pnpm here with the same arguments the wrapper would.
+  // A wrapper that ran the repair itself prints this line; a plain Git add prints nothing, and one whose worktree has a lockfile
+  // and node_modules runs pnpm here with the arguments the wrapper would.
   if (addedOutput.includes('work at its new location',)) {
     return;
   }
-  /**
-   Whether the worktree carries the lockfile pnpm reads.
-   */
-  const hasLockfile = await pathIsThere(join(
+  if ((!await pathIsThere(join(
     worktree,
-    LOCKFILE_NAME,
-  ),);
-  /**
-   Whether the worktree carries a node_modules folder pnpm can rewrite.
-   */
-  const hasModules = await folderIsThere(join(
+    'pnpm-lock.yaml',
+  ),)) || (!await folderIsThere(join(
     worktree,
-    MODULES_FOLDER_NAME,
-  ),);
-  if ((!hasLockfile) || (!hasModules)) {
+    'node_modules',
+  ),))) {
     return;
   }
-  await relinkPnpmInTheWorktree({
+  await relinkWithPnpm({
     worktree,
     run,
     timeoutMilliseconds,

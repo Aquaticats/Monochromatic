@@ -8244,10 +8244,13 @@ A landing:
    `node_modules` and no relink record,
    and runs each check the settings name there,
    adding a package's `build` task before its first check when that worktree's `mise.toml` declares one,
-   and always runs the root `//:check:files` task;
+   and always runs the root `//:check:files` task,
+   each with `FILE_ENFORCER_IDLE_SECONDS=1`;
+   one second is the smallest whole number of seconds the setting accepts,
+   so a per-worktree file-enforcer server exits about a second after its check's last client;
    before removing the worktree,
-   it asks the per-worktree file-enforcer server a check left running to shut down over its own
-   socket,
+   it waits, bounded, until no `file-enforcer serve --root <that worktree>` process remains,
+   finding their PIDs in `/proc` and waiting on each PID,
    then removes the worktree once the checks end,
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
@@ -8293,7 +8296,7 @@ and the tests cover a clean merge,
 a conflict,
 a red check,
 a check importing a workspace dependency after its package links are relinked,
-an ended file-enforcer server and a red merge still reported as `LANDED, RED`,
+a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
 
