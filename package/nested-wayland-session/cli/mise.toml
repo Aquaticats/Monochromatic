@@ -23,6 +23,8 @@
 #   read-only at /clippy-conf and named by CLIPPY_CONF_DIR, so the container lint applies the same
 #   disallowed-methods ban as the host, where clippy finds that file in an ancestor directory.
 #   A mount over /work/clippy.toml would leave an empty clippy.toml in the host package directory.
+#   The repository-root rustfmt.toml is bind-mounted read-only at /rustfmt.toml, where rustfmt finds it by
+#   searching upward from /work, so cargo fmt in the container reads the same layout as the host.
 #   A private tmpfs at /run/user/0 is the container's XDG_RUNTIME_DIR, because the tests' private
 #   D-Bus socket needs the per-user runtime directory (45cec40b27) and a container has none.
 #   The container runs at the lowest disk weight (--blkio-weight and --cgroup-conf=io.weight, both from package/container-limit/core).
@@ -31,6 +33,7 @@
 cargo_dispatch = """
 const { execFileSync } = await import('node:child_process')
 const rootClippyConfig = (await import('node:path')).resolve(process.cwd(), '../../../clippy.toml')
+const rootRustfmtConfig = (await import('node:path')).resolve(process.cwd(), '../../../rustfmt.toml')
 const onPath = (command) => { try { execFileSync('which', [command], { stdio: 'ignore' }); return true } catch { return false } }
 const pkgConfigOk = () => { try { execFileSync('pkg-config', ['--exists', 'wayland-server', 'xkbcommon', 'libdrm'], { stdio: 'ignore' }); return true } catch { return false } }
 const hostOk = onPath('cargo') && pkgConfigOk()
@@ -55,7 +58,7 @@ const containerCargo = (cargoArgs) => {
   try { execFileSync('podman', ['image', 'exists', IMAGE], { stdio: 'ignore' }) } catch { imageExists = false }
   // Buildah's build-context overlay needs its upper and work directories on tmpfs when the host root is overlayfs.
   if (!imageExists) { execFileSync('podman', ['build', ...imageBuildLimitArguments(containerBound), '--build-arg', baseImageArgument(), '--build-arg', rustToolchainArgument(), '--build-arg', nextestVersionArgument(), '-t', IMAGE, '-f', 'Containerfile', '.'], { stdio: 'inherit', env: { ...process.env, TMPDIR: '/dev/shm' } }) }
-  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(containerBound), '--ulimit', 'nofile=4096:4096', '--env', 'CARGO_BUILD_JOBS=2', '--security-opt', 'label=disable', '--volume', `${process.cwd()}:/work`, '--volume', `${rootClippyConfig}:/clippy-conf/clippy.toml:ro`, '--env', 'CLIPPY_CONF_DIR=/clippy-conf', '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', '--volume', 'nested-wayland-session-cargo:/cargo', '--workdir', '/work', IMAGE, 'cargo', ...cargoArgs], { stdio: 'inherit' })
+  execFileSync('podman', ['run', '--rm', ...containerLimitArguments(containerBound), '--ulimit', 'nofile=4096:4096', '--env', 'CARGO_BUILD_JOBS=2', '--security-opt', 'label=disable', '--volume', `${process.cwd()}:/work`, '--volume', `${rootClippyConfig}:/clippy-conf/clippy.toml:ro`, '--env', 'CLIPPY_CONF_DIR=/clippy-conf', '--volume', `${rootRustfmtConfig}:/rustfmt.toml:ro`, '--tmpfs', '/run/user/0:mode=0700', '--env', 'XDG_RUNTIME_DIR=/run/user/0', '--volume', 'nested-wayland-session-cargo:/cargo', '--workdir', '/work', IMAGE, 'cargo', ...cargoArgs], { stdio: 'inherit' })
 }
 const runCargo = (cargoArgs) => { if (hostOk) { execFileSync('cargo', cargoArgs, { stdio: 'inherit' }) } else { containerCargo(cargoArgs) } }
 """
@@ -1092,7 +1095,7 @@ containerCargo(['nextest', 'run', '--test', 'cli'])
 """
 
 [tasks."format:rust:container"]
-description = "Format the compositor's Rust sources in the build container"
+description = "Format the compositor's Rust sources in the build container as the repository-root rustfmt.toml lays them out"
 shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}

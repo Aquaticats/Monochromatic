@@ -17,7 +17,6 @@ fn isolation(
     };
 }
 
-
 /// A disposable directory for one test's stand-in programs,
 /// removed at the end.
 struct Scratch {
@@ -32,7 +31,9 @@ impl Scratch {
             .join(format!("systemd-{name}-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&directory);
         std::fs::create_dir_all(&directory).expect("creating the scratch directory");
-        return Scratch { directory };
+        return Scratch {
+            directory,
+        };
     }
 }
 
@@ -80,7 +81,9 @@ fn an_unreachable_manager_is_unavailable_when_version_succeeds_but_the_scope_fai
         &scratch.directory,
         "case \" $* \" in\n  *\" --version \"*) exit 0 ;;\n  *) exit 1 ;;\nesac",
     );
-    assert!(!probe_systemd_run(stand_in.to_str().expect("the stand-in path is UTF-8")));
+    assert!(!probe_systemd_run(
+        stand_in.to_str().expect("the stand-in path is UTF-8")
+    ));
 }
 
 /// A client whose scope call succeeds is available.
@@ -96,7 +99,9 @@ fn a_reachable_manager_is_available_when_the_scope_succeeds() {
         &scratch.directory,
         "case \" $* \" in\n  *\" --scope \"*) exit 0 ;;\n  *) exit 1 ;;\nesac",
     );
-    assert!(probe_systemd_run(stand_in.to_str().expect("the stand-in path is UTF-8")));
+    assert!(probe_systemd_run(
+        stand_in.to_str().expect("the stand-in path is UTF-8")
+    ));
 }
 
 /// The CPU cap and share the caller names reach the scope as properties.
@@ -202,7 +207,11 @@ fn the_scope_hands_every_argument_to_the_app_unchanged() {
         .iter()
         .map(|form| return form.to_string())
         .collect();
-    let cmd = systemd_run_command("/app/music-player", &app_arguments, &isolation(Some(200), Some(20)));
+    let cmd = systemd_run_command(
+        "/app/music-player",
+        &app_arguments,
+        &isolation(Some(200), Some(20)),
+    );
     let words: Vec<String> = cmd
         .get_args()
         .map(|word| return word.to_string_lossy().into_owned())
