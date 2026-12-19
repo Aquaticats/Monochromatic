@@ -489,8 +489,8 @@ The pin-offline record's harness (`:213-242`) put `~/.cargo/bin` first on `PATH`
 where rustup proxies live,
 and its driver directory was the floating default `nightly-x86_64-unknown-linux-gnu` with working components:
 the arrangement option I names.
-The records name `/var/home/user`;
-the checkout is `/home/user`;
+The records name `~`;
+the checkout is `~`;
 the host has system rustup 1.29.3 (first read) and a floating default with no components.
 Upstream's `dylint-link` requires `RUSTUP_TOOLCHAIN` at `v6.3.2` as well (`main.rs:65`;
 `probe-upstream-dylint-lines-at-v6.4.0.txt`),

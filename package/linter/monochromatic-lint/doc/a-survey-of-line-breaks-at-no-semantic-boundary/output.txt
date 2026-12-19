@@ -1,7 +1,7 @@
 Running as unit: run-p1098601-i101701718.scope; invocation ID: bd0f27ca525042d18e767394a5288a0e
 cargo-shadow: comparing lockfiles with @{upstream} (bc5b4ca2bae7fc5bb80475448c31d4d57f51f83c)
 cargo-shadow: verifying 0 versions newly locked since the base from 1 lockfiles
-   Compiling monochromatic-lint v0.5.2-alpha.24 (/home/user/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again/package/linter/monochromatic-lint)
+   Compiling monochromatic-lint v0.5.2-alpha.24 (~/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again/package/linter/monochromatic-lint)
     Finished `test` profile [unoptimized + debuginfo] target(s) in 6.12s
 ────────────
  Nextest run ID 033faf45-65d3-4bba-b027-c75cb30f1db4 with nextest profile: default
@@ -32,8 +32,8 @@ test markdown_fragment_joins::survey_tests::survey_breaks_at_no_semantic_boundar
         SLOW [>1200.000s] (───) monochromatic-lint markdown_fragment_joins::survey_tests::survey_breaks_at_no_semantic_boundary
 M13 batch exit=Some(1) finding lines=0
         SLOW [>1260.000s] (───) monochromatic-lint markdown_fragment_joins::survey_tests::survey_breaks_at_no_semantic_boundary
-SURVEY_ROOT=/home/user/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again
-SURVEY_LIST=/home/user/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again/package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt
+SURVEY_ROOT=~/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again
+SURVEY_LIST=~/Monochromatic/.claude/worktrees/pi-line-break-proposal-revised-against-its-second-gate-read-with-its-survey-run-again/package/linter/monochromatic-lint/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt
 SURVEY_COMMIT=bc5b4ca2bae7fc5bb80475448c31d4d57f51f83c
 paths in the kept list: 10552
 paths the configuration ignores: 66

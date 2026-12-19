@@ -1,7 +1,7 @@
 # read-only stat of the main checkout cache links, 2026-11-28T07:29:07-05:00
 .cache/toolchain-bin  modified 2026-11-28 07:22:34.702239674 -0500  (symlink -> .cache/toolchain-bin)
-.cache/toolchain-bin/cargo  modified 2026-11-28 07:22:34.681239744 -0500  (symlink -> .cache/toolchain-bin/cargo -> /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo)
-.cache/toolchain-bin/rustc  modified 2026-11-28 07:22:34.682239741 -0500  (symlink -> .cache/toolchain-bin/rustc -> /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc)
+.cache/toolchain-bin/cargo  modified 2026-11-28 07:22:34.681239744 -0500  (symlink -> .cache/toolchain-bin/cargo -> ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo)
+.cache/toolchain-bin/rustc  modified 2026-11-28 07:22:34.682239741 -0500  (symlink -> .cache/toolchain-bin/rustc -> ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc)
 stat: cannot statx '.cache/toolchain.env.json': No such file or directory
 toolchain.lock.json  modified 2026-11-28 07:21:50.517387587 -0500  (symlink -> toolchain.lock.json)
 
