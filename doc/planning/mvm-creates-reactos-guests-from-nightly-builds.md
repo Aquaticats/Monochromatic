@@ -2,7 +2,8 @@
 
 Status:
 the owner accepted this design on 2026-12-18,
-answering "Yes, build it" to the summary of it in the question tool.
+answering "Yes,
+build it" to the summary of it in the question tool.
 It is built on the branch `feat/mvm-cli-reactos-guests-from-nightly-builds`
 and passed a live run on 2026-12-19
 (see "What was built and how it ran").
@@ -62,7 +63,8 @@ and passed a live run on 2026-12-19
   One image,
   named `reactos`.
 
-- While building, 2026-12-18:
+- While building,
+  2026-12-18:
   "ReactOS has no serial console,
   but we still can implement run and the like gnaringly."
   So `mvm shell` on a ReactOS guest is not refused:
@@ -79,7 +81,8 @@ and passed a live run on 2026-12-19
     That template is kept.
     The recommendation was to use it and say so.
   - The whole design:
-    "Yes, build it".
+    "Yes,
+    build it".
 
 ## What follows from those answers
 
@@ -144,8 +147,7 @@ Adopted:
   because `virtio-win.iso` is not pinned.
 - Every rented backend refuses `reactos` by name.
   Only Hetzner does that for `windows` today.
-- A template is published only after a command returned through the agent
-  on the same devices mvm gives a guest.
+- A template is published only after a command returned through the agent on the same devices mvm gives a guest.
 - Each `mvm exec` writes its own command file,
   and the README says that `%` follows the rules of a command file.
 
@@ -191,8 +193,7 @@ Measured 2026-12-18 between 21:20 and 21:25 EST on this machine.
   and a file copied from it was identical.
 - `virsh screenshot` saved a PNG of a guest that has no `<graphics>` element.
 - A command file run as `cmd.exe /d /c <file>` reports a wrong status for `exit /b 7` (0).
-  Calling the command as a label and ending the file with `exit %errorlevel%`
-  reported 7 for `exit /b 7`,
+  Calling the command as a label and ending the file with `exit %errorlevel%` reported 7 for `exit /b 7`,
   9 for a last command that ended with 9,
   5 for `exit 5`,
   1 for a program that does not exist and 1 for a `findstr` that found nothing.
@@ -256,8 +257,7 @@ so a ReactOS guest is usable only when some agent answers from inside it.
   7.6.2 and 100.0.0 from
   [Fedora's agent archive](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-qemu-ga/)
   hold `guest-exec` and import only older system libraries.
-  Agents 7.5.0 and 7.6.2 started and printed their version
-  on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
+  Agents 7.5.0 and 7.6.2 started and printed their version on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
 - `virtio-win.iso` still carries the virtio serial driver for Windows XP and Server 2003 on x86.
 - ReactOS carries its own virtio network driver and no virtio disk driver,
   so its disk cannot use the virtio bus mvm gives other guests.
@@ -302,8 +302,7 @@ the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
   Setting `ErrorMode` to 2 under `HKLM\SYSTEM\CurrentControlSet\Control\Windows`
   made the same command return with an error message and no box.
 - Debug builds start in debug mode and wait for a debugger on the first serial port.
-  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT`
-  in the ISO's `freeldr.ini`.
+  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT` in the ISO's `freeldr.ini`.
   The installed system also defaults to a debug entry
   (`base/setup/lib/bootsup.c` at that commit),
   so the install machine has no serial port,
@@ -386,8 +385,11 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 ## What was built and how it ran
 
 Written by Claude Opus in the session that ran the grilling,
-in commits `1e99c753807` (the feature, unverified) and `8c76eef28c0`
-(lint fixes, file splits, unit tests and the fix the live run found).
+in commits `1e99c753807` (the feature,
+unverified) and `8c76eef28c0`
+(lint fixes,
+file splits,
+unit tests and the fix the live run found).
 Checked by a second pass from a Claude Sonnet subagent before building,
 which is the same vendor as the author;
 no reviewer of another vendor has read it.
@@ -439,8 +441,7 @@ checked what the first two left open:
   found the line,
   as the same command as one word did,
   so joining words works.
-  The first run's `findstr /c:"[fonts]"` failed because ReactOS's `findstr` refuses `/c:`
-  even as one word;
+  The first run's `findstr /c:"[fonts]"` failed because ReactOS's `findstr` refuses `/c:` even as one word;
   `findstr fonts` works.
 - The README's example,
   run through `sh` exactly as written with the line quoted as one word,
