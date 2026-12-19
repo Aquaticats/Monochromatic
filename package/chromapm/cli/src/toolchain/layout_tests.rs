@@ -115,7 +115,10 @@ fn the_os_filter_admits_the_listed_families_only() {
 
 #[test]
 fn the_repository_scope_puts_plan_lock_and_payloads_where_the_ide_and_ci_expect() {
-    let env = EnvMap::from_pairs(&[("HOME", "/home/someone")]);
+    let root = scratch();
+    let home = root.path().join("home");
+    let home_text = home.to_str().expect("the fixture home is UTF-8");
+    let env = EnvMap::from_pairs(&[("HOME", home_text)]);
     let scope = repo_scope(Path::new("/work/tree"), &env).expect("a scope");
     assert_eq!(scope.kind, ScopeKind::Repo);
     assert_eq!(
@@ -137,11 +140,11 @@ fn the_repository_scope_puts_plan_lock_and_payloads_where_the_ide_and_ci_expect(
     );
     assert_eq!(
         scope.toolchain_root,
-        PathBuf::from("/home/someone/.local/share/monochromatic-dev/toolchain")
+        home.join(".local/share/monochromatic-dev/toolchain")
     );
     assert_eq!(
         scope.toolchain_bin_dir,
-        PathBuf::from("/home/someone/.local/share/monochromatic-dev/toolchain/bin")
+        home.join(".local/share/monochromatic-dev/toolchain/bin")
     );
 }
 

@@ -2238,7 +2238,7 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sentence = unreadableFileSentence('grep', '/home/a/copy grep\xFF');
+/// const sentence = unreadableFileSentence('grep', '~/copy grep\xFF');
 /// assert(!sentence.includes('\n'));
 /// assert(sentence.includes('"grep"'));
 /// ```
@@ -2246,7 +2246,11 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chose_it() {
     // The path holds a space and a byte that is no text, so the sentence has to escape it:
     // this is the shape of a real copy's path, never a path that only looks tidy.
-    let own: PathBuf = PathBuf::from(OsStr::from_bytes(b"/home/a/copy grep\xff"));
+    let directory = scratch();
+    let home: PathBuf = directory.path().join("home");
+    let mut own_bytes: Vec<u8> = home.as_os_str().as_bytes().to_vec();
+    own_bytes.extend_from_slice(b"/copy grep\xff");
+    let own: PathBuf = PathBuf::from(OsStr::from_bytes(&own_bytes));
 
     let sentence: String = unreadable_file_sentence("grep", &own);
 

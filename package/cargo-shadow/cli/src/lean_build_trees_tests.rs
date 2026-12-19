@@ -409,7 +409,7 @@ fn registry_source(
 /// It is the exact shape of the file this defect was measured on,
 /// and only that shape shows a head among the tokens the reader takes a path from.
 /// The shape is copied from a real capture on this machine,
-/// `/home/user/.cargo/build/00/01f60d9f1a7537/debug/build/anstream/29efc37809d10bfd/out/anstream-29efc37809d10bfd.d`
+/// `~/.cargo/build/00/01f60d9f1a7537/debug/build/anstream/29efc37809d10bfd/out/anstream-29efc37809d10bfd.d`
 /// (written 2026-11-18 21:47:54 -0500,
 /// kept as `a-copied-trees-build-script-dep-info-captured-2026-11-28.d` in the round's records):
 /// two rules whose heads are the two outputs the unit writes and whose prerequisites are the crate's registry sources,
@@ -454,7 +454,7 @@ fn copied_trees_dependency_file(
 /// unit holds when a build script wrote a file into its own tree and the unit includes it.
 /// Why:
 /// It is the shape the alpha.20 read found in the real base,
-/// `/home/user/.cargo/build/00/1f68fcbc52a924/debug/build/serde_core/746f96b46072504d/out/serde_core-746f96b46072504d.d`,
+/// `~/.cargo/build/00/1f68fcbc52a924/debug/build/serde_core/746f96b46072504d/out/serde_core-746f96b46072504d.d`,
 /// whose first rule lists the registry sources and then `.../debug/build/serde_core/71ee63e2cba13ab5/out/private.rs`,
 /// a file inside the tree the build wrote.
 /// The capture's own roots are replaced by `copied_from` and `tree`,

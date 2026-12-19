@@ -1,5 +1,5 @@
 [//package/search-shadow/cli:test] $ cargo nextest run --release --no-fail-fast -E 'test(a_refusal_of_a_shadow_says_what_the_status_means) | test(a_program_the_kernel_refuses_ends_with_the_shadow_line_and_126) | test(a_program_whose_interpreter_is_missing_says_the_file_is_still_there) | test(a_program_path_that_holds_a_line_break_keeps_it_on_one_line) | test(a_fault_no_arm_knows_keeps_the_systems_words_alone)'
-   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (~/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
     Finished `release` profile [optimized] target(s) in 28.28s
 ────────────
  Nextest run ID <nextest run id> with nextest profile: default

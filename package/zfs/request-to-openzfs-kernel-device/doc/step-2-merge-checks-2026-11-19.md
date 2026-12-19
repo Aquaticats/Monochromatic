@@ -21,7 +21,7 @@ this file records the checks around them.
 
 The logs live outside the repository,
 in this round's `keep/round-evidence/` folder beside the brief that asked for the run,
-which is `/home/user/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`,
+which is `~/temp/agent/zfs-step-2-integration-pass-findings-fixed-2026-11-19/keep/round-evidence/`,
 and this file cites them by name.
 (scratch,
 deleted on 2026-11-27;
@@ -110,7 +110,7 @@ with the same mounts and caps,
 one container per check,
 each named `zfs-step-2-lows-2026-11-20-<check>`.
 Its logs are in this round's `keep/` folder,
-`/home/user/temp/agent/zfs-step-2-merge-lows-fixed-2026-11-20/keep/`,
+`~/temp/agent/zfs-step-2-merge-lows-fixed-2026-11-20/keep/`,
 as `container-<check>.log` and `container-checks-summary.log`,
 taken between 2026-11-20T01:16:13-05:00 and 2026-11-20T01:16:38-05:00,
 with the linter's own reruns after them,

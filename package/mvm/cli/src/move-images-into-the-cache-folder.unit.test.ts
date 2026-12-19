@@ -208,7 +208,7 @@ async function namesIn(folder: string,): Promise<readonly string[]> {
 
  @example
  ```ts
- const read = await contentOf('/a/home/.cache/mvm/images/template-ubuntu.qcow2');
+ const read = await contentOf('~/.cache/mvm/images/template-ubuntu.qcow2');
  ```
  */
 async function contentOf(path: string,): Promise<string> {
@@ -234,7 +234,7 @@ async function contentOf(path: string,): Promise<string> {
 
  @example
  ```ts
- const linked = await isSymlink('/a/home/.local/share/mvm/images/template-ubuntu.qcow2');
+ const linked = await isSymlink('~/.local/share/mvm/images/template-ubuntu.qcow2');
  ```
  */
 async function isSymlink(path: string,): Promise<boolean> {

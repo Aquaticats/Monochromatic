@@ -88,8 +88,8 @@ export function resolveCacheHome(
 
  @example
  ```ts
- const directory = packageCacheDirectory({ cacheHome: '/home/user/.cache' });
- // '/home/user/.cache/monochromatic-dev/vm-builder'
+ const directory = packageCacheDirectory({ cacheHome: '~/.cache' });
+ // '~/.cache/monochromatic-dev/vm-builder'
  ```
  */
 export function packageCacheDirectory(

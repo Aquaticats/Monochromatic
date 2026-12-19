@@ -63,7 +63,7 @@ const l = tagged({ tag: 'mvm', },);
  @example
  ```ts
  await writeCacheFileIntoPlace({
-   destPath: '/home/somebody/.cache/mvm/images/image.qcow2',
+   destPath: '~/.cache/mvm/images/image.qcow2',
    write: async (temporary) => { await writeWithProgress({ destPath: temporary, savedPath: destPath, response, rl }); },
  });
  ```

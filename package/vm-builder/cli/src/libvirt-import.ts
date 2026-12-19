@@ -52,7 +52,7 @@ const FILESYSTEM_SUFFIXES: readonly string[] = [
  @example
  ```ts
  await copyDiskImageIntoLibvirt({
-   sourcePath: '/home/user/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
+   sourcePath: '~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2',
    destinationPath: '/var/lib/libvirt/images/monochromatic-dev.qcow2',
    env: process.env,
  },);
@@ -124,7 +124,7 @@ export async function copyDiskImageIntoLibvirt(
    vcpus: '8',
    uri: 'qemu:///session',
    qcow2Path: '/var/lib/libvirt/images/monochromatic-dev.qcow2',
-   outputDirectory: '/home/user/.cache/monochromatic-dev/vm-builder/output',
+   outputDirectory: '~/.cache/monochromatic-dev/vm-builder/output',
  },);
  ```
  */
@@ -205,7 +205,7 @@ export async function installDomainIntoLibvirt(
  @example
  ```ts
  await grantFlatpakAccess({
-   outputDirectory: '/home/user/.cache/monochromatic-dev/vm-builder/output',
+   outputDirectory: '~/.cache/monochromatic-dev/vm-builder/output',
    retiredOutputDirectory: '/repo/package/vm-builder/cli/output',
  },);
  ```

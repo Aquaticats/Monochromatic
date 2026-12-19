@@ -200,9 +200,13 @@ fn a_python_tool_is_absent_when_uv_itself_is_not_installed() {
 fn a_rust_toolchain_is_the_one_rustup_resolves_for_the_channel_the_row_names() {
     let rig = Rig::new();
     let tool = rig.lock.tool("rust").expect("tool").clone();
+    let rustc = format!(
+        "{}/.rustup/toolchains/nightly-2026-10-30-x86_64-unknown-linux-gnu/bin/rustc\n",
+        rig.scope.home.display()
+    );
     rig.runner.answer(
         "rustup which --toolchain nightly-2026-10-30 rustc",
-        "/home/someone/.rustup/toolchains/nightly-2026-10-30-x86_64-unknown-linux-gnu/bin/rustc\n",
+        &rustc,
         0,
     );
     let observed = observe_tool(&rig.context(), &tool).expect("the observer answers");
@@ -237,9 +241,13 @@ fn a_toolchain_of_the_recorded_release_is_not_the_channel_the_row_names() {
     tool.declaration.package_id = Some("stable".to_string());
     tool.version = "1.90.0".to_string();
     // rustup resolves `stable`, not `1.90.0`; asking about the release is answered as another channel.
+    let rustc = format!(
+        "{}/.rustup/toolchains/1.90.0-x86_64-unknown-linux-gnu/bin/rustc\n",
+        rig.scope.home.display()
+    );
     rig.runner.answer(
         "rustup which --toolchain 1.90.0 rustc",
-        "/home/someone/.rustup/toolchains/1.90.0-x86_64-unknown-linux-gnu/bin/rustc\n",
+        &rustc,
         0,
     );
     rig.runner.fail(
@@ -350,9 +358,13 @@ fn a_dated_channel_is_read_without_asking_the_compiler_which_release_it_holds() 
 fn a_failed_or_empty_rustup_which_leaves_the_toolchain_absent() {
     let failed = Rig::new();
     let tool = failed.lock.tool("rust").expect("tool").clone();
+    let rustc = format!(
+        "{}/.rustup/toolchains/nightly-2026-10-30-x86_64-unknown-linux-gnu/bin/rustc\n",
+        failed.scope.home.display()
+    );
     failed.runner.answer_streams(
         "rustup which --toolchain nightly-2026-10-30 rustc",
-        "/home/someone/.rustup/toolchains/nightly-2026-10-30-x86_64-unknown-linux-gnu/bin/rustc\n",
+        &rustc,
         "error: something else went wrong",
         1,
     );

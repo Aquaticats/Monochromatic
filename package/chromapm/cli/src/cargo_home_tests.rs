@@ -16,11 +16,16 @@ use crate::cargo_home::cargo_home;
 /// Imports the owned path type for the expected answers.
 use std::path::PathBuf;
 
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
+
 /// `CARGO_HOME` wins over `HOME`.
 #[test]
 fn prefers_cargo_home_over_home() {
+    let root = scratch();
+    let home = root.path().join("home").to_string_lossy().into_owned();
     assert_eq!(
-        cargo_home(Some("/custom".to_string()), Some("/home/me".to_string())),
+        cargo_home(Some("/custom".to_string()), Some(home)),
         Some(PathBuf::from("/custom"))
     );
 }
@@ -29,18 +34,24 @@ fn prefers_cargo_home_over_home() {
 /// the default is `HOME/.cargo`.
 #[test]
 fn falls_back_to_home_dot_cargo() {
+    let root = scratch();
+    let home = root.path().join("home");
+    let home_text = home.to_string_lossy().into_owned();
     assert_eq!(
-        cargo_home(None, Some("/home/me".to_string())),
-        Some(PathBuf::from("/home/me/.cargo"))
+        cargo_home(None, Some(home_text)),
+        Some(home.join(".cargo"))
     );
 }
 
 /// An empty `CARGO_HOME` counts as unset.
 #[test]
 fn treats_an_empty_cargo_home_as_unset() {
+    let root = scratch();
+    let home = root.path().join("home");
+    let home_text = home.to_string_lossy().into_owned();
     assert_eq!(
-        cargo_home(Some(String::new()), Some("/home/me".to_string())),
-        Some(PathBuf::from("/home/me/.cargo"))
+        cargo_home(Some(String::new()), Some(home_text)),
+        Some(home.join(".cargo"))
     );
 }
 

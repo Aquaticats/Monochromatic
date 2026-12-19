@@ -69,7 +69,7 @@ type MachineDisk = {
 
  @example
  ```ts
- const identity = await fileIdentityOf('/home/user/.cache/mvm/images/template-ubuntu.qcow2');
+ const identity = await fileIdentityOf('~/.cache/mvm/images/template-ubuntu.qcow2');
  ```
  */
 export async function fileIdentityOf(path: string,): Promise<string> {

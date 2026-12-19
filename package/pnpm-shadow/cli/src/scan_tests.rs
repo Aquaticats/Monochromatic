@@ -208,18 +208,19 @@ fn store_dir_value_reads_the_top_level_setting() {
 /// The setting expands `${HOME}` with the canonical home path while a setting without it stays as written.
 #[test]
 fn store_directory_expands_home_with_the_given_canonical_path() {
-    let home = Path::new("/var/home/fixture");
+    let root = scratch();
+    let home = root.path().join("fixture");
     assert_eq!(
-        store_directory_from_setting("${HOME}/.local/share/pnpm/store", Some(home)),
-        Some(PathBuf::from("/var/home/fixture/.local/share/pnpm/store")),
+        store_directory_from_setting("${HOME}/.local/share/pnpm/store", Some(home.as_path())),
+        Some(home.join(".local/share/pnpm/store")),
     );
     assert_eq!(
-        store_directory_from_setting("${HOME}", Some(home)),
-        Some(PathBuf::from("/var/home/fixture")),
+        store_directory_from_setting("${HOME}", Some(home.as_path())),
+        Some(home.clone()),
     );
     assert_eq!(
-        store_directory_from_setting("prefix/${HOME}/store", Some(home)),
-        Some(PathBuf::from("prefix//var/home/fixture/store")),
+        store_directory_from_setting("prefix/${HOME}/store", Some(home.as_path())),
+        Some(PathBuf::from(format!("prefix/{}/store", home.display()))),
     );
     assert_eq!(
         store_directory_from_setting("/absolute/store", None),

@@ -496,7 +496,7 @@ export const TEMPLATE_FILE_NAMES_MVM_BAKES: ReadonlySet<string> = new Set(
  // => { kind: 'registry', spec: { osFamily: 'windows', imageIndex: 1, ... } }
 
  const custom = await resolveImage('my-custom');
- // => { kind: 'custom', customTemplatePath: '/home/user/.local/share/mvm/images/my-custom.qcow2' }
+ // => { kind: 'custom', customTemplatePath: '~/.local/share/mvm/images/my-custom.qcow2' }
  ```
  */
 export async function resolveImage(identifier: string,): Promise<ResolvedImage> {

@@ -62,7 +62,7 @@ export const NO_BACKING_FILE: unique symbol = Symbol('returned when a qcow2 disk
 
  @example
  ```ts
- const backing = await qcow2BackingFileName('/home/user/.local/share/mvm/vms/dev/disk.qcow2');
+ const backing = await qcow2BackingFileName('~/.local/share/mvm/vms/dev/disk.qcow2');
  ```
  */
 export async function qcow2BackingFileName(path: string,): Promise<string | typeof NO_BACKING_FILE> {

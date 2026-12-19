@@ -3,6 +3,7 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import spawn, { SubprocessError, } from 'nano-spawn';
 import {
   spawnSync,
@@ -20,7 +21,10 @@ import {
   utimesSync,
   writeFileSync,
 } from 'node:fs';
-import { rename, } from 'node:fs/promises';
+import {
+  mkdtempDisposable,
+  rename,
+} from 'node:fs/promises';
 import { createServer, } from 'node:http';
 import { join, } from 'node:path';
 
@@ -69,6 +73,12 @@ const STALE_VERSION = '0.2.0';
  This machine's id in the lock, so that the fixture's row is the one the entry looks up.
  */
 const PLATFORM_ID = await hostLockPlatformId();
+
+/**
+ The fixture home this test builds under the harness scratch root.
+ */
+await using fixtureHomeDirectory = await mkdtempDisposable(join(scratchRoot(), 'monorepo-task-chromapm-home-',),);
+const FIXTURE_HOME = fixtureHomeDirectory.path;
 
 /**
  A stand-in `chromapm` of a version: `--version` prints it, anything else says which copy ran and exits with
@@ -627,9 +637,11 @@ await describe({
         it({
           name: 'is monochromatic-dev/toolchain below XDG_DATA_HOME, else below HOME/.local/share, else USERPROFILE',
           fn: async () => {
-            expect(toolchainRootOf({ XDG_DATA_HOME: '/data', HOME: '/home/x', },),).toBe('/data/monochromatic-dev/toolchain',);
-            expect(toolchainRootOf({ HOME: '/home/x', },),).toBe('/home/x/.local/share/monochromatic-dev/toolchain',);
-            expect(toolchainRootOf({ XDG_DATA_HOME: '', HOME: '/home/x', },),).toBe('/home/x/.local/share/monochromatic-dev/toolchain',);
+            expect(toolchainRootOf({ XDG_DATA_HOME: '/data', HOME: FIXTURE_HOME, },),).toBe('/data/monochromatic-dev/toolchain',);
+            expect(toolchainRootOf({ HOME: FIXTURE_HOME, },),)
+              .toBe(join(FIXTURE_HOME, '.local/share/monochromatic-dev/toolchain',),);
+            expect(toolchainRootOf({ XDG_DATA_HOME: '', HOME: FIXTURE_HOME, },),)
+              .toBe(join(FIXTURE_HOME, '.local/share/monochromatic-dev/toolchain',),);
             expect(toolchainRootOf({ USERPROFILE: '/users/x', },),).toBe('/users/x/.local/share/monochromatic-dev/toolchain',);
           },
         },),
@@ -640,9 +652,9 @@ await describe({
               '/data/monochromatic-dev/toolchain',
               '/data/monochromatic-dev/toolchain-global',
             ],);
-            expect(toolchainRootsOf({ HOME: '/home/x', },),).toEqual([
-              '/home/x/.local/share/monochromatic-dev/toolchain',
-              '/home/x/.local/share/monochromatic-dev/toolchain-global',
+            expect(toolchainRootsOf({ HOME: FIXTURE_HOME, },),).toEqual([
+              join(FIXTURE_HOME, '.local/share/monochromatic-dev/toolchain',),
+              join(FIXTURE_HOME, '.local/share/monochromatic-dev/toolchain-global',),
             ],);
           },
         },),

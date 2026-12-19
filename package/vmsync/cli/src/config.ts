@@ -165,7 +165,7 @@ export const DATA_DIR: string = join(
  
  @example
  ```ts
- vmDir('alpine'); // "/home/user/.local/share/vmsync/alpine"
+ vmDir('alpine'); // "~/.local/share/vmsync/alpine"
  ```
  */
 export function vmDir(name: string,): string {
@@ -209,7 +209,7 @@ export function vmDir(name: string,): string {
  
  @example
  ```ts
- vmConfigPath('alpine'); // "/home/user/.local/share/vmsync/alpine/vmsync.jsonc"
+ vmConfigPath('alpine'); // "~/.local/share/vmsync/alpine/vmsync.jsonc"
  ```
  */
 export function vmConfigPath(name: string,): string {
