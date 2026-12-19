@@ -1598,6 +1598,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_alpine-linux_hotspot_21.0.13.1_2.tar.gz",
           "sha256": "87af8e1557222db2a29c9d055c34a317916b4ddbdb91474d04b35229d337193e"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14"
         }
       }
     },
@@ -1684,5 +1688,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:2d916e9446a60e01528ca37f3b709b587aef77401677a1db9262860576680bad"
+  "digest": "sha256:a5678c8d31c6faa6bf751d7544186cdffe7608fb7ebdfea199fcffb6cb9b3140"
 }
