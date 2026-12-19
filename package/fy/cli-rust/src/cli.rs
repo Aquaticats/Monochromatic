@@ -7,7 +7,14 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Cli = { crateArgument: string; list: boolean; function: string | undefined; words: string[]; release: boolean };
+//! type Cli = {
+//!   crateArgument: string;
+//!   list: boolean;
+//!   function: string | null;
+//!   words: string[];
+//!   expression: string | null;
+//!   release: boolean;
+//! };
 //! ```
 
 #![cfg_attr(
@@ -48,7 +55,7 @@ use std::path::PathBuf;
 ///     The parsed command line:
 ///     the crate to call or list,
 ///     whether to list its public functions,
-///     the function path,
+///     the function path or Rust expression,
 ///     the argument words,
 ///     and whether to build release.
 /// Why:
@@ -56,13 +63,21 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Cli = { crateArgument: string; list: boolean; function: string | undefined; words: string[]; release: boolean };
+/// type Cli = {
+///   crateArgument: string;
+///   list: boolean;
+///   function: string | null;
+///   words: string[];
+///   expression: string | null;
+///   release: boolean;
+/// };
 /// ```
 #[derive(Debug, Parser)]
 #[command(
     name = "rust-cli-fy",
     version,
-    about = "Calls a function of a local Rust library crate, or lists its public functions, from the command line.",
+    about = "Calls a function or evaluates an expression in a local Rust library crate, or lists its public functions, from the command line.",
+    override_usage = "rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...\n       rust-cli-fy [--release] <CRATE> --expr '<EXPRESSION>'\n       rust-cli-fy <CRATE> --list",
     long_about = None
 )]
 pub struct Cli {
@@ -100,6 +115,7 @@ pub struct Cli {
     /// ```
     #[arg(
         long = "list",
+        conflicts_with_all = ["function", "release", "expression"],
         help = "List the crate's public free functions instead of calling one",
         long_help = None
     )]
@@ -107,23 +123,23 @@ pub struct Cli {
     /// What:
     ///     `pub function: Option<String>` is the function path inside the crate's library,
     ///     such as `resolve_fs_id` or `module::function`,
-    ///     or None with `--list`.
-    ///     `Option` marks the absent case,
-    ///     while the sibling `String` cannot be absent.
+    ///     or None with `--list` or `--expr`.
+    ///     `Option<String>` lets `--expr` or `--list` replace the function;
+    ///     its sibling `String` would make a function mandatory in those modes,
+    ///     and `&str` would borrow from the process arguments.
     /// Why:
-    ///     The generated program calls the library path named here,
-    ///     and `--list` takes no function name.
+    ///     The generated program calls the library path named here in the plain-word form.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // @positional()
-    /// function: string | undefined;
+    /// function: string | null;
     /// ```
     #[arg(
         value_name = "FUNCTION",
-        required_unless_present = "list",
-        conflicts_with = "list",
-        help = "Function path inside the crate's library, for example resolve_fs_id or module::function; omit only with --list",
+        required_unless_present_any = ["list", "expression"],
+        conflicts_with_all = ["list", "expression"],
+        help = "Function path inside the crate's library, for example resolve_fs_id or module::function; omit only with --list or --expr",
         long_help = None
     )]
     pub function: Option<String>,
@@ -149,6 +165,30 @@ pub struct Cli {
         long_help = None
     )]
     pub words: Vec<String>,
+    /// What:
+    ///     `pub expression: Option<String>` is the Rust expression given with `--expr`.
+    ///     `Option<String>` means the plain-word form has no expression;
+    ///     its sibling `String` would make `--expr` mandatory.
+    /// Why:
+    ///     The expression becomes Rust source in the generated program,
+    ///     so it can name structs,
+    ///     generics,
+    ///     methods and closures.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // @option("--expr")
+    /// expression: string | null;
+    /// ```
+    #[arg(
+        long = "expr",
+        value_name = "EXPRESSION",
+        allow_hyphen_values = true,
+        conflicts_with_all = ["function", "list"],
+        help = "Rust expression compiled in the generated program and run",
+        long_help = None
+    )]
+    pub expression: Option<String>,
     /// What:
     ///     `pub release: bool` is true when `--release` is given.
     ///     `bool` is either true or false;
