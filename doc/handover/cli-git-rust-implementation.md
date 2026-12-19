@@ -265,7 +265,9 @@ Each is landed when it ends:
   their manual tags and masks landed at 19:36,
   and this agent adds a per-task declaration of the names to pass through,
   then compares the two packages again.
-- `a-beam-create-waits-for-room-under-the-processor-quota`:
+- Landed at 19:41:45,
+  no longer running,
+  `a-beam-create-waits-for-room-under-the-processor-quota`:
   with sixteen agents on Beam,
   `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
   at the account's 30 processors;
