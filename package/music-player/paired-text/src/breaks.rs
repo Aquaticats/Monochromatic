@@ -1,7 +1,11 @@
-//! Candidate boundaries in the original UTF-8 string. A cut is first a
-//! grapheme boundary, then a possible word boundary. Font advances use the
-//! host's UTF-16 indices. Never index a Rust string with a host offset.
+//! Candidate boundaries in the original UTF-8 string.
+//! A cut is first a grapheme boundary,
+//! then a possible word boundary.
+//! Font advances use the host's UTF-16 indices.
+//! Never index a Rust string with a host offset.
 
+/// Unicode grapheme and dictionary word segmentation,
+/// so cuts follow script and language rules instead of ASCII spaces.
 use icu_segmenter::{
     GraphemeClusterSegmenter,
     WordSegmenter,
@@ -11,19 +15,31 @@ use icu_segmenter::{
 /// One safe byte offset and its distance from the start of the shaped run.
 #[derive(Clone, Copy, Debug)]
 struct Boundary {
+    /// Offset from the start of the original UTF-8 text where the cut is safe.
     byte: usize,
+    /// Estimated advance up to this cut in physical pixels,
+    /// so candidates can be ranked before reshaping.
     width: f32,
+    /// Whether this cut sits on a word boundary rather than only between graphemes.
     word: bool,
 }
 
-/// Native advance estimates for ranking candidate lines. The winning lines
-/// are reshaped in isolation before they are accepted.
+/// Native advance estimates for ranking candidate lines.
+/// The winning lines are reshaped in isolation before they are accepted.
 pub(super) struct Breaks<'a> {
+    /// Original text whose byte offsets are stored in points.
     text: &'a str,
+    /// Every safe cut in text order with its estimated advance and word flag.
     points: Vec<Boundary>,
+    /// Total estimated advance of the text,
+    /// used to balance two lines around the middle.
     total: f32,
 }
 
+/// Decide whether a cut between two characters is a word boundary the renderer may wrap at.
+/// Keeps contractions,
+/// punctuation,
+/// volume numbers and acronyms whole so wrapping never changes the spelling.
 fn word_break(
     before: char,
     after: char,
@@ -48,9 +64,11 @@ fn word_break(
     return case_change || (dictionary && before != '.');
 }
 
+/// Build the candidate list once,
+/// then answer each wrapping and shortening probe without re-segmenting the text.
 impl<'a> Breaks<'a> {
-    /// The two iterators only advance. A script transition by itself does not
-    /// permit a cut inside a combining sequence or an emoji ZWJ sequence.
+    /// The two iterators only advance.
+    /// A script transition by itself does not permit a cut inside a combining sequence or an emoji ZWJ sequence.
     pub(super) fn new(
         text: &'a str,
         advances: &[f32],
@@ -96,8 +114,8 @@ impl<'a> Breaks<'a> {
         return self.points.iter().any(|point| return point.word);
     }
 
-    /// Prefer balanced words. Only a name with no ordinary breaks needs a
-    /// grapheme break here.
+    /// Prefer balanced words.
+    /// Only a name with no ordinary breaks needs a grapheme break here.
     pub(super) fn split(&self) -> Option<(&'a str, &'a str)> {
         let mut choice = None;
         let mut best = (true, f32::INFINITY);
@@ -113,8 +131,10 @@ impl<'a> Breaks<'a> {
         return Some((first.trim_end(), last.trim_start()));
     }
 
-    /// Remove the word next to a wrap on its wider line. Both ends must
-    /// still have a word. This is one candidate, independent of name length.
+    /// Remove the word next to a wrap on its wider line.
+    /// Both ends must still have a word.
+    /// This is one candidate,
+    /// independent of name length.
     pub(super) fn compact(
         &self,
         wider_first: bool,
@@ -145,9 +165,10 @@ impl<'a> Breaks<'a> {
         return Some((format!("{prefix}…{suffix}"), graphemes(missing)));
     }
 
-    /// The prefix and suffix remain in reading order, even when the renderer
-    /// paints them in another direction. A very long indivisible word may
-    /// have to yield at a grapheme. Never discard an entire end by accident.
+    /// The prefix and suffix remain in reading order,
+    /// even when the renderer paints them in another direction.
+    /// A very long indivisible word may have to yield at a grapheme.
+    /// Never discard an entire end by accident.
     pub(super) fn edge(
         &self,
         prefix: bool,
@@ -219,8 +240,8 @@ impl<'a> Breaks<'a> {
         ));
     }
 
-    /// Opening punctuation may introduce an ellipsis, even though it would
-    /// be a poor last character before an ordinary line break.
+    /// Opening punctuation may introduce an ellipsis,
+    /// even though it would be a poor last character before an ordinary line break.
     pub(super) fn opener_after(
         &self,
         prefix: &str,
@@ -229,6 +250,8 @@ impl<'a> Breaks<'a> {
         return "（「『【《([{«".contains(ch).then_some(ch);
     }
 
+    /// Smallest visible fragment at the start,
+    /// used when an indivisible word must still leave one cluster.
     pub(super) fn first_grapheme(&self) -> &'a str {
         return &self.text[..self
             .points
@@ -236,12 +259,15 @@ impl<'a> Breaks<'a> {
             .map_or(self.text.len(), |point| return point.byte)];
     }
 
+    /// Smallest visible fragment at the end,
+    /// used when an indivisible word must still leave one cluster.
     pub(super) fn last_grapheme(&self) -> &'a str {
         return &self.text[self.points.last().map_or(0, |point| return point.byte)..];
     }
 }
 
-/// Count visible units, without favoring longer UTF-8 encodings or splitting emoji.
+/// Count visible units,
+/// without favoring longer UTF-8 encodings or splitting emoji.
 pub(super) fn graphemes(text: &str) -> usize {
     return GraphemeClusterSegmenter::new()
         .segment_str(text)

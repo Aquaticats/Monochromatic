@@ -168,6 +168,9 @@ export function beamShell({ name, }: { readonly name: string; },): Promise<void>
  @param network - whether the guest gets a network device; a Beam machine has the
  provider's interface, so `none` is refused here
 
+ @param quotaWaitSeconds - longest the create waits for room under the account
+ processor quota, in seconds, or omitted for no deadline
+
  @param vcpus - fewest virtual CPUs the fresh machine may have
 
  @param words - words the caller gave, which become the line the guest's shell
@@ -188,12 +191,14 @@ export function beamRun({
   from,
   memoryGiB,
   network,
+  quotaWaitSeconds,
   vcpus,
   words,
 }: {
   readonly from?: string;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
+  readonly quotaWaitSeconds?: number;
   readonly vcpus?: number;
   readonly words: readonly string[];
 },): Promise<RunOutcome> {
@@ -205,6 +210,7 @@ export function beamRun({
     ...(from !== undefined ? { from, } : {}),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
+    ...((quotaWaitSeconds === undefined) ? {} : { quotaWaitSeconds, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     words,
     ops: {

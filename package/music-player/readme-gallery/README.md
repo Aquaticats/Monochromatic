@@ -1,64 +1,63 @@
-# readme-gallery
+# Music Player screenshot gallery
 
-Builds the invented library the music player's README gallery shows,
-drives the release build in the nested Wayland compositor to capture the desktop gallery,
-drives the debug build on Android emulators to capture the Android gallery,
-and picks the AVIF settings of every capture.
+The [player README](../README.md#gallery) shows the actual apps in both colour schemes.
+Use this package to create the [documented views](doc/states.md) with invented music,
+then check the [capture record](doc/captures.md) for dimensions,
+crop rectangles and AVIF quality.
 
-Unapproved and non-final:
-this document was written by an agent,
-the owner has not read it,
-and what it describes is open until the round's report says what was checked.
+## Capture the apps
 
-## What it does
+- `library` generates FLAC tones in artist folders and nested albums.
+  A second library holds loose files for the template preview.
+- `capture:desktop` opens the desktop release build in a nested Wayland compositor with a private audio sink.
+  The driver waits for keyboard focus and peak analysis before acting.
+  It seeks with `Alt+Shift+Right` and verifies the reported position.
+  A fixed click used to press Previous when the mode controls wrapped.
+- `capture:android` boots disposable emulators on the host GPU.
+  Each private ADB server starts with `--one-device` before its emulator.
+  The driver checks the display dimensions before cropping out the system bars.
+- `avif` measures the encoder settings for each PNG.
+  Full and named runs share one concurrency gate sized to the host's CPUs and available memory (1 GiB per slot),
+  start the largest captures first,
+  and run each image's widening cells concurrently without batch barriers.
 
-Four commands,
-run as the package's tasks:
+### Refresh part of the gallery
 
-- `library` writes the invented music library the README shows:
-  generated FLAC tones with invented names,
-  artists across the alphabet,
-  Japanese,
-  Chinese and Korean folders and titles,
-  a one-character folder and track,
-  an extremely long folder and title,
-  nested albums,
-  varied lengths and true peaks,
-  and loose tracks at the root.
-  It writes a second,
-  loose-only library as well,
-  for the Settings state where the example track sits in no folder.
-- `capture:desktop` starts one session per window shape and colour scheme in the nested compositor,
-  drives the app with real keys and clicks,
-  waits on the app's own state lines rather than on fixed sleeps,
-  and writes one stripped PNG per view.
-  The library's CJK names are drawn by this machine's Noto CJK fonts.
-- `capture:android` starts one emulator per device as its own systemd user unit,
-  headful on the host GPU,
-  from a private reflink copy of the owned AVD and from a 360 dp phone AVD made from the installed system image;
-  it pushes the invented library into the guest,
-  drives the debug build over adb by the app's own accessibility labels,
-  crops each capture to the rectangle the platform's insets leave,
-  and writes one stripped PNG per view.
-- `avif` searches the encoder settings of every PNG and writes the AVIF the README links to;
-  `avif -- --only <image>` searches that one image and keeps what the earlier run measured for every other image,
-  in `target/gallery/avif-measurements.json` and in the capture list,
-  so it needs that file from an earlier full run:
-  with none,
-  every other image's line in the capture list reads as not searched until a full `avif` run.
+Pass a single name or a comma-separated selection to `--only`.
+Use session names for capture and image names without extensions for encoding.
+Selected Android sessions share one launch per device.
+The capture tables determine the order.
+An unknown name stops the selection.
 
-Both captures take `--only <session>`:
-`capture:desktop -- --only two-pane-light` starts that one desktop session,
-and `capture:android -- --only fold-cover-light` that one Android session.
-A narrowed run keeps what an earlier run measured for every image it did not shoot:
-the record keeps those entries in the session table's order,
-then the images this run shot,
-with the sizes and crops the runs that shot them measured,
-and the run logs how many entries it kept.
-A run without `--only` writes every image of its table.
-Either way the record's `commit` and `host` lines name the latest run,
-so a record assembled from several runs is headed by the newest commit,
-while each image below keeps the size the run that shot it measured.
+```sh
+# Run from the repository root after preparing the apps and the generated library.
+task-run //package/music-player/readme-gallery:capture:desktop -- --only two-pane-light,two-pane-dark
+task-run //package/music-player/readme-gallery:capture:android -- --only fold-inner-light,fold-inner-dark
+task-run //package/music-player/readme-gallery:avif -- --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
+```
+
+Both full and named AVIF runs share one concurrency gate across all images and their widening cells,
+sized from the host's CPU count and available memory (`MemAvailable` on Linux,
+1 GiB per slot).
+The second phase tests only the three non-reference cells that won across the 2026-12-04 and 2026-12-18 runs
+(`s6 422 ssim`,
+`s6 420 ssim` and `s6 420 iq`);
+every speed 10 cell,
+every `psnr` cell,
+`s6 422 iq` and `s6 444 iq` had zero wins and were permanently removed.
+Each search writes its own candidate directory and the task writes one combined record.
+Keep the PNGs and `target/gallery/avif-measurements.json` from the last full run.
+A partial run keeps existing measurements for the images it skips.
+Check that their PNGs are still identical before reusing them.
+After a partial capture,
+encode every changed image before publishing the list.
+
+The `commit` and `host` fields identify the last run of each capture tool.
+The app can come from a different build.
+Check the desktop binary's `--version` and the APK version before capturing.
+Record which builds supplied the pictures with the [release checks](../../../doc/runbook/release-the-music-player.md).
+
+## Build and run
 
 The library's names follow the owner's answer of 2026-12-02T20:34-05:00:
 "The generated library should have CJK,
@@ -69,11 +68,12 @@ as the library answer of 2026-12-02T20:26:37-05:00 asked.
 
 ```sh
 # the release build the desktop capture drives, and the debug build the Android one drives
-mise run //package/music-player/desktop-app:build
-mise run //package/music-player/android-app:build
+task-run //package/music-player/desktop-app:build
+task-run //package/music-player/android-app:notices
+task-run //package/music-player/android-app:build
 
 # library, captures and AVIFs
-mise run //package/music-player/readme-gallery:gallery
+task-run //package/music-player/readme-gallery:gallery
 ```
 
 `capture:android` wants a headful emulator it can start itself,
@@ -152,7 +152,9 @@ scoring at display size instead would discard the detail the three-pixel capture
 The encoder is `avifenc` of the system `libavif` package,
 as the desktop runner already depends on the system ImageMagick.
 
-Measured at the bar of 85 over the gallery's 100 captures:
+### AVIF measurements from December 4 (2026-12-04T02:09:05-05:00)
+
+The search at the bar of 85 covered the 100 captures available then.
 unit `music-player-readme-gallery-avif-at-bar-85-2026-12-04`,
 which ended at 2026-12-04T01:18:03-05:00,
 searched every desktop capture,
@@ -176,7 +178,8 @@ on 2026-12-03,
 over that day's 34 captures,
 a bright capture of this app's text topped out near 88.7 at any lossy setting,
 while the dark theme cleared 90 at quality 70.
-At the first search at 85 the 69 images that had an AVIF at 90 shrank from 12,516,558 bytes to 2,699,448 bytes together.
+At the first search at 85,
+the 69 images that had an AVIF at 90 shrank from 12,516,558 bytes to 2,699,448 bytes together.
 Each image is searched separately,
 so the settings are per image,
 not per theme.
@@ -227,41 +230,31 @@ The row menu is opened the way a person opens it on a phone,
 by holding the playing row for 800 ms;
 the key binding's own route reached nothing through `adb shell input`.
 
-Search is typed by the app's own clear control and checked against the field's `EditText` node,
-and the keyboard is closed by Back and checked against `dumpsys input_method` before any frame is shot,
-because a frame with the system keyboard over it is not a frame of the app.
-A deck that still offers Play fails the session too,
-so every playing frame shows Pause.
+Search waits for the query in the `EditText` field and for the on-screen keyboard to close.
+A wide display can show the same title in the deck and in Search.
+Only a result under the field and in its column is a target.
+The Settings button must reappear after the tap.
+The driver also checks that the deck offers Pause before taking a playing frame.
 
-Every step names a control by the text or the accessibility description the app publishes,
-never by a coordinate,
-so one step set works on every setup:
-`steps.ts` holds the vocabulary and the playing,
-seeking and Search steps,
-`steps-views.ts` the Settings,
-template and first-run steps,
-and `session.ts` turns each into a tap or a wait.
+## What the Android capture shows
 
-## What the Android capture shoots
-
-`capture:android` writes 46 images.
-The cover display shows every view in both colour schemes:
-the library,
+The Fold cover shows the library,
+a long folder and title,
 the row menu,
-the folder picker,
-Search with results and with none,
+folder picker,
+Search with and without results,
 Settings,
-the Licenses page,
-the template editor,
-the File details notice,
-the notice after Move to trash,
-the paused deck,
-the Shuffle mode,
-the first-run pane of a device whose music permission is refused,
-and the platform's media card on the notification shade and on the lock screen.
-The Fold's inner display,
-the Fold half-opened in tabletop posture,
-the 360 dp phone and that phone in landscape show their player and Search.
+Licenses,
+template editor,
+File details,
+Undo,
+paused playback,
+folder shuffle,
+the first-run page after denying music access and the system's media cards.
+The open Fold shows the license notices beside the settings list.
+Its inner display,
+the tabletop posture and the phone in both orientations show the player and Search.
+See the [view inventory](doc/states.md) for exclusions.
 
 ## What it needs from the guest
 
@@ -284,7 +277,7 @@ The media card is the platform's own drawing of the app's playback session,
 so both of its views are cropped to the card the platform reports in its accessibility tree,
 not to the app's content rectangle,
 and the list states the card's rectangle for those two files.
-The platform draws the card in its own container colour,
-so its light and dark files are the same picture
-(0.49 % of the notification card's pixels differ between them and 0.016 % of the lock screen card's,
-measured with `magick compare -metric AE` on 2026-12-03).
+The platform picks its own background for the card.
+On the December 3 captures,
+0.49 % of the notification card's pixels differ between them and 0.016 % of the lock screen card's,
+measured with `magick compare -metric AE` on 2026-12-03.

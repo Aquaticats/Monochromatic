@@ -15,6 +15,7 @@
  @packageDocumentation
  */
 
+import { wait, } from '@monochromatic-dev/async-time-core/ts';
 import {
   logger,
 } from '@monochromatic-dev/logger-core/ts';
@@ -29,6 +30,10 @@ import {
   uiNodes,
 } from './driver.ts';
 import { waitForLabel, } from './labels.ts';
+import {
+  MAIN_COMPONENT,
+  START_SETTLE_MS,
+} from './paths.ts';
 import {
   LABEL_WAIT_MS,
 } from './steps.ts';
@@ -221,5 +226,24 @@ export async function refusePermissionDialog(
     ],
   },);
   logger.debug(`session ${sessionLabel}: the system's permission dialog was refused`,);
+  // A second denial on the Fold returned to the launcher. Open the same guest activity if the pane is absent.
+  await wait(START_SETTLE_MS,);
+  /**
+   The first-run pane has an Allow access action after a refusal.
+   */
+  const settled = await uiNodes({ target: adb, },);
+  if (!settled.some(function allowAccess(node,) {
+    return node.text === 'Allow access';
+  },)) {
+    await adbShell({
+      target: adb,
+      args: [
+        'am',
+        'start',
+        '-n',
+        MAIN_COMPONENT,
+      ],
+    },);
+  }
   return true;
 }

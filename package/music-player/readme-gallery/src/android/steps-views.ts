@@ -15,6 +15,7 @@
  @packageDocumentation
  */
 
+import { LONGEST_TRACK_TITLE, } from '../library-spec.data.ts';
 import {
   description,
   descriptionPrefix,
@@ -140,6 +141,7 @@ export function trashSteps(
  */
 export function emptySteps(): readonly AndroidStep[] {
   return [
+    { does: 'refusePermissionDialog', },
     {
       does: 'waitFor',
       label: text('Allow access',),
@@ -237,6 +239,16 @@ export function mainDeviceSteps(): readonly AndroidStep[] {
     ...detailsSteps(),
     ...pausedSteps(),
     ...searchNoneSteps(),
+    ...playSteps({
+      query: 'equally',
+      track: `01 ${LONGEST_TRACK_TITLE}`,
+    },),
+    ...seekSteps(),
+    { does: 'ensurePlaying', },
+    {
+      does: 'shot',
+      view: 'wrapped',
+    },
   ];
 }
 

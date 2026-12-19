@@ -101,6 +101,17 @@ await describe({
           },
         },),
         it({
+          name: 'accepts --version without a package',
+          fn: async () => {
+            /**
+             Parsed options for the version probe Pants runs.
+             */
+            const options = parseCliOptions(['--version',],);
+            expect(options.version,).toBe(true,);
+            expect(options.packagePath,).toBe('',);
+          },
+        },),
+        it({
           name: 'rejects a missing package',
           fn: async () => {
             let caught: unknown;

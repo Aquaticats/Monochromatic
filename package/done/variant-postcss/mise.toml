@@ -36,10 +36,12 @@ extends = "watch:build:js:node"
 [tasks."serve:site"]
 hide = true
 description = "Start Done once"
+timeout = "24h"
 run = "node src/server.ts"
 
 [tasks."dev:site"]
 description = "Start Done in watch mode"
+timeout = "24h"
 run = "mise watch --watch src --restart serve:site"
 
 # start:site intentionally omitted -- production is managed by the
@@ -47,11 +49,13 @@ run = "mise watch --watch src --restart serve:site"
 
 [tasks."dev"]
 description = "Start Done in watch mode alongside a local llama.cpp inference server"
+timeout = "24h"
 run = [{ tasks = ["dev:llama", "dev:site"] }]
 
 [tasks."dev:llama"]
 hide = true
 description = "Start llama-server with default model (LFM2.5-1.2B-Instruct-Q4_K_M)"
+timeout = "24h"
 run = "llama-server --hf-repo LiquidAI/LFM2.5-1.2B-Instruct-GGUF --hf-file LFM2.5-1.2B-Instruct-Q4_K_M.gguf --ctx-size 4096 --host 127.0.0.1 --port 8080"
 
 [tasks.lint]

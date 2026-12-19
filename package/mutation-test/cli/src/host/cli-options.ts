@@ -56,6 +56,10 @@ const DEFAULT_PIDS_LIMIT = 512;
 export type CliOptions = OrchestrateOptions & {
   dryRun: boolean;
   reportFile: string;
+  /**
+   Whether the caller asked only for the CLI version.
+   */
+  version: boolean;
 };
 
 //endregion Parsed option shape
@@ -150,6 +154,7 @@ export function parseCliOptions(argv: readonly string[],): CliOptions {
     sourceFiles: [] as string[],
     fullSuite: false,
     dryRun: false,
+    version: false,
     shardSize: DEFAULT_SHARD_SIZE,
     containers: DEFAULT_CONTAINERS,
     memory: '2g',
@@ -171,7 +176,11 @@ export function parseCliOptions(argv: readonly string[],): CliOptions {
      */
     const arg = argv[state.cursor] ?? '';
 
-    if (arg === '--package') {
+    if (arg === '--version') {
+      state.version = true;
+      state.cursor += 1;
+    }
+    else if (arg === '--package') {
       state.packagePath = flagValue({
         argv,
         cursor: state.cursor,
@@ -303,7 +312,7 @@ export function parseCliOptions(argv: readonly string[],): CliOptions {
     }
   }
 
-  if (state.packagePath === '')
+  if ((state.packagePath === '') && (!state.version))
     throw new Error('--package <repo-relative path> is required',);
 
   return {
@@ -312,6 +321,7 @@ export function parseCliOptions(argv: readonly string[],): CliOptions {
     sourceFiles: state.sourceFiles,
     fullSuite: state.fullSuite,
     dryRun: state.dryRun,
+    version: state.version,
     shardSize: state.shardSize,
     containers: state.containers,
     resources: {

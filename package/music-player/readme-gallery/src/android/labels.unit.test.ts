@@ -12,12 +12,16 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { UiNode, } from './driver.ts';
-import { labelMatches, } from './labels.ts';
+import {
+  matchingNodes,
+  labelMatches,
+} from './labels.ts';
 import {
   description,
   descriptionPrefix,
   DISMISS_PREFIX,
   MENU_DETAILS_ACTION,
+  PLAY_TRACK,
   text,
   textContaining,
 } from './steps.ts';
@@ -46,6 +50,35 @@ const DETAILS_ROW: UiNode = {
 await describe({
   name: labelMatches.name,
   children: [
+    it({
+      name: 'selects the search result when the deck repeats its title on the unfolded phone',
+      fn: async () => {
+        // Fold accessibility dump while the search for paper and the matching deck were both visible.
+        const deck = {
+          ...DETAILS_ROW,
+          text: PLAY_TRACK,
+          rect: { left: 506, top: 1_199, right: 831, bottom: 1_317, },
+        };
+        const field = {
+          ...DETAILS_ROW,
+          className: 'android.widget.EditText',
+          text: 'paper',
+          rect: { left: 1_232, top: 118, right: 1_996, bottom: 235, },
+        };
+        const row = {
+          ...deck,
+          rect: { left: 1_233, top: 300, right: 1_574, bottom: 359, },
+        };
+        const nodes = [deck, field, row,];
+        const cover = [field, row,];
+        const label = { ...text(PLAY_TRACK,), inSearchResults: true, };
+        expect(matchingNodes({ label, nodes, },),).toEqual([row,],);
+        expect(matchingNodes({ label, nodes: cover, },),).toEqual([row,],);
+        expect(matchingNodes({ label, nodes: [deck, field,], },),).toEqual([],);
+        expect(matchingNodes({ label, nodes: [row,], },),).toEqual([],);
+        expect(matchingNodes({ label: text(PLAY_TRACK,), nodes, },),).toEqual([deck, row,],);
+      },
+    },),
     it({
       name: 'matches an exact label only on the whole attribute',
       fn: async () => {
