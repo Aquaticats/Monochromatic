@@ -477,3 +477,11 @@ export * from './index-of-the-agent-watch-and-send-back.ts';
  The landing lock's library surface.
  */
 export * from './index-of-the-landing-lock.ts';
+
+/**
+ The branch selection a landing reads: the one local branch a settings' `find` text names.
+ */
+export {
+  BranchSelectionError,
+  branchNamedBy,
+} from './branch-and-key-of-a-landing.ts';
