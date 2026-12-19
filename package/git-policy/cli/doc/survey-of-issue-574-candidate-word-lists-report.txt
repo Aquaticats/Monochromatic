@@ -4,7 +4,7 @@
 Read-only round; it decides nothing and the owner declares completion.
 The run was ended once by a provider's server error and resumed on the same tree; nothing of the task changed with it.
 
-Worktree: `/home/user/Monochromatic/.claude/worktrees/pi-survey-issue-574-which-names-count-as-understood-candidate-word-lists-measured-on-the-repositorys-own-branch-and-worktree-names`,
+Worktree: `@{HOME}/Monochromatic/.claude/worktrees/pi-survey-issue-574-which-names-count-as-understood-candidate-word-lists-measured-on-the-repositorys-own-branch-and-worktree-names`,
 branch `docs/survey-issue-574-which-names-count-as-understood-candidate-word-lists-measured-on-the-repositorys-own-branch-and-worktree-names`,
 fast-forwarded from `main` `aac197c6b8bb3166ca9ee0630ee7433761babec5` (2026-12-02T22:12:56-05:00) before the
 count was re-run, and every number is from that tree; the first reading, on `27ebe5759424`, is kept beside it as

@@ -1,6 +1,7 @@
 /**
  Checks that each of the four shadow tools' `release.wait` target requires what its release actually holds: the four
- Linux archives (gnu and static musl on x86_64 and aarch64) and the checksums file.
+ Linux archives (gnu and static musl on x86_64 and aarch64), the checksums file, and for chromapm the macOS arm64 archive
+ its release adds beside them.
 
  The shared wait command's default asset list names only the two gnu archives, so a target that leaves the list alone
  reports `PUBLISHED` for a release that never received a static musl archive or its checksums file. The four targets are
@@ -59,6 +60,11 @@ const LINUX_TARGETS: readonly string[] = [
 const CHECKSUMS_TEMPLATE = '{crate}-{version}-sha256sums.txt';
 
 /**
+ The macOS arm64 target `chromapm` releases an archive for, built on GitHub's arm64 macOS runner.
+ */
+const MACOS_TARGET = 'aarch64-apple-darwin';
+
+/**
  The `--asset-template` values every one of the four targets must pass, in the order a report lists them.
  */
 const EXPECTED_ASSET_TEMPLATES: readonly string[] = [
@@ -67,6 +73,20 @@ const EXPECTED_ASSET_TEMPLATES: readonly string[] = [
   },),
   CHECKSUMS_TEMPLATE,
 ];
+
+/**
+ The `--asset-template` values one package's target must pass: the four Linux archives and the checksums file, plus for
+ `chromapm` the macOS arm64 archive its release carries beside them.
+ */
+function expectedAssetTemplatesFor(packageName: string,): readonly string[] {
+  if (packageName !== 'chromapm')
+    return EXPECTED_ASSET_TEMPLATES;
+  return [
+    ...EXPECTED_ASSET_TEMPLATES.slice(0, -1,),
+    `{crate}-{version}-${MACOS_TARGET}.tar.gz`,
+    CHECKSUMS_TEMPLATE,
+  ];
+}
 
 //endregion
 
@@ -104,8 +124,7 @@ function quotedStringsIn(text: string,): readonly string[] {
 function waitTargetOf({ packageName, text, }: { readonly packageName: string; readonly text: string; },): ShadowWaitTask {
   const openMarker = 'adhoc_tool(';
   const closeMarker = '\n)';
-  let from = 0;
-  while (from < text.length) {
+  for (let from = 0; from < text.length;) {
     const open = text.indexOf(openMarker, from,);
     if (open === (-1)) break;
     const close = text.indexOf(closeMarker, open + openMarker.length,);
@@ -206,13 +225,14 @@ await describe({
       },
     },),
     it({
-      name: 'require the four Linux archives and the checksums file, which the shared defaults do not',
+      name: 'require the four Linux archives, chromapm\'s macOS archive and the checksums file, which the shared defaults do not',
       fn: async function requiresEveryAsset() {
         const short = SHADOW_WAIT_TASKS.filter(function lacks(task,) {
           const templates = assetTemplatesOf(task.words,);
-          return (templates.length !== EXPECTED_ASSET_TEMPLATES.length)
+          const expected = expectedAssetTemplatesFor(task.packageName,);
+          return (templates.length !== expected.length)
             || templates.some(function differs(template, index,) {
-              return template !== EXPECTED_ASSET_TEMPLATES[index];
+              return template !== expected[index];
             },);
         },).map(function nameTask(task,) {
           return `${task.packageName}: ${assetTemplatesOf(task.words,)
