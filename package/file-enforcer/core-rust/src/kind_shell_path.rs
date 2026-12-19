@@ -174,7 +174,11 @@ fn read_declaration_entries(
 ///  Quote text as one bash single-quoted literal.
 /// Why:
 ///  Every generated path is quoted at the point it is written,
-/// so spaces, quotes, `$`, backslashes, newlines and stars stay literal.
+/// so spaces,
+///  quotes,
+///  `$`,
+///  backslashes,
+///  newlines and stars stay literal.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

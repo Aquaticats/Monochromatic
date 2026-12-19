@@ -199,7 +199,9 @@ Every path is absolute under the checkout root file-enforcer runs in,
 and each is quoted for its shell where it is written.
 Bash appends each missing folder behind the current `PATH` with a `case ":$PATH:" in` guard and exports `PATH`;
 fish calls `fish_add_path --path --append`.
-No generated line holds a regular expression or calls `jq`, `sed`, `grep` or `awk`.
+No generated line holds a regular expression or calls `jq`,
+`sed`,
+`grep` or `awk`.
 A folder name holding `:` or a line break is refused with `path-entry-unrepresentable` naming it.
 
 A shell loads the generated files by sourcing them:
