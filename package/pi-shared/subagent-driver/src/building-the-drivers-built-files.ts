@@ -2,8 +2,8 @@
  Building this package's own built files, the way the package's own `build` task does it.
 
  The bundler is called directly and not through the package's `build` task, for the reason the plugin refresh calls it directly
- (`./building-every-pi-plugin-that-owes-a-build.ts`): three nested `mise run` tasks measured 7.6 to 7.7 s a declaring package against
- 0.6 s of rolldown, and every second here is a second a batch's start waits. What the package declares must run before its bundle is run
+ (`./building-every-pi-plugin-that-owes-a-build.ts`): the task runner's nested commands measured 7.6 to 7.7 s a declaring package
+ against 0.6 s of rolldown, and every second here is a second a batch's start waits. What the package declares must run before its bundle is run
  first, by the same module, so a package that writes a file its bundle imports is built here as its own build would build it.
 
  @module

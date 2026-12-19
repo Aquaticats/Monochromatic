@@ -17,7 +17,7 @@ export type DriverBuildRequest = {
   readonly checkoutFolder: string;
 
   /**
-   How a command is run, which is how git, mise and the bundler are asked.
+   How a command is run, which is how git, Pants and the bundler are asked.
    */
   readonly run: RunCommand;
 };

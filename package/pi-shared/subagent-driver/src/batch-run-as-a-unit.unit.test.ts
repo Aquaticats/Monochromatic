@@ -233,7 +233,7 @@ await describe({
               batchFile: '/runs/agents-batch-round-231.json',
               deadlineSeconds: 7_200,
               outputFile: '/runs/agents-batch-round-231.out',
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               node: '/bin/node',
               batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
@@ -275,7 +275,7 @@ await describe({
               batchFile: '/runs/agents-batch-round-231.json',
               deadlineSeconds: 7_200,
               outputFile: '/runs/agents-batch-round-231.out',
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               node: '/bin/node',
               batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
@@ -306,7 +306,7 @@ await describe({
               batchFile: '/runs/agents-batch-round-231.json',
               deadlineSeconds: 7_200,
               outputFile: '/runs/agents-batch-round-231.out',
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               node: '/bin/node',
               batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
@@ -335,7 +335,7 @@ await describe({
               batchFile: `/runs/${forms[0]}/agents-batch-round-231.json`,
               deadlineSeconds: 7_200,
               outputFile: `/runs/${forms[1]}/agents-batch-round-231.out`,
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               node: '/bin/node',
               batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
@@ -360,7 +360,7 @@ await describe({
               batchFile: '/runs/agents-batch-round-231.json',
               deadlineSeconds: 7_200,
               outputFile: '/runs/agents-batch-round-231.out',
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               poolLimits: `${NEURALWATT_KIMI_FLEX.name}=${String(NEURALWATT_KIMI_FLEX.limit,)}`,
               node: '/bin/node',
@@ -374,7 +374,7 @@ await describe({
               batchFile: '/runs/agents-batch-round-231.json',
               deadlineSeconds: 7_200,
               outputFile: '/runs/agents-batch-round-231.out',
-              pathOfMiseEnvironment: '/bin',
+              pathOfSession: '/bin',
               home: '/home/a',
               node: '/bin/node',
               batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts',
@@ -424,7 +424,7 @@ await describe({
             },);
             await writeProgram({
               folder: folder.bins,
-              name: 'mise',
+              name: 'launcher',
               body: `printf '%s\\n' '/bin:/usr/bin'`,
             },);
             /**
@@ -467,7 +467,7 @@ await describe({
             },);
             await writeProgram({
               folder: reopened.bins,
-              name: 'mise',
+              name: 'launcher',
               body: `printf '%s\\n' '/bin:/usr/bin'`,
             },);
             await runTheCommand({
@@ -491,7 +491,7 @@ await describe({
             },);
             await writeProgram({
               folder: bare.bins,
-              name: 'mise',
+              name: 'launcher',
               body: `printf '%s\\n' '/bin:/usr/bin'`,
             },);
             await runTheCommand({

@@ -69,8 +69,8 @@ export const PI_EXTENSIONS_FIELD = 'extensions';
 export const SOURCE_ENTRY_EXTENSION = '.ts';
 
 /**
- The command a person mends one plugin with by hand, which the line naming a failed rebuild carries, spelled as the package's own
- `mise.toml` declares its build task.
+ The target a person mends one plugin with by hand, which the line naming a failed rebuild carries, spelled as the package's own
+ Pants build target.
  */
 export const BUILD_TASK_OF_A_PLUGIN = 'build';
 
@@ -301,8 +301,8 @@ export function linesOfTheFilesRebuilt({
 }
 
 /**
- The `mise` task path that builds one plugin by hand, as this repository spells a package's tasks: `//` and the package's folder below
- the checkout, with forward slashes whatever the platform's separator is.
+ The Pants target path that builds one plugin by hand, as this repository spells a package's tasks: `//` and the package's folder
+ below the checkout, with forward slashes whatever the platform's separator is.
 
  @param name - the plugin's folder below the checkout
 
@@ -352,7 +352,7 @@ export function lineOfAFailedRebuild({
 },): string {
   return `pi plugins: could not rebuild ${plugin.name} in ${mainCheckout} for main at ${head} (${reason}), so this start loads the file`
     + ` built before it at ${plugin.builtFile}; mend it by hand with`
-    + ` mise run ${taskPathOfPlugin({ name: plugin.name, },)}:${BUILD_TASK_OF_A_PLUGIN}`;
+    + ` pants --no-pantsd export-codegen ${taskPathOfPlugin({ name: plugin.name, },)}:${BUILD_TASK_OF_A_PLUGIN}`;
 }
 
 /**

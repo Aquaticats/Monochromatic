@@ -1,14 +1,14 @@
 /**
- Every task of this package hands every word it was given to its command, and a command answers `--help` with its usage line and a
- zero status.
+ Every command of this package hands every word it was given to its command, and answers `--help` with its usage line and a zero
+ status.
 
- On 2026-11-11 `mise run //package/pi-shared/subagent-driver:start-reviews-of-finished-branches -- --help` printed a syntax error
- instead of help: mise appends a word its task's `usage` spec does not claim to the task's script text, `--help` is mise's own flag,
- and the task was a `node -e` script, so the word landed in the program. The same append, on a task that runs its command as a
- plain command line, hands the word to the command as an argument.
+ On 2026-11-11 a task run of `start-reviews-of-finished-branches` with `--help` printed a syntax error instead of help: the task
+ runner appended a word its task's `usage` spec did not claim to the task's text, `--help` was the runner's own flag, and the task was
+ a `node -e` script, so the word landed in the program. The repository's tasks now run a command's source with node directly, so the
+ word arrives as an argument and the command answers it here.
 
- Each test here runs a real `mise task`, which is the layer that was broken, so the words, the task body and the command are all
- the ones a coordinator runs.
+ Each test here runs the command's own source, which is what a Pants target of this package runs, so the words, the entry and the
+ command are all the ones a coordinator runs.
 
  @module
  */
@@ -21,10 +21,7 @@ import {
   mkdtemp,
   rm,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-} from 'node:path';
+import { join, } from 'node:path';
 import { promisify, } from 'node:util';
 import {
   describe,
@@ -34,9 +31,9 @@ import {
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 /**
- Every task of this package that runs one of its commands, named as `mise run` names it.
+ Every command of this package whose source file has the command's own name.
  */
-const TASKS_RUNNING_A_COMMAND: readonly string[] = [
+const COMMANDS_RUNNING_A_COMMAND: readonly string[] = [
   'start-pi-run-in-a-worktree',
   'start-pi-run-when-a-pool-has-room',
   'retry-pi-run-start-until-a-pool-has-room',
@@ -62,18 +59,18 @@ const TASKS_RUNNING_A_COMMAND: readonly string[] = [
 ];
 
 /**
- The package folder, which holds the `mise.toml` whose tasks these are and is where `mise run` is started.
+ The package's source folder, which holds the commands' source files.
  */
-const PACKAGE_FOLDER = dirname(new URL(import.meta.url,).pathname,);
+const SOURCE_FOLDER = import.meta.dirname;
 
 /**
- Seconds one task may take. Each of these commands answers help before it reads an option, so what it costs is mise reading its
- configuration and one Node start; the bound only keeps a task that hangs from holding the test.
+ Seconds one command may take. Each of these commands answers help before it reads an option, so what it costs is one Node start;
+ the bound only keeps a command that hangs from holding the test.
  */
-const TASK_SECONDS = 120;
+const COMMAND_SECONDS = 120;
 
 /**
- A temporary folder a task test may write in, removed when the test ends.
+ A temporary folder a command test may write in, removed when the test ends.
  */
 type TemporaryFolder = {
   /**
@@ -88,7 +85,7 @@ type TemporaryFolder = {
 };
 
 /**
- Makes one temporary folder for a task test.
+ Makes one temporary folder for a command test.
 
  @returns the folder and its disposer
 
@@ -101,7 +98,7 @@ async function makeTemporaryFolder(): Promise<TemporaryFolder> {
   /**
    The folder's path.
    */
-  const path = await mkdtemp(join(scratchRoot(), 'pi-task-stdin-',),);
+  const path = await mkdtemp(join(scratchRoot(), 'pi-command-stdin-',),);
   return {
     path,
     async [Symbol.asyncDispose](): Promise<void> {
@@ -127,29 +124,29 @@ const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promis
 const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,);
 
 /**
- Runs one `mise` task with text on standard input and answers what it printed.
+ Runs one command's source with text on standard input and answers what it printed.
 
- @param task - the task's name
+ @param command - the command's name, whose source file is `<command>.ts`
 
- @param words - the task's arguments after `--`
+ @param words - the command's arguments
 
  @param input - the text written to standard input
 
  @returns its status and both streams
 
- @throws Error when the task ended without a status or missed its bound
+ @throws Error when the command ended without a status or missed its bound
 
  @example
  ```ts
- const ended = await taskWithInput({ task: 'a-task', words: ['--check'], input: '{}', });
+ const ended = await commandWithInput({ command: 'a-command', words: ['--check'], input: '{}', });
  ```
  */
-async function taskWithInput({
-  task,
+async function commandWithInput({
+  command,
   words,
   input,
 }: {
-  readonly task: string;
+  readonly command: string;
   readonly words: readonly string[];
   readonly input: string;
 },): Promise<{
@@ -159,18 +156,16 @@ async function taskWithInput({
 }> {
   return await new Promise(function run(resolve, reject,) {
     /**
-     The `mise` child.
+     The command's child process.
      */
     const child = spawn(
-      'mise',
+      process.execPath,
       [
-        'run',
-        task,
-        '--',
+        join(SOURCE_FOLDER, `${command}.ts`,),
         ...words,
       ],
       {
-        cwd: PACKAGE_FOLDER,
+        cwd: SOURCE_FOLDER,
         stdio: [
           'pipe',
           'pipe',
@@ -187,12 +182,12 @@ async function taskWithInput({
      */
     const stderr: string[] = [];
     /**
-     The bound that ends a task that never answers.
+     The bound that ends a command that never answers.
      */
     const timer = setTimeout(function stop() {
       child.kill('SIGKILL',);
-      reject(new Error(`the mise task ${task} did not end within ${String(TASK_SECONDS,)} seconds`,),);
-    }, TASK_SECONDS * 1_000,);
+      reject(new Error(`the command ${command} did not end within ${String(COMMAND_SECONDS,)} seconds`,),);
+    }, COMMAND_SECONDS * 1_000,);
     child.stdout.on('data', function take(chunk: Buffer) {
       stdout.push(String(chunk,),);
     },);
@@ -216,37 +211,35 @@ async function taskWithInput({
 }
 
 /**
- What asking a task for help answered.
+ What asking a command for help answered.
 
- @param task - the task's name
+ @param command - the command's name, whose source file is `<command>.ts`
 
  @returns its status and both streams
 
- @throws Error when `mise` could not be started at all, which names what to put on `PATH`
+ @throws Error when node could not be started at all
 
  @example
  ```ts
- const ended = await helpOfTask('start-pi-run-in-a-worktree');
+ const ended = await helpOfCommand('start-pi-run-in-a-worktree');
  ```
  */
-async function helpOfTask(task: string,): Promise<{
+async function helpOfCommand(command: string,): Promise<{
   readonly status: number;
   readonly stdout: string;
   readonly stderr: string
 }> {
   try {
     /**
-     What the task answered.
+     What the command answered.
      */
-    const ended = await execFileAsync('mise', [
-      'run',
-      task,
-      '--',
+    const ended = await execFileAsync(process.execPath, [
+      join(SOURCE_FOLDER, `${command}.ts`,),
       '--help',
     ], {
-      cwd: PACKAGE_FOLDER,
+      cwd: SOURCE_FOLDER,
       encoding: 'utf8',
-      timeout: TASK_SECONDS * 1_000,
+      timeout: COMMAND_SECONDS * 1_000,
       killSignal: 'SIGKILL',
     },);
     return {
@@ -257,7 +250,7 @@ async function helpOfTask(task: string,): Promise<{
   }
   catch (caught) {
     /**
-     What a task that failed reported, read field by field because a failure carries the status it exited with.
+     What a command that failed reported, read field by field because a failure carries the status it exited with.
      */
     const failure = caught as {
       readonly code?: unknown;
@@ -266,11 +259,11 @@ async function helpOfTask(task: string,): Promise<{
       readonly stderr?: unknown;
     };
     const status = ((typeof failure.code) === 'number') ? failure.code : (-1);
-    // A task whose program was never found is the one failure the message explains, and it is worth saying so rather than
+    // A command whose program was never found is the one failure the message explains, and it is worth saying so rather than
     // reporting a status with nothing behind it.
     if (status === (-1)) {
       throw new Error(
-        `mise could not be run for ${task}: ${String(failure.message,)}`,
+        `node could not be run for ${command}: ${String(failure.message,)}`,
         { cause: caught, },
       );
     }
@@ -283,33 +276,33 @@ async function helpOfTask(task: string,): Promise<{
 }
 
 await describe({
-  name: 'a task of this package',
+  name: 'a command of this package',
   children: [
-    ...TASKS_RUNNING_A_COMMAND.map(function testOf(task,) {
+    ...COMMANDS_RUNNING_A_COMMAND.map(function testOf(command,) {
       return it({
-        name: `${task} hands --help to its command, which prints its usage line and exits zero`,
+        name: `${command} answers --help with its usage line and exits zero`,
         fn: async () => {
           /**
-           What the task answered.
+           What the command answered.
            */
-          const ended = await helpOfTask(task,);
+          const ended = await helpOfCommand(command,);
           expect(ended.status,).toBe(0,);
           expect(ended.stdout,).toContain('Usage: ',);
-          // A word that never reached the command would end as a syntax error in the task's own text, which is what this test
+          // A word that never reached the command would end as a syntax error in the command's own text, which is what this test
           // exists to catch; the message names the failure rather than leaving a bare status.
           expect(ended.stderr,).not.toContain('ERR_INVALID_TYPESCRIPT_SYNTAX',);
         },
       },);
     },),
     it({
-      name: 'the landing task connects standard input to its command',
+      name: 'the landing command connects standard input to its command',
       fn: async () => {
         await using folder = await makeTemporaryFolder();
         /**
-         What the task answered for settings that reach the command and then fail to find a branch.
+         What the command answered for settings that reach the command and then fail to find a branch.
          */
-        const ended = await taskWithInput({
-          task: 'land-a-finished-branch-onto-main-one-at-a-time',
+        const ended = await commandWithInput({
+          command: 'land-a-finished-branch-onto-main-one-at-a-time',
           words: [
             `--checkout-folder=${folder.path}`,
             `--runs-folder=${folder.path}`,

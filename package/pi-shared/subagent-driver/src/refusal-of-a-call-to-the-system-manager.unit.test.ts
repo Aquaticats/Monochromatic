@@ -352,7 +352,7 @@ const CALLS_THAT_GAIN_THE_SLICE_WORD: readonly {
 }[] = [
   {
     what: 'a scope of a command, in the shape every command of a run is started with',
-    words: ['--user', '--scope', '--expand-environment=no', '--', 'mise', 'run', 'build',],
+    words: ['--user', '--scope', '--expand-environment=no', '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
   },
   {
     what: 'a service of a command word, with no -- separator in front of it',
@@ -380,7 +380,7 @@ const CALLS_THE_SLICE_WORD_LEAVES_ALONE: readonly {
   {
     what: 'a call that names --slice=agent-work.slice, the slice every command of a run is started in',
     program: 'systemd-run',
-    words: ['--user', '--scope', '--slice=agent-work.slice', '--', 'mise', 'run', 'build',],
+    words: ['--user', '--scope', '--slice=agent-work.slice', '--', 'pants', '--no-pantsd', 'export-codegen', '//package/x:build',],
   },
   {
     what: 'a call that names the slice in the word after --slice',

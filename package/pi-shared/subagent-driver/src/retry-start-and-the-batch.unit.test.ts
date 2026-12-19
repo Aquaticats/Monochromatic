@@ -1307,7 +1307,7 @@ await describe({
               words: ['--name=a',],
             };
             expect(parseRetryStartOptions(['--deadline-seconds=7200', '--period-seconds=30', '--', '--name=a',],),).toEqual(meant,);
-            // `mise run //package/pi-shared/subagent-driver:retry-pi-run-start-until-a-pool-has-room -- --deadline-seconds=1
+            // `pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/retry-pi-run-start-until-a-pool-has-room.ts --deadline-seconds=1
             // --period-seconds=1 -- --name=a` lost its second `--` before the script saw it, so the line without one reads the
             // same way.
             expect(parseRetryStartOptions(['--deadline-seconds=7200', '--period-seconds=30', '--name=a',],),).toEqual(meant,);

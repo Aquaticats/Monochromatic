@@ -43,7 +43,7 @@ export const PATH_UNIT_NAME = 'pi-plugins-refresh.path';
  The command a person types to install both units, which every report that names a step names.
  */
 export const INSTALL_COMMAND
-  = 'mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install';
+  = 'pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install';
 
 /**
  The folder of an account's own units inside its home, which the units are written into and removed from.

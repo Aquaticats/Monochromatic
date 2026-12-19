@@ -403,14 +403,18 @@ impl Controller {
                             Some(ref sealed_hex) => {
                                 // Ensure the cache can unlock from the freshly scanned root before decrypting.
                                 let _ = self.peaks.known_paths(self.queue.tracks());
-                                self.peaks.open_selected(sealed_hex).map(|rel| {
-                                    if rel.is_relative()
-                                        && let Some(ref root_dir) = self.source_root
-                                    {
-                                        return root_dir.join(rel);
+                                match self.peaks.open_selected(sealed_hex) {
+                                    Some(rel) => {
+                                        if rel.is_relative()
+                                            && let Some(ref root_dir) = self.source_root
+                                        {
+                                            Some(root_dir.join(rel))
+                                        } else {
+                                            Some(rel)
+                                        }
                                     }
-                                    return rel;
-                                })
+                                    None => None,
+                                }
                             }
                             None => None,
                         }

@@ -5350,11 +5350,12 @@ it hides what it runs,
 and its start cannot be read.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-The crate's dev-dependency on itself enables that feature for every test build Cargo makes,
-the built program included,
-so a test target reads its own table however `cargo test` or `cargo nextest` is invoked;
-a release build ignores dev-dependencies and carries no read of the variable.
-Each of this crate's three tasks that run a test binary also passes it,
+Each of this crate's three tasks that run a test binary passes it,
 which are `test`,
 `test.debug`
-and `test.filter` in the package's `BUILD` file.
+and `test.filter` in the package's `BUILD` file,
+and the clippy and type tasks pass it to the all-targets arm.
+A bare `cargo test` or `cargo nextest run` builds without the feature unless `--features test-seams` is given;
+the control `the_test_build_enables_the_process_table_seam` fails and names that flag
+before a prune control reads `/proc`,
+so a test run with the feature reads its own table and the release build carries no read of the variable.

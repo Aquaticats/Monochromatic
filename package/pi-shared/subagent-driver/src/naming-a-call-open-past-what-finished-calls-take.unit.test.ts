@@ -78,7 +78,7 @@ function callOf({
   return {
     tool,
     startedMilliseconds,
-    argumentsPreview: 'mise run //package/x:test',
+    argumentsPreview: 'pants --no-pantsd export-codegen //package/x:test',
   };
 }
 

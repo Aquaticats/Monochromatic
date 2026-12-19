@@ -197,7 +197,7 @@ async function writeStandIns({
   },);
   await writeProgram({
     folder: folder.bins,
-    name: 'mise',
+    name: 'launcher',
     body: [
       'case "$*" in',
       `  *'printenv PATH'*) printf '%s\\n' "$FAKE_PATH" ;;`,

@@ -1,4 +1,6 @@
-//! Desktop peak-cache identity, path metadata helpers, and legacy file cleanup.
+//! Desktop peak-cache identity,
+//! path metadata helpers,
+//! and legacy file cleanup.
 //!
 //! Replaces the plain SQLite `decisions.db` cache with `truepeak_core::PrivacyCacheLibrary`
 //! stored under `config_dir/peak-cache/`.
@@ -17,7 +19,9 @@ use std::time::{
     UNIX_EPOCH,
 };
 
-/// Import the shared true-peak crate's policy, identity, and privacy cache listing types.
+/// Import the shared true-peak crate's policy,
+/// identity,
+/// and privacy cache listing types.
 use truepeak_core::{
     CacheIdentity,
     PrivacyCacheListed,
@@ -30,11 +34,15 @@ use truepeak_core::{
 #[path = "peakcache_service.rs"]
 mod service;
 
-/// The cloneable handle used by the controller, `peak_swap`, and `measure`.
+/// The cloneable handle used by the controller,
+/// `peak_swap`,
+/// and `measure`.
 #[path = "peakcache_handle.rs"]
 mod handle;
 
-/// Platform OS keystore adapter (Linux Secret Service, macOS Keychain, Windows DPAPI).
+/// Platform OS keystore adapter (Linux Secret Service,
+/// macOS Keychain,
+/// Windows DPAPI).
 #[path = "peakcache_keystore.rs"]
 pub(crate) mod keystore;
 
@@ -52,7 +60,9 @@ fn system_time_ns(time: SystemTime) -> i128 {
     }
 }
 
-/// Read size, mtime, and optional btime (`created()`) for one file in a single metadata call.
+/// Read size,
+/// mtime,
+/// and optional btime (`created()`) for one file in a single metadata call.
 pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
     let meta = std::fs::metadata(path).ok()?;
     let modified = meta.modified().ok()?;
@@ -60,10 +70,10 @@ pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
     let btime_ns = meta.created().ok().map(system_time_ns);
     let name = path.file_name()?.to_string_lossy().into_owned();
     let folder: Vec<String> = match path.parent() {
-        Some(parent) => parent
-            .file_name()
-            .map(|segment| return vec![segment.to_string_lossy().into_owned()])
-            .unwrap_or_default(),
+        Some(parent) => match parent.file_name() {
+            Some(segment) => vec![segment.to_string_lossy().into_owned()],
+            None => Vec::new(),
+        },
         None => Vec::new(),
     };
     return Some(PrivacyCacheListed {
@@ -75,6 +85,11 @@ pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
     });
 }
 
+/// Convert a duration into nanoseconds.
+fn duration_nanos(duration: std::time::Duration) -> u128 {
+    return duration.as_nanos();
+}
+
 /// Compute an in-memory version token `(path, size, mtime)` for reload checks and sweep claims.
 /// Not used as a persistent cache key.
 pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
@@ -83,7 +98,7 @@ pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
     let mtime_nanos: u128 = modified
         .duration_since(UNIX_EPOCH)
         .ok()
-        .map_or(0, |duration| return duration.as_nanos());
+        .map_or(0, duration_nanos);
     let path_text = path.to_string_lossy();
     return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos));
 }
@@ -98,6 +113,7 @@ fn decoder_stack_id() -> u64 {
 
 /// Encode raw bytes as lowercase hexadecimal text.
 pub(crate) fn encode_hex(bytes: &[u8]) -> String {
+    /// Lowercase hexadecimal digits indexed by nibble value.
     const DIGITS: &[u8; 16] = b"0123456789abcdef";
     let mut out = String::with_capacity(bytes.len() * 2);
     for byte in bytes {
@@ -145,7 +161,8 @@ fn cache_root() -> Option<PathBuf> {
     return Some(dir.join("peak-cache"));
 }
 
-/// Delete legacy unencrypted SQLite cache databases and sidecars (`decisions.db*`, `peaks.db*`).
+/// Delete legacy unencrypted SQLite cache databases and sidecars (`decisions.db*`,
+/// `peaks.db*`).
 /// Implements the owner's "delete and re-measure" cutover choice.
 pub(crate) fn cleanup_legacy_plain_caches(config_dir: &Path) {
     let names = [

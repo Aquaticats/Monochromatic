@@ -27,6 +27,17 @@ use super::{
     SymphoniaSource, Track, TrackType, audio_params_of,
 };
 
+/// Return the container track's presentation duration in seconds.
+fn track_duration_secs(track: &Track) -> f64 {
+    let Some((base, duration)) = track.time_base.zip(track.duration) else {
+        return 0.0;
+    };
+    let Some(time) = base.calc_duration(duration) else {
+        return 0.0;
+    };
+    return time.as_secs_f64();
+}
+
 /// Retain the MP4 track ID and presentation duration before passing the format to Symphonia.
 pub(super) struct Candidate {
     /// MP4 track identifier passed to FFmpeg's `-map`.
@@ -52,9 +63,7 @@ impl Candidate {
         {
             return None;
         }
-        let duration_secs = track.time_base.zip(track.duration)
-            .and_then(|(base, duration)| return base.calc_duration(duration))
-            .map_or(0.0, |time| return time.as_secs_f64());
+        let duration_secs = track_duration_secs(track);
         return Some(Self { id: track.id, duration_secs });
     }
 
@@ -75,10 +84,14 @@ impl Candidate {
         };
         tracing::info!(file = %input.file.display(), track = input.track.id, cause = %native_error,
             "opening HE-AAC with installed FFmpeg");
-        let stream = input.start(0.0).inspect_err(|error| {
-            tracing::warn!(%error, program = %input.program.display(), file = %input.file.display(),
-                "FFmpeg could not open the HE-AAC track");
-        })?;
+        let stream = match input.start(0.0) {
+            Ok(stream) => stream,
+            Err(error) => {
+                tracing::warn!(%error, program = %input.program.display(), file = %input.file.display(),
+                    "FFmpeg could not open the HE-AAC track");
+                return Err(error);
+            }
+        };
         let mut spec = stream.wav.spec();
         spec.duration_secs = input.track.duration_secs;
         return Ok(Box::new(FfmpegSource {
@@ -102,7 +115,10 @@ pub(super) fn installed_ffmpeg() -> Option<PathBuf> {
     ]);
     #[cfg(not(target_os = "macos"))]
     let directories = search_path;
-    for directory in directories.filter(|dir| return dir.is_absolute()) {
+    for directory in directories {
+        if !directory.is_absolute() {
+            continue;
+        }
         let program = directory.join(format!("ffmpeg{}", std::env::consts::EXE_SUFFIX));
         let Ok(metadata) = program.metadata() else {
             continue;
@@ -158,18 +174,19 @@ impl Input {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()?);
-        let stdout = process.0.stdout.take().ok_or_else(|| {
-            return PlayerError::Audio("FFmpeg did not open its audio pipe".to_string());
-        })?;
+        let Some(stdout) = process.0.stdout.take() else {
+            return Err(PlayerError::Audio("FFmpeg did not open its audio pipe".to_string()));
+        };
         let stream = MediaSourceStream::new(Box::new(ReadOnlySource::new(stdout)), Default::default());
         let mut hint = Hint::new();
         hint.with_extension("wav");
         let format = symphonia::default::get_probe().probe(
             &hint, stream, FormatOptions::default(), MetadataOptions::default(),
         )?;
-        let track = format.first_track_known_codec(TrackType::Audio)
-            .ok_or_else(|| return PlayerError::Audio("FFmpeg returned no audio stream".to_string()))?
-            .clone();
+        let Some(audio_track) = format.first_track_known_codec(TrackType::Audio) else {
+            return Err(PlayerError::Audio("FFmpeg returned no audio stream".to_string()));
+        };
+        let track = audio_track.clone();
         let id = track.id;
         let wav = SymphoniaSource::new(format, track, id)?;
         if wav.pending.as_ref().is_none_or(Vec::is_empty) {

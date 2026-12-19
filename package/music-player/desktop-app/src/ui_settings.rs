@@ -117,13 +117,7 @@ pub(crate) fn wire(app: &AppWindow) {
     let (track_rows, playing) = (stored.track_rows_template, stored.playing_template);
     let auto_play_on_select = stored.auto_play_on_select;
     app.global::<crate::Theme>().set_invert_theme(stored.invert_theme);
-    app.on_settings_invert_changed(|invert_theme| {
-        tracing::info!(invert_theme, "changed Invert theme");
-        let session = Session { invert_theme, ..Session::load() };
-        if let Err(error) = session.save() {
-            tracing::warn!(?error, "failed to save Invert theme");
-        }
-    });
+    app.on_settings_invert_changed(on_settings_invert_changed);
     tracing::info!(
         auto_play_on_select,
         "loaded the Auto-play on select setting"
@@ -136,6 +130,15 @@ pub(crate) fn wire(app: &AppWindow) {
         state.auto_play_on_select = auto_play_on_select;
     }
     wire_callbacks(app);
+}
+
+/// Save the Invert theme choice made with the Settings switch.
+fn on_settings_invert_changed(invert_theme: bool) {
+    tracing::info!(invert_theme, "changed Invert theme");
+    let session = Session { invert_theme, ..Session::load() };
+    if let Err(error) = session.save() {
+        tracing::warn!(?error, "failed to save Invert theme");
+    }
 }
 
 /// What:

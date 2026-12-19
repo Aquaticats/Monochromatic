@@ -21,7 +21,16 @@ On 2026-12-18 the owner wrote:
 The same day the owner held every old issue until Mise is completely removed:
 "Sorry,
 changed my mind - the old issues must not be started before mise is completely removed."
-The coordinating session recorded that the hold covers every old review issue.
+The hold covers every issue filed before 2026-12-18T22:51:20-05:00,
+not only the review issues:
+asked then whether other ready-for-agent issues (for example 1618,
+1649 and 1762) may fill free agent places before Mise is removed,
+the owner chose "Hold all old issues (Recommended)",
+so free places go to the Pants and Mise work.
+On 2026-12-19 the coordinating session misread this line's earlier wording ("every old review issue")
+and started issues 7022 and 7030,
+both filed on 2026-12-17;
+both landed before the misreading was found.
 
 The plan for removing `task-run` is [`the-end-of-task-run.md`](the-end-of-task-run.md).
 This page lists what Mise still does after that plan's last step,
@@ -896,8 +905,14 @@ passes if the sandbox-deps checker keeps the name.
 Change the driver sources named under `Callers outside task files` to ask the
 environment launcher for `PATH` and `node`,
 read plugin build dependencies from Pants targets and the package manifests,
-run plugin build steps through `pants run`,
+run plugin build steps through `pants --no-pantsd export-codegen <address>`,
 and use `env-local-json` for secrets and masking.
+The step first said `pants run`;
+on 2026-12-19 step 6's agent found that Pants 2.33.2's `run` goal accepts only `system_binary` targets
+and refuses the `adhoc_tool` targets the plugin steps are
+(`NoApplicableTargetsException`),
+so the steps run through `export-codegen`,
+the repository's documented way to run a task target.
 Remove `MISE_PROGRAM`,
 `mise tasks --hidden --json`,
 `mise run --raw --quiet`,
