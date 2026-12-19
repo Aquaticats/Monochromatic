@@ -120,8 +120,8 @@ so it never publishes itself.
 
 ## Publishing
 
-`.github/workflows/pnpr-publish.yml` runs `task-run //package/config/pnpr:publish` on pushes to `main`
-that change a manifest,
+`.github/workflows/pnpr-publish.yml` runs `pants --no-pantsd export-codegen //package/config/pnpr:publish`
+on pushes to `main` that change a manifest,
 `config.yaml`,
 the script,
 or the workflow.
@@ -174,9 +174,9 @@ The job sets `pnpm_config_dedupe_direct_deps=false`,
 because pnpm 12.3.4 ignores the `--config.` form
 (`doc/troubleshooting/pnpm-pack-dedupe-direct-deps.md`).
 After packing and before upload,
-`.github/workflows/npm-publish.yml` runs `//package/config/pnpr:inspect:tarballs`,
+`.github/workflows/npm-publish.yml` runs `pants --no-pantsd export-codegen //package/config/pnpr:inspect.tarballs`,
 so a public release refuses the same missing entry target,
-and then runs `//package/config/pnpr:smoke:tarballs`,
+and then runs `pants --no-pantsd export-codegen //package/config/pnpr:smoke.tarballs`,
 which installs every packed tarball into a disposable consumer outside the workspace,
 imports each runtime export subpath,
 and runs each bin with `--help`,
@@ -199,6 +199,20 @@ That check also exercises anonymous-write refusal,
 off-target workload refusal,
 and exact archive download.
 Neither mode publishes to production.
+
+These rewritten workflow lines have not run in GitHub Actions yet,
+so the next real release tries them:
+`pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:build"`,
+`pants --no-pantsd export-codegen "//package/$NPM_PACKAGE:test.unit"`,
+`pnpm --filter "./package/$NPM_PACKAGE" pack --pack-destination "$NPM_PACK_DIR"`,
+`pants --no-pantsd export-codegen //package/config/pnpr:inspect.tarballs`,
+`pants --no-pantsd export-codegen //package/config/pnpr:smoke.tarballs`,
+`npm publish "$NPM_PACK_DIR"/*.tgz --access public --provenance --registry=https://registry.npmjs.org`,
+`pants --no-pantsd export-codegen //package/config/pnpr:publish`,
+and `pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run`.
+Locally, the build, test, pack, inspect and smoke invocations ran for `fs-path/core`;
+the npm publish line and the pnpr publish and dry-run lines were not run,
+because they publish or build against a registry.
 
 ## Deploy and operate
 
