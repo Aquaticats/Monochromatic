@@ -194,7 +194,8 @@ Example config (the project's `file-enforcer.config.jsonc` gains the rule after 
 ```
 
 The rule lists every declaration folder first in declaration order,
-then the package bin folders derived from the committed `package.json` manifests of the package folders matching `directories`,
+then the package bin folders derived from the committed `package.json` manifests
+of the package folders matching `directories`,
 in the sorted order `directory-path-list` uses.
 A package bin folder is listed whether or not pnpm created its `node_modules/.bin`,
 so two checkouts of one commit generate the same content.
