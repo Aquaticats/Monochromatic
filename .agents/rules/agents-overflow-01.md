@@ -6,6 +6,15 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+EC4:
+Never build a feature that cannot do what it is for;
+explain the limitation instead of writing code that does not work.
+
+### Cross-runtime and scripts
+
+XRT:
+Prefer patterns shared across runtimes to Bun-specific APIs.
+
 HOM:
 Take the current user's paths from an injected home or the runtime's homedir,
 never a hardcoded username or `/home`;
@@ -686,8 +695,8 @@ with a note in place giving the current value and the move date.
 #### Markdown syntax
 
 MD1:
-Break lines at semantic boundaries,
-under 120 chars.
+Put one clause on each line,
+each line under 120 chars.
 
 GLB:
 GitHub issue,
@@ -845,6 +854,12 @@ never amend it.
 Say so,
 ask the user to push if auto-push is off,
 and post a corrective commit comment unasked.
+
+KDT:
+Never set `GIT_AUTHOR_DATE`,
+`GIT_COMMITTER_DATE` or `--date`;
+a label naming a commit's time names one already made,
+never the commit that writes the label.
 
 CLG:
 Never bypass `git-policy-cli` guards preemptively.
