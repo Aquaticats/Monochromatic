@@ -70,6 +70,7 @@ const {
   update,
   VIRTIO_WIN_FILENAME,
   VIRTIO_WIN_URL,
+  WINFSP_FILENAME,
 } = await import('../dist/final/node/index.mjs');
 
 /**
@@ -128,6 +129,16 @@ const PARTIAL_TEMPLATE = 'half of a replacement template';
  Bytes the successful template conversion writes, a made-up whole template.
  */
 const WHOLE_TEMPLATE = 'a whole replacement template\n';
+
+/**
+ Exit statuses the Windows installer's three guest commands report when they
+ succeed, one per command.
+ */
+const WINDOWS_INSTALL_COMMANDS_SUCCEED = [
+  0,
+  0,
+  0,
+] as const;
 
 /**
  The custom Linux spec whose template one case refreshes directly.
@@ -222,7 +233,11 @@ async function namesIn(folder: string,): Promise<readonly string[]> {
  */
 async function writeScenario(state: string,): Promise<void> {
   await mkdir(
-    state,
+    join(
+      state,
+      'guest',
+      'C',
+    ),
     { recursive: true, },
   );
   await writeFile(
@@ -237,6 +252,7 @@ async function writeScenario(state: string,): Promise<void> {
           state: 'shut off',
         },
       ],
+      execExitCodes: WINDOWS_INSTALL_COMMANDS_SUCCEED,
     },),
   );
   process.env.MVM_FAKE_VIRSH_DIR = state;
@@ -274,6 +290,7 @@ async function seedOldCache(): Promise<void> {
         return spec.templateFileName;
       },),
     VIRTIO_WIN_FILENAME,
+    WINFSP_FILENAME,
   ];
   await Promise.all(names.map(async function writeOne(name,): Promise<void> {
     await writeFile(
@@ -567,16 +584,15 @@ await describe({
           },
         },),
         it({
-          name: 'keeps every template a guest disk is an overlay on, renews the rest, and names the guests',
+          name: 'renews every fixed-image template under a new dated name and keeps an old one a guest holds',
           fn: async ctx => {
             await seedOldCache();
             await writeScenario(join(
               home,
-              'virsh-state-templates-kept',
+              'virsh-state-dated-templates',
             ),);
             /**
-             Stand-in `qemu-img` that would write a whole template, so a template
-             the update did not keep would show the new bytes.
+             Stand-in `qemu-img` that writes a whole template for every bake.
              */
             const qemuImg = await writeQemuImg({
               content: WHOLE_TEMPLATE,
@@ -587,48 +603,32 @@ await describe({
               .stub(globalThis, 'fetch',)
               .value(registryFetch({},),);
             /**
-             One guest per fixed image, its disk an overlay on that image's template.
+             The one old template a guest's disk names, the first fixed image's.
              */
-            const guests = FIXED_IMAGE_ENTRIES.map(function guestOf([name, spec,],) {
-              return {
-                machine: `guest-on-${name}`,
-                template: join(
-                  IMAGES_DIR,
-                  spec.templateFileName,
-                ),
-              };
-            },);
-            await Promise.all(guests.map(async function writeGuest({ machine, template, },): Promise<void> {
-              /**
-               The guest's folder under the machines folder.
-               */
-              const folder = join(
-                MACHINES_DIR,
-                machine,
-              );
-              await mkdir(
-                folder,
-                { recursive: true, },
-              );
-              await writeFile(
-                join(
-                  folder,
-                  'disk.qcow2',
-                ),
-                qcow2Header(template,),
-              );
-            },),);
-
+            const [heldName, heldSpec,] = firstImage();
             /**
-             What the update threw once it renewed everything else.
+             The guest's folder under the machines folder.
              */
-            let caught: unknown;
-            try {
-              await update();
-            }
-            catch (error) {
-              caught = error;
-            }
+            const guestFolder = join(
+              MACHINES_DIR,
+              `guest-on-${heldName}`,
+            );
+            await mkdir(
+              guestFolder,
+              { recursive: true, },
+            );
+            await writeFile(
+              join(
+                guestFolder,
+                'disk.qcow2',
+              ),
+              qcow2Header(join(
+                IMAGES_DIR,
+                heldSpec.templateFileName,
+              ),),
+            );
+
+            await update();
             await rm(
               MACHINES_DIR,
               {
@@ -637,17 +637,44 @@ await describe({
               },
             );
 
-            expect(String(caught,),).toContain('mvm update renewed everything else and kept',);
-            for (const { machine, } of guests)
-              expect(String(caught,),).toContain(machine,);
-            await Promise.all(FIXED_IMAGES
-              .map(async function checkImage(spec,): Promise<void> {
-                expect(
-                  await contentOf(join(
+            await Promise.all(FIXED_IMAGE_ENTRIES
+              .map(async function checkImage([name, spec,],): Promise<void> {
+                /**
+                 Names standing in the images folder for this image.
+                 */
+                const names = await namesIn(IMAGES_DIR,);
+                /**
+                 Start of every dated template name of this image.
+                 */
+                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
+                /**
+                 The dated templates of this image.
+                 */
+                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
+                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
+                },);
+                expect(dated,).toHaveLength(1,);
+                /**
+                 Bytes the new dated template holds.
+                 */
+                const newTemplateText = await contentOf(join(
+                  IMAGES_DIR,
+                  dated[0] ?? '',
+                ),);
+                expect(newTemplateText,).toBe(WHOLE_TEMPLATE,);
+                if (name === heldName) {
+                  /**
+                   Bytes the old template the guest holds still has.
+                   */
+                  const heldTemplateText = await contentOf(join(
                     IMAGES_DIR,
                     spec.templateFileName,
-                  ),),
-                ).toBe(oldBytesOf(spec.templateFileName,),);
+                  ),);
+                  expect(heldTemplateText,).toBe(oldBytesOf(spec.templateFileName,),);
+                }
+                else {
+                  expect(names,).not.toContain(spec.templateFileName,);
+                }
                 expect(
                   await contentOf(join(
                     IMAGES_DIR,
@@ -657,21 +684,119 @@ await describe({
               },),);
           },
         },),
+        it({
+          name: 'renews only the images the hook names, leaving the rest of the cache as it was',
+          fn: async ctx => {
+            await seedOldCache();
+            await writeScenario(join(
+              home,
+              'virsh-state-hook-one-image',
+            ),);
+            /**
+             Stand-in `qemu-img` that writes a whole template for the one bake.
+             */
+            const qemuImg = await writeQemuImg({
+              content: WHOLE_TEMPLATE,
+              status: 0,
+            },);
+            process.env.MVM_QEMU_IMG_COMMAND = JSON.stringify([qemuImg,],);
+            ctx.sinon
+              .stub(globalThis, 'fetch',)
+              .value(registryFetch({},),);
+            /**
+             The one image the test hook renews.
+             */
+            const [renewedName, renewedSpec,] = firstImage();
+            await using _hook = {
+              async [Symbol.asyncDispose](): Promise<void> {
+                Reflect.deleteProperty(process.env, 'MVM_TEST_UPDATE_ONLY_IMAGES',);
+              },
+            };
+            process.env.MVM_TEST_UPDATE_ONLY_IMAGES = renewedName;
+            await update();
+            /**
+             Names standing in the images folder after the hooked update.
+             */
+            const names = await namesIn(IMAGES_DIR,);
+
+            await Promise.all(FIXED_IMAGE_ENTRIES
+              .map(async function checkImage([name, spec,],): Promise<void> {
+                /**
+                 Start of every dated template name of this image.
+                 */
+                const prefix = `${spec.templateFileName.slice(0, -'.qcow2'.length,)}-`;
+                /**
+                 The dated templates of this image.
+                 */
+                const dated = names.filter(function isDatedOfImage(candidate,): boolean {
+                  return candidate.startsWith(prefix,) && candidate.endsWith('.qcow2',);
+                },);
+                if (name === renewedName) {
+                  expect(dated,).toHaveLength(1,);
+                  /**
+                   Bytes the renewed dated template holds.
+                   */
+                  const renewedText = await contentOf(join(
+                    IMAGES_DIR,
+                    dated[0] ?? '',
+                  ),);
+                  expect(renewedText,).toBe(WHOLE_TEMPLATE,);
+                  expect(names,).not.toContain(spec.templateFileName,);
+                  /**
+                   Bytes the renewed base image holds.
+                   */
+                  const renewedBase = await contentOf(join(
+                    IMAGES_DIR,
+                    spec.fileName,
+                  ),);
+                  expect(renewedBase,).toBe(newBytesOf(spec.fileName,),);
+                  return;
+                }
+                expect(dated,).toHaveLength(0,);
+                /**
+                 Bytes the untouched old template holds.
+                 */
+                const untouchedTemplate = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.templateFileName,
+                ),);
+                expect(untouchedTemplate,).toBe(oldBytesOf(spec.templateFileName,),);
+                /**
+                 Bytes the untouched base image holds.
+                 */
+                const untouchedBase = await contentOf(join(
+                  IMAGES_DIR,
+                  spec.fileName,
+                ),);
+                expect(untouchedBase,).toBe(oldBytesOf(spec.fileName,),);
+              },),);
+            expect(renewedSpec.templateFileName,).toContain('template-',);
+          },
+        },),
       ],
     },),
     describe({
       name: refreshTemplate.name,
       children: [
         it({
-          name: 'replaces the old template with a whole new one only after the conversion succeeds',
+          name: 'bakes a whole new dated template and removes the old undated one when no guest holds it',
           fn: async () => {
-            await rm(
-              IMAGES_DIR,
-              {
-                force: true,
-                recursive: true,
-              },
-            );
+            await Promise.all([
+              rm(
+                IMAGES_DIR,
+                {
+                  force: true,
+                  recursive: true,
+                },
+              ),
+              rm(
+                MACHINES_DIR,
+                {
+                  force: true,
+                  recursive: true,
+                },
+              ),
+            ],);
             await mkdir(
               IMAGES_DIR,
               { recursive: true, },
@@ -709,10 +834,11 @@ await describe({
              */
             const templatePath = await refreshTemplate(REFRESH_SPEC,);
 
-            expect(templatePath,).toBe(join(
+            expect(templatePath,).not.toBe(join(
               IMAGES_DIR,
               REFRESH_SPEC.templateFileName,
             ),);
+            expect(templatePath,).toContain('template-refresh-',);
             /**
              Bytes the refreshed template holds.
              */
@@ -728,8 +854,16 @@ await describe({
             expect(baseText,).toBe(oldBytesOf(REFRESH_SPEC.fileName,),);
             expect(await namesIn(IMAGES_DIR,),).toEqual([
               REFRESH_SPEC.fileName,
-              REFRESH_SPEC.templateFileName,
+              templatePath.slice(IMAGES_DIR.length + 1,),
             ].toSorted(),);
+            /**
+             What the removed undated template path now answers.
+             */
+            const oldTemplateText = await contentOf(join(
+              IMAGES_DIR,
+              REFRESH_SPEC.templateFileName,
+            ),);
+            expect(oldTemplateText,).toContain('unreadable',);
           },
         },),
       ],

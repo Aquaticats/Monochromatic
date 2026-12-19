@@ -2148,8 +2148,9 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   and a command a signal ended reports 128 plus the signal number.
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
-  until it is baked again with `mvm update`,
-  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2` once no running guest's disk is backed by it.
+  until a newer dated template is baked with `mvm update`,
+  which new guests use,
+  or an old template file is deleted once no running guest's disk is backed by it.
   `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
   the source lines,
   and what the setting cannot do.
@@ -2305,7 +2306,10 @@ Each image is downloaded once and cached in `~/.cache/mvm/images/`,
 which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
-such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A new guest uses the newest template of its image.
+An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
+and it counts as the oldest beside dated ones.
 
 These are the files mvm can make again,
 so they sit in the account's cache folder:
@@ -2328,17 +2332,15 @@ name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
 `mvm update` applies that same rule to replacements:
-it downloads the new base
-image and bakes the new template beside the cached ones and renames each into
-place only when whole,
+it downloads the new base image and bakes a new dated template beside the cached
+ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and
 templates that were there working.
-A template a guest's disk is an overlay on is kept,
-because replacing it would change the data under that guest:
-`mvm update` renews everything else,
-then ends with an error naming each kept template and its guests,
-and the next `mvm update` after those guests are destroyed renews it.
-A disk under the machines folder that cannot be read keeps every template the same way.
+New guests use the newest dated template.
+An older template is removed once no guest's disk names it as its backing file,
+so an update renews every image even while guests use an older template,
+and a template a guest's disk names is kept without error.
+A disk under the machines folder that cannot be read keeps every older template.
 A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without
@@ -2360,16 +2362,20 @@ and the guest's SELinux stays enforcing.
 
 The drop-in lives in the template,
 so a template baked by an earlier mvm keeps the confined agent.
-Bake it again once no running guest's disk is backed by it:
+`mvm update` bakes a new dated `template-fedora-<date>.qcow2`,
+which new Fedora guests use at once;
+each older template is removed once no running guest's disk is backed by it.
+To bake only Fedora again, delete its template files once no running guest's disk
+is backed by any of them:
 
 ```sh
 # package/mvm/cli/README.md
-rm ~/.cache/mvm/images/template-fedora.qcow2
+rm --force ~/.cache/mvm/images/template-fedora-*.qcow2 ~/.cache/mvm/images/template-fedora.qcow2
 ```
 
-The next `mvm create --image fedora` bakes it again.
-Do not delete or replace that file while a Fedora guest created from it runs:
-those disks use it as their qcow2 backing file.
+The next `mvm create --image fedora` bakes a new dated one.
+Do not delete or replace a template while a Fedora guest created from it runs:
+its disk uses that file as its qcow2 backing file.
 A custom template of another SELinux distro needs the same drop-in by hand;
 see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
 
@@ -3262,7 +3268,8 @@ and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurem
 
 - **Base images** are cached in `~/.cache/mvm/images/`
   (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
-- **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **Per-image templates** are stored alongside base images as dated files
+  (e.g. `template-ubuntu-<date>.qcow2`), with an undated one from an earlier mvm as the oldest
 - **A template you build by hand** stays in `~/.local/share/mvm/images/`,
   which is where `--image <name>` looks for it,
   and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
