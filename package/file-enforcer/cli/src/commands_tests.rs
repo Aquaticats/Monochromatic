@@ -10,7 +10,7 @@
 //! ```
 
 /// Imports the helper under test.
-use super::absolute_path_against;
+use crate::commands_client::absolute_path_against;
 /// Imports `io` from `std`.
 use std::io;
 /// Imports `Path`,

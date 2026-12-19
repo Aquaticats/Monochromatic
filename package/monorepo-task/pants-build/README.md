@@ -1,13 +1,11 @@
 # @monochromatic-dev/monorepo-task-pants-build
 
 Writes and checks `sandbox-deps.json`,
-the manifest Pants sandbox setup reads to
-link workspace packages and store packages into a sandbox `node_modules`.
+the manifest Pants sandbox setup reads to link workspace packages and store packages into a sandbox `node_modules`.
 
 The committed Pants `BUILD` files are the repository's task definitions.
 This package no longer compiles task files into `BUILD` files;
-it keeps only the
-small manifest writer and checker that Pants sandbox tasks still need.
+it keeps only the small manifest writer and checker that Pants sandbox tasks still need.
 
 ## Commands
 
@@ -24,12 +22,10 @@ node package/monorepo-task/pants-build/src/generate.ts --check
 `--root <path>` selects another repository root.
 `write` and `check` are also accepted as the first word.
 `--all` is accepted for compatibility with older callers and changes nothing.
-`check` exits 1 and names `sandbox-deps.json` when it is missing or differs from
-the manifest built from the lockfile.
+`check` exits 1 and names `sandbox-deps.json` when it is missing or differs from the manifest built from the lockfile.
 
 `builtFiles` in `monochromatic-git-policy-cli.config.jsonc` names
-`write:sandbox-deps` for `/sandbox-deps.json` so the wrapper can rebuild the
-manifest after a merge conflict.
+`write:sandbox-deps` for `/sandbox-deps.json` so the wrapper can rebuild the manifest after a merge conflict.
 
 The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
@@ -37,17 +33,14 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
 `sandbox-deps.json` records each lockfile importer's direct dependencies:
 
-- a workspace dependency holds `kind: "workspace"` and its repository-relative
-  target path;
+- a workspace dependency holds `kind: "workspace"` and its repository-relative target path;
 - a store dependency holds `kind: "store"` and its locked version.
 
 The manifest is built from `pnpm-lock.yaml` alone,
-so it does not depend on an
-installed `node_modules` folder or on a store graph hash.
+so it does not depend on an installed `node_modules` folder or on a store graph hash.
 Pants sandbox setup reads the manifest,
 links the packages,
-and runs the wrapped
-task with the workspace bin folders on `PATH`.
+and runs the wrapped task with the workspace bin folders on `PATH`.
 
 `write:sandbox-deps` writes the manifest,
 and the daily update's dependency group
@@ -71,25 +64,9 @@ per-line call formatting and method-signature style.
 These files follow the earlier generator pattern:
 a single-pass filesystem helper
 whose local values are named by their role beside the code,
-and the directives
-keep the source at the repository's 1000-line ceiling without changing what it
-does.
-The type check and tests run without those directives.
-
-## Lint suppressions
-
-The runtime manifest helpers and their tests use scoped oxlint disable directives
-for variable TSDoc,
-per-line call formatting,
-method-signature style and the
-single-pass filesystem reads.
-These files follow the earlier generator pattern:
-local values are named by their role beside the code,
-and the directives keep the
-source at the repository's line ceiling without changing what it does.
+and the directives keep the source at the repository's 1000-line ceiling without changing what it does.
 The type check and tests run without those directives.
 
 Status:
 unapproved and non-final;
-updated for step 5 of
-[`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md).
+updated for step 5 of [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md).
