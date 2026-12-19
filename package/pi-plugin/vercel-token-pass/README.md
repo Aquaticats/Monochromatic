@@ -29,7 +29,11 @@ and what stays open.
  so that id is warned about on every load and the other seven featured rows are
  served.
 - Leaves Pi's built-in `vercel-ai-gateway` provider registered on its own
- `AI_GATEWAY_API_KEY` or stored `vercel-ai-gateway` credential.
+ `AI_GATEWAY_API_KEY` or stored `vercel-ai-gateway` credential,
+ and keeps every featured row Pi's catalog carries listed there too,
+ per the owner's answer "Under both" of 2026-12-19
+ ([owner answers](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
+ "Vercel AI Gateway and Vercel Token Pass are two providers in Pi").
 - Registers no event handlers, commands, tools or writes to Pi model stores.
 
 ## Featured model source
