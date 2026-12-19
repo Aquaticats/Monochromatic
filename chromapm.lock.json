@@ -1404,6 +1404,10 @@
         "linux-x64": {
           "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz",
           "sha256": "febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz",
+          "sha256": "12f61c1179823f2026f62c98c47bbb1a877e6a0b31a895adb864ede393dab655"
         }
       }
     },
@@ -1664,5 +1668,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:f662afb9f665d55b667f66ea4feb78011df550da630bc67119719e0a5324a6a5"
+  "digest": "sha256:52cc00a65851ea2a195c0d26bd1265e1129a1c9f79e8f98cd4038b7be14651d8"
 }
