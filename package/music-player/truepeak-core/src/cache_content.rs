@@ -49,6 +49,7 @@ pub enum Format {
     Other,
 }
 
+/// Extension-based container classification applied before parsing the bytes.
 impl Format {
     /// Classify a file name case-insensitively by extension.
     pub fn from_name(name: &str) -> Format {
@@ -141,8 +142,11 @@ fn ogg_page_crc(page: &[u8]) -> u32 {
 
 /// Parsed fields of a verified Ogg page.
 struct OggPage<'a> {
+    /// Codec-sample position of the last packet that ends on this page.
     granule: i64,
+    /// Stream serial number identifying the logical bitstream.
     serial: u32,
+    /// Body bytes after the 27-byte header and the lacing table.
     payload: &'a [u8],
 }
 
@@ -328,10 +332,13 @@ pub fn content_id(
 
 /// Read-at wrapper for a standard `std::fs::File`.
 pub struct FileReadAt {
+    /// Open file handle used for positioned reads.
     file: std::fs::File,
+    /// Total byte length captured when the file was opened.
     size: u64,
 }
 
+/// Constructor for the file-backed reader.
 impl FileReadAt {
     /// Open `path` read-only and capture its size.
     pub fn open(path: &std::path::Path) -> io::Result<FileReadAt> {
@@ -344,11 +351,14 @@ impl FileReadAt {
     }
 }
 
+/// Expose a standard file through the `ReadAt` trait.
 impl ReadAt for FileReadAt {
+    /// Report the file length captured at open.
     fn size(&self) -> u64 {
         return self.size;
     }
 
+    /// Fill `buf` from `offset` with a positioned read.
     fn read_at(
         &self,
         offset: u64,

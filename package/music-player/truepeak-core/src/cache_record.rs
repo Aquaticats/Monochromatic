@@ -116,6 +116,7 @@ pub enum Kind {
     Measure,
 }
 
+/// Domain tag, payload width, and full record width per record family.
 impl Kind {
     /// Return the domain-separation string for this record kind.
     pub fn domain(self) -> &'static [u8] {
@@ -335,11 +336,15 @@ pub fn pick_at(
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum StoredDecision {
     /// A valid cached true-peak decision.
-    Present(Decision),
+    Present(
+        /// Measured decision payload stored by this record.
+        Decision,
+    ),
     /// An explicit invalidation marker written by `remove`.
     Forgotten,
 }
 
+/// State queries and wire conversion for stored decisions.
 impl StoredDecision {
     /// Return whether this entry is final (nothing can replace it except an explicit invalidation).
     pub fn is_final(self) -> bool {
