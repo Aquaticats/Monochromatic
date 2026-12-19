@@ -47,6 +47,6 @@ for workspace imports.
 ## Test
 
 ```sh
-task-run //package/scratch/parent:build
-task-run //package/scratch/parent:test:unit
+pants --no-pantsd export-codegen //package/scratch/parent:build
+pants --no-pantsd export-codegen //package/scratch/parent:test.unit
 ```

@@ -4,8 +4,8 @@ Test fixture for validating the `@monochromatic-dev/oxlint-plugin-test-import` r
 package manifest shapes and test-file import forms that exercise `require-eventual-artifact`.
 
 Each folder under `case/` is a pseudo-package with one manifest shape.
-`task-run //package/oxlint-plugin/test-import:test:unit` lints every case,
-and `task-run //package/test-fixture/oxlint-test-import:lint-fixture` runs the rule over `case/`
+`pants --no-pantsd export-codegen //package/oxlint-plugin/test-import:test.unit` lints every case,
+and `pants --no-pantsd export-codegen //package/test-fixture/oxlint-test-import:lint-fixture` runs the rule over `case/`
 with the test-import rule enabled.
 
 - [`case/standard`](case/standard/README.md):

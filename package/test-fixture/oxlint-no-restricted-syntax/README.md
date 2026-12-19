@@ -77,12 +77,13 @@ do not remove the dependency.
   and ignores `**/dist`,
   `**/node_modules`,
   and `**/readonly-*`.
-  `task-run //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture` runs it over `src/invalid`
-  and `src/valid`.
+  `pants --no-pantsd export-codegen //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture`
+  runs it over `src/invalid` and `src/valid`.
 - `.oxlintrc.no-useless-spread.fixture.json` and `.oxlintrc.prefer-spread.fixture.json` each enable one
   spread rule with explicit `env` and `plugins` for the spread and bridge tests.
 - `.oxlintrc.readonly.fixture.json` enables the four `prefer-readonly-parameter-type` rules.
-  `task-run //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture-readonly` checks `src/readonly-valid.ts`,
+  `pants --no-pantsd export-codegen //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture-readonly`
+  checks `src/readonly-valid.ts`,
   and `lint-fixture-readonly-invalid` checks `src/readonly-invalid.ts`.
   `lint-fixture-readonly-provenance` and `lint-fixture-readonly-catalog-free` print the diagnostics of
   `src/readonly-result-provenance-invalid.ts` and `src/readonly-catalog-free-invalid.ts`,
@@ -111,7 +112,8 @@ and the root Oxlint configuration ignores `package/test-fixture/`.
   Update the `entries` array in `data/no-low-information-symbol-description.benchmark.html` to mirror the
   corpora and their derived fields;
   the benchmark page suite fails on any mismatch.
-- Validate with `task-run //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture`,
-  `task-run //package/oxlint-plugin/no-restricted-syntax:test:unit`,
-  and `task-run //package/oxlint-plugin/prefer-readonly-parameter-type:test:unit`.
+- Validate with the Pants targets:
+  `pants --no-pantsd export-codegen //package/test-fixture/oxlint-no-restricted-syntax:lint-fixture`,
+  `pants --no-pantsd export-codegen //package/oxlint-plugin/no-restricted-syntax:test.unit`,
+  and `pants --no-pantsd export-codegen //package/oxlint-plugin/prefer-readonly-parameter-type:test.unit`.
   Each plugin task builds its package first.

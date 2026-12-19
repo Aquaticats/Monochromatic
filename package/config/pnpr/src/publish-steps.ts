@@ -34,9 +34,9 @@ import {
 const moduleLogger = tagged({ tag: 'pnpr-publish-steps', },);
 
 /**
- Entry point of the repository's task CLI, the only task runner the mise-free CI has
- (`doc/decision/mise-free-ci.md`). Spawned through the current node, not through `task-run` on `PATH`,
- so a local dry run does not depend on the CI shim.
+ Entry point of the repository's task CLI. Spawned through the current node, not through a launcher on `PATH`,
+ so a local dry run does not depend on a shim. The Pants target that does the same build is
+ `pants --no-pantsd export-codegen //<dir>:build`.
  */
 const TASK_CLI_ENTRY = join(
   REPOSITORY_ROOT,
@@ -78,7 +78,7 @@ export async function buildIfDeclared({ entry, }: { readonly entry: WorkspaceEnt
     moduleLogger.info(`${entry.name}: no build task; packing sources as-is`,);
     return;
   }
-  moduleLogger.info(`${entry.name}: task-run //${entry.directory}:build`,);
+  moduleLogger.info(`${entry.name}: pants --no-pantsd export-codegen //${entry.directory}:build`,);
   await spawn(
     process.execPath,
     [

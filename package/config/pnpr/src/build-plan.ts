@@ -54,7 +54,8 @@ const MANIFEST_PATH_FIELDS = [
 export type BuildPlan =
   | {
     /**
-     The package declares `build` in its `task.ts`, so `task-run //<dir>:build` builds it.
+     The package declares `build` in its `task.ts`,
+     so `pants --no-pantsd export-codegen //<dir>:build` builds it.
      */
     readonly kind: 'task';
   }

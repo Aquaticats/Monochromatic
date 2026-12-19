@@ -70,9 +70,8 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
 - `src/build-image.ts`:
    builds the local registry image with the bounded podman arguments from
    `src/container-arguments.ts`.
-   The `build:image` mise task,
-   its `task-run` mirror and the Pants target start
-   this same script.
+   The `build:image` mise task and its Pants target both start this same script:
+   `pants --no-pantsd export-codegen //package/config/pnpr:build.image`.
 - `src/start-image.ts`:
    runs the locally built image on `127.0.0.1:17677` with the bounded resources;
    `start:image` depends on `build:image` and starts this script.
@@ -141,7 +140,7 @@ the latest run reads every manifest and publishes every missing version.
       the other missing versions publish first,
       and the refused name is retried until the redeploy window closes without building or packing
       it (a dry run has no credential and skips the probe),
-4.   builds (`task-run //<dir>:build` when the package's `task.ts` declares `build`;
+4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when the package's `task.ts` declares `build`;
       the CI has no mise,
       and `mise.toml` is read as TOML to decide that,
       so a package that declares `build` only in `mise.toml` fails with a diagnostic

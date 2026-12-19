@@ -323,7 +323,8 @@ mvm --backend beam run-commit --prefix qd -- pnpm test
 mvm --backend beam run-commit --name build-box -- pnpm test
 
 # Bring a named guest file back to the caller's working folder
-mvm --backend beam run-commit --pull logs/report.txt -- task-run //package/logger/core:test:unit
+mvm --backend beam run-commit --pull logs/report.txt -- \
+  pants --no-pantsd export-codegen //package/logger/core:test.unit
 ```
 
 Only a pushed commit can be checked out,
