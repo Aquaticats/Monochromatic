@@ -112,6 +112,19 @@ the owner answered the questions of
     and on a small standard-library executor otherwise;
     a function that is not async is called outside any runtime.
     That design is not prototyped yet.
+    Building it,
+    Claude Code read "among its dependencies" as the crate's resolved normal dependency graph on this host,
+    proc-macro dependencies left out,
+    not only its direct dependencies:
+    a gate review showed that a crate whose Tokio comes through a library panicked with "no reactor running" on the standard executor
+    while already paying Tokio's build cost.
+    That reading is Claude Code's,
+    not the owner's;
+    the owner may overrule it.
+    Measured on 2026-12-19 against `main`:
+    a repeat call costs the same (0.98 to 1.02 times),
+    a first call of a crate without Tokio costs about 1.23 to 1.29 times,
+    because the graph is read once and the decision is then kept with the call's entry.
 6.  A wrong function name:
     "Compiler error + --list (Recommended)",
     the list from rustdoc's JSON output on demand.
@@ -182,8 +195,9 @@ Claude Code merged the branch into `main` as `9b6a5283074`,
 after the command's tests,
 the library's tests,
 `clippy` and the TypeScript type check passed on the merged tree on Linux.
-macOS and Windows build it first in the daily push checks
-([`doc/handover/fs-id-on-macos-and-windows-in-the-daily-run.md`](../handover/fs-id-on-macos-and-windows-in-the-daily-run.md)).
+macOS and Windows built and tested it in a dispatched run of the push checks on 2026-12-19
+([`doc/decision/the-typescript-filesystem-identity-package-calls-the-rust-one.md`](the-typescript-filesystem-identity-package-calls-the-rust-one.md),
+"Checked on macOS and Windows in CI").
 
 Piece one of the Rust `cli-fy`,
 the plain-word call,
@@ -199,6 +213,13 @@ held by a gate review on Claude Sonnet,
 fixed by the same writer,
 and merged after their tests,
 `clippy` and real calls passed on the merged tree.
+
+The daily CI run of 2026-12-19 (`50473600576`) failed `a_preserved_path_is_not_canonicalized` on Windows.
+That test came with the command's `--no-canonicalize`:
+it plays Linux on any host and expected `findmnt --target /alias`,
+while `std::path::absolute` on a Windows host makes the path `D:\alias`.
+The library behaved as designed;
+`bcec33d43fc` takes the expected target from the same call the library makes.
 
 A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);

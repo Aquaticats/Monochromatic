@@ -5987,6 +5987,10 @@
         "kind": "workspace",
         "path": "package/const/core"
       },
+      "@monochromatic-dev/env-local-json-core": {
+        "kind": "workspace",
+        "path": "package/env-local-json/core"
+      },
       "@monochromatic-dev/fs-path-core": {
         "kind": "workspace",
         "path": "package/fs-path/core"

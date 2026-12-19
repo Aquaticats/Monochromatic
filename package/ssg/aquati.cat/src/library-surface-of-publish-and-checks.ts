@@ -83,6 +83,15 @@ export {
 } from '../publish/options.ts';
 
 /**
+ Child environment fill-ins read from the encrypted store for publish tasks.
+
+ @internal
+ */
+export {
+  environmentWithStoredValues,
+} from '../publish/task-environment.ts';
+
+/**
  One line per assertion, and the failure that ends a check after all of them.
 
  @internal

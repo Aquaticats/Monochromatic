@@ -580,8 +580,27 @@ Written on 2026-12-19 by DeepSeek V4.1 Flash runs through Pi,
 one per record,
 each checked by its own source reading and guest runs,
 and by no reviewer of another vendor.
-Each keeps an upstream draft marked not to be filed as written,
-because filing is the owner's to decide.
+Filing is the owner's to decide,
+and nothing is posted for the owner.
+After the owner chose "Prepare the strongest",
+three drafts were taken further,
+each with a fix prototype and a reproduction repository in the owner's GitHub account,
+and each written in Jira wiki markup,
+which ReactOS Jira renders in place of Markdown:
+
+- SetupAPI's `AddService=,2`:
+  ready for the owner to review,
+  with a public reproduction and a patched `setupapi.dll` tested as the system copy in a guest.
+- The IDE crash and the missing USB tablet above 4 GiB,
+  as a comment on the existing issue CORE-20869:
+  drafted with a public reproduction;
+  a run attempting the HAL fix prototype is going.
+- `cmd` `exit /b 7` returning 0:
+  ready for the owner to review,
+  with a one-line `cmd.exe` fix tested in a guest
+  and a public reproduction red on both the nightly and the 0.4.16 release.
+
+The other drafts stay marked not to be filed as written.
 
 - `doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`
 - `doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`
@@ -594,10 +613,9 @@ because filing is the owner's to decide.
 
 ## Next steps
 
-- None planned.
-  A ReactOS guest of 3 GiB or less could have the USB tablet,
-  and deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
-  neither is built,
-  because the owner asked to see the screen,
-  not drive its pointer,
-  and mvm has no way to stop a ReactOS guest for a clone.
+- Finish the CORE-20869 draft named under "Troubleshooting records",
+  then hand all three to the owner to review and post.
+- Nothing else is planned.
+  Deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
+  it is not built,
+  because mvm has no way to stop a ReactOS guest for a clone.

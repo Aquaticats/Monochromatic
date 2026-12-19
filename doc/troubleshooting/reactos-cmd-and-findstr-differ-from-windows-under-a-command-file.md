@@ -541,6 +541,78 @@ lines in `base/applications/findstr/findstr.c`,
 `base/shell/cmd/internal.c`,
 `base/shell/cmd/batch.c` and `base/shell/cmd/call.c` as `a9f9b6b`.
 
+### Patched cmd.exe prototype (2026-12-19)
+
+A minimal patch was built from ReactOS source at `a9f9b6b` with RosBE-Unix 2.2.1
+(GCC 8.4.0 amd64,
+CMake Debug),
+building only the `cmd` target and its dependencies.
+The diff is [the patch beside this record](reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.patch);
+`git apply --check` accepted it on a clean checkout at `a9f9b6b`:
+
+```diff
+-    return (bExit ? nErrorLevel : 0);
++    /* An explicit /B code is the batch command's return value too. */
++    return ((bExit || _istdigit(*param)) ? nErrorLevel : 0);
+```
+
+The unpatched GCC build and the patched build were pushed into libvirt guest
+`reactos-cmd-exit-b-report-1-c` of the same nightly build,
+under `C:\rcv2\orig\cmd.exe` and `C:\rcv2\patched\cmd.exe`.
+The stock nightly `C:\ReactOS\system32\cmd.exe` was also run.
+The command files were:
+
+```bat
+@echo off
+exit /b 7
+```
+
+```bat
+@echo off
+exit 5
+```
+
+```bat
+@echo off
+nosuchprogram_xyz
+```
+
+and a file ending with `echo direct-ok`.
+Each was run as `<folder>\cmd.exe /d /c <file>` through `mvm exec`;
+the guest was created and destroyed by this run.
+
+Statuses before and after the patch:
+
+- Stock nightly `cmd.exe /d /c ... direct-exit-b.cmd`:
+  **0** (expected 7);
+  `... direct-exit.cmd`:
+  **5**;
+  `... direct-fail.cmd`:
+  **1**;
+  `... direct-ok.cmd`:
+  **0**;
+  `... direct-exit-b.cmd` through `call`:
+  **0** (expected 7).
+- Unpatched GCC build under `C:\rcv2\orig\cmd.exe`:
+  same statuses as stock,
+  **0** for direct and `call` `exit /b 7`.
+- Patched GCC build under `C:\rcv2\patched\cmd.exe`:
+  **7** for direct `exit /b 7` and `call`,
+  **5** for `exit 5`,
+  **1** for the missing command,
+  **0** for the echo file.
+
+Inputs changed by the patch and comparison with Windows and Wine:
+[Windows's `exit` documentation][windows-exit] says that with `/b` the `ERRORLEVEL` environment variable is set to that number and the batch script exits;
+[Wine's `WCMD_exit`][wine-exit] sets `errorlevel = rc` and ends the batch at EOF
+(the `/c` path returns that `errorlevel`).
+The patch changes only explicit `exit /b <number>` inside a batch context:
+it returns `nErrorLevel` instead of 0.
+An argumentless `exit /b` follows the unchanged branch and still returns 0;
+Wine's `wcstol` of an empty parameter likewise gives 0.
+Plain `exit 5`,
+a missing command and echo are unchanged.
+
 ## Verified workarounds
 
 ### cmd: run the command inside a called label and exit with `%errorlevel%`
@@ -639,16 +711,32 @@ so dropping `/c:` is not portable to Windows when the pattern contains spaces or
 
 ## Upstream filing decision
 
-Nothing was posted anywhere,
-and no repository was created in any account:
-this run has no permission for either.
-The default policy is not to file.
+On 2026-12-19 the owner chose the option "Prepare the strongest" in the question tool,
+whose text was:
+
+> I pick the drafts that pass the most checks (ReactOS accepts clearly labelled AI help) and prepare each with a public reproduction for you to review and post yourself.
+> Pro:
+> the bugs reach maintainers.
+> Con:
+> your time,
+> and your account is the one seen.
+
+That option authorized preparing one report with a public reproduction for the owner to review and post,
+including creating the public reproduction repository in the owner's GitHub account.
+This run posted nothing to Jira or GitHub issues;
+the owner posts the report.
+
+The cmd report below is prepared for posting.
+The findstr `/c:` defect is left out of this filing:
+its six-constraint check still fails constraint 6 because no prototype was built for it,
+so its record is not as strong as the cmd report's.
+The earlier findstr comment draft stays marked do not file as-is.
+
 The risk to a poster is real:
 ReactOS requires disclosure for AI-generated issue text and says contributions that ignore its communication rules may
 be closed without review;
 a public filing also exposes the poster's account to maintainers and any trust system.
-Filing is the poster's decision,
-and no recommendation to file is made.
+Filing is the poster's decision.
 
 ### Check `.out-of-scope/`
 
@@ -709,6 +797,49 @@ Searches run on 2026-12-18:
   `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21` found only the unrelated `boot/freeldr/freeldr/lib/cache/blocklist.c`,
   no VOUCH or contributor trust list.
 
+### Re-run of duplicate, work-in-progress and trust searches (2026-12-19)
+
+On 2026-12-19 the Jira REST search
+`project = CORE AND text ~ "exit /b"` returned 27 issues,
+inspected by key and summary;
+including CORE-10495,
+CORE-13672,
+CORE-14326,
+CORE-12597 and the open CORE-8002 metabug.
+None reports `cmd /c file.cmd` losing an explicit `exit /b N`.
+The Jira search
+`project = CORE AND (summary ~ "cmd" OR text ~ "cmd /c") AND text ~ "errorlevel"`
+returned six issues:
+CORE-13974,
+CORE-10495,
+CORE-5622,
+CORE-14261,
+CORE-13672 and CORE-1038;
+none covers this batch status path.
+
+GitHub PR searches on `reactos/reactos` on 2026-12-19 used the queries
+`exit /b`,
+`cmd errorlevel`,
+`errorlevel`,
+`batch exit`,
+`cmd /c`,
+`exit code batch` and `cmd exit`,
+and `gh pr list --state all --search` for
+`internal.c`,
+`cmd.c`,
+`batch.c`,
+`errorlevel`,
+`cmd exit` and `exit /b`;
+no open or merged PR changes this `cmd /c` batch exit-status path.
+Open PRs touching `base/shell/cmd` were PR 9832 (`[CMD] Tidy up docs`)
+and unrelated PR 9723.
+`gh api` for commits on `base/shell/cmd/internal.c` showed newest work in 2020,
+and CORE-15767 remains the duplicate for the findstr `/c:` defect.
+`gh search code 'VOUCHED' --owner reactos` returned nothing,
+and no contributor trust or blocklist file was found in the repository tree.
+The cited lines on `master` at `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`
+were re-read on 2026-12-19 and match `a9f9b6b`.
+
 ### The 6-constraint check
 
 #### `cmd /c file.cmd` returns 0 for `exit /b 7`
@@ -742,10 +873,13 @@ Searches run on 2026-12-18:
    and no maintainer has declined it;
    tracker and commit history show no recent work in progress on `internal.c`.
 6. Have we prototyped a minimal fix compatible with their architecture?
-   No.
-   This record-only run built no ReactOS image or cross-toolchain,
-   so the candidate change in `CommandExit`/`Batch` was not compiled or tested.
-   The draft is therefore marked do not file as-is.
+   Yes.
+   The one-line patch in [the patch beside this record](reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.patch)
+   was built from `a9f9b6b` as a GCC amd64 `cmd.exe` and tested in a guest of the nightly build on 2026-12-19:
+   patched `cmd.exe` returned 7 for direct and `call` `exit /b 7`,
+   5 for `exit 5`,
+   1 for a missing command and 0 for an echo file (section `Patched cmd.exe prototype (2026-12-19)`).
+   `git apply --check` accepted the patch on a clean checkout at `a9f9b6b`.
 
 #### `findstr /c:` is rejected
 
@@ -780,64 +914,112 @@ Searches run on 2026-12-18:
    The existing attachment `findstr_c.patch` is not this run's work and was not built;
    the commented case alone is insufficient.
    No prototype was compiled or tested.
+   This is why the findstr defect is not prepared for posting in this filing.
 
-### Draft Jira issue for the cmd defect: do not file as-is
+### Final text to post for the cmd defect (2026-12-19)
 
-This is kept for a future session or a human filer.
-It is marked do not file as-is because no prototype was built,
-this run has no owner permission to post,
-and the text is AI-assisted.
-ReactOS's [CONTRIBUTING.md AI rule][policy-ai] allows labeled AI text in an issue inside a quote block or `<details>`;
-a human filer must add their own message and label this text as AI-generated.
+The fenced text below is ready for the owner to post on ReactOS Jira after the checks listed outside it.
+The short message at the start of `Description` is left as a marked placeholder:
+the owner writes it in their own words,
+and the facts it must carry are listed below the fence.
+Everything else in the description is AI-written and sits inside one `{quote}` block whose first line labels it AI-generated,
+as [CONTRIBUTING.md][policy-ai] requires of AI text in an issue.
+The text is Jira wiki markup,
+because ReactOS Jira renders that and not Markdown:
+CORE-20869 and CORE-15767 use `{code}` and `{{...}}`,
+and CORE-10495 shows a single line break rendered as a forced break.
+So each paragraph is one line,
+code is `{{...}}`,
+and blocks are `{noformat}`,
+which needs no language support from the tracker's code plugin.
+`pandoc` 3.11 converted the Markdown draft (`--from=gfm --to=jira --wrap=none`),
+and its Jira reader parsed the result back as one quote holding the lists and code blocks;
+Jira's own renderer was not run.
+The summary names only machine checks (CI run links,
+guest run of the compiled prototype,
+source trace);
+it does not claim the poster verified them.
 
-~~~md
-Title: cmd: `cmd /c file.cmd` returns 0 when the batch file ends with `exit /b 7`
-Labels: none
+~~~text
+Title: cmd: cmd /c file.cmd returns 0 when the batch file ends with exit /b 7
 Project: Core ReactOS
 Issue type: Bug
 Component/s: Shell
 Module: cmd
+Labels: none
 
 Description:
-On ReactOS 0.4.17-dev-1443-ga9f9b6b (commit a9f9b6b3564265852255ed984eca1db303a785bb),
-a batch file containing `@echo off` and `exit /b 7` run as
-`cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd` exits 0 instead of 7. A file
-ending with plain `exit 5` exits 5. `cmd.exe /d /c call C:\mvm\cm\direct-exit-b.cmd`
-also exits 0.
+\[OWNER MESSAGE PLACEHOLDER: write your own short message here in your own words. It must carry: on ReactOS {{0.4.17-dev-1443-ga9f9b6b}} and on the {{0.4.16}} release, {{cmd.exe /d /c <file>}} returns status 0 instead of 7 when the batch file ends with {{exit /b 7}}; the public reproduction is [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction] .\]
 
-Commands:
-```bat
+{quote}
+*AI-generated report* (prepared with an AI coding assistant; machine-checked by the linked CI runs, the guest run of the compiled prototype, and the source trace below)
+
+Tested build: ReactOS {{0.4.17-dev-1443-ga9f9b6b}}, commit {{a9f9b6b3564265852255ed984eca1db303a785bb}}, {{reactos-bootcd-0.4.17-dev-1443-ga9f9b6b-x64-msvc-win-dbg}} (archive SHA-256: {{40fb3edf4d69ee9723c1faab3bb288a98367a77f8a73076966a086646c0871c7}}).
+
+Reproduction: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction]
+
+The public workflow pins that archive by SHA-256, boots it under QEMU with KVM, installs ReactOS unattended, runs the command files with {{cmd.exe /d /c <file>}}, and fails on the step that asserts the expected status. Two red runs on that asserting step on repository commit {{9ebed094ff6fe91f0e70d4da97373fe3335dc8f6}}, with both the nightly job and the release job red on it:
+
+* Nightly job: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
+* Release job, ReactOS {{0.4.16-release}} i386 ({{ReactOS-0.4.16-i386.zip}}, SHA-256 {{e5851510cf5b79ef51a76b8155dd5ef7faca1155f44d0a1d41c35b77ece4ce2a}}): the same two runs, [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
+
+Minimal command file:
+
+{noformat}
 @echo off
 exit /b 7
-```
-Run with `cmd.exe /d /c C:\mvm\cm\direct-exit-b.cmd`.
-Expected status 7; observed status 0.
+{noformat}
+Run with:
+
+{noformat}
+cmd.exe /d /c C:\path\to\EXITB.CMD
+cmd.exe /d /c call C:\path\to\EXITB.CMD
+{noformat}
+Expected status of both: 7. Observed status on both builds: 0. The user-visible effect is that a caller relying on an explicit {{exit /b N}} status through {{cmd.exe /d /c}} reads 0 instead of N (mvm's guest command path met this with {{exit /b 7}}). On the same build, controls behaved as expected: a file ending with {{exit 5}} returned 5, a file whose last command does not exist returned 1, and an echo file returned 0. Other {{exit /b}} numbers and interactive {{cmd}} sessions were not tested, and no wider failure was seen in these runs.
 
 Source trace:
-- `base/shell/cmd/internal.c` lines 632-688
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688
-  `CommandExit` calls `cmd_goto(":EOF")` and returns `(bExit ? nErrorLevel : 0)`.
-- `base/shell/cmd/goto.c` lines 83-94
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94
-  `GOTO :EOF` sets `bc->mempos = bc->memsize` and returns 0 without setting `bExit`.
-- `base/shell/cmd/batch.c` lines 445-499 and 569-575
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575
-  `Batch` stores `ret = ExecuteCommandWithEcho(Cmd)`, `ReadBatchLine` calls `ExitBatch` at EOF, and `Batch` returns `ret`, which is 0 from `exit /b 7`.
-- `base/shell/cmd/cmd.c` lines 416-426, 636-650 and 2420-2445
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445
-  `ParseCommandLine` returns `ExecuteCommand`'s result, `Execute` returns `Batch`, and `_tmain` passes it to `cmd_exit`.
 
-Suggested fix:
-Make `exit /b` return the explicit code when it terminates a batch context,
-for example in `CommandExit`/`Batch` in `base/shell/cmd/internal.c` and
-`base/shell/cmd/batch.c`, and add a `modules/rostests` cmd test that runs a
-batch file ending in `exit /b 7` under `cmd /c` and checks the process exit
-code. The current source stores the code in `nErrorLevel` but returns 0
-from the last command path.
+* {{base/shell/cmd/internal.c}} lines 632-688 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688] {{CommandExit}} handles {{/B}} in a batch context by calling {{cmd_goto(":EOF")}}, then parses the optional code into {{nErrorLevel}}, and returns {{(bExit ? nErrorLevel : 0)}}. With {{/B}}, {{bExit}} stays false, so it returns 0.
+* {{base/shell/cmd/goto.c}} lines 83-94 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94] {{GOTO :EOF}} sets {{bc->mempos = bc->memsize}} and returns 0 without setting {{bExit}}.
+* {{base/shell/cmd/batch.c}} lines 445-499 and 569-575 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575] {{Batch}} stores {{ret = ExecuteCommandWithEcho(Cmd)}} and returns that {{ret}}; at EOF {{ReadBatchLine}} calls {{ExitBatch()}} and {{Batch}} returns the 0 from {{exit /b 7}}.
+* {{base/shell/cmd/cmd.c}} lines 416-426, 636-650 and 2420-2445 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445] {{Execute}} returns {{Batch}}'s value, {{ParseCommandLine}} returns it, and {{\_tmain}} passes it to {{cmd_exit}}.
+* The same lines are present on ReactOS {{master}} at {{d352c31cca05c4118b97ecdc21f75fcd6d7cbe21}} (checked 2026-12-19).
+
+Prototype fix: A minimal patch built from the same source commit and tested in a libvirt guest of the nightly build changed {{base/shell/cmd/internal.c}} line 688:
+
+{noformat}
+-    return (bExit ? nErrorLevel : 0);
++    /* An explicit /B code is the batch command's return value too. */
++    return ((bExit || _istdigit(*param)) ? nErrorLevel : 0);
+{noformat}
+The patched {{cmd.exe}} returned 7 for {{cmd.exe /d /c <file>}} and {{cmd.exe /d /c call <file>}} when the file ended with {{exit /b 7}}; {{exit 5}} still returned 5, a missing command returned 1, and an echo file returned 0. An unpatched GCC build of the same source returned 0 for both {{exit /b 7}} cases, like the stock nightly. Windows documents that {{/b}} sets {{ERRORLEVEL}} to the given number and leaves the batch script; Wine's {{WCMD_exit}} sets {{errorlevel = rc}} and ends the batch at EOF. An argumentless {{exit /b}} takes the unchanged branch and still returns 0; Wine's {{wcstol}} of an empty parameter also gives 0.
+
+Suggested fix: Make {{exit /b}} return an explicit code from a batch context, for example by returning {{nErrorLevel}} when a digit was given in {{CommandExit}} in {{base/shell/cmd/internal.c}}, and add a {{modules/rostests}} cmd test that runs a batch file ending with {{exit /b 7}} under {{cmd /c}} and checks the process exit code.
+
+No duplicate issue or open pull request matching this path was found in the Jira and GitHub searches run on 2026-12-19; related CORE-10495 and CORE-13672 are resolved and cover different command errorlevel paths.
+{quote}
 ~~~
+
+Checks the owner should do before posting:
+- Read the public reproduction repository,
+  its README and its AI disclosure,
+  and check the two red runs on the step `Assert: cmd.exe /d /c file.cmd returns exit /b 7`.
+- Review the source trace,
+  the patch beside this record,
+  and the guest statuses in section `Patched cmd.exe prototype (2026-12-19)`;
+  optionally re-run the reproduction workflow.
+- Fill the `[OWNER MESSAGE PLACEHOLDER]` with their own short message carrying the facts named there,
+  keep the AI-written text inside the `{quote}` block,
+  switch Jira's editor to its preview to see the text rendered before posting,
+  and check Jira's Project,
+  Issue type,
+  Component/s and Module fields (Labels none).
+- Check ReactOS's live CONTRIBUTING.md on the day of posting,
+  and write any pull request description and commit messages themselves;
+  CONTRIBUTING.md:84 forbids AI-written PR descriptions
+  and commit messages,
+  and CONTRIBUTING.md:66-67 requires the author's full legal name on code commits.
+  No PR description or commit message is drafted here.
 
 ### Draft additive comment on CORE-15767 for the findstr defect: do not file as-is
 
@@ -866,81 +1048,140 @@ Note that uncommenting only the `case 'c'` block would set `literal_search = 1` 
 
 ### Readiness check
 
-Recorded on 2026-12-18 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) and current `master`
+Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) and current `master`
 `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`:
 
-1. Latest release and other maintained lines:
-   the GitHub release list was read on 2026-12-18;
+1. Latest release and other maintained lines (2026-12-19):
+   the GitHub release list was read;
    newest is [`0.4.16-release`][reactos-0-4-16] (2026-08-29),
+   whose asset is `ReactOS-0.4.16-i386.zip`,
    then `0.4.15-release` (2025-03-21).
-   Only nightly build `0.4.17-dev-1443-ga9f9b6b` was run;
-   ReactOS 0.4.16 and other release lines were not run.
-   Current `master` source matches the tested build in the four files cited in section `Verification`.
-2. Prior art:
+   The reproduction ran on nightly `0.4.17-dev-1443-ga9f9b6b` x64 debug and on
+   `0.4.16-release` i386;
+   both reproduced the bug in runs
+   [50481504876](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876)
+   and
+   [50484002312](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312).
+   `0.4.15` and older lines were not run;
+   no maintained older line is listed on the release page.
+   Current `master` source matches the tested build in the four cited files.
+2. Prior art (2026-12-19):
    [CORE-15767][jira-15767],
    [CORE-10495][jira-10495],
    [CORE-13672][jira-13672],
    [CORE-8002][jira-8002] and PR 1447 plus its comments were read;
-   commit history of the two source paths was read as listed in section `Duplicate search and work in progress`.
+   the duplicate,
+   work-in-progress and trust searches were re-run as recorded in
+   section `Re-run of duplicate, work-in-progress and trust searches (2026-12-19)`.
    CORE-15767's attached patch was read for scope,
    not built.
-3. Intake:
+3. Intake (2026-12-19):
    GitHub issues are disabled on `reactos/reactos`;
    Jira is the tracker.
-   The [GitHub PR template][pr-template] repeats the human-written description rule,
-   and [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote block or `<details>`;
-   that allows an issue only with disclosure,
-   not an unlabeled AI draft.
+   The [GitHub PR template][pr-template] repeats the human-written description rule;
+   [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote
+   block or `<details>` section,
+   and says PR descriptions and commit messages must be
+   written by the contributor;
+   [CONTRIBUTING.md][policy-ai] lines 66-67 also require the author's full legal name on
+   code commits.
    Jira custom fields observed on existing issues include Project,
    Issue type,
    Component/s and Module.
-4. Automation:
-   [`.github/workflows/stale.yml`][policy-stale] sets `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
-   so it warns and closes PRs only;
+   The final text below carries a marked owner-message placeholder and one `{quote}` block,
+   in Jira wiki markup,
+   whose first line labels the AI-generated text;
+   no PR description or commit message is drafted.
+4. Automation (2026-12-19):
+   [`.github/workflows/stale.yml`][policy-stale] sets
+   `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
+   so it warns and closes
+   PRs only;
    `.github/labeler.yml` labels PRs by changed files;
    no issue triage bot was found in the repository workflows.
    Jira automation was not inspected.
 5. Duplicate,
-   work-in-progress and trust-system searches:
-   run on 2026-12-18
-   as recorded in section `Duplicate search and work in progress`;
-   no VOUCH or contributor trust list was found in the repository tree.
-6. Draft reproduction run as written:
-   the commands in section `Harness` were run in guest `reactos-cm-a` on 2026-12-18 and their results are in
-   section `Catalogs`.
-   The draft comment's commands were among them.
-7. Runnable reproduction repository with a CI workflow:
-   not run.
-   Creating a repository in any account needs the owner's permission,
-   which this run does not have,
-   and the draft is not recommended for filing as-is.
-8. Verdict:
-   no recommendation to file.
-   Nothing was posted and no repository was created.
-   Both drafts stay marked do not file as-is because the minimal fix was not prototyped,
-   the readiness items in section `Readiness check` are partly not run,
-   and filing is the poster's decision.
+   work-in-progress and trust-system searches (2026-12-19):
+   re-run with the queries and results in section
+   `Re-run of duplicate, work-in-progress and trust searches (2026-12-19)`;
+   no duplicate of the cmd report,
+   no open fix,
+   and no VOUCH or contributor trust list
+   was found.
+6. Draft reproduction run as written (2026-12-19):
+   the workflow in the public repository ran twice on commit
+   `9ebed094ff6fe91f0e70d4da97373fe3335dc8f6`;
+   in runs 50481504876 and 50484002312
+   both the nightly job and the release job passed setup and control steps and failed
+   on the asserting step.
+   The prototype guest run in section `Patched cmd.exe prototype (2026-12-19)` produced
+   the before and after statuses.
+7. Runnable reproduction repository with a CI workflow (2026-12-19):
+   created private on 2026-12-19T06:42:27Z as
+   <https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction>;
+   every file,
+   commit message,
+   and commit author name and email was read before the
+   visibility change;
+   it holds only fresh scripts and reproduction files,
+   no local path,
+   no account name
+   beyond the owner's,
+   no token,
+   and every commit uses
+   `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
+   made public on 2026-12-19T11:56:12Z.
+8. Verdict (2026-12-19):
+   all six constraints hold,
+   the reproduction ran on the latest release line and the
+   nightly,
+   and two runs are red on the asserting step;
+   recommendation to file the cmd
+   report,
+   with the risk to the poster written next to it below.
+   Nothing was posted;
+   filing is the poster's decision.
+
+### Risk to the poster (2026-12-19)
+
+ReactOS requires disclosure for AI-generated issue text and says contributions that
+ignore its communication rules may be closed without review;
+the proposed text labels the AI-written details in a `<details>` block and leaves the
+short outer message to the owner.
+A public filing exposes the poster's account to maintainers,
+and any trust or blocklist
+system,
+though the 2026-12-19 search found none in the repository tree.
+The public reproduction repository carries the poster's account name.
+Filing is the poster's decision;
+the recommendation above names this risk.
 
 ## Status
 
 Unapproved and non-final:
-a Pi run wrote this on 2026-12-18T22:34:40-05:00,
+a Pi run wrote this on 2026-12-18T22:34:40-05:00 and updated it on 2026-12-19T06:56:12-05:00,
 and its report cites no owner acceptance.
+The owner chose "Prepare the strongest" in the question tool on 2026-12-19,
+which authorized preparing the cmd report and the public reproduction repository;
+it did not authorize posting.
 What is done:
 this record documents the two ReactOS 0.4.17-dev-1443-ga9f9b6b command line differences met by mvm,
 traces both to ReactOS source,
 records live guest reproductions,
 mvm's verified cmd wrapper,
 the findstr workaround,
+the patched `cmd.exe` prototype,
+the public reproduction with two red CI runs on both lines,
 and the upstream-filing audit.
 What is checked:
-ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a`,
+ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a` and the prototype guest,
+ReactOS `0.4.16-release` i386 and nightly `0.4.17-dev-1443-ga9f9b6b` in the public CI,
 current ReactOS `master` `d352c31` source comparison,
 the cited Jira issues and GitHub PR comment links,
-and the cited source lines in `agent-browser`.
+and the cited source lines.
 What is open:
-whether to file the cmd draft or the CORE-15767 comment,
-whether to prototype the ReactOS fixes,
+owner review and posting of the cmd report,
+whether to file the CORE-15767 comment later,
 and the owner's acceptance.
 The owner declares completion.
 
@@ -958,6 +1199,8 @@ The owner declares completion.
 [cmd-main]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445
 [cmd-call]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/call.c#L192-L214
 [policy-ai]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/CONTRIBUTING.md#L80-L86
+[wine-exit]: https://github.com/wine-mirror/wine/blob/c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32/programs/cmd/builtins.c#L3873-L3884
+[windows-exit]: https://learn.microsoft.com/en-us/windows-server/administration/windows-commands/exit#:~:text=If%20%2Fb%20is%20specified%2C%20the%20ERRORLEVEL%20environment%20variable%20is%20set%20to%20that%20number.
 [policy-stale]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/.github/workflows/stale.yml#L20-L30
 [pr-template]: https://github.com/reactos/reactos/blob/d352c31cca05c4118b97ecdc21f75fcd6d7cbe21/.github/PULL_REQUEST_TEMPLATE.md#L1
 [reactos-0-4-16]: https://github.com/reactos/reactos/releases/tag/0.4.16-release

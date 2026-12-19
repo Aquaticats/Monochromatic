@@ -1,21 +1,26 @@
 /**
  Package tasks for `@monochromatic-dev/ssg-aquati.cat`, the tasks a CI workflow
- calls, in the form `@monochromatic-dev/monorepo-task-cli` executes.
+ calls, mirrored from `mise.toml` in the form `@monochromatic-dev/monorepo-task-cli`
+ executes.
 
- `.github/workflows/site-publish.yml` publishes the site through `task-run`, and
- `task-run` loads a package's tasks from a `task.ts` beside its `mise.toml`
+ `.github/workflows/site-publish.yml` publishes the site through Pants targets
+ and direct node programs named after these tasks. `task-run` still loads a
+ package's tasks from a `task.ts` beside its `mise.toml`
  (`package/monorepo-task/cli/src/load.ts`, `loadPackageTasks`); a package that
  has only a `mise.toml` cannot be called from a workflow at all
  (`doc/decision/mise-free-ci.md`, "Replacement"). So this file mirrors the
- `mise.toml` tasks CI reaches: the build chain, the lint and unit-test fanout,
- and every publish, sweep and Caddy-block task.
+ `mise.toml` tasks CI reaches: the build chain and every publish, sweep and
+ Caddy-block task.
 
  The tasks it does not mirror stay in `mise.toml`, which the decision keeps as
  the local task system: `dev`, `dev:watch` and `dev:serve` (a file watcher and a
  server, which `task-run` has no equivalent for), `format`, `format:fonts` and
  `format:images` (source regeneration run by hand), `generate:favicons`,
  `build:site:clean`, `build:search` and `audit:weight` (the last reads a root
- task `task-run` does not carry). No workflow calls any of them.
+ task `task-run` does not carry), and the shared lint, format and unit-test
+ tasks (`lint`, `lint:types`, `lint:oxlint`, `format:oxlint`, `test:unit`)
+ whose root `task.ts` templates differ from `mise.toml` and which no workflow
+ calls. `task-run` hands every task this file does not name to `mise run`.
  */
 
 import type {
@@ -59,22 +64,6 @@ export default {
   },
 
   //endregion The site build, in the order mise ran it
-
-  //region Lint and unit tests, which the repository's fanout tasks reach
-
-  'lint': { extends: 'lint', },
-  'lint:types': { extends: 'lint:types', },
-  'lint:oxlint': { extends: 'lint:oxlint', },
-  'format:oxlint': { extends: 'format:oxlint', },
-  'test:unit': {
-    extends: 'test:unit',
-    depends: [
-      'build:js:node',
-      'build:js:client',
-    ],
-  },
-
-  //endregion Lint and unit tests, which the repository's fanout tasks reach
 
   //region The publish tasks and the checks beside them
 

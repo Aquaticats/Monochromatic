@@ -26,10 +26,10 @@ name: site-publish
 # - A step whose script would be more than two code lines is a `shell: node {0}` step, the shape
 #   .github/workflows/pnpr-publish.yml uses for the same reason: monochromatic-lint refuses longer shell steps
 #   (doc/planning/workflow-shell-line-limit.md), and its shell rules do not read a node script.
-# - The repositories' tools come from `task-run`, the node task CLI .github/actions/task-cli-setup exposes; no workflow
-#   here runs `mise` (the action's own description: it replaces `mise run` in every workflow). `task-run` loads a
-#   package's tasks from its `task.ts` and not from its `mise.toml`, so every task called below is declared in
-#   package/ssg/aquati.cat/task.ts.
+# - The repositories' tools come from Pants, which .github/actions/task-cli-setup puts on PATH beside Node and pnpm;
+#   no workflow here runs `mise`. Generated package tasks run with `pants --no-pantsd export-codegen <address>`. A task
+#   that needs runtime arguments runs its node program through `pants --no-pantsd run //:node -- <script> <words>`, since
+#   the `run` goal runs runnable targets such as `//:node` and not an `adhoc_tool`.
 # - Every path below is the path the task itself reads: a publish task resolves `dist` against the package folder, so
 #   the site tree is package/ssg/aquati.cat/dist on both sides of each artifact, and `test:sweep` writes its report
 #   beside the tree it sweeps. package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts
@@ -100,8 +100,6 @@ jobs:
     outputs:
       commit: ${{ steps.stamp.outputs.commit }}
       build: ${{ steps.stamp.outputs.build }}
-    env:
-      INPUT_COMMIT: ${{ inputs.commit }}
     steps:
     - name: Checkout the history the ancestry check and the post dates read
       uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
@@ -123,6 +121,8 @@ jobs:
     - name: Stamp the commit and the build id, then check the commit out
       id: stamp
       shell: node {0}
+      env:
+        INPUT_COMMIT: ${{ inputs.commit }}
       # The build id is the UTC creation time with dots between its fields, then the commit's first twelve hex
       # characters: `systemd-sysupdate` orders versions with `strverscmp_improved`, so the date fields order by date
       # and the suffix only breaks a tie inside one second. Every field is read from one clock, here and nowhere else.
@@ -187,32 +187,32 @@ jobs:
         tools: pagefind caddy agent-browser
 
     - name: Build the site
-      run: task-run //package/ssg/aquati.cat:build
+      run: pants --no-pantsd export-codegen //package/ssg/aquati.cat:build
 
     - name: Write the build manifest
       env:
         # The stamp is a step of this job, so its output is read from the step; a job's own outputs reach only the
         # jobs that need it (publish/site-publish-job-outputs.unit.test.ts).
         BUILD: ${{ steps.stamp.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:manifest -- --build "$BUILD"
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/manifest-task.ts --build "$BUILD"
 
     - name: Upload the build
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
       with:
         # Every publish task resolves `dist` against this package's folder (publish/manifest-task.ts, publish/aws-task.ts)
-        # and task-run runs a package task with the package as its working directory, so the tree lives at this path on
-        # the runner and every job downloads it back to the same one. A `path: dist` at the workspace root would name a
-        # folder the build never writes, and this step fails loudly on it.
+        # and the Pants target or direct node program reads its script from that same package, so the tree lives at this
+        # path on the runner and every job downloads it back to the same one. A `path: dist` at the workspace root would
+        # name a folder the build never writes, and this step fails loudly on it.
         name: site-dist
         path: package/ssg/aquati.cat/dist
         if-no-files-found: error
         retention-days: 7
 
     - name: Serve the checked-in Caddy block
-      run: task-run //package/ssg/aquati.cat:test:caddy-block
+      run: pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
 
     - name: Sweep the build
-      run: task-run //package/ssg/aquati.cat:test:sweep -- --dist dist
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist package/ssg/aquati.cat/dist
 
     - name: Upload the sweep report
       uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
@@ -375,20 +375,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
@@ -430,13 +436,13 @@ jobs:
       if: ${{ ! inputs.rewrite-all }}
       env:
         BUILD: ${{ needs.build.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
 
     - name: Write the mirror's own copy, every file
       if: ${{ inputs.rewrite-all }}
       env:
         BUILD: ${{ needs.build.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:aws -- --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" --rewrite-all
 
   fastly:
     # Publishes a new named collection through the static publisher, points the service's `live` collection at it, and
@@ -476,20 +482,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
@@ -514,7 +526,7 @@ jobs:
     - name: Publish the mirror's own copy
       env:
         BUILD: ${{ needs.build.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:fastly -- --build "$BUILD"
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
 
   verify:
     # Waits for the origin, then asks all five names which build they serve, so "the same build in five places" is a
@@ -545,20 +557,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
@@ -615,4 +633,4 @@ jobs:
     - name: Ask all five names which build they serve
       env:
         BUILD: ${{ needs.build.outputs.build }}
-      run: task-run //package/ssg/aquati.cat:publish:verify -- --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat
+      run: pants --no-pantsd run //:node -- package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" --base https://aquati.cat --base https://amazon.aquati.cat --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat --base https://mirror.fastly.aquati.cat
