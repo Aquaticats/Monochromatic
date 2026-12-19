@@ -1,5 +1,5 @@
 # Source of the user timer that starts toolchain-daily-update.service once a day.
-# `mise run chromapm:timer:install` copies it to ~/.config/systemd/user and enables it;
+# `pants --no-pantsd export-codegen //:chromapm.timer.install` copies it to ~/.config/systemd/user and enables it;
 # doc/planning/toolchain-always-latest.md ("The daily update") explains each setting.
 [Unit]
 Description=Daily update of the toolchain locks and the dependency locks

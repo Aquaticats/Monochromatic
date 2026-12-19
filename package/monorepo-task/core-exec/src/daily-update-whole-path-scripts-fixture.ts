@@ -122,12 +122,12 @@ export const PNPM_LOCK: string =
 export const SANDBOX_DEPS: string = '{"storeRoot":"stand-in","lock":"before"}\n';
 
 /**
- The stand-in for `//package/monorepo-task/pants-build:write:sandbox-deps`: it derives `sandbox-deps.json` from the
+ The stand-in for `//package/monorepo-task/pants-build:write.sandbox-deps`: it derives `sandbox-deps.json` from the
  lock, so a moved lock changes the file.
  */
 export const WRITE_SANDBOX_DEPS_SCRIPT: string = `import { readFileSync, writeFileSync } from 'node:fs';
-const lock = readFileSync('../../../pnpm-lock.yaml', 'utf8');
-writeFileSync('../../../sandbox-deps.json', JSON.stringify({ storeRoot: 'stand-in', lock }, null, 2) + '\\n');
+const lock = readFileSync('pnpm-lock.yaml', 'utf8');
+writeFileSync('sandbox-deps.json', JSON.stringify({ storeRoot: 'stand-in', lock }, null, 2) + '\\n');
 `;
 
 /**
@@ -144,10 +144,6 @@ export const SANDBOX_DEPS_FIXTURE_ENTRIES: readonly {
   {
     path: 'steps/write-sandbox-deps.ts',
     content: WRITE_SANDBOX_DEPS_SCRIPT,
-  },
-  {
-    path: 'package/monorepo-task/pants-build/mise.toml',
-    content: '[tasks."write:sandbox-deps"]\nrun = "node ../../../steps/write-sandbox-deps.ts"\n',
   },
 ];
 
@@ -219,8 +215,8 @@ writeFileSync('rust-catalog.toml', catalog.replace('slint = ">=1.18.0"', 'slint 
 `;
 
 /**
- The fake `file-enforcer write` (`mise run sync:files`): renders the Rust catalog's slint floor into every crate manifest,
- which is the only one this fixture's catalog holds.
+ The fake `file-enforcer write` (`pants --no-pantsd export-codegen //:sync.files`): renders the Rust catalog's slint
+ floor into every crate manifest, which is the only one this fixture's catalog holds.
 
  It reads and writes the same lines file-enforcer's `rust-catalog` rule owns, and nothing else.
  */
@@ -234,8 +230,8 @@ for (const crate of CRATES) {
 `;
 
 /**
- The fake `file-enforcer check` (`mise run check:files`): reports every manifest whose rendered floor differs from the
- catalog's, in the shape the real check prints.
+ The fake `file-enforcer check` (`pants --no-pantsd export-codegen //:check.files`): reports every manifest whose
+ rendered floor differs from the catalog's, in the shape the real check prints.
 
  The line shape is the one the real tool printed on `main` for issue 6398 (`drift-content | <path> | ... differs from what
  rule rust-catalog generates (content)`), quoted in GitHub issue 6398.
@@ -255,39 +251,175 @@ if (drifted.length > 0) {
 `;
 
 /**
- Root `mise.toml`: the update's task names, each a script that moves a lock or does nothing.
+ The stand-in `pants` program: it lists and peeks the targets in the fixture's `pants-fixture.json`, and runs the
+ command each target names for `export-codegen`, so the update selects Pants targets without starting a real Pants.
  */
-export const ROOT_MISE: string = `monorepo_root = true
-
-[monorepo]
-config_roots = ["package/*/*"]
-
-[settings]
-experimental = true
-task.monorepo_depth = 3
-
-[tasks."chromapm:update"]
-run = "node steps/move.ts chromapm.lock.json nightly-1 nightly-2"
-[tasks."chromapm:install"]
-run = "node -e 0"
-[tasks."chromapm:rust-toolchain-file"]
-run = "node -e 0"
-[tasks."chromapm:playwright-dockerfile-bun-pin"]
-run = "node -e 0"
-[tasks."chromapm:playwright-dockerfile-image-pin"]
-run = "node -e 0"
-[tasks."fetch:rust-dependencies"]
-run = "node -e 0"
-[tasks."chromapm:update:global"]
-run = "node steps/move.ts $FIXTURE_GLOBAL_LOCK nightly-1 nightly-2"
-[tasks."chromapm:install:global"]
-run = "node -e 0"
-[tasks."deps:update"]
-run = "node steps/move.ts pnpm-lock.yaml 1.93.4 1.94.0"
-[tasks."catalog:tighten"]
-run = ['node steps/move.ts pnpm-workspace.yaml ">=1.93" ">=1.94"', 'node steps/tighten-cargo.ts']
-[tasks."sync:files"]
-run = "node steps/sync.ts"
-[tasks."check:files"]
-run = "node steps/check.ts"
+export const FAKE_PANTS: string = `#!/usr/bin/env node
+const { spawnSync } = require('node:child_process');
+const { readFileSync } = require('node:fs');
+const { join } = require('node:path');
+const fixture = JSON.parse(readFileSync(join(process.cwd(), 'pants-fixture.json'), 'utf8'));
+const args = process.argv.slice(2).filter((word) => word !== '--no-pantsd');
+const goal = args[0];
+const normalize = (address) => address.startsWith('//') ? address.slice(2) : address;
+if (goal === 'list') {
+  for (const target of fixture.targets) {
+    if (target.address.startsWith('package/')) process.stdout.write(target.address + '\\n');
+  }
+  process.exit(0);
+}
+if (goal === 'peek') {
+  const asked = new Set(args.slice(1).map(normalize));
+  const answer = fixture.targets.filter((target) => asked.has(normalize(target.address))).map((target) => ({
+    address: normalize(target.address),
+    runnable: target.runnable ?? '//:node',
+    args: target.args ?? [],
+    dependencies: target.dependencies ?? [],
+  }));
+  process.stdout.write(JSON.stringify(answer) + '\\n');
+  process.exit(0);
+}
+if (goal === 'export-codegen') {
+  const wanted = normalize(args[1] ?? '');
+  const target = fixture.targets.find((candidate) => normalize(candidate.address) === wanted);
+  if (target === undefined) {
+    process.stderr.write('pants: no fixture target ' + args[1] + '\\n');
+    process.exit(2);
+  }
+  const result = spawnSync(target.command, {
+    cwd: join(process.cwd(), target.workdir ?? '.'),
+    env: process.env,
+    shell: true,
+    stdio: 'inherit',
+  });
+  process.exit(result.status ?? 1);
+}
+process.stderr.write('pants: unsupported fixture goal ' + String(goal) + '\\n'); process.exit(2);
 `;
+
+/**
+ The stand-in environment launcher: runs the program after `exec --` with the fixture's own environment.
+ */
+export const FAKE_LAUNCHER: string = `const { spawnSync } = require('node:child_process');
+const args = process.argv.slice(2);
+if (args[0] !== 'exec' || args[1] !== '--' || args.length < 3) {
+  process.stderr.write('launcher: usage: launcher exec -- <program> [arguments...]\\n');
+  process.exit(2);
+}
+const result = spawnSync(args[2], args.slice(3), {
+  cwd: process.cwd(),
+  env: process.env,
+  stdio: 'inherit',
+});
+process.exit(result.status ?? 1);
+`;
+
+/**
+ The Pants targets the fixture repository exposes: the root update tasks, the sandbox writer and the package checks.
+ */
+export const PANTS_FIXTURE_TARGETS: readonly {
+  readonly address: string;
+  readonly command: string;
+  readonly workdir?: string;
+  readonly runnable?: string;
+  readonly args?: readonly string[];
+  readonly dependencies?: readonly string[];
+}[] = [
+  {
+    address: '//:chromapm.update',
+    command: 'node steps/move.ts chromapm.lock.json nightly-1 nightly-2',
+  },
+  {
+    address: '//:chromapm.install',
+    command: 'node -e 0',
+  },
+  {
+    address: '//:chromapm.rust-toolchain-file',
+    command: 'node -e 0',
+  },
+  {
+    address: '//:chromapm.playwright-dockerfile-bun-pin',
+    command: 'node -e 0',
+  },
+  {
+    address: '//:chromapm.playwright-dockerfile-image-pin',
+    command: 'node -e 0',
+  },
+  {
+    address: '//:chromapm.update.global',
+    command: 'node steps/move.ts "$FIXTURE_GLOBAL_LOCK" nightly-1 nightly-2',
+  },
+  {
+    address: '//:chromapm.install.global',
+    command: 'node -e 0',
+  },
+  {
+    address: '//:deps.update',
+    command: 'node steps/move.ts pnpm-lock.yaml 1.93.4 1.94.0',
+  },
+  {
+    address: '//:catalog.tighten',
+    command: 'node steps/move.ts pnpm-workspace.yaml ">=1.93" ">=1.94" && node steps/tighten-cargo.ts',
+  },
+  {
+    address: '//:sync.files',
+    command: 'node steps/sync.ts',
+  },
+  {
+    address: '//:check.files',
+    command: 'node steps/check.ts',
+  },
+  {
+    address: '//package/monorepo-task/pants-build:write.sandbox-deps',
+    command: 'node steps/write-sandbox-deps.ts',
+  },
+  {
+    address: 'package/a/broken-crate:lint.clippy',
+    command: 'node ../../../steps/clippy.ts E0433',
+    workdir: 'package/a/broken-crate',
+    runnable: '//:node',
+    args: [
+      '../../../steps/clippy.ts',
+      'E0433',
+    ],
+    dependencies: [],
+  },
+  {
+    address: 'package/c/red-crate:lint.clippy',
+    command: 'node ../../../steps/clippy.ts E0277 always',
+    workdir: 'package/c/red-crate',
+    runnable: '//:node',
+    args: [
+      '../../../steps/clippy.ts',
+      'E0277',
+      'always',
+    ],
+    dependencies: [],
+  },
+  {
+    address: 'package/e/ts-package:lint.types',
+    command: 'node -e 0',
+    runnable: '//:node',
+    args: [
+      '-e',
+      '0',
+    ],
+    dependencies: [],
+  },
+];
+
+/**
+ The fixture's `BUILD`-equivalent target declaration file, read by the stand-in `pants` program.
+ */
+export const PANTS_FIXTURE: string = `${
+  JSON.stringify(
+    { targets: PANTS_FIXTURE_TARGETS, },
+    undefined,
+    2,
+  )
+}\n`;
+
+/**
+ The stand-in direct Node fetch entry the update runs with the changed package directories.
+ */
+export const FETCH_RUST_DEPENDENCIES_STAND_IN: string = 'process.exit(0);\n';

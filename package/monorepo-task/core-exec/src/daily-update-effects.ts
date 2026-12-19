@@ -105,6 +105,37 @@ export function notifierEnvironment({
 }
 
 /**
+ Name of the environment variable that replaces the notification program: `notify-send` when unset or empty.
+ */
+export const NOTIFIER_VARIABLE = 'MONOCHROMATIC_DAILY_UPDATE_NOTIFIER';
+
+/**
+ The program the desktop notification step runs: `notify-send`, or the program the environment names.
+ The variable belongs to the machine, never to repository configuration; tests point it at a stand-in that records
+ what would have been shown.
+
+ @param environment - the environment the notification step sees
+
+ @returns the program to run
+
+ @example
+ ```ts
+ notifierProgram({ environment: { MONOCHROMATIC_DAILY_UPDATE_NOTIFIER: '/tmp/stand-in', }, },);
+ ```
+ */
+export function notifierProgram({
+  environment,
+}: {
+  readonly environment: Readonly<Record<string, string>>;
+},): string {
+  /**
+   The configured override, empty when the environment sets none.
+   */
+  const configured = environment[NOTIFIER_VARIABLE] ?? '';
+  return configured === '' ? 'notify-send' : configured;
+}
+
+/**
  This process's environment without the variables that are unset.
 
  @returns the variables that have a value
@@ -154,9 +185,13 @@ export async function notifyOwner({
     0,
     NOTIFICATION_BODY_CHARACTERS,
   );
+  /**
+   The caller's environment, read once for the notification program and its own environment.
+   */
+  const environment = definedEnvironment();
   try {
     await spawn(
-      'notify-send',
+      notifierProgram({ environment, },),
       [
         '--app-name',
         'toolchain-daily-update',
@@ -166,7 +201,7 @@ export async function notifyOwner({
         shown,
       ],
       {
-        env: notifierEnvironment({ environment: definedEnvironment(), },),
+        env: notifierEnvironment({ environment, },),
         timeout: NOTIFY_TIMEOUT_MS,
       },
     );
@@ -295,7 +330,7 @@ export async function removeFileAt(absolutePath: string,): Promise<void> {
 
  @example
  ```ts
- logLine('running: mise run chromapm:update',);
+ logLine('running: pants --no-pantsd export-codegen //:chromapm.update',);
  ```
  */
 export function logLine(line: string,): void {

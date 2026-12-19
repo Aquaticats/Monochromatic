@@ -35,7 +35,7 @@ export const EXCERPT_LINES = 14;
 const CAUSE_DIGEST_LENGTH = 12;
 
 /**
- What `mise` puts at the start of every line of a task: an opening bracket and two slashes.
+ What a task runner puts at the start of every line of a task: an opening bracket and two slashes.
  */
 const TASK_PREFIX_START = '[//';
 
@@ -45,9 +45,24 @@ const TASK_PREFIX_START = '[//';
 const TASK_PREFIX_END = ']';
 
 /**
- The line `mise` prints when a task fails starts with this; it ends an error's excerpt.
+ The line a task runner prints when a task fails starts with this; it ends an error's excerpt.
  */
 const TASK_FAILURE_START = 'ERROR ';
+
+/**
+ Longest level word Pants logs between its brackets.
+ */
+const PANTS_LOG_LEVEL_CHARACTERS = 8;
+
+/**
+ What Pants prints when a target's process has finished, which ends an error's excerpt.
+ */
+const PANTS_COMPLETED_START = 'Completed: ';
+
+/**
+ What Pants prints when it writes generated files, which is no line of a target's error.
+ */
+const PANTS_WRITING_START = 'Writing generated files ';
 
 /**
  A Rust error with a code starts with this, followed by the code and a closing bracket.
@@ -120,25 +135,90 @@ export type ErrorStart = {
 };
 
 /**
- Removes the prefix `mise` puts before each line of a task, such as `[//package/a/b:lint:clippy] `.
+ Removes Pants's clock-and-level prefix from a log line, when it has one.
 
  @param line - one output line
 
- @returns the line without the prefix
+ @returns the line without Pants's log prefix
+
+ @example
+ ```ts
+ withoutPantsLogPrefix('10:57:07.39 [INFO] error: x',); // 'error: x'
+ ```
+ */
+function withoutPantsLogPrefix(line: string,): string {
+  /**
+   Position of the next unread character.
+   */
+  const cursor = { index: 0, };
+  /**
+   Reads a run of digits, answering whether it found one.
+
+   @returns whether at least one digit was read
+   */
+  function readDigits(): boolean {
+    /**
+     Position where the digits start.
+     */
+    const start = cursor.index;
+    while ((cursor.index < line.length) && isDigits(line.charAt(cursor.index,),))
+      cursor.index += 1;
+    return cursor.index > start;
+  }
+  if (!readDigits()) return line;
+  if (line.charAt(cursor.index,) !== ':') return line;
+  cursor.index += 1;
+  if (!readDigits()) return line;
+  if (line.charAt(cursor.index,) !== ':') return line;
+  cursor.index += 1;
+  if (!readDigits()) return line;
+  if (line.charAt(cursor.index,) !== '.') return line;
+  cursor.index += 1;
+  if (!readDigits()) return line;
+  if (line.charAt(cursor.index,) !== ' ') return line;
+  cursor.index += 1;
+  if (line.charAt(cursor.index,) !== '[') return line;
+  cursor.index += 1;
+  /**
+   Position where the level word starts.
+   */
+  const levelStart = cursor.index;
+  while ((cursor.index < line.length) && (line.charAt(cursor.index,) !== ']'))
+    cursor.index += 1;
+  if ((cursor.index === levelStart) || (line.charAt(cursor.index,) !== ']')
+    || ((cursor.index - levelStart) > PANTS_LOG_LEVEL_CHARACTERS))
+    return line;
+  cursor.index += 1;
+  if (line.charAt(cursor.index,) !== ' ') return line;
+  return line.slice(cursor.index + 1,);
+}
+
+/**
+ Removes Pants's log prefix and the task prefix a task runner puts before a line, such as
+ `[//package/a/b:lint:clippy] `.
+
+ @param line - one output line
+
+ @returns the line without the prefixes
 
  @example
  ```ts
  withoutTaskPrefix('[//package/a/b:lint:clippy] error: x',); // 'error: x'
+ withoutTaskPrefix('10:57:07.39 [ERROR] error: x',); // 'error: x'
  ```
  */
 export function withoutTaskPrefix(line: string,): string {
-  if (!line.startsWith(TASK_PREFIX_START,))
-    return line;
+  /**
+   Line after Pants's own log prefix.
+   */
+  const withoutPants = withoutPantsLogPrefix(line,);
+  if (!withoutPants.startsWith(TASK_PREFIX_START,))
+    return withoutPants;
   /**
    Position of the bracket that ends the prefix.
    */
-  const end = line.indexOf(TASK_PREFIX_END,);
-  return end === (-1) ? line : line.slice(end + TASK_PREFIX_END.length,)
+  const end = withoutPants.indexOf(TASK_PREFIX_END,);
+  return end === (-1) ? withoutPants : withoutPants.slice(end + TASK_PREFIX_END.length,)
     .trimStart();
 }
 
@@ -273,9 +353,11 @@ export function firstErrorScan(): FirstErrorScan {
         excerpt.push(text,);
         return;
       }
-      // The excerpt ends at a blank line, at the line mise prints after a failed task, at the next error, or at the bound.
+      // The excerpt ends at a blank line, at the line a task runner prints after a failed task, at the next error, or at the bound.
       if (
         (text.trim() === '') || text.startsWith(TASK_FAILURE_START,)
+          || text.startsWith(PANTS_COMPLETED_START,)
+          || text.startsWith(PANTS_WRITING_START,)
           || (errorStartOf(text,) !== NOT_AN_ERROR_START)
           || (excerpt.length >= EXCERPT_LINES)
       ) {

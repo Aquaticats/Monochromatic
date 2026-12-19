@@ -87,6 +87,7 @@ a commit whose
 words did not change is dropped by itself,
 and white space inside a fenced code
 block counts as content.
+A CRLF line ending inside a code block compares the same as LF.
 A post whose history holds no word-changing commit keeps the date of its first
 commit rather than falling back to the file's mtime.
 `src/lib/updated-date-skips.ts` still lists mechanical commits that do change

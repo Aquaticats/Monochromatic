@@ -25,10 +25,12 @@ import {
   CHECK_SCRIPT,
   CLIPPY_SCRIPT,
   crateManifest,
+  FAKE_LAUNCHER,
+  FETCH_RUST_DEPENDENCIES_STAND_IN,
   MOVE_SCRIPT,
+  PANTS_FIXTURE,
   PNPM_LOCK,
   PNPM_WORKSPACE,
-  ROOT_MISE,
   RUST_CATALOG,
   SANDBOX_DEPS_FIXTURE_ENTRIES,
   SYNC_SCRIPT,
@@ -173,9 +175,32 @@ export async function layOutRepository({
     put({
       path: join(
         root,
-        'mise.toml',
+        'pants-fixture.json',
       ),
-      content: ROOT_MISE,
+      content: PANTS_FIXTURE,
+    },),
+    put({
+      path: join(
+        root,
+        'package',
+        'environment',
+        'launcher',
+        'src',
+        'bin',
+        'launcher.ts',
+      ),
+      content: FAKE_LAUNCHER,
+    },),
+    put({
+      path: join(
+        root,
+        'package',
+        'monorepo-task',
+        'core-exec',
+        'src',
+        'fetch-rust-dependencies-that-are-missing.ts',
+      ),
+      content: FETCH_RUST_DEPENDENCIES_STAND_IN,
     },),
     put({
       path: join(
@@ -289,16 +314,6 @@ export async function layOutRepository({
         'package',
         'a',
         'broken-crate',
-        'mise.toml',
-      ),
-      content: '[tasks."lint:clippy"]\nrun = "node ../../../steps/clippy.ts E0433"\n',
-    },),
-    put({
-      path: join(
-        root,
-        'package',
-        'a',
-        'broken-crate',
         'Cargo.lock',
       ),
       content: CARGO_LOCK,
@@ -309,36 +324,16 @@ export async function layOutRepository({
         'package',
         'c',
         'red-crate',
-        'mise.toml',
-      ),
-      content: '[tasks."lint:clippy"]\nrun = "node ../../../steps/clippy.ts E0277 always"\n',
-    },),
-    put({
-      path: join(
-        root,
-        'package',
-        'c',
-        'red-crate',
         'Cargo.lock',
       ),
       content: CARGO_LOCK,
-    },),
-    put({
-      path: join(
-        root,
-        'package',
-        'e',
-        'ts-package',
-        'mise.toml',
-      ),
-      content: '[tasks."lint:types"]\nrun = "node -e 0"\n',
     },),
   ],);
   /**
    Everything the first commit holds, named one by one because the repository's Git wrapper rejects bulk staging.
    */
   const committed = [
-    'mise.toml',
+    'pants-fixture.json',
     '.gitignore',
     'chromapm.lock.json',
     'pnpm-workspace.yaml',

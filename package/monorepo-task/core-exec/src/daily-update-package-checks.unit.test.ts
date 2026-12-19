@@ -26,7 +26,9 @@ import {
   NO_ERROR_IN_OUTPUT,
   issueMarker,
   MAXIMUM_MOVE_LINES,
+  NOTIFIER_VARIABLE,
   notifierEnvironment,
+  notifierProgram,
   type PackageCheck,
   pnpmImporterMoves,
   publishIssues,
@@ -42,7 +44,6 @@ import {
   TYPESCRIPT_CHECK_PARALLEL,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing.mjs';
-import { parseNotificationLog, } from './daily-update-notification-recorder-fixture.ts';
 import {
   fixture,
   FIXTURE_GLOBAL_LOCK,
@@ -81,7 +82,7 @@ function onlyFirst<Value,>(values: readonly Value[],): Value {
 }
 
 /**
- The listing `mise tasks ls --all --json` makes for these task names, with no command text.
+ The listing the Pants reader makes for these task names, with no command text.
 
  A task with no command text names neither the Rust toolchain nor a TypeScript compiler, so its check takes its kind from the task's
  name; a control that wants the command to decide the kind gives one.
@@ -360,27 +361,35 @@ await describe({
           fn: async () => {
             const checks = checksFromTasks({
               tasks: [
-                // package/zfs/request-to-openzfs-kernel-device/mise.toml: `lint:types` names two tasks of its own.
+                // package/zfs/request-to-openzfs-kernel-device: `lint:types` depends on two tasks of its own.
                 {
                   name: '//package/zfs/request-to-openzfs-kernel-device:lint:types',
-                  command: 'mise run lint:types:crate\nmise run lint:types:tooling',
+                  command: '',
+                  dependencies: [
+                    '//package/zfs/request-to-openzfs-kernel-device:lint:types:crate',
+                    '//package/zfs/request-to-openzfs-kernel-device:lint:types:tooling',
+                  ],
                 },
                 {
                   name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:crate',
                   command: 'cargo check\ncargo clippy --release --all-targets -- -D warnings',
+                  dependencies: [],
                 },
                 {
                   name: '//package/zfs/request-to-openzfs-kernel-device:lint:types:tooling',
                   command: 'tsrs --noEmit --project tsconfig.json',
+                  dependencies: [],
                 },
-                // A check that names a task of another package is read through that task too.
+                // A check that depends on a task of another package is read through that task too.
                 {
                   name: '//package/a/b:lint:types',
-                  command: 'mise run //package/c/d:compile',
+                  command: '',
+                  dependencies: ['//package/c/d:compile',],
                 },
                 {
                   name: '//package/c/d:compile',
                   command: 'cargo build --locked',
+                  dependencies: [],
                 },
               ],
             },);
@@ -406,27 +415,27 @@ await describe({
       name: taskCommandOf.name,
       children: [
         it({
-          name: 'reads a listed task as the shell it runs with and every line of its run, one per line',
+          name: 'reads a peeked target from its runnable and arguments, in order',
           fn: async () => {
             expect(
               taskCommandOf({
-                name: '//package/git-policy/cli.fuzz:lint:types',
-                shell: null,
-                run: ['cargo check --all-targets --locked --offline', 'cargo clippy --all-targets',],
+                address: 'package/git-policy/cli.fuzz:lint.types',
+                runnable: '//:node',
+                args: ['cargo check --all-targets --locked --offline', 'cargo clippy --all-targets',],
               },),
-            ).toBe('cargo check --all-targets --locked --offline\ncargo clippy --all-targets',);
+            ).toBe('//:node cargo check --all-targets --locked --offline cargo clippy --all-targets',);
             expect(
-              taskCommandOf({ name: '//package/a/b:lint:types', shell: 'node --input-type=module-typescript -e', run: [], },),
-            ).toBe('node --input-type=module-typescript -e',);
+              taskCommandOf({ args: ['--input-type=module-typescript', '-e', "runWorkspaceNode('a', 'tsrs-filter', [])",], },),
+            ).toBe("--input-type=module-typescript -e runWorkspaceNode('a', 'tsrs-filter', [])",);
           },
         },),
         it({
-          name: 'answers nothing for a task that names no command, or for a value that is no task at all',
+          name: 'answers nothing for a target that names no command, or for a value that is no target at all',
           fn: async () => {
-            expect(taskCommandOf({ name: '//package/a/b:lint', depends: ['lint:types',], run: null, },),).toBe('',);
-            expect(taskCommandOf({ name: '//package/a/b:lint', run: [1,], },),).toBe('',);
+            expect(taskCommandOf({ address: 'package/a/b:lint', args: [1,], },),).toBe('',);
+            expect(taskCommandOf({},),).toBe('',);
             expect(taskCommandOf(null,),).toBe('',);
-            expect(taskCommandOf('a task',),).toBe('',);
+            expect(taskCommandOf('a target',),).toBe('',);
           },
         },),
       ],
@@ -456,11 +465,24 @@ await describe({
           },
         },),
         it({
-          name: 'ends the excerpt before the line mise prints after a failed task',
+          name: 'ends the excerpt before the line a task runner prints after a failed task',
           fn: async () => {
             const error = errorIn('error[E0433]: failed\n --> src/a.rs:1:1\n[//package/a/b:lint:clippy] ERROR task failed',);
             expect(error.excerpt,).toContain('src/a.rs:1:1',);
             expect(error.excerpt,).not.toContain('ERROR task failed',);
+          },
+        },),
+        it({
+          name: 'strips the clock and level Pants logs before a line, and ends the excerpt at its lifecycle line',
+          fn: async () => {
+            const error = errorIn([
+              '11:02:55.41 [ERROR] error[E0433]: failed',
+              ' --> src/a.rs:1:1',
+              '11:02:55.41 [ERROR] Completed: Running the `adhoc_tool` at package/a/b:lint.clippy failed (1.0s)',
+            ].join('\n',),);
+            expect(error.code,).toBe('E0433',);
+            expect(error.excerpt,).toContain('src/a.rs:1:1',);
+            expect(error.excerpt,).not.toContain('Completed: Running',);
           },
         },),
         it({
@@ -692,7 +714,7 @@ await describe({
             expect(issue.body.indexOf('`zbus`',),).toBeLessThan(issue.body.indexOf('`serde`',),);
             expect(issue.body,).toContain('error[E0433]',);
             expect(issue.body,).toContain('src/session.rs:12:11',);
-            expect(issue.body,).toContain('mise run //package/a/b:lint:clippy',);
+            expect(issue.body,).toContain('pants --no-pantsd export-codegen //package/a/b:lint.clippy',);
             expect(issue.body.trimEnd().endsWith(issue.marker,),).toBe(true,);
             expect(issue.comment,).toContain('d61dc1934a',);
             expect(issue.comment,).toContain('E0433',);
@@ -1039,19 +1061,17 @@ await describe({
       ],
     },),
     describe({
-      name: parseNotificationLog.name,
+      name: notifierProgram.name,
       children: [
         it({
-          name: 'reads the recorder log: the count, then notifications whose text is percent-encoded, in the order sent',
+          name: 'runs the configured program when the environment names one, and notify-send otherwise',
           fn: async () => {
-            const log = '2 t=5 notify id=1 replaces=0 app=toolchain-daily-update icon= summary=Daily%20update body=one%3B%20two%0Athree; '
-              + 't=9 notify id=2 replaces=0 app=other icon= summary=Second body=';
-            expect(parseNotificationLog(log,),).toEqual([
-              { app: 'toolchain-daily-update', summary: 'Daily update', body: 'one; two\nthree', },
-              { app: 'other', summary: 'Second', body: '', },
-            ],);
-            expect(parseNotificationLog('0',),).toEqual([],);
-            expect(parseNotificationLog('',),).toEqual([],);
+            expect(NOTIFIER_VARIABLE,).toBe('MONOCHROMATIC_DAILY_UPDATE_NOTIFIER',);
+            expect(notifierProgram({ environment: {}, },),).toBe('notify-send',);
+            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '', }, },),).toBe('notify-send',);
+            expect(notifierProgram({ environment: { [NOTIFIER_VARIABLE]: '/stand-in/notifier', }, },),).toBe(
+              '/stand-in/notifier',
+            );
           },
         },),
       ],
@@ -1091,10 +1111,10 @@ await describe({
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
               edits: {
-                'mise run chromapm:update': {
+                'pants --no-pantsd export-codegen //:chromapm.update': {
                   'chromapm.lock.json': toolchainLock({ rust: 'nightly-2026-11-07', zig: '0.15.2', },),
                 },
-                'mise exec -- cargo-shadow update': {
+                'launcher exec -- cargo-shadow update': {
                   'package/a/b/Cargo.lock': cargoLock('6.2.1',),
                   'package/c/d/Cargo.lock': cargoLock('6.2.1',),
                 },
@@ -1132,7 +1152,7 @@ await describe({
                 '//package/git-policy/cli:lint:types':
                   "runWorkspaceNode('package/monorepo-task/core-exec', 'tsrs-filter', ['--build'])",
               },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1169,7 +1189,7 @@ await describe({
                 '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
                 '//package/e/f:lint:types': { before: PASSES, after: PASSES, },
               },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1185,7 +1205,7 @@ await describe({
             expect(world.commits.length,).toBe(1,);
             expect(world.files.get('/repo/chromapm.lock.json',),).toBe(LOCK_AFTER,);
             const [firstUpdateCommand,] = world.ran;
-            expect(firstUpdateCommand,).toBe('mise run chromapm:update',);
+            expect(firstUpdateCommand,).toBe('pants --no-pantsd export-codegen //:chromapm.update',);
           },
         },),
         it({
@@ -1195,7 +1215,7 @@ await describe({
             const { effects, checkEffects, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: PASSES, }, },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const run = effects.runCommand;
             const { commit, } = effects;
@@ -1223,7 +1243,7 @@ await describe({
             },);
             expect(order[0],).toBe('check package/a/b',);
             expect(order.lastIndexOf('check package/a/b',),).toBeGreaterThan(order.indexOf('commit',),);
-            expect(order.indexOf('update mise run chromapm:update',),).toBeGreaterThan(0,);
+            expect(order.indexOf('update pants --no-pantsd export-codegen //:chromapm.update',),).toBeGreaterThan(0,);
           },
         },),
         it({
@@ -1255,7 +1275,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: (request,) =>
                 request.args[1] === 'list'
                   ? { exitCode: 0, stdout: JSON.stringify([{ number: 9, body: earlier.marker, },],), stderr: '', }
@@ -1291,8 +1311,8 @@ await describe({
               },
               commands: { '//package/git-policy/cli.fuzz:lint:types': 'cargo check --all-targets --locked --offline', },
               edits: {
-                'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, },
-                'mise exec -- cargo-shadow update': { 'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('6.2.1',), },
+                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
+                'launcher exec -- cargo-shadow update': { 'package/git-policy/cli.fuzz/Cargo.lock': cargoLock('6.2.1',), },
               },
             },);
             const result = await runUpdateWithChecks({
@@ -1314,7 +1334,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 1, timedOut: true, }, }, },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             const result = await runUpdateWithChecks({
               effects,
@@ -1332,7 +1352,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               gh: () => ({ exitCode: 1, stdout: '', stderr: 'error connecting to api.github.com', }),
             },);
             const result = await runUpdateWithChecks({
@@ -1379,7 +1399,7 @@ await describe({
                 name,
                 { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, },
               ],),),
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1406,7 +1426,7 @@ await describe({
               },
               dirty: ['chromapm.lock.json',],
               checks: { '//package/a/b:lint:clippy': { before: PASSES, after: { exitCode: 101, output: ZBUS_BREAK_OUTPUT, }, }, },
-              edits: { 'mise exec -- cargo-shadow update': { 'package/a/b/Cargo.lock': cargoLock('6.2.1',), }, },
+              edits: { 'launcher exec -- cargo-shadow update': { 'package/a/b/Cargo.lock': cargoLock('6.2.1',), }, },
             },);
             await runUpdateWithChecks({
               effects,
@@ -1431,8 +1451,8 @@ await describe({
               // The update writes the lock, then the install throws instead of answering, and the dependency group
               // lands a file so the second pass has a commit to compare across.
               edits: {
-                'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, },
-                'mise run catalog:tighten': { 'rust-catalog.toml': 'catalog-after', },
+                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, },
+                'pants --no-pantsd export-codegen //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
               },
             },);
             const scripted = effects.runCommand;
@@ -1440,7 +1460,7 @@ await describe({
               effects: {
                 ...effects,
                 runCommand: (toRun,) => {
-                  if (toRun.label === 'mise run chromapm:install')
+                  if (toRun.label === 'pants --no-pantsd export-codegen //:chromapm.install')
                     throw new Error('the stand-in threw instead of answering',);
                   return scripted(toRun,);
                 },
@@ -1452,7 +1472,7 @@ await describe({
             expect(result.exitCode,).toBe(1,);
             expect(result.reports[0]?.outcome,).toBe('failed',);
             expect(world.files.get(`/repo/chromapm.lock.json`,),).toBe(LOCK_BEFORE,);
-            expect(world.ran,).toContain('mise run deps:update',);
+            expect(world.ran,).toContain('pants --no-pantsd export-codegen //:deps.update',);
             expect(result.checks.ran,).toBe(true,);
             expect(world.checksRun.filter((run,) => run.pass === 'after',).length,).toBeGreaterThan(0,);
             expect(world.notifications[0]?.body,).toContain('repository toolchain',);
@@ -1464,7 +1484,7 @@ await describe({
             const { effects, checkEffects, world, } = fixture({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, },
               checks: {},
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': LOCK_AFTER, }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': LOCK_AFTER, }, },
               listingFails: true,
             },);
             const result = await runUpdateWithChecks({
@@ -1474,7 +1494,7 @@ await describe({
             },);
             expect(result.exitCode,).toBe(0,);
             expect(world.commits.length,).toBe(1,);
-            expect(world.notifications.map((note,) => note.body,).join('\n',),).toContain('mise tasks ls failed',);
+            expect(world.notifications.map((note,) => note.body,).join('\n',),).toContain('pants list failed',);
           },
         },),
       ],

@@ -46,6 +46,159 @@ export const START_FAILURE_EXIT_CODE = 127;
 export const SIGNAL_EXIT_CODE = 128;
 
 /**
+ Longest level word Pants logs between its brackets.
+ */
+const PANTS_LOG_LEVEL_CHARACTERS = 8;
+
+/**
+ One parsed Pants log line.
+ */
+type PantsLogLine = {
+  /**
+   Log level word between the brackets.
+   */
+  readonly level: string;
+  /**
+   Message text after the prefix.
+   */
+  readonly text: string;
+};
+
+/**
+ Answer of {@link parsePantsLogLine} for a continuation line that carries no prefix.
+ */
+const NOT_A_PANTS_LOG_LINE: unique symbol = Symbol('the line has no Pants log prefix',);
+
+/**
+ Parses one line Pants logged with its clock and level prefix, when the line has one.
+
+ @param line - one line of standard error
+
+ @returns the level and text, or {@link NOT_A_PANTS_LOG_LINE} for a continuation line
+
+ @example
+ ```ts
+ parsePantsLogLine('10:57:07.39 [INFO] held      node  reason',); // { level: 'INFO', text: 'held      node  reason' }
+ ```
+ */
+function parsePantsLogLine(line: string,): PantsLogLine | typeof NOT_A_PANTS_LOG_LINE {
+  /**
+   Position of the next unread character.
+   */
+  const cursor = { index: 0, };
+  /**
+   Reads a run of digits, answering whether it found one.
+
+   @returns whether at least one digit was read
+   */
+  function readDigits(): boolean {
+    /**
+     Position where the digits start.
+     */
+    const start = cursor.index;
+    while ((cursor.index < line.length)
+      && (line.charAt(cursor.index,) >= '0')
+      && (line.charAt(cursor.index,) <= '9'))
+      cursor.index += 1;
+    return cursor.index > start;
+  }
+  if (!readDigits()) return NOT_A_PANTS_LOG_LINE;
+  if (line.charAt(cursor.index,) !== ':') return NOT_A_PANTS_LOG_LINE;
+  cursor.index += 1;
+  if (!readDigits()) return NOT_A_PANTS_LOG_LINE;
+  if (line.charAt(cursor.index,) !== ':') return NOT_A_PANTS_LOG_LINE;
+  cursor.index += 1;
+  if (!readDigits()) return NOT_A_PANTS_LOG_LINE;
+  if (line.charAt(cursor.index,) !== '.') return NOT_A_PANTS_LOG_LINE;
+  cursor.index += 1;
+  if (!readDigits()) return NOT_A_PANTS_LOG_LINE;
+  if (line.charAt(cursor.index,) !== ' ') return NOT_A_PANTS_LOG_LINE;
+  cursor.index += 1;
+  if (line.charAt(cursor.index,) !== '[') return NOT_A_PANTS_LOG_LINE;
+  cursor.index += 1;
+  /**
+   Position where the level word starts.
+   */
+  const levelStart = cursor.index;
+  while ((cursor.index < line.length) && (line.charAt(cursor.index,) !== ']'))
+    cursor.index += 1;
+  if ((cursor.index === levelStart) || (line.charAt(cursor.index,) !== ']')
+    || ((cursor.index - levelStart) > PANTS_LOG_LEVEL_CHARACTERS))
+    return NOT_A_PANTS_LOG_LINE;
+  /**
+   Level word between brackets.
+   */
+  const level = line.slice(
+    levelStart,
+    cursor.index,
+  );
+  cursor.index += 1;
+  if (line.charAt(cursor.index,) !== ' ') return NOT_A_PANTS_LOG_LINE;
+  return {
+    level,
+    text: line.slice(cursor.index + 1,),
+  };
+}
+
+/**
+ Whether a Pants log message is Pants's own lifecycle line rather than a target's output.
+
+ @param text - message text after Pants's prefix
+
+ @returns true for a lifecycle line
+
+ @example
+ ```ts
+ isPantsLifecycleLine('Starting: Running the adhoc_tool',); // true
+ ```
+ */
+function isPantsLifecycleLine(text: string,): boolean {
+  return text.startsWith('Starting: ',)
+    || text.startsWith('Completed: ',)
+    || text.startsWith('Writing generated files ',);
+}
+
+/**
+ The standard output Pants logged for a target, recovered from its stderr log: every INFO chunk that is not one of
+ Pants's own lifecycle lines, with its prefix removed and its continuation lines kept.
+
+ @param logText - Pants's standard error
+
+ @returns the target's standard output text
+
+ @example
+ ```ts
+ pantsLoggedStandardOutputOf('10:57:07.39 [INFO] held      node  reason\n');
+ // 'held      node  reason'
+ ```
+ */
+export function pantsLoggedStandardOutputOf(logText: string,): string {
+  /**
+   Standard output lines recovered so far.
+   */
+  const kept: string[] = [];
+  /**
+   Whether the current log chunk belongs to target standard output.
+   */
+  const state = { keep: false, };
+  for (const line of logText.split('\n',)) {
+    /**
+     Parsed Pants prefix, absent for a continuation line.
+     */
+    const parsed = parsePantsLogLine(line,);
+    if (parsed !== NOT_A_PANTS_LOG_LINE) {
+      state.keep = (parsed.level === 'INFO') && (!isPantsLifecycleLine(parsed.text,));
+      if (state.keep)
+        kept.push(parsed.text,);
+      continue;
+    }
+    if (state.keep)
+      kept.push(line,);
+  }
+  return kept.join('\n',);
+}
+
+/**
  A pending stop of a process group, cancelled when the scope ends.
  */
 export type GroupStopper = {
@@ -204,11 +357,13 @@ export function copyOutput({
   tail,
   scan,
   standardOutputScan,
+  standardErrorScan,
 }: {
   readonly child: ChildProcess;
   readonly tail: { text: string; };
   readonly scan: { text: string; };
   readonly standardOutputScan: { text: string; };
+  readonly standardErrorScan?: { text: string; };
 },): void {
   /**
    Keeps one chunk of the child's output: the journal always, the two buffers a reader scans.
@@ -234,6 +389,8 @@ export function copyOutput({
     scan.text = `${scan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
     if (ofStandardOutput)
       standardOutputScan.text = `${standardOutputScan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
+    else if (standardErrorScan !== undefined)
+      standardErrorScan.text = `${standardErrorScan.text}${text}`.slice(-OUTPUT_SCAN_CHARACTERS,);
   }
   child.stdout
     ?.on(
@@ -310,11 +467,16 @@ export async function runCommandBounded({
    The part of the command's standard output kept for reading a report it prints, bounded as wide as the scan.
    */
   const standardOutputScan = { text: '', };
+  /**
+   The part of the command's standard error kept to recover the standard output Pants logged for a target.
+   */
+  const standardErrorScan = { text: '', };
   copyOutput({
     child,
     tail,
     scan,
     standardOutputScan,
+    standardErrorScan,
   },);
   /**
    The pending stop of the command's process group, cancelled when this function ends.
@@ -327,11 +489,21 @@ export async function runCommandBounded({
    How the command ended.
    */
   const end = await endOf(child,);
+  /**
+   Command words of the child process.
+   */
+  const argv: readonly string[] = command.argv;
+  /**
+   Whether this command ran a Pants target, whose standard output Pants logs to its standard error.
+   */
+  const runsPantsTarget = argv.includes('pants',);
   return {
     exitCode: end.exitCode,
     timedOut: stopper.fired(),
     outputTail: tail.text,
     outputScan: scan.text,
-    outputScanStandardOutput: standardOutputScan.text,
+    outputScanStandardOutput: runsPantsTarget
+      ? pantsLoggedStandardOutputOf(standardErrorScan.text,)
+      : standardOutputScan.text,
   };
 }

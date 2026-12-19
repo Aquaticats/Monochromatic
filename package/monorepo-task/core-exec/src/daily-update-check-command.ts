@@ -8,6 +8,8 @@
 
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
+import { access, } from 'node:fs/promises';
+import { join, } from 'node:path';
 import type { Readable, } from 'node:stream';
 
 import {
@@ -150,6 +152,32 @@ export async function keepFirstError({
 }
 
 /**
+ Whether a file path can be read.
+
+ @param path - absolute path to check
+
+ @returns true when the file exists and the process can use it
+
+ @example
+ ```ts
+ await pathIsReadable('/r/package/environment/launcher/src/bin/launcher.ts',);
+ ```
+ */
+async function pathIsReadable(path: string,): Promise<boolean> {
+  try {
+    await access(path,);
+    return true;
+  }
+  catch (error) {
+    if (Error.isError(error,)
+      && ('code' in error)
+      && (error.code === 'ENOENT'))
+      return false;
+    throw error;
+  }
+}
+
+/**
  Runs one command line in the repository, bounded in time, and reports how it ended.
 
  @param repository - absolute repository path, the working directory
@@ -164,7 +192,7 @@ export async function keepFirstError({
 
  @example
  ```ts
- const outcome = await runOneCommandBounded({ repository: '/r', command: 'mise run //package/a/b:build', environment: {}, timeoutMs: 600_000, },);
+ const outcome = await runOneCommandBounded({ repository: '/r', command: 'pants --no-pantsd export-codegen //package/a/b:build', environment: {}, timeoutMs: 600_000, },);
  ```
  */
 export async function runOneCommandBounded({
@@ -183,15 +211,39 @@ export async function runOneCommandBounded({
    */
   const startedAt = Date.now();
   /**
-   Program and arguments, the package's own `mise` task.
+   Program and arguments, the package's own Pants target command.
    */
-  const [program = 'mise', ...args] = command.split(' ',);
+  const [program = 'pants', ...args] = command.split(' ',);
+  /**
+   The repository's environment launcher, which runs the target command with the computed environment when present.
+   */
+  const launcher = join(
+    repository,
+    'package',
+    'environment',
+    'launcher',
+    'src',
+    'bin',
+    'launcher.ts',
+  );
+  /**
+   Whether the repository ships the environment launcher.
+   */
+  const hasLauncher = await pathIsReadable(launcher,);
   /**
    The command in its own process group, so one signal reaches everything it started.
    */
   const child = spawn(
-    program,
-    args,
+    hasLauncher ? process.execPath : program,
+    hasLauncher
+      ? [
+        launcher,
+        'exec',
+        '--',
+        program,
+        ...args,
+      ]
+      : args,
     {
       cwd: repository,
       detached: true,
