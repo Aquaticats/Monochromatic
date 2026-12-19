@@ -33,6 +33,16 @@ use crate::crate_target::CrateTarget;
 /// ```
 use crate::error::CliError;
 /// What:
+///     `lockfile_refusal` turns Cargo's stale-lock refusal into the shared plain update message.
+/// Why:
+///     `--list` gives the same stale-lock fix as the call path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { lockfileRefusal } from './source_lock.ts';
+/// ```
+use crate::source_lock::lockfile_refusal;
+/// What:
 ///     `Crate` is the parsed rustdoc JSON document,
 ///     while `FORMAT_VERSION` is the one rustdoc format this build of `rustdoc-types` reads.
 ///     Their sibling shape is parsing raw JSON objects by hand.
@@ -59,16 +69,20 @@ use rustdoc_types::{
 /// ```
 use serde::Deserialize;
 /// What:
-///     `File` opens the rustdoc JSON file and `BufReader` buffers its bytes for `serde_json`.
+///     `fs` removes a stale JSON file before rustdoc runs,
+///     and `File` opens the fresh rustdoc JSON file for reading.
 ///     Their sibling `fs::read` would copy the whole file into memory before parsing.
 /// Why:
-///     Streaming the document keeps one copy of the parsed crate instead of also holding the raw file.
+///     Streaming keeps one copy of the parsed crate and a stale file cannot hide a failed run.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { openSync, readFileSync } from 'node:fs';
+/// import { openSync, unlinkSync } from 'node:fs';
 /// ```
-use std::fs::File;
+use std::fs::{
+    self,
+    File,
+};
 /// What:
 ///     `BufReader` wraps a reader with an in-memory byte buffer.
 ///     Its sibling `String` would hold the whole file text at once.
@@ -130,7 +144,7 @@ struct FormatVersionProbe {
 ///   return join(target.targetDirectory, 'doc', `${target.libraryName.replaceAll('-', '_')}.json`);
 /// }
 /// ```
-pub(crate) fn rustdoc_json_path(target: &CrateTarget) -> PathBuf {
+fn rustdoc_json_path(target: &CrateTarget) -> PathBuf {
     // Cargo passes the library target name to rustdoc with hyphens turned into underscores.
     let crate_name: String = target.library_name.replace('-', "_");
     // `join` puts the JSON file in Cargo's doc folder under the target directory.
@@ -141,6 +155,31 @@ pub(crate) fn rustdoc_json_path(target: &CrateTarget) -> PathBuf {
 }
 
 /// What:
+///     `remove_stale_rustdoc_json` deletes an old JSON file before rustdoc runs.
+/// Why:
+///     A failed rustdoc run must not leave an older list for `--list` to read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeStaleRustdocJson(path: string): void {
+///   try { unlinkSync(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+/// }
+/// ```
+fn remove_stale_rustdoc_json(path: &Path) -> Result<(), CliError> {
+    // `fs::remove_file` removes the old JSON or reports why it could not.
+    match fs::remove_file(path) {
+        Ok(()) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(CliError::new(format!(
+                "cannot remove the stale rustdoc JSON at {}: {error}",
+                path.display()
+            )));
+        }
+    }
+}
+
+/// What:
 ///     `run_rustdoc` runs `cargo rustdoc` with the JSON output format for the crate's library.
 /// Why:
 ///     The list reflects the current source and dependencies because Cargo checks freshness on demand.
@@ -148,12 +187,17 @@ pub(crate) fn rustdoc_json_path(target: &CrateTarget) -> PathBuf {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function runRustdoc(target: CrateTarget): string {
+///   const jsonPath = rustdocJsonPath(target);
+///   removeStaleRustdocJson(jsonPath);
 ///   const command = buildRustdocCommand(target);
 ///   runOrThrow(command);
-///   return rustdocJsonPath(target);
+///   return jsonPath;
 /// }
 /// ```
 pub(crate) fn run_rustdoc(target: &CrateTarget) -> Result<PathBuf, CliError> {
+    // The JSON output file for this crate is removed before Cargo decides whether to run.
+    let json_path: PathBuf = rustdoc_json_path(target);
+    remove_stale_rustdoc_json(&json_path)?;
     // `Command::new("cargo")` builds the Cargo process that will run rustdoc.
     let mut command: Command = Command::new("cargo");
     // `&` borrows the crate folder so Cargo reads its own `.cargo/config.toml`.
@@ -178,26 +222,27 @@ pub(crate) fn run_rustdoc(target: &CrateTarget) -> Result<PathBuf, CliError> {
         .arg("--output-format")
         .arg("json");
     // `&mut command` lends the prepared command to the runner that starts and checks it.
-    run_rustdoc_command(&mut command, &target.manifest_path)?;
-    // The JSON file sits at Cargo's deterministic doc path after a successful run.
-    return Ok(rustdoc_json_path(target));
+    run_rustdoc_command(&mut command, target)?;
+    // The freshly written JSON file sits at Cargo's deterministic doc path.
+    return Ok(json_path);
 }
 
 /// What:
 ///     `run_rustdoc_command` starts the prepared Cargo command and turns its failure into a message.
 /// Why:
-///     Both the spawn failure and a nonzero rustdoc run need a plain error naming the manifest.
+///     The spawn failure,
+///     stale-lock refusal and rustdoc failure each need a plain error naming the crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runRustdocCommand(command: ChildProcess, manifestPath: string): void {
+/// function runRustdocCommand(command: ChildProcess, target: CrateTarget): void {
 ///   const output = runCaptured(command);
-///   if (output.status !== 0) throw new Error(`cargo rustdoc failed ...\n${output.stderr}`);
+///   if (output.status !== 0) throw rustdocFailure(target, output.status, output.stderr);
 /// }
 /// ```
-pub(crate) fn run_rustdoc_command(
+fn run_rustdoc_command(
     command: &mut Command,
-    manifest_path: &Path,
+    target: &CrateTarget,
 ) -> Result<(), CliError> {
     // `output` collects Cargo's captured streams and its exit status.
     let output = match command.output() {
@@ -205,7 +250,7 @@ pub(crate) fn run_rustdoc_command(
         Err(error) => {
             return Err(CliError::new(format!(
                 "cannot start cargo to build rustdoc JSON for {}: {error}",
-                manifest_path.display()
+                target.manifest_path.display()
             )));
         }
     };
@@ -216,12 +261,37 @@ pub(crate) fn run_rustdoc_command(
     // `from_utf8_lossy` turns Cargo's diagnostic bytes into readable text without failing.
     let stderr: std::borrow::Cow<'_, str> = String::from_utf8_lossy(&output.stderr);
     // `trim` drops the trailing newline so the error message stays one block of text.
-    return Err(CliError::new(format!(
-        "cargo rustdoc failed for {} ({}):\n{}",
-        manifest_path.display(),
+    return Err(rustdoc_failure_message(
+        target,
         output.status,
-        stderr.trim()
-    )));
+        stderr.trim(),
+    ));
+}
+
+/// What:
+///     `rustdoc_failure_message` turns a nonzero rustdoc command into a plain explanation and diagnostics.
+/// Why:
+///     A stale lock and a compiler failure each need their own fix without Cargo's internal flag names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function rustdocFailure(target: CrateTarget, status: ExitStatus, stderr: string): Error {
+///   if (stderr includes lock refusal) return staleLockError(target);
+///   return new Error(`cargo rustdoc failed for ${target.manifestPath} (${status}):\n${stderr}`);
+/// }
+/// ```
+fn rustdoc_failure_message(
+    target: &CrateTarget,
+    status: std::process::ExitStatus,
+    stderr: &str,
+) -> CliError {
+    if let Some(error) = lockfile_refusal(target, stderr) {
+        return error;
+    }
+    return CliError::new(format!(
+        "cargo rustdoc failed for {} ({status}):\n{stderr}",
+        target.manifest_path.display()
+    ));
 }
 
 /// What:
@@ -279,7 +349,17 @@ pub(crate) fn read_rustdoc_crate(path: &Path) -> Result<Crate, CliError> {
     // The format version must match the schema this build was compiled with.
     if probe.format_version != FORMAT_VERSION {
         return Err(CliError::new(format!(
-            "rustdoc JSON at {} has format_version {}, but this build of rust-cli-fy reads rustdoc-types FORMAT_VERSION {}; to fix it, either update the rustdoc-types dependency of rust-cli-fy to a release whose FORMAT_VERSION is {} (change the floor in package/fy/cli-rust/Cargo.toml and regenerate package/fy/cli-rust/Cargo.lock), or select a nightly toolchain whose rustdoc emits format_version {}, then retry",
+            concat!(
+                "rustdoc JSON at {} has format_version {}, but this build of rust-cli-fy uses rustdoc-types FORMAT_VERSION {}. ",
+                "To fix it, either:\n",
+                "- raise the rustdoc-types floor in rust-catalog.toml to a release whose FORMAT_VERSION is {}, ",
+                "then run `file-enforcer write` and update package/fy/cli-rust/Cargo.lock; or\n",
+                "- select a nightly toolchain whose rustdoc writes format_version {}: ",
+                "install a candidate dated nightly with `rustup toolchain install nightly-YYYY-MM-DD`, ",
+                "check the format_version its rustdoc writes for the crate with ",
+                "`cargo +nightly-YYYY-MM-DD rustdoc --manifest-path <manifest> --lib -- -Z unstable-options --output-format json`, ",
+                "then run rust-cli-fy with that toolchain (for example `RUSTUP_TOOLCHAIN=nightly-YYYY-MM-DD`)."
+            ),
             path.display(),
             probe.format_version,
             FORMAT_VERSION,

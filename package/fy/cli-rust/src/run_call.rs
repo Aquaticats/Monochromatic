@@ -122,6 +122,16 @@ use crate::run_program::{
     run_generated_binary,
 };
 /// What:
+///     `read_source_lock` reads the called crate's workspace Cargo.lock before entry setup.
+/// Why:
+///     A missing or unreadable lock is refused with a fix before any entry guard file is created.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSourceLock } from './source_lock.ts';
+/// ```
+use crate::source_lock::read_source_lock;
+/// What:
 ///     `escape_toml_string` protects the lock path inside Cargo's `--config` value.
 /// Why:
 ///     The config value is a TOML string holding the lockfile path.
@@ -132,8 +142,7 @@ use crate::run_program::{
 /// ```
 use crate::toml_string::escape_toml_string;
 /// What:
-///     `fs` reads the called crate's lockfile,
-///     removes refused entry files and borrows paths,
+///     `fs` removes refused entry files,
 ///     while `File` is the open entry-lock descriptor kept until the program starts.
 /// Why:
 ///     The lock bytes are copied into the entry and compared with the snapshot,
@@ -234,37 +243,6 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
     // The guard moves into the start helper, which releases it after `spawn` returns.
     return run_generated_binary(&binary_path, &cli.words, guard);
-}
-
-/// What:
-///     `read_source_lock` reads the called crate's workspace Cargo.lock before entry setup.
-/// Why:
-///     A missing or unreadable lock is refused with a fix before any entry guard file is created.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function readSourceLock(target: CrateTarget): Uint8Array {
-///   try { return readFileSync(target.workspaceLockPath); }
-///   catch (error) { throw new Error(`... run \`cargo generate-lockfile\` ...`); }
-/// }
-/// ```
-fn read_source_lock(target: &CrateTarget) -> Result<Vec<u8>, CliError> {
-    // `fs::read` reads the whole lockfile or reports the operating system error.
-    match fs::read(&target.workspace_lock_path) {
-        Ok(bytes) => return Ok(bytes),
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Err(CliError::new(format!(
-                "the called crate at {} has no Cargo.lock; run `cargo generate-lockfile` there (or in its workspace root) and retry",
-                target.crate_directory.display()
-            )));
-        }
-        Err(error) => {
-            return Err(CliError::new(format!(
-                "cannot read the called crate's Cargo.lock at {}: {error}; check its permissions or run `cargo generate-lockfile` there and retry",
-                target.workspace_lock_path.display()
-            )));
-        }
-    }
 }
 
 /// What:

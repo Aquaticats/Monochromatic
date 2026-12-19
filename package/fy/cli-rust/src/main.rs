@@ -19,6 +19,8 @@
 //!   escapes paths for TOML strings in the manifest and Cargo config value.
 //! - `crate_target.rs`:
 //!   finds the crate and reads its library target and directories from Cargo metadata.
+//! - `source_lock.rs`:
+//!   reads the crate's lockfile and explains missing and stale lock failures.
 //! - `generated_program.rs`:
 //!   renders the Cargo script from its template.
 //! - `lockfile_policy.rs`:
@@ -43,7 +45,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // rust-cli-fy.ts: parse the command line, then run one call.
+//! // rust-cli-fy.ts: parse the command line, then run one call or listing.
 //! ```
 
 /// What:
@@ -171,6 +173,16 @@ mod run_program;
 /// import { readRustdocCrate, runRustdoc } from './rustdoc_json.ts';
 /// ```
 mod rustdoc_json;
+/// What:
+///     Reads the called crate's Cargo.lock and explains a stale lock refusal.
+/// Why:
+///     Calls and `--list` share the missing-lock and stale-lock messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSourceLock } from './source_lock.ts';
+/// ```
+mod source_lock;
 /// What:
 ///     Escapes paths for TOML strings.
 /// Why:

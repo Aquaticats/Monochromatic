@@ -133,3 +133,26 @@ fn list_refuses_function_words_and_release() {
     assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "--release"]).is_err());
     assert!(Cli::try_parse_from(["rust-cli-fy", "--list"]).is_err());
 }
+
+/// What:
+///     Checks that help explains that `--list` replaces the function name.
+/// Why:
+///     Clap prints `[FUNCTION]` as optional without saying `--list` omits it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(renderHelp()).toContain('omit only with --list');
+/// ```
+#[test]
+fn help_explains_that_list_replaces_the_function() {
+    let error = Cli::try_parse_from(["rust-cli-fy", "--help"]).expect_err("help exits as an error");
+    let help: String = error.to_string();
+    assert!(
+        help.contains("omit only with --list"),
+        "the function help names --list: {help}"
+    );
+    assert!(
+        help.contains("lists its public functions"),
+        "the command help names listing: {help}"
+    );
+}

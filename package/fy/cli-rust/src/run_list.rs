@@ -48,15 +48,19 @@ use crate::entry_files::{
 /// ```
 use crate::error::CliError;
 /// What:
-///     `collect_public_function_paths` extracts callable free functions from the parsed rustdoc crate.
+///     `collect_public_function_paths` extracts callable free functions and re-export warnings.
 /// Why:
-///     The list includes public modules and re-exports in the order and names a caller writes.
+///     The list includes public modules and re-exports in the names a caller writes,
+///     and names re-exports it cannot follow.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { collectPublicFunctionPaths } from './public_function_paths.ts';
+/// import { collectPublicFunctionPaths, type CollectedFunctionPaths } from './public_function_paths.ts';
 /// ```
-use crate::public_function_paths::collect_public_function_paths;
+use crate::public_function_paths::{
+    CollectedFunctionPaths,
+    collect_public_function_paths,
+};
 /// What:
 ///     `run_rustdoc` builds the JSON file and `read_rustdoc_crate` checks its format version and parses it.
 /// Why:
@@ -72,6 +76,16 @@ use crate::rustdoc_json::{
     run_rustdoc,
 };
 /// What:
+///     `read_source_lock` checks the called crate's lock before any target folder file is created.
+/// Why:
+///     A missing or unreadable lock gets the call path's message and leaves no entry folder behind.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSourceLock } from './source_lock.ts';
+/// ```
+use crate::source_lock::read_source_lock;
+/// What:
 ///     `File` is the open entry-lock descriptor held until the JSON file is read.
 ///     Its sibling `PathBuf` names only the lock path and cannot hold the lock.
 /// Why:
@@ -82,6 +96,18 @@ use crate::rustdoc_json::{
 /// import { openSync } from 'node:fs';
 /// ```
 use std::fs::File;
+/// What:
+///     `Write` gives `write_all` and `flush` for the listing output.
+///     Its sibling `print!` panics when a pipe closes,
+///     which this helper avoids.
+/// Why:
+///     Writing the list once lets a closed pipe end the command quietly.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: `process.stdout.write(text)`.
+/// ```
+use std::io::Write;
 /// What:
 ///     `Path` is a borrowed filesystem path and `PathBuf` owns one.
 /// Why:
@@ -108,6 +134,7 @@ use std::process::ExitCode;
 
 /// What:
 ///     `run_list` locates the crate,
+///     checks its lock,
 ///     builds its rustdoc JSON under the entry lock,
 ///     and prints each public function path on its own line.
 /// Why:
@@ -117,19 +144,24 @@ use std::process::ExitCode;
 /// ```ts
 /// function runList(crateArgument: string): number {
 ///   const target = locateCrate(crateArgument);
+///   readSourceLock(target);
 ///   const paths = entryPaths(target);
 ///   createEntryDirectory(paths);
 ///   const guard = lockEntry(paths);
 ///   const jsonPath = runRustdoc(target);
 ///   const krate = readRustdocCrate(jsonPath);
 ///   closeSync(guard);
-///   for (const path of collectPublicFunctionPaths(krate)) console.log(path);
+///   const collected = collectPublicFunctionPaths(krate, jsonPath);
+///   for (const warning of collected.warnings) console.error(`rust-cli-fy: warning: ${warning}`);
+///   writeFunctionPaths(process.stdout, collected.paths);
 ///   return 0;
 /// }
 /// ```
 pub(crate) fn run_list(crate_argument: &Path) -> Result<ExitCode, CliError> {
     // `&` lends the crate argument to the lookup without moving it.
     let target: CrateTarget = locate_crate(crate_argument)?;
+    // Check the lock before entry setup so a missing lock creates no target folder file.
+    read_source_lock(&target)?;
     // The entry paths hang under the crate's target directory beside its call entries.
     let paths: EntryPaths = entry_paths(&target);
     // The entry folder may not exist before the first list or call.
@@ -142,12 +174,69 @@ pub(crate) fn run_list(crate_argument: &Path) -> Result<ExitCode, CliError> {
     let krate = read_rustdoc_crate(&json_path)?;
     // The JSON file is read, so another call may build again without racing this read.
     drop(guard);
-    // `&krate` lends the parsed document to the path collector.
-    let function_paths: Vec<String> = collect_public_function_paths(&krate)?;
-    // Each path is one line so shell tools can read the list directly.
-    for function_path in function_paths {
-        println!("{function_path}");
+    // `&krate` and `&json_path` lend the parsed document and file name for error messages.
+    let collected: CollectedFunctionPaths = collect_public_function_paths(&krate, &json_path)?;
+    // Warnings name re-exports the listing could not follow before the paths are written.
+    for warning in &collected.warnings {
+        eprintln!("rust-cli-fy: warning: {warning}");
     }
+    // Write the complete list once and treat a closed pipe as a quiet successful end.
+    let stdout = std::io::stdout();
+    // `lock` borrows the process stdout handle for the single write.
+    let mut handle = stdout.lock();
+    write_function_paths(&mut handle, &collected.paths)?;
     // `ExitCode::SUCCESS` reports that the listing finished.
     return Ok(ExitCode::SUCCESS);
 }
+
+/// What:
+///     `write_function_paths` writes each path followed by a newline in one write.
+/// Why:
+///     A closed pipe is a normal way to stop reading,
+///     so it ends quietly instead of panicking like `println!`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function writeFunctionPaths(writer: Writer, paths: string[]): void {
+///   try {
+///     writer.write(paths.map(path => `${path}\n`).join(''));
+///     writer.flush();
+///   } catch (error) {
+///     if (error.code !== 'EPIPE') throw error;
+///   }
+/// }
+/// ```
+pub(crate) fn write_function_paths<W: Write>(
+    writer: &mut W,
+    function_paths: &[String],
+) -> Result<(), CliError> {
+    // `String::new()` makes the one output buffer written by a single call.
+    let mut output: String = String::new();
+    // Each path gets its own line so shell tools can read the list directly.
+    for function_path in function_paths {
+        output.push_str(function_path);
+        output.push('\n');
+    }
+    // `write_all` writes every byte or reports a closed or failed stream.
+    let mut result: std::io::Result<()> = writer.write_all(output.as_bytes());
+    // `is_ok` flushes only after a successful write.
+    if result.is_ok() {
+        result = writer.flush();
+    }
+    // `match` ends quietly on a broken pipe and reports every other failure.
+    match result {
+        Ok(()) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::BrokenPipe => return Ok(()),
+        Err(error) => {
+            return Err(CliError::new(format!(
+                "cannot write the function list to standard output: {error}"
+            )));
+        }
+    }
+}
+
+/// The controls of this file,
+/// compiled only for a test run.
+#[cfg(test)]
+#[path = "run_list_tests.rs"]
+mod tests;

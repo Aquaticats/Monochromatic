@@ -71,29 +71,51 @@ one function path per line in sorted order,
 as a caller writes them inside that library.
 A function in a public module carries its module prefix,
 such as `public_module::nested`.
-Re-exports are followed,
+Re-exports inside the crate are followed,
 including renamed re-exports,
 module re-exports and glob re-exports,
 and a function re-exported from another crate is listed under its re-export name.
+A glob re-export or module re-export whose target module lies in another crate is not followed;
+a warning on standard error names each such re-export.
+
 Methods,
 associated functions,
 trait methods and underscore re-export names are not listed.
-An empty library prints no lines and exits successfully.
+Functions marked `#[doc(hidden)]` are not listed;
+call one directly by name if you need it,
+because the compiler still resolves it.
+Unsafe functions and names needing raw-identifier syntax are left out,
+because the plain-word call cannot reach them.
+The list still includes `async fn`,
+generic and `impl Trait` functions,
+though the current plain-word call cannot call generic or `impl Trait` functions
+and awaits the later async piece for `async fn`.
 
-`--list` builds rustdoc's JSON output on demand with
+`--list` checks the crate's `Cargo.lock` before creating any target folder entry.
+A missing or stale lock exits nonzero with the same message and fix the call path gives.
+It then builds rustdoc's JSON output on demand with
 `cargo rustdoc --locked --manifest-path <manifest> --lib -- -Z unstable-options --output-format json`,
 so it needs a nightly toolchain with rustdoc.
 It runs under the crate's entry lock and writes no generated script.
 `--release`,
 a function name and argument words are refused alongside `--list`.
+The JSON file is read from `<target_directory>/doc/<library>.json`;
+an existing JSON file there is removed before rustdoc runs,
+so a failed run cannot return an older list,
+and a crate configured with `[build] target` fails naming the missing JSON file.
+When standard output is a closed pipe,
+the listing ends quietly with a success status.
 
 Before deserializing the whole document,
 the command reads the JSON's top-level `format_version`
 and compares it with `rustdoc_types::FORMAT_VERSION` from the `rustdoc-types` crate it was built with.
 On a mismatch it exits nonzero without printing a partial list,
 naming both versions and both fixes:
-update the `rustdoc-types` dependency floor and lock to a release with the JSON's format version,
-or select a nightly toolchain whose rustdoc emits the crate's format version.
+raise the `rustdoc-types` floor in `rust-catalog.toml` to a matching release,
+then run `file-enforcer write` and update `package/fy/cli-rust/Cargo.lock`,
+or select a nightly whose rustdoc writes the expected format version,
+checking a candidate dated nightly with `rustup toolchain install` and its rustdoc JSON output,
+then selecting it for `rust-cli-fy` with `RUSTUP_TOOLCHAIN`.
 When the versions match but parsing still fails,
 the serde error is reported instead.
 A rustdoc build failure,
@@ -294,12 +316,18 @@ and `--list` over direct functions,
 module paths,
 aliases,
 glob re-exports,
-external re-exports,
+external re-exports and their warnings,
 excluded methods and traits,
+unsafe,
+raw-identifier and `#[doc(hidden)]` functions,
+a module's glob of its parent,
 a renamed library,
 an empty library,
 a broken rustdoc build,
-and format-version mismatch and parse-failure boundaries.
+a closed output pipe,
+missing and stale locks,
+a stale JSON removed before rustdoc,
+and format-version mismatch at the unit and binary boundaries.
 
 ## Status
 

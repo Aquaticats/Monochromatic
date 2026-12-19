@@ -62,7 +62,7 @@ use std::path::PathBuf;
 #[command(
     name = "rust-cli-fy",
     version,
-    about = "Calls a function of a local Rust library crate from the command line.",
+    about = "Calls a function of a local Rust library crate, or lists its public functions, from the command line.",
     long_about = None
 )]
 pub struct Cli {
@@ -123,7 +123,7 @@ pub struct Cli {
         value_name = "FUNCTION",
         required_unless_present = "list",
         conflicts_with = "list",
-        help = "Function path inside the crate's library, for example resolve_fs_id or module::function",
+        help = "Function path inside the crate's library, for example resolve_fs_id or module::function; omit only with --list",
         long_help = None
     )]
     pub function: Option<String>,
@@ -145,7 +145,6 @@ pub struct Cli {
     #[arg(
         value_name = "WORD",
         allow_hyphen_values = true,
-        conflicts_with = "list",
         help = "Argument word converted to the function's parameter type by the compiler",
         long_help = None
     )]

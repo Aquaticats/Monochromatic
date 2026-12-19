@@ -1,5 +1,6 @@
 //! What:
-//!     Controls for reading rustdoc JSON and its format version.
+//!     Controls for reading rustdoc JSON,
+//!     its format version and stale JSON removal.
 //! Why:
 //!     A version mismatch must fail naming both versions and both fixes before full parsing or a list.
 //!
@@ -11,7 +12,8 @@
 /// What:
 ///     Every item in `rustdoc_json.rs`.
 /// Why:
-///     The controls call `read_rustdoc_crate` and the command runner directly.
+///     The controls call `read_rustdoc_crate`,
+///     `remove_stale_rustdoc_json` and the command runner directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -19,13 +21,13 @@
 /// ```
 use super::*;
 /// What:
-///     `fs` writes the boundary JSON text into each disposable file.
+///     `fs` writes and inspects the boundary JSON files.
 /// Why:
 ///     The reader opens files from disk rather than taking text directly.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { writeFileSync } from 'node:fs';
+/// import { existsSync, writeFileSync } from 'node:fs';
 /// ```
 use std::fs;
 /// What:
@@ -41,6 +43,17 @@ use tempfile::{
     Builder,
     TempDir,
 };
+
+/// What:
+///     `MISMATCHED_FORMAT_VERSION` is one higher than the format version this build reads.
+/// Why:
+///     The mismatch control derives its boundary input from the relation instead of a bare number.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MISMATCHED_FORMAT_VERSION = FORMAT_VERSION + 1;
+/// ```
+const MISMATCHED_FORMAT_VERSION: u32 = FORMAT_VERSION + 1;
 
 /// What:
 ///     Creates a disposable folder under this package's build target.
@@ -89,6 +102,32 @@ fn json_file(
 }
 
 /// What:
+///     Builds a minimal crate target record for the command runner's error messages.
+/// Why:
+///     The missing-command control needs a manifest path and crate folder in its error text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function target(manifestPath: string): CrateTarget { return { manifestPath, ... }; }
+/// ```
+fn target(folder: &Path) -> CrateTarget {
+    // `join` names the manifest path used only in the error text.
+    let manifest_path: PathBuf = folder.join("Cargo.toml");
+    // `join` names the crate folder input to `run_rustdoc_command`.
+    let crate_directory: PathBuf = folder.to_path_buf();
+    // `CrateTarget` holds every path the runner and failure message read.
+    return CrateTarget {
+        manifest_path,
+        package_name: String::from("fixture"),
+        library_name: String::from("fixture"),
+        crate_directory,
+        workspace_lock_path: folder.join("Cargo.lock"),
+        target_directory: folder.join("target"),
+        build_directory: None,
+    };
+}
+
+/// What:
 ///     Checks that a different format_version reports both versions and both fixes before full parsing.
 /// Why:
 ///     The minimal made-up boundary input has no crate fields,
@@ -96,16 +135,15 @@ fn json_file(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const error = catch(() => readRustdocCrate(pathWithFormat999));
-/// expect(error.message).toContain('999');
-/// expect(error.message).toContain('FORMAT_VERSION 61');
-/// expect(error.message).toContain('rustdoc-types dependency');
-/// expect(error.message).toContain('nightly toolchain');
+/// const error = catch(() => readRustdocCrate(pathWithMismatchedVersion));
+/// expect(error.message).toContain('rust-catalog.toml');
+/// expect(error.message).toContain('file-enforcer write');
+/// expect(error.message).toContain('RUSTUP_TOOLCHAIN');
 /// ```
 #[test]
 fn a_format_version_mismatch_names_both_versions_and_both_fixes() {
     // This made-up boundary input stands for no program's output: it only supplies format_version.
-    let content: String = String::from("{\"format_version\":999}");
+    let content: String = format!("{{\"format_version\":{MISMATCHED_FORMAT_VERSION}}}");
     // `json_file` stores the input and returns its disposable folder and path.
     let (_folder, path) = json_file("format-mismatch", &content);
     // `expect_err` turns the refused read into the error the command will print.
@@ -113,7 +151,7 @@ fn a_format_version_mismatch_names_both_versions_and_both_fixes() {
     // `to_string` formats the stored error message for the substring checks.
     let message: String = error.to_string();
     assert!(
-        message.contains("format_version 999"),
+        message.contains(&format!("format_version {MISMATCHED_FORMAT_VERSION}")),
         "the message names the JSON version: {message}"
     );
     assert!(
@@ -121,12 +159,28 @@ fn a_format_version_mismatch_names_both_versions_and_both_fixes() {
         "the message names the crate format version: {message}"
     );
     assert!(
-        message.contains("update the rustdoc-types dependency"),
-        "the message names the dependency fix: {message}"
+        message.contains("floor in rust-catalog.toml"),
+        "the message names the catalog floor fix: {message}"
     );
     assert!(
-        message.contains("select a nightly toolchain whose rustdoc emits format_version"),
-        "the message names the toolchain fix: {message}"
+        message.contains("file-enforcer write"),
+        "the message names the generated-file sync: {message}"
+    );
+    assert!(
+        message.contains("package/fy/cli-rust/Cargo.lock"),
+        "the message names the lock update: {message}"
+    );
+    assert!(
+        message.contains("rustup toolchain install nightly-YYYY-MM-DD"),
+        "the message says how to install another nightly: {message}"
+    );
+    assert!(
+        message.contains("check the format_version its rustdoc writes"),
+        "the message says how to pick the nightly: {message}"
+    );
+    assert!(
+        message.contains("RUSTUP_TOOLCHAIN=nightly-YYYY-MM-DD"),
+        "the message says how to select that nightly: {message}"
     );
 }
 
@@ -137,7 +191,7 @@ fn a_format_version_mismatch_names_both_versions_and_both_fixes() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const error = catch(() => readRustdocCrate(pathWithVersion61AndNoCrate));
+/// const error = catch(() => readRustdocCrate(pathWithMatchingVersionAndNoCrate));
 /// expect(error.message).toContain('cannot parse rustdoc JSON');
 /// ```
 #[test]
@@ -195,13 +249,51 @@ fn malformed_json_and_a_missing_file_are_reported() {
 }
 
 /// What:
+///     Checks that a stale JSON file is removed,
+///     a missing file is accepted and an unremovable path is reported.
+/// Why:
+///     An old list must not survive a failed rustdoc run,
+///     while a removal failure needs a plain message.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// removeStaleRustdocJson(file);
+/// expect(existsSync(file)).toBe(false);
+/// removeStaleRustdocJson(missing);
+/// expect(() => removeStaleRustdocJson(directory)).toThrow('stale rustdoc JSON');
+/// ```
+#[test]
+fn a_stale_json_is_removed_and_removal_failures_are_reported() {
+    // The folder holds one stale JSON file and one directory path.
+    let folder: TempDir = fixture_folder("stale-json");
+    // `join` names a file written before removal.
+    let stale_path: PathBuf = folder.path().join("crate.json");
+    fs::write(&stale_path, "stale").expect("write the stale JSON file");
+    // `expect` requires successful removal of the stale file.
+    remove_stale_rustdoc_json(&stale_path).expect("the stale JSON file is removed");
+    assert!(!stale_path.exists(), "the stale JSON file is gone");
+    // A missing file is already clean and succeeds.
+    let missing_path: PathBuf = folder.path().join("missing.json");
+    remove_stale_rustdoc_json(&missing_path).expect("a missing JSON file is accepted");
+    // `remove_file` refuses a directory, which reaches the removal error branch.
+    let error = remove_stale_rustdoc_json(folder.path())
+        .expect_err("a directory path cannot be removed as a JSON file");
+    assert!(
+        error
+            .to_string()
+            .contains("cannot remove the stale rustdoc JSON"),
+        "the error names the stale JSON removal: {error}"
+    );
+}
+
+/// What:
 ///     Checks that starting a missing command reports the manifest and spawn failure.
 /// Why:
 ///     A Cargo command that cannot start needs a plain error instead of a panic.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const error = catch(() => runRustdocCommand(spawn('/missing/cargo'), manifest));
+/// const error = catch(() => runRustdocCommand(spawn('/missing/cargo'), target));
 /// expect(error.message).toContain('cannot start cargo to build rustdoc JSON');
 /// ```
 #[test]
@@ -210,12 +302,12 @@ fn starting_a_missing_cargo_command_is_reported() {
     let folder: TempDir = fixture_folder("missing-cargo");
     // `join` names a path that was never created.
     let missing_command: PathBuf = folder.path().join("missing-cargo");
-    // The manifest path is only used in the error text.
-    let manifest_path: PathBuf = folder.path().join("Cargo.toml");
+    // `target` supplies the manifest and crate folder used in error text.
+    let crate_target: CrateTarget = target(folder.path());
     // `Command::new` prepares a command whose executable does not exist.
     let mut command: Command = Command::new(&missing_command);
     // `expect_err` returns the spawn failure.
-    let error = run_rustdoc_command(&mut command, &manifest_path)
+    let error = run_rustdoc_command(&mut command, &crate_target)
         .expect_err("starting a missing command fails");
     // `to_string` formats the stored error for substring checks.
     let message: String = error.to_string();

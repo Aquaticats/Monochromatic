@@ -1,9 +1,10 @@
 //! What:
-//!     Controls for collecting callable public function paths from rustdoc items.
+//!     Controls for collecting callable public function paths and re-export warnings.
 //! Why:
 //!     Re-exports,
 //!     glob imports,
-//!     aliases and malformed references each change which paths are listed.
+//!     aliases,
+//!     keyword names and malformed references each change the listing.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -54,13 +55,65 @@ use rustdoc_types::{
 /// // Built in: `new Map<Id, Item>()`.
 /// ```
 use std::collections::HashMap;
+/// What:
+///     `Duration`, `mpsc` and `thread` wait a bounded time for cyclic traversal controls.
+/// Why:
+///     A cycle without its guard must fail the test instead of hanging forever.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { setTimeout } from 'node:timers';
+/// ```
+use std::sync::mpsc;
+/// What:
+///     `thread` runs one traversal in a worker so a broken cycle guard times out.
+/// Why:
+///     A hung worker thread cannot report its own failure from the same thread.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { Worker } from 'node:worker_threads';
+/// ```
+use std::thread;
+/// What:
+///     `Duration` names the bounded wait for a cyclic traversal control.
+/// Why:
+///     `recv_timeout` takes a `Duration` deadline for the helper thread result.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: a millisecond count.
+/// ```
+use std::time::Duration;
+
+/// What:
+///     `CYCLE_WAIT_MILLIS` bounds how long a cyclic traversal control waits for its worker.
+/// Why:
+///     A cycle without its guard must fail in a bounded time instead of hanging the suite.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const CYCLE_WAIT_MILLIS = 2_000;
+/// ```
+const CYCLE_WAIT_MILLIS: u64 = 2_000;
+/// What:
+///     `FIXTURE_JSON_PATH` names the synthetic JSON file in error-message controls.
+/// Why:
+///     The collector names its JSON file in root errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FIXTURE_JSON_PATH = '/fixture/rustdoc.json';
+/// ```
+const FIXTURE_JSON_PATH: &str = "/fixture/rustdoc.json";
 
 /// What:
 ///     Builds a public function item with the minimum rustdoc fields.
 /// Why:
 ///     Function items need only an id,
 ///     name,
-///     visibility and kind for the path collector.
+///     visibility,
+///     header and kind for the path collector.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -111,6 +164,33 @@ fn function_item(
 }
 
 /// What:
+///     Builds an unsafe public function item for exclusion controls.
+/// Why:
+///     The plain-word call cannot call an unsafe function without an unsafe block.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function unsafeFunctionItem(id: number, name: string): Item {
+///   const item = functionItem(id, name, 'public');
+///   item.inner.function.header.isUnsafe = true;
+///   return item;
+/// }
+/// ```
+fn unsafe_function_item(
+    id: u32,
+    name: &str,
+) -> Item {
+    // `mut` allows changing the function header after building the shared fields.
+    let mut item: Item = function_item(id, Some(name), Visibility::Public);
+    // `if let` reaches the function kind to set its unsafe flag.
+    if let ItemEnum::Function(function) = &mut item.inner {
+        function.header.is_unsafe = true;
+    }
+    // The modified item is the unsafe function to insert.
+    return item;
+}
+
+/// What:
 ///     Builds a module item with the given id,
 ///     name,
 ///     visibility and child item ids.
@@ -156,7 +236,8 @@ fn module_item(
 /// What:
 ///     Builds a public `use` item that re-exports a target id under a name or glob.
 /// Why:
-///     Re-exports are the paths that aliases and globs add to the function list.
+///     Re-exports are the paths that aliases,
+///     globs and warnings add to the listing.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -223,19 +304,58 @@ fn crate_document(
 }
 
 /// What:
-///     Checks public functions,
-///     private skips,
-///     aliases,
-///     globs and external re-exports.
+///     Runs the collector on one crate and fails if it does not return within the bound.
 /// Why:
-///     Every traversal branch changes the visible path list the command prints.
+///     A cyclic synthetic crate without its guard must fail instead of hanging the test.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(collectPublicFunctionPaths(krate)).toEqual(['alias', 'external_fn', 'glob_fn', 'module::nested', 'module_alias::nested', 'root_fn']);
+/// function collectWithinBound(krate: Crate): CollectedFunctionPaths {
+///   const [tx, rx] = channel();
+///   spawn(() => tx.send(collectPublicFunctionPaths(krate, FIXTURE_JSON_PATH)));
+///   const result = rx.recvTimeout(CYCLE_WAIT_MILLIS);
+///   if (result === timeout) throw new Error('traversal did not terminate');
+///   return result.unwrap();
+/// }
+/// ```
+fn collect_within_bound(krate: Crate) -> CollectedFunctionPaths {
+    // `channel` passes the collector result from the worker thread back to the control.
+    let (sender, receiver) = mpsc::channel();
+    // `spawn` moves the crate into a worker so the control can stop waiting on a cycle.
+    thread::spawn(move || {
+        let result: Result<CollectedFunctionPaths, CliError> =
+            collect_public_function_paths(&krate, Path::new(FIXTURE_JSON_PATH));
+        // `is_err` ignores a receiver that already timed out and dropped.
+        if sender.send(result).is_err() {
+            return;
+        }
+    });
+    // `recv_timeout` waits at most the named bound for the worker's result.
+    let received = receiver
+        .recv_timeout(Duration::from_millis(CYCLE_WAIT_MILLIS))
+        .expect("cyclic traversal must finish within the bound");
+    // `expect` unwraps the collector's successful result.
+    return received.expect("the synthetic crate has a usable root module");
+}
+
+/// What:
+///     Checks public functions,
+///     skipped private,
+///     unsafe and keyword items,
+///     aliases,
+///     globs,
+///     external functions and unfollowed re-export warnings.
+/// Why:
+///     Every traversal branch changes the visible path list or the warning list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const result = collectPublicFunctionPaths(krate, FIXTURE_JSON_PATH);
+/// expect(result.paths).toEqual([...]);
+/// expect(result.warnings).toEqual([...]);
 /// ```
 #[test]
-fn public_functions_and_reexports_are_listed_without_private_or_broken_items() {
+fn public_functions_and_reexports_are_listed_and_unfollowed_reexports_warn() {
     // `HashMap::new()` creates the item index that every synthetic item is inserted into.
     let mut index: HashMap<Id, Item> = HashMap::new();
     // The root module lists every item a caller can see directly from the crate root.
@@ -257,9 +377,18 @@ fn public_functions_and_reexports_are_listed_without_private_or_broken_items() {
                 Id(12),
                 Id(13),
                 Id(15),
-                Id(17),
                 Id(18),
                 Id(19),
+                Id(20),
+                Id(21),
+                Id(22),
+                Id(23),
+                Id(24),
+                Id(26),
+                Id(27),
+                Id(28),
+                Id(29),
+                Id(30),
                 Id(999),
             ],
             true,
@@ -305,25 +434,36 @@ fn public_functions_and_reexports_are_listed_without_private_or_broken_items() {
     index.insert(Id(14), use_item(14, "inner_import", Some(1), false));
     // An external function re-export is described only in rustdoc's paths map.
     index.insert(Id(15), use_item(15, "external_fn", Some(99), false));
-    // A glob over a non-module target, a missing target and a non-function external item add nothing.
-    index.insert(
-        Id(16),
-        function_item(16, Some("not_a_module"), Visibility::Public),
-    );
-    index.insert(Id(20), use_item(20, "glob_function", Some(16), true));
-    index.insert(Id(21), use_item(21, "glob_missing", Some(98), true));
+    // A glob at a missing target and an external module alias each produce one warning.
+    index.insert(Id(20), use_item(20, "glob_missing", Some(98), true));
+    index.insert(Id(21), use_item(21, "external_module", Some(96), false));
+    // A non-function external item adds no path and no re-export warning.
     index.insert(Id(22), use_item(22, "external_type", Some(97), false));
+    // A direct function named by a keyword needs raw syntax and is left out.
+    index.insert(Id(23), function_item(23, Some("match"), Visibility::Public));
+    // A module named by a keyword cannot appear in a written path and is left out.
+    index.insert(
+        Id(24),
+        module_item(24, Some("match"), Visibility::Public, vec![Id(25)], false),
+    );
+    index.insert(
+        Id(25),
+        function_item(25, Some("inside_keyword"), Visibility::Public),
+    );
+    // An unsafe function and its alias cannot be called and are left out.
+    index.insert(Id(26), unsafe_function_item(26, "unsafe_fn"));
+    index.insert(Id(27), use_item(27, "unsafe_alias", Some(26), false));
+    // A keyword-named function re-exported under a normal alias is callable.
+    index.insert(Id(28), function_item(28, Some("type"), Visibility::Public));
+    index.insert(Id(29), use_item(29, "raw_alias", Some(28), false));
+    // A non-function external item adds nothing to the listing.
+    index.insert(Id(30), use_item(30, "external_type", Some(97), false));
     // An unnamed module and an unnamed function add no path a caller can write.
     index.insert(
         Id(18),
         module_item(18, None, Visibility::Public, Vec::new(), false),
     );
     index.insert(Id(19), function_item(19, None, Visibility::Public));
-    // Let the root also hold the extra uses added above.
-    let root_item = index.get_mut(&Id(0)).expect("the root module is inserted");
-    if let ItemEnum::Module(module) = &mut root_item.inner {
-        module.items.extend([Id(20), Id(21), Id(22)]);
-    }
     // `paths` describes external items by their rustdoc ids.
     let mut paths: HashMap<Id, ItemSummary> = HashMap::new();
     paths.insert(
@@ -332,6 +472,14 @@ fn public_functions_and_reexports_are_listed_without_private_or_broken_items() {
             crate_id: 1,
             path: vec![String::from("other_crate"), String::from("external_fn")],
             kind: ItemKind::Function,
+        },
+    );
+    paths.insert(
+        Id(96),
+        ItemSummary {
+            crate_id: 1,
+            path: vec![String::from("other_crate"), String::from("external_module")],
+            kind: ItemKind::Module,
         },
     );
     paths.insert(
@@ -344,36 +492,99 @@ fn public_functions_and_reexports_are_listed_without_private_or_broken_items() {
     );
     // `crate_document` wraps the index and paths as a rustdoc crate.
     let krate: Crate = crate_document(index, paths);
-    // `expect` unwraps the successful path list for comparison.
-    let collected: Vec<String> = collect_public_function_paths(&krate)
-        .expect("the synthetic crate has a usable root module");
+    // `expect` unwraps the collected paths and warnings for comparison.
+    let collected: CollectedFunctionPaths =
+        collect_public_function_paths(&krate, Path::new(FIXTURE_JSON_PATH))
+            .expect("the synthetic crate has a usable root module");
     assert_eq!(
-        collected,
+        collected.paths,
         vec![
             String::from("alias"),
             String::from("external_fn"),
             String::from("glob_fn"),
             String::from("module::nested"),
             String::from("module_alias::nested"),
+            String::from("raw_alias"),
             String::from("root_fn"),
+        ]
+    );
+    assert_eq!(
+        collected.warnings,
+        vec![
+            String::from(
+                "cannot follow glob re-export `synthetic::source::*` in the crate root: its target module is outside this crate, so functions it re-exports are not listed"
+            ),
+            String::from(
+                "cannot follow module re-export `external_module` (from `synthetic::source`) in the crate root: its target module is outside this crate, so functions it re-exports are not listed"
+            ),
         ]
     );
 }
 
 /// What:
-///     Checks that a module containing itself terminates and lists no path.
+///     Checks that a module's glob of its parent lists the parent's callable functions.
 /// Why:
-///     A malformed or cyclic re-export must not loop forever.
+///     `sub::plain` is callable through `pub use super::*`
+///     and must appear even though the parent is an ancestor module.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(collectPublicFunctionPaths(selfReferential)).toEqual([]);
+/// const result = collectPublicFunctionPaths(parentGlobCrate, FIXTURE_JSON_PATH);
+/// expect(result.paths).toEqual(['child::parent_fn', 'parent_fn']);
 /// ```
 #[test]
-fn a_self_referential_module_terminates() {
-    // `HashMap::new()` creates the index for a root and one self-containing module.
+fn a_modules_glob_of_its_parent_lists_parent_functions() {
+    // `HashMap::new()` creates the root module and its child module.
     let mut index: HashMap<Id, Item> = HashMap::new();
     index.insert(
+        Id(0),
+        module_item(
+            0,
+            Some("synthetic_crate"),
+            Visibility::Public,
+            vec![Id(1), Id(2)],
+            true,
+        ),
+    );
+    // The child module glob-imports its parent crate root.
+    index.insert(
+        Id(1),
+        module_item(1, Some("child"), Visibility::Public, vec![Id(3)], false),
+    );
+    index.insert(
+        Id(2),
+        function_item(2, Some("parent_fn"), Visibility::Public),
+    );
+    index.insert(Id(3), use_item(3, "super", Some(0), true));
+    // `crate_document` wraps the parent-glob crate.
+    let krate: Crate = crate_document(index, HashMap::new());
+    // `expect` unwraps the collected listing.
+    let collected: CollectedFunctionPaths =
+        collect_public_function_paths(&krate, Path::new(FIXTURE_JSON_PATH))
+            .expect("the synthetic crate has a usable root module");
+    assert_eq!(
+        collected.paths,
+        vec![String::from("child::parent_fn"), String::from("parent_fn")]
+    );
+    assert!(collected.warnings.is_empty());
+}
+
+/// What:
+///     Checks that self-referential and mutual glob cycles terminate within a bound.
+/// Why:
+///     A cyclic re-export must not loop forever or run out of memory,
+///     and the control fails quickly if the cycle guards are removed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(collectWithinBound(selfReferential).paths).toEqual([]);
+/// expect(collectWithinBound(mutualGlob).paths).toEqual(['b_fn', 'root_fn']);
+/// ```
+#[test]
+fn cyclic_reexports_terminate_within_a_bounded_time() {
+    // First, a module that lists itself as a public child.
+    let mut self_index: HashMap<Id, Item> = HashMap::new();
+    self_index.insert(
         Id(0),
         module_item(
             0,
@@ -383,49 +594,91 @@ fn a_self_referential_module_terminates() {
             true,
         ),
     );
-    // Module one lists itself as a public child, so expanding it would loop without the guard.
-    index.insert(
+    self_index.insert(
         Id(1),
         module_item(1, Some("looping"), Visibility::Public, vec![Id(1)], false),
     );
-    // `HashMap::new()` gives the empty external paths map.
-    let krate: Crate = crate_document(index, HashMap::new());
-    // `expect` unwraps the completed empty list.
-    let collected: Vec<String> =
-        collect_public_function_paths(&krate).expect("the root module is usable");
-    assert!(collected.is_empty());
+    // `crate_document` wraps the self-referential crate.
+    let self_crate: Crate = crate_document(self_index, HashMap::new());
+    // `collect_within_bound` fails if the self-reference loops forever.
+    let self_result: CollectedFunctionPaths = collect_within_bound(self_crate);
+    assert!(self_result.paths.is_empty());
+
+    // Second, a root module and a child module that glob-import each other.
+    let mut mutual_index: HashMap<Id, Item> = HashMap::new();
+    mutual_index.insert(
+        Id(0),
+        module_item(
+            0,
+            Some("synthetic_crate"),
+            Visibility::Public,
+            vec![Id(3), Id(4)],
+            true,
+        ),
+    );
+    mutual_index.insert(
+        Id(1),
+        module_item(
+            1,
+            Some("child"),
+            Visibility::Public,
+            vec![Id(2), Id(5)],
+            false,
+        ),
+    );
+    mutual_index.insert(Id(2), function_item(2, Some("b_fn"), Visibility::Public));
+    mutual_index.insert(Id(3), function_item(3, Some("root_fn"), Visibility::Public));
+    mutual_index.insert(Id(4), use_item(4, "child", Some(1), true));
+    mutual_index.insert(Id(5), use_item(5, "super", Some(0), true));
+    // `crate_document` wraps the mutual-glob crate.
+    let mutual_crate: Crate = crate_document(mutual_index, HashMap::new());
+    // `collect_within_bound` fails if the mutual globs loop forever.
+    let mutual_result: CollectedFunctionPaths = collect_within_bound(mutual_crate);
+    assert_eq!(
+        mutual_result.paths,
+        vec![String::from("b_fn"), String::from("root_fn")]
+    );
 }
 
 /// What:
-///     Checks that a missing root id and a non-module root item are refused with plain errors.
+///     Checks that missing root and non-module root errors name the rustdoc JSON file.
 /// Why:
-///     A document without a module root cannot list callable paths.
+///     A malformed document needs a message naming which file was read.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(() => collectPublicFunctionPaths(empty)).toThrow('no item for its root module');
-/// expect(() => collectPublicFunctionPaths(useRoot)).toThrow('root item is not a module');
+/// expect(() => collectPublicFunctionPaths(empty, FIXTURE_JSON_PATH)).toThrow(FIXTURE_JSON_PATH);
+/// expect(() => collectPublicFunctionPaths(useRoot, FIXTURE_JSON_PATH)).toThrow(FIXTURE_JSON_PATH);
 /// ```
 #[test]
-fn a_missing_or_non_module_root_is_refused() {
+fn a_missing_or_non_module_root_is_refused_naming_the_json_file() {
     // An empty index has no item for the root id.
     let missing_root: Crate = crate_document(HashMap::new(), HashMap::new());
-    let missing_error =
-        collect_public_function_paths(&missing_root).expect_err("a missing root item is refused");
+    let missing_error = collect_public_function_paths(&missing_root, Path::new(FIXTURE_JSON_PATH))
+        .expect_err("a missing root item is refused");
+    let missing_message: String = missing_error.to_string();
     assert!(
-        missing_error
-            .to_string()
-            .contains("no item for its root module")
+        missing_message.contains("has no item for its root module"),
+        "the refusal names the missing root: {missing_message}"
+    );
+    assert!(
+        missing_message.contains(FIXTURE_JSON_PATH),
+        "the refusal names the JSON file: {missing_message}"
     );
     // A root item of another kind cannot hold module children.
     let mut non_module_index: HashMap<Id, Item> = HashMap::new();
     non_module_index.insert(Id(0), use_item(0, "root", Some(1), false));
     let non_module_root: Crate = crate_document(non_module_index, HashMap::new());
-    let non_module_error = collect_public_function_paths(&non_module_root)
-        .expect_err("a non-module root item is refused");
+    let non_module_error =
+        collect_public_function_paths(&non_module_root, Path::new(FIXTURE_JSON_PATH))
+            .expect_err("a non-module root item is refused");
+    let non_module_message: String = non_module_error.to_string();
     assert!(
-        non_module_error
-            .to_string()
-            .contains("root item is not a module")
+        non_module_message.contains("has its root item as a non-module"),
+        "the refusal names the non-module root: {non_module_message}"
+    );
+    assert!(
+        non_module_message.contains(FIXTURE_JSON_PATH),
+        "the refusal names the JSON file: {non_module_message}"
     );
 }
