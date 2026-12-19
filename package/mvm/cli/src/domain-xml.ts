@@ -334,6 +334,9 @@ export function domainXml(
       memoryBalloon,
       network,
       osFamily,
+      // A ReactOS guest on SATA keeps the slots its template was proven in; the
+      // install machine on IDE is left as libvirt places it
+      pinnedSlots: (osFamily === 'reactos') && (diskBus === 'sata'),
       screen: screen ?? defaultScreenOf(osFamily,),
       serialConsole,
     },)

@@ -73,7 +73,7 @@ export const createTool: ToolEntry = defineTool({
         words: NETWORK_MODES,
       }),
       screen: optionalChoice({
-        description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, and either is refused beside from, because a clone keeps its source\'s setting',
+        description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, off is refused for reactos, whose agent never answered without one, and either is refused beside from, because a clone keeps its source\'s setting',
         words: SCREEN_MODES,
       }),
       backend: BACKEND_ARGUMENT,
