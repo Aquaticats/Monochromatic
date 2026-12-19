@@ -160,6 +160,29 @@ function createFixture({
   return { adapters, commands, warnings, };
 }
 
+/**
+ Fixtures whose stable mechanism fails and whose device number is zero.
+ 
+ Linux reads the number through Node stat after a zero `f_fsid`;
+ macOS reads it from BSD `stat`.
+ 
+ @example
+ ```ts
+ createFixture(ZERO_DEVICE_NUMBERS[0]);
+ ```
+ */
+const ZERO_DEVICE_NUMBERS: readonly FixtureInput[] = [
+  {
+    platform: 'linux',
+    commandResults: ['\n', '0\n',],
+    deviceResults: ['0',],
+  },
+  {
+    platform: 'darwin',
+    commandResults: [new Error('df failed',), '0\n',],
+  },
+];
+
 await describe({
   name: createFsIdResolver.name,
   children: [
@@ -204,6 +227,59 @@ await describe({
         expect(result.reason,).toContain('findmnt failed',);
         expect(fixture.warnings,).toHaveLength(1,);
       },
+    },),
+    it({
+      name: 'tells Linux mounts with a zero f_fsid apart by device number',
+      fn: async () => {
+        /**
+         Two FUSE mounts, for which Linux reports no UUID and the same zero f_fsid.
+         */
+        const fixture = createFixture({
+          platform: 'linux',
+          commandResults: ['\n', '0\n', '\n', '0\n',],
+          deviceResults: ['82', '138',],
+        },);
+        /**
+         Fresh resolver.
+         */
+        const resolver = createFsIdResolver({ adapters: fixture.adapters, },);
+        /**
+         Identity of first mount.
+         */
+        const first = await resolver({ path: '/mnt/cloud', },);
+        /**
+         Identity of second mount.
+         */
+        const second = await resolver({ path: '/mnt/portal', },);
+        expect(first.value,).toBe('device-number_82',);
+        expect(second.value,).toBe('device-number_138',);
+        expect(first.stable,).toBe(false,);
+        expect(first.source,).toBe('device-number',);
+        expect(fixture.warnings,).toHaveLength(2,);
+      },
+    },),
+    ...ZERO_DEVICE_NUMBERS.map(function zeroDeviceNumberTest(input,) {
+      return it({
+        name: `rejects zero device number on ${input.platform} because volumes share it`,
+        fn: async () => {
+          /**
+           Fixture whose last mechanism reports zero.
+           */
+          const fixture = createFixture(input,);
+          /**
+           Captured failure.
+           */
+          let caught: unknown;
+          try {
+            await createFsIdResolver({ adapters: fixture.adapters, })({ path: '/repo', },);
+          }
+          catch (error) {
+            caught = error;
+          }
+          expect(caught,).toBeInstanceOf(FsIdResolutionError,);
+          expect(fixture.warnings,).toHaveLength(0,);
+        },
+      },);
     },),
     it({
       name: 'throws when Linux preferred and degraded mechanisms fail',

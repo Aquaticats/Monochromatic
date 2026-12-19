@@ -42,7 +42,7 @@ so there is no source call chain to clone and quote.
 The primary inspectable contract is the `diskutil(8)` manual's `info` grammar and `DEVICES` section
 ([archived manual][diskutil-man]).
 
-The package now performs an explicit path-to-device step in `package/fs-id/core/src/platform-resolvers.ts:274-301`:
+The package now performs an explicit path-to-device step in `package/fs-id/core/src/platform-resolvers.ts:298-319`:
 
 ```ts
 const mountOutput = await adapters.run({

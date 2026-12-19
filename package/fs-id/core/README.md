@@ -36,15 +36,17 @@ A stable result uses one of:
 
 A preferred-command or preferred-output failure falls back to:
 
-- Linux `f_fsid` from GNU `stat`;
+- Linux `f_fsid` from GNU `stat`,
+  or the device number from Node `stat` where `f_fsid` is zero;
 - macOS device number from BSD `stat`;
-- Windows nonzero runtime device number from Node `stat`.
+- Windows device number from Node `stat`.
 
 Degraded results set `stable: false`,
 include `reason`,
 and emit a tagged warning.
 A degraded value is used only when its platform mechanism returns a nonempty safe identity;
-Windows zero device numbers are rejected because they cannot distinguish volumes.
+zero is rejected on every platform because it cannot distinguish volumes.
+Linux reports `f_fsid` zero for every FUSE mount.
 The identity may change after reboot.
 Unsupported platforms and total preferred-plus-fallback failure throw.
 
