@@ -1,10 +1,9 @@
 # mvm creates ReactOS guests from nightly builds
 
 Status:
-in design,
-being settled with the owner question by question.
-Nothing is built.
-Only the owner declares the design accepted.
+the owner accepted this design on 2026-12-18,
+answering "Yes, build it" to the summary of it in the question tool.
+Nothing is built yet.
 
 ## What the owner decided
 
@@ -60,6 +59,18 @@ Only the owner declares the design accepted.
   "64-bit only".
   One image,
   named `reactos`.
+
+- Fourth round,
+  answered 2026-12-18 in the question tool:
+  - `mvm run` gains `--image`,
+    for every image.
+  - When the newest nightly and the one before it both fail,
+    a create stops,
+    also when an older working template is installed.
+    That template is kept.
+    The recommendation was to use it and say so.
+  - The whole design:
+    "Yes, build it".
 
 ## What follows from those answers
 
@@ -305,4 +316,4 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- None for the owner until the design review is read.
+- None for the owner.
