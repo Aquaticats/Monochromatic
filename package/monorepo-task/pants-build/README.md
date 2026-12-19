@@ -140,7 +140,8 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version`, `-Version` or `-version` fingerprint probe and the `sh -c true`
+a `--version`,
+`-Version` or `-version` fingerprint probe and the `sh -c true`
 probe Pants runs for the shell binary are answered or ignored without recording.
 The `bash` and `sh` shims instead run their body through the host bash in
 restricted mode,
@@ -159,7 +160,8 @@ stand-in,
 while any other mise invocation is recorded and stops before it runs.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
-shell wrappers (`bash -c <script> task-run`, `sh -c <script>` and mise's form)
+shell wrappers (`bash -c <script> task-run`,
+`sh -c <script>` and mise's form)
 are compared by the command or script they start,
 the task-run Node prelude and block around an inline Node body are stripped
 before comparing its body,
@@ -898,12 +900,14 @@ Normal comparisons matched with 0 mismatched as well:
 and `package/music-player/android-app` compared 11 tasks and skipped 5 manual
 targets.
 The Android package masks its Gradle caches and build outputs and the generated
-`jniLibs` binaries, whose bytes embed the fresh copy root,
+`jniLibs` binaries,
+whose bytes embed the fresh copy root,
 ignores the Gradle build folders and `jniLibs` in `pants.toml`,
 points its detekt input at `app/src` relative to the shared linter project,
 and purges the nested Cargo `opusic-sys` build-script CMake cache when a
 checkout moves.
-The Kotlin package masks its Gradle caches, build outputs and test reports.
+The Kotlin package masks its Gradle caches,
+build outputs and test reports.
 
 The package cut over by the second defined-environment probe run is committed
 too:
