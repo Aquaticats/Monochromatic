@@ -395,7 +395,28 @@ impl Controller {
                 // const idx = selected ? tracks.indexOf(selected) : -1;
                 // if (idx >= 0) this.queue.playIndex(idx); else this.queue.clearSelection();
                 // ```
-                let saved_position: Option<usize> = match selected {
+                let effective_selected: Option<std::path::PathBuf> = match selected {
+                    Some(sel) => Some(sel),
+                    None => {
+                        let stored = crate::session::Session::load();
+                        match stored.selected_sealed {
+                            Some(ref sealed_hex) => {
+                                // Ensure the cache can unlock from the freshly scanned root before decrypting.
+                                let _ = self.peaks.known_paths(self.queue.tracks());
+                                self.peaks.open_selected(sealed_hex).map(|rel| {
+                                    if rel.is_relative()
+                                        && let Some(ref root_dir) = self.source_root
+                                    {
+                                        return root_dir.join(rel);
+                                    }
+                                    return rel;
+                                })
+                            }
+                            None => None,
+                        }
+                    }
+                };
+                let saved_position: Option<usize> = match effective_selected {
                     Some(sel) => self.queue.position_of_path(&sel),
                     None => None,
                 };

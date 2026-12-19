@@ -47,12 +47,10 @@ fn exact(gain: f32) -> Decision {
 // Why:      `upsert` is fire-and-forget, so the row may not be committed on the first read.
 fn wait_for_decision(
     cache: &CacheHandle,
-    key: u64,
+    path: &std::path::Path,
 ) -> Option<Decision> {
-    // What:     up to 100 polls, 20ms apart.
-    // Why:      Bounded wait for the async write to land without hanging forever.
     for _ in 0..100 {
-        if let Some(decision) = cache.get(key) {
+        if let Some(decision) = cache.get_path(path) {
             return Some(decision);
         }
         thread::sleep(Duration::from_millis(20));
@@ -159,45 +157,28 @@ fn fingerprint_feeds_path_size_and_mtime_to_the_shared_function() {
 //           and the database reopened.
 #[test]
 fn upsert_persists_across_handles() {
-    // What:     a throwaway database file path.
-    // Why:      Never touch the real config dir.
-    let db_file = unique_path("cache.db");
-    // What:     `let key = 0xdead_beef_0000_0000_u64;`. A fixed fingerprint for the test.
-    // Why:      A stable key to write, read, and reopen.
-    let key = 0xdead_beef_0000_0000_u64;
+    let dir = unique_path("peak-cache");
+    fs::create_dir_all(&dir).expect("temp dir created");
+    let track = dir.join("song.flac");
+    fs::write(&track, b"audio-bytes-for-test").expect("track written");
+    let miss_track = dir.join("missing_other.flac");
+    fs::write(&miss_track, b"different-audio-bytes").expect("miss track written");
 
-    // What:     `let cache = CacheHandle::open_at(db_file.clone());`. Start the cache actor
-    //           on the temp database.
-    // Why:      Start fresh.
-    let cache = CacheHandle::open_at(db_file.clone());
-    // What:     upsert one exact decision, then wait for it to land.
-    // Why:      Exercise the fire-and-forget write committing through the shared cache.
-    cache.upsert(key, exact(0.75));
+    let cache_dir = dir.join("store");
+    let cache = CacheHandle::open_at(cache_dir.clone());
+    cache.upsert_path(&track, exact(0.75));
     assert_eq!(
-        wait_for_decision(&cache, key),
+        wait_for_decision(&cache, &track),
         Some(exact(0.75)),
         "upsert did not become readable"
     );
-    // What:     an unknown key misses.
-    // Why:      `get` returns `None` for fingerprints never written.
-    assert_eq!(cache.get(0x0000_0000_dead_beef), None);
-    // What:     the exact key shows up in the known-fingerprint snapshot.
-    // Why:      The sweep's skip-check reads this set (exact decisions only).
-    assert!(cache.known_fingerprints().contains(&key));
-
-    // What:     drop the handle (closing the actor), let it release the file, then reopen.
-    // Why:      Prove the write reached disk, not just memory; the short settle avoids racing
-    //           the first actor's connection close.
+    assert_eq!(cache.get_path(&miss_track), None);
+    assert!(cache.known_paths(&[track.clone(), miss_track.clone()]).contains(&track));
+    cache.flush();
     drop(cache);
-    thread::sleep(Duration::from_millis(50));
-    let reopened = CacheHandle::open_at(db_file.clone());
-    // What:     the entry survived the reopen.
-    // Why:      Memoization works across runs.
-    assert_eq!(reopened.get(key), Some(exact(0.75)));
 
-    // What:     clean up the temp database (and any Turso sidecar files).
-    // Why:      No droppings.
-    let _ = fs::remove_file(&db_file);
-    let _ = fs::remove_file(db_file.with_extension("db-wal"));
-    let _ = fs::remove_file(db_file.with_extension("db-shm"));
+    let reopened = CacheHandle::open_at(cache_dir.clone());
+    assert_eq!(reopened.get_path(&track), Some(exact(0.75)));
+    assert!(!cache_dir.join("decisions.db").exists());
+    let _ = fs::remove_dir_all(&dir);
 }
