@@ -1114,8 +1114,7 @@ and neither is a test result:
 
 - `podman rm failed ... database is locked`,
   during the planted controls of evidence `native-mutation-u9lW01`.
-- A gate build that ended with
-  `Error: committing container for step ... Args:[mkdir --parents /home/tester/.cargo] ...`
+- A gate build that ended with `Error: committing container for step ... Args:[mkdir --parents ~/.cargo] ...`
   `unpacking failed (error: exit status 1; output: mkdir /home: no such file or directory)`,
   when four gate builds committed their layers at once.
 

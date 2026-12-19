@@ -102,7 +102,7 @@ error: could not compile `oxc_linter` (lib test)
 ```
 
 The clone's `target/` directory was removed and the verification was rerun with
-`CARGO_TARGET_DIR=/var/home/user/temp/oxc-no-immediate-mutation-target`.
+`CARGO_TARGET_DIR=~/temp/oxc-no-immediate-mutation-target`.
 That second process completed successfully:
 
 ```text

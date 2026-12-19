@@ -12,7 +12,7 @@ The owner selected the broad `apparmor.d` collection for network-facing and loca
 The required development,
 terminal,
 Podman,
-and Incus access to `/home/user` and `/home/user/Monochromatic` is retained.
+and Incus access to `/home/user` and `~/Monochromatic` is retained.
 This is `fsp no`,
 not experimental full-system policy that blocks every unprofiled executable.
 Unprofiled development processes remain a residual risk.
@@ -57,7 +57,7 @@ Unprofiled development processes remain a residual risk.
   It grants no other temporary-directory tree.
 - `/etc/apparmor.d/local/git` allows owner-matched read,
   write,
-  and lock operations only beneath `/home/user/temp/agent`,
+  and lock operations only beneath `~/temp/agent`,
   plus Git 2.56.1's six-character `.git_signing_buffer_tmp` file and its `.sig` sibling under `/tmp`.
   It transitions only `ssh-keygen` to its existing enforcing profile
   for commit signing.
@@ -257,7 +257,7 @@ Unprofiled development processes remain a residual risk.
   and `palemoon.desktop` is registered.
   See `doc/troubleshooting/update-desktop-database-user-cache-tempfiles.md`.
 - Later on 2026-11-26,
-  `/etc/apparmor.d/local/systemd-tmpfiles` gained recursive `rw` access only beneath `/home/user/temp`,
+  `/etc/apparmor.d/local/systemd-tmpfiles` gained recursive `rw` access only beneath `~/temp`,
   the configured tmpfiles cleanup root.
   The real dry-run traversed nested directories with zero permission errors in its collected partial output.
   The owner asked to stop the long run,
@@ -338,7 +338,7 @@ The latest selected cache must still receive a complete final verification pass 
   the service reached 8.0 GT/s x4 and `Result=success`.
   The installed script now aborts on a failed speed-cap write instead of resetting blindly.
   See `doc/troubleshooting/cachyos-setpci-full-config-space-sys-admin.md`.
-- KeePassXC PID 4823 opened `/home/user/Plain/` after the directory-only grant,
+- KeePassXC PID 4823 opened `~/Plain/` after the directory-only grant,
   with paired `SYSCALL success=yes` and a returned directory descriptor.
   Earlier database reads were also positively audited.
   There are currently no failed units.
@@ -436,8 +436,7 @@ Explicitly audited allowed operations can appear as `AUDIT`,
 not `ALLOWED`;
 pair them with the same event's `SYSCALL success=yes` where needed.
 
-Older denied Helium paths under `/home/user/temp` and cache paths from before its directory
-correction remain rejected history.
+Older denied Helium paths under `~/temp` and cache paths from before its directory correction remain rejected history.
 Successful workloads do not erase those records.
 The retained complain exceptions,
 including `fuse-overlayfs` mount records with `error=-13`,
@@ -487,7 +486,7 @@ every running process label,
 all 570 repo manifests,
 and all 24,756 tracked repo files.
 Complete private JSON reports are retained under
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/keep/installed-system-and-repo-inventory/`.
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/keep/installed-system-and-repo-inventory/`.
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

@@ -19,7 +19,7 @@ the code on `main` as it is now,
 the round's merge message and commits,
 the issue and its comments,
 the decision records,
-the saved raw texts under `/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/`.
+the saved raw texts under `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/`.
 Rounds 6812,
 6830,
 6836 and 6839 have no saved raw text;

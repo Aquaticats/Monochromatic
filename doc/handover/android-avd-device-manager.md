@@ -38,10 +38,10 @@ source inspection shows Device Manager's local emulator provider should read AVD
 and a scratch probe using IDEA's own Android plugin jars can list the real AVD as valid.
 The stale custom Android plugin is now unlikely to be loaded.
 `lsof` on the live IDEA process shows Android plugin jars mapped from the current Linux plugin under
-`/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android`,
-and no mapped files under `/var/home/user/.config/JetBrains/IntelliJIdea2026.2/plugins/android`.
+`~/.local/share/JetBrains/IntelliJIdea2026.2/android`,
+and no mapped files under `~/.config/JetBrains/IntelliJIdea2026.2/plugins/android`.
 A stronger root-cause candidate is now the stale global IntelliJ Android SDK entry:
-`jdk.table.xml` pointed IDEA at Android API 36 under `/var/home/user/Android/Sdk/platforms/android-36`,
+`jdk.table.xml` pointed IDEA at Android API 36 under `~/Android/Sdk/platforms/android-36`,
 but this SDK currently has only Android 37.0 and Android CANARY platforms installed.
 For IntelliJ IDEA,
 `AndroidSdksImpl.tryToChooseAndroidSdk()` does not use the saved Android Studio SDK path first;
@@ -55,7 +55,7 @@ The global IntelliJ SDK table was updated to Android API 37.0,
 with a backup saved beside it:
 
 ```text
-/var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml.before-android-37-update-20260701
+~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml.before-android-37-update-20260701
 ```
 
 Verification after editing:
@@ -82,9 +82,9 @@ AVD data is intact:
 
 ```sh
 # Existing files
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.ini
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.avd/config.ini
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.avd/hardware-qemu.ini
+~/.android/avd/Pixel_9_Pro_Fold.ini
+~/.android/avd/Pixel_9_Pro_Fold.avd/config.ini
+~/.android/avd/Pixel_9_Pro_Fold.avd/hardware-qemu.ini
 ```
 
 The AVD targets Android 37.0 with `google_apis_playstore_ps16k/x86_64`
@@ -93,15 +93,15 @@ and device id `pixel_9_pro_fold`.
 The real SDK sees the AVD:
 
 ```sh
-/var/home/user/Android/Sdk/emulator/emulator -list-avds
-/var/home/user/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
+~/Android/Sdk/emulator/emulator -list-avds
+~/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
 ```
 
 The mise-provisioned SDK does not see it correctly:
 
 ```sh
-ANDROID_HOME=/home/user/.local/share/mise/installs/android-sdk/13.0
-ANDROID_SDK_ROOT=/home/user/.local/share/mise/installs/android-sdk/13.0
+ANDROID_HOME=~/.local/share/mise/installs/android-sdk/13.0
+ANDROID_SDK_ROOT=~/.local/share/mise/installs/android-sdk/13.0
 ```
 
 That older `avdmanager` reports:
@@ -125,14 +125,14 @@ system-images;android-37.0;google_apis_playstore_ps16k;x86_64
 IDEA saved SDK path is correct:
 
 ```sh
-/var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/android.sdk.path.xml
+~/.config/JetBrains/IntelliJIdea2026.2/options/android.sdk.path.xml
 ```
 
 It points at `$USER_HOME$/Android/Sdk`.
 IDEA logs show ADB initialized from:
 
 ```sh
-/home/user/Android/Sdk/platform-tools/adb
+~/Android/Sdk/platform-tools/adb
 ```
 
 `/home/user` and `/var/home/user` resolve to the same home on this machine.
@@ -141,21 +141,20 @@ IntelliJ's global SDK table was stale before the manual update:
 
 ```xml
 <name value="Android API 36.0, extension level 17 Platform" />
-<homePath value="/var/home/user/Android/Sdk" />
-<root url="jar:///var/home/user/Android/Sdk/platforms/android-36/android.jar!/" />
+<homePath value="~/Android/Sdk" />
+<root url="jar://~/Android/Sdk/platforms/android-36/android.jar!/" />
 <additional sdk="android-36" />
 ```
 
 The real SDK no longer had that platform directory:
 
 ```text
-missing /var/home/user/Android/Sdk/platforms/android-36
-missing /var/home/user/Android/Sdk/sources/android-36
-exists /var/home/user/Android/Sdk/platforms/android-37.0
+missing ~/Android/Sdk/platforms/android-36
+missing ~/Android/Sdk/sources/android-36
+exists ~/Android/Sdk/platforms/android-37.0
 ```
 
-`/var/home/user/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --list` showed `platforms;android-36`
-was available to reinstall,
+`~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager --list` showed `platforms;android-36` was available to reinstall,
 but the user chose to update IntelliJ's SDK entry instead.
 The entry now points at installed Android 37.0 paths.
 
@@ -165,7 +164,7 @@ and 2026-06-28.
 Those launches used:
 
 ```sh
-/var/home/user/Android/Sdk/emulator/emulator \
+~/Android/Sdk/emulator/emulator \
   -netdelay none \
   -netspeed full \
   -avd Pixel_9_Pro_Fold \
@@ -184,27 +183,27 @@ Two Android plugin locations were found:
 
 ```sh
 # Stale custom plugin, wrong platform and older compatibility window
-/var/home/user/.config/JetBrains/IntelliJIdea2026.2/plugins/android
+~/.config/JetBrains/IntelliJIdea2026.2/plugins/android
 version: 262.8117.19-windows-x86_64
 compatible only with 262.8117.*
 
 # Current Linux plugin
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android
+~/.local/share/JetBrains/IntelliJIdea2026.2/android
 version: 262.8377.35-linux-x86_64
 ```
 
 The live IDEA process maps Android plugin jars from the current Linux plugin path:
 
 ```text
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/ffmpeg-linux-x64-6.0-1.5.9.jar
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/javacpp-linux-x64-1.5.9.jar
+~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar
+~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/ffmpeg-linux-x64-6.0-1.5.9.jar
+~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/javacpp-linux-x64-1.5.9.jar
 ```
 
 `lsof -p <idea-pid>` showed no mapped files under:
 
 ```text
-/var/home/user/.config/JetBrains/IntelliJIdea2026.2/plugins/android
+~/.config/JetBrains/IntelliJIdea2026.2/plugins/android
 ```
 
 That makes the stale wrong-OS plugin directory unlikely to be the currently loaded Android plugin.
@@ -248,12 +247,12 @@ no visible improvement.
 Opened the Android package root as a separate IDEA project after user approval:
 
 ```sh
-/var/home/user/.local/share/JetBrains/Toolbox/scripts/idea \
-  /var/home/user/Monochromatic/package/music-player/android-app
+~/.local/share/JetBrains/Toolbox/scripts/idea \
+  ~/Monochromatic/package/music-player/android-app
 ```
 
 `idea.log` then showed a new `Project(name=android-app, ...)`,
-project root `/var/home/user/Monochromatic/package/music-player/android-app`,
+project root `~/Monochromatic/package/music-player/android-app`,
 ADB status retrieval from the Android plugin,
 and Gradle project sync updates for that path.
 User checked Device Manager in the new `android-app` IDEA window before the SDK table fix.
@@ -298,12 +297,12 @@ AvdManagerConnection.getDefaultAvdManagerConnection().getAvds(true)
 `AvdManagerConnection` chooses an SDK via `AndroidSdks.getInstance().tryToChooseSdkHandler()`.
 For IntelliJ IDEA,
 `AndroidSdksImpl` falls back to existing Android SDK entries in `jdk.table.xml`.
-This install has an Android SDK entry rooted at `/var/home/user/Android/Sdk`.
+This install has an Android SDK entry rooted at `~/Android/Sdk`.
 
 A scratch Java probe compiled against IDEA's Android plugin jars and Toolbox app jars used:
 
 ```text
-AndroidSdkHandler(/var/home/user/Android/Sdk, ~/.android)
+AndroidSdkHandler(~/Android/Sdk, ~/.android)
 DeviceManager.createInstance(handler, logger)
 AvdManager.createInstance(handler, ~/.android/avd, deviceManager, logger)
 manager.reloadAvds()
@@ -352,11 +351,11 @@ because IDEA refused to run it while an IDEA instance was already active.
 Source check of the Android plugin showed why this was unlikely to fix AVD inventory:
 
 ```sh
-javap -classpath /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar \
+javap -classpath ~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar \
   -c -p com.android.tools.idea.devicemanagerv2.DeviceTablePersistentStateComponent
 
-javap -classpath /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/adt-ui.jar:\
-/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar \
+javap -classpath ~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/adt-ui.jar:\
+~/.local/share/JetBrains/IntelliJIdea2026.2/android/lib/android.jar \
   -c -p com.android.tools.adtui.categorytable.CategoryTableState
 ```
 
@@ -371,9 +370,9 @@ It does not contain the virtual-device inventory.
 Standalone CLI launch works but the native emulator window glitches with host GPU rendering:
 
 ```sh
-ANDROID_HOME=/var/home/user/Android/Sdk \
-ANDROID_SDK_ROOT=/var/home/user/Android/Sdk \
-/var/home/user/Android/Sdk/emulator/emulator -avd Pixel_9_Pro_Fold
+ANDROID_HOME=~/Android/Sdk \
+ANDROID_SDK_ROOT=~/Android/Sdk \
+~/Android/Sdk/emulator/emulator -avd Pixel_9_Pro_Fold
 ```
 
 The log selects AMD RADV host Vulkan and `gfxstream`.
@@ -384,9 +383,9 @@ CLI workaround for standalone display:
 
 ```sh
 QT_QPA_PLATFORM=xcb \
-ANDROID_HOME=/var/home/user/Android/Sdk \
-ANDROID_SDK_ROOT=/var/home/user/Android/Sdk \
-/var/home/user/Android/Sdk/emulator/emulator @Pixel_9_Pro_Fold \
+ANDROID_HOME=~/Android/Sdk \
+ANDROID_SDK_ROOT=~/Android/Sdk \
+~/Android/Sdk/emulator/emulator @Pixel_9_Pro_Fold \
   -gpu swiftshader \
   -no-snapshot-load
 ```
@@ -406,7 +405,7 @@ Do not use the mise Android SDK to validate AVD visibility.
 It is older,
 lacks the relevant Pixel 9 device profile,
 and lacks `emulator`.
-Use `/var/home/user/Android/Sdk` for AVD commands.
+Use `~/Android/Sdk` for AVD commands.
 
 Do not run destructive AVD cleanup on the real AVD as a test.
 If data wipe or recreation is needed,
@@ -457,7 +456,7 @@ use a disposable AVD or ask first.
     - IDEA build number
     - Android plugin versions and paths
     - sanitized `idea.log` excerpt
-    - `emulator -list-avds` output from `/var/home/user/Android/Sdk`
+    - `emulator -list-avds` output from `~/Android/Sdk`
     - proof that root project has no Android facet but package project does or does not
 
 ## Useful commands
@@ -465,8 +464,8 @@ use a disposable AVD or ask first.
 List AVDs through the real SDK:
 
 ```sh
-/var/home/user/Android/Sdk/emulator/emulator -list-avds
-/var/home/user/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
+~/Android/Sdk/emulator/emulator -list-avds
+~/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
 ```
 
 Search IDEA logs:
@@ -474,13 +473,13 @@ Search IDEA logs:
 ```sh
 rg --line-number --ignore-case \
   'DeviceManager2|Device Manager|AvdManagerConnection|DeviceProvisioner|AndroidFacet|emulator|Pixel_9_Pro_Fold' \
-  /var/home/user/.cache/JetBrains/IntelliJIdea2026.2/log/idea*.log
+  ~/.cache/JetBrains/IntelliJIdea2026.2/log/idea*.log
 ```
 
 Check the real SDK path IDEA saved:
 
 ```sh
-cat /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/android.sdk.path.xml
+cat ~/.config/JetBrains/IntelliJIdea2026.2/options/android.sdk.path.xml
 ```
 
 Check whether the root project has Android facet metadata:
@@ -495,9 +494,9 @@ Launch standalone emulator with software rendering:
 
 ```sh
 QT_QPA_PLATFORM=xcb \
-ANDROID_HOME=/var/home/user/Android/Sdk \
-ANDROID_SDK_ROOT=/var/home/user/Android/Sdk \
-/var/home/user/Android/Sdk/emulator/emulator @Pixel_9_Pro_Fold \
+ANDROID_HOME=~/Android/Sdk \
+ANDROID_SDK_ROOT=~/Android/Sdk \
+~/Android/Sdk/emulator/emulator @Pixel_9_Pro_Fold \
   -gpu swiftshader \
   -no-snapshot-load
 ```

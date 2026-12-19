@@ -147,7 +147,7 @@ Final criterion is **soundness-by-revert** — confirm
 `fuzz_extract_gate_soundness` catches a real bug when run against a reverted commit.
 
 Plan path:
-`/home/user/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
+`~/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`.
 
 ## Environment notes (verified, important)
 
@@ -157,7 +157,7 @@ Plan path:
   Active default toolchain is still 1.95.0 stable;
    use `cargo +nightly` for fuzz commands.
 - `cargo-fuzz 0.13.1` installed via `cargo install cargo-fuzz --version 0.13.1 --locked`.
-  Binary lives at `/home/user/.cargo/bin/cargo-fuzz`.
+  Binary lives at `~/.cargo/bin/cargo-fuzz`.
 - `cargo +nightly fuzz build` succeeds on the bare scaffold (verified — 18s cold).
 - `mise run lint`,
    `mise run lint:clippy`,
@@ -507,7 +507,7 @@ in priority order:
     (worktree exists,
      was reverted of `e49d8694`).
      Sync sources first:
-    `cp /var/home/user/Monochromatic/package/cli/forbidden-strings/src/{fuzz_api,rules}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/` then `cp src/rules/{engine,engine_tests}.rs .../src/rules/`.
+    `cp ~/Monochromatic/package/cli/forbidden-strings/src/{fuzz_api,rules}.rs /tmp/fs-soundness-revert/packages/cli/forbidden-strings/src/` then `cp src/rules/{engine,engine_tests}.rs .../src/rules/`.
     Clear stale timeout:
      `rm /tmp/fs-soundness-revert/packages/cli/forbidden-strings/fuzz/artifacts/fuzz_extract_gate_soundness/timeout-*`.
     Run:
@@ -910,7 +910,7 @@ misses the "single quant + trailing literal" case.
 ## Reference paths
 
 - Plan:
-   `/home/user/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`
+   `~/.claude/plans/setup-fuzzing-for-forbidden-strings-merged.md`
 - Decision doc:
    `doc/decision/forbidden-strings-fuzzing.md`
 - Lib boundary:

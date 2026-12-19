@@ -382,7 +382,7 @@ before the other queued work.
     the owner kept the finalist extension on 2026-10-18 (`design-commitments.md`);
     `TianqiChen66626` launched on 2026-10-18 at 20:59 UTC at `7c21a56fc2`
     (`--only TianqiChen666`,
-    runs directory `/var/home/user/temp/agent/corpus-pass-TianqiChen66626`,
+    runs directory `~/temp/agent/corpus-pass-TianqiChen66626`,
     log beside it,
     unit `corpus-pass-corpus-pass-TianqiChen66626`,
     streams truncate and inherit,

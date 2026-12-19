@@ -30,7 +30,7 @@ Script:
 `migrate.ts` in this directory (node,
 `node:child_process`,
 no dependencies).
-Proven on throwaway copies of this repository's checkout under `/var/home/user/subvol-migration-probe-20261101`
+Proven on throwaway copies of this repository's checkout under `~/subvol-migration-probe-20261101`
 (same filesystem as the real checkout;
 the other disk under `~/temp` cannot reflink).
 Nothing in the real checkout,
@@ -99,7 +99,7 @@ never walks the tree):
 
 ```sh
 # file: dry run
-node /var/home/user/temp/agent/subvol-migrate/migrate.ts --root /var/home/user/Monochromatic
+node ~/temp/agent/subvol-migrate/migrate.ts --root ~/Monochromatic
 ```
 
 Then the migration,
@@ -108,8 +108,8 @@ in a bounded scope (the measured bounds):
 ```sh
 # file: migration
 systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --property=MemoryMax=2G \
-  --property=TasksMax=64 node /var/home/user/temp/agent/subvol-migrate/migrate.ts \
-  --root /var/home/user/Monochromatic --apply
+  --property=TasksMax=64 node ~/temp/agent/subvol-migrate/migrate.ts \
+  --root ~/Monochromatic --apply
 ```
 
 ### Results on the throwaway (all with the bounds above, host load 11 to 27)
@@ -170,8 +170,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
   shell started in the checkout wrote 60 in the old tree while the new root stopped at 26 (the copy made by the last
   `rsync --update` pass);
   the file written after the pass exists only in the old tree.
-- Processes that open paths by absolute name (`/var/home/user/Monochromatic/...`) resolve to the new root from the
-  exchange on.
+- Processes that open paths by absolute name (`~/Monochromatic/...`) resolve to the new root from the exchange on.
   Open descriptors stay on the old inodes.
 - Restart every shell,
   editor and agent session whose working directory is inside the checkout.

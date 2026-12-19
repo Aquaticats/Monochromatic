@@ -1331,7 +1331,7 @@ The maintainer reviewed the partition and the drafted designs and decided all of
 - `MD5`:
   no pipe tables in repo docs;
   use headings and lists.
-- Git commands must run from the repo root (`git -C /var/home/user/Monochromatic …`);
+- Git commands must run from the repo root (`git -C ~/Monochromatic …`);
   the repo's `cli-git` policy rejects git invocations from subdirectories.
 - `gh issue create` needs a heredoc body;
   run it from the repo root so `gh` infers `Aquaticat/Monochromatic`.

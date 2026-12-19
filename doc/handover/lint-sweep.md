@@ -341,7 +341,7 @@ then run the full `mise run lint` and confirm exit 0 across active packages (exc
 
 ## How to resume (mechanics)
 
-- Spawn children with `spawn-claude --cwd /var/home/user/Monochromatic "<prompt>"`.
+- Spawn children with `spawn-claude --cwd ~/Monochromatic "<prompt>"`.
    It prints `{"spawnId":"<uuid>"}`.
    Results are forwarded back automatically;
    poll `~/.claude/spawn-results/spawns/<id>.json` for `status`,

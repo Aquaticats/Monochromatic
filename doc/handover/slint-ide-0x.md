@@ -91,7 +91,7 @@ Historical record of the combined-search gate:
 fourteen native tests,
 and complete package lint.
 `proc_ee06` passed disposable guard-removal controls including result caps at
-`/home/user/temp/agent/ide-search-guard-r46p2u/results.json`.
+`~/temp/agent/ide-search-guard-r46p2u/results.json`.
 The guards cover reply identity,
 result/record limits,
 scope containment,
@@ -4615,7 +4615,7 @@ the one-step delay is the recorder's capture model plus winit's redraw gate,
       `monochromatic-lint`).
   - Where docs are edited (owner instruction of 2026-10-19):
     handover and doc edits are made in the main checkout
-    (`/var/home/user/Monochromatic`),
+    (`~/Monochromatic`),
     merging `origin/main` into it first when it is behind;
     not in a temporary worktree.
     Agent worktrees are for code.
@@ -5725,7 +5725,7 @@ each owned by one subagent:
 - Coordinator working-directory hazard:
   the compositor agent reported its session working directory moving into `.claude/worktrees/ide-integrate`
   while the coordinating session ran commands there.
-  Keep every coordinator command pinned with `cd /var/home/user/Monochromatic` or `git -C`,
+  Keep every coordinator command pinned with `cd ~/Monochromatic` or `git -C`,
   and tell agents to pin theirs.
 - Inlay hint and diagnostic placement,
   decided by the user on 2026-10-05 and not started yet:
@@ -6055,7 +6055,7 @@ Completed in this fan-out:
   log kept only in session scratch).
   Record:
   `doc/planning/slint-ide-runtime-languages.md`.
-  Its worktree `/var/home/user/worktrees/ide-runtime-languages`
+  Its worktree `~/worktrees/ide-runtime-languages`
   (branch `feat/ide-runtime-languages`) is merged and no longer needed.
 - The compiled `helix-lsp` spike and design:
   `doc/planning/slint-ide-language-intelligence.md`.
@@ -6727,8 +6727,7 @@ so no MCP port or nested Wayland socket is bound.
 - `proc_2879` passed observed-failing identity,
   directory admission,
   source-open ordering,
-  and runtime build-boundary guard controls in the disposable copy at
-  `/home/user/temp/agent/ide-tree-guard-zlIbRv/package`.
+  and runtime build-boundary guard controls in the disposable copy at `~/temp/agent/ide-tree-guard-zlIbRv/package`.
   Every baseline passed,
   removing each guard caused its named assertion to fail,
   and restoring it passed again.
@@ -7063,7 +7062,7 @@ unknown-directory rejection,
 and non-directory expansion rejection each caused its named test to fail.
 Restoring all guards returned the eight-test suite to passing.
 The evidence is `results.json` beside the disposable copy.
-The disposable copy is `/home/user/temp/agent/ide-tree-guard-zlIbRv/package`;
+The disposable copy is `~/temp/agent/ide-tree-guard-zlIbRv/package`;
 its baseline passed eight tests in `proc_5274`.
 `guard-check.mjs` outside that copy removes guards one at a time,
 checks named failures,

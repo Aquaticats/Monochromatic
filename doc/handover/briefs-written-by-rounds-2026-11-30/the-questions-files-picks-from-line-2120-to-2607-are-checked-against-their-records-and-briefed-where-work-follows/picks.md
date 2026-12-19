@@ -14,7 +14,7 @@ with every line number read in this worktree's tree.
 ## What this round was asked to decide, and what it found
 
 The first sorting of the questions file
-(`/home/user/temp/agent/questions-for-the-owner-triaged-2026-11-30/keep/ready-to-ask.md`,
+(`~/temp/agent/questions-for-the-owner-triaged-2026-11-30/keep/ready-to-ask.md`,
 unapproved and not final,
 scratch that expires) classes ten headings in this range as kind 4,
 the headings "whose options differ only in cost,

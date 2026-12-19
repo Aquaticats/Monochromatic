@@ -723,8 +723,7 @@ four requested CPUs/documented 16 GB and a 30-minute/USD 0.36 maximum.
 GTK release run `39156185253` uses public `ubuntu-24.04`,
 30 minutes and nominal compute USD 0.
 Those jobs own both global slots.
-The private journal is
-`/var/home/user/temp/agent/depot-complete-coverage-20261018/material-owner-campaign-controller.json`.
+The private journal is `~/temp/agent/depot-complete-coverage-20261018/material-owner-campaign-controller.json`.
 Its initial reservation is USD 1.08 primary,
 USD 2.88 conditional and USD 1.04 unpriced headroom,
 with fresh terminal predecessor rows required before subsequent dispatches.

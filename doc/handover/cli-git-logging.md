@@ -33,7 +33,7 @@ written as the work goes so it survives a stop.
 ### The kernel stamps a datagram when it is sent, not when it is read
 
 Probe:
-`/var/home/user/temp/agent/logging/probe/ts.py` binds an `AF_UNIX` datagram socket with `SO_TIMESTAMP`,
+`~/temp/agent/logging/probe/ts.py` binds an `AF_UNIX` datagram socket with `SO_TIMESTAMP`,
 sends one datagram,
 sleeps one second,
 then reads it.
@@ -62,8 +62,7 @@ while a line on the stream socket is stamped by journald when it processes it (`
   keys starting with `_` are ignored when a client sends them;
   a client "may then opt to upgrade to the native Journal protocol" and "cease to use STDERR" when the stream matches;
   a datagram too large for the socket fails with `EMSGSIZE` and is retried through a sealed `memfd`.
-  `journald-native.c` (copy in `/var/home/user/temp/agent/systemd-src/`) calls
-  `journal_field_valid(..., allow_protected=false)`.
+  `journald-native.c` (copy in `~/temp/agent/systemd-src/`) calls `journal_field_valid(..., allow_protected=false)`.
 
 ## Inventory of sinks
 
@@ -416,7 +415,7 @@ A one-off transient user unit ran the real debug `cli-git-service` (capped:
 `CPUQuota=100%`,
 `IOWeight=30`,
 instance `probeinstance`,
-own socket and journal directory under `/var/home/user/temp/agent/logging/`),
+own socket and journal directory under `~/temp/agent/logging/`),
 once to its idle exit and once stopped with `systemctl --user stop`.
 `journalctl --user --unit=cli-git-logprobe --output=json` gave,
 for the service's own entries:
@@ -611,7 +610,7 @@ no crate (now) > a journal crate.
 ## Cross-vendor review of this branch (openai/gpt-6.1-sol, read the files and the diff)
 
 Output:
-`/var/home/user/temp/agent/logging/review/sol-review.txt`.
+`~/temp/agent/logging/review/sol-review.txt`.
 Findings and what was done:
 
 - P1 rotation check and rename not atomic (`discard_audit.rs`):

@@ -20,13 +20,13 @@ Keep updating it as the benchmark and interpretation change.
 Benchmark root:
 
 ```txt
-/home/user/temp/pnpm-cache-bench-20260629-120008
+~/temp/pnpm-cache-bench-20260629-120008
 ```
 
-Worktrees created from `/var/home/user/Monochromatic` at `3fd737249`:
+Worktrees created from `~/Monochromatic` at `3fd737249`:
 
-- `/home/user/temp/pnpm-cache-bench-20260629-120008/default-cache`
-- `/home/user/temp/pnpm-cache-bench-20260629-120008/zero-cache`
+- `~/temp/pnpm-cache-bench-20260629-120008/default-cache`
+- `~/temp/pnpm-cache-bench-20260629-120008/zero-cache`
 
 Both are detached worktrees.
 They are under `~/temp`,
@@ -46,7 +46,7 @@ The benchmark runner also invokes pnpm with `--ignore-scripts` and `npm_config_i
 The benchmark runner is:
 
 ```txt
-/home/user/temp/pnpm-cache-bench-20260629-120008/bench.mjs
+~/temp/pnpm-cache-bench-20260629-120008/bench.mjs
 ```
 
 It changes the catalog entries for `oxlint` and `@oxlint/plugins` between exact `1.70.0` and `1.71.0`,
@@ -59,8 +59,8 @@ pnpm install --ignore-scripts --no-frozen-lockfile --prefer-offline --reporter=a
 Planned output paths:
 
 ```txt
-/home/user/temp/pnpm-cache-bench-20260629-120008/results.json
-/home/user/temp/pnpm-cache-bench-20260629-120008/results.csv
+~/temp/pnpm-cache-bench-20260629-120008/results.json
+~/temp/pnpm-cache-bench-20260629-120008/results.csv
 ```
 
 ## Source evidence already collected
@@ -148,21 +148,21 @@ Interpretation so far:
 
 ## First benchmark result: oxlint 1.70.0 to 1.71.0 toggles
 
-The first attempted runner under `/home/user/temp/pnpm-cache-bench-20260629-120008` failed because it
+The first attempted runner under `~/temp/pnpm-cache-bench-20260629-120008` failed because it
 picked a pnpm executable that treated the lockfile as incompatible and then failed resolving a `catalog:` dependency.
-A fresh run pinned the pnpm executable to `/home/user/.local/share/mise/installs/pnpm/11.9.0/pnpm`.
+A fresh run pinned the pnpm executable to `~/.local/share/mise/installs/pnpm/11.9.0/pnpm`.
 
 Successful benchmark root:
 
 ```txt
-/home/user/temp/pnpm-cache-bench-20260629-120304-fresh
+~/temp/pnpm-cache-bench-20260629-120304-fresh
 ```
 
 Result files:
 
 ```txt
-/home/user/temp/pnpm-cache-bench-20260629-120304-fresh/results.json
-/home/user/temp/pnpm-cache-bench-20260629-120304-fresh/results.csv
+~/temp/pnpm-cache-bench-20260629-120304-fresh/results.json
+~/temp/pnpm-cache-bench-20260629-120304-fresh/results.csv
 ```
 
 Observed switch timings after the initial install:
@@ -198,14 +198,14 @@ Interpretation:
 Benchmark root:
 
 ```txt
-/home/user/temp/pnpm-stylelint-bench-20260629-120538
+~/temp/pnpm-stylelint-bench-20260629-120538
 ```
 
 Result files:
 
 ```txt
-/home/user/temp/pnpm-stylelint-bench-20260629-120538/results.json
-/home/user/temp/pnpm-stylelint-bench-20260629-120538/results.csv
+~/temp/pnpm-stylelint-bench-20260629-120538/results.json
+~/temp/pnpm-stylelint-bench-20260629-120538/results.csv
 ```
 
 Observed switch timings after the initial install:
@@ -240,14 +240,14 @@ Interpretation:
 Benchmark root:
 
 ```txt
-/home/user/temp/pnpm-rolldown-bench-20260629-120805
+~/temp/pnpm-rolldown-bench-20260629-120805
 ```
 
 Result files:
 
 ```txt
-/home/user/temp/pnpm-rolldown-bench-20260629-120805/results.json
-/home/user/temp/pnpm-rolldown-bench-20260629-120805/results.csv
+~/temp/pnpm-rolldown-bench-20260629-120805/results.json
+~/temp/pnpm-rolldown-bench-20260629-120805/results.csv
 ```
 
 Observed switch timings after the initial install:
@@ -282,14 +282,14 @@ Interpretation:
 Benchmark root:
 
 ```txt
-/home/user/temp/pnpm-branch-switch-bench-20260629-121207
+~/temp/pnpm-branch-switch-bench-20260629-121207
 ```
 
 Result files:
 
 ```txt
-/home/user/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.json
-/home/user/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.csv
+~/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.json
+~/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.csv
 ```
 
 Notes:
@@ -390,7 +390,7 @@ Completed changes:
 Verification after the config edit:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm config get modules-cache-max-age
 0
 

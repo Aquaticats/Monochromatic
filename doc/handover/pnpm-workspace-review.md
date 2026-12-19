@@ -91,8 +91,7 @@ Unrelated dirty worktree state observed before creating this file:
 - Official pnpm 11 settings docs say `pmOnFail` replaces `managePackageManagerVersions`,
   `packageManagerStrict`,
    and `packageManagerStrictVersion`.
-- Installed pnpm source at
-  `/var/home/user/.local/share/mise/installs/pnpm/11.8.0/dist/pnpm.mjs` contains `pmOnFail` handling
+- Installed pnpm source at `~/.local/share/mise/installs/pnpm/11.8.0/dist/pnpm.mjs` contains `pmOnFail` handling
   and no active `managePackageManagerVersions` handling.
 - Installed pnpm source shows default `minimum-release-age` is `24 * 60` minutes and
   `minimum-release-age-strict` gates resolution when `minimumReleaseAge` is truthy.

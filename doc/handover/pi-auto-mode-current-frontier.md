@@ -955,7 +955,7 @@ The user authorizes starting auto-mode over completely.
 Preserve current HEAD in a separate worktree for reference,
 then rebuild in `main`.
 Do not spend time identifying individual parts to retire.
-The requested reference worktree is `/var/home/user/temp/agent/pi-auto-mode-before-rebuild-20261019`,
+The requested reference worktree is `~/temp/agent/pi-auto-mode-before-rebuild-20261019`,
 created from `e74f84bb9f60c3e1ea90f1325cf2e64947715ba0`.
 Creation completed and `git rev-parse HEAD` confirms the preserved commit;
 the reference worktree has no tracked or untracked changes.
