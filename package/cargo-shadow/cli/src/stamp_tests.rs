@@ -23,6 +23,7 @@ use serde_json::Value;
 use super::{
     is_fresh,
     record,
+    stamp_file,
 };
 use crate::test_scratch::scratch;
 
@@ -256,6 +257,65 @@ fn a_stamp_without_identity_requires_one_recheck() {
         is_fresh(&place.stamp, &place.lock),
         "a refreshed stamp is usable"
     );
+}
+
+/// What:
+///     `fn distinct_crate_paths_get_distinct_stamp_files()` checks that crate directories whose old names
+///     collided each get a different stamp file, and that escaping `%` does not create a new collision.
+/// Why:
+///     Sharing one stamp file made each cargo call in either crate overwrite the other's stamp and take the
+///     authoritative check, so the fast path was lost.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const nested = stampFile(root, 'package/a/b');
+/// const underscored = stampFile(root, 'package/a__b');
+/// expect(nested).not.toBe(underscored);
+/// ```
+#[test]
+fn distinct_crate_paths_get_distinct_stamp_files() {
+    let root: tempfile::TempDir = scratch();
+    // What:     The four crate dirs include the pair whose old names both became `package__a__b.json` and a
+    //           literal `%2F` that must not collide with a folder separator once `%` is escaped.
+    // Why:      Each relation names a way an encoding could lose uniqueness.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const crateDirs = ['package/a/b', 'package/a__b', 'package/a%2Fb', 'package/a%25b'];
+    // ```
+    let crate_dirs: [&str; 4] = [
+        "package/a/b",
+        "package/a__b",
+        "package/a%2Fb",
+        "package/a%25b",
+    ];
+    // What:     `Vec::new()` builds an empty owned growable list for the stamp files seen so far; the siblings
+    //           are `&[PathBuf]`, a borrowed view, and `[PathBuf; 4]`, a fixed-size array.
+    // Why:      The loop below pushes each stamp as it reads it so later crate dirs can be compared with it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const stamps: string[] = [];
+    // ```
+    let mut stamps: Vec<PathBuf> = Vec::new();
+    for crate_dir in crate_dirs {
+        let stamp: PathBuf = stamp_file(root.path(), crate_dir);
+        // What:     `!stamps.contains(&stamp)` borrows the stamp read-only and answers whether an equal path
+        //           was pushed before; `!` negates that answer.
+        // Why:      A match here is the defect this control exists to catch.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // if (stamps.includes(stamp)) throw new Error(`${crateDir} shared ${stamp}`);
+        // ```
+        assert!(
+            !stamps.contains(&stamp),
+            "crate dirs {crate_dirs:?} shared the stamp file {}",
+            stamp.display()
+        );
+        // Short form: pushes the owned path onto the list.
+        stamps.push(stamp);
+    }
 }
 
 /// A listed file that is gone is not fresh.

@@ -429,7 +429,13 @@ The check is on every cargo call,
 so it resolves nothing when nothing changed.
 After a pass,
 the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
-(members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+(members and path dependencies) in `.cache/cargo-shadow/stamps/`,
+in a file named from the crate directory after escaping `%` as `%25` then `/` as `%2F`,
+so every crate directory has its own stamp file (`package/a/b` is `package%2Fa%2Fb.json`,
+where the older naming made `package/a/b` and `package/a__b` both `package__a__b.json`).
+A stamp written under an older name is never read:
+a crate whose name changed takes the authoritative check once and writes a stamp under the new name,
+and an old file that no crate names any more is left in the directory unused.
 An in-place rewrite can retain the same timestamps,
 inode and size on ZFS.
 Reading the bytes catches that edit without starting Cargo.

@@ -37,7 +37,46 @@ use std::path::{
 /// relative to the repository root (gitignored with the rest of `.cache`).
 pub const STAMP_DIR: &str = ".cache/cargo-shadow/stamps";
 
-/// The stamp file of a crate root.
+/// What:
+///     `fn stamp_name(crate_dir: &str) -> String` turns a crate directory into the file name of its stamp.
+///     `String` is an owned growable text, unlike the borrowed `&str` argument; the name must outlive this
+///     call because `format!` adds the extension to it.
+/// Why:
+///     One crate directory must map to one file name that no other crate directory shares.
+///     Replacing `/` with `__` was not reversible: `package/a/b` and `package/a__b` both became
+///     `package__a__b`. Escaping `%` first and then `/` keeps every crate directory distinct.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stampName(crateDir: string): string {
+///   return crateDir.replaceAll('%', '%25').replaceAll('/', '%2F');
+/// }
+/// ```
+fn stamp_name(crate_dir: &str) -> String {
+    // What:     `.replace('%', "%25")` copies `crate_dir` into a new owned `String`, replacing every `%`
+    //           with `%25`. The `%` is escaped first so the `%2F` written next cannot be confused with a
+    //           literal `%2F` in the input.
+    // Why:      A crate folder name may contain `%`; leaving it plain would let `a%2Fb` collide with `a/b`.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const escapedPercent = crateDir.replaceAll('%', '%25');
+    // ```
+    let escaped_percent: String = crate_dir.replace('%', "%25");
+    // What:     `.replace('/', "%2F")` replaces the folder separator with an escape a file name can hold,
+    //           because a file name cannot contain `/`.
+    // Why:      This is the last step that changes the text, so the returned name is unique for every crate
+    //           directory.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // return escapedPercent.replaceAll('/', '%2F');
+    // ```
+    return escaped_percent.replace('/', "%2F");
+}
+
+/// The stamp file of a crate root;
+/// its name is unique for every crate directory.
 pub fn stamp_file(
     catalog_root: &Path,
     crate_dir: &str,
@@ -53,7 +92,7 @@ pub fn stamp_file(
     // ```
     return catalog_root
         .join(STAMP_DIR)
-        .join(format!("{}.json", crate_dir.replace('/', "__")));
+        .join(format!("{}.json", stamp_name(crate_dir)));
 }
 
 /// Describe a regular file using one open handle for both metadata and bytes.
