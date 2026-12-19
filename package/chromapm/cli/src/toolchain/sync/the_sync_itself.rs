@@ -326,6 +326,14 @@ pub fn sync_tools(
     supplied: &Context,
     only: Option<&[String]>,
 ) -> SyncReport {
+    let mut report: SyncReport = SyncReport::default();
+    if only.is_none() {
+        let missing = super::super::system_packages::install_missing_distribution_packages(supplied);
+        if !missing.is_empty() {
+            report.failed.extend(missing);
+            return report;
+        }
+    }
     // An update retry looks up its prerequisites with the original context after sync.
     // Keep those installs available there after this temporary selection goes away.
     let selected_scope = if only.is_none() {
@@ -337,7 +345,6 @@ pub fn sync_tools(
         scope: &selected_scope,
         ..*supplied
     };
-    let mut report: SyncReport = SyncReport::default();
     // What: the new folders and the state records copied into them before any install step reads one.
     // Why: the older folders stay whole until the links and launchers are rebuilt,
     //  and the manager-install and postinstall records must still be found while the new folder is filled.

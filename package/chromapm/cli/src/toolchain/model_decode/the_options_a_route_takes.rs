@@ -66,6 +66,7 @@ pub(super) fn decode_options(
             "tagPrefix",
             "allowBuilds",
             "androidPackages",
+            "systemPackage",
             "postinstall",
             "binAliases",
             "bootstrap",
@@ -112,6 +113,24 @@ pub(super) fn decode_options(
     }
     if let Some(list) = map.get("androidPackages") {
         options.android_packages = Some(as_text_list(list, &format!("{path}.androidPackages"))?);
+    }
+    if let Some(package) = map.get("systemPackage") {
+        let package_path: String = format!("{path}.systemPackage");
+        let name: String = as_nonempty_text(package, &package_path)?;
+        let valid: bool = name
+            .as_bytes()
+            .first()
+            .is_some_and(|byte| return byte.is_ascii_alphanumeric())
+            && name.bytes().all(|byte| {
+                return byte.is_ascii_alphanumeric()
+                    || matches!(byte, b'+' | b'.' | b'_' | b'-');
+            });
+        if !valid {
+            return Err(format!(
+                "{package_path}: {name:?} must be one distribution package name"
+            ));
+        }
+        options.system_package = Some(name);
     }
     if let Some(step) = map.get("postinstall") {
         options.postinstall = Some(decode_postinstall(step, &format!("{path}.postinstall"))?);

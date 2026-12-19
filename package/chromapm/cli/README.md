@@ -55,12 +55,10 @@ Use `chromapm prune --dry-run` to preview removals by package managers.
 ## Using installed Linux packages
 
 On a writable Linux system,
-`chromapm install` can link a tool you already have in `/usr/bin`.
+`chromapm install` links a tool you already have in `/usr/bin`.
 It reads the local package records on Arch and CachyOS,
 Debian and Ubuntu,
 and Alpine.
-It never asks the distribution to install,
-upgrade or remove a package.
 
 For example,
 if the lock pins ripgrep 16.0.0 and Arch lists `ripgrep 16.0.0-2` as the owner of `/usr/bin/rg`,
@@ -70,6 +68,23 @@ Every primary command of a tool must belong to the same matching package.
 If one of `uv` and `uvx` is missing,
 both use the managed installation.
 This choice leaves the plan and lock portable.
+
+A row may declare `"options": { "systemPackage": "nodejs" }`.
+On a mutable Linux that row is satisfied by the named distribution package at any version,
+not only the version the lock records.
+Every primary command of the row must still belong to that one package.
+When the system has none of its commands,
+`chromapm install` installs that package:
+through the package manager directly when chromapm was launched with `sudo`,
+else through password-free `sudo --non-interactive`,
+else through the desktop authorization prompt such as `pkexec`,
+else it prints the exact command to copy and stops.
+The desktop prompt is skipped inside an agent run or without a desktop session.
+Every command is named in the output before it runs.
+A missing system command never falls back to the locked archive on a mutable Linux.
+The install removes the managed copies of a row the distribution supplies.
+The repository's `node` row declares `systemPackage: "nodejs"`
+and lists `node` alone because this repository installs package tools with `pnpm`.
 
 `chromapm list` reports matching packages and checks the links.
 After a system upgrade,
@@ -83,8 +98,10 @@ The install leaves your shell configuration and the other manager's command alon
 
 Read-only and OSTree installations,
 unsupported or incomplete package records,
-and different upstream versions keep the normal managed installation.
-The same applies to project releases,
+and a tool with another upstream version keep the normal managed installation,
+except a `options.systemPackage` row on a mutable Linux as described above.
+The same applies to macOS,
+project releases,
 SDKs and tools with environment or setup requirements.
 See the [selection rules](../../../doc/decision/chromapm-adoption.md#distro-package-manager-preference-2026-11-17t163103-0500).
 
@@ -360,6 +377,13 @@ or a Java major line such as `21`).
   and this machine's R81 exports none of them.
   The lock records both options beside the row,
   and `.github/actions/repo-tools-setup` passes the recorded switch to the installer it runs.
+- A row's `"options": { "systemPackage": "<package>" }` declares the distribution package
+  that supplies it on a mutable Linux at any version.
+  The package name is plain data,
+  the lock records it beside the row,
+  and the row's commands must all belong to that package.
+  A missing package is installed as described under "Using installed Linux packages".
+  The repository's `node` row declares `systemPackage: "nodejs"` and `bins: ["node"]`.
 - A `rustup-toolchain` row's `bins` are the programs the toolchain the row's channel names holds:
   the `bin` directory of the toolchain `rustup which --toolchain <channel> rustc` prints a path in,
   and never another installed toolchain's.
@@ -1479,7 +1503,7 @@ the postinstall links and the exposure rebuild,
 and names each one the exposure folder holds no link for:
 
 ```text
-chromapm install: unresolved bins: npm, npx
+chromapm install: unresolved bins: uvx
 ```
 
 That line is two cases,

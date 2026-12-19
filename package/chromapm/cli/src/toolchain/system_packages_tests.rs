@@ -35,12 +35,17 @@ use super::sync::{
 
 struct Machine {
     root: PathBuf,
+    cgroup: String,
     rig: Rig,
 }
 
 impl Runner for Machine {
     fn system_root(&self) -> Option<&Path> {
         return Some(&self.root);
+    }
+
+    fn cgroup_of_this_process(&self) -> Option<String> {
+        return Some(self.cgroup.clone());
     }
 
     fn run(
@@ -64,6 +69,7 @@ impl Machine {
         write_executable(&root.join("usr/bin/pacman"));
         return Self {
             root,
+            cgroup: String::new(),
             rig,
         };
     }

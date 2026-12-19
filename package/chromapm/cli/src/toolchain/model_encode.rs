@@ -71,6 +71,9 @@ fn options_value(options: &Options) -> Value {
     if let Some(list) = &options.android_packages {
         map.insert("androidPackages".to_string(), text_array(list));
     }
+    if let Some(package) = &options.system_package {
+        map.insert("systemPackage".to_string(), Value::String(package.clone()));
+    }
     if let Some(step) = &options.postinstall {
         map.insert("postinstall".to_string(), postinstall_value(step));
     }

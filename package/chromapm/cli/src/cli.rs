@@ -41,6 +41,10 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 /// return run(command.name, command.options);
 /// ```
 pub fn run_cli(arguments: Vec<std::ffi::OsString>) -> i32 {
+    if let Err(problem) = crate::privileges::drop_root_to_sudo_caller() {
+        crate::notices::say(&format!("chromapm: {problem}"));
+        return 1;
+    }
     let matches = build_command().get_matches_from(arguments);
     return match matches.subcommand() {
         Some(("cache", _)) => prune_now(),
