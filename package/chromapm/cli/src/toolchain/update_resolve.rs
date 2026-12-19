@@ -223,7 +223,8 @@ pub const LINUX_PLATFORMS: [&str; 4] = [
 /// What:
 /// The platform id macOS Apple silicon tools are recorded for.
 /// Why:
-/// Apple targets are arm64 only; an Intel Mac has no platform id here
+/// Apple targets are arm64 only;
+/// an Intel Mac has no platform id here
 /// (`AGENTS.md` rule `IMB`).
 ///
 /// In TS you'd write (pseudocode):

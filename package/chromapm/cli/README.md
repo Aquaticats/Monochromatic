@@ -511,7 +511,9 @@ or a Java major line such as `21`).
   `macos`,
   `apple`,
   `osx` or `mac` as a word)
-  and `aarch64`, `arm64`, `armv8` or `universal`.
+  and `aarch64`,
+  `arm64`,
+  `armv8` or `universal`.
   An Intel Mac name (`x86_64`,
   `amd64`,
   `x64` or `intel`)

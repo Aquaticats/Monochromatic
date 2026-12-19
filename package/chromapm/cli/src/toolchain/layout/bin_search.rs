@@ -49,11 +49,13 @@ use super::super::scope::{
     EnvMap,
     Scope,
 };
-/// Imports the text of one entry's file name, which is compared case-sensitively.
+/// Imports the text of one entry's file name,
+/// which is compared case-sensitively.
 /// What:
 ///     `file_name_text` returns the final path component of a directory entry.
 /// Why:
-///     macOS volumes are case-insensitive, so `Contents/MacOS/CMake` would otherwise answer a search for `cmake`,
+///     macOS volumes are case-insensitive,
+/// so `Contents/MacOS/CMake` would otherwise answer a search for `cmake`,
 ///     while the real command is `Contents/bin/cmake`.
 ///
 /// In TS you'd write (pseudocode):
@@ -72,7 +74,8 @@ use super::manager_homes::{
 
 /// How many directory levels below a search root `find_bin_under` descends.
 /// What:
-///     Four levels, so a macOS app bundle (`CMake.app/Contents/bin/cmake`) and a macOS JDK
+///     Four levels,
+/// so a macOS app bundle (`CMake.app/Contents/bin/cmake`) and a macOS JDK
 ///     (`jdk-.../Contents/Home/bin/java`) reach their program below the archive's top folder.
 /// Why:
 ///     The deepest Linux archive layout here is three levels below the version root.

@@ -40,7 +40,9 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// How many levels below the install directory `restore_exec_bits` looks for the launchers.
 /// What:
-///     Four levels, matching `find_bin_under`, so a program inside a macOS app bundle or JDK home is marked.
+///     Four levels,
+/// matching `find_bin_under`,
+/// so a program inside a macOS app bundle or JDK home is marked.
 /// Why:
 ///     A deeper archive layout would otherwise be linked by name while its file stayed non-executable.
 const EXEC_SCAN_MAX_DEPTH: usize = 4;

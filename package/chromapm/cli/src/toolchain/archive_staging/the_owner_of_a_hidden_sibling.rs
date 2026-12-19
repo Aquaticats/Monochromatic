@@ -92,10 +92,12 @@ use super::super::the_process_table_this_run_reads::{
 
 /// Imports the Linux call that asks the kernel whether a process number belongs to any process.
 /// What:
-///     `Pid`, `PidfdFlags` and `pidfd_open` are `rustix`'s Linux process descriptor call.
+///     `Pid`,
+/// `PidfdFlags` and `pidfd_open` are `rustix`'s Linux process descriptor call.
 /// Why:
 ///     Only Linux's `pidfd_open(2)` answers whether a hidden `/proc` number belongs to a process;
-///     macOS has no `/proc` or `pidfd_open`, so its arm answers `Unknown` below.
+///     macOS has no `/proc` or `pidfd_open`,
+/// so its arm answers `Unknown` below.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -439,11 +441,14 @@ fn existence_of(pid: u32) -> Existence {
     };
 }
 
-/// On a host without `pidfd_open`, the existence of a process number is not judged.
+/// On a host without `pidfd_open`,
+/// the existence of a process number is not judged.
 /// What:
-///     Returns `Unknown`, which keeps every copy the caller might otherwise remove.
+///     Returns `Unknown`,
+/// which keeps every copy the caller might otherwise remove.
 /// Why:
-///     macOS has no `/proc` or `pidfd_open` here, and a record it cannot read is not evidence of an earlier process ending.
+///     macOS has no `/proc` or `pidfd_open` here,
+/// and a record it cannot read is not evidence of an earlier process ending.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

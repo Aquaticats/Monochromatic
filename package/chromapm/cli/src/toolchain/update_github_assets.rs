@@ -146,7 +146,10 @@ fn says_linux(lower: &str) -> bool {
     return lower.contains("linux") || lower.contains("ubuntu");
 }
 
-/// Whether the name says macOS (`darwin`, `macos`, `apple`, `osx` or `mac` as a word).
+/// Whether the name says macOS (`darwin`,
+/// `macos`,
+/// `apple`,
+/// `osx` or `mac` as a word).
 /// Why:
 /// `caddy` names its build `caddy_2.11.9_mac_arm64.tar.gz` and `OpenJDK` names its archive `..._mac_hotspot_...`,
 /// while `cmake` names an older deployment target `macos10.10-universal`,

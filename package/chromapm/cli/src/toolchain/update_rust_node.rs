@@ -274,7 +274,8 @@ fn newest_node_version(ctx: &Context) -> Result<String, ResolveError> {
 
 /// What:
 /// The newest stable Node.js release (or the wanted one) and its archives for the recorded platforms:
-/// the official host's builds for Linux glibc, `x64` musl and macOS arm64,
+/// the official host's builds for Linux glibc,
+/// `x64` musl and macOS arm64,
 /// the unofficial host's build for Linux `arm64` musl,
 /// each row carrying the digest from the checksum file of the host its URL names.
 /// Why:
