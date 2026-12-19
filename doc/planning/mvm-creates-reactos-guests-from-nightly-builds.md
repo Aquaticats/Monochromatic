@@ -151,13 +151,19 @@ Adopted:
 - Each `mvm exec` writes its own command file,
   and the README says that `%` follows the rules of a command file.
 
-It also proved a fault mvm has today:
-`mvm update` renames a new template over the one that Linux and Windows guests still use as their backing file.
+It also proved a fault mvm had:
+`mvm update` renamed a new template over the one that Linux and Windows guests still use as their backing file.
 A running guest is unaffected,
 but one opened again later,
 or copied while shut off,
 reads the new template's bytes under its old changes.
-The per-build names and the header check here are the fix for those images too.
+Fixed in the merge `186cc0039c9` (2026-12-18T22:27:02-05:00):
+`mvm update` now keeps a template a guest's disk is an overlay on,
+renews everything else,
+and ends with an error naming each kept template and its guests,
+using the header check this design added
+(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`).
+Per-build names were not adopted for those images.
 
 Correction:
 the first round of questions listed `run` among the commands Windows guests have.
