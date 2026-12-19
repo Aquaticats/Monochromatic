@@ -32,7 +32,7 @@ Evidence folder:
 `doc/planning/the-workstation-moves-from-networkmanager-to-iwd-alone-evidence/`,
 shortened to "the evidence folder".
 The earlier read:
-`/home/user/temp/agent/fourth-gate-read-of-the-iwd-alone-design-2026-11-30/keep/review.md`,
+`~/temp/agent/fourth-gate-read-of-the-iwd-alone-design-2026-11-30/keep/review.md`,
 read whole.
 Its findings are called "Block 1 and 2",
 "Fix 1 to 13" and "Minor 1 to 6" here,
@@ -1618,7 +1618,7 @@ Counts:
 
 ## Scratch
 
-Only this file and `/home/user/temp/agent/fifth-gate-read-of-the-iwd-alone-design-2026-11-30/probe/`:
+Only this file and `~/temp/agent/fifth-gate-read-of-the-iwd-alone-design-2026-11-30/probe/`:
 `compare-blocks.py` (finds each design file as a fenced block of the page),
 `page-of-the-fourth-draft.md` (the page at `1186ec0a9c^`,
 from `git show`),

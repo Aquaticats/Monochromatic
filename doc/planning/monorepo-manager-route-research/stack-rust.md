@@ -44,7 +44,7 @@ read-only design deep dive for two options from `doc/planning/monorepo-manager-f
    a Rust daemon core,
    with the TypeScript file-enforcer run as Node child processes.
 
-Nothing under `/var/home/user/Monochromatic` was modified.
+Nothing under `~/Monochromatic` was modified.
 No cgroup was created,
 nothing was installed,
 and no benchmark load was run.

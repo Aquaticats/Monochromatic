@@ -12,7 +12,7 @@ Opened 2026-08-16 after `/mcp` reported `Failed to reconnect to mvm: CONNECTION_
 
 ## Defect 1: `mvm` server path was stale
 
-`~/.claude.json` registered the server as `/home/user/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs`.
+`~/.claude.json` registered the server as `~/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs`.
 The path segment is `packages`,
 but the repo directory is `package` (rule `SGD`,
 singular segments):
@@ -20,7 +20,7 @@ commit `ece5b7553` (2026-07-15) renamed `packages/` to `package/` and the regist
 Reproduced directly:
 
 ```text
-Error: Cannot find module '/home/user/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs'
+Error: Cannot find module '~/Monochromatic/packages/mcp/mvm/dist/final/node/index.mjs'
 code: 'MODULE_NOT_FOUND'
 ```
 
@@ -36,7 +36,7 @@ since concurrent sessions rewrite `~/.claude.json`:
 
 ```sh
 claude mcp remove mvm -s user
-claude mcp add --scope user mvm -- node /home/user/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs
+claude mcp add --scope user mvm -- node ~/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs
 ```
 
 ## Defect 2: the library implemented a revision two eras behind

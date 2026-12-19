@@ -2,7 +2,7 @@
 
 ## Status
 
-A narrow `/home/user/temp` rule allowed the real dry-run to traverse nested directories with zero
+A narrow `~/temp` rule allowed the real dry-run to traverse nested directories with zero
 permission errors in its collected partial output.
 The owner then stopped the long-running dry-run,
 so no complete-traversal claim is made.
@@ -24,12 +24,12 @@ sudo systemd-tmpfiles --clean --dry-run /etc/tmpfiles.d/temp.conf
 Representative output was:
 
 ```text
-Opening directory "/home/user/temp/agent" failed, ignoring: Permission denied
-Opening directory "/home/user/temp/fe-run-2026-11-26" failed, ignoring: Permission denied
-Opening directory "/home/user/temp/browser-chooser" failed, ignoring: Permission denied
-Opening directory "/home/user/temp/zio-results" failed, ignoring: Permission denied
-Opening directory "/home/user/temp/ab" failed, ignoring: Permission denied
-Opening directory "/home/user/temp/fe-home-2026-11-26" failed, ignoring: Permission denied
+Opening directory "~/temp/agent" failed, ignoring: Permission denied
+Opening directory "~/temp/fe-run-2026-11-26" failed, ignoring: Permission denied
+Opening directory "~/temp/browser-chooser" failed, ignoring: Permission denied
+Opening directory "~/temp/zio-results" failed, ignoring: Permission denied
+Opening directory "~/temp/ab" failed, ignoring: Permission denied
+Opening directory "~/temp/fe-home-2026-11-26" failed, ignoring: Permission denied
 ```
 
 The audit showed two `open` denials for each of those six directories,
@@ -40,7 +40,7 @@ and `ouid=1000`.
 The configured rule is:
 
 ```text
-e /home/user/temp - - - 24h -
+e ~/temp - - - 24h -
 ```
 
 The same output listed many `Would remove` candidates.
@@ -50,7 +50,7 @@ a real clean is outside this repair's authorization.
 A later user-instance failure had the same directory-open boundary but a different root:
 
 ```text
-Failed to open directory /home/user/.cargo/build: Permission denied
+Failed to open directory ~/.cargo/build: Permission denied
 ```
 
 Its configuration is `e %h/.cargo/build - - - 24h -`.
@@ -100,7 +100,7 @@ several shallow home patterns:
 @{HOME}/*/* rw,
 ```
 
-Those patterns do not recursively authorize directories such as `/home/user/temp/agent/` and the
+Those patterns do not recursively authorize directories such as `~/temp/agent/` and the
 nested trees that cleanup must traverse.
 The user `.cargo/build` cleanup has the same `opendir()` boundary.
 Each configured cleanup root is a local administrative choice,
@@ -123,7 +123,7 @@ unreadable directories were ignored.
 ### Patterns that work
 
 After adding and loading the local rule,
-the same dry-run traversed `/home/user/temp/agent` and many nested directories.
+the same dry-run traversed `~/temp/agent` and many nested directories.
 Its log contains detailed `Would remove` and `Would restore` entries beneath those formerly unreadable paths.
 
 The initial shell window ended after 60 seconds,
@@ -141,14 +141,14 @@ not that every directory was eventually traversed.
 No full-log or complete-cleanup claim is made.
 
 For the cargo incident,
-`aa-exec --profile=systemd-tmpfiles -- ls -ld /home/user/.cargo/build` succeeded before the rule,
+`aa-exec --profile=systemd-tmpfiles -- ls -ld ~/.cargo/build` succeeded before the rule,
 but only proved a metadata `stat`.
-The matching red probe was `aa-exec --profile=systemd-tmpfiles -- ls -A /home/user/.cargo/build`,
+The matching red probe was `aa-exec --profile=systemd-tmpfiles -- ls -A ~/.cargo/build`,
 which failed to open the directory.
 After adding the cargo rule,
 that same directory read passed without running cleanup.
 
-The user migration installed `e %h/temp - - - 24h -` as `/home/user/.config/user-tmpfiles.d/temp.conf`.
+The user migration installed `e %h/temp - - - 24h -` as `~/.config/user-tmpfiles.d/temp.conf`.
 The `%h` specifier means the invoking user's home,
 matching the existing cargo configuration and the installed `tmpfiles.d` manual.
 Both explicit configuration files and the complete user configuration passed `systemd-tmpfiles --user --create --dry-run`.
@@ -175,7 +175,7 @@ Create `/etc/apparmor.d/local/systemd-tmpfiles` with:
 
 ```apparmor
 # The configured temp.conf cleanup recursively traverses only this designated tree.
-/home/user/temp/{,**} rw,
+@{HOME}/temp/{,**} rw,
 
 # The user cargo-build.conf cleanup traverses only its own build tree.
 owner @{HOME}/.cargo/build/{,**} rw,
@@ -195,7 +195,7 @@ It grants read and write access throughout the explicitly configured cleanup tre
 including deletion and replacement operations needed by tmpfiles.
 It does not expand access to other home directories or change the cleanup policy itself.
 
-The tradeoff is that root's confined tmpfiles process can modify anything beneath `/home/user/temp`,
+The tradeoff is that root's confined tmpfiles process can modify anything beneath `~/temp`,
 subject to the existing profile and the supplied tmpfiles configuration.
 This is necessary for complete traversal and cleanup of that designated tree.
 It makes a non-dry `--clean` operation consequential,
@@ -204,7 +204,7 @@ so only the dry-run was used for verification.
 The pre-change state,
 an absent local file,
 is recorded privately at
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/systemd-tmpfiles-local.before-temp-recursion`
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/systemd-tmpfiles-local.before-temp-recursion`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -214,7 +214,7 @@ The temp-only policy and system configuration before the user migration are reta
 
 ### Migrate the temp rule to user tmpfiles
 
-Install `/home/user/.config/user-tmpfiles.d/temp.conf` with:
+Install `~/.config/user-tmpfiles.d/temp.conf` with:
 
 ```text
 e %h/temp - - - 24h -
@@ -235,8 +235,8 @@ the next scheduled run will provide the actual result.
   The separate user cargo probe did have matching user ownership.
 - Using `ls -ld` as the cargo acceptance test:
   it only stats the directory and can succeed while `ls -A` and tmpfiles' `opendir()` remain denied.
-- Granting recursive access to all of `/home/user`:
-  the configured cleanup root is only `/home/user/temp`.
+- Granting recursive access to all of `~`:
+  the configured cleanup root is only `~/temp`.
 - Rerunning the same dry-run concurrently after a shell timeout:
   the original process remained active and had to be awaited instead.
 - Running `--clean` without `--dry-run` as a test:

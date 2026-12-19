@@ -8,7 +8,7 @@ two checkouts of the same commit and lockfile resolve the same package to differ
 
 Observed on 2026-12-19 for `@earendil-works/pi-coding-agent@1.10.0`:
 
-- `/home/user/Monochromatic` resolved it under hash `4a9ea67a...`.
+- `~/Monochromatic` resolved it under hash `4a9ea67a...`.
 - The main checkout's committed `sandbox-deps.json` held `c3d73f5c...`,
   written by an agent worktree in commit `2f92e0e4426`;
   the commit before held `7b6a2b00...`.

@@ -1319,7 +1319,7 @@ podman run --rm --memory=2g --cpus=2 --pids-limit=512 --ulimit nofile=4096:4096 
 
 ```sh
 # rerun every case on the host; pass case names after the repository root to run a subset
-node "${HOME}/temp/agent/ide-lsp-spike-VR1Mtl/run.mjs" /var/home/user/Monochromatic
+node "${HOME}/temp/agent/ide-lsp-spike-VR1Mtl/run.mjs" ~/Monochromatic
 node "${HOME}/temp/agent/ide-lsp-spike-VR1Mtl/facts.mjs" '^rust$'
 node "${HOME}/temp/agent/ide-lsp-spike-VR1Mtl/show.mjs" ts-native '^reply'
 ```

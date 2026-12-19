@@ -354,7 +354,7 @@ run as `mise exec -- bash -c 'cd package/music-player/android-app && ./gradlew -
 Message:
 
 ```text
-ERROR: JAVA_HOME is set to an invalid directory: /home/user/.local/share/monochromatic-dev/toolchain/java/temurin-21.0.13+9.0.LTS
+ERROR: JAVA_HOME is set to an invalid directory: ~/.local/share/monochromatic-dev/toolchain/java/temurin-21.0.13+9.0.LTS
 ```
 
 Cause:

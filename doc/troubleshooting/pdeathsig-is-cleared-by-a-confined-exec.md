@@ -283,7 +283,7 @@ on all six constraints:
 
 The three GitHub links in section `Links not confirmed in a browser` were not loaded in `agent-browser`:
 its launch on this machine fails before any page opens with
-`Socket path too long: /home/user/temp/agent/clone-rung-fixes-after-the-alpha-45-pass-2026-11-24/run-1/temporary-files-pi-wrote/org.chromium.Chromium.<random>/SingletonSocket`,
+`Socket path too long: ~/temp/agent/clone-rung-fixes-after-the-alpha-45-pass-2026-11-24/run-1/temporary-files-pi-wrote/org.chromium.Chromium.<random>/SingletonSocket`,
 whichever profile,
 temporary directory or runtime directory the run was given.
 The line numbers were read from the files at that commit,

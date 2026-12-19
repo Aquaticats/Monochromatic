@@ -20,7 +20,7 @@ which stand beside this one.
 ## What was read
 
 Twenty-five branches were named by the batch file,
-`/home/user/temp/agent/pi-runs/batch-of-2026-11-29-twenty-five-rounds-that-measure-guest-builds.json`,
+`~/temp/agent/pi-runs/batch-of-2026-11-29-twenty-five-rounds-that-measure-guest-builds.json`,
 which names each round and its branch.
 Each was fetched from `origin` with `git fetch origin <branch>`,
 and its folder under this evidence directory was read with `git show origin/<branch>:<path>`:

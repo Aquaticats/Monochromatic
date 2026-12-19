@@ -1281,7 +1281,7 @@ and it moved in place rather than appearing or disappearing.
 with a different name for the boundary:
 
 ```text
-before   serveStatic [/var/home/user/Monochromatic/package/done/app/src/server.ts:225]
+before   serveStatic [~/Monochromatic/package/done/app/src/server.ts:225]
 after    h3@2.0.1-rc.26 . serveStatic
 ```
 

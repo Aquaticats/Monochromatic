@@ -1296,7 +1296,7 @@ so the loop stops at once with the machine named as unknown:
 
 ```text
 AssertionError: expected 'The command started in mvm-powered-of…' to include 'the domain is now shut off'
-AssertionError: expected 'Pushing /home/user/.cache/monochromat…' to include 'has not answered a file command for 0…'
+AssertionError: expected 'Pushing ~/.cache/monochromat…' to include 'has not answered a file command for 0…'
 ```
 
 The stand-in answers `domstate` only for a domain its scenario declares in `domains`,
