@@ -210,7 +210,11 @@ so the next real release tries them:
 `npm publish "$NPM_PACK_DIR"/*.tgz --access public --provenance --registry=https://registry.npmjs.org`,
 `pants --no-pantsd export-codegen //package/config/pnpr:publish`,
 and `pants --no-pantsd export-codegen //package/config/pnpr:publish.dry-run`.
-Locally, the build, test, pack, inspect and smoke invocations ran for `fs-path/core`;
+Locally,
+the build,
+test,
+pack,
+inspect and smoke invocations ran for `fs-path/core`;
 the npm publish line and the pnpr publish and dry-run lines were not run,
 because they publish or build against a registry.
 
