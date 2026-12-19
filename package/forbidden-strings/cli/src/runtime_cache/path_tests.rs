@@ -84,9 +84,10 @@ fn relative_override_is_rejected() {
 #[cfg(unix)]
 #[test]
 fn xdg_resolution_follows_base_directory_spec() {
+    let home = std::env::temp_dir().join("forbidden-strings-home");
     let absolute = CacheEnvironment {
         xdg_cache_home: Some(OsString::from("/xdg/cache")),
-        home: Some(OsString::from("/home/user")),
+        home: Some(home.clone().into_os_string()),
         ..CacheEnvironment::default()
     };
     assert_eq!(
@@ -96,12 +97,12 @@ fn xdg_resolution_follows_base_directory_spec() {
 
     let relative = CacheEnvironment {
         xdg_cache_home: Some(OsString::from("relative")),
-        home: Some(OsString::from("/home/user")),
+        home: Some(home.clone().into_os_string()),
         ..CacheEnvironment::default()
     };
     assert_eq!(
         resolve_cache_root(&relative, HostPlatform::XdgUnix).expect("HOME fallback"),
-        PathBuf::from("/home/user/.cache"),
+        home.join(".cache"),
     );
 }
 
