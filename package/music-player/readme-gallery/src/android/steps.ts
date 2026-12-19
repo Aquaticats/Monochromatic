@@ -33,6 +33,7 @@
  */
 export const ANDROID_VIEWS = [
   'library',
+  'wrapped',
   'menu',
   'folders',
   'search',

@@ -13,6 +13,7 @@ import {
   playSteps,
   seekSteps,
   text,
+  textContaining,
   type AndroidStep,
 } from './steps.ts';
 
@@ -100,11 +101,9 @@ export function templateNoneSteps(): readonly AndroidStep[] {
 
 
 /**
- The steps of the Licenses page: open Settings, open the Licenses row, wait for the page's own Back control, shoot it,
- and leave both pages.
+ Open Licenses from Settings and wait for the notices in the detail pane or Back on the cover display.
 
- The Settings page's Back control is waited for first, so the tap that opens the Licenses row lands on the page it
- belongs to rather than on the player underneath it.
+ @param wide - whether the list stays beside the notices
 
  @returns the steps, in order
 
@@ -113,7 +112,7 @@ export function templateNoneSteps(): readonly AndroidStep[] {
  licensesSteps();
  ```
  */
-export function licensesSteps(): readonly AndroidStep[] {
+export function licensesSteps(wide = false,): readonly AndroidStep[] {
   return [
     {
       does: 'tap',
@@ -130,7 +129,7 @@ export function licensesSteps(): readonly AndroidStep[] {
     },
     {
       does: 'waitFor',
-      label: description(LICENSES_BACK,),
+      label: wide ? textContaining('for Android: license notices',) : description(LICENSES_BACK,),
       timeoutMs: LABEL_WAIT_MS,
     },
     {
