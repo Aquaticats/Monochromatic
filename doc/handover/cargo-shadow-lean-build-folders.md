@@ -820,7 +820,7 @@ Released versions:
 0.1.5-alpha.5 had its removal log lines printed only when a pass ended,
 0.1.5-alpha.6 streams them,
 and 0.1.5-alpha.7 (installed and locked) also refuses a dependency token that the read cut in two as a lead
-(the sample dry run showed cut paths such as `/home/u` read as gone sources).
+(the sample dry run showed cut paths such as `~/u` read as gone sources).
 The passes below ran with alpha.5 (records,
 toolchains) and alpha.6 and alpha.7 (Podman,
 trees,
