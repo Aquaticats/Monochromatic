@@ -510,6 +510,10 @@ on every backend,
 for `mvm run`,
 and for the MCP tools,
 and that backend's own order picks among the sizes that fit.
+A ReactOS guest is the one exception:
+it is given 3 GiB,
+because its devices reach no memory above 4 GiB
+(see [ReactOS guests](#reactos-guests)).
 The owner decided that on 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A create without the numbers gets 4 vCPUs and 8 GiB"):
@@ -2419,6 +2423,14 @@ and none is removed when any such disk cannot be read.
 
 The guest runs 64-bit ReactOS,
 which runs 64-bit programs only.
+It gets 3 GiB of memory unless its create asks for more,
+a default the owner chose on 2026-12-19:
+with more,
+ReactOS hands its network,
+IDE and USB devices buffers above 4 GiB that they cannot reach,
+so its network does not work,
+and the create says so
+(`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md` in the repository root).
 Its disk is on SATA,
 because with mvm's default 8 GiB of memory ReactOS hands an IDE controller buffers above 4 GiB and crashes
 (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md` in the repository root).
@@ -2478,25 +2490,29 @@ and a program reads no input.
 - It cannot shut down or restart itself:
   ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
   `mvm destroy` ends the machine.
+- It cannot run without a screen:
+  `--screen off` is refused,
+  because one made without a video card never had its guest agent answer.
 - It cannot be cloned:
   `mvm create --from` and `mvm run --from` refuse a ReactOS source.
   mvm has no clean way to stop one,
   and a copy of one stopped by force soon after an `mvm exec` started with the agent's state file half written,
   so the agent never answered.
   Both are in `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`.
-- Its screen has a video card and no tablet:
-  with mvm's default 8 GiB of memory ReactOS reads every USB device as unknown,
-  so the picture is there and the pointer is not driven from outside;
-  a 3 GiB guest recognized the tablet
-  (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
+- With more than 3 GiB of memory its network does not work,
+  and its screen gets no tablet,
+  because ReactOS then reads every USB device as unknown.
 
 ### A guest's screen
 
 `mvm create` and `mvm run` take `--screen on` or `--screen off`.
-A Windows or ReactOS guest gets a screen unless the create says `off`;
-a Linux guest gets none unless it says `on`.
-A screen is a VGA video card,
-and for Linux and Windows a USB tablet as its pointer.
+A Windows guest gets a screen unless the create says `off`,
+and a Linux guest gets none unless it says `on`.
+A ReactOS guest always has one:
+`--screen off` is refused for it,
+because a ReactOS guest made without a video card never had its guest agent answer.
+A screen is a VGA video card and a USB tablet as its pointer;
+a ReactOS guest with more than 3 GiB gets no tablet.
 The setting is kept in the guest's `meta.json`.
 A clone keeps its source's setting,
 so `--screen` beside `--from` is refused.
