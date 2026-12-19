@@ -78,7 +78,7 @@ Build from the repository root.
 
 ```bash
 # Monochromatic/
-task-run //package/fs-id/cli:build
+pants --no-pantsd export-codegen //package/fs-id/cli:build
 ```
 
 The built binary is this package's `target/release/fs-id`.
@@ -88,8 +88,8 @@ The built binary is this package's `target/release/fs-id`.
 ## Checks
 
 ```text
-task-run //package/fs-id/cli:lint:types
-task-run //package/fs-id/cli:test
+pants --no-pantsd export-codegen //package/fs-id/cli:lint.types
+pants --no-pantsd export-codegen //package/fs-id/cli:test
 ```
 
 The tests start the built binary on real paths and compare each line with what the library answers for the same path.

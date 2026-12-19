@@ -44,7 +44,7 @@ because another volume may be mounted at the same path by then.
 
 ## Building
 
-`task-run //package/fs-id/core:build` compiles the Rust library for this computer into `dist/native`,
+`pants --no-pantsd export-codegen //package/fs-id/core:build` compiles the Rust library for this computer into `dist/native`,
 so it needs Cargo.
 Importing the package without that file fails and names the file that is missing.
 The file works only on the operating system and processor it was built for,
@@ -58,8 +58,7 @@ a program that bundles this package still needs it in `node_modules`.
   From 26.1 on it needs the flag `--experimental-ffi`.
   Bun and Deno have no `node:ffi`.
 - Node prints one `ExperimentalWarning` in each program that uses it.
-- The names and types in `src/rust-library.ts` must match
-  [`package/fs-id/c-library`](../c-library/README.md).
+- The names and types in `src/rust-library.ts` must match [`package/fs-id/c-library`](../c-library/README.md).
   Nothing checks that,
   and a mismatch can end the process,
   so change both together.
@@ -72,8 +71,8 @@ and this package asks for the answer between pauses of a millisecond.
 ## Checks
 
 ```text
-task-run //package/fs-id/core:buildAndTest
-task-run //package/fs-id/core:lint
+pants --no-pantsd export-codegen //package/fs-id/core:buildAndTest
+pants --no-pantsd export-codegen //package/fs-id/core:lint
 ```
 
 CI builds the library and names a real volume on Linux,

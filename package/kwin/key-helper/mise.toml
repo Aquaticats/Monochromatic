@@ -26,7 +26,7 @@ description = "Type check this package and lint it, each after the node build bo
 # Both lint children read the testing bundle's declarations, tsc directly and the
 # oxlint semantic bridge through them, so the node build runs once before them.
 # An ordered run array keeps that build finished before either child reads dist
-# under task-run and under Pants alike.
+# under Pants.
 run = ["mise run build:js:node", "mise run lint:oxlint", "mise run lint:types"]
 
 [tasks."lint:types"]

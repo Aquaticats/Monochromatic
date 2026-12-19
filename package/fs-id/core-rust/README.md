@@ -110,8 +110,8 @@ which other languages can open too.
 ## Checks
 
 ```text
-task-run //package/fs-id/core-rust:lint:types
-task-run //package/fs-id/core-rust:test
+pants --no-pantsd export-codegen //package/fs-id/core-rust:lint.types
+pants --no-pantsd export-codegen //package/fs-id/core-rust:test
 ```
 
 The `fs-id` command in [`package/fs-id/cli`](../cli/README.md)
