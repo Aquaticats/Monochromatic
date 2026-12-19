@@ -127,7 +127,7 @@ function joinDisplayPath(segments: readonly string[],): string {
  
  @example
  ```ts
- fallbackAbsolutePath('/home/user/src/index.ts');
+ fallbackAbsolutePath('~/src/index.ts');
  // 'src/index.ts'
  ```
  */

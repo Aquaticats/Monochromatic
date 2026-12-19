@@ -151,6 +151,7 @@ fn a_file_that_appears_after_the_last_look_keeps_the_cut_off_worktree() {
     let made: CutOffAdd = a_cut_off_add("cut-off-second-look-file");
     assert_eq!(
         the_worktree_is_an_add_cut_off_before_its_index(
+            &git_context(),
             made.worktree.as_path(),
             made.admin.as_path(),
             made.common.as_path(),
@@ -177,6 +178,52 @@ fn a_file_that_appears_after_the_last_look_keeps_the_cut_off_worktree() {
     );
     assert!(appearing.is_file(), "the file that appeared is kept");
     assert!(made.admin.exists(), "the registration is kept");
+    remove(made.fixture.as_path());
+}
+
+/// What:
+///  An indexless worktree with checked-out files is a cut-off add only while those files match `HEAD`,
+///  and a modified or untracked file keeps it and is named.
+/// Why:
+///  An add cut off before its index was published holds the checked-out files;
+///  the gate must serve that shape and still refuse uncommitted work.
+#[test]
+fn a_checked_out_cut_off_add_is_served_only_while_its_files_match_head() {
+    let made: CutOffAdd = a_cut_off_add("cut-off-files-match-head");
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"tracked\n")
+        .expect("the committed file is checked out");
+    assert_eq!(
+        the_worktree_is_an_add_cut_off_before_its_index(
+            &git_context(),
+            made.worktree.as_path(),
+            made.admin.as_path(),
+            made.common.as_path(),
+        ),
+        Ok(true),
+        "an indexless worktree whose files match HEAD is a cut-off add"
+    );
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"changed\n")
+        .expect("the tracked file is changed");
+    let modified: String = the_worktree_is_an_add_cut_off_before_its_index(
+        &git_context(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        made.common.as_path(),
+    )
+    .expect_err("a modified tracked file keeps the worktree");
+    assert!(modified.contains("tracked.txt"), "{modified}");
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"tracked\n")
+        .expect("the committed file is put back");
+    std::fs::write(made.worktree.join("notes.txt").as_path(), b"a note\n")
+        .expect("an untracked file is written");
+    let untracked: String = the_worktree_is_an_add_cut_off_before_its_index(
+        &git_context(),
+        made.worktree.as_path(),
+        made.admin.as_path(),
+        made.common.as_path(),
+    )
+    .expect_err("an untracked file keeps the worktree");
+    assert!(untracked.contains("notes.txt"), "{untracked}");
     remove(made.fixture.as_path());
 }
 

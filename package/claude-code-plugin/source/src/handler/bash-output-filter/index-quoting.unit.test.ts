@@ -22,13 +22,13 @@ import { posixShellQuotedWord, } from './index.ts';
  Shell words that break an unquoted interpolation in different ways.
  */
 const SHELL_WORD_CASES: readonly { readonly name: string; readonly word: string }[] = [
-  { name: 'a path with a space', word: '/home/My Name/.claude/filter.mjs', },
-  { name: 'a path with a single quote', word: "/home/o'neill/.claude/filter.mjs", },
-  { name: 'a path with a command separator', word: '/home/a;rm -rf x/filter.mjs', },
-  { name: 'a path with command substitution', word: '/home/$(id)/filter.mjs', },
-  { name: 'a path with a variable reference', word: '/home/$HOME/filter.mjs', },
-  { name: 'a path with a newline', word: '/home/line\nbreak/filter.mjs', },
-  { name: 'a path with a backslash', word: String.raw`/home/back\slash/filter.mjs`, },
+  { name: 'a path with a space', word: '/fixture/My Name/.claude/filter.mjs', },
+  { name: 'a path with a single quote', word: "/fixture/o'neill/.claude/filter.mjs", },
+  { name: 'a path with a command separator', word: '/fixture/a;rm -rf x/filter.mjs', },
+  { name: 'a path with command substitution', word: '/fixture/$(id)/filter.mjs', },
+  { name: 'a path with a variable reference', word: '/fixture/$HOME/filter.mjs', },
+  { name: 'a path with a newline', word: '/fixture/line\nbreak/filter.mjs', },
+  { name: 'a path with a backslash', word: String.raw`/fixture/back\slash/filter.mjs`, },
 ];
 
 await describe({

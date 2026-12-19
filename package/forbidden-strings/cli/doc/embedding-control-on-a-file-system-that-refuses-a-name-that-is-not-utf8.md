@@ -114,7 +114,7 @@ each inside its own `systemd-run --user --scope --slice=agent-work.slice` with `
   no warning.
 - `mise run //package/forbidden-strings/cli:test`:
   `365 tests run: 365 passed, 0 skipped`.
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint package/forbidden-strings/cli`,
+- `~/.cache/toolchain-bin/monochromatic-lint package/forbidden-strings/cli`,
   from the repository root:
   exit 0.
   Its one line is a `rust/avoidable-closure` warning,

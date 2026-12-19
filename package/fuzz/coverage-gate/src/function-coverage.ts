@@ -209,7 +209,7 @@ function coveredFunctions(script: V8Script,): number {
 
  @example
  ```ts
- await readCoverage('/home/user/temp/cov/coverage-1.json');
+ await readCoverage('~/temp/cov/coverage-1.json');
  ```
  */
 async function readCoverage(path: string,): Promise<V8Coverage> {

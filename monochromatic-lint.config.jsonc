@@ -17,7 +17,6 @@
       ".cargo/",
       ".factory/",
       ".fallow/",
-      ".mise/",
       ".rumdl_cache/",
       ".serena/",
     ],

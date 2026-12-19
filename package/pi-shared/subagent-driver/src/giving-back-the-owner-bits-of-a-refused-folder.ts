@@ -166,7 +166,7 @@ export function modeShownAs({ mode, }: { readonly mode: number },): string {
 
  @example
  ```ts
- const given = await giveBackOwnerBitsOf({ folder: '/home/a/temp/agent/a-scratch/build/mnt', shown, device: 2110, accountUid: 1000 });
+ const given = await giveBackOwnerBitsOf({ folder: '~/temp/agent/a-scratch/build/mnt', shown, device: 2110, accountUid: 1000 });
  ```
  */
 export async function giveBackOwnerBitsOf({
@@ -248,7 +248,7 @@ export async function giveBackOwnerBitsOf({
 
  @example
  ```ts
- const fixed = await giveBackOwnerBitsInside({ entry: '/home/a/temp/agent/a-scratch/build', device: 2110, accountUid: 1000 });
+ const fixed = await giveBackOwnerBitsInside({ entry: '~/temp/agent/a-scratch/build', device: 2110, accountUid: 1000 });
  ```
  */
 export async function giveBackOwnerBitsInside({
@@ -378,7 +378,7 @@ type ListingOfAFolder =
 
  @example
  ```ts
- const read = await recordOf({ folder: '/home/a/temp/agent/a-scratch/build' });
+ const read = await recordOf({ folder: '~/temp/agent/a-scratch/build' });
  ```
  */
 async function recordOf({ folder, }: { readonly folder: string },): Promise<ReadOfAFolder> {
@@ -399,7 +399,7 @@ async function recordOf({ folder, }: { readonly folder: string },): Promise<Read
 
  @example
  ```ts
- const listing = await listingOf({ folder: '/home/a/temp/agent/a-scratch/build' });
+ const listing = await listingOf({ folder: '~/temp/agent/a-scratch/build' });
  ```
  */
 async function listingOf({ folder, }: { readonly folder: string },): Promise<ListingOfAFolder> {

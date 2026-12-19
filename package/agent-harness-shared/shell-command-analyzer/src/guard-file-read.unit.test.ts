@@ -90,7 +90,7 @@ const SMALL_SCRIPT_PATH = join(fixtureRoot, 'small.sh',);
 /**
  Text of that small script, which writes its one deletion's path out.
  */
-const SMALL_SCRIPT_TEXT = '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n';
+const SMALL_SCRIPT_TEXT = '#!/bin/sh\nrm --recursive /fixture/homedir/temp/agent/scratch\n';
 
 /**
  Path of a file this test never creates.

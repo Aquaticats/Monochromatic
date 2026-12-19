@@ -157,7 +157,7 @@ async function findLiteralRmPathsInCommand({
  
  @example
  ```ts
- await findingsOfScriptFile({ candidate: { path: '/repo/clean.sh', shellReadsIt: true }, homeFolder: '/home/user' });
+ await findingsOfScriptFile({ candidate: { path: '/repo/clean.sh', shellReadsIt: true }, homeFolder: '~' });
  ```
  */
 async function findingsOfScriptFile({

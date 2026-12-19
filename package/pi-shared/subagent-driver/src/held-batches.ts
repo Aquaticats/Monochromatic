@@ -183,7 +183,7 @@ export function heldBatchesOf({
 
  @example
  ```ts
- const held = await heldBatchesIn({ folder: '/home/a/temp/agent/held/waiting', nowMilliseconds: Date.now(), },);
+ const held = await heldBatchesIn({ folder: '~/temp/agent/held/waiting', nowMilliseconds: Date.now(), },);
  ```
  */
 export async function heldBatchesIn({

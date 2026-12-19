@@ -467,7 +467,7 @@ mvm --backend libvirt destroy dev-01
 mvm --backend libvirt leftovers
 ```
 
-Or via mise:
+Or with Pants:
 
 ```sh
 pants --no-pantsd run //package/mvm/cli:run -- --backend libvirt create dev-01

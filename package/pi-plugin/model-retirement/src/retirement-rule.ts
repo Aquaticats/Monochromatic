@@ -28,6 +28,18 @@ import {
  */
 const IDENTITY_SEPARATOR = '\u0000';
 
+/**
+ Providers whose catalog ids are never retired.
+
+ Vercel Token Pass serves a fixed featured set through provider
+ `vercel-token-pass`, where the dated DeepSeek V4.1 Flash snapshots (`1017` and
+ `1214`) are separately selectable models beside the rolling alias, not
+ superseded entries
+ (https://vercel.com/docs/ai-gateway/token-pass/models-and-routing,
+ last updated 2026-12-17).
+ */
+const PROVIDERS_WHOSE_IDS_ARE_NEVER_RETIRED: ReadonlySet<string> = new Set(['vercel-token-pass',],);
+
 //endregion Constants
 
 //region Types
@@ -343,9 +355,14 @@ export function decideRetirements(
   },
 ): RetirementDecision {
   /**
-   Families grouped by provider, API, and name shape.
+   Families grouped by provider, API, and name shape, leaving out providers
+   whose ids are never retired.
    */
-  const families = groupFamilies({ entries, },);
+  const families = groupFamilies({
+    entries: entries.filter(function isRetirable(entry,) {
+      return !PROVIDERS_WHOSE_IDS_ARE_NEVER_RETIRED.has(entry.provider,);
+    },),
+  },);
   /**
    Abstention tally for this pass.
    */

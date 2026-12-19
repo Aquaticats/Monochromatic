@@ -38,7 +38,7 @@ const DENIAL_PREFIX = 'Blocked:';
 /**
  Remedy sentence the literal-path refusal carries.
  */
-const REMEDY_SENTENCE = '`rm --recursive /home/user/temp/agent/<folder>/scratch`';
+const REMEDY_SENTENCE = '`rm --recursive ~/temp/agent/<folder>/scratch`';
 
 /**
  Text a refused nested call leaves in the script that made it.

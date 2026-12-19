@@ -50,7 +50,7 @@ function isUnknownRecord(
  
  @example
  ```ts
- validateAskUserQuestionConfig({ value: { editor: 'nano' }, configPath: '/home/user/config.json' });
+ validateAskUserQuestionConfig({ value: { editor: 'nano' }, configPath: '~/config.json' });
  ```
  */
 export function validateAskUserQuestionConfig({

@@ -163,7 +163,7 @@ export type FilesTheReportNames = {
 
  @example
  ```ts
- const keeping = await keepTheFilesTheReportNames({ folder: '/home/a/temp/agent/a-scratch', entries: ['keep', 'logs'], keptFolder: '/home/a/temp/agent/a-scratch/keep' },);
+ const keeping = await keepTheFilesTheReportNames({ folder: '~/temp/agent/a-scratch', entries: ['keep', 'logs'], keptFolder: '~/temp/agent/a-scratch/keep' },);
  ```
  */
 export async function keepTheFilesTheReportNames({
@@ -249,7 +249,7 @@ export async function keepTheFilesTheReportNames({
 
  @example
  ```ts
- const fate = await whatBecameOfThePath({ folder: '/home/a/temp/agent/a-scratch', keptFolder: '/home/a/temp/agent/a-scratch/keep', path: 'logs/a.txt' },);
+ const fate = await whatBecameOfThePath({ folder: '~/temp/agent/a-scratch', keptFolder: '~/temp/agent/a-scratch/keep', path: 'logs/a.txt' },);
  ```
  */
 async function whatBecameOfThePath({
@@ -347,7 +347,7 @@ async function whatBecameOfThePath({
 
  @example
  ```ts
- const shown = await whatStandsAtThePath({ folder: '/home/a/temp/agent/a-scratch', segments: ['logs', 'a.txt'] },);
+ const shown = await whatStandsAtThePath({ folder: '~/temp/agent/a-scratch', segments: ['logs', 'a.txt'] },);
  ```
  */
 async function whatStandsAtThePath({
@@ -435,7 +435,7 @@ type WhatStandsAtAPath =
 
  @example
  ```ts
- const shown = await whatStandsAt({ path: '/home/a/temp/agent/a-scratch/logs/a.txt' },);
+ const shown = await whatStandsAt({ path: '~/temp/agent/a-scratch/logs/a.txt' },);
  ```
  */
 async function whatStandsAt({ path, }: { readonly path: string },): Promise<WhatStandsAtAPath> {
@@ -504,7 +504,7 @@ type WhatLstatAnswered =
 
  @example
  ```ts
- const held = await lstatOrTheAnswer({ path: '/home/a/temp/agent/a-scratch/logs' },);
+ const held = await lstatOrTheAnswer({ path: '~/temp/agent/a-scratch/logs' },);
  ```
  */
 async function lstatOrTheAnswer({ path, }: { readonly path: string },): Promise<WhatLstatAnswered> {

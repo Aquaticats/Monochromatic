@@ -1873,6 +1873,194 @@ await describe({
       },
     },),
     it({
+      name: 'adds no build before a package check whose BUILD declares no build target',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await mkdir(
+          join(
+            fixture.repo,
+            'package',
+            'nobuild',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'package',
+            'nobuild',
+            'BUILD',
+          ),
+          'adhoc_tool(\n    name="test.unit",\n    runnable="//:node",\n    args=["-e", ""],\n    workdir=".",\n)\n',
+        );
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add a package without a build target',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/no-build-target',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the command answered with a check of a package whose BUILD declares no build target.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'no-build-target',
+            subject: 'feat(example): merge a branch checking a package with no build target',
+            body: 'The package declares no build target, so no build may be added.',
+            checks: ['nobuild:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/no-build-target',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/nobuild:test.unit',);
+        expect(logged,).not.toContain('//package/nobuild:build',);
+      },
+    },),
+    it({
+      name: 'adds no build before a run_shell_command check target that depends on :build',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await mkdir(
+          join(
+            fixture.repo,
+            'package',
+            'shellbuild',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'package',
+            'shellbuild',
+            'BUILD',
+          ),
+          'run_shell_command(\n    name="build",\n    command="exit 0",\n    execution_dependencies=[":sources"],\n    workdir=".",\n)\n\nrun_shell_command(\n    name="test.unit",\n    command="exit 0",\n    execution_dependencies=[":sources", ":build"],\n    workdir=".",\n)\n',
+        );
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add a package whose shell check depends on build',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/shell-check-builds',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the command answered with a run_shell_command check that depends on build.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'shell-check-builds',
+            subject: 'feat(example): merge a branch checking a shell target that builds',
+            body: 'The run_shell_command check depends on build, so no build may be added.',
+            checks: ['shellbuild:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/shell-check-builds',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd run //package/shellbuild:test.unit',);
+        expect(logged,).not.toContain('//package/shellbuild:build',);
+      },
+    },),
+    it({
+      name: 'adds a build before an adhoc_tool check target that declares a build but does not depend on it',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await mkdir(
+          join(
+            fixture.repo,
+            'package',
+            'adhocwithbuild',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'package',
+            'adhocwithbuild',
+            'BUILD',
+          ),
+          'adhoc_tool(\n    name="build",\n    execution_dependencies=[":sources"],\n)\n\nadhoc_tool(\n    name="test.unit",\n    execution_dependencies=[":sources"],\n)\n',
+        );
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add a package whose check does not depend on build',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/adhoc-needs-build',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the command answered with an adhoc_tool check that does not depend on build.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'adhoc-needs-build',
+            subject: 'feat(example): merge a branch checking an ad hoc target that needs a build',
+            body: 'The adhoc_tool check does not depend on build, so a build must be added before it.',
+            checks: ['adhocwithbuild:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/adhoc-needs-build',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/adhocwithbuild:build',);
+        expect(logged.indexOf('//package/adhocwithbuild:build',),).toBeLessThan(
+          logged.indexOf('//package/adhocwithbuild:test.unit',),
+        );
+      },
+    },),
+    it({
       name: 'holds one lock so a commit on main waits until a landing that holds it ends',
       fn: async () => {
         await using fixture = await makeFixture();

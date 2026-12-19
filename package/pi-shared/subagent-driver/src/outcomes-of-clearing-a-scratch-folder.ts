@@ -106,7 +106,7 @@ export type ScratchFolderOutcome =
 
  @example
  ```ts
- const answer = keptScratchFolderOf({ folder: '/home/a/temp/agent/copy-route-scratch', reason: 'a process still works in it', },);
+ const answer = keptScratchFolderOf({ folder: '~/temp/agent/copy-route-scratch', reason: 'a process still works in it', },);
  ```
  */
 export function keptScratchFolderOf({

@@ -166,8 +166,8 @@ async function readDirectoryEntries(dir: string,): Promise<Dirent[]> {
  
  @example
  ```ts
- await discoverWorkspaceRoots("/home/user/Monochromatic")
- // ["/home/user/Monochromatic/package/logger/core", ...]
+ await discoverWorkspaceRoots("~/Monochromatic")
+ // ["~/Monochromatic/package/logger/core", ...]
  ```
  */
 export async function discoverWorkspaceRoots(monorepoRoot: string,): Promise<string[]> {
@@ -256,7 +256,7 @@ export async function discoverWorkspaceRoots(monorepoRoot: string,): Promise<str
  
  @example
  ```ts
- await readInstalledVersion({ npmName: "oxlint", monorepoRoot: "/home/user/Monochromatic", modulesDir: "node_modules" }) // "1.71.0"
+ await readInstalledVersion({ npmName: "oxlint", monorepoRoot: "~/Monochromatic", modulesDir: "node_modules" }) // "1.71.0"
  ```
  */
 export async function readInstalledVersion(

@@ -57,7 +57,7 @@ const GENERATED_FOLDER = join(fixtureRoot, 'generated',);
 /**
  Refusal sentence naming the spelling the rule asks for.
  */
-const REMEDY_SENTENCE = '`rm --recursive /home/user/temp/agent/<folder>/scratch`';
+const REMEDY_SENTENCE = '`rm --recursive ~/temp/agent/<folder>/scratch`';
 
 await writeFile(VIOLATING_SCRIPT, '#!/bin/sh\nrm -rf "$d"\n',);
 await writeFile(REPAIRABLE_SCRIPT, '#!/bin/sh\nrm -rf "$old"\n',);
@@ -188,7 +188,7 @@ await describe({
           fn: async function testFindDeleteCommand() {
             const output = await guardrailHandler(makeEvent({
               toolName: 'Bash',
-              toolInput: { command: 'find /home/user/temp/agent/x -delete', },
+              toolInput: { command: 'find /fixture/homedir/temp/agent/x -delete', },
             },),);
             expect(denialReason(output,),).toContain('(word `-delete`;',);
           },
@@ -218,7 +218,7 @@ await describe({
           fn: async function testCollapsedSegmentCommand() {
             const output = await guardrailHandler(makeEvent({
               toolName: 'Bash',
-              toolInput: { command: 'shred -u /home/user/undefined/x', },
+              toolInput: { command: 'shred -u /fixture/homedir/undefined/x', },
             },),);
             expect(denialReason(output,),).toContain('a segment named undefined or null',);
           },
@@ -228,7 +228,7 @@ await describe({
           fn: async function testLiteralRmdirCommand() {
             const output = await guardrailHandler(makeEvent({
               toolName: 'Bash',
-              toolInput: { command: 'rmdir -p /home/user/temp/agent/x/y', },
+              toolInput: { command: 'rmdir -p /fixture/homedir/temp/agent/x/y', },
             },),);
             expect(denialReason(output,),).toBe('',);
           },
@@ -238,7 +238,7 @@ await describe({
           fn: async function testLiteralCommand() {
             const output = await guardrailHandler(makeEvent({
               toolName: 'Bash',
-              toolInput: { command: 'rm --recursive /home/user/temp/agent/scratch', },
+              toolInput: { command: 'rm --recursive /fixture/homedir/temp/agent/scratch', },
             },),);
             expect(denialReason(output,),).toBe('',);
           },
@@ -343,7 +343,7 @@ await describe({
               toolName: 'Write',
               toolInput: {
                 file_path: join(fixtureRoot, 'new-clean.sh',),
-                content: '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n',
+                content: '#!/bin/sh\nrm --recursive /fixture/homedir/temp/agent/scratch\n',
               },
             },),);
             expect(denialReason(output,),).toBe('',);
@@ -386,7 +386,7 @@ await describe({
               toolName: 'Write',
               toolInput: {
                 file_path: REPAIRABLE_SCRIPT,
-                content: '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n',
+                content: '#!/bin/sh\nrm --recursive /fixture/homedir/temp/agent/scratch\n',
               },
             },),);
             expect(denialReason(output,),).toBe('',);
@@ -436,7 +436,7 @@ await describe({
               toolInput: {
                 file_path: REPAIRABLE_SCRIPT,
                 old_string: 'rm -rf "$old"',
-                new_string: 'rm --recursive /home/user/temp/agent/scratch',
+                new_string: 'rm --recursive /fixture/homedir/temp/agent/scratch',
               },
             },),);
             expect(denialReason(output,),).toBe('',);
@@ -501,7 +501,7 @@ await describe({
                 edits: [
                   {
                     old_string: 'rm -rf "$old"',
-                    new_string: 'rm --recursive /home/user/temp/agent/scratch',
+                    new_string: 'rm --recursive /fixture/homedir/temp/agent/scratch',
                   },
                   {
                     old_string: '#!/bin/sh',

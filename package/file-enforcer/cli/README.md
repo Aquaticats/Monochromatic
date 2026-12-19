@@ -167,6 +167,58 @@ What a `check` run says about one manifest:
 `tests/binary/rule_kinds.rs` runs the built binary over a manifest carrying the pre-transfer URL and over one whose
 `repository` is a string.
 
+## The `shell-path` kind
+
+`shell-path` is built into the engine and writes the two files an interactive shell loads
+to append the checkout's tool directories to `PATH`:
+
+- `declaration` is the repo-relative path of the launcher's `repository-declaration.json`.
+  Its `pathEntries` are the fixed folders such as `.cache/chromapm-bin`,
+  read from that declaration and never copied into the file-enforcer config.
+- `directories` names package bin globs such as `package/*/*/node_modules/.bin`.
+- `bashOutput` and `fishOutput` name the repo-relative bash and fish output files,
+  and must differ.
+
+Example config (the project's `file-enforcer.config.jsonc` gains the rule after a release that carries the kind):
+
+```jsonc
+// file-enforcer.config.jsonc
+{
+  "kind": "shell-path",
+  "id": "shell-path",
+  "declaration": "package/environment/launcher/repository-declaration.json",
+  "directories": ["package/*/*/node_modules/.bin"],
+  "bashOutput": ".cache/path.bash",
+  "fishOutput": ".cache/path.fish"
+}
+```
+
+The rule lists the existing non-empty declaration folders first in declaration order,
+then the matching package folders in the sorted order `directory-path-list` uses.
+Every path is absolute under the checkout root file-enforcer runs in,
+and each is quoted for its shell where it is written.
+Bash appends each missing folder behind the current `PATH` with a `case ":$PATH:" in` guard and exports `PATH`;
+fish calls `fish_add_path --path --append`.
+No generated line holds a regular expression or calls `jq`,
+`sed`,
+`grep` or `awk`.
+A folder name holding `:` or a line break is refused with `path-entry-unrepresentable` naming it.
+
+A shell loads the generated files by sourcing them:
+
+```bash
+# ~/.bashrc
+. <checkout>/.cache/path.bash
+```
+
+```fish
+# ~/.config/fish/config.fish
+source <checkout>/.cache/path.fish
+```
+
+The generated paths name the checkout that ran `file-enforcer`,
+and sourcing a file again adds no folder twice.
+
 ## Output
 
 Standard output is JSON lines only,
@@ -252,7 +304,7 @@ and `~/.config/systemd/user` otherwise.
 and `--no-enable` writes the unit without asking the manager.
 On this workstation the service is installed at `~/.config/systemd/user/file-enforcer-watch.service`,
 linked in `default.target.wants`,
-and active over `/home/user/Monochromatic`
+and active over `~/Monochromatic`
 with that checkout's `.cache/chromapm-bin/file-enforcer`.
 
 To stop the service without removing it:

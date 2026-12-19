@@ -63,7 +63,7 @@ export type VmSizes = {
  
  @example
  ```ts
- const sizes = await readVmSizes({ vmDir: '/home/user/.local/share/mvm/vms/dev' });
+ const sizes = await readVmSizes({ vmDir: '~/.local/share/mvm/vms/dev' });
  // { vcpus: 4, memoryGiB: 8 }
  ```
  */

@@ -326,10 +326,10 @@ Budget comparison:
 **2026-06-19 (abandoned resharp-only serialize-cache experiment)**,
 hyperfine 1.20.0.
 Main binary:
-`/var/home/user/Monochromatic/package/forbidden-strings/cli/target/release/forbidden-strings`.
+`~/Monochromatic/package/forbidden-strings/cli/target/release/forbidden-strings`.
 Experiment binary:
 `/tmp/agent/forbidden-strings-resharp-cache-20260619/packages/cli/forbidden-strings/target/release/forbidden-strings`.
-Both scanned `/var/home/user/Monochromatic` with `forbidden-strings.local.example.txt`.
+Both scanned `~/Monochromatic` with `forbidden-strings.local.example.txt`.
 The `--all` runs used `--ignore-failure` because rule 404 fired on
 `doc/troubleshooting/mise-env-redacted-values.patch` at that revision.
 

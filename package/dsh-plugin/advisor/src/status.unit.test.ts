@@ -57,7 +57,7 @@ const advisorConfig = {
   ...DEFAULT_CONFIG,
   maxAdvisorOutputTokens: ADVISOR_OUTPUT_TOKENS,
   source: {
-    globalPath: '/home/test/.pi/agent/extensions/dsh-advisor.json',
+    globalPath: join(scratchRoot(), 'advisor-status-home', '.pi/agent/extensions/dsh-advisor.json'),
     projectPath: '/repo/.pi/extensions/dsh-advisor.json',
     globalLoaded: false,
     projectLoaded: false,

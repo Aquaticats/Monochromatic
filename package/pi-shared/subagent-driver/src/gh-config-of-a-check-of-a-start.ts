@@ -37,7 +37,7 @@ const CHECK_FOLDER_MODE = 0o700;
 
  @example
  ```ts
- await linkTheAccountsGhConfig({ checkHome: '/home/a/temp/agent/check/home', environment: process.env, });
+ await linkTheAccountsGhConfig({ checkHome: '~/temp/agent/check/home', environment: process.env, });
  ```
  */
 export async function linkTheAccountsGhConfig({

@@ -116,7 +116,7 @@ const ORDINARY_SCRIPT_PATH = join(fixtureRoot, 'ordinary.sh',);
 const PAST_THE_BOUND_SCRIPT_PATH = join(fixtureRoot, 'past-the-bound.sh',);
 
 await writeFile(VIOLATING_SCRIPT_PATH, '#!/bin/sh\nrm -rf "$d"\n',);
-await writeFile(CLEAN_SCRIPT_PATH, '#!/bin/sh\nrm -rf /home/user/temp/agent/scratch\n',);
+await writeFile(CLEAN_SCRIPT_PATH, '#!/bin/sh\nrm -rf /fixture/homedir/temp/agent/scratch\n',);
 await writeFile(SHEBANG_SCRIPT_PATH, '#!/bin/bash\nrm -f "$d/$n"\n',);
 await writeFile(PYTHON_SCRIPT_PATH, '#!/usr/bin/python3\nprint(1)\n',);
 await writeFile(HERE_DOCUMENT_SCRIPT_PATH, '#!/bin/sh\nrm -rf "$generated"\n',);

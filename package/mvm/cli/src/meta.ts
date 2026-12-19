@@ -64,7 +64,7 @@ const l = tagged({ tag: 'mvm', },);
  ```ts
  await writeVmMeta({
  
-   vmDir: '/home/user/.local/share/mvm/vms/dev-01',
+   vmDir: '~/.local/share/mvm/vms/dev-01',
  
    image: 'ubuntu',
  
@@ -157,7 +157,7 @@ const META_FILE_ABSENT: unique symbol = Symbol('no meta.json in the VM directory
  
  @example
  ```ts
- vmMetaPath('/home/user/.local/share/mvm/vms/dev-01'); // '.../dev-01/meta.json'
+ vmMetaPath('~/.local/share/mvm/vms/dev-01'); // '.../dev-01/meta.json'
  ```
  */
 function vmMetaPath(vmDir: string,): string {
@@ -243,7 +243,7 @@ function parseJsonText({
  
  @example
  ```ts
- const meta = await readVmMeta('/home/user/.local/share/mvm/vms/dev-01');
+ const meta = await readVmMeta('~/.local/share/mvm/vms/dev-01');
  if (meta.osFamily === 'windows') {
  
    // use PowerShell for exec

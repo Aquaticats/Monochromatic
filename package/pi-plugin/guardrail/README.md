@@ -26,7 +26,7 @@ Add this package to global pi settings at `~/.pi/agent/settings.json`:
 ```json
 {
   "packages": [
-    "/var/home/user/Monochromatic/package/pi-plugin/guardrail"
+    "~/Monochromatic/package/pi-plugin/guardrail"
   ]
 }
 ```

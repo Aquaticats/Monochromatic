@@ -79,7 +79,7 @@ a config still carrying `exaApiKey` or `linkupApiKey` raises
 `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`.
 
 The store is found by an explicit path first.
-The host exports `ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json` in `~/.bashrc`,
+The host exports `ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json` in `~/.bashrc`,
 so a harness started from that shell passes the path down and the child does not depend on its working directory.
 When the variable is absent,
 the reader falls back to `.env.local.json` at the nearest repository root,

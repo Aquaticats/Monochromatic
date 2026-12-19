@@ -91,14 +91,16 @@ use std::path::Path;
 ///  so the removal keeps its ordinary route for those.
 ///  `Err` is a state a guard keeps:
 ///  an unreadable index or folder,
-///  a file beside the pointer or a live add claim,
+///  a file that is changed or untracked against the tree of `HEAD`,
+///  a live add claim,
 ///  or an unfinished operation recorded in the registration.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const cutOff = theWorktreeIsAnAddCutOffBeforeItsIndex(worktree, admin, commonDir); // boolean
+/// const cutOff = theWorktreeIsAnAddCutOffBeforeItsIndex(context, worktree, admin, commonDir); // boolean
 /// ```
 pub(crate) fn the_worktree_is_an_add_cut_off_before_its_index(
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
     admin: &Path,
     common_dir: &Path,
@@ -123,7 +125,7 @@ pub(crate) fn the_worktree_is_an_add_cut_off_before_its_index(
             ));
         }
     }
-    hidden_edits_of_an_index_that_is_absent(worktree, common_dir)?;
+    hidden_edits_of_an_index_that_is_absent(context, worktree, admin, common_dir)?;
     if let Some(marker) = operation_in_progress(admin, false) {
         return Err(format!(
             "a {marker} stands in {}, so an operation there is unfinished and the worktree is kept",

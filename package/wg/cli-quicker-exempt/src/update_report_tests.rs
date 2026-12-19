@@ -302,7 +302,7 @@ fn tool_names_are_escaped_and_links_are_not_followed() {
 #[test]
 fn refused_roots_are_reported_loudly_with_escaped_names() {
     let refused = vec![RefusedRoot {
-        root: PathBuf::from("/home/tester/.local/share/monochromatic-dev/toolchain\u{1b}[2J"),
+        root: PathBuf::from("/srv/tester/.local/share/monochromatic-dev/toolchain\u{1b}[2J"),
         why: "it is a link; links are not followed (it points to `/`)".to_string(),
     }];
     let lines = refused_root_failures(&refused);

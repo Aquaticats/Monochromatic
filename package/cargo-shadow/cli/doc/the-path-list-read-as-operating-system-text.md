@@ -250,7 +250,7 @@ not a red-before control.
 
 ## Checks
 
-Each ran in `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-cli-issue-6802-path-is-read-as-operating-system-text-and-an-entry-that-is-not-utf-8-hides-no-real-tool`,
+Each ran in `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-cli-issue-6802-path-is-read-as-operating-system-text-and-an-entry-that-is-not-utf-8-hides-no-real-tool`,
 each in its own `systemd-run --user --scope --slice=agent-work.slice` with `MemoryMax`,
 `CPUQuota`,
 `TasksMax`,
@@ -284,7 +284,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
   `shim::a_missing_real_cargo_is_reported_with_the_not_found_code`.
 - `mise run //package/cargo-shadow/cli:test:debug -- <the five names above>`:
   the red and the green runs quoted here.
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over every file this branch changed,
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over every file this branch changed,
   from the worktree root:
   no finding on any line the branch wrote (the 184 `markdown/semantic-line-breaks-at-no-boundary` warnings it reports are on lines that were there before it),
   and one `core/processing-failure`:

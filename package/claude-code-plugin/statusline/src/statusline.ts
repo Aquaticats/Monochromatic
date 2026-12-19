@@ -158,7 +158,7 @@ async function isDirectRun({
  
  @example
  ```ts
- await canonicalPath('/home/user/.local/bin/claude-code-statusline');
+ await canonicalPath('~/.local/bin/claude-code-statusline');
  ```
  */
 async function canonicalPath(path: string,): Promise<string> {

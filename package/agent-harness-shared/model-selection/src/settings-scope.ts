@@ -144,7 +144,7 @@ export async function loadSettingsScopePatterns(
  
  @example
  ```typescript
- getSettingsPaths({ cwd: '/repo', home: '/home/me' });
+ getSettingsPaths({ cwd: '/repo', home: '~' });
  ```
  */
 export function getSettingsPaths(

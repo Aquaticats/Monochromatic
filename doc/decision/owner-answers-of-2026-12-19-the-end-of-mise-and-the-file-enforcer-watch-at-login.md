@@ -312,10 +312,30 @@ and from a clean environment both shells found `pi`,
 `pants` and `file-enforcer` while `git` stayed the account's own copy.
 The owner then wrote "Eliminate jq too.
 Make file-enforcer write files that bash and fish then load."
-So file-enforcer gains a rule that writes one bash file and one fish file,
-holding no regular expression,
-which the two shell files only `source`;
-the `jq` lines stay until a file-enforcer release with that rule is installed and its rule is in the config.
+So file-enforcer gained the `shell-path` rule,
+which writes one bash file and one fish file holding no regular expression,
+and the two shell files only `source` them.
+At 2026-12-19T18:01:36-05:00,
+with file-enforcer's command line 0.1.4-alpha.9 and core 0.1.3-alpha.9 released,
+locked and installed,
+and the login watch restarted on the new binary,
+the rule went into `file-enforcer.config.jsonc` (`4336f14b977`)
+and wrote `.cache/path.bash` and `.cache/path.fish`;
+`bash -n` and `fish --no-execute` passed on them,
+and they name no `jq`,
+`sed`,
+`grep` or `awk`.
+The `jq` blocks in `~/.bashrc` and the fish configuration were replaced by a `source` of those files,
+with the earlier text kept in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19/` as
+`bashrc.before-path-file` and `config.fish.before-path-file`.
+From a clean environment with only the system `PATH`,
+bash and fish both found `pi`,
+`pants` and `file-enforcer`,
+`node` resolved to the distribution's `/usr/bin/node`,
+`pi --version` exited 0,
+and `bash --norc` found no `pi`.
+The desktop notification the owner asked for ("Send a desktop notification whenever pi is fixed.")
+was sent at 18:08:29.
 
 ## Node comes from the distribution on a distribution that is not immutable
 
@@ -371,6 +391,89 @@ before any of the three routes,
 and does everything else as the user who ran `sudo`,
 so no link,
 cache or toolchain file ends up owned by root.
+
+## The IVPN and OpenSnitch reports are filed
+
+At about 17:52 on 2026-12-19,
+with both records' readiness checks complete
+(the IVPN reproduction repository public with two runs red on its asserting step;
+the OpenSnitch public reproduction's two runs with the mended patch,
+stock misjudging 10 of 10 tries and the patch 0 of 10)
+and both records making no recommendation to file,
+the owner answered in the question tool,
+each question stating the risk to the poster:
+
+- IVPN:
+  "File,
+  account name only".
+  The option's text:
+  the issue and a pull request with the prototype fix from the Aquaticat account,
+  the OS field reading CachyOS Linux rolling,
+  no real name in the text,
+  disclosing AI assistance and what was checked.
+- OpenSnitch:
+  "File issue and pull request".
+  The option's text:
+  the issue and a pull request with the mended patch from the account,
+  disclosing AI assistance,
+  the measurements,
+  and that the form for kernels before 6.16 was never run.
+
+An agent prepares each filing in a fork under the account and posts nothing;
+the coordinating session reads every text and opens the issue and the pull request.
+
+## Google Cloud joins mvm behind the local machine and Beam
+
+At about 17:35 the owner asked:
+"And check if gcloud can substitute Beam."
+Two runs of one brief studied it,
+and the page `doc/planning/google-cloud-in-place-of-beam.md` holds the answer:
+Compute Engine can do most of Beam's work after an `mvm` backend near the Beam or OVHcloud backend's size is built,
+and the project's global `CPUS_ALL_REGIONS` of 32 is about Beam's 30-vCPU plan.
+Asked in the question tool at about 18:14,
+the owner answered "Full backend,
+Beam overflows to gcloud.";
+the option's text was a fifth `mvm` backend for Compute Engine
+(spot first,
+standard on refusal,
+IAP or Cloud NAT,
+quota waiting,
+`run-commit`),
+starting with one probe machine in the project to measure startup,
+disk weight and price.
+Asked when a machine asked of Beam goes to Google Cloud,
+the owner answered "Capacity and outage (Recommended)":
+when Beam refuses for capacity or the account's vCPU limit,
+and when Beam's API fails or times out;
+`mvm` records which provider each machine went to,
+names it in its answer,
+and waits or refuses when Google's quota is also full.
+Minutes later the owner wrote:
+"mvm should have a virtual provider that's local -> Beam -> gcloud."
+So the overflow is a virtual provider that callers name,
+trying this machine first,
+then Beam,
+then Google Cloud.
+Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
+local resources first,
+external ones once 60% or more of any one resource is in use or the work cannot run locally.
+
+## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
+
+At about 18:04 the owner wrote:
+"Split vercel into 2 different vercel in pi:
+AI Gateway and Token Pass.
+This is so I can use token pass for token pass models and general AI gateway key for others."
+A plugin adds the provider `vercel-token-pass` beside Pi's built-in `vercel-ai-gateway`,
+with its own key and Token Pass's featured models.
+Asked whether those models also stay listed under AI Gateway,
+the owner answered "Under both",
+against the recommendation to list them only under Token Pass;
+a general key reaches them through Token Pass first and falls back to paid credits.
+At about 18:17 the owner added:
+"Trial ember 1.1 in vercel AI gateway in Pi too.
+Should have fewer rate limits."
+so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
 
 ## Two held issues fixed by mistake stay fixed
 

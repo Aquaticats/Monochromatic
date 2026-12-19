@@ -9,7 +9,7 @@ and which defects to fix is the owner's decision.
 
 **keep/report.md was not written.**
 Both attempts to write it were refused by the harness:
-`write /home/user/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/report.md: Subagents should return findings as text, not write report files. Include this content in your final response instead.`
+`write ~/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/report.md: Subagents should return findings as text, not write report files. Include this content in your final response instead.`
 I did not route around the refusal,
 so this message is the only copy of the report.
 The coordinator needs to save it.
@@ -23,7 +23,7 @@ browser run or fetch);
 "[R],
 no file" means I saw the output in the session but it was never saved to `keep/`.
 
-`keep/` is `/home/user/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/`.
+`keep/` is `~/temp/agent/ssg-aquati-cat-visible-defect-survey-of-main-2026-12-02-scratch/keep/`.
 It expires a day after its last change,
 so copy what must last into the branch records.
 

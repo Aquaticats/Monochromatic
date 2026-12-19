@@ -1,7 +1,7 @@
 # A forked child judged as the program that forked it
 
 Unapproved and non-final.
-The owner of the repository this came from declares completion.
+The owner declares completion.
 
 This folder is a reproduction of one fault in OpenSnitch,
 and of the patch that mends it.
@@ -425,8 +425,9 @@ were made with the earlier two-change patch this folder carried before 2026-12-1
 the mended patches now in `patches/` were measured separately,
 on rented machines of their own,
 as "What the patches change" says.
-As of 2026-12-19 no push of this repository has yet run the mended patches;
-a push will run `v1.8.0` with them.
+The first push of the mended patches ran `v1.8.0` in run 50544995474 on 2026-12-19:
+its `stock` job misjudged the child on 10 of 10 full-table tries with the table at 1024 entries and failed on the asserting step,
+and its `patched` job misjudged it on 0 of 10 and passed.
 
 What was run,
 and on what:

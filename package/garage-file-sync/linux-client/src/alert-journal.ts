@@ -402,7 +402,7 @@ function shortenCriticalError({
 
  @example
  ```ts
- causeLines({ errors: ['Plain/a.txt: Failed to copy: x: disk full',], localRoot: '/home/me/Plain/', },);
+ causeLines({ errors: ['Plain/a.txt: Failed to copy: x: disk full',], localRoot: '~/Plain/', },);
  // ['Plain/a.txt: disk full']
  ```
  */

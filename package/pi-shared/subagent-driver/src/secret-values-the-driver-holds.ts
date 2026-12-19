@@ -178,7 +178,7 @@ export type ValuesInTheAgeIdentity =
 
  @example
  ```ts
- const read = await valuesInTheAgeIdentity({ environment: process.env, home: '/home/a', },);
+ const read = await valuesInTheAgeIdentity({ environment: process.env, home: '~', },);
  ```
  */
 export async function valuesInTheAgeIdentity({
@@ -275,7 +275,7 @@ async function identityOfThisMachine({
 
  @example
  ```ts
- const declared = identityIsDeclared({ environment: process.env, home: '/home/a', },);
+ const declared = identityIsDeclared({ environment: process.env, home: '~', },);
  ```
  */
 async function identityIsDeclared({

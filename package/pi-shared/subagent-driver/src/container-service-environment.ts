@@ -27,7 +27,7 @@ export const VARIABLES_A_SERVICE_GETS: readonly string[] = [
 
  @example
  ```ts
- const words = setenvWordsOf({ environment: { HOME: '/home/a', }, });
+ const words = setenvWordsOf({ environment: { HOME: '~', }, });
  ```
  */
 export function setenvWordsOf({ environment }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): readonly string[] {
