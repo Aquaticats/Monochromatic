@@ -80,6 +80,9 @@ The `allowOverride` rule option (default false) can let `override` members inher
 
 [`mise.toml`](mise.toml) defines this package's tasks.
 Run one with `mise run //package/linter/kotlin:<task>`.
+The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
+`JAVA_HOME` is unset or invalid,
+so it finds the toolchain `chromapm` installed without a runner exporting it.
 
 ## Maven Central publication
 

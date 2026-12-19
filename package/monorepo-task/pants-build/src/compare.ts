@@ -31,10 +31,10 @@ import {
 import {
   createReadStream,
   type Dirent,
-  existsSync,
   type Stats,
 } from 'node:fs';
 import {
+  access,
   chmod,
   copyFile,
   lstat,
@@ -4330,7 +4330,7 @@ function stripTaskRunNodeWrapper(script: string,): string {
   }
   return script.slice(
     blockStart + 3,
-    script.length - 4,
+    -4,
   );
 }
 
@@ -4414,6 +4414,30 @@ function comparableProbeCommandKey(command: ProbeComparableCommand,): string {
 }
 
 /**
+ Whether one absolute PATH entry names a folder that exists.
+
+ @param entry - absolute PATH entry
+
+ @returns true when the entry exists or cannot be checked for a reason other than absence
+ */
+async function probePathEntryExists(entry: string,): Promise<boolean> {
+  try {
+    await access(entry,);
+    return true;
+  }
+  catch (error) {
+    /**
+     Error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'ENOENT') || (code === 'ENOTDIR')) {
+      return false;
+    }
+    return true;
+  }
+}
+
+/**
  Normalize one probed invocation against its copy root.
 
  @param invocation - raw captured invocation
@@ -4422,13 +4446,13 @@ function comparableProbeCommandKey(command: ProbeComparableCommand,): string {
 
  @returns normalized invocation
  */
-function normalizeProbeInvocation({
+async function normalizeProbeInvocation({
   invocation,
   copyRoot,
 }: {
   readonly invocation: ProbeInvocation;
   readonly copyRoot: string;
-},): ProbeInvocation {
+},): Promise<ProbeInvocation> {
   /**
    Pants shim directory prepended to PATH, which is runner scaffolding.
    */
@@ -4462,29 +4486,29 @@ function normalizeProbeInvocation({
        PATH delimiter of the host platform.
        */
       const delimiter = sep === '\\' ? ';' : ':';
-      env[key] = value
-        .split(delimiter,)
-        .filter(function notRunnerPath(entry: string,): boolean {
-          if ((pantsShimRoot !== undefined)
-            && ((entry === pantsShimRoot)
-              || entry.startsWith(`${pantsShimRoot}${sep}`,))) {
-            return false;
-          }
-          if (entry === copyCacheRoot) {
-            return false;
-          }
-          if (entry.startsWith(`${copyCacheRoot}${sep}`,)) {
-            return false;
-          }
-          return !(isAbsolute(entry,) && (!existsSync(entry,)));
-        },)
-        .map(function normalizePathEntry(entry: string,): string {
-          return replaceRoot({
-            text: entry,
-            root: copyRoot,
-          },);
-        },)
-        .join(delimiter,);
+      /**
+       Normalized PATH entries kept for comparison.
+       */
+      const keptEntries: string[] = [];
+      for (const entry of value.split(delimiter,)) {
+        if ((pantsShimRoot !== undefined)
+          && ((entry === pantsShimRoot)
+            || entry.startsWith(`${pantsShimRoot}${sep}`,))) {
+          continue;
+        }
+        if ((entry === copyCacheRoot)
+          || entry.startsWith(`${copyCacheRoot}${sep}`,)) {
+          continue;
+        }
+        if (isAbsolute(entry,) && (!(await probePathEntryExists(entry,)))) {
+          continue;
+        }
+        keptEntries.push(replaceRoot({
+          text: entry,
+          root: copyRoot,
+        },),);
+      }
+      env[key] = keptEntries.join(delimiter,);
       continue;
     }
     /**
@@ -4581,7 +4605,7 @@ function normalizedPathEntries(value: string,): string[] {
 
  @returns differences that fail the probe and ambient-only differences
  */
-function compareProbeInvocations({
+async function compareProbeInvocations({
   taskRunInvocations,
   taskRunRoot,
   pantsInvocations,
@@ -4595,10 +4619,10 @@ function compareProbeInvocations({
   readonly pantsRoot: string;
   readonly taskRunDefinedNames: ReadonlySet<string>;
   readonly plan: TaskPlan;
-},): {
+},): Promise<{
   readonly differences: readonly string[];
   readonly ambientDifferences: readonly string[];
-} {
+}> {
   /**
    Environment names the Pants target's extra_env_vars declares.
    */
@@ -4685,14 +4709,17 @@ function compareProbeInvocations({
 
    @returns normalized invocations in stable order
    */
-  function normalizedList({
+  async function normalizedList({
     invocations,
     root,
   }: {
     readonly invocations: readonly ProbeInvocation[];
     readonly root: string;
-  },): ProbeInvocation[] {
-    return invocations
+  },): Promise<ProbeInvocation[]> {
+    /**
+     Invocations kept before normalization.
+     */
+    const kept = invocations
       .filter(function notNoise(invocation: ProbeInvocation,): boolean {
         if (probeInvocationIsNoise(invocation,)) {
           return false;
@@ -4701,13 +4728,19 @@ function compareProbeInvocations({
           return true;
         }
         return commandIsOwn(invocation,);
-      },)
-      .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
-        return normalizeProbeInvocation({
-          invocation,
-          copyRoot: root,
-        },);
-      },)
+      },);
+    /**
+     Normalized invocations.
+     */
+    const normalized = await Promise.all(kept.map(async function normalize(
+      invocation: ProbeInvocation,
+    ): Promise<ProbeInvocation> {
+      return await normalizeProbeInvocation({
+        invocation,
+        copyRoot: root,
+      },);
+    },),);
+    return normalized
       .toSorted(function byInvocation(
         left: ProbeInvocation,
         right: ProbeInvocation,
@@ -4741,14 +4774,14 @@ function compareProbeInvocations({
   /**
    normalized task-run invocations.
    */
-  const left = normalizedList({
+  const left = await normalizedList({
     invocations: taskRunInvocations,
     root: taskRunRoot,
   },);
   /**
    normalized Pants invocations.
    */
-  const right = normalizedList({
+  const right = await normalizedList({
     invocations: pantsInvocations,
     root: pantsRoot,
   },);
@@ -5222,7 +5255,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       /**
        Probe comparison result for this task.
        */
-      const probeComparison = compareProbeInvocations({
+      const probeComparison = await compareProbeInvocations({
         taskRunInvocations: await readProbeCapture(taskRunCapture,),
         taskRunRoot: taskRunCopy.root,
         pantsInvocations: await readProbeCapture(pantsCapture,),
