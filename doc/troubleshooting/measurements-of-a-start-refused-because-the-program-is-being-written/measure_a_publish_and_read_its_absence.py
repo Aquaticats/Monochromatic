@@ -47,7 +47,7 @@ from pathlib import Path
 
 SCRATCH = Path(os.environ.get(
     "MPM_SHADOW_PUBLISH_SCRATCH",
-    "/home/user/temp/agent/mpm-shadow-alpha-14-release-pass-the-busy-start-record-says-what-the-code-and-the-trace-show-scratch",
+    Path.home() / "temp/agent/mpm-shadow-alpha-14-release-pass-the-busy-start-record-says-what-the-code-and-the-trace-show-scratch",
 ))
 TMPFS = Path(os.environ.get(
     "MPM_SHADOW_PUBLISH_TMPFS",
