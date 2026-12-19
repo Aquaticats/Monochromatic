@@ -33,7 +33,7 @@ const l = tagged({ tag: 'cli-fy', },);
  @example
  ```ts
  const root = await tryFindPnpmWorkspaceRoot();
- // => '/home/user/Monochromatic' (or NOT_FOUND outside a workspace)
+ // => '~/Monochromatic' (or NOT_FOUND outside a workspace)
  ```
  */
 async function tryFindPnpmWorkspaceRoot(): Promise<string | typeof NOT_FOUND> {
@@ -66,7 +66,7 @@ async function tryFindPnpmWorkspaceRoot(): Promise<string | typeof NOT_FOUND> {
  @example
  ```ts
  await resolveSpecifier({ specifier: 'lodash' });
- // => 'file:///home/user/project/node_modules/lodash/lodash.js'
+ // => 'file://~/project/node_modules/lodash/lodash.js'
  ```
  */
 export async function resolveSpecifier(
