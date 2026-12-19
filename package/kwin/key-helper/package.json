@@ -38,10 +38,6 @@
         "workspace": true,
         "session": true,
         "manual": true
-      },
-      "sea": {
-        "workspace": true,
-        "session": true
       }
     }
   },
