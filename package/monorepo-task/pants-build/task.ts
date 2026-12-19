@@ -29,7 +29,7 @@ export default {
     run: 'node src/generate.ts --write --root-build-only',
   },
   'write:sandbox-deps': {
-    description: 'Write sandbox-deps.json for the installed pnpm store entries without writing BUILD files',
+    description: 'Write sandbox-deps.json from the lockfile without writing BUILD files',
     run: 'node src/generate.ts --write --sandbox-deps-only',
   },
   'check:builds': {

@@ -10,7 +10,7 @@ import { runSync, } from '@optique/run';
 import {
   BACKEND_FLAG,
   resolveBackendKind,
-  selectBackend,
+  selectBackendWithStoredCredentials,
 } from './backend/registry.ts';
 import {
   describeSizeRequest,
@@ -24,7 +24,10 @@ import {
 import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
 import { printListing, } from './list-command.ts';
-import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
+import {
+  refuseNetworkNoneOnAClone,
+  refuseNetworkNoneOnRentedMachine,
+} from './network-mode.ts';
 import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
@@ -173,7 +176,22 @@ async function dispatch(): Promise<void> {
    current platform before any work runs. A command that names neither is refused in
    the resolution itself, so no command and no MCP tool can take a default.
    */
-  const backend = await selectBackend(resolveBackendKind(backendValue,),);
+  /**
+   The backend kind the command line names.
+   */
+  const kind = resolveBackendKind(backendValue,);
+  if ((kind !== 'libvirt')
+    && ((args.cmd === 'create') || (args.cmd === 'run'))) {
+    refuseNetworkNoneOnRentedMachine({
+      backend: kind,
+      ...(args.network === undefined ? {} : { network: args.network, }),
+    },);
+  }
+  /**
+   Selected backend, loaded after any refusal the command line earns before
+   credentials are read.
+   */
+  const backend = await selectBackendWithStoredCredentials(kind,);
 
   if (args.cmd
     === 'create') {

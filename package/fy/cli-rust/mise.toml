@@ -1,0 +1,25 @@
+[tasks."lock:generate"]
+description = "Resolve the rust-cli-fy dependencies"
+run = "cargo generate-lockfile --offline"
+
+[tasks.build]
+description = "Build the rust-cli-fy binary in release mode"
+run = "cargo build --locked --release"
+
+[tasks.lint]
+depends = ["lint:types"]
+
+[tasks."lint:types"]
+description = "Check all Rust targets with clippy and warnings denied"
+run = "cargo clippy --locked --all-targets -- --deny warnings"
+
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
+[tasks."format:rust"]
+description = "Format the crate's Rust sources as the root `rustfmt.toml` lays them out; `-- --check` prints every file it would rewrite and changes nothing"
+run = "cargo fmt"
+
+[tasks.test]
+description = "Exercise the rust-cli-fy command through nextest"
+run = "cargo nextest run --locked --release"

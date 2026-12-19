@@ -103,7 +103,7 @@ use crate::resolve::resolve_decision_for;
 use crate::source::TruePeakSource;
 
 /// What:
-///      `pub async fn cached_or_resolve<Open>(cache: &DecisionCache, policy: &Policy,
+///      `pub fn cached_or_resolve<Open>(cache: &DecisionCache, policy: &Policy,
 ///           fingerprint: u64, decoder_stack_id: u64, provenance: TrackProvenance,
 ///           bones_hot_bins: Option<&[usize]>, open: Open) -> Result<Decision,
 ///           CacheError> where Open: FnOnce() -> Result<Box<dyn TruePeakSource>, TruePeakError>`.
@@ -126,9 +126,9 @@ use crate::source::TruePeakSource;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// async function cachedOrResolve(cache, policy, fingerprint, decoderStackId, provenance, bonesHotBins, open): Promise<Decision> { ... }
+/// function cachedOrResolve(cache, policy, fingerprint, decoderStackId, provenance, bonesHotBins, open): Decision { ... }
 /// ```
-pub async fn cached_or_resolve<Open>(
+pub fn cached_or_resolve<Open>(
     cache: &DecisionCache,
     policy: &Policy,
     fingerprint: u64,
@@ -148,16 +148,16 @@ where
     // const identity = policy.cacheIdentity(decoderStackId);
     // ```
     let identity = policy.cache_identity(decoder_stack_id);
-    // What:     `if let Some(hit) = cache.get(fingerprint, identity).await? { return Ok(hit); }`.
+    // What:     `if let Some(hit) = cache.get(fingerprint, identity)? { return Ok(hit); }`.
     //           On a hit, return the stored decision without opening the source; `?`
     //           propagates a cache error.
     // Why:      A cache hit must never decode.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const hit = await cache.get(fingerprint, identity); if (hit) return hit;
+    // const hit = cache.get(fingerprint, identity); if (hit) return hit;
     // ```
-    if let Some(hit) = cache.get(fingerprint, identity).await? {
+    if let Some(hit) = cache.get(fingerprint, identity)? {
         // Cache hit: return the stored decision without opening the source.
         tracing::debug!(fingerprint, "cache hit");
         return Ok(hit);
@@ -199,15 +199,15 @@ where
                 message: error.to_string(),
             };
         })?;
-    // What:     `cache.put(fingerprint, identity, &decision).await?;`. Persist it; precedence
+    // What:     `cache.put(fingerprint, identity, &decision)?;`. Persist it; precedence
     //           in the cache keeps an exact row from being downgraded.
     // Why:      Later plays hit the cache.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // await cache.put(fingerprint, identity, decision);
+    // cache.put(fingerprint, identity, decision);
     // ```
-    cache.put(fingerprint, identity, &decision).await?;
+    cache.put(fingerprint, identity, &decision)?;
     // The fresh decision is stored; log what was resolved (its whole Debug form).
     tracing::debug!(decision = ?decision, "resolved and stored");
     // What:     `Ok(decision)`. The fresh decision. Tail -> return.

@@ -28,8 +28,9 @@ Its `images/` folder holds every file `mvm` can make again:
 - the cloud images and installer ISOs of the registry
   (`IMAGES` in `src/registry.ts`),
   one file per registry entry;
-- one `template-*.qcow2` per registry entry,
-  which `mvm` bakes from that image on first use;
+- dated `template-<image>-<date>.qcow2` files for each registry image,
+  which `mvm` bakes from that image on first use and on each update,
+  with an undated `template-<image>.qcow2` from an earlier `mvm` counting as the oldest;
 - `virtio-win.iso`,
   `winfsp.msi` and `mise.exe`,
   the installers a Windows guest needs.
@@ -55,7 +56,7 @@ and it holds every file a wipe would cost more than a download:
 The move runs where `mvm` is about to find or bake a template:
 `ensureTemplate` in `src/template.ts`,
 which `create` reaches for a registry image and `update` reaches for every registry entry,
-and `update` also runs it before it replaces anything,
+and `update` also runs it before it bakes anything new,
 so a template that arrives in the cache folder is refreshed and baked again rather
 than found as if it were fresh.
 
@@ -90,9 +91,10 @@ and its old name becomes a symbolic link to the copy.
 and the disk's header records the template as the absolute path it was opened by,
 so a guest made before the move opens `~/.local/share/mvm/images/template-ubuntu.qcow2` every time it starts.
 A link there keeps that guest starting and costs no second copy of the file.
-It also makes a moved template behave exactly as one in the cache folder already does:
-re-baking it reaches every guest made from it,
-which the README's section "Fedora guests and SELinux" already tells people to keep in mind.
+A moved template counts as the oldest for its image:
+a guest's disk that records the old path names the same file through the link,
+so `mvm update` keeps that template while the guest exists and removes the link
+with the cache copy once no disk names it.
 
 A file `mvm` never wrote is left where it is.
 It can only be a template a person made,
@@ -134,7 +136,7 @@ The session that asked the owner for this measured the account's folder on 2026-
 - about 8.6 GiB was what `mvm` downloads or bakes:
   the registry's images,
   the installer ISOs,
-  the WinFsp installer and the `template-*.qcow2` files;
+  the WinFsp installer and the dated `template-*.qcow2` files;
 - about 2.9 GiB was hand-built,
   and stays in the data folder.
 
