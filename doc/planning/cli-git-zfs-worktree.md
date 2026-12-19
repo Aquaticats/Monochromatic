@@ -817,7 +817,7 @@ the design as a whole is not yet accepted.
   property set) and prints the commands that fix drift,
   since the owner's earlier answer has `doctor` report the root-once setup and print its commands.
   `~/.cache` is on it as `zpcachyos/nosnap/user-cache` (measured 2026-11-18:
-  mounted at `/home/user/.cache`,
+  mounted at `~/.cache`,
   `com.sun:auto-snapshot=false`,
   no snapshots);
   the owner asked whether it was,

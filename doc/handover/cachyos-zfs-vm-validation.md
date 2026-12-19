@@ -113,7 +113,7 @@ or evidence unless the user later authorizes cleanup.
   72 `rc.xml` lines,
   and 263 sfwbar configuration lines.
   XML parsing passed,
-  no stale `/home/user/` path remained,
+  no stale `~/` path remained,
   xwayland-satellite is enabled,
   and `uwsm check may-start` passed on tty1.
   The render watcher timed out because its clock pattern was fixed at hour 15,
@@ -268,7 +268,7 @@ or evidence unless the user later authorizes cleanup.
   archive hash,
   and ESP listing were synced to the writable evidence image.
   The guest entered `systemctl poweroff` after unmounting the evidence image and reached `shut off`.
-  The evidence files were copied to `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-evidence`,
+  The evidence files were copied to `~/temp/agent/cachyos-zfs-nodesktop-clean-evidence`,
   with SHA-256 recorded for every file.
   Persistent domain XML proves the authenticated ISO source was ejected.
   The clean no-desktop domain restarted from its installed EFI disk.
@@ -508,7 +508,7 @@ or host desktop input has been used.
 ## Authenticated installation input
 
 - ISO path:
-  `/var/home/user/Downloads/cachyos-desktop-linux-260809.iso`
+  `~/Downloads/cachyos-desktop-linux-260809.iso`
 - Measured ISO size:
   `3188850688` bytes
 - Verified ISO SHA-256:
@@ -516,7 +516,7 @@ or host desktop input has been used.
 - Installer commit:
   `9d587de2d34a35ea33094735002d8599afed7eac`
 - Installer archive path:
-  `/var/home/user/temp/agent/cachyos-zfs-installer-9d587de2.tar.gz`
+  `~/temp/agent/cachyos-zfs-installer-9d587de2.tar.gz`
 - Verified installer archive SHA-256:
   `f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c`
 
@@ -585,7 +585,7 @@ The guest input helper can read the required JSON property directly.
 - Guest display:
   loopback-only VNC
 - Guest framebuffer evidence:
-  `/var/home/user/temp/agent/cachyos-zfs-nodesktop-vnc.png`
+  `~/temp/agent/cachyos-zfs-nodesktop-vnc.png`
 
 This domain reuses the read-only labwc and installer-source images from the retained Wayfire control.
 The authenticated ISO is attached only as virtual CD-ROM installation media.
@@ -595,7 +595,7 @@ Use the VM-only input helper with this environment variable:
 
 ```bash
 VM_DOMAIN=cachyos-zfs-nodesktop-validation \
-  node /var/home/user/temp/agent/guest-vm-input.mjs
+  node ~/temp/agent/guest-vm-input.mjs
 ```
 
 ## Clean no-desktop control identity and storage
@@ -613,7 +613,7 @@ VM_DOMAIN=cachyos-zfs-nodesktop-validation \
 - Writable 256 MiB evidence image:
   `/mnt/encrypted/VMs/cachyos-zfs-nodesktop-clean-validation/installer-evidence.img`
 - Guest framebuffer evidence:
-  `/var/home/user/temp/agent/cachyos-zfs-nodesktop-clean-vnc.png`
+  `~/temp/agent/cachyos-zfs-nodesktop-clean-vnc.png`
 
 This control uses UEFI,
 8192 MiB memory,
@@ -644,7 +644,7 @@ The evidence image must retain:
 - Disposable credentials:
   `/mnt/encrypted/VMs/cachyos-zfs-layout-validation/disposable-credentials.json`
 - Guest framebuffer:
-  `/var/home/user/temp/agent/cachyos-zfs-layout-vnc.png`
+  `~/temp/agent/cachyos-zfs-layout-vnc.png`
 - Running display:
   `vnc://127.0.0.1:1`
 - Read-only desktop configuration stage:
@@ -718,13 +718,13 @@ flatpak run \
   --command=gvnccapture \
   org.virt_manager.virt-manager \
   127.0.0.1:0 \
-  /var/home/user/temp/agent/cachyos-zfs-validation-vnc.png
+  ~/temp/agent/cachyos-zfs-validation-vnc.png
 ```
 
 The VM-only QMP input helper is:
 
 ```text
-/var/home/user/temp/agent/guest-vm-input.mjs
+~/temp/agent/guest-vm-input.mjs
 ```
 
 It is hard-coded to `cachyos-zfs-validation` and supports guest-only click,
@@ -876,7 +876,7 @@ before process cleanup.
 The latest guest completion frame is:
 
 ```text
-/var/home/user/temp/agent/cachyos-zfs-validation-vnc.png
+~/temp/agent/cachyos-zfs-validation-vnc.png
 ```
 
 ## Shutdown transition evidence

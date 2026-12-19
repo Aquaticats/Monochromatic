@@ -585,8 +585,8 @@ fn a_nightly_within_the_grace_period_is_kept() {
 fn a_nightly_a_process_runs_a_program_from_is_kept() {
     let root = scratch();
     let used: PathBuf = toolchain(root.path(), "nightly-2031-01-02", 40 * DAY);
-    let program: PathBuf = used.join("bin").join("fake-rustc");
-    fs::copy("/usr/bin/sleep", &program).expect("copy a program in");
+    let program: PathBuf =
+        crate::test_scratch::compile_sleep_program(&used.join("bin").join("fake-rustc"));
     let child: Child = Command::new(&program).arg("120").spawn().expect("run it");
     let _holder: Sleeper = Sleeper {
         child,

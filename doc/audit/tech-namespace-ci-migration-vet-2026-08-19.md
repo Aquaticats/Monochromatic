@@ -634,7 +634,7 @@ so this is not a hard-gate failure.
    jq 1.8.1,
    and curl 8.18.0.
 - Working directory:
-   `/var/home/user/Monochromatic`.
+   `~/Monochromatic`.
 - Credentials:
    existing read access through GitHub CLI;
    no secrets were printed or transferred to candidates.

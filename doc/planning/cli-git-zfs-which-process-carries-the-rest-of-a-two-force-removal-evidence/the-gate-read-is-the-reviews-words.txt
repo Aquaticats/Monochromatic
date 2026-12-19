@@ -1,7 +1,7 @@
 # The copy beside the page is the review, once whitespace is read as one space
 
 The review was written in the scratch folder
-`/home/user/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/review.md`,
+`~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/review.md`,
 which expires a day after its last change.
 It is kept beside the page as
 `gate-read-of-2026-12-01-a-second-pass-read.md`.

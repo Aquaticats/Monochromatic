@@ -32,7 +32,7 @@ and picked all four:
   the unit that runs `zfs mount -a` on this machine.
 - "V3:
   RequiresMountsFor=<checkout>".
-  The gate carries `RequiresMountsFor=/home/user/Monochromatic`.
+  The gate carries `RequiresMountsFor=~/Monochromatic`.
 - "V5:
   the gate makes the checkout private first".
   The gate's first act makes the checkout's mount private.
@@ -65,7 +65,7 @@ Answer:
 zfs-mount unit now,
 mode later (Recommended)".
 On this machine the nested dataset is `zpcachyos/nosnap/vm-builder-output`,
-mounted at `/home/user/Monochromatic/package/vm-builder/cli/output`.
+mounted at `~/Monochromatic/package/vm-builder/cli/output`.
 It is set to `canmount=noauto`,
 which is the owner's act on an existing dataset,
 and mounted by a unit that runs `/usr/bin/zfs mount zpcachyos/nosnap/vm-builder-output` ordered after the gate.

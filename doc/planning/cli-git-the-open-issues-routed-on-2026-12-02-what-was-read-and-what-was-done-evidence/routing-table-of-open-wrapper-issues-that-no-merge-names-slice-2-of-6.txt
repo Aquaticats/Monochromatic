@@ -126,7 +126,7 @@ None: no verdict to close on.
 
 ## 1. The issue
 
-Issue 6648 (opened 2026-11-28T03:31:30Z, no comments, no labels) reports one `git worktree remove` in the main checkout on 2026-11-27 through the session wrapper (a build of `main` at `ee0cf2268b`, not a release): the command exited non-zero with the single line `fatal: '/home/user/Monochromatic/.claude/worktrees/lock-of-mpm-shadow-0.2.7-alpha.19-2026-11-27' is not a working tree`, and afterwards the folder was gone, `git worktree list` did not name it, and `.git/worktrees` held no entry for it.
+Issue 6648 (opened 2026-11-28T03:31:30Z, no comments, no labels) reports one `git worktree remove` in the main checkout on 2026-11-27 through the session wrapper (a build of `main` at `ee0cf2268b`, not a release): the command exited non-zero with the single line `fatal: '~/Monochromatic/.claude/worktrees/lock-of-mpm-shadow-0.2.7-alpha.19-2026-11-27' is not a working tree`, and afterwards the folder was gone, `git worktree list` did not name it, and `.git/worktrees` held no entry for it.
 It reports the commit service's journal for those seconds: "still waiting for git worktree remove <that path> ... after 10 seconds", and again after 20, 30 and 40 seconds, the last at 22:30:08, with the merge reaching origin at 22:30:10.
 It asks for a reproduction on `main` (a removal slowed past the bulk step waiting notices), the cause read in the removal path, and a removal that exits 0 once and says what it removed.
 

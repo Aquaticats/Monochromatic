@@ -20,7 +20,7 @@ Nothing here is decided.
 All measurements are in the keyless scratch worktree `w165` at `8d09e8e092`,
 with the cache bounds raised (uncommitted) so that no entry was evicted,
 after linting every family package once;
-scripts and outputs are under `/var/home/user/temp/agent/tr-fan/s245/split/lint/`.
+scripts and outputs are under `~/temp/agent/tr-fan/s245/split/lint/`.
 
 - The cache held 8269 entries.
   992 source files were cached under more than one project,
@@ -198,7 +198,7 @@ The prototype is on the detached head of the keyless scratch worktree `w177`
 (`0f2f380e59` to `1b0cdd8653`,
 on top of `da4c8dcab9`,
 unmerged);
-scripts and per-package logs are under `/var/home/user/temp/agent/tr-fan/w177-notes/`.
+scripts and per-package logs are under `~/temp/agent/tr-fan/w177-notes/`.
 I re-totalled the timings and lint results from its `out/<round>/results.json` files
 (`s245/split/lint/proto-totals.ts`)
 and the verification counters from its per-process files (`w177-notes/sum-verify.ts`).
@@ -553,7 +553,7 @@ This section records what was measured,
 what was read,
 and what changed.
 The scripts,
-logs and per-process files are in `/var/home/user/temp/agent/w209-notes/`.
+logs and per-process files are in `~/temp/agent/w209-notes/`.
 
 #### Source read
 

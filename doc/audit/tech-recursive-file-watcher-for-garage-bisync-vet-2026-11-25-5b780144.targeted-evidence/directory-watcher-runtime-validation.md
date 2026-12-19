@@ -74,7 +74,7 @@ or on any Windows machine.
     digest `sha256:96535268a984b889df0623a37b893e226bf615c918e3ad6f836b8f67373e7b3e`,
     image ID `fdf6cfa512cc96b76017440919f639091b50140bb4197ab7b830f36dacb4a4f3`.
 - Scratch folder:
-  `/home/user/temp/agent/watcher-finalist-validation-directory-watcher-scratch-2026-11-25`
+  `~/temp/agent/watcher-finalist-validation-directory-watcher-scratch-2026-11-25`
   (rule `ATH`),
   created with `mkdir --parents` and `chmod 700`.
   (scratch,
@@ -89,7 +89,7 @@ Unless a tree's own manifest section names a deviation:
 - no ambient credentials of any kind;
 - no mount of the real home directory,
   of `~/Plain`,
-  or of the repository `/home/user/Monochromatic`;
+  or of the repository `~/Monochromatic`;
 - the candidate source is mounted from the scratch clone,
   never from the repository;
 - a private bind-mounted scratch folder inside the scratch folder holds every input and output;
@@ -1524,8 +1524,7 @@ Each line is something this run did not expect from the source record or the des
 
 ## Where the evidence lives
 
-Logs and measurements are kept in
-`/home/user/temp/agent/watcher-finalist-validation-directory-watcher-scratch-2026-11-25/keep/`
+Logs and measurements are kept in `~/temp/agent/watcher-finalist-validation-directory-watcher-scratch-2026-11-25/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):

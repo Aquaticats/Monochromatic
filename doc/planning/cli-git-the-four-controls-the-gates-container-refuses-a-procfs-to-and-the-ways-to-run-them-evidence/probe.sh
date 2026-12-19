@@ -2,7 +2,7 @@
 # What one rented machine answers about a procfs of a namespace of its own, outside a container and inside a container
 # started with the gate's own bounds.
 #
-# Run as root on a machine, as `sh /home/ubuntu/probe.sh`. It installs the container engine the gate's preparation installs
+# Run as root on a machine, as `sh ~/probe.sh`. It installs the container engine the gate's preparation installs
 # (`package/git-policy/cli/bin/native-rented-gate-prepare.ts`, `containerEngineLines`), starts one container with the
 # gate's own bounds (`package/git-policy/cli/bin/native-gate-container-limits.ts`: 4 CPUs, 4 GiB, 1024 processes, disk
 # weight 10, and `--security-opt apparmor=unconfined` from `bin/native-rented-gate-images.ts`), and runs `arms.sh` in
@@ -54,7 +54,7 @@ podman --version
 crun --version
 
 echo '== the arms on the machine own kernel, outside any container'
-/bin/sh /home/ubuntu/arms.sh 'the machine own kernel, no container'
+/bin/sh ~/arms.sh 'the machine own kernel, no container'
 
 echo '== the image the container arms run in'
 podman pull docker.io/library/debian:stable-slim
@@ -66,15 +66,15 @@ podman run --rm --init --network=none \
   --memory=4g --cpus=4 --pids-limit=1024 \
   --blkio-weight=10 --cgroup-conf=io.weight=10 \
   --security-opt apparmor=unconfined \
-  --volume /home/ubuntu/arms.sh:/home/ubuntu/arms.sh:ro \
-  docker.io/library/debian:stable-slim /bin/sh /home/ubuntu/arms.sh 'a container of the gate own bounds'
+  --volume ~/arms.sh:~/arms.sh:ro \
+  docker.io/library/debian:stable-slim /bin/sh ~/arms.sh 'a container of the gate own bounds'
 echo "container exit=$?"
 
 echo '== the same container with the engine own AppArmor profile on'
 podman run --rm --init --network=none \
   --memory=4g --cpus=4 --pids-limit=1024 \
-  --volume /home/ubuntu/arms.sh:/home/ubuntu/arms.sh:ro \
-  docker.io/library/debian:stable-slim /bin/sh /home/ubuntu/arms.sh 'a container with the engine profile on'
+  --volume ~/arms.sh:~/arms.sh:ro \
+  docker.io/library/debian:stable-slim /bin/sh ~/arms.sh 'a container with the engine profile on'
 echo "confined container exit=$?"
 
 echo '== the kernel packages this machine own archive offers'

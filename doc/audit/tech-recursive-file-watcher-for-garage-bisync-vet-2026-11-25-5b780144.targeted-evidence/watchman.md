@@ -52,11 +52,11 @@ in a session that ran from about 18:25 to 20:10 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-gh repo clone facebook/watchman "/home/user/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2026.11.23.00
+gh repo clone facebook/watchman "~/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2026.11.23.00
 ```
 
 Clone path:
-`/home/user/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25`.
+`~/temp/agent/watchman-source-for-garage-watcher-vet-2026-11-25`.
 It is a shallow clone and is deleted when this run ends,
 so every path cited below is relative to that clone root and can be re-created with the command above.
 

@@ -36,7 +36,7 @@ Screened 2026-09-16.
 - `https://crates.io/api/v1/crates/<name>`.
 - No candidate tool was installed or executed;
   no browser was used;
-  nothing under `/var/home/user/Monochromatic` was
+  nothing under `~/Monochromatic` was
 - modified.
 - G1 and G2 were not re-run;
   the earlier evidence for each candidate matched current repository metadata (license,

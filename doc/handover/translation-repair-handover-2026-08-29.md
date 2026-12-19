@@ -20,7 +20,7 @@ not current instruction or authorization for another run.
 ### Repository state
 
 - Worktree:
-  `/var/home/user/worktrees/translation-repair`.
+  `~/worktrees/translation-repair`.
 - Branch:
   `translation-repair-rebased`.
 - Current pipeline commit:

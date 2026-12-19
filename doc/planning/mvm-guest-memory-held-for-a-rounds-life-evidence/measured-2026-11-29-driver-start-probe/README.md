@@ -159,7 +159,7 @@ so a wait for a slot is never inside a rented machine's billed window:
 ```sh
 # this round's slot files, on this machine
 flock --exclusive --nonblocking --conflict-exit-code 200 \
-  /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
+  ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
   <the container build's command>
 ```
 

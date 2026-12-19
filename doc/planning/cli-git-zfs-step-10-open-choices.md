@@ -170,22 +170,22 @@ so a reader can check the folding without reading the document twice.
 
 Every option is measured on the example the build round used:
 
-- the repository is at `/home/u/work/Monochromatic`,
-  and its checkout is the root of dataset `tank/home/u/work/Monochromatic` in pool `tank`;
+- the repository is at `~/work/Monochromatic`,
+  and its checkout is the root of dataset `tank/~/work/Monochromatic` in pool `tank`;
 - the account is user 1000;
 - the person runs `git worktree add .claude/worktrees/fix-flaky-test`,
-  so the destination is `/home/u/work/Monochromatic/.claude/worktrees/fix-flaky-test`;
+  so the destination is `~/work/Monochromatic/.claude/worktrees/fix-flaky-test`;
 - the clone container the code names today is the checkout dataset's sibling,
-  `tank/home/u/work/monochromatic-git-worktree-clone-datasets`,
+  `tank/~/work/monochromatic-git-worktree-clone-datasets`,
   which `the_designs_container_beside` makes by replacing only the last component
   (`the_designs_datasets_in_the_mount_table.rs`:255 to :260);
-- the origin snapshot the route would take is `tank/home/u/work/Monochromatic@git-worktree-clone-origin-<nonce>`,
-  and the clone is `tank/home/u/work/monochromatic-git-worktree-clone-datasets/fix-flaky-test`.
+- the origin snapshot the route would take is `tank/~/work/Monochromatic@git-worktree-clone-origin-<nonce>`,
+  and the clone is `tank/~/work/monochromatic-git-worktree-clone-datasets/fix-flaky-test`.
 
 Three facts about this machine decide what could be probed here,
 and what the person in the example would meet on it today.
 
-`/home/user/Monochromatic` is not its own dataset here.
+`~/Monochromatic` is not its own dataset here.
 `/proc/self/mountinfo` holds `zpcachyos/ROOT/cos/home` at `/home` with the `shared:216` tag,
 re-read this round,
 so the checkout's dataset leaf is `home`,
@@ -200,7 +200,7 @@ E or G.
 The home dataset's mount is shared,
 and it was already shared when the first revision measured it.
 The same table holds `zpcachyos/nosnap/vm-builder-output` at
-`/home/user/Monochromatic/package/vm-builder/cli/output` with `shared:246`,
+`~/Monochromatic/package/vm-builder/cli/output` with `shared:246`,
 which is the nested dataset the owner's answer of 2026-11-24 sets `canmount=noauto` and orders a unit after the gate
 (`doc/decision/cli-git-zfs-step-19-boot-mount-provider-and-ordering-choices.md`,
 "V4 and V9,
@@ -528,7 +528,7 @@ once root has run the command,
 the checkout's mount is private,
 the handler is installed and `boot-reconcile` has published this boot's record:
 the route runs,
-the snapshot lands on `tank/home/u/work/Monochromatic`,
+the snapshot lands on `tank/~/work/Monochromatic`,
 the clone lands in the container,
 and the add prints the filled note (`FILLED_NOTE`,
 `add_route_run.rs`:45).
@@ -948,9 +948,9 @@ the second and third groups are these three commands
 `delegation_checks.rs`:431 to :438):
 
 ```text
-zfs allow -d -u 1000 destroy tank/home/u/work/monochromatic-git-worktree-clone-datasets
-zfs allow -d -u 1000 mount   tank/home/u/work/Monochromatic
-zfs allow -d -u 1000 destroy tank/home/u/work/Monochromatic
+zfs allow -d -u 1000 destroy tank/~/work/monochromatic-git-worktree-clone-datasets
+zfs allow -d -u 1000 mount   tank/~/work/Monochromatic
+zfs allow -d -u 1000 destroy tank/~/work/Monochromatic
 ```
 
 and the three together are the two `destroy` grants the build round's report names,
@@ -977,7 +977,7 @@ For the example on a machine missing only the clone removal's `destroy`:
 ```text
 monochromatic-git-policy-cli: this add will finish, and the wrapper cannot destroy
 this clone until you run, as root:
-zfs allow -d -u 1000 destroy tank/home/u/work/monochromatic-git-worktree-clone-datasets
+zfs allow -d -u 1000 destroy tank/~/work/monochromatic-git-worktree-clone-datasets
 The add changed nothing about that yet.
 ```
 
@@ -992,8 +992,8 @@ and the read's probe line for a missing clone `destroy` in `review-probes-output
 ```text
 the ZFS clone route cannot run with this account's delegation: zfs: delegation:
 finding: grant: 1 decided permission(s) are not granted to the account: `destroy` on
-`tank/home/u/work/monochromatic-git-worktree-clone-datasets` (zfs allow -d -u 1000
-destroy tank/home/u/work/monochromatic-git-worktree-clone-datasets). Ways forward: run
+`tank/~/work/monochromatic-git-worktree-clone-datasets` (zfs allow -d -u 1000
+destroy tank/~/work/monochromatic-git-worktree-clone-datasets). Ways forward: run
 the command the finding names, then run the add again; the add changed nothing.
 ```
 
@@ -1110,12 +1110,12 @@ For the example the file holds:
 // /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
 {
   "cloneMounts": {
-    "checkout": "/home/u/work/Monochromatic",
-    "checkoutDataset": "tank/home/u/work/Monochromatic",
-    "parent": "tank/home/u/work/monochromatic-git-worktree-clone-datasets"
+    "checkout": "~/work/Monochromatic",
+    "checkoutDataset": "tank/~/work/Monochromatic",
+    "parent": "tank/~/work/monochromatic-git-worktree-clone-datasets"
   },
   "startProbe": {
-    "checkout": "/home/u/work/Monochromatic",
+    "checkout": "~/work/Monochromatic",
     "dataset": "tank/nosnap/git-worktree-probe"
   }
 }

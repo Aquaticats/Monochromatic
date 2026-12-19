@@ -3,11 +3,11 @@
 ## Symptom
 
 On a Beam microVM whose root is an overlay,
-the wrapper gate's first step runs `podman build` against a build context under `/home/ubuntu/git-policy-cli-rented`.
+the wrapper gate's first step runs `podman build` against a build context under `~/git-policy-cli-rented`.
 Podman exits with status 125 and prints:
 
 ```text
-Error: mounting an overlay over build context directory: creating overlay scaffolding for build context directory: mount overlay:/var/tmp/buildah-context-1620945534/overlay/2802310274/merge, data: lowerdir=/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic/monochromatic-git-policy-cli-base-lHdpfJ,upperdir=/var/tmp/buildah-context-1620945534/overlay/2802310274/upper,workdir=/var/tmp/buildah-context-1620945534/overlay/2802310274/work: invalid argument
+Error: mounting an overlay over build context directory: creating overlay scaffolding for build context directory: mount overlay:/var/tmp/buildah-context-1620945534/overlay/2802310274/merge, data: lowerdir=~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic/monochromatic-git-policy-cli-base-lHdpfJ,upperdir=/var/tmp/buildah-context-1620945534/overlay/2802310274/upper,workdir=/var/tmp/buildah-context-1620945534/overlay/2802310274/work: invalid argument
 ```
 
 The same `podman build` succeeds on a rented OVHcloud machine,

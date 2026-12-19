@@ -16,7 +16,7 @@
 
 set -o nounset -o errexit -o pipefail
 
-source_directory="/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/linter/monochromatic-lint-closure"
+source_directory="~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly/package/linter/monochromatic-lint-closure"
 target_directory="$1"
 channel="$2"
 patch="$3"

@@ -50,7 +50,7 @@ The two `inside-standing` runs are the control this page's ratios are set agains
 - one guest helper did change on `origin/main` after this tree:
   `package/git-policy/cli/bin/mvm-guest-step-command.ts` gained a signal watch around the command it starts,
   which changes no step's timing and no step's log
-- `mvm` came from this account's installed shim (`/home/user/Monochromatic/node_modules/.bin/mvm`),
+- `mvm` came from this account's installed shim (`~/Monochromatic/node_modules/.bin/mvm`),
   which is the binary every guest round of this repository drives
 
 ## What the driver's arms start, and what stops the outside route as the driver stands
@@ -124,7 +124,7 @@ at the path the container's `cargo` reported:
 export CLI_GIT_ZFS_GRAMMAR_GUEST=mvm-<the guest's name>
 export CLI_GIT_ZFS_GRAMMAR_POOL=zfsgrammarcommands
 export CLI_GIT_ZFS_GRAMMAR_SBIN=/opt/openzfs-2.4.4/sbin
-export CLI_GIT_ZFS_GRAMMAR_CHECKOUT=/home/zfs-grammar-commands-fixture/checkout
+export CLI_GIT_ZFS_GRAMMAR_CHECKOUT=~/checkout
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/<hash>/out/native_binary-<hash> --nocapture <the arm's test name>
 ```
 
@@ -431,7 +431,7 @@ which the container printed from its cgroup.
 
 ## This host while the round ran, and the two slot files
 
-The two slot files are `/home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one` and `slot-two`,
+The two slot files are `~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one` and `slot-two`,
 and the coordinating session picked two slots and four jobs from two readings rather than from a measurement of what this machine carries.
 What this host held while the builds ran,
 as this round's own readings (`host-load-before.log` and `host-load-after.log` in each run's folder,

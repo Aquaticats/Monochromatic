@@ -14,7 +14,7 @@
 //! "cargo-shadow's test task on a machine with no user service manager:
 //! 'Its own non-zero status (Recommended)'",
 //! issue 6439).
-//! The script the target runs is read out of `BUILD` itself rather than copied here,
+//! The script the tasks in `BUILD` run is read out of `bin/test-suite.ts` rather than copied here,
 //! so a control drives the words a person's run runs.
 //! Nothing here starts a service manager or a test:
 //! `cargo` and the two manager programs are stand-ins,
@@ -74,7 +74,7 @@ use crate::cgroup_test_support::NOT_RUN_PREFIX;
 use crate::test_scratch::scratch;
 /// What:
 /// `fs` is the file system's own functions:
-/// it reads the target out of `BUILD` and writes the stand-ins.
+/// it reads the task script `BUILD` names out of `bin/test-suite.ts` and writes the stand-ins.
 /// Why:
 /// A control that read a copy of the task would keep passing after the task changed.
 use std::fs;
@@ -162,7 +162,7 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the target's own script (`QUESTION` in `BUILD`).
+/// copied from the task's own script (`QUESTION` in `bin/test-suite.ts`), named by `BUILD`.
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -256,18 +256,19 @@ struct Ran {
 }
 
 /// What:
-/// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` target runs.
+/// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` and
+/// `test:push-check` tasks run, whether the target carries the script inline or names `bin/test-suite.ts`.
 /// Why:
 /// The controls must drive the words a person's run runs,
 /// and a copy of the script here would pass after the target had changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theTestTasksScript(): string  // reads BUILD target test's -e argument
+/// function theTestTasksScript(): string  // reads BUILD target test's script, inline -e or bin/test-suite.ts
 /// ```
 fn the_test_tasks_script() -> String {
     // What: Read the target from the checkout nextest chose for this run.
-    // Why:      The target lives beside this crate's manifest, and a test's working directory is not that folder.
+    // Why: The target lives beside this crate's manifest, and a test's working directory is not that folder.
     let file: PathBuf = crate::test_scratch::crate_folder().join("BUILD");
     let text: String = fs::read_to_string(&file).expect("read this package's BUILD");
     let target_start: usize = text
@@ -281,25 +282,41 @@ fn the_test_tasks_script() -> String {
         .expect("the test target closes on its own line");
     let block: &str = &text[block_start..target_start + block_end];
     let marker: &str = "args=[\"--input-type=module-typescript\", \"-e\", ";
-    let marker_at: usize = block.find(marker).expect("the test target passes -e");
-    let quoted_start: usize = marker_at + marker.len();
-    let bytes: &[u8] = block.as_bytes();
-    let mut at: usize = quoted_start + 1;
-    let mut escaped: bool = false;
-    while at < bytes.len() {
-        let byte: u8 = bytes[at];
-        if escaped {
-            escaped = false;
-        } else if byte == b'\\' {
-            escaped = true;
-        } else if byte == b'"' {
-            break;
+    if let Some(marker_at) = block.find(marker) {
+        let quoted_start: usize = marker_at + marker.len();
+        let bytes: &[u8] = block.as_bytes();
+        let mut at: usize = quoted_start + 1;
+        let mut escaped: bool = false;
+        while at < bytes.len() {
+            let byte: u8 = bytes[at];
+            if escaped {
+                escaped = false;
+            } else if byte == b'\\' {
+                escaped = true;
+            } else if byte == b'"' {
+                break;
+            }
+            at += 1;
         }
-        at += 1;
+        let quoted: &str = &block[quoted_start..=at];
+        let script: String = serde_json::from_str(quoted).expect("the -e argument is a JSON string");
+        return script;
     }
-    let quoted: &str = &block[quoted_start..=at];
-    let script: String = serde_json::from_str(quoted).expect("the -e argument is a JSON string");
-    return script;
+    assert!(
+        block.contains("args=[\"bin/test-suite.ts\"]"),
+        "the test target names neither an inline -e script nor bin/test-suite.ts"
+    );
+    // What: Read the shared task program from the checkout nextest chose for this run.
+    // Why: The program lives beside this crate's manifest, and a test's working directory is not that folder.
+    let script_file: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
+    let script_text: String = fs::read_to_string(&script_file).expect("read this package's bin/test-suite.ts");
+    // What: Drop the shebang line, which `node --eval` refuses as source.
+    // Why: The task runs the file directly, while this control passes its text to `node --eval`.
+    return script_text
+        .lines()
+        .filter(|line| return !line.starts_with("#!"))
+        .collect::<Vec<&str>>()
+        .join("\n");
 }
 
 /// What:
@@ -437,19 +454,34 @@ fn write_a_program(
 }
 
 /// What:
-/// `fn run_the_task(state: &str) -> Ran` makes a folder of its own,
-/// writes the three stand-ins and the two directories a program of this account expects,
-/// and runs the task's own script with `PATH` beginning at the stand-ins.
+/// `fn run_the_task(state: &str) -> Ran` runs the plain `test` task in the named stand-in state.
 /// Why:
-/// Every control differs only in the state it names,
+/// The controls of the plain task name only the state they vary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTheTask(state: string): Ran  // runTheTaskFor(TEST_TASK, state)
+/// ```
+fn run_the_task(state: &str) -> Ran {
+    return run_the_task_for("//package/cargo-shadow/cli:test", state);
+}
+
+/// `fn run_the_task_for(task: &str, state: &str) -> Ran` makes a folder of its own,
+/// writes the three stand-ins and the two directories a program of this account expects,
+/// and runs the task's own script under the named task with `PATH` beginning at the stand-ins.
+/// Why:
+/// Every control differs only in the task and state it names,
 /// so the fixture lives here once,
 /// and a control that forgot one of these settings would write under the account's `HOME` or reach a real manager.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runTheTask(state: string): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
+/// function runTheTaskFor(task: string, state: string): Ran  // mkdtemp, write stand-ins, spawnSync('node', ['--input-type=module-typescript', '--eval', script], { env })
 /// ```
-fn run_the_task(state: &str) -> Ran {
+fn run_the_task_for(
+    task: &str,
+    state: &str,
+) -> Ran {
     // What:     `scratch()` is the empty folder this control owns, removed when the guard drops.
     // Why:      The stand-ins, a `HOME` and the task's kept output all live in it, and none of them outlives the run.
     //
@@ -564,19 +596,28 @@ fn run_the_task(state: &str) -> Ran {
     // command.cwd(folder.path());
     // ```
     command.current_dir(folder.path());
-    // What:     `env` sets the four variables the run reads, `env_remove` takes the session bus away, and `state` is the
-    //           stand-in's own answer.
+    // What:     `env` sets the four variables the run reads, marks whether this is the push-check task, `env_remove`
+    //           takes the session bus away, and `state` is the stand-in's own answer.
     // Why:      The bus address would let anything the task started ask this machine's session bus, even with a `HOME` of
     //           its own, which the driver's rules forbid for this machine.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // command.env('HOME', home).env('XDG_RUNTIME_DIR', runtime).env('PATH', path)
+    //   .env('CARGO_SHADOW_PUSH_CHECK', task === PUSH_CHECK_TASK ? '1' : '0')
     //   .env('CARGO_SHADOW_TEST_TASK_STANDIN', state).env('CARGO_SHADOW_TEST_TASK_CALLS', calls)
     //   .env('CARGO_SHADOW_TEST_TASK_MANAGER_CALLS', managerCalls).envDelete('DBUS_SESSION_BUS_ADDRESS');
     // ```
     command.env("HOME", &home);
     command.env("XDG_RUNTIME_DIR", &runtime);
+    command.env(
+        "CARGO_SHADOW_PUSH_CHECK",
+        if task == "//package/cargo-shadow/cli:test:push-check" {
+            "1"
+        } else {
+            "0"
+        },
+    );
     command.env("PATH", &path);
     command.env("CARGO_SHADOW_TEST_TASK_STANDIN", state);
     command.env("CARGO_SHADOW_TEST_TASK_CALLS", &calls);
@@ -877,6 +918,83 @@ fn a_run_that_failed_keeps_the_failure_status() {
     // assertTheEnding(ran, FAILED_TEST_STATUS);
     // ```
     assert_the_ending(&ran, FAILED_TEST_STATUS);
+}
+
+/// What:
+/// `fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests()` drives the arm where this host cannot
+/// give the tests a delegated control group and the push-check task ran.
+/// Why:
+/// Pants maps any nonzero task status to its own failure status,
+/// so the push-check task reports success for a degraded run whose own ending is 69,
+/// after printing every test it left out and its reason.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('reports status 0 for the push-check task on a degraded run', () => { const ran = runTheTaskFor(PUSH_CHECK_TASK, 'left-out'); assertTheEnding(ran, 0); expect(ran.stderr).toContain('2 tests will not run here'); });
+/// ```
+#[test]
+fn the_push_check_task_accepts_a_degraded_run_only_after_naming_its_tests() {
+    let ran: Ran = run_the_task_for("//package/cargo-shadow/cli:test:push-check", "left-out");
+    assert_the_ending(&ran, 0);
+    assert!(
+        ran.stderr.contains("2 tests will not run here")
+            && ran.stderr.contains("the push-check task accepts"),
+        "the push-check task did not name the tests it left out and say it accepted them; the run wrote:\n{}",
+        ran.stderr
+    );
+}
+
+/// What:
+/// `fn the_push_check_task_keeps_a_failed_test_status()` drives the push-check task where one test that ran failed.
+/// Why:
+/// Accepting the left-out ending must never turn a failed test into success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('keeps 100 for the push-check task when a test failed', () => { assertTheEnding(runTheTaskFor(PUSH_CHECK_TASK, 'left-out-and-failed'), 100); });
+/// ```
+#[test]
+fn the_push_check_task_keeps_a_failed_test_status() {
+    let ran: Ran = run_the_task_for(
+        "//package/cargo-shadow/cli:test:push-check",
+        "left-out-and-failed",
+    );
+    assert_the_ending(&ran, FAILED_TEST_STATUS);
+}
+
+/// What:
+/// `fn the_task_refuses_arguments_after_a_double_dash()` drives the arm where a person passes a word after `--`.
+/// Why:
+/// The task takes no arguments and must refuse them before running the suite,
+/// so a filter cannot silently run every test.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// it('refuses arguments after --', () => { const word = 'a_filter'; const output = spawn('node', ['bin/test-suite.ts', word]); expect(output.status).toBe(1); expect(output.stderr).toContain('takes no arguments'); });
+/// ```
+#[test]
+fn the_task_refuses_arguments_after_a_double_dash() {
+    // What:     Run the real task script with one word after it, as mise does for a word after `--`.
+    // Why:      The guard must answer before the suite is asked anything, so no stand-in cargo is needed.
+    let script: PathBuf = crate::test_scratch::crate_folder().join("bin/test-suite.ts");
+    let word: &str = "a_filter";
+    let output: std::process::Output = std::process::Command::new("node")
+        .arg(&script)
+        .arg(word)
+        .output()
+        .expect("run the task script with a word after it");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(
+        output.status.code(),
+        Some(1),
+        "the task did not refuse {word}; it wrote:\n{stderr}"
+    );
+    assert!(
+        stderr.contains("takes no arguments")
+            && stderr.contains(word)
+            && stderr.contains("none of its body ran"),
+        "the task refusal did not name the word or say its body did not run; it wrote:\n{stderr}"
+    );
 }
 
 /// What:

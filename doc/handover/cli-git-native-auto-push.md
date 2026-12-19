@@ -35,7 +35,7 @@ based on `feat/cli-git-native-transactions` at `7bd2729505`.
 Image tag:
 `autopush`.
 Brief:
-`/var/home/user/temp/agent/lane-brief.md`.
+`~/temp/agent/lane-brief.md`.
 
 ## Scope
 

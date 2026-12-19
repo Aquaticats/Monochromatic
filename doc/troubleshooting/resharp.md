@@ -367,7 +367,7 @@ Test harness (binary route):
 ```bash
 cd /tmp
 touch probe-input.txt
-FS=/var/home/user/Monochromatic/package/forbidden-strings/cli/target/release/forbidden-strings
+FS=~/Monochromatic/package/forbidden-strings/cli/target/release/forbidden-strings
 echo '<rule>' > probe-rule.txt
 $FS --rules probe-rule.txt probe-input.txt
 echo "EXIT=$?"   # 0: compile + scan OK; 2: rule error

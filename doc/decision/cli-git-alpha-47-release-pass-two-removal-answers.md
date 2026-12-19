@@ -70,7 +70,7 @@ after the round that built the two answers (branch `fix/git-policy-cli-wrapper-z
 ### An unknown option before `-C`, typed outside the repository
 
 The finding:
-in `/home/me`,
+in `~`,
 `git --future-option=x -C checkouts/repo worktree remove -f -f slot-one`
 stops the wrapper's reading at the option it does not know,
 so it never learns that `-C` names the repository and forwards the removal.

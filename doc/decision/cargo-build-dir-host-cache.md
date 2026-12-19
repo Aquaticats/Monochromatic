@@ -22,7 +22,7 @@ and no repository task depends on it being set.
 ## The setting
 
 ```toml
-# ~/.cargo/config.toml (real path on this machine: /var/home/user/.cargo/config.toml)
+# ~/.cargo/config.toml
 [build]
 build-dir = "{cargo-cache-home}/build/{workspace-path-hash}"
 ```
@@ -99,8 +99,8 @@ The [configuration reference][config] documents three template variables for `bu
 - `{workspace-root}` resolves to the root of the current workspace.
    Unused by this setting.
 - `{cargo-cache-home}` resolves to `CARGO_HOME`.
-   On this machine `CARGO_HOME=/home/user/.cargo`,
-   so the prefix is `/home/user/.cargo/build`.
+   On this machine `CARGO_HOME=~/.cargo`,
+   so the prefix is `~/.cargo/build`.
 - `{workspace-path-hash}` resolves to a hash of the manifest path.
    It renders as two path segments,
    a two-character shard directory and a fourteen-character remainder,
@@ -109,7 +109,7 @@ The [configuration reference][config] documents three template variables for `bu
 So a resolved build dir on this machine looks like:
 
 ```txt
-/home/user/.cargo/build/<2 hex>/<14 hex>/
+~/.cargo/build/<2 hex>/<14 hex>/
 ```
 
 The name `{cargo-cache-home}` invites the wrong guess.
@@ -133,9 +133,9 @@ Run from inside a repository package,
 with `--show-origin` naming the file the value came from:
 
 ```sh
-# /var/home/user/Monochromatic/package/rust-module/rust-linter-core
+# ~/Monochromatic/package/rust-module/rust-linter-core
 cargo config get build.build-dir --show-origin -Zunstable-options
-# build.build-dir = "{cargo-cache-home}/build/{workspace-path-hash}" # /var/home/user/.cargo/config.toml
+# build.build-dir = "{cargo-cache-home}/build/{workspace-path-hash}" # ~/.cargo/config.toml
 
 cargo config get build.target-dir --show-origin -Zunstable-options
 # error: config value `build.target-dir` is not set
@@ -171,7 +171,7 @@ stat --format='links=%h inode=%i %n' target/debug/bd-probe2
 # links=2 inode=78846337 target/debug/bd-probe2
 
 find ~/.cargo/build -inum 78846337
-# /home/user/.cargo/build/e8/130f87be4e53c4/debug/build/bd-probe2/680339173169e6a8/out/bd_probe2
+# ~/.cargo/build/e8/130f87be4e53c4/debug/build/bd-probe2/680339173169e6a8/out/bd_probe2
 ```
 
 Both trees sit on the same Btrfs filesystem,
@@ -209,8 +209,8 @@ Building the same throwaway crate through its real path and through a symlink to
 and the second run finished in 0.00s.
 Cargo canonicalizes the manifest path before hashing.
 
-This matters here because the repository is reachable both as `/home/user/Monochromatic` and as
-`/var/home/user/Monochromatic`,
+This matters here because `~/Monochromatic` resolves both through the `/home` symlink and through
+its `/var/home` target,
 a duality the root `.cargo/config.toml` already works around for `ZIG_GLOBAL_CACHE_DIR`.
 Both spellings share one build dir.
 
@@ -416,7 +416,7 @@ The trace log carries it in a `cache_location` span field:
 # run from the package directory
 CARGO_LOG=cargo::util::rustc=debug cargo build 2>&1 \
   | rg -o "$HOME/\.cargo/build/[0-9a-f]{2}/[0-9a-f]{14}" | sort -u
-# /home/user/.cargo/build/cb/8094ff5b343153
+# ~/.cargo/build/cb/8094ff5b343153
 ```
 
 That log target produced 14 lines for a throwaway crate build.

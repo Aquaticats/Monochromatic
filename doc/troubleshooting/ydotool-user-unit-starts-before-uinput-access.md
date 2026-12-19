@@ -492,7 +492,7 @@ with `NRestarts=30` (`keep/never-granted.log`).
 $ systemctl --user is-active ydotool.service
 active
 $ systemctl --user show ydotool.service -p RestartUSec -p StartLimitBurst -p StartLimitIntervalUSec -p DropInPaths -p MainPID
-DropInPaths=/home/user/.config/systemd/user/ydotool.service.d/retry-until-uinput-access.conf
+DropInPaths=~/.config/systemd/user/ydotool.service.d/retry-until-uinput-access.conf
 StartLimitIntervalUSec=1min 30s
 StartLimitBurst=30
 RestartUSec=2s

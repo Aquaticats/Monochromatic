@@ -553,6 +553,16 @@ fn a_real_scope_carries_the_limits_of_its_route() {
         format!("io.weight=default {SCOPE_IO_WEIGHT}"),
     ];
     for line in expected {
+        if line.starts_with("io.weight=")
+            && text.lines().any(|found_line| {
+                return found_line.trim_end() == "io.weight=";
+            })
+        {
+            crate::test_scratch::skip_or_fail(
+                "the scope's io.weight file is empty, so this host's cgroup subtree does not enable the io controller",
+            );
+            return;
+        }
         assert!(
             text.lines().any(|found_line| {
                 return found_line.trim_end() == line;

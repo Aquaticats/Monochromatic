@@ -49,7 +49,7 @@ Performance is an explicit goal (the native `JSON.parse` fast-path).
 ## Where this work lives
 
 - Worktree:
-  `/var/home/user/worktrees/jsonc-edit` on branch `feat/jsonc-edit`.
+  `~/worktrees/jsonc-edit` on branch `feat/jsonc-edit`.
 - The whole feature lives on that branch;
   merge to `main` when ready.
 
@@ -109,7 +109,7 @@ Summary:
 ## How to run (in the worktree)
 
 ```bash
-# from /var/home/user/worktrees/jsonc-edit
+# from ~/worktrees/jsonc-edit
 mise i                                                    # install pinned toolchain (done once)
 mise run //package/module/jsonc-edit:build
 mise run //package/module/jsonc-edit:lint:oxlint

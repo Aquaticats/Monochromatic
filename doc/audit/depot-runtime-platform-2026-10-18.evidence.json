@@ -731,7 +731,7 @@
             }
           ],
           "sdk": {
-            "path": "/home/runner/Android/Sdk",
+            "path": "~/Android/Sdk",
             "emulatorPresent": false,
             "adbPresent": false
           },
@@ -925,7 +925,7 @@
             }
           ],
           "sdk": {
-            "path": "/home/runner/Android/Sdk",
+            "path": "~/Android/Sdk",
             "emulatorPresent": false,
             "adbPresent": false
           },

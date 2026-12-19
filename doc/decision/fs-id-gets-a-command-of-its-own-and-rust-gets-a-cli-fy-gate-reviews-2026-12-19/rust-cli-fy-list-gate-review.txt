@@ -1,6 +1,6 @@
 **Verdict.** The core works. Nothing is broken at the main path, but six findings are worth fixing before merge. All of them are small.
 
-I read all changed files in full and changed nothing in the worktree. It is clean, and scratch is in `/home/user/temp/agent/rust-cli-fy-list-gate-review-scratch` (fixtures in `fixtures/`, a mutation copy in `mut/`).
+I read all changed files in full and changed nothing in the worktree. It is clean, and scratch is in `~/temp/agent/rust-cli-fy-list-gate-review-scratch` (fixtures in `fixtures/`, a mutation copy in `mut/`).
 
 ## What passed
 

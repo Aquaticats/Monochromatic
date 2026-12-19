@@ -161,7 +161,7 @@ and the four wrong or aged passages the gate read found.
 
 ## What the gate read found
 
-The read is `/home/user/temp/agent/gate-review-of-pi-driver-order-of-worktree-adds-across-launchers-2026-11-29/keep/review.md`,
+The read is `~/temp/agent/gate-review-of-pi-driver-order-of-worktree-adds-across-launchers-2026-11-29/keep/review.md`,
 written by a Claude Sonnet session of the same vendor as this project's coordinating session,
 so it is a second pass and not an independent review.
 It read the proposal at `3487c07d65`,
@@ -1909,7 +1909,7 @@ A real line of the shape is in the logs of 2026-11-27
 (`~/temp/agent/pi-runs/issue-6534-trash-removal-control-holds-threaded-start-failure.log`):
 
 ```text
-GitCommandFailedError: git worktree add failed for /home/user/Monochromatic/.claude/worktrees/pi-issue-6534-trash-removal-control-holds-threaded after 2 attempts: Command failed: git worktree add /home/user/Monochromatic/.claude/worktrees/pi-issue-6534-trash-removal-control-holds-threaded fix/git-policy-cli-issue-6534-trash-removal-control-holds-threaded
+GitCommandFailedError: git worktree add failed for ~/Monochromatic/.claude/worktrees/pi-issue-6534-trash-removal-control-holds-threaded after 2 attempts: Command failed: git worktree add ~/Monochromatic/.claude/worktrees/pi-issue-6534-trash-removal-control-holds-threaded fix/git-policy-cli-issue-6534-trash-removal-control-holds-threaded
 ```
 
 The crowd and the pressure would join that line,

@@ -144,7 +144,7 @@ not a denied operation.
 ## Evidence and limits
 
 The complete reports are private under
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/keep/installed-system-and-repo-inventory/`.
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/keep/installed-system-and-repo-inventory/`.
 The paths in this document are relative to that directory.
 (scratch,
 deleted on 2026-11-27;

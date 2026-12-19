@@ -155,11 +155,13 @@ fn a_file_use_line_without_a_folder_and_two_files_is_an_error() {
 ///  while one that climbs out with `..` names a folder the walk of a `#[path]` module reaches.
 #[test]
 fn an_absolute_path_is_an_error_and_a_climbing_one_names_the_folder() {
+    let fixture: Fixture = Fixture::new();
+    let home: String = fixture.path.display().to_string();
     for line in [
-        "uses /home/someone/src/a -> src/b\n",
-        "uses src/a -> /home/someone/src/b\n",
+        format!("uses {home}/src/a -> src/b\n"),
+        format!("uses src/a -> {home}/src/b\n"),
     ] {
-        let error: String = error_of(line);
+        let error: String = error_of(line.as_str());
         assert!(error.contains("relative to the package folder"), "{error}");
     }
     // What: a folder outside the package is the walk from it, which is how every key writes that folder.

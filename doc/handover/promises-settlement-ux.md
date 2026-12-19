@@ -26,7 +26,7 @@ resume teaching-skill discovery without interpreting this praise as learner mast
 ## Latest screenshot-driven clarity repair
 
 User screenshot:
-`/var/home/user/Pictures/Screenshots/Screenshot_20260923_221217.png`
+`~/Pictures/Screenshots/Screenshot_20260923_221217.png`
 (1889 by 1482 physical pixels).
 OCR exposed repeated multiline `used: called...` captions under the numbered controls.
 Direct image attachment was unavailable to this agent,
@@ -131,7 +131,7 @@ The earlier focused tab was not reloaded or closed.
 The user photographed the settlement section of the lesson
 ("Supply one outcome,
 then try to replace it" plus the three state cards above it) and called it confusing:
-`/var/home/user/Pictures/Screenshots/Screenshot_20260917_210251.png`.
+`~/Pictures/Screenshots/Screenshot_20260917_210251.png`.
 `probe-settlement-ux.mjs` reproduced that state (Reject,
 then a futile Fulfill) at 1008 CSS px dark in a disposable headless session and measured:
 
@@ -168,7 +168,7 @@ each implemented in the prototypes:
     containers,
     and puddings in HTML/CSS
     (reference:
-    `/var/home/user/Downloads/600px-Screenshot_Switch_Yum-Bot_Simulator.png`).
+    `~/Downloads/600px-Screenshot_Switch_Yum-Bot_Simulator.png`).
 5.  The buttons belong inside the drawn scene,
     not in a separate rack.
 6.  "Drops a new bot" was off-model;
@@ -310,7 +310,7 @@ the resolver functions can target a durable record after a physical pudding has 
 
 ### Corrected contract and proposed directions
 
-The lesson source at `/home/user/temp/agent/promises-revision/promise-sequence.html:84-99` says
+The lesson source at `~/temp/agent/promises-revision/promise-sequence.html:84-99` says
 `Promise.withResolvers()` starts no timer or service,
 calls the section a *manual settlement experiment,
 not a service request*,
@@ -389,8 +389,7 @@ Only then revisit layout and cue color.
 
 ## Chosen boundary after the user's delegation
 
-The manual settlement section at
-`/home/user/temp/agent/promises-revision/promise-sequence.html:84-99` is the fixed contract:
+The manual settlement section at `~/temp/agent/promises-revision/promise-sequence.html:84-99` is the fixed contract:
 no service request,
 one `Promise.withResolvers()` bundle,
 learner-controlled `resolve("Hello Ada")`
@@ -520,7 +519,7 @@ and its separate verification are recorded under "Integrated A-neutral lesson (v
 ## Integrated A-neutral lesson (verified before the belt correction)
 
 `promise-sequence.html` now delegates its settlement section to
-`/home/user/temp/agent/promises-revision/settlement-section.html`.
+`~/temp/agent/promises-revision/settlement-section.html`.
 `build.mjs` replaces the old settlement controller,
 retains the surrounding await and chat code,
 and injects the Promise-ticket controller after the other value-view instrumentation.
@@ -729,7 +728,7 @@ and final offline export tests passed after the build-identity marker was added.
   The verified before-belt artifact and PDF measurements are in the integration section;
   the corrected artifact's verification is tracked in the belt timing section.
 - Authoring workspace:
-  `/home/user/temp/agent/promises-revision`.
+  `~/temp/agent/promises-revision`.
 - Prototype variants:
   `ux-variants/ux-variant-a.html` (reference rows),
   `ux-variant-b.html` (kept card grid),
@@ -847,7 +846,7 @@ Do not silently apply any cell to the lesson.
 
 ## Scratch corrections after the audit
 
-These earlier prototype corrections were authored in `/home/user/temp/agent/promises-revision`.
+These earlier prototype corrections were authored in `~/temp/agent/promises-revision`.
 The accepted ticket design has since been integrated into `doc/planning/promises-teaching.local.html`.
 
 - The audit's first fix gated the second control synchronously at the first resolver call.

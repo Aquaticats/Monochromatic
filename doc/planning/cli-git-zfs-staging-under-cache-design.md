@@ -421,7 +421,7 @@ Nothing here is a measurement taken on this host beyond the read-only reads name
   file system `zfs`,
   propagation `shared`,
   mode `0700` owned by the account.
-  Read on this host 2026-11-19 with `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target /home/user/.cache` and
+  Read on this host 2026-11-19 with `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target ~/.cache` and
   `stat --format '%n %i %U %a'`;
   the same mount row,
   with `shared`,
@@ -4525,9 +4525,9 @@ so the name stays the revision's first commit rather than its last.
 - This host,
   read-only,
   2026-11-19:
-  `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target /home/user/.cache`,
+  `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target ~/.cache`,
   `findmnt --list --noheadings --output MAJ:MIN,FSTYPE,TARGET`,
-  `stat --format '%n %i %U %a' /home/user/.cache`,
+  `stat --format '%n %i %U %a' ~/.cache`,
   `stat --format '%n %A %U' /usr/bin/fusermount3 /usr/bin/fusermount`,
   `rm --help`,
   `zfs list -H -o name,mounted,mountpoint,canmount,com.sun:auto-snapshot zpcachyos/nosnap/user-cache`,

@@ -25,7 +25,7 @@ and the stop condition in the index applies.
 
 ## `#217` is built, GFP-proven and parked (2026-08-25)
 
-Built in the fork worktree `/var/home/user/worktrees/verify-empty`,
+Built in the fork worktree `~/worktrees/verify-empty`,
 checked out at `e8430d094`,
 because the change edits `src/` and the calibration's slice cache is keyed on the pipeline digest.
 It cannot be committed from there:
@@ -145,7 +145,7 @@ and each was checked only for whether its files applied cleanly over the main wo
 Applying cleanly is not the same as compiling,
 and none of them had ever been built together.
 
-All five are now extracted into `/var/home/user/worktrees/verify-empty` on top of `e8430d094`,
+All five are now extracted into `~/worktrees/verify-empty` on top of `e8430d094`,
 and the combined tree was taken through the whole gate:
 
 ```text

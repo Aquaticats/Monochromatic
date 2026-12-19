@@ -2,7 +2,7 @@
 # Which settings file an add reads: the one in the worktree the command runs in.
 # Fixture: <scratch>/fixture/two (main checkout) and <scratch>/fixture/two-linked (branch other).
 set -u
-S=/home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
+S=~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch
 export HOME="$S/run-home"
 export XDG_RUNTIME_DIR="$S/run-runtime"
 unset DBUS_SESSION_BUS_ADDRESS
@@ -30,7 +30,7 @@ printf 'E5b exit %s\n' "$?"
 
 step "E2a: the invalid file removed from the main checkout, added to the linked worktree"
 cd -- "$S/fixture/two" || exit 9
-rm -- /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc
+rm -- ~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two/monochromatic-git-policy-cli.config.jsonc
 cd -- "$S/fixture/two-linked" || exit 9
 printf '%s\n' "$BAD" > monochromatic-git-policy-cli.config.jsonc
 git worktree add ../outside-d/topicE2a -b topicE2a 2>&1
@@ -47,5 +47,5 @@ git status --short 2>&1
 printf 'E2c exit %s\n' "$?"
 
 step "cleanup: remove the invalid file from the linked worktree"
-rm -- /home/user/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-linked/monochromatic-git-policy-cli.config.jsonc
+rm -- ~/temp/agent/git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy-scratch/fixture/two-linked/monochromatic-git-policy-cli.config.jsonc
 printf 'cleanup exit %s\n' "$?"

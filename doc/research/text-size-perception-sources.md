@@ -12,7 +12,7 @@ No recommendation about the music player is made in this note.
 Scratch material (fetched pages,
 `tools/sfnt-metrics.ts`,
 the metrics JSON,
-the Roboto release) is in `/home/user/temp/agent/text-size-research` on the machine that produced it.
+the Roboto release) is in `~/temp/agent/text-size-research` on the machine that produced it.
 
 ## Perceived size, x-height, cap height and width
 

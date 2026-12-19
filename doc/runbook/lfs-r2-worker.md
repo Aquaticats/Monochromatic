@@ -244,7 +244,7 @@ and only the clones a person names point a helper at it.
     created: 2026-11-29T12:43:54Z
     expires: never
     row: written to monochromatic-lfs-index.clients by wrangler d1 execute
-    credential file: /home/<you>/.config/monochromatic-lfs/credentials (mode 600, read back with git credential fill)
+    credential file: ~/.config/monochromatic-lfs/credentials (mode 600, read back with git credential fill)
     ```
 
     Expected:
@@ -265,7 +265,7 @@ and only the clones a person names point a helper at it.
     ```
 
     Expected:
-    `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file /home/<you>/.config/monochromatic-lfs/credentials`,
+    `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file ~/.config/monochromatic-lfs/credentials`,
     then the path of that clone's `config`.
     The setting lands in that clone's own config and nowhere else;
     a second run prints `left as it was`.
@@ -483,7 +483,7 @@ and nothing global or system-wide is set
     ```
 
     Expected:
-     `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file /home/<you>/.config/monochromatic-lfs/credentials`,
+     `wrote: credential.https://monochromatic-lfs.aquaticat.workers.dev.helper = store --file ~/.config/monochromatic-lfs/credentials`,
     then the path of that clone's `config`.
     A path that is no Git repository is refused with a message naming it,
     and a second run prints `left as it was`.

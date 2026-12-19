@@ -53,8 +53,8 @@ here for the first of them:
 
 ```text
 Nov 26 20:28:12 ... Started [systemd-run] ... drive-pi-subagent.ts --run-folder=.../run-1 --working-folder=... --provider=rate-limit-fallback --model=writer --wall-seconds=28200 --turn-cap=500.
-Nov 26 20:28:28 ... node[2340681]: logger file sink: No ancestor node_modules directory was found; using fallback "/home/user/.local/state/monochromatic/log"
-Nov 26 20:28:44 ... node[2340681]: SecretEnvironmentUnreadableError: the .env.local.json of /home/user/Monochromatic/.claude/worktrees/<worktree> holds values of this machine's secret environment and cannot be read, so no value of it could be masked before it reached the model, and no run was started: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (timeout)
+Nov 26 20:28:28 ... node[2340681]: logger file sink: No ancestor node_modules directory was found; using fallback "~/.local/state/monochromatic/log"
+Nov 26 20:28:44 ... node[2340681]: SecretEnvironmentUnreadableError: the .env.local.json of ~/Monochromatic/.claude/worktrees/<worktree> holds values of this machine's secret environment and cannot be read, so no value of it could be masked before it reached the model, and no run was started: sops could not decrypt env store ~/Monochromatic/.env.local.json (timeout)
 ```
 
 The wait was therefore the sops decrypt of the checkout's store,
@@ -209,7 +209,7 @@ which is the part that differs from the four starts of 2026-11-26:
 
 ```text
 {"t":3,"kind":"environment","removedNames":["ICEAUTHORITY"]}
-{"t":1820,"kind":"secret_values","sources":[{"source":"the .env.local.json of /home/user/Monochromatic/.claude/worktrees/pi-break-wrapper-file-loops-in-worktree","count":35}, …]}
+{"t":1820,"kind":"secret_values","sources":[{"source":"the .env.local.json of ~/Monochromatic/.claude/worktrees/pi-break-wrapper-file-loops-in-worktree","count":35}, …]}
 {"t":121867,"kind":"state"}
 {"t":137267,"kind":"exit","code":1}
 {"t":137268,"kind":"commands","names":[]}
@@ -223,11 +223,11 @@ Times are its own,
 168 lines of which these are the ones that name a read or the crash:
 
 ```text
-[warn] [2026-11-27T09:20:12.931Z] [pi-search-fetch] [config] [loadLinkupConfig] encrypted store unavailable: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (timeout)
-[warn] [2026-11-27T09:21:34.573Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [readStoreAttempt] encrypted store read attempt 1 of 2 failed: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (timeout)
-[warn] [2026-11-27T09:21:34.582Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [refresh] encrypted store read failed, falling through to the environment: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (timeout)
-[warn] [2026-11-27T09:21:51.339Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [readStoreAttempt] encrypted store read attempt 1 of 2 failed: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (aborted)
-[warn] [2026-11-27T09:21:51.608Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [refresh] encrypted store read failed, falling through to the environment: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (aborted)
+[warn] [2026-11-27T09:20:12.931Z] [pi-search-fetch] [config] [loadLinkupConfig] encrypted store unavailable: sops could not decrypt env store ~/Monochromatic/.env.local.json (timeout)
+[warn] [2026-11-27T09:21:34.573Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [readStoreAttempt] encrypted store read attempt 1 of 2 failed: sops could not decrypt env store ~/Monochromatic/.env.local.json (timeout)
+[warn] [2026-11-27T09:21:34.582Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [refresh] encrypted store read failed, falling through to the environment: sops could not decrypt env store ~/Monochromatic/.env.local.json (timeout)
+[warn] [2026-11-27T09:21:51.339Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [readStoreAttempt] encrypted store read attempt 1 of 2 failed: sops could not decrypt env store ~/Monochromatic/.env.local.json (aborted)
+[warn] [2026-11-27T09:21:51.608Z] [pi-plugin-neuralwatt] [createRememberingStoreRead] [refresh] encrypted store read failed, falling through to the environment: sops could not decrypt env store ~/Monochromatic/.env.local.json (aborted)
 node:internal/per_context/domexception:79
     const self = new Error();
                  ^
@@ -256,7 +256,7 @@ and that file is the only place the wait's own length is written down
 mtime 2026-11-27T23:03):
 
 ```text
-The start in /home/user/temp/agent/pi-runs/dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured-1 ended without a run. nothing could be read from it, so no value of this machine's secret environment could be masked before it reached a model, and Pi was never started: the .env.local.json of /home/user/Monochromatic/.claude/worktrees/pi-dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured holds values of this machine's secret environment and cannot be read, so no value of it could be masked before it reached the model, and no run was started: sops could not decrypt env store /home/user/Monochromatic/.env.local.json (timeout). The wait that ended it: the read of this machine's secret environment, whose the .env.local.json of /home/user/Monochromatic/.claude/worktrees/pi-dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured is read through the sops reader this package asks for the store: given 15000 ms, and it had waited 34915 ms. …
+The start in ~/temp/agent/pi-runs/dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured-1 ended without a run. nothing could be read from it, so no value of this machine's secret environment could be masked before it reached a model, and Pi was never started: the .env.local.json of ~/Monochromatic/.claude/worktrees/pi-dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured holds values of this machine's secret environment and cannot be read, so no value of it could be masked before it reached the model, and no run was started: sops could not decrypt env store ~/Monochromatic/.env.local.json (timeout). The wait that ended it: the read of this machine's secret environment, whose the .env.local.json of ~/Monochromatic/.claude/worktrees/pi-dylint-driver-proposal-revised-against-its-gate-review-with-the-toolchain-question-measured is read through the sops reader this package asks for the store: given 15000 ms, and it had waited 34915 ms. …
 ```
 
 The handover of that day records the same start in its own words
@@ -539,7 +539,7 @@ not on a reproduction.
     says whether 15 000 ms is plausible at all:
 
     ```sh
-    time sops --decrypt --output-type json /home/user/Monochromatic/.env.local.json > /dev/null
+    time sops --decrypt --output-type json ~/Monochromatic/.env.local.json > /dev/null
     ```
 
     The sibling record measured 17.6 to 23.4 ms warm and 1 125.8 ms in a fresh process,

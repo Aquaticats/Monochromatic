@@ -20,7 +20,7 @@ Revised 2026-11-30T14:53:12-05:00,
 in the worktree
 `.claude/worktrees/pi-git-policy-cli-the-worktree-place-page-is-revised-against-its-first-gate-read-with-the-refusal-examined-as-a-policy`,
 after a second read of the first draft
-(`/home/user/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
+(`~/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
 a second pass by a reader of the same vendor,
 never an independent review).
 The revision examines the refusal as a policy the wrapper already has a shape for
@@ -1448,7 +1448,7 @@ with the wrapper's own fields beside it,
 and exits 1:
 
 ```text
-{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"worktree-place","severity":"error","code":"worktree-place/outside-the-place","message":"monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under \"/home/user/Monochromatic/.claude/worktrees\" (monochromatic-git-policy-cli.config.jsonc, option worktree-place), and \"/var/lib/topic\" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; pass --no-enforce-worktree-place for this one command; or run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper.","fix":"none","hint":"Add the worktree under the place the message names, change the place, pass --no-enforce-worktree-place, or run /usr/bin/git for this one add."}
+{"schemaVersion":1,"sequence":0,"type":"finding","trigger":"pre-forward","policyId":"worktree-place","severity":"error","code":"worktree-place/outside-the-place","message":"monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under \"~/Monochromatic/.claude/worktrees\" (monochromatic-git-policy-cli.config.jsonc, option worktree-place), and \"/var/lib/topic\" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; pass --no-enforce-worktree-place for this one command; or run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper.","fix":"none","hint":"Add the worktree under the place the message names, change the place, pass --no-enforce-worktree-place, or run /usr/bin/git for this one add."}
 ```
 
 That is the envelope the installed wrapper already prints for a policy finding,
@@ -1474,7 +1474,7 @@ the example says so.
 ### An add the ladder serves
 
 ```text
-monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under "/home/user/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; or, if this worktree really must stand outside the place, run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper.
+monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under "~/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; or, if this worktree really must stand outside the place, run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper.
 ```
 
 ### A form the ladder does not read
@@ -1483,7 +1483,7 @@ The words are the same,
 and the quoted command is the person's own:
 
 ```text
-monochromatic-git-policy-cli: refused `git worktree add -f /var/lib/topic -b topic`: this repository keeps its worktrees under "/home/user/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; or, if this worktree really must stand outside the place, run `/usr/bin/git worktree add -f /var/lib/topic -b topic`, which does not go through this wrapper.
+monochromatic-git-policy-cli: refused `git worktree add -f /var/lib/topic -b topic`: this repository keeps its worktrees under "~/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is not under it. Nothing was created, no branch was made, and Git did not run. Ways forward: add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; change the place for this repository in monochromatic-git-policy-cli.config.jsonc; or, if this worktree really must stand outside the place, run `/usr/bin/git worktree add -f /var/lib/topic -b topic`, which does not go through this wrapper.
 ```
 
 That the words do not change with the form is the point:
@@ -1499,7 +1499,7 @@ the words must say why,
 because the place was not the problem:
 
 ```text
-monochromatic-git-policy-cli: refused `git worktree add .claude/worktrees/one/two -b two`: "/home/user/Monochromatic/.claude/worktrees/one/two" is inside this repository's place, "/home/user/Monochromatic/.claude/worktrees", but this checkout keeps a managed clone only directly under that folder, and "one/two" is two names down. Nothing was created, no branch was made, and Git did not run. Ways forward: name the worktree directly under the place, as in `git worktree add .claude/worktrees/two -b two`; or run `/usr/bin/git worktree add .claude/worktrees/one/two -b two`, which does not go through this wrapper and makes an ordinary directory.
+monochromatic-git-policy-cli: refused `git worktree add .claude/worktrees/one/two -b two`: "~/Monochromatic/.claude/worktrees/one/two" is inside this repository's place, "~/Monochromatic/.claude/worktrees", but this checkout keeps a managed clone only directly under that folder, and "one/two" is two names down. Nothing was created, no branch was made, and Git did not run. Ways forward: name the worktree directly under the place, as in `git worktree add .claude/worktrees/two -b two`; or run `/usr/bin/git worktree add .claude/worktrees/one/two -b two`, which does not go through this wrapper and makes an ordinary directory.
 ```
 
 The owner may equally decide that this stays as today,
@@ -1513,7 +1513,7 @@ A destination that is a symbolic link is one case the wrapper declines today,
 because Git records the resolved path and the wrapper would be comparing a place it never read:
 
 ```text
-monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under "/home/user/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is a symbolic link, so the wrapper cannot tell which folder the worktree would be recorded in and could not check it against that place. Nothing was created and Git did not run. Ways forward: name the folder itself rather than a link to it, as in `git worktree add /var/lib/topic-real -b topic`; add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; or run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper and records the folder the link names.
+monochromatic-git-policy-cli: refused `git worktree add /var/lib/topic -b topic`: this repository keeps its worktrees under "~/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place), and "/var/lib/topic" is a symbolic link, so the wrapper cannot tell which folder the worktree would be recorded in and could not check it against that place. Nothing was created and Git did not run. Ways forward: name the folder itself rather than a link to it, as in `git worktree add /var/lib/topic-real -b topic`; add the worktree under the place, as in `git worktree add .claude/worktrees/topic -b topic`; or run `/usr/bin/git worktree add /var/lib/topic -b topic`, which does not go through this wrapper and records the folder the link names.
 ```
 
 The other cases are a `..` in a part of the destination that does not exist yet,
@@ -1539,7 +1539,7 @@ as the first round's measurements record in their section 1,
 and "What `doctor` reports" asks whether it should:
 
 ```text
-monochromatic-git-policy-cli: doctor: the worktree "/var/lib/topic" is registered by this repository and is not under its place, "/home/user/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place). A command this wrapper did not see made it: a tool that runs Git itself, `/usr/bin/git`, or an alias the wrapper could not read. Nothing was moved and nothing was refused. Ways forward: move it with `git worktree move /var/lib/topic .claude/worktrees/topic`; or remove it with `git worktree remove /var/lib/topic`; a worktree added later outside the place is refused.
+monochromatic-git-policy-cli: doctor: the worktree "/var/lib/topic" is registered by this repository and is not under its place, "~/Monochromatic/.claude/worktrees" (monochromatic-git-policy-cli.config.jsonc, key worktrees.place). A command this wrapper did not see made it: a tool that runs Git itself, `/usr/bin/git`, or an alias the wrapper could not read. Nothing was moved and nothing was refused. Ways forward: move it with `git worktree move /var/lib/topic .claude/worktrees/topic`; or remove it with `git worktree remove /var/lib/topic`; a worktree added later outside the place is refused.
 ```
 
 ### What changes under the other shape
@@ -1899,7 +1899,7 @@ while Option 3 tells nobody and is kept only so the choice to report nothing is 
 ## What this revision did with the second pass's findings
 
 The second read of the first draft is at
-`/home/user/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
+`~/temp/agent/gate-read-of-the-worktree-place-proposal-2026-11-30/keep/review.md`,
 a second pass by a reader of the same vendor and not an independent review.
 It raised three findings it said block asking,
 ten to fix before asking,

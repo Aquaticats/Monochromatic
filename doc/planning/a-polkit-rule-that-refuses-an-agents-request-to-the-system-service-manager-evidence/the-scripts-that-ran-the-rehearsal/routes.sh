@@ -3,7 +3,7 @@
 # guest's boot id read before and after to tell "the request was refused" from
 # "the machine went down".
 set -u
-HERE=/home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
+HERE=~/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
 arm=$1; shift
 while [ $# -gt 0 ]; do
   route=$1; shift

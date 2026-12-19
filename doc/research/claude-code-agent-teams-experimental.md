@@ -21,7 +21,7 @@ Facts in this note come from reading primary sources on 2026-08-16,
 not from recall.
 
 - Binary:
-   Claude Code v2.1.233 at `/var/home/user/.local/share/claude/versions/2.1.233`,
+   Claude Code v2.1.233 at `~/.local/share/claude/versions/2.1.233`,
   a Bun-compiled ELF of 324598064 bytes.
   Published to npm as `@anthropic-ai/claude-code@2.1.233` on 2026-08-14
   (`https://registry.npmjs.org/@anthropic-ai/claude-code`).

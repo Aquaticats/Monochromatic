@@ -1,5 +1,5 @@
 Running as unit: run-p526479-i555033.scope; invocation ID: 4e0a39eee88a440994eef3fe70a04433
-# base: /home/user/.cargo/build
+# base: ~/.cargo/build
 # read at 2026-11-29T10:54:19.912Z (clock), idle period 7 days
 # trees in all: 17174
 

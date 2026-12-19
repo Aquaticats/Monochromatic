@@ -2,7 +2,7 @@
 
 The first review's findings are answered in part. Two new important findings remain. I edited nothing and the worktree is clean (`git status` prints nothing). Every cargo command and every shadow run used scratch folders for `CARGO_HOME`, `CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR`. The only look at the real Cargo home was `stat` on three names there. No processes are left running.
 
-Paths below are relative to `pkg` = `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli`. Scratch, probes and notes are in `/home/user/temp/agent/cargo-shadow-auto-delete-gate-review-2-scratch` (`py/`, `worlds/`, `notes.md`).
+Paths below are relative to `pkg` = `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli`. Scratch, probes and notes are in `~/temp/agent/cargo-shadow-auto-delete-gate-review-2-scratch` (`py/`, `worlds/`, `notes.md`).
 
 ## Status of the first review's findings
 

@@ -2,7 +2,7 @@
 # Arm 2: the second moment, the offline reinstall, and the guard at a boot with no network at all.
 # Run after arm 1 has finished, in the same container, with the machine's other packages installed.
 set -u
-S=/home/user/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
+S=~/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
 . "$S/lib.sh"
 
 for f in state.sh check.sh kill-at.sh wait-guard.sh fingerprint.sh 00-reset.sh after-boot.sh \
