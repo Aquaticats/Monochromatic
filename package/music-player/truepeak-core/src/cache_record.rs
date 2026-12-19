@@ -116,7 +116,7 @@ pub enum Kind {
     Measure,
 }
 
-/// Domain tag, payload width, and full record width per record family.
+/// Domain tag and payload and record widths per record family.
 impl Kind {
     /// Return the domain-separation string for this record kind.
     pub fn domain(self) -> &'static [u8] {
