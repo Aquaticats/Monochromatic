@@ -471,19 +471,7 @@ pub(crate) fn raise_changed_versions_on_merge(
     );
     let (candidate, base): (Rc<CandidateVersion>, Rc<CandidateVersion>) =
         workspace_for(&mut store, &tree_oid, &base_commit)?;
-    let mut paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
-    for path in touched {
-        let mut known = false;
-        for held in &paths {
-            if held == path {
-                known = true;
-                break;
-            }
-        }
-        if !known {
-            paths.push(path.clone());
-        }
-    }
+    let paths: Vec<Vec<u8>> = changed_paths(candidate.as_ref(), base.as_ref());
     if !touches_package(paths.as_slice()) {
         return Ok(String::from(tree));
     }
