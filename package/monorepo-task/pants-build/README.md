@@ -65,13 +65,17 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 ```
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
-and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` and Cargo `target` build output folders from the source checkout,
+and copies the workspace and pnpm store `node_modules` links and the `dist`
+and Cargo `target` build output folders of the package being compared and the
+workspace packages its selected tasks depend on from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
+Regular files are copied with `COPYFILE_FICLONE`,
+so a filesystem that supports copy-on-write clones blocks
+and another filesystem falls back to a byte copy.
 The `node_modules` copy leaves the logger's log folder and its debris out:
 under any `node_modules/.monochromatic` it skips day directories matching
 `YYYY-MM-DD`,
@@ -867,6 +871,20 @@ The shared TypeScript library packages whose wave 2 comparison matched
 `package/test-harness/core-sandbox`,
 `package/wg/core-allowedips`
 and `package/zip-writer/core`.
+The three packages of the defined-environment probe retry are committed too:
+`package/jsonc-edit/core-ts`,
+`package/toml-edit/core`
+and `package/test-harness/core`.
+Their normal comparisons matched in exit status and files,
+with 15 tasks compared for each edit package and 16 for the test harness,
+and each manual container task skipped;
+`package/test-harness/core`'s `test:unit` and `buildAndTest` exit 1 in both
+arms on their concurrency timing assertion in the comparison container.
+Each manual container task matched by probe with 1 probed and 0 mismatched:
+`test:mutation` on the two edit packages and `test:browser` on the test harness.
+Their declarations add the four Mise environment names the probe compares,
+and `package/toml-edit/core/task.ts` no longer declares `test:mutation`,
+so task-run hands that task to mise and both arms expand one task body.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 `package/music-player/truepeak-core` is not committed yet:
@@ -1142,57 +1160,13 @@ non-deterministic:
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
-- `package/jsonc-edit/core-ts`:
-  `test:mutation` starts a podman container through the mutation-test CLI.
-  Its normal comparison read 0 mismatched,
-  and with `test:mutation` tagged manual its probe matches the command and
-  differs in the environment variables Mise and Pants add
-  (`FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` bookkeeping names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  the two `SLINT_*` names,
-  `__MISE_DIFF`,
-  `container`,
-  `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
-  It needs `test:mutation` manual.
 - `package/search-fetch/core`:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
-- `package/test-harness/core`:
-  `test:browser` starts `podman run` with the Playwright image.
-  Its normal comparison read 0 mismatched,
-  though `test:unit` and `buildAndTest` exit 1 in both arms on their
-  concurrency timing assertion in the comparison container;
-  with `test:browser` tagged manual its probe matches the browser target's
-  command and its two bundling dependencies and differs in the same Mise and
-  Pants environment names as `package/jsonc-edit/core-ts` above.
-  It needs `test:browser` manual.
 - `package/test-harness/core-expect`:
   `test:unit` fails in both runners on the two-size timing harness's
   `base thread CPU time timing 0 ms` floor,
   and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
-- `package/toml-edit/core`:
-  `test:mutation` starts a podman container through the mutation-test CLI.
-  Its normal comparison read 0 mismatched with
-  `package/test-fixture/toml-edit/src` in `pants.inputs`,
-  and with `test:mutation` tagged manual its probe differs in command because
-  the `task.ts` body's shared prelude differs from the `mise.toml` body the
-  Pants target expands,
-  and in the environment variables `HOSTNAME`,
-  `MISE_CONFIG_ROOT`,
-  `MISE_MONOREPO_ROOT`,
-  `MISE_TASK_NAME`,
-  `MISE_TRUSTED_CONFIG_PATHS`,
-  `PATH`,
-  `TASK_AVAILABLE_PROCESSORS`,
-  `TASK_PACKAGE_PATH`,
-  `TASK_REPO_ROOT`,
-  `usage_args`,
-  `_PANTS_SHIM_ROOT`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container`.
-  It needs `test:mutation` manual and the fixture input.
 
 These fuzz and conformance sidecars stay on `task-run`:
 
@@ -1466,6 +1440,7 @@ the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
+the test harness and edit libraries probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19,
 the aquati.cat probe-again round of 2026-12-19
 and the rented-machine probe-again round of 2026-12-19;
