@@ -115,18 +115,16 @@ use crate::generated_program::{
     render_generated_program,
 };
 /// What:
-///     `resolved_tokio_runtime` finds the called crate's resolved registry Tokio 1.x on this platform.
+///     `resolved_tokio_runtime` finds or reuses the called crate's resolved registry Tokio 1.x on this platform.
 /// Why:
-///     The generated program selects the Tokio runtime and flavor from that resolved graph.
+///     The generated program selects the Tokio runtime and flavor from that resolved graph,
+///     and a repeat call reuses the entry's cached decision.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { resolvedTokioRuntime, type ResolvedTokioRuntime } from './resolved_tokio_runtime.ts';
+/// import { resolvedTokioRuntime } from './resolved_tokio_runtime.ts';
 /// ```
-use crate::resolved_tokio_runtime::{
-    ResolvedTokioRuntime,
-    resolved_tokio_runtime,
-};
+use crate::resolved_tokio_runtime::resolved_tokio_runtime;
 /// What:
 ///     `run_program` names the binary,
 ///     starts it,
@@ -153,6 +151,16 @@ use crate::run_program::{
 /// import { readSourceLock } from './source_lock.ts';
 /// ```
 use crate::source_lock::read_source_lock;
+/// What:
+///     `ResolvedTokioRuntime` holds the cached or freshly resolved Tokio version and runtime flavor.
+/// Why:
+///     `run_call` borrows those fields into the generated call and expected root dependencies.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
+/// ```
+use crate::tokio_decision_cache::ResolvedTokioRuntime;
 /// What:
 ///     `File` is the open entry-lock descriptor kept until the program starts.
 ///     Its sibling `fs` holds free file functions used by the lock resolution module.
@@ -218,13 +226,14 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
     let source_lock: Vec<u8> = read_source_lock(&target)?;
-    // `tokio_runtime` is the crate's resolved registry Tokio 1.x runtime when its host dependency graph has one.
-    let tokio_runtime: Option<ResolvedTokioRuntime> = resolved_tokio_runtime(&target)?;
     // `&target` lends the crate facts to build the entry paths; `paths` owns the entry file paths.
     let paths: EntryPaths = entry_paths(&target);
     create_entry_directory(&paths)?;
     // `lock_entry` returns the open file; the guard stays held until the binary has started.
     let guard: File = lock_entry(&paths)?;
+    // `tokio_runtime` is the crate's cached or resolved registry Tokio 1.x runtime for this entry.
+    let tokio_runtime: Option<ResolvedTokioRuntime> =
+        resolved_tokio_runtime(&target, &paths, &source_lock)?;
     let crate_directory: &str = match target.crate_directory.to_str() {
         Some(text) => text,
         None => {

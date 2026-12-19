@@ -45,6 +45,9 @@
 //!   names the built binary,
 //!   starts it,
 //!   and explains Cargo build failures.
+//! - `tokio_decision_cache.rs`:
+//!   stores the entry's Tokio decision keyed by the lock,
+//!   manifests and host target.
 //! - `resolved_tokio_runtime.rs`:
 //!   finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
 //! - `call_lockfile.rs`:
@@ -196,7 +199,7 @@ mod public_function_paths;
 /// ```
 mod repository_crate_search;
 /// What:
-///     Finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
+///     Finds or reuses a registry Tokio 1.x in the called crate's resolved host dependency graph.
 /// Why:
 ///     Futures whose crate receives Tokio through another dependency need its runtime too.
 ///
@@ -257,6 +260,22 @@ mod rustdoc_json;
 /// import { readSourceLock } from './source_lock.ts';
 /// ```
 mod source_lock;
+/// What:
+///     Finds a registry Tokio 1.x in the called crate's resolved host dependency graph.
+/// Why:
+///     Futures whose crate receives Tokio through another dependency need its runtime too.
+///
+/// What:
+///     Stores and checks the entry cache of the called crate's Tokio runtime decision.
+/// Why:
+///     A repeat call reuses the decision keyed by the lock,
+///     manifests and host target.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readCachedTokioDecision } from './tokio_decision_cache.ts';
+/// ```
+mod tokio_decision_cache;
 /// What:
 ///     Escapes paths for TOML strings.
 /// Why:

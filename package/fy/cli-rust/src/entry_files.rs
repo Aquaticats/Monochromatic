@@ -129,6 +129,7 @@ pub(crate) const SCRIPT_NAME_PREFIX: &str = "rust_cli_fy_call_";
 ///   lockPath: string;
 ///   snapshotPath: string;
 ///   guardPath: string;
+///   tokioDecisionPath: string;
 /// };
 /// ```
 pub(crate) struct EntryPaths {
@@ -144,6 +145,9 @@ pub(crate) struct EntryPaths {
     pub(crate) snapshot_path: PathBuf,
     /// Advisory lock file guarding writes and builds of this entry.
     pub(crate) guard_path: PathBuf,
+    /// Cached Tokio runtime decision keyed by the lock,
+    /// manifests and host target.
+    pub(crate) tokio_decision_path: PathBuf,
 }
 
 /// What:
@@ -170,6 +174,7 @@ pub(crate) fn entry_paths(target: &CrateTarget) -> EntryPaths {
         lock_path: entry_directory.join("Cargo.lock"),
         snapshot_path: entry_directory.join("source-Cargo.lock"),
         guard_path: entry_directory.join(".lock"),
+        tokio_decision_path: entry_directory.join("tokio-decision.json"),
         entry_directory,
         script_package_name,
     };
@@ -186,7 +191,7 @@ pub(crate) fn entry_paths(target: &CrateTarget) -> EntryPaths {
 ///   return createHash('sha256').update(bytes).digest('hex');
 /// }
 /// ```
-fn sha256_hex(bytes: &[u8]) -> String {
+pub(crate) fn sha256_hex(bytes: &[u8]) -> String {
     // `Sha256::digest` hashes the bytes into a fixed digest value.
     let digest = Sha256::digest(bytes);
     // `String::with_capacity` reserves room for two characters per digest byte.

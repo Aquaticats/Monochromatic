@@ -20,6 +20,16 @@
 /// ```
 use crate::crate_target::CrateTarget;
 /// What:
+///     `EntryPaths` names the entry folder whose cached Tokio decision is read and written.
+/// Why:
+///     The cache lives with the generated entry and is guarded by the entry lock.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type EntryPaths } from './entry_files.ts';
+/// ```
+use crate::entry_files::EntryPaths;
+/// What:
 ///     `CliError` carries a failure message when the host target platform cannot be read.
 /// Why:
 ///     `cargo metadata --filter-platform` needs the host target triple.
@@ -29,6 +39,21 @@ use crate::crate_target::CrateTarget;
 /// import { CliError } from './error.ts';
 /// ```
 use crate::error::CliError;
+/// What:
+///     `ResolvedTokioRuntime`,
+///     `read_cached_tokio_decision` and `write_cached_tokio_decision` own the entry cache record.
+/// Why:
+///     The resolver reads a current cached decision or stores a freshly resolved one.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readCachedTokioDecision, writeCachedTokioDecision, type ResolvedTokioRuntime } from './tokio_decision_cache.ts';
+/// ```
+use crate::tokio_decision_cache::{
+    ResolvedTokioRuntime,
+    read_cached_tokio_decision,
+    write_cached_tokio_decision,
+};
 /// What:
 ///     `DependencyKind`,
 ///     `MetadataCommand`,
@@ -44,6 +69,7 @@ use crate::error::CliError;
 /// ```
 use cargo_metadata::{
     DependencyKind,
+    Metadata,
     MetadataCommand,
     Package,
     PackageId,
@@ -84,23 +110,69 @@ use std::process::Command;
 use std::sync::OnceLock;
 
 /// What:
-///     `ResolvedTokioRuntime` holds the exact Tokio version and whether the resolved features enable multi-thread.
+///     `TokioResolution` carries the uncached resolution plus the manifests it read.
 /// Why:
-///     The generated manifest pins the resolved version and the generated executor chooses the matching runtime flavor.
+///     The cache key records every manifest the resolution depended on,
+///     and `manifest_paths` is absent when metadata failed so no stale cache entry is written.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type ResolvedTokioRuntime = { version: string; multiThread: boolean };
+/// type TokioResolution = { runtime: ResolvedTokioRuntime | undefined; manifestPaths: string[] | undefined };
 /// ```
-pub(crate) struct ResolvedTokioRuntime {
-    /// Exact resolved Tokio version written into the generated manifest.
-    pub(crate) version: String,
-    /// Whether the resolved Tokio features include `rt-multi-thread`.
-    pub(crate) multi_thread: bool,
+struct TokioResolution {
+    /// The resolved registry Tokio 1.x runtime,
+    /// or no runtime.
+    runtime: Option<ResolvedTokioRuntime>,
+    /// Manifest paths from a successful metadata run,
+    /// or absent on metadata failure.
+    manifest_paths: Option<Vec<String>>,
 }
 
 /// What:
-///     `resolved_tokio_runtime` reads the called crate's resolved graph filtered to the host platform.
+///     `resolved_tokio_runtime` reads the cached Tokio decision or resolves the host graph and stores it.
+/// Why:
+///     A repeat call reuses the decision with its entry and skips the full `cargo metadata` graph lookup.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolvedTokioRuntime(target: CrateTarget, paths: EntryPaths, sourceLock: Uint8Array): ResolvedTokioRuntime | undefined {
+///   const host = hostTargetTriple();
+///   const cached = readCachedTokioDecision(target, paths, sourceLock, host);
+///   if (cached !== undefined) return cached;
+///   const resolution = resolveTokioRuntimeUncached(target, host);
+///   if (resolution.manifestPaths) writeCachedTokioDecision(target, paths, sourceLock, host, resolution.manifestPaths, resolution.runtime);
+///   return resolution.runtime;
+/// }
+/// ```
+pub(crate) fn resolved_tokio_runtime(
+    target: &CrateTarget,
+    paths: &EntryPaths,
+    source_lock: &[u8],
+) -> Result<Option<ResolvedTokioRuntime>, CliError> {
+    // `host_target` gives both the cache key and `cargo metadata --filter-platform` the host platform.
+    let host_target: &str = host_target_triple()?;
+    // A valid cached decision returns without running Cargo metadata again.
+    if let Some(cached) = read_cached_tokio_decision(target, paths, source_lock, host_target) {
+        return Ok(cached);
+    }
+    // `resolution` reads the resolved graph from Cargo metadata for this host platform.
+    let resolution: TokioResolution = resolve_tokio_runtime_uncached(target, host_target)?;
+    // A successful metadata run has the manifest list needed to key the cached decision.
+    if let Some(manifest_paths) = &resolution.manifest_paths {
+        write_cached_tokio_decision(
+            paths,
+            source_lock,
+            host_target,
+            manifest_paths,
+            &resolution.runtime,
+        )?;
+    }
+    // `Ok(...)` returns the freshly resolved runtime or absence.
+    return Ok(resolution.runtime);
+}
+
+/// What:
+///     `resolve_tokio_runtime_uncached` reads the called crate's resolved graph filtered to the host platform.
 /// Why:
 ///     Only normal edges count,
 ///     optional dependencies count only when enabled,
@@ -109,17 +181,16 @@ pub(crate) struct ResolvedTokioRuntime {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function resolvedTokioRuntime(target: CrateTarget): ResolvedTokioRuntime | undefined {
-///   const metadata = cargoMetadata({ manifestPath: target.manifestPath, locked: true, filterPlatform: host });
+/// function resolveTokioRuntimeUncached(target: CrateTarget, hostTarget: string): TokioResolution {
+///   const metadata = cargoMetadata({ manifestPath: target.manifestPath, locked: true, filterPlatform: hostTarget });
 ///   const root = metadata.packages.find(p => p.manifestPath === target.manifestPath);
-///   return walkNormalEdges(metadata, root.id).find(p => isRegistryTokio1(p));
+///   return { runtime: walkNormalEdges(metadata, root.id).find(p => isRegistryTokio1(p)), manifestPaths: localManifests(metadata) };
 /// }
 /// ```
-pub(crate) fn resolved_tokio_runtime(
-    target: &CrateTarget
-) -> Result<Option<ResolvedTokioRuntime>, CliError> {
-    // `host_target_triple` gives `cargo metadata --filter-platform` the platform Cargo is building for.
-    let host_target: &str = host_target_triple()?;
+fn resolve_tokio_runtime_uncached(
+    target: &CrateTarget,
+    host_target: &str,
+) -> Result<TokioResolution, CliError> {
     // `command` is Cargo's own metadata command with the called crate manifest and host platform filter.
     let mut command: MetadataCommand = MetadataCommand::new();
     command.manifest_path(&target.manifest_path);
@@ -133,7 +204,22 @@ pub(crate) fn resolved_tokio_runtime(
     // `exec` runs Cargo metadata; a stale or unreadable graph leaves the existing lock and build errors in place.
     let metadata = match command.exec() {
         Ok(metadata) => metadata,
-        Err(_) => return Ok(None),
+        Err(_) => {
+            return Ok(TokioResolution {
+                runtime: None,
+                manifest_paths: None,
+            });
+        }
+    };
+    // `manifest_paths` lists the manifests this metadata read so the cache key can invalidate on edits.
+    let manifest_paths: Vec<String> = match collect_manifest_paths(&metadata, target) {
+        Some(paths) => paths,
+        None => {
+            return Ok(TokioResolution {
+                runtime: None,
+                manifest_paths: None,
+            });
+        }
     };
     // `called_package` is the package whose manifest the caller named.
     let mut called_package_candidate: Option<&Package> = None;
@@ -145,18 +231,30 @@ pub(crate) fn resolved_tokio_runtime(
     }
     let called_package: &Package = match called_package_candidate {
         Some(package) => package,
-        None => return Ok(None),
+        None => {
+            return Ok(TokioResolution {
+                runtime: None,
+                manifest_paths: Some(manifest_paths),
+            });
+        }
     };
     // `resolve` holds the nodes and normal dependency edges Cargo resolved.
     let resolve = match &metadata.resolve {
         Some(resolve) => resolve,
-        None => return Ok(None),
+        None => {
+            return Ok(TokioResolution {
+                runtime: None,
+                manifest_paths: Some(manifest_paths),
+            });
+        }
     };
     // `pending` is the work stack of package ids still to visit.
     let mut pending: Vec<&PackageId> = Vec::new();
     pending.push(&called_package.id);
     // `visited` records package ids already inspected so cycles terminate.
     let mut visited: Vec<&PackageId> = Vec::new();
+    // `runtime` becomes the reachable registry Tokio 1.x runtime, if any.
+    let mut runtime: Option<ResolvedTokioRuntime> = None;
     // The loop visits every package reachable from the called package through normal edges.
     while let Some(package_id) = pending.pop() {
         // A package reached along two dependency paths needs one visit.
@@ -205,11 +303,12 @@ pub(crate) fn resolved_tokio_runtime(
                     break;
                 }
             }
-            // `Ok(Some(...))` returns the found runtime to the call runner.
-            return Ok(Some(ResolvedTokioRuntime {
+            // `Some(...)` records the found runtime and stops the graph walk.
+            runtime = Some(ResolvedTokioRuntime {
                 version: package.version.to_string(),
                 multi_thread,
-            }));
+            });
+            break;
         }
         // Each outgoing normal dependency joins the stack; dev and build edges never link the library.
         for dependency in &node.deps {
@@ -226,8 +325,46 @@ pub(crate) fn resolved_tokio_runtime(
             }
         }
     }
-    // `Ok(None)` reports that no reachable registry Tokio 1.x package exists.
-    return Ok(None);
+    // `Ok(TokioResolution { ... })` returns the runtime or its absence with the manifests read.
+    return Ok(TokioResolution {
+        runtime,
+        manifest_paths: Some(manifest_paths),
+    });
+}
+
+/// What:
+///     `collect_manifest_paths` lists the called manifest,
+///     workspace manifest and every local package manifest in resolved metadata.
+/// Why:
+///     The cached decision is invalidated when any manifest that selected the graph or features changes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectManifestPaths(metadata: Metadata, target: CrateTarget): string[] {
+///   const paths = [target.manifestPath, join(metadata.workspaceRoot, 'Cargo.toml'), ...metadata.packages.filter(p => !p.source).map(p => p.manifestPath)];
+///   return [...new Set(paths)].sort();
+/// }
+/// ```
+fn collect_manifest_paths(
+    metadata: &Metadata,
+    target: &CrateTarget,
+) -> Option<Vec<String>> {
+    // `paths` collects manifest strings that can be read for the cache key.
+    let mut paths: Vec<String> = Vec::new();
+    // `to_str` refuses a non-UTF-8 called manifest path for the cache key.
+    paths.push(String::from(target.manifest_path.to_str()?));
+    // `metadata.workspace_root` names the workspace manifest beside the workspace lockfile.
+    let workspace_manifest = metadata.workspace_root.join("Cargo.toml");
+    paths.push(String::from(workspace_manifest.as_str()));
+    for package in &metadata.packages {
+        // Registry packages are pinned by the lock; local packages can change features without changing the lock.
+        if package.source.is_none() {
+            paths.push(String::from(package.manifest_path.as_str()));
+        }
+    }
+    paths.sort();
+    paths.dedup();
+    return Some(paths);
 }
 
 /// What:
@@ -254,21 +391,26 @@ fn is_registry_tokio_1(package: &Package) -> bool {
 }
 
 /// What:
-///     `host_target_triple` reads and caches the host target triple from `rustc -vV`.
+///     `host_target_triple` returns the host target triple without spawning a process on common targets.
 /// Why:
-///     Cargo metadata needs the triple for `--filter-platform` so dependencies for other targets stay out.
+///     Cargo metadata needs the triple for `--filter-platform`,
+///     and a repeat call must not pay a `rustc` process to learn it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function hostTargetTriple(): string {
-///   return execFileSync('rustc', ['-vV']).split('\n').find(line => line.startsWith('host: ')).slice(6).trim();
+///   return compileTimeHostTarget() ?? execFileSync('rustc', ['-vV']).split('\n').find(line => line.startsWith('host: ')).slice(6).trim();
 /// }
 /// ```
 fn host_target_triple() -> Result<&'static str, CliError> {
+    // `compile_time_host_target` covers common build targets from compile-time cfg flags.
+    if let Some(host) = compile_time_host_target() {
+        return Ok(host);
+    }
     /// What:
-    ///     `HOST_TARGET_TRIPLE` stores the first lookup result for every later call in this process.
+    ///     `HOST_TARGET_TRIPLE` stores the first fallback lookup result for every later call in this process.
     /// Why:
-    ///     Repeated calls need the host triple without spawning `rustc -vV` again.
+    ///     An uncommon target needs at most one `rustc -vV` process per call.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -282,6 +424,51 @@ fn host_target_triple() -> Result<&'static str, CliError> {
         Ok(host) => return Ok(host.as_str()),
         Err(message) => return Err(CliError::new(message.clone())),
     }
+}
+
+/// What:
+///     `compile_time_host_target` maps compile-time architecture and environment flags to the host triple.
+/// Why:
+///     Reading the target from the binary avoids a `rustc` child process on every call for common targets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function compileTimeHostTarget(): string | undefined {
+///   if (process.platform === 'linux' && cfg.targetEnv === 'gnu' && process.arch === 'x64') return 'x86_64-unknown-linux-gnu';
+///   return undefined;
+/// }
+/// ```
+fn compile_time_host_target() -> Option<&'static str> {
+    // `arch` and `os` name the running binary's architecture and operating system.
+    let arch: &str = std::env::consts::ARCH;
+    let os: &str = std::env::consts::OS;
+    // GNU and musl Linux targets cover the repository's Linux builds.
+    if os == "linux" && cfg!(target_env = "gnu") {
+        if arch == "x86_64" {
+            return Some("x86_64-unknown-linux-gnu");
+        }
+        if arch == "aarch64" {
+            return Some("aarch64-unknown-linux-gnu");
+        }
+    }
+    if os == "linux" && cfg!(target_env = "musl") {
+        if arch == "x86_64" {
+            return Some("x86_64-unknown-linux-musl");
+        }
+        if arch == "aarch64" {
+            return Some("aarch64-unknown-linux-musl");
+        }
+    }
+    // Apple targets in this repository are arm64 only.
+    if os == "macos" && arch == "aarch64" {
+        return Some("aarch64-apple-darwin");
+    }
+    // The Windows MSVC target is listed for completeness even though Windows is out of scope.
+    if os == "windows" && cfg!(target_env = "msvc") && arch == "x86_64" {
+        return Some("x86_64-pc-windows-msvc");
+    }
+    // `None` lets the rustc fallback answer an uncovered target.
+    return None;
 }
 
 /// What:
