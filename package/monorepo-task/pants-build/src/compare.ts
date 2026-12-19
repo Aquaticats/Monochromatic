@@ -4005,7 +4005,10 @@ function probeShellShimSource({
 
 /**
  Source of a mise probe shim that lets a task-run `mise run` handover reach
- the task body while recording every other mise invocation.
+ the task body with only the probe shims on PATH while recording every other
+ mise invocation.
+
+ @param binDirectory - directory holding every probe shim
 
  @param misePath - absolute path of the host mise
 
@@ -4018,11 +4021,13 @@ function probeShellShimSource({
  @returns shell script text
  */
 function probeMiseShimSource({
+  binDirectory,
   misePath,
   nodePath,
   handlerPath,
   capturePath,
 }: {
+  readonly binDirectory: string;
   readonly misePath: string;
   readonly nodePath: string;
   readonly handlerPath: string;
@@ -4031,6 +4036,12 @@ function probeMiseShimSource({
   return [
     '#!/bin/sh',
     'if [ "$1" = "run" ]; then',
+    `  if [ "\${${PROBE_ORIGINAL_PATH_ENV}+set}" != set ]; then`,
+    `    ${PROBE_ORIGINAL_PATH_ENV}=$PATH`,
+    `    export ${PROBE_ORIGINAL_PATH_ENV}`,
+    '  fi',
+    `  PATH=${shellQuote(binDirectory,)}`,
+    '  export PATH',
     `  exec ${shellQuote(misePath,)} "$@"`,
     'fi',
     `exec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote('mise',)} "$@"`,
@@ -4085,6 +4096,7 @@ function probeShimSource({
       throw new Error('probe mise shim needs a host mise path',);
     }
     return probeMiseShimSource({
+      binDirectory,
       misePath,
       nodePath,
       handlerPath,
