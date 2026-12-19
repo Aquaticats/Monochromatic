@@ -145,8 +145,8 @@ export function datedTemplateFileName({
 function bakeStampOf(when: Date,): string {
   return when.toISOString()
     .replaceAll(
-      ':',
-      '-',
+    ':',
+    '-',
     );
 }
 
@@ -175,7 +175,10 @@ function isBakeStamp(stamp: string,): boolean {
   /**
    The moment the stamp would name, with its clock's colons put back.
    */
-  const moment = new Date(`${day}T${clock.replaceAll('-', ':',)}`,);
+  const moment = new Date(`${day}T${clock.replaceAll(
+    '-',
+    ':',
+  )}`,);
   return (!Number.isNaN(moment.getTime(),)) && (bakeStampOf(moment,) === stamp);
 }
 
