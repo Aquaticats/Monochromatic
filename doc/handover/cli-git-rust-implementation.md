@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T07:32:16-05:00)
+### The coordinating session's open work (2026-12-19T07:43:03-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -641,6 +641,23 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Its live-documents branch leaves `task-run` only in the `mvm` Beam backend's shim install,
     which step 29 removes.
     Both wait for `the-generator-package-runs-through-pants`.
+    Push-checks run 50485505710,
+    the first holding steps 22 and 23,
+    was red in four checks that ran through Pants on the runner for the first time:
+    the two fuzz bodies start `mise` (`spawnSync mise ENOENT`),
+    `core-exec`'s targets name `//:notify-send`,
+    which the runner lacks,
+    the oxlint step builds `monorepo-task/cli` and `pants-build`,
+    which have no `BUILD` file,
+    and `monochromatic-lint`'s semantic test got `core/processing-failure`.
+    Local landing checks could not see any of them,
+    because this workstation has every one of those programs.
+    The step 23 agent was sent back at 08:15 to mend each in a shell shaped like the runner.
+    At 07:39 `landing-checks-run-through-pants` was queued
+    (the landing command still runs package checks through `task-run`,
+    which the plan had not named),
+    and at 08:00 `task-ts-readers-move-off-task-ts`,
+    step 28's first half.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,
