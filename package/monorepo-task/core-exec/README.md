@@ -1652,6 +1652,8 @@ each folder once per run,
 and a dependency's failed build stops that package's lint.
 A package whose needed build declares no build task in its `mise.toml` is named by the check as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
+A package with no generated `BUILD` file likewise has no Pants target to ask for its build,
+so the check names it as not looked at instead of failing a Pants resolution.
 A failed build fails the check without linting stale output,
 and the package is recorded red.
 The lint itself needs no task entry,
@@ -1669,7 +1671,7 @@ the summary reading,
 the red verdict,
 the build-before-lint order,
 the imported-dependency build order,
-the not-looked-at line,
+the not-looked-at line for a missing build task and a missing `BUILD` file,
 the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.

@@ -26,6 +26,7 @@ import {
   buildTaskNameOf,
   importSpecifiersOf,
   oxlintBuildNeeds,
+  runBuildTask,
   type OxlintBuildNeeds,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
 
@@ -226,6 +227,22 @@ await describe({
     describe({
       name: buildTaskNameOf.name,
       children: [
+        it({
+          name: 'reports a needed build as unavailable when the package has no Pants BUILD file',
+          fn: async () => {
+            await using fixture = await createFixture();
+            await fixture.write('package/a/nobuild/mise.toml', '[tasks.build]\nextends = "build"\n',);
+            await fixture.write('package/a/nobuild/src/index.ts', "import { one, } from '../dist/final/node/index.mjs';\n",);
+            expect(await runBuildTask({
+              folder: 'package/a/nobuild',
+              cwd: fixture.root,
+            },),).toStrictEqual({
+              status: 1,
+              stdout: '',
+              unavailable: 'it needs a build and has no Pants BUILD file',
+            },);
+          },
+        },),
         it({
           name: 'picks build for imported generated source, build:js when JavaScript output is imported, build for a plain build, and nothing for a Cargo or buildless package',
           fn: async () => {

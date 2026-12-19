@@ -88,7 +88,7 @@ adhoc_tool(
     args=["bin/mutation-parallel.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:flock", "//:podman", "//:systemd-run"],
+    runnable_dependencies=["//:podman", "//:systemd-run"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

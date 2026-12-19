@@ -18,6 +18,10 @@
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
 
 import {
+  posix,
+} from 'node:path';
+
+import {
   createScanner,
   LanguageVariant,
   SyntaxKind,
@@ -1062,36 +1066,152 @@ function spawnCommandsOf(text: string,): string[] {
 }
 
 /**
- Whether the task runs a package script file, such as `node src/cli.ts`.
+ Extract the package-relative JavaScript or TypeScript script files a task body runs.
 
- @param task - resolved task
+ @param body - expanded task body
 
- @returns true when the run body names a JavaScript or TypeScript script
+ @param packagePath - repository-relative package path
+
+ @returns package-relative script paths, sorted and unique
  */
-function taskRunsPackageScript(task: TaskDefinition,): boolean {
+function packageScriptPathsOf({
+  body,
+  packagePath,
+}: {
+  readonly body: string;
+  readonly packagePath: string;
+},): string[] {
   /**
-   Raw run field value.
+   Package-relative script paths named by the body.
    */
-  const run = task.merged
-    .run;
-  /**
-   Run bodies of a single command or of an array of commands.
-   */
-  const bodies: string[] = [];
-  if ((typeof run) === 'string') {
-    bodies.push(run,);
+  const paths = new Set<string>();
+  for (const match of body.matchAll(/\bnode\s+(?:--?[^\s]+\s+)*(?<quote>['"]?)(?<path>[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs))\k<quote>/gu,)) {
+    /**
+     Script path as the task body wrote it.
+     */
+    const rawPath = match.groups
+      ?.path
+      ?? '';
+    let path = rawPath.replaceAll('{{config_root}}/', '',);
+    if (path.startsWith('./',)) {
+      path = path.slice(2,);
+    }
+    if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
+      path = path.slice(packagePath.length + 1,);
+    }
+    if ((path !== '') && (!path.startsWith('/',)) && (!path.startsWith('..',))) {
+      paths.add(path,);
+    }
   }
-  else if (Array.isArray(run,)) {
-    for (const item of run) {
-      if ((typeof item) === 'string') {
-        bodies.push(item,);
+  for (const match of body.matchAll(/execFileSync\(\s*process\.execPath\s*,\s*\[\s*(?<quote>['"])(?<path>[^'"]+\.(?:ts|mts|cts|js|mjs|cjs))\k<quote>/gu,)) {
+    /**
+     Script path from an execFileSync call.
+     */
+    const rawPath = match.groups
+      ?.path
+      ?? '';
+    let path = rawPath.replaceAll('{{config_root}}/', '',);
+    if (path.startsWith('./',)) {
+      path = path.slice(2,);
+    }
+    if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
+      path = path.slice(packagePath.length + 1,);
+    }
+    if ((path !== '') && (!path.startsWith('/',)) && (!path.startsWith('..',))) {
+      paths.add(path,);
+    }
+  }
+  return [...paths].toSorted();
+}
+
+/**
+ Collect literal child_process commands from the given package script files and the
+ relative modules they import, staying inside the package.
+
+ @param sourceScriptFiles - each package-relative source file's commands and imports
+
+ @param entryPaths - package-relative script files the task runs
+
+ @returns sorted command names
+ */
+function scriptCommandsReachedFrom({
+  sourceScriptFiles,
+  entryPaths,
+}: {
+  readonly sourceScriptFiles: Readonly<Record<string, {
+    readonly commands: readonly string[];
+    readonly imports: readonly string[];
+  }>>;
+  readonly entryPaths: readonly string[];
+},): string[] {
+  /**
+   Commands reached from the entry scripts.
+   */
+  const commands = new Set<string>();
+  /**
+   Files still to visit.
+   */
+  const queue = [...entryPaths];
+  /**
+   Files already visited.
+   */
+  const visited = new Set<string>();
+  while (queue.length > 0) {
+    /**
+     File being visited.
+     */
+    const file = queue.shift();
+    if ((file === undefined) || visited.has(file,)) {
+      continue;
+    }
+    visited.add(file,);
+    /**
+     Source file metadata, when the scanner recorded it.
+     */
+    const source = sourceScriptFiles[file];
+    if (source === undefined) {
+      continue;
+    }
+    for (const command of source.commands) {
+      commands.add(command,);
+    }
+    for (const specifier of source.imports) {
+      /**
+       Import target normalized inside the package.
+       */
+      const base = posix.normalize(posix.join(posix.dirname(file,), specifier,),);
+      if (base.startsWith('..',)) {
+        continue;
+      }
+      /**
+       Extension the specifier named, empty for a directory-style specifier.
+       */
+      const extension = posix.extname(base,);
+      /**
+       Target path without its extension, for trying another extension.
+       */
+      const withoutExtension = extension === '' ? base : base.slice(0, -extension.length,);
+      for (const candidate of [
+        base,
+        `${withoutExtension}.ts`,
+        `${withoutExtension}.tsx`,
+        `${withoutExtension}.mts`,
+        `${withoutExtension}.cts`,
+        `${withoutExtension}.js`,
+        `${withoutExtension}.mjs`,
+        `${withoutExtension}.cjs`,
+        `${base}/index.ts`,
+        `${base}/index.tsx`,
+        `${base}/index.js`,
+      ]) {
+        if (Object.hasOwn(sourceScriptFiles, candidate,)) {
+          queue.push(candidate,);
+          break;
+        }
       }
     }
   }
-  return bodies.some(function runsScript(body: string,) {
-    return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(body,)
-      || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(body,);
-  },);
+  return [...commands].toSorted();
 }
 
 /**
@@ -1194,9 +1314,15 @@ function hostSignalsOf({
   /**
    Commands of package scripts this task runs.
    */
-  const packageScriptCommands = ((info !== undefined) && taskRunsPackageScript(task,))
-    ? info.scriptCommands
-    : [];
+  const packageScriptCommands = info === undefined
+    ? []
+    : scriptCommandsReachedFrom({
+      sourceScriptFiles: info.sourceScriptFiles,
+      entryPaths: packageScriptPathsOf({
+        body,
+        packagePath: task.packagePath,
+      },),
+    },);
   for (const command of packageScriptCommands) {
     hostBinaries.add(command,);
   }
