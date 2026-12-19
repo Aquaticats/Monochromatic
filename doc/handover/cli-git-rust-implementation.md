@@ -629,8 +629,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     step 28 (delete the `task.ts` files `task-run` reads) and step 29,
     one after another.
     Step 23 landed at 07:07:51 (`core-exec` cut over,
-    18 compared at 0 mismatched)
-    and step 22 at 07:08:46,
+    18 compared at 0 mismatched) and step 22 at 07:08:46,
     so no workflow or action names `task-run`;
     a wait for the first finished push-check run holding step 22 was started at 07:09.
     `core-exec:test:unit` was red on `main` before step 23,
