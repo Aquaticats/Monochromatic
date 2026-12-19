@@ -24,7 +24,7 @@ import {
 /**
  The scratch folder every removal here is of, which is where a run of the name `copy-route` writes.
  */
-const FOLDER = '/home/temp/agent/copy-route-scratch';
+const FOLDER = '/fixture/homedir/temp/agent/copy-route-scratch';
 
 /**
  One folder of a fixture given back its owner bits: the `mnt` folder a container build left of mode `0o100`.

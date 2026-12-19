@@ -106,13 +106,13 @@ Open:
   7.2 MB);
   the owner chose to keep them.
 - `Text/Reference/Health` is a Git working tree whose Git directory lives outside `~/Plain`.
-  Its pointer named the Bazzite path `/var/home/user/.local/share/health-records-git`,
+  Its pointer named the Bazzite path `~/.local/share/health-records-git`,
   which does not exist on CachyOS;
   the directory was restored at 2026-11-26T00:00:19-05:00 from the old Bazzite NVMe (`old-nvme-p2`,
   mounted read-only) to `~/.local/share/health-records-git` (`git fsck` clean;
   last commit `cf05c3f`,
   2026-09-25T03:46:26-04:00),
-  and `Health/.git` now reads `gitdir: /home/user/.local/share/health-records-git`.
+  and `Health/.git` now reads `gitdir: ~/.local/share/health-records-git`.
   206 of its 222 tracked files equal `HEAD`;
   16 differ (14 Git LFS PDFs in `dist/`,
   `provider-requests.html`,

@@ -3,11 +3,11 @@
 ## Symptom
 
 On 2026-11-02,
-`ocr scan --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0` from `/var/home/user/Monochromatic` reported:
+`ocr scan --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0` from `~/Monochromatic` reported:
 
 ```text
 load resume session: open resume session "efa76c36-6fb5-484b-a7a4-c84b21a7ed39"
-open /home/user/.opencodereview/sessions/var-home-user-Monochromatic/efa76c36-6fb5-484b-a7a4-c84b21a7ed39.jsonl: no such file or directory
+open ~/.opencodereview/sessions/var-home-user-Monochromatic/efa76c36-6fb5-484b-a7a4-c84b21a7ed39.jsonl: no such file or directory
 ```
 
 These are excerpts of the diagnostic;
@@ -18,7 +18,7 @@ The repository's default session listing showed an unrelated August session.
 The requested file exists at:
 
 ```text
-/home/user/.opencodereview/sessions/home-user-Monochromatic/efa76c36-6fb5-484b-a7a4-c84b21a7ed39.jsonl
+~/.opencodereview/sessions/home-user-Monochromatic/efa76c36-6fb5-484b-a7a4-c84b21a7ed39.jsonl
 ```
 
 The missing-file error is explained by the repository path alias.
@@ -33,8 +33,8 @@ Source read at tag `v1.13.3`,
 commit `375f64cd6f67a48a135da83cfcf59c52669a09cb`.
 
 The filesystem inspection found `/home -> var/home`.
-`stat` reported the same directory inode for `/home/user/Monochromatic` and `/var/home/user/Monochromatic`.
-The saved `session_start.cwd` is `/home/user/Monochromatic`.
+`stat` reported the same directory inode for `~/Monochromatic` through `/home` and through `/var/home`.
+The saved `session_start.cwd` is `~/Monochromatic`.
 
 ### Scan uses the supplied absolute path spelling
 
@@ -115,8 +115,8 @@ Read-only inspection succeeded:
 
 ```sh
 # Run from the checkout; explicitly preserve the recorded repository spelling.
-ocr session show efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --repo /home/user/Monochromatic
-ocr session list --repo /home/user/Monochromatic --limit 0
+ocr session show efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --repo ~/Monochromatic
+ocr session list --repo ~/Monochromatic --limit 0
 ```
 
 The target session reports `full_scan`,
@@ -145,7 +145,7 @@ The same read-only command with the physical path reproduces the lookup error:
 
 ```sh
 # This selects a different storage directory despite identifying the same checkout.
-ocr session show efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --repo /var/home/user/Monochromatic
+ocr session show efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --repo ~/Monochromatic
 ```
 
 ### Isolated scan probe
@@ -156,10 +156,12 @@ Both invocations used that home and an intentionally unconfigured provider:
 
 ```sh
 # OCR_PROBE_HOME names the disposable home containing the copied session, not the real home.
-HOME="$OCR_PROBE_HOME" ocr scan --repo /var/home/user/Monochromatic \
+# Physical spelling through /var/home.
+HOME="$OCR_PROBE_HOME" ocr scan --repo ~/Monochromatic \
   --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0 \
   --provider ocr-session-lookup-probe-unconfigured
-HOME="$OCR_PROBE_HOME" ocr scan --repo /home/user/Monochromatic \
+# Logical spelling through /home.
+HOME="$OCR_PROBE_HOME" ocr scan --repo ~/Monochromatic \
   --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0 \
   --provider ocr-session-lookup-probe-unconfigured
 ```
@@ -215,7 +217,7 @@ Select the original repository spelling explicitly:
 
 ```sh
 # Checkpoint lookup and acceptance verified using the isolated probe.
-ocr scan --repo /home/user/Monochromatic \
+ocr scan --repo ~/Monochromatic \
   --resume efa76c36-6fb5-484b-a7a4-c84b21a7ed39 --timeout 0
 ```
 
@@ -229,7 +231,7 @@ and did not start a live scan.
 
 ## What does not work
 
-- Changing to `/var/home/user`:
+- Changing to the physical home spelling (`~` under `/var/home`):
   the reported error selects `var-home-user`,
   another storage namespace.
 - Listing without the recorded `--repo` spelling:

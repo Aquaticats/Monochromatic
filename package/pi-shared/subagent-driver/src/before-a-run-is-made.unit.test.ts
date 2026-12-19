@@ -489,7 +489,7 @@ await describe({
           name: 'says nothing about a home that is a place and a run name that names one folder under it',
           fn: async () => {
             expect(scratchFolderProblemIn({
-              agentScratchFolder: '/home/a/temp/agent',
+              agentScratchFolder: '/fixture/homedir/temp/agent',
               runName: 'copy-route',
             },),).toEqual({},);
           },
@@ -523,12 +523,12 @@ await describe({
              What the check answered about a name whose folder would land elsewhere.
              */
             const answer = scratchFolderProblemIn({
-              agentScratchFolder: '/home/a/temp/agent',
+              agentScratchFolder: '/fixture/homedir/temp/agent',
               runName: '../../somebody-else',
             },);
             expect(answer.problem,).toContain('holds a path separator',);
             expect(answer.problem,).toContain('../../somebody-else',);
-            expect(answer.problem,).toContain('/home/a/temp/agent',);
+            expect(answer.problem,).toContain('/fixture/homedir/temp/agent',);
           },
         },),
         it({
@@ -538,7 +538,7 @@ await describe({
              What the check answered about the empty run name.
              */
             const answer = scratchFolderProblemIn({
-              agentScratchFolder: '/home/a/temp/agent',
+              agentScratchFolder: '/fixture/homedir/temp/agent',
               runName: '',
             },);
             expect(answer.problem,).toBe('the run has no name, so no scratch folder of its own may be named',);
@@ -798,7 +798,7 @@ await describe({
                 };
               },
               sessionPath: '/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
             },);
             expect(answer.problem,).toBeUndefined();
@@ -830,7 +830,7 @@ await describe({
                 };
               },
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
             },);
             expect(problem.problem,).toContain('Cannot find module',);
@@ -838,7 +838,7 @@ await describe({
             expect(asked[0]?.command,).toBe('pi',);
             expect(asked[0]?.words,).toEqual(['--help',],);
             expect(asked[0]?.environment?.PATH,).toBe('/session/bin',);
-            expect(asked[0]?.environment?.HOME,).toBe('/home/a',);
+            expect(asked[0]?.environment?.HOME,).toBe('/fixture/homedir',);
           },
         },),
         it({
@@ -853,7 +853,7 @@ await describe({
                 };
               },
               sessionPath: '/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
             },)).problem,).toContain('error while loading shared libraries',);
           },
@@ -876,7 +876,7 @@ await describe({
             const first = await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -888,7 +888,7 @@ await describe({
             const second = await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -916,14 +916,14 @@ await describe({
                 askedAt: tooOld,
                 outcome: 'starts',
                 sessionPath: '/session/bin',
-                home: '/home/a',
+                home: '/fixture/homedir',
                 folder: '/repo',
               },),
             );
             await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -931,21 +931,21 @@ await describe({
             await piProblemIn({
               run,
               sessionPath: '/other/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
             await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/b',
+              home: '/fixture/other-homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
             await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/other-repo',
               runsFolder: folder.path,
             },);
@@ -967,7 +967,7 @@ await describe({
             const first = await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -980,7 +980,7 @@ await describe({
             const second = await piProblemIn({
               run,
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -1007,7 +1007,7 @@ await describe({
                 };
               },
               sessionPath: '/session/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
               runsFolder: folder.path,
             },);
@@ -1029,7 +1029,7 @@ await describe({
                 };
               },
               sessionPath: '/bin',
-              home: '/home/a',
+              home: '/fixture/homedir',
               folder: '/repo',
             },)).problem,).toContain('spawn pi ENOENT',);
           },

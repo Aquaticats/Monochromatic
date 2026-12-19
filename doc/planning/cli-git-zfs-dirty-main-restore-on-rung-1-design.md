@@ -1188,7 +1188,7 @@ which agrees with the reviewer's P5.
 A copy of the main checkout's `.git` names places outside a clone of it:
 `<common>/worktrees` held 187 registrations whose `gitdir` files spell absolute paths (the reviewer read 188;
 the count churns;
-the first was `/var/home/user/Monochromatic/.claude/worktrees/add-explains-slow-route/.git`),
+the first was `~/Monochromatic/.claude/worktrees/add-explains-slow-route/.git`),
 one remote named `origin`,
 and the repository's four hooks (`post-checkout`,
 `post-commit`,

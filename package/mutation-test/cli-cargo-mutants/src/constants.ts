@@ -204,7 +204,7 @@ export const searchProgram = 'rg';
 /**
  Task runner that starts the campaign task.
  */
-export const taskRunnerProgram = 'mise';
+export const taskRunnerProgram = 'pants';
 
 /**
  Program that probes, once and without waiting, the kernel lock the earlier release of this package took on a slot file or an

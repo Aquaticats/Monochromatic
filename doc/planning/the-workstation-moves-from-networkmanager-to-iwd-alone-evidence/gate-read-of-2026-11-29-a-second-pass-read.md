@@ -56,7 +56,7 @@ I re-opened every record line I cite,
 and the ones I sampled at the end still say what I quote);
 the design round's report (388 lines).
 
-Primary sources opened (scratch clones under `/home/user/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/src/`):
+Primary sources opened (scratch clones under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/src/`):
 iwd at `d003d0e593323b3de427f01284ede81ba61e9dcc` (`git describe` says `3.12`);
 ell at `002b32d7c091993c5036956bf92d2444aca1c799` (`0.83`);
 NetworkManager at tag `1.58.1` (`7406dfbcc35beed79bf2734e3e7376ead320bd99`,
@@ -163,7 +163,7 @@ no synthetic load,
 no commit.
 Git was run as plain `git` for the clones only.
 The review is the only file I meant to keep.
-Everything else I made is scratch under `/home/user/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/`,
+Everything else I made is scratch under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/`,
 for the starter to delete:
 `src/` (118 MiB:
 clones of iwd,

@@ -59,7 +59,7 @@ against zheermao19's 12):
   not the shipped page;
   `archive-revision-refused` (1) is a guard working (the same section).
 
-The full line-by-line read is kept at `/var/home/user/temp/agent/x15-fix/reads/zheermao20-read.md`;
+The full line-by-line read is kept at `~/temp/agent/x15-fix/reads/zheermao20-read.md`;
 this section keeps every departure it found.
 
 ### Seats and meters
@@ -735,7 +735,7 @@ Of the 134,
 retried and answered),
 7 carry `schema-mismatch` and 4 carry `voice lost`.
 Three decision lines read `keeping the fallback`.
-The full read is kept at `/var/home/user/temp/agent/x15-fix/reads/CuspariaKLSY20-read.md`;
+The full read is kept at `~/temp/agent/x15-fix/reads/CuspariaKLSY20-read.md`;
 this section keeps every departure it found.
 
 The repair lane ran 02:52:54 UTC to 02:58:19 UTC,

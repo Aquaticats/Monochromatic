@@ -42,14 +42,14 @@ and "Maintenance audit".
 ## Clone and revision
 
 - Clone path:
-  `/home/user/temp/agent/modd-source-for-garage-watcher-vet-2026-11-25`.
+  `~/temp/agent/modd-source-for-garage-watcher-vet-2026-11-25`.
 - Clone command,
   from the parent directory,
   exit status 0:
 
   ```bash
   gh repo clone cortesi/modd \
-    "/home/user/temp/agent/modd-source-for-garage-watcher-vet-2026-11-25" \
+    "~/temp/agent/modd-source-for-garage-watcher-vet-2026-11-25" \
     -- --depth 1 --branch v0.8
   ```
 
@@ -79,12 +79,12 @@ and "Maintenance audit".
   on CachyOS,
   Linux 7.3.5-2-cachyos,
   x86_64,
-  in `/home/user/Monochromatic` on branch `main`.
+  in `~/Monochromatic` on branch `main`.
 
 ## Repository-wide search for this candidate's name
 
 Commands,
-run from `/home/user/Monochromatic`:
+run from `~/Monochromatic`:
 
 ```bash
 rg -c -i '\bmodd\b' \

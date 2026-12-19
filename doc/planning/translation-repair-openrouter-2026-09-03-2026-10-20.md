@@ -669,7 +669,7 @@ no `DEFECTS` line,
 and none of `REATTEMPT`,
 `STALLED`,
 `mdx-downgraded` or `StreamOverrunError`.
-The full line-by-line read is kept at `/var/home/user/temp/agent/x15-fix/reads/zheermao19-read.md`;
+The full line-by-line read is kept at `~/temp/agent/x15-fix/reads/zheermao19-read.md`;
 this section keeps every departure it found.
 
 ### Seats and meters

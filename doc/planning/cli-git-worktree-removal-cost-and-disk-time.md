@@ -99,7 +99,7 @@ with `git worktree list --porcelain` and one `lstat` per path
 - The second read at 2026-11-10T18:52:12-05:00 saw 491 worktrees and 24 ordinary directories,
   because agents add and remove worktrees while this runs.
 - The plain ones are the main checkout's `follow-ups-059` (inode 420039) and
-  a set of worktrees under `/var/home/user/temp/agent/` (for example `music-player-production`,
+  a set of worktrees under `~/temp/agent/` (for example `music-player-production`,
   inode 906680,
   and the `depot-*` control worktrees),
   all older than the ladder.

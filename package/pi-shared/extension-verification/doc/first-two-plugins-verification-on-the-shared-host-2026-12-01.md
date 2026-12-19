@@ -659,7 +659,7 @@ each in its own `systemd-run --user --scope --slice=agent-work.slice` with `Memo
 
 The failing run kept as evidence is the package's own test suite before the fix of 2026-12-01T14:30:01-05:00:
 `sets HOME to a throwaway folder and puts back the one it found` failed
-with `expected '/home/user' to not equal '/home/user'`,
+with `expected '~' to not equal '~'`,
 because the runner returned its promise from inside a `using` scope,
 which ends when the async function returns.
 
@@ -765,6 +765,6 @@ whose commit time is 2026-12-01T09:44:39-05:00.
 The same text,
 with the run logs beside it,
 is at
-`/home/user/temp/agent/pi-shared-one-fake-pi-host-and-one-verification-runner-in-a-package-of-their-own-and-the-first-two-plugins-verification-calls-them-scratch/keep/report.md`,
+`~/temp/agent/pi-shared-one-fake-pi-host-and-one-verification-runner-in-a-package-of-their-own-and-the-first-two-plugins-verification-calls-them-scratch/keep/report.md`,
 which expires a day after its last change;
 this file is the record that stays.

@@ -84,11 +84,11 @@ The issue requirements that remain authoritative include:
 The plan is based on these inspected sources:
 
 - Installed `@narumitw/pi-goal` version `0.12.0`:
-  `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal/`.
+  `~/.pi/agent/npm/node_modules/@narumitw/pi-goal/`.
 - Installed stale blocker implementation:
-  `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`.
+  `~/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`.
 - Upstream source clone at commit `45c290b36e2090d60e871d6d1bc8831ba83bce01`:
-  `/var/home/user/temp/agent/pi-extensions-2026-07-15/`.
+  `~/temp/agent/pi-extensions-2026-07-15/`.
 - Pi extension documentation for installed Pi `0.80.6`:
   `node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
 - Pi session format and active-branch APIs:
@@ -1392,7 +1392,7 @@ npm:@narumitw/pi-goal
 and add:
 
 ```text
-/var/home/user/Monochromatic/package/pi-plugin/goal
+~/Monochromatic/package/pi-plugin/goal
 ```
 
 Use Pi's package commands or an equivalent scoped settings edit that preserves every unrelated package entry.
@@ -1459,7 +1459,7 @@ Implementation and global migration completed on 2026-07-17.
 The global Pi package list contains exactly one repository goal source:
 
 ```text
-/var/home/user/Monochromatic/package/pi-plugin/goal
+~/Monochromatic/package/pi-plugin/goal
 ```
 
 It contains no `npm:@narumitw/pi-goal` entry.

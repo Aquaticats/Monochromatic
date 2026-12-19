@@ -145,7 +145,7 @@ Whole output:
 ```text
 cargo-shadow lean:
 ```
-removed tree /home/ubuntu/world-2/base/0d/000000000199 (device 2049 inode 256143):
+removed tree ~/world-2/base/0d/000000000199 (device 2049 inode 256143):
 its workspace /mnt/b/ws is gone;
 idle for 864000 s,
 longer than 604800 s;
@@ -162,7 +162,7 @@ kept 199;
 skipped 0
 
 ```text
-why /home/ubuntu/world-2/base/0d/000000000199:
+why ~/world-2/base/0d/000000000199:
 ```
 removed:
 its workspace /mnt/b/ws is gone;
@@ -412,7 +412,7 @@ kept 200;
 skipped 0
 
 ```text
-why /home/ubuntu/world-4/base/0d/000000000199:
+why ~/world-4/base/0d/000000000199:
 ```
 kept,
 because its workspace /mnt/b/ws exists or cannot be shown to be gone:
@@ -439,7 +439,7 @@ with the two-hundredth tree's ledger naming `/mnt/b/ws`:
 
 - with the binary of this branch:
   > cargo-shadow lean:
-   removed tree /home/ubuntu/world-control-final/base/0d/000000000199 ...:
+   removed tree ~/world-control-final/base/0d/000000000199 ...:
    its workspace /mnt/b/ws is gone;
    idle for 864000 s,
    longer than 604800 s;

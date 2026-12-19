@@ -207,7 +207,7 @@ export async function sessionFileInTheRecordOf({ runFolder, }: { readonly runFol
 
  @example
  ```ts
- await writeTheRecordOfASessionFile({ runFolder: '/runs/a-1', sessionFile: '/home/a/.pi/agent/sessions/--w--/t_i.jsonl', },);
+ await writeTheRecordOfASessionFile({ runFolder: '/runs/a-1', sessionFile: '~/.pi/agent/sessions/--w--/t_i.jsonl', },);
  ```
  */
 export async function writeTheRecordOfASessionFile({

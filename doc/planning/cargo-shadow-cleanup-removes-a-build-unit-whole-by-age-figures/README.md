@@ -20,7 +20,7 @@ the page says at each figure when it was read.
 ### `count-build-base-trees.ts` and `build-base-trees-2026-11-29.txt`
 
 What it does:
-lists every shard directory of `/home/user/.cargo/build` once,
+lists every shard directory of `~/.cargo/build` once,
 `stat`s each tree,
 and lists each tree to three directories deep to find its profile directories,
 which is what `profile_dirs_read` does (`package/cargo-shadow/cli/src/lean_build_trees/profile_directories.rs:146-190`).
@@ -28,7 +28,7 @@ It reads nothing below a profile directory,
 and it deletes nothing.
 
 Command:
-`node count-build-base-trees.ts /home/user/.cargo/build 7`
+`node count-build-base-trees.ts ~/.cargo/build 7`
 
 What it printed,
 read at 2026-11-29T05:54:19-05:00:
@@ -59,7 +59,7 @@ then how many checkouts pin each name.
 It reads one key of each file and nothing else.
 
 Command:
-`node count-worktree-toolchain-pins.ts . /home/user/.rustup`
+`node count-worktree-toolchain-pins.ts . ~/.rustup`
 
 What it printed,
 run at 2026-11-29T07:27:52-05:00:
@@ -84,8 +84,8 @@ the four toolchain folders,
 and how many shard directories each of them holds.
 
 Command:
-`ls /home/user/.cargo/build`,
-`ls /home/user/.cargo/build/toolchain`,
+`ls ~/.cargo/build`,
+`ls ~/.cargo/build/toolchain`,
 and `ls <each toolchain folder> | wc --lines`.
 
 What it printed,
@@ -111,7 +111,7 @@ which is not what the tool does per profile directory,
 and the page says so where it uses that figure.
 
 Command:
-`node read-units-and-ages.ts /home/user/.cargo/build --shards 00,01 --json <summary>` for sample 1,
+`node read-units-and-ages.ts ~/.cargo/build --shards 00,01 --json <summary>` for sample 1,
 and the same with the toolchain folder as the base for samples 2 and 3.
 
 What the three printed,

@@ -26,7 +26,7 @@ no `cargo`,
 `cargo-shadow`,
 `systemctl` or `systemd-run`,
 no post to GitHub.
-Its only writes are under `/home/user/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/`.
+Its only writes are under `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/`.
 
 ## What was read, and how
 
@@ -1469,7 +1469,7 @@ so every effect below is reasoned from code I read:
 
 ## Side effects of the read
 
-- `/home/user/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/` (mode 700) holds `keep/review.md`,
+- `~/temp/agent/second-pass-of-cargo-shadow-0.1.5-alpha.29-2026-12-01/` (mode 700) holds `keep/review.md`,
   `new/` and `old/` (exports of the crate at the two tags),
   `src.diff` and `readme.diff`,
   and `systemd-source/` (four files of systemd's source and manual fetched with `gh api`,

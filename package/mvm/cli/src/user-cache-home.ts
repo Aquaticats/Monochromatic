@@ -30,9 +30,9 @@ import {
 
  @example
  ```ts
- userCacheHome({ home: '/home/somebody', xdgCacheHome: '' });               // '/home/somebody/.cache'
- userCacheHome({ home: '/home/somebody', xdgCacheHome: '/var/cache/user' }); // '/var/cache/user'
- userCacheHome({ home: '/home/somebody', xdgCacheHome: 'cache' });           // '/home/somebody/.cache'
+ userCacheHome({ home: '~', xdgCacheHome: '' });               // '~/.cache'
+ userCacheHome({ home: '~', xdgCacheHome: '/var/cache/user' }); // '/var/cache/user'
+ userCacheHome({ home: '~', xdgCacheHome: 'cache' });           // '~/.cache'
  ```
  */
 export function userCacheHome({

@@ -168,7 +168,7 @@ function field({
 
  @example
  ```ts
- const read = await keyInPisCredentialFile({ home: '/home/a', },);
+ const read = await keyInPisCredentialFile({ home: '~', },);
  ```
  */
 async function keyInPisCredentialFile({
@@ -235,7 +235,7 @@ async function keyInPisCredentialFile({
 
  @example
  ```ts
- const read = await keyInTheCheckoutStore({ checkoutFolder: '/repo', environment: process.env, home: '/home/a', },);
+ const read = await keyInTheCheckoutStore({ checkoutFolder: '/repo', environment: process.env, home: '~', },);
  ```
  */
 async function keyInTheCheckoutStore({
@@ -317,7 +317,7 @@ async function keyInTheCheckoutStore({
 
  @example
  ```ts
- const found = await resolveNeuralwattKey({ environment: process.env, home: '/home/a', checkoutFolder: '/repo', },);
+ const found = await resolveNeuralwattKey({ environment: process.env, home: '~', checkoutFolder: '/repo', },);
  ```
  */
 export async function resolveNeuralwattKey({

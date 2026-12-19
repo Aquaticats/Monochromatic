@@ -543,12 +543,12 @@ have no Wayland DnD).
 
 ## Branches and worktrees
 
-- `feat/file-manager-qt` at `/var/home/user/worktrees/file-manager-qt`:
+- `feat/file-manager-qt` at `~/worktrees/file-manager-qt`:
    the Qt spike,
    the three Qt/winit troubleshooting docs,
    and a require-rustdoc linter change (cxx-qt files exempt `use` and trait-impl items).
    Pushed to `Aquaticat/Monochromatic`.
-- `feat/file-manager-gtk` at `/var/home/user/worktrees/file-manager-gtk`:
+- `feat/file-manager-gtk` at `~/worktrees/file-manager-gtk`:
    the GTK spike and this handover.
    Pushed.
 - `main`:

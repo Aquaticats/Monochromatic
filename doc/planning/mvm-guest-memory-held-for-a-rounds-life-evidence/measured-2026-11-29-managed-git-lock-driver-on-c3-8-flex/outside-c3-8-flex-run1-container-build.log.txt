@@ -1,523 +1,523 @@
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:44:46.400-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:44:46.400-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:44:48.413-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:44:48.413-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:10.531-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:10.531-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:45:12.548-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:45:12.548-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:34.579-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:34.579-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:45:36.594-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:45:36.594-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:58.616-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:45:58.616-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:00.632-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:00.632-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:46:22.646-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:46:22.646-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:24.663-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:24.663-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:46:46.687-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:46:46.687-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:48.705-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:46:48.705-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:10.726-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:10.726-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:47:12.740-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:47:12.740-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:34.759-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:34.759-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:47:36.773-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:47:36.773-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:58.829-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:47:58.829-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:00.844-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:00.844-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:48:22.896-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:48:22.896-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:24.910-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:24.910-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:48:46.966-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:48:46.966-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:48.979-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:48:48.979-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:11.030-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:11.030-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:49:13.041-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:49:13.041-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:35.066-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:35.066-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:49:37.076-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:49:37.076-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:59.135-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:49:59.135-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:01.150-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:01.150-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:50:23.208-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:50:23.208-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:25.222-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:25.222-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:50:47.280-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:50:47.280-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:49.316-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:50:49.316-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:11.357-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:11.357-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:51:13.374-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:51:13.374-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:35.413-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:35.413-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:51:37.431-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:51:37.431-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:59.467-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:51:59.467-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:01.480-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:01.480-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:52:23.513-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:52:23.513-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:25.527-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:25.527-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:52:47.542-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:52:47.542-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:49.557-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:52:49.557-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:11.574-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:11.574-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:53:13.589-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:53:13.589-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:35.609-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:35.609-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:53:37.624-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:53:37.624-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:59.656-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:53:59.656-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:01.670-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:01.670-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:54:23.701-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:54:23.701-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:25.716-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:25.716-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:54:47.746-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:54:47.746-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:49.753-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:54:49.753-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:11.782-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:11.782-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:55:13.796-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:55:13.796-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:35.822-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:35.822-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:55:37.838-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:55:37.838-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:59.865-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:55:59.865-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:01.881-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:01.881-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:56:23.903-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:56:23.903-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:25.919-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:25.919-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:56:47.937-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:56:47.937-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:49.952-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:56:49.952-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:57:11.973-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:57:11.973-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:57:13.989-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:57:13.989-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:57:36.007-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:57:36.007-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:57:38.021-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:57:38.021-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:00.049-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:00.049-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:02.065-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:02.065-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:24.122-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:24.122-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:26.139-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:26.139-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:48.197-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:58:48.197-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:50.209-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:58:50.209-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:59:12.235-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:59:12.235-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:59:14.246-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:59:14.246-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:59:36.300-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-29T23:59:36.300-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:59:38.310-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-29T23:59:38.310-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:00.359-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:00.359-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:02.366-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:02.366-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:24.415-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:24.415-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:26.419-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:26.419-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:48.465-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:00:48.465-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:50.481-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:00:50.481-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:01:12.511-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:01:12.511-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:01:14.526-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:01:14.526-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:01:36.567-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:01:36.567-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:01:38.583-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:01:38.583-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:00.623-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:00.623-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:02.642-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:02.642-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:24.685-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:24.685-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:26.699-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:26.699-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:48.730-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:02:48.730-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:50.745-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:02:50.745-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:03:12.762-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:03:12.762-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:03:14.775-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:03:14.775-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:03:36.798-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:03:36.798-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:03:38.820-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:03:38.820-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:00.845-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:00.845-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:02.860-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:02.860-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:24.893-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:24.893-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:26.915-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:26.915-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:48.946-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:04:48.946-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:50.963-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:04:50.963-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:05:12.992-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:05:12.992-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:05:15.006-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:05:15.006-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:05:37.034-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:05:37.034-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:05:39.048-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:05:39.048-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:01.075-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:01.075-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:03.089-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:03.089-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:25.123-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:25.123-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:27.139-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:27.139-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:49.165-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:06:49.165-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:51.182-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:06:51.182-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:07:13.206-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:07:13.206-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:07:15.228-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:07:15.228-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:07:37.250-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:07:37.250-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:07:39.264-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:07:39.264-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:01.323-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:01.323-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:03.346-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:03.346-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:25.404-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:25.404-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:27.422-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:27.422-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:49.473-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:08:49.473-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:51.487-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:08:51.487-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:09:13.548-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:09:13.548-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:09:15.561-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:09:15.561-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:09:37.613-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:09:37.613-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:09:39.624-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:09:39.624-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:01.667-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:01.667-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:03.675-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:03.675-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:25.725-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:25.725-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:27.732-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:27.732-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:49.775-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:10:49.775-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:51.781-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:10:51.781-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:11:13.828-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:11:13.828-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:11:15.843-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:11:15.843-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:11:37.887-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:11:37.887-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:11:39.907-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:11:39.907-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:01.953-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:01.953-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:03.968-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:03.968-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:26.009-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:26.009-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:28.026-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:28.026-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:50.052-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:12:50.052-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:52.072-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:12:52.072-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:13:14.115-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:13:14.115-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:13:16.131-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:13:16.131-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:13:38.159-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:13:38.159-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:13:40.174-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:13:40.174-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:02.213-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:02.213-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:04.229-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:04.229-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:26.262-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:26.262-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:28.277-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:28.277-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:50.297-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:14:50.297-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:52.315-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:14:52.315-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:15:14.347-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:15:14.347-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:15:16.363-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:15:16.363-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:15:38.396-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:15:38.396-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:15:40.410-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:15:40.410-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:02.438-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:02.438-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:04.452-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:04.452-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:26.470-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:26.470-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:28.485-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:28.485-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:50.513-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:16:50.513-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:52.529-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:16:52.529-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:17:14.551-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:17:14.551-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:17:16.566-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:17:16.566-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:17:38.587-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:17:38.587-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:17:40.611-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:17:40.611-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:02.632-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:02.632-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:04.646-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:04.646-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:26.710-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:26.710-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:28.728-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:28.728-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:50.785-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:18:50.785-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:52.801-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:18:52.801-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:19:14.857-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:19:14.857-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:19:16.863-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:19:16.863-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:19:38.919-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:19:38.919-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:19:40.929-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:19:40.929-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:02.983-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:02.983-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:04.994-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:04.994-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:27.046-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:27.046-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:29.053-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:29.053-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:51.105-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:20:51.105-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:53.113-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:20:53.113-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:21:15.161-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:21:15.161-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:21:17.176-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:21:17.176-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:21:39.223-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:21:39.223-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:21:41.239-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:21:41.239-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:03.277-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:03.277-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:05.289-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:05.289-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:27.329-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:27.329-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:29.344-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:29.344-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:51.383-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:22:51.383-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:53.397-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:22:53.397-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:23:15.430-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:23:15.430-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:23:17.444-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:23:17.444-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:23:39.473-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:23:39.473-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:23:41.487-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:23:41.487-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:03.524-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:03.524-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:05.538-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:05.538-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:27.567-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:27.567-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:29.580-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:29.580-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:51.620-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:24:51.620-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:53.642-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:24:53.642-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:25:15.671-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:25:15.671-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:25:17.686-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:25:17.686-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:25:39.706-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:25:39.706-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:25:41.723-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:25:41.723-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:03.753-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:03.753-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:05.767-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:05.767-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:27.793-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:27.793-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:29.807-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:29.807-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:51.832-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:26:51.832-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:53.849-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:26:53.849-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:27:15.873-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:27:15.873-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:27:17.889-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:27:17.889-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:27:39.913-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:27:39.913-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:27:41.929-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:27:41.929-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:03.940-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:03.940-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:05.950-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:05.950-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:27.968-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:27.968-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:29.983-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:29.983-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:52.035-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:28:52.035-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:54.051-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:28:54.051-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:29:16.110-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:29:16.110-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:29:18.127-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:29:18.127-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:29:40.176-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:29:40.176-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:29:42.187-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:29:42.187-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:04.240-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:04.240-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:06.252-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:06.252-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:28.313-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:28.313-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:30.321-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:30.321-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:52.366-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:30:52.366-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:54.374-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:30:54.374-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:31:16.422-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:31:16.422-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:31:18.429-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:31:18.429-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:31:40.474-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:31:40.474-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:31:42.489-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:31:42.489-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:04.535-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:04.535-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:06.552-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:06.552-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:28.592-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:28.592-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:30.606-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:30.606-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:52.621-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:32:52.621-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:54.629-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:32:54.629-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:33:16.663-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:33:16.663-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:33:18.679-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:33:18.679-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:33:40.709-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:33:40.709-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:33:42.724-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:33:42.724-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:04.751-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:04.751-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:06.767-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:06.767-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:28.804-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:28.804-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:30.821-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:30.821-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:52.850-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:34:52.850-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:54.866-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:34:54.866-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:35:16.897-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:35:16.897-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:35:18.911-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:35:18.911-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:35:40.942-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:35:40.942-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:35:42.959-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:35:42.959-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:36:04.989-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:36:04.989-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:36:07.006-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:36:07.006-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:36:29.030-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one attempt at 2026-11-30T00:36:29.030-05:00
 
-# flock /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:36:31.045-05:00
+# flock ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-two attempt at 2026-11-30T00:36:31.045-05:00
 + . /etc/os-release
 ++ NAME='CachyOS Linux'
 ++ PRETTY_NAME=CachyOS

@@ -216,7 +216,7 @@ The batch reported 96 killed,
 46 confirmed survivors,
 172 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-remaining-a.json`.
+Its report is `~/temp/agent/toml-mutation-remaining-a.json`.
 New package tests cover named and unnamed basic-string escapes,
 key alphabet endpoints,
 error names,
@@ -236,7 +236,7 @@ The final `comments.ts` recheck reported 25 killed,
 four confirmed survivors,
 15 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-comment-boundaries.json`.
+Its report is `~/temp/agent/toml-mutation-comment-boundaries.json`.
 The remaining comparisons are equivalent only for parser-produced,
 non-overlapping comment ranges:
 an attached comment ends strictly before its key,
@@ -259,11 +259,11 @@ The parser/document batch is now running in bounded containers:
 `build-comments.ts`,
 `build-document.ts`,
 `build-input.ts`,
-and `parse-toml-edit.ts` write `/var/home/user/temp/agent/toml-mutation-parser-builder.json` (`proc_8259`);
+and `parse-toml-edit.ts` write `~/temp/agent/toml-mutation-parser-builder.json` (`proc_8259`);
 `document-materialize.ts`,
 `value-materialize.ts`,
 `emit-value-node.ts`,
-and `emit-value-string.ts` wrote `/var/home/user/temp/agent/toml-mutation-materialization.json`.
+and `emit-value-string.ts` wrote `~/temp/agent/toml-mutation-materialization.json`.
 That batch reported 44 killed,
 22 confirmed survivors,
 119 compile errors,
@@ -273,7 +273,7 @@ The parser/build batch completed with 59 killed,
 two timeouts,
 178 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-parser-builder.json`.
+Its report is `~/temp/agent/toml-mutation-parser-builder.json`.
 A structural-state test for `key = 1#tail` failed before `build-comments.ts`
 adopted the same inclusive boundary as the read accessor;
 the package build and unit suite passed after the change.
@@ -292,7 +292,7 @@ The materialization recheck completed on the shared revision with 59 killed,
 seven confirmed survivors,
 119 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-materialization-recheck.json`.
+Its report is `~/temp/agent/toml-mutation-materialization-recheck.json`.
 Parsed-string style tests killed every `emit-value-string.ts` mutant that compiled.
 Array-index bounds tests killed the actionable `document-materialize.ts` bounds mutants.
 Its remaining survivor changes only the `MISSING` symbol's description,
@@ -313,7 +313,7 @@ The parser/build recheck completed with 111 killed,
 two timeouts,
 178 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-parser-builder-recheck.json`.
+Its report is `~/temp/agent/toml-mutation-parser-builder-recheck.json`.
 A further guard run after state and diagnostic tests reported 132 killed,
 18 confirmed survivors,
 two timeouts,
@@ -362,13 +362,13 @@ no survivors,
 26 compile errors,
 and no infrastructure errors;
 its former clean-node block survivor was killed.
-The parser/build recheck completed at `/var/home/user/temp/agent/toml-mutation-parser-guard-final.json`.
+The parser/build recheck completed at `~/temp/agent/toml-mutation-parser-guard-final.json`.
 The edit-path campaigns completed on the same source snapshot:
 
 - `delete-value.ts`,
   `resolve-document.ts`,
   `toml-delete.ts`,
-  and `toml-set.ts` wrote `/var/home/user/temp/agent/toml-mutation-edit-a.json`:
+  and `toml-set.ts` wrote `~/temp/agent/toml-mutation-edit-a.json`:
   65 killed,
   55 confirmed survivors,
   274 compile errors,
@@ -377,7 +377,7 @@ The edit-path campaigns completed on the same source snapshot:
   `set-create.ts`,
   `set-replace.ts`,
   `set-value-inline.ts`,
-  and `set-value.ts` wrote `/var/home/user/temp/agent/toml-mutation-edit-b.json`:
+  and `set-value.ts` wrote `~/temp/agent/toml-mutation-edit-b.json`:
   95 killed,
   85 confirmed survivors,
   302 compile errors,
@@ -398,8 +398,8 @@ The delete/resolve recheck completed with 106 killed,
 28 confirmed survivors,
 292 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-edit-a-recheck.json`.
-The set-internals recheck wrote `/var/home/user/temp/agent/toml-mutation-edit-b-recheck.json` with 142 killed,
+Its report is `~/temp/agent/toml-mutation-edit-a-recheck.json`.
+The set-internals recheck wrote `~/temp/agent/toml-mutation-edit-b-recheck.json` with 142 killed,
 38 confirmed survivors,
 302 compile errors,
 and one infrastructure error.
@@ -417,7 +417,7 @@ The clean `src/set-replace.ts` rerun completed with 21 killed,
 four confirmed survivors,
 57 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-set-replace-infra-recheck.json`.
+Its report is `~/temp/agent/toml-mutation-set-replace-infra-recheck.json`.
 A package-root test then exposed an unnamed empty-path error (`tomlSet at  requires ...`);
 `set-replace.ts` now reports `document root` and `document body` for root replacement.
 Additional tests pin sibling isolation for set/delete,
@@ -430,11 +430,11 @@ types,
 and oxlint passed after these changes.
 The edit-path rechecks completed without infrastructure errors:
 
-- `/var/home/user/temp/agent/toml-mutation-edit-a-final.json`:
+- `~/temp/agent/toml-mutation-edit-a-final.json`:
   111 killed,
   23 confirmed survivors,
   292 compile errors.
-- `/var/home/user/temp/agent/toml-mutation-edit-b-final.json`:
+- `~/temp/agent/toml-mutation-edit-b-final.json`:
   156 killed,
   34 confirmed survivors,
   301 compile errors.
@@ -455,11 +455,11 @@ types,
 and oxlint passed.
 The last edit-path mutation rechecks completed with no infrastructure errors:
 
-- `/var/home/user/temp/agent/toml-mutation-edit-a-last.json`:
+- `~/temp/agent/toml-mutation-edit-a-last.json`:
   124 killed,
   10 confirmed survivors,
   292 compile errors.
-- `/var/home/user/temp/agent/toml-mutation-edit-b-last.json`:
+- `~/temp/agent/toml-mutation-edit-b-last.json`:
   166 killed,
   24 confirmed survivors,
   301 compile errors.
@@ -487,13 +487,13 @@ in bounded containers on the same source revision:
 - `toml-get-comment-after.ts`,
   `toml-get-comments-before.ts`,
   `toml-insert-comment-after.ts`,
-  and `toml-insert-comment-before.ts` wrote `/var/home/user/temp/agent/toml-mutation-comment-api.json`:
+  and `toml-insert-comment-before.ts` wrote `~/temp/agent/toml-mutation-comment-api.json`:
   14 killed,
   34 confirmed survivors,
   148 compile errors,
   no infrastructure errors.
   Missing-path diagnostics and comment insertion inside standard tables need tests.
-- `value-encoders.ts` and `values.ts` wrote `/var/home/user/temp/agent/toml-mutation-value-encoders.json`:
+- `value-encoders.ts` and `values.ts` wrote `~/temp/agent/toml-mutation-value-encoders.json`:
   80 killed,
   83 confirmed survivors,
   143 compile errors,
@@ -522,11 +522,11 @@ The comment API recheck completed with 31 killed,
 17 confirmed survivors,
 149 compile errors,
 and no infrastructure errors.
-Its report is `/var/home/user/temp/agent/toml-mutation-comment-api-recheck.json`.
+Its report is `~/temp/agent/toml-mutation-comment-api-recheck.json`.
 The remaining comment findings are concentrated in synthetic-node `-1` offsets,
 sentinel descriptions,
 and array-table descent guards.
-The value encoding recheck completed at `/var/home/user/temp/agent/toml-mutation-value-encoders-recheck.json`:
+The value encoding recheck completed at `~/temp/agent/toml-mutation-value-encoders-recheck.json`:
 111 killed,
 12 confirmed survivors,
 141 compile errors,
@@ -541,11 +541,11 @@ types,
 and oxlint passed after these assertions.
 The comment/value rechecks completed with no infrastructure errors:
 
-- `/var/home/user/temp/agent/toml-mutation-comment-api-final.json`:
+- `~/temp/agent/toml-mutation-comment-api-final.json`:
   35 killed,
   13 confirmed survivors,
   149 compile errors.
-- `/var/home/user/temp/agent/toml-mutation-value-final.json`:
+- `~/temp/agent/toml-mutation-value-final.json`:
   116 killed,
   seven confirmed survivors,
   141 compile errors.
@@ -573,14 +573,14 @@ oxlint,
 and bounded sidecar properties passed after those changes.
 The focused rechecks completed without infrastructure errors:
 
-- `/var/home/user/temp/agent/toml-mutation-synthetic-comment.json`:
+- `~/temp/agent/toml-mutation-synthetic-comment.json`:
   12 killed,
   two confirmed survivors,
   29 compile errors.
   The synthetic key-value offset mutant was killed;
   the remaining sentinel mutants require an impossible factory-produced AST mismatch
   or a caller-bypassed not-located state.
-- `/var/home/user/temp/agent/toml-mutation-tagged-encoder.json`:
+- `~/temp/agent/toml-mutation-tagged-encoder.json`:
   61 killed,
   one confirmed survivor,
   26 compile errors.

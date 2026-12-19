@@ -9,7 +9,7 @@
 
 Implementing a markdownlint rule that bans Markdown pipe tables and autofixes them to HTML.
 Approved plan:
-`/home/user/.claude/plans/wire-in-a-markdownlint-vectorized-kazoo.md` (the plan predates the TypeScript pivot below;
+`~/.claude/plans/wire-in-a-markdownlint-vectorized-kazoo.md` (the plan predates the TypeScript pivot below;
 the rule behavior it describes still holds,
 the authoring/build/test approach changed).
 

@@ -44,7 +44,7 @@ All work in this record is complete.
   Other kernel arguments were preserved.
 
 The configuration files are root-owned with mode `0644`.
-Original copies of the changed pre-existing files are retained in `/home/user/temp/agent/zstd-level3.5DYHCrEG/`.
+Original copies of the changed pre-existing files are retained in `~/temp/agent/zstd-level3.5DYHCrEG/`.
 
 ## Future mounts and subvolumes
 

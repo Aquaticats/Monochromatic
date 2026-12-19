@@ -14,13 +14,13 @@
   },
   "attempts": [
     {
-      "context": "linked worktree /home/user/temp/agent/depot-grill/paused-qualification-20261019",
+      "context": "linked worktree ~/temp/agent/depot-grill/paused-qualification-20261019",
       "command": "depot ci run --workflow .depot/workflows/paused-qualification.yml --job probe --ssh-after-step 1 --repo Aquaticats/Monochromatic --forge github --org l4zncjjbj5",
       "runIds": ["hgwbgc278x", "tcsk3zl1rw"],
       "result": "The CLI reported 'could not determine merge base, skipping patch: cannot determine default branch', created runs with no workflows, waited for a tmate session that could not start, and was cancelled."
     },
     {
-      "context": "depth-1 clone /home/user/temp/agent/depot-grill/paused-clone-20261019",
+      "context": "depth-1 clone ~/temp/agent/depot-grill/paused-clone-20261019",
       "command": "depot ci run --workflow .depot/workflows/paused-qualification.yml --job probe --ssh-after-step 1 --repo Aquaticats/Monochromatic --org l4zncjjbj5",
       "runId": "z4tkwz7jml",
       "result": "The same default-branch detection warning recurred; the run had no workflow and was cancelled."

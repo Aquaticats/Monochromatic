@@ -5,7 +5,7 @@ The work is on branch `refactor/pi-shared-subagent-driver-the-four-pi-plugin-ver
 and the repository's owner declares completion.
 
 Written from the run's own logs,
-which stand in `/home/user/temp/agent/pi-shared-subagent-driver-the-four-pi-plugin-verifications-that-captured-a-handler-call-the-shared-host-scratch/keep/` and expire a day after their last change.
+which stand in `~/temp/agent/pi-shared-subagent-driver-the-four-pi-plugin-verifications-that-captured-a-handler-call-the-shared-host-scratch/keep/` and expire a day after their last change.
 Every measurement below was taken on this branch,
 on this machine.
 
@@ -488,7 +488,7 @@ Suite and test names were read from the output under `MONOCHROMATIC_VERBOSE=true
   with `lint:types` exit 0 (`keep/whole-interface-lint:types-2026-12-06T09:53:06-05:00.log`).
 - The repository's linter over every file this round changed,
   from the worktree root,
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <the nine paths>`,
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <the nine paths>`,
   exit 0 with no finding (`keep/repository-linter-changed-files-2026-12-06T09:53:39-05:00.log`).
 
 ### The failing runs this round found, kept whole

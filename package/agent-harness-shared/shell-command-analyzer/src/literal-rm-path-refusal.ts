@@ -147,7 +147,7 @@ function literalRmPathRefusal({ findings, }: { readonly findings: readonly Liter
     `Found: ${listed.map(findingSentence,)
       .join('; ',)}${omittedCount === 0 ? '' : `; and ${String(omittedCount,)} more`}.`,
     'Write each path literally, in a single deletion command,',
-    'for example `rm --recursive /home/user/temp/agent/<folder>/scratch`.',
+    'for example `rm --recursive ~/temp/agent/<folder>/scratch`.',
     'Do not re-express the deletion through a script, a heredoc, another tool,',
     'code mode, or another program: those forms delete the same paths,',
     'and the reader still cannot see which ones.',

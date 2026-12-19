@@ -153,7 +153,7 @@ qemu-img version 11.0.1
 ### Reproduction harness
 
 ```bash
-scratch=/var/home/user/temp/agent/qemu-img-compress-repro-current
+scratch=~/temp/agent/qemu-img-compress-repro-current
 mkdir --parents "$scratch"
 truncate --size=1M "$scratch/input.raw"
 
@@ -245,7 +245,7 @@ podman run \
   --memory=2g \
   --cpus=2 \
   --rm \
-  --volume /home/user/temp/agent/qemu-11.0.1-option.ctVjM95I:/work:Z \
+  --volume ~/temp/agent/qemu-11.0.1-option.ctVjM95I:/work:Z \
   --workdir /work \
   registry.fedoraproject.org/fedora:44 \
   bash -lc '

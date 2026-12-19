@@ -208,7 +208,7 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
 ### Verified on 2026-11-04 (gate and end-to-end suite on the pacman images)
 
 - Gate on this branch,
-  second run (log `/var/home/user/temp/agent/gate/gpc-gate-test-images-from-pacman-second-20261104T090950-0500.log`):
+  second run (log `~/temp/agent/gate/gpc-gate-test-images-from-pacman-second-20261104T090950-0500.log`):
   4754 tests run,
   4754 passed,
   7 skipped,
@@ -247,7 +247,7 @@ each with its evidence (probed 2026-11-04 in `docker.io/cachyos/cachyos-v4:lates
   on CachyOS image `50d89fb6ea06` (`cachyos-v4:latest`).
   The host's `/usr/bin/git --version` printed `git version 2.56.0` and its `node --version` printed `v26.13.0`.
 - End-to-end suite on this branch and on main,
-  same seed 2910071103 (logs `e2e.log` and `e2e-control.log` under `/var/home/user/temp/agent/pacman-probe/`):
+  same seed 2910071103 (logs `e2e.log` and `e2e-control.log` under `~/temp/agent/pacman-probe/`):
   38 scenario runs each,
   35 passed,
   2 skipped (`replay-unavailable-*`),

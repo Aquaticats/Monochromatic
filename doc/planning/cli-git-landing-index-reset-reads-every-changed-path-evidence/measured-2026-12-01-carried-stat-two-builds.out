@@ -1,7 +1,7 @@
 Running as unit: run-p3049175-i36359874.scope; invocation ID: 5fd5ed05defa4b4e8f9b50cce430e06c
 MEASURE: 2026-12-01T16:45:14+00:00 starts
-measure shape=a arm=carried build=/home/ubuntu/bins/carried service=/home/ubuntu/git-policy-cli-rented/measure/a/service-carried.log
-measure shape=a arm=proved build=/home/ubuntu/bins/base-11cdf582ad service=/home/ubuntu/git-policy-cli-rented/measure/a/service-proved.log
+measure shape=a arm=carried build=~/bins/carried service=~/git-policy-cli-rented/measure/a/service-carried.log
+measure shape=a arm=proved build=~/bins/base-11cdf582ad service=~/git-policy-cli-rented/measure/a/service-proved.log
 measure shape=a arm=carried pass=0 side=direct ms=568.3
 measure shape=a arm=carried pass=0 side=wrapped ms=1886.8
 measure shape=a arm=carried pass=0 landing index_update_ms=111 lock_hold_ms=120 landing_ms=270
@@ -217,8 +217,8 @@ measure shape=a arm=carried pass=3 landing index_update_ms=97 lock_hold_ms=116 l
     0.9773
   ]
 }
-measure shape=b arm=carried build=/home/ubuntu/bins/carried service=/home/ubuntu/git-policy-cli-rented/measure/b/service-carried.log
-measure shape=b arm=proved build=/home/ubuntu/bins/base-11cdf582ad service=/home/ubuntu/git-policy-cli-rented/measure/b/service-proved.log
+measure shape=b arm=carried build=~/bins/carried service=~/git-policy-cli-rented/measure/b/service-carried.log
+measure shape=b arm=proved build=~/bins/base-11cdf582ad service=~/git-policy-cli-rented/measure/b/service-proved.log
 measure shape=b arm=carried pass=0 side=direct ms=78.3
 measure shape=b arm=carried pass=0 side=wrapped ms=1170.0
 measure shape=b arm=carried pass=0 landing index_update_ms=75 lock_hold_ms=86 landing_ms=123

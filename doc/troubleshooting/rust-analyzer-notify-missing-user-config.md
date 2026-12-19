@@ -146,10 +146,10 @@ With `RA_LOG=vfs_notify=debug` the server's log shows both:
 
 ```text
 vfs-notify event event=Message(Config(Config { version: 1, load: [...
-  Files([AbsPathBuf("/home/user/.config/rust-analyzer/rust-analyzer.toml")]) ... watch: [14, 15]
+  Files([AbsPathBuf("~/.config/rust-analyzer/rust-analyzer.toml")]) ... watch: [14, 15]
 WARN notify error: No path was found.
 vfs-notify event event=Message(Config(Config { version: 2, load: [...
-  Files([AbsPathBuf("/home/user/.config/rust-analyzer/rust-analyzer.toml")]) ... watch: [14, 15]
+  Files([AbsPathBuf("~/.config/rust-analyzer/rust-analyzer.toml")]) ... watch: [14, 15]
 WARN notify error: No path was found.
 ```
 

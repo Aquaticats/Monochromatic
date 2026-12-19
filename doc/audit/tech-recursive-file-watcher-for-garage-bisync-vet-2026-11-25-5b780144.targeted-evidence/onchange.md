@@ -61,11 +61,11 @@ in a session that ran from 18:23 to 18:40 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-gh repo clone Qard/onchange "/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v7.1.0
+gh repo clone Qard/onchange "~/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v7.1.0
 ```
 
 Clone path:
-`/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25`.
+`~/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25`.
 It is a shallow clone and is deleted when this run ends,
 so every `path:line` below is relative to that clone root and can be re-created with the command above.
 
@@ -2046,8 +2046,8 @@ and this design needs neither.
   "Finalist validation",
   scoring and recommendation remain untouched and open.
   Nothing here decides whether onchange should be used.
-- The clone at `/home/user/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25`
-  and the scratch folder `/home/user/temp/agent/watcher-targeted-evidence-onchange-scratch-2026-11-25`,
+- The clone at `~/temp/agent/onchange-source-for-garage-watcher-vet-2026-11-25`
+  and the scratch folder `~/temp/agent/watcher-targeted-evidence-onchange-scratch-2026-11-25`,
   which holds the verified tarballs of onchange,
   Chokidar 3.3.1 and 3.6.0,
   tree-kill,

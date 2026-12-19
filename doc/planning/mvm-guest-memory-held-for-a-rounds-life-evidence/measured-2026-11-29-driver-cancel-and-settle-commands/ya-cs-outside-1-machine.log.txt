@@ -27,7 +27,7 @@ DONE=0
 [info] [2026-11-30T02:02:53.488Z] [mvm] [ovhCreate] VM ya-cs-outside-1 is ready at <ipv4-address> as ubuntu. Connect with: mvm --backend ovh shell ya-cs-outside-1
 
 ## mvm's own lines for the destroy, run by the recipe's own step
-zfs step 2 fixture: step 'destroy' finished; logs in /home/user/temp/agent/guest-build-measurement-the-cancel-and-settle-commands-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/outside-standing-1
+zfs step 2 fixture: step 'destroy' finished; logs in ~/temp/agent/guest-build-measurement-the-cancel-and-settle-commands-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch/logs/outside-standing-1
 
 ## this host's load and free memory before the arm
 load 62.33 56.89 72.67 47/8006 2756421

@@ -15,10 +15,10 @@ After installing a Pale Moon desktop entry,
 `update-desktop-database` reported:
 
 ```text
-Could not create cache file in "/home/user/.local/share/applications":
-Failed to create file “/home/user/.local/share/applications/mimeinfo.cache.BS4OZ3”:
+Could not create cache file in "~/.local/share/applications":
+Failed to create file “~/.local/share/applications/mimeinfo.cache.BS4OZ3”:
 Permission denied
-The databases in [/home/user/.local/share/applications] could not be updated.
+The databases in [~/.local/share/applications] could not be updated.
 ```
 
 The directory and existing cache were owned by `user`,
@@ -28,7 +28,7 @@ The kernel audit showed the enforcing boundary directly:
 ```text
 apparmor="DENIED" operation="mknod" class="file"
 profile="update-desktop-database"
-name="/home/user/.local/share/applications/mimeinfo.cache.BS4OZ3"
+name="~/.local/share/applications/mimeinfo.cache.BS4OZ3"
 requested_mask="c" denied_mask="c"
 ```
 
@@ -105,7 +105,7 @@ After adding only the MIME temporary rule,
 the next invocation failed on:
 
 ```text
-Failed to create file “/home/user/.local/share/applications/intent.cache.PYQGZ3”:
+Failed to create file “~/.local/share/applications/intent.cache.PYQGZ3”:
 Permission denied
 ```
 
@@ -119,7 +119,7 @@ After all three rules were loaded,
 the real command completed:
 
 ```sh
-update-desktop-database --verbose /home/user/.local/share/applications
+update-desktop-database --verbose ~/.local/share/applications
 ```
 
 It exited 0 and produced fresh `mimeinfo.cache` and `intent.cache` files.
@@ -177,7 +177,7 @@ or access to another user's files.
 The pre-change state,
 an absent local file,
 is recorded privately at
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/update-desktop-database-local.before-user-cache-temp`
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/update-desktop-database-local.before-user-cache-temp`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

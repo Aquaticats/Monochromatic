@@ -67,7 +67,7 @@ In pnpm 11.5.1,
 non-interactive strict installs cannot prompt,
 so the policy handler throws instead of adding `minimumReleaseAgeExclude` entries.
 
-`/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167730`:
+`~/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167730`:
 
 ```javascript
 const inCi = opts2.ci ?? import_ci_info2.isCI;
@@ -81,7 +81,7 @@ return {
       return;
 ```
 
-`/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167742`:
+`~/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167742`:
 
 ```javascript
 if (canPrompt) {
@@ -107,7 +107,7 @@ ${list2}`, {
 ```
 
 The original pnpm 11.5.1 source was at
-`/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167760`:
+`~/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167760`:
 
 ```javascript
 function failOnImmature(immature) {
@@ -124,7 +124,7 @@ ${list2}`, {
 The install path skips lockfile resolution verification when
 that option is set.
 
-`/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:162332`:
+`~/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:162332`:
 
 ```javascript
 if (!willDelegateToPacquet && !opts2.trustLockfile) {
@@ -329,7 +329,7 @@ The command has prohibited itself from reading a lockfile and must resolve the i
 Using `--no-save` with strict release-age approval is not a substitute.
 The source has a separate guard for that case.
 
-`/var/home/user/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167738`:
+`~/.local/share/mise/installs/npm-pnpm/11/lib/node_modules/pnpm/dist/pnpm.mjs:167738`:
 
 ```javascript
 throw new PnpmError("STRICT_MIN_RELEASE_AGE_REQUIRES_SAVE", "minimumReleaseAgeStrict cannot be combined with --no-save: approval would require writing to minimumReleaseAgeExclude in pnpm-workspace.yaml, which --no-save prevents.", {

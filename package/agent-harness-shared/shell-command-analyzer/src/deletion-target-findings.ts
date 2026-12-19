@@ -65,7 +65,7 @@ type DeletionFindingDraft = {
    programWord: 'rm',
    targets: [{ value: '$d', sourceText: '"$d"' }],
    unwrittenPaths: false,
-   homeFolder: '/home/user',
+   homeFolder: '~',
    carriesExpansion: shellWordCarriesExpansion,
  });
  ```

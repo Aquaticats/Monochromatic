@@ -272,7 +272,7 @@ Rejected dependencies:
 
 ## Install and credential migration
 
-- Install with `pi install /var/home/user/Monochromatic/package/pi-plugin/neuralwatt`,
+- Install with `pi install ~/Monochromatic/package/pi-plugin/neuralwatt`,
   last in the `packages` array of `~/.pi/agent/settings.json`,
   through a guarded task that snapshots settings
   and fails on any change outside `packages`,

@@ -10,7 +10,7 @@ podman version 6.2.1
 kernel: 7.1.5-101.fc43.x86_64
 os: Fedora Linux 43 (Cloud Edition)
 id: uid=0(root) gid=0(root) groups=0(root) context=unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
-/home/fedora/arms2.sh: line 15: warning: command substitution: ignored null byte in input
+~/arms2.sh: line 15: warning: command substitution: ignored null byte in input
 apparmor label: unconfined_u:unconfined_r:unconfined_t:s0-s0:c0.c1023
 uid_map:          0          0 4294967295 
 gid_map:          0          0 4294967295 

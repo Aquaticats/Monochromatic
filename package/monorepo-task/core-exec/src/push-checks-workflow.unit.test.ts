@@ -1419,6 +1419,43 @@ await describe({
           },
         },),
         it({
+          name: 'runs the cargo-shadow test suite only when the plan selects it, after installing its tools, enabling user namespaces and starting a lingering user manager',
+          fn: async () => {
+            const steps = stepsOf({ job: jobOf({ id: 'heavy-linux', },), },);
+            const step = steps.find(function isCargoShadow(candidate: WorkflowStep,): boolean {
+              return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
+            },);
+            expect(step,).toBeDefined();
+            expect(step?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-cargo-shadow-suite-runs == \'true\'',);
+            expect(step?.fields.get('continue-on-error',),).toBe('true',);
+            expect(step?.fields.get('run',),).toBe('pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check',);
+            const toolsAt = steps.findIndex(function isTools(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Install strace and sqlite3 for the cargo-shadow private-namespace tests';
+            },);
+            const namespaceAt = steps.findIndex(function isNamespace(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Disable AppArmor\'s unprivileged user namespace restriction for the cargo-shadow namespace tests';
+            },);
+            const managerAt = steps.findIndex(function isManager(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Give the cargo-shadow suite a lingering user manager';
+            },);
+            const managerEnvAt = steps.findIndex(function isManagerEnv(candidate: WorkflowStep,): boolean {
+              return candidate.fields.get('name',) === 'Publish the lingering user manager\'s runtime directory and bus address';
+            },);
+            const suiteAt = steps.findIndex(function isSuite(candidate: WorkflowStep,): boolean {
+              return (candidate.fields.get('id',) ?? '') === 'cargo-shadow-suite';
+            },);
+            expect(toolsAt,).toBeGreaterThanOrEqual(0,);
+            expect(namespaceAt,).toBeGreaterThan(toolsAt,);
+            expect(managerAt,).toBeGreaterThan(namespaceAt,);
+            expect(managerEnvAt,).toBeGreaterThan(managerAt,);
+            expect(suiteAt,).toBeGreaterThan(managerEnvAt,);
+            expect((steps[toolsAt]?.lines ?? []).join('\n',),).toContain('apt-get install -y --no-install-recommends strace sqlite3',);
+            expect((steps[namespaceAt]?.lines ?? []).join('\n',),).toContain('sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0',);
+            expect(steps[managerAt]?.fields.get('run',),).toBe('sudo loginctl enable-linger "$USER"',);
+            expect(steps[managerEnvAt]?.fields.get('run',),).toBe('node package/monorepo-task/core-exec/src/ci-push-checks-cargo-shadow-user-manager.ts',);
+          },
+        },),
+        it({
           name: 'fetches the rust-cli-fy fixture crates and the fs-id locked crates before the suite starts',
           fn: async () => {
             /**
@@ -1448,7 +1485,7 @@ await describe({
             expect(fetch,).toContain('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
             expect(fetch,).toContain('cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml',);
           },
-        }),
+        },),
       ],
     },),
     //endregion The slow suites wired into the heavy Linux job

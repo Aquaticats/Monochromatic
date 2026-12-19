@@ -182,7 +182,7 @@ Each takes `--cache-dir DIR` and `--registry URL`;
 `export` and `resolve` take `--lock PATH`
 (default `browserslist-data.lock.json`,
 which is the repository-root lock when the command runs from the repository root;
-the Mise tasks pass `../../../browserslist-data.lock.json`),
+the Pants tasks pass `../../../browserslist-data.lock.json`),
 and `update` and `check` take `--mozilla URL`.
 
 ## Data files read

@@ -40,10 +40,9 @@ That first follow-up lacks a retained container identity and also lacks the read
 Its attempted `vfox-cmake` discovery and the memory failure are separate observations.
 No exact victim or cause is assigned from that first run alone.
 
-The partial formatter diff is retained in `/var/home/user/temp/agent/producer-input-format-incident-20260913`.
+The partial formatter diff is retained in `~/temp/agent/producer-input-format-incident-20260913`.
 The owning source checkpoint is `7a3fb97ef`.
-Further experiments run in the disposable
-`/var/home/user/temp/agent/translation-repair-input-format-20260913` worktree,
+Further experiments run in the disposable `~/temp/agent/translation-repair-input-format-20260913` worktree,
 with explicit dependency links,
 451 byte-matched config/plugin files,
 a freshly built owned lint configuration,
@@ -500,7 +499,7 @@ Fresh types,
 normal/bootstrap builds and both focused native-root and names-only entries also pass.
 This does not represent a new complete-package unit-suite run or any root/phase/writer approval.
 
-Private evidence is retained in `/var/home/user/temp/agent/preparation-current-proof-BqAe6I`:
+Private evidence is retained in `~/temp/agent/preparation-current-proof-BqAe6I`:
 8429 hash-checked regular files totaling 113562339 bytes,
 122 empty directories,
 no foreign owners and no special entries.
@@ -854,7 +853,7 @@ file,
 contract or semantic check is suppressed.
 No comparative timing claim is made.
 
-Evidence is retained under `/var/home/user/temp/agent/semantic-root-guard-proof-20260913/runs/` in `lint-default-r2`,
+Evidence is retained under `~/temp/agent/semantic-root-guard-proof-20260913/runs/` in `lint-default-r2`,
 `lint-one`,
 `lint-go512`,
 `lint-positive512` and `lint-one-recheck`.

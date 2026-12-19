@@ -26,7 +26,7 @@ Shared [dprint](https://dprint.dev/) configuration for Monochromatic repositorie
 - **JSON**:
    trailing commas in `tsconfig.json` and editor settings
 - **Post-format linting**:
-   handled by mise `format` tasks,
+   handled by the root `format` Pants targets,
    not a dprint Exec plugin
 
 ## Usage
@@ -51,7 +51,8 @@ and the root `package.json` does not depend on it either.
 The reason:
 the npm distribution of `dprint` is a Node wrapper that re-execs the real native binary,
 adding multi-second startup overhead per invocation
-even when the native binary itself returns in under 100ms. Running `dprint` through mise bypasses the wrapper.
+even when the native binary itself returns in under 100ms.
+Running the chromapm-managed `dprint` binary bypasses the wrapper.
 See
 [`TROUBLESHOOTING.dprint.md`](../../../doc/troubleshooting/dprint.md#bug-1-dprint-installed-as-a-workspace-dev-dependency-causes-5-second-startup-overhead)
 for the full diagnosis and measurements.
@@ -67,22 +68,22 @@ the workflow already covers the cases that motivate it.
 ## VSCode dprint extension setup
 
 The VSCode dprint extension resolves the `dprint` binary from `PATH` at extension activation.
-Because the binary lives under `~/.local/share/mise/...`
+Because the binary lives in the checkout's `.cache/chromapm-bin/` exposure links
 (not in the workspace's `node_modules/.bin/`),
 the extension cannot find it on some setups (notably WSL,
 where the extension server starts before login-shell rc files run).
 
-Point the extension at the mise-managed binary in `.vscode/settings.json`:
+Point the extension at the locked binary in `.vscode/settings.json`:
 
 ```json
 {
-  "dprint.path": "${userHome}/.local/share/mise/shims/dprint"
+  "dprint.path": "${workspaceFolder}/.cache/chromapm-bin/dprint"
 }
 ```
 
-Or,
-if you prefer a workspace-relative override,
-run `launcher exec -- sh -c 'command -v dprint'` and paste the absolute path.
+Or run `./node_modules/.bin/launcher exec -- sh -c 'command -v dprint'`
+and paste the absolute path,
+which follows the checkout's installation wherever it lives.
 Reload the VSCode window after editing.
 
 See

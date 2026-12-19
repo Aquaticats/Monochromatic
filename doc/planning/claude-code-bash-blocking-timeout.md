@@ -293,7 +293,7 @@ and is retracted after the user's correction.
 
 ## Native probe evidence
 
-Disposable hooks and session logs live under `/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/`
+Disposable hooks and session logs live under `~/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -320,7 +320,7 @@ The final review calculated a later result arrival,
 so this evidence does not establish a one-second return.
 The task later exited 0.
 A retained copy of its output at
-`/home/user/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/wrapped-chained-sleep.output` contains `done`
+`~/temp/agent/claude-bash-timeout-native-probes-2026-11-25/keep/wrapped-chained-sleep.output` contains `done`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

@@ -132,7 +132,7 @@ export type DevVmDiskPaths = {
  @example
  ```ts
  const paths = devVmDiskPaths({
-   cacheDirectory: '/home/user/.cache/monochromatic-dev/vm-builder',
+   cacheDirectory: '~/.cache/monochromatic-dev/vm-builder',
    packageDirectory: '/repo/package/vm-builder/cli',
    libvirtImagesDirectory: LIBVIRT_IMAGES_DIRECTORY,
  },);

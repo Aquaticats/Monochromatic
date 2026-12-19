@@ -30,7 +30,7 @@ The branch holds no commit of its own and nothing in the repository was changed.
   the copies are `keep/issues-as-read/<number>.json`.
 - No probe on a throwaway repository was run: no point this round could not settle by reading needed one.
 - `monochromatic-lint` was run from the worktree's root on this table and on each closing comment,
-  as `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config ./monochromatic-lint.config.jsonc <path>`,
+  as `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config ./monochromatic-lint.config.jsonc <path>`,
   and every one of the nine files exits 0 with no finding (`keep/lint-all.txt`).
   Each file carries one `monochromatic-lint-disable` and its `monochromatic-lint-enable` as HTML comments,
   with the reason: the linter's `markdown/semantic-line-breaks` splits both the one line that names an issue

@@ -1570,6 +1570,80 @@ await describe({
           },
         },),
         it({
+          name: 'starts the cargo-shadow Rust test suite when a push changes the package, its shadow-identity copies or the files its source guards read',
+          fn: async () => {
+            const check = checkOfCatalogue('cargo-shadow-suite',);
+            expect(check.task,).toBe('//package/cargo-shadow/cli:test:push-check',);
+            expect(check.reads,).toStrictEqual([
+              'package/cargo-shadow/cli/',
+              'package/pnpm-shadow/cli/src/shadow_identity/',
+              'package/pnpm-shadow/cli/src/shadow_identity.rs',
+              'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
+              'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/search-shadow/cli/src/shadow_identity/',
+              'package/search-shadow/cli/src/shadow_identity.rs',
+              'package/search-shadow/cli/src/shadow_identity_tests.rs',
+              'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/git-policy/cli/bin/test-native-container.ts',
+              'package/git-policy/cli/bin/build-git-test-image.ts',
+              'package/git-policy/cli/bin/mutate-native-container.ts',
+              'package/git-policy/cli/bin/native-planted-controls-only.ts',
+              'package/git-policy/cli.fuzz/bin/container.ts',
+              'package/git-policy/cli.fuzz/bin/planted-controls.ts',
+              'package/linter/monochromatic-lint/bin/mutate-container.ts',
+              'package/linter/monochromatic-lint/bin/mutate-processors.ts',
+              'package/linter/monochromatic-lint.fuzz/bin/container.ts',
+              'package/linter/monochromatic-lint.fuzz/bin/planted-controls.ts',
+              'package/forbidden-strings/cli/bin/test-container.ts',
+              'package/forbidden-strings/cli/bin/guard-container.ts',
+              'package/forbidden-strings/cli/bin/observe-guards-container.ts',
+              'package/forbidden-strings/cli/bin/mutate-container.ts',
+              'package/forbidden-strings/cli.fuzz/bin/smoke-container.ts',
+              'package/forbidden-strings/core/bin/mutate-container.ts',
+            ],);
+            expect(check.job,).toBe('heavy-linux',);
+            expect(check.wholeTree,).toBe(false,);
+            expect(check.alwaysRun,).toBe(false,);
+            for (const path of [
+              'package/cargo-shadow/cli/src/lib.rs',
+              'package/cargo-shadow/cli/README.md',
+              'package/pnpm-shadow/cli/src/shadow_identity/arrival_marker.rs',
+              'package/pnpm-shadow/cli/src/shadow_identity.rs',
+              'package/pnpm-shadow/cli/src/shadow_identity_tests.rs',
+              'package/pnpm-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/search-shadow/cli/src/shadow_identity/arrival_marker.rs',
+              'package/search-shadow/cli/src/shadow_identity.rs',
+              'package/search-shadow/cli/src/shadow_identity_tests.rs',
+              'package/search-shadow/cli/tests/shadow_identity_copies.rs',
+              'package/git-policy/cli/bin/test-native-container.ts',
+              'package/git-policy/cli.fuzz/bin/container.ts',
+              'package/linter/monochromatic-lint/bin/mutate-container.ts',
+              'package/linter/monochromatic-lint.fuzz/bin/planted-controls.ts',
+              'package/forbidden-strings/cli/bin/guard-container.ts',
+              'package/forbidden-strings/cli.fuzz/bin/smoke-container.ts',
+              'package/forbidden-strings/core/bin/mutate-container.ts',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBeGreaterThan(0,);
+            }
+            for (const path of [
+              'package/unrelated/core/src/index.ts',
+              'package/logger/core/src/run.ts',
+              'package/git-policy/cli/src/other.ts',
+              'package/pnpm-shadow/cli/src/other.rs',
+            ]) {
+              expect(coverageOf({
+                check,
+                changed: rangeOf({ start: RECORDED, paths: [path,], }),
+                graph: GRAPH,
+              },).changeCount,).toBe(0,);
+            }
+          },
+        },),
+        it({
           name: 'keeps every check of another operating system out of the push jobs the plan selects',
           fn: async () => {
             for (const check of CHECK_CATALOGUE) {

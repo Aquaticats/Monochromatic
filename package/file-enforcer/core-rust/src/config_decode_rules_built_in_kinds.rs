@@ -1,11 +1,12 @@
 //! What:
-//!  Decode the eight rule kinds this crate implements itself whose fields fit beside one reader each:
+//!  Decode the nine rule kinds this crate implements itself whose fields fit beside one reader each:
 //! `concat`,
 //! `mode-only`,
 //! `mirror`,
 //! `toml-keys`,
 //! `json-keys`,
 //! `directory-path-list`,
+//! `shell-path`,
 //! `split-lines`
 //! and `publish-exports`.
 //! Why:
@@ -218,6 +219,45 @@ pub(crate) fn decode_directory_path_list(
         id,
         output,
         directories,
+    };
+}
+
+/// Decodes the fields of a `shell-path` rule into a `RuleConfig`,
+/// recording every problem in the reader.
+pub(crate) fn decode_shell_path(
+    reader: &mut Reader,
+    object: &Map<String, Value>,
+    pointer: &str,
+    id: String,
+) -> RuleConfig {
+    reader.reject_unknown(
+        object,
+        pointer,
+        &[
+            "kind",
+            "id",
+            "declaration",
+            "directories",
+            "bashOutput",
+            "fishOutput",
+        ],
+    );
+    let declaration = repo_path(reader, object, "declaration", pointer);
+    let directories = reader.text_list(object, "directories", pointer);
+    let bash_output = repo_path(reader, object, "bashOutput", pointer);
+    let fish_output = repo_path(reader, object, "fishOutput", pointer);
+    if !bash_output.is_empty() && bash_output == fish_output {
+        let message = format!(
+            "{bash_output:?} is also bashOutput; the two shell files must have different paths"
+        );
+        reader.error(&format!("{pointer}/fishOutput"), &message);
+    }
+    return RuleConfig::ShellPath {
+        id,
+        declaration,
+        directories,
+        bash_output,
+        fish_output,
     };
 }
 

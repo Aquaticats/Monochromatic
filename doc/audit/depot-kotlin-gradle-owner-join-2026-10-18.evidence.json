@@ -69,9 +69,9 @@
           "--no-daemon",
           "--max-workers=8",
           "--init-script",
-          "/home/runner/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
+          "~/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
         ],
-        "cwd": "/home/runner/work/Monochromatic/Monochromatic/package/linter/kotlin",
+        "cwd": "~/work/Monochromatic/Monochromatic/package/linter/kotlin",
         "startedAt": "2026-10-18T07:22:57.129Z",
         "finishedAt": "2026-10-18T07:23:14.679Z",
         "elapsedSeconds": 17.550128155,
@@ -151,9 +151,9 @@
           "--no-daemon",
           "--max-workers=8",
           "--init-script",
-          "/home/runner/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
+          "~/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
         ],
-        "cwd": "/home/runner/work/Monochromatic/Monochromatic/package/linter/kotlin",
+        "cwd": "~/work/Monochromatic/Monochromatic/package/linter/kotlin",
         "startedAt": "2026-10-18T07:23:39.674Z",
         "finishedAt": "2026-10-18T07:23:55.510Z",
         "elapsedSeconds": 15.83624124,
@@ -233,9 +233,9 @@
           "--no-daemon",
           "--max-workers=8",
           "--init-script",
-          "/home/runner/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
+          "~/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
         ],
-        "cwd": "/home/runner/work/Monochromatic/Monochromatic/package/linter/kotlin",
+        "cwd": "~/work/Monochromatic/Monochromatic/package/linter/kotlin",
         "startedAt": "2026-10-18T07:56:58.497Z",
         "finishedAt": "2026-10-18T07:57:19.932Z",
         "elapsedSeconds": 21.43464331,
@@ -315,9 +315,9 @@
           "--no-daemon",
           "--max-workers=8",
           "--init-script",
-          "/home/runner/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
+          "~/work/Monochromatic/Monochromatic/.depot/reuse/cache.init.gradle"
         ],
-        "cwd": "/home/runner/work/Monochromatic/Monochromatic/package/linter/kotlin",
+        "cwd": "~/work/Monochromatic/Monochromatic/package/linter/kotlin",
         "startedAt": "2026-10-18T07:57:28.132Z",
         "finishedAt": "2026-10-18T07:57:48.394Z",
         "elapsedSeconds": 20.26238305,

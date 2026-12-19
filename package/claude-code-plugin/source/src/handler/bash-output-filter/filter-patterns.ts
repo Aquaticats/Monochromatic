@@ -75,8 +75,8 @@ function withTrailingSlash(path: string,): string {
 
 /**
  Resolves the canonical home directory path, following symlinks. On Fedora
- Atomic, `/home` is a symlink to `/var/home`, so `$HOME=/home/user` while the
- real path is `/var/home/user`. Tools differ on which form they emit.
+ Atomic, `/home` is a symlink to `/var/home`, so `$HOME` has one spelling while
+ its real path has another. Tools differ on which form they emit.
  
  @returns alternate real home path, or {@link PATH_PREFIX_ABSENT} when absent
  */

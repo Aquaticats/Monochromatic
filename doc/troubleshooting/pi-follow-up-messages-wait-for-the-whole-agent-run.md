@@ -40,10 +40,10 @@ bash-poke's log for that Pi process
 records both jobs:
 
 ```text
-[pi-bash-poke] [startJob] started job bffd7428-fdf7-41b5-a456-193c836b3222 in /home/user/Monochromatic: tweakcc --help
+[pi-bash-poke] [startJob] started job bffd7428-fdf7-41b5-a456-193c836b3222 in ~/Monochromatic: tweakcc --help
 [pi-bash-poke] [startJob] job bffd7428-fdf7-41b5-a456-193c836b3222 closed: {"code":127}
 [pi-bash-poke] [deliverPoke] delivered poke for: tweakcc --help
-[pi-bash-poke] [startJob] started job 72beada1-e68b-4ce0-89a4-d14b1abb5eb3 in /home/user/Monochromatic: tweakcc --help
+[pi-bash-poke] [startJob] started job 72beada1-e68b-4ce0-89a4-d14b1abb5eb3 in ~/Monochromatic: tweakcc --help
 [pi-bash-poke] [startJob] job 72beada1-e68b-4ce0-89a4-d14b1abb5eb3 closed: {"code":0}
 [pi-bash-poke] [deliverPoke] delivered poke for: tweakcc --help
 ```

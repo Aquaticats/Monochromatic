@@ -236,7 +236,7 @@ First line:
 97 HTML files load `./support.js` relatively (96 in `candidates/`,
 plus `design/Decisions.dc.html`).
 Each cluster pairs one function with itself across the two copies.
-The generator project `dc-runtime` does not exist anywhere under `/var/home/user`;
+The generator project `dc-runtime` does not exist anywhere under `~`;
 the only `dc-runtime` references in the repo are inside the two generated copies
 (17 occurrences each).
 Both copies are untracked because of the blanket `*.js` ignore.
@@ -1331,7 +1331,7 @@ The maintainer reviewed the partition and the drafted designs and decided all of
 - `MD5`:
   no pipe tables in repo docs;
   use headings and lists.
-- Git commands must run from the repo root (`git -C /var/home/user/Monochromatic …`);
+- Git commands must run from the repo root (`git -C ~/Monochromatic …`);
   the repo's `cli-git` policy rejects git invocations from subdirectories.
 - `gh issue create` needs a heredoc body;
   run it from the repo root so `gh` infers `Aquaticat/Monochromatic`.

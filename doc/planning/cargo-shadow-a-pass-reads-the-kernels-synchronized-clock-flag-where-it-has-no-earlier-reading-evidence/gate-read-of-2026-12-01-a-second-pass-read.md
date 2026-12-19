@@ -34,7 +34,7 @@ Main has moved since:
 `git diff a1f30c4ab0 HEAD` changes `lean_clock.rs`,
 `lean_policy.rs` and `README.md` of the crate.
 I therefore extracted each cited file with `git show a1f30c4ab0:<path>` into
-`/home/user/temp/agent/gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/tree-at-a1f30c4ab0/`
+`~/temp/agent/gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/keep/tree-at-a1f30c4ab0/`
 and read the cited lines there
 (the two small quote-checking scripts I ran are in `keep/tools/`).
 Where I say a line number "matches",
@@ -1339,7 +1339,7 @@ Corrections that must be made first:
   none of them is a measurement of those.
 - Side effect of my reading:
   a web fetch of a `libc` documentation page was truncated and the tool saved the full response at
-  `/home/user/Monochromatic/node_modules/.monochromatic/search-fetch/pi-search-fetch-response-b9460e2e-uShIQC/response.txt`.
+  `~/Monochromatic/node_modules/.monochromatic/search-fetch/pi-search-fetch-response-b9460e2e-uShIQC/response.txt`.
   That path is inside `node_modules/`,
   which `.gitignore:37` ignores;
   `git status --short` shows the same three entries as at the start.

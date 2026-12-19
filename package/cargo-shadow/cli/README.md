@@ -4252,7 +4252,7 @@ and each of the two long passes continues where it stopped:
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
   holding the mount points a pass of this tool has seen a file system mounted at:
-  `mount /home/user/.cargo/build`.
+  `mount ~/.cargo/build`.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
   and a pass adds the mount points it reads and drops none.
@@ -4551,7 +4551,7 @@ recorded in the log line of every removal:
   the account's home folder is mode `700`,
   so every build base below it denies another user the way in,
   whatever the base's own mode is
-  (measured 2026-11-27 with `/home/user` at `700` and `/home/user/.cargo/build` at `755`,
+  (measured 2026-11-27 with `~` at `700` and `~/.cargo/build` at `755`,
   issue 6551;
   the reading is `other_uids_can_reach` in `src/lean_proc_scan.rs`).
   The limit is therefore narrowed and named,
@@ -4786,7 +4786,7 @@ cargo-shadow lean service-install
 ## Containers and the tasks that run cargo outside the shadow
 
 The shadow is on PATH only where the toolchain plan's links are,
-in the mise environment on a development machine.
+in the checkout's environment on a development machine.
 Containers do not have it:
 the podman builds of `package/ide/app`,
 `package/music-player/desktop-app` (and its Alpine and Windows GNU variants) and `package/terminal/app` run the image's own cargo,
@@ -5505,6 +5505,82 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   (read from that log,
   2026-11-27).
   Whether the release gate should run this package's tests at all is the owner's to decide.
+- The push-checks workflow runs this package's test suite on Linux
+  through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
+  as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
+  The workflow gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
+  publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
+  and `test.push-check` forwards both variables.
+  With that manager the 172 tests that need a delegated control group run on the hosted runner;
+  164 of them pass,
+  and the other 8 print a `skipped:` line with their reason to the job log and return:
+  seven controls cannot move a process into the scope's `cgroup.procs`
+  (the six controls in `control_group_stop::leftover_tests` and
+  `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
+  each printing `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
+  and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
+  skips because its scope's `io.weight` file is empty,
+  so the runner's cgroup subtree does not enable the io controller.
+  The remaining 30 skipped tests are marked `#[ignore]`;
+  none of them is run on any host.
+  The tests that need the delegated control group are the ones that call `delegated_route`,
+  `this_test_needs_a_delegated_scope` or `start_in_scope`:
+  `cgroup_probe_tests`,
+  `bounded_contain_tests`,
+  `bounded_run` (`bound_and_error_tests` and `bounded_run_tests`),
+  `bounded_run_deadline_refusal`,
+  `bounded_run_end`,
+  `contain_counterexample_tests`,
+  `containment_record_tests`,
+  `control_group` (`retire`,
+  `sweep`),
+  `control_group_route_discovery` (`asking_again_tests` and `reexec_tests`),
+  `control_group_route_manager_reach`,
+  `control_group_stop` (`leftover_tests`,
+  `report_tests` and `stall`),
+  `inherited_limits`,
+  `install_step` (its tests of a real run and a real recovery),
+  `journal_abandoned_scope`,
+  `quiescence_failure_tests`,
+  `refusal_journal_next_runs_tests`,
+  `round_eleven_tests`,
+  `round_fourteen_tests` (its time namespace tests),
+  `round_nine_tests`,
+  `round_sixteen_tests`,
+  `round_ten_tests` (its bind mount test and recovery tests),
+  `round_thirteen_tests`,
+  `round_twentyone_tests`,
+  and `scope_start_mark`.
+  29 of the 30 `#[ignore]` tests are helper processes that a parent control starts as a child:
+  27 say `the helper process of ...`,
+  one is the armed reader of a recycled time namespace,
+  and one starts as a child of the control beside it,
+  so running any of them alone does nothing.
+  The last is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
+  which starts thousands of threads and is run by hand.
+  The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1` and `CARGO_SHADOW_PUSH_CHECK=1`,
+  and nextest runs with `--success-output=final`,
+  so a control whose schedule the runner cannot build prints its `skipped:` reason to the job log instead of failing or hiding it;
+  on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
+  prints `skipped: this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27))`.
+  The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
+  `sqlite3` and an unprivileged user and mount namespace;
+  the workflow keeps both programs installed (the Ubuntu 26.04 image already ships them)
+  and disables Ubuntu's AppArmor restriction on unprivileged user namespaces
+  with `sudo sysctl --write kernel.apparmor_restrict_unprivileged_userns=0` when the kernel has that setting;
+  the namespace tests fail loudly if `unshare` is refused.
+  The hosted runner's build directory lies inside the checkout,
+  so where the build directory lies inside a catalog repository the test scratch root falls back to
+  `cargo-shadow-test-scratch-<uid>` under `/var/tmp` or `/dev/shm`,
+  preferring the one on the build directory's file system so tests can hard-link the running test executable,
+  and `bin/test-suite.ts` removes that fallback after the run;
+  the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
+  when the runner gives no `XDG_RUNTIME_DIR`;
+  they still run instead of skipping.
+  The check runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step:
+  that task and `test` both run `bin/test-suite.ts`,
+  and `test:push-check` reports status 0 after printing every left-out test and its reason,
+  while a test that ran and failed still ends 100 and the task's own error still ends 1.
 
 [pnpm-build]: https://pnpm.io/settings/build
 [pnpm-store]: https://pnpm.io/settings/store

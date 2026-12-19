@@ -94,7 +94,7 @@ This is exactly what a `cargo-binstall` row without the option does:
 
 ```sh
 cargo binstall --no-confirm \
-  --root /home/user/temp/agent/toolchain-cargo-rows-install-without-default-features-2026-12-03-scratch/ssimulacra2-install-with-default-features-on \
+  --root ~/temp/agent/toolchain-cargo-rows-install-without-default-features-2026-12-03-scratch/ssimulacra2-install-with-default-features-on \
   --version 0.5.2 ssimulacra2_rs
 ```
 
@@ -104,7 +104,7 @@ It exits 70 with the link error quoted in the Symptom section.
 
 ```sh
 cargo binstall --no-confirm \
-  --root /home/user/temp/agent/toolchain-cargo-rows-install-without-default-features-2026-12-03-scratch/ssimulacra2-install-with-default-features-off \
+  --root ~/temp/agent/toolchain-cargo-rows-install-without-default-features-2026-12-03-scratch/ssimulacra2-install-with-default-features-off \
   --version 0.5.2 --no-default-features ssimulacra2_rs
 ```
 

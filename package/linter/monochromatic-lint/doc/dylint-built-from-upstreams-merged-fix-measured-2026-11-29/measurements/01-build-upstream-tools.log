@@ -1,16 +1,16 @@
 Running as unit: run-p1137425-i5263299.scope; invocation ID: 3886b35b92e341d5a8769f72ad0b2e2d
-clone: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone
+clone: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone
 commit: a7c307ff5d0efa930d0c653ff8258abfd16d86f7
 subject: Infer early diagnostic output type across nightlies
 committed: 2026-11-24T14:24:06Z
 compiler: rustc 1.102.0-nightly (6181cc4f0 2026-11-28)
 cargo: cargo 1.102.0-nightly (39eba940b 2026-11-27)
-cargo-shadow 0.1.5-alpha.23, shadowing cargo at /home/user/Monochromatic/.cache/toolchain-bin/cargo
-cargo home: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/cargo-home
-install root: /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root
+cargo-shadow 0.1.5-alpha.23, shadowing cargo at ~/Monochromatic/.cache/toolchain-bin/cargo
+cargo home: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/cargo-home
+install root: ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root
 started: 2026-11-29T19:26:14-05:00
 === cargo install --path cargo-dylint ===
-  Installing cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)
+  Installing cargo-dylint v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)
     Updating crates.io index
  Downloading crates ...
   Downloaded cargo-util v0.2.33
@@ -107,7 +107,7 @@ started: 2026-11-29T19:26:14-05:00
    Compiling pastey v0.2.3
    Compiling same-file v1.0.6
    Compiling crossbeam-deque v0.8.8
-   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+   Compiling dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
    Compiling utf8parse v0.2.2
    Compiling git2 v0.21.0
    Compiling anstyle-parse v1.0.0
@@ -154,7 +154,7 @@ started: 2026-11-29T19:26:14-05:00
    Compiling url v2.5.8
    Compiling serde-untagged v0.1.9
    Compiling ignore v0.4.34
-   Compiling dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint)
+   Compiling dylint v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint)
    Compiling fancy-regex v0.16.2
    Compiling bincode v1.3.3
    Compiling terminal_size v0.4.4
@@ -178,19 +178,19 @@ started: 2026-11-29T19:26:14-05:00
    Compiling glob v0.3.4
    Compiling env_logger v0.11.11
    Compiling clap v4.6.9
-   Compiling cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)
+   Compiling cargo-dylint v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)
     Finished `release` profile [optimized] target(s) in 31.32s
-  Installing /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/cargo-dylint
-   Installed package `cargo-dylint v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)` (executable `cargo-dylint`)
-warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin` to your PATH to be able to run the installed binaries
+  Installing ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/cargo-dylint
+   Installed package `cargo-dylint v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/cargo-dylint)` (executable `cargo-dylint`)
+warning: be sure to add `~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin` to your PATH to be able to run the installed binaries
 === cargo-dylint installed in 31843 ms ===
 === cargo install --path dylint-link ===
-  Installing dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)
+  Installing dylint-link v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)
     Updating crates.io index
    Compiling libc v0.2.191
    Compiling memchr v2.8.3
    Compiling syn v3.0.10
-   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+   Compiling dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
    Compiling rustix v1.1.6
    Compiling anyhow v1.0.104
    Compiling once_cell v1.21.4
@@ -203,7 +203,7 @@ warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-wheth
    Compiling getrandom v0.4.3
    Compiling regex-automata v0.4.19
    Compiling tempfile v3.27.0
-   Compiling dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)
+   Compiling dylint-link v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)
    Compiling serde_derive v1.0.229
    Compiling thiserror-impl v2.0.21
    Compiling toml_datetime v1.1.3+spec-1.1.0
@@ -216,11 +216,11 @@ warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-wheth
    Compiling env_logger v0.11.11
    Compiling cargo_metadata v0.23.1
     Finished `release` profile [optimized] target(s) in 9.41s
-  Installing /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/dylint-link
-   Installed package `dylint-link v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)` (executable `dylint-link`)
-warning: be sure to add `/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin` to your PATH to be able to run the installed binaries
+  Installing ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin/dylint-link
+   Installed package `dylint-link v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/dylint-link)` (executable `dylint-link`)
+warning: be sure to add `~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin` to your PATH to be able to run the installed binaries
 === dylint-link installed in 10184 ms ===
 finished: 2026-11-29T19:26:56-05:00
-=== ls --long /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin ===
+=== ls --long ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/install-root/bin ===
 ls: unrecognized option '--long'
 Try 'ls --help' for more information.

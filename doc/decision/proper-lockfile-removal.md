@@ -53,7 +53,7 @@ and the workspace silent stub additionally has a thenable trap that hangs the as
 
 ## First-party callers
 
-`rg -n -e "AuthStorage|SettingsManager|FileAuthStorageBackend|InMemoryAuthStorageBackend|proper-lockfile|lockfile" /var/home/user/Monochromatic/package/` returns zero matches.
+`rg -n -e "AuthStorage|SettingsManager|FileAuthStorageBackend|InMemoryAuthStorageBackend|proper-lockfile|lockfile" ~/Monochromatic/package/` returns zero matches.
 Every `@earendil-works/pi-coding-agent` import across the workspace is `import type { ... }`:
 
 - `package/pi-plugin/auto-mode/src/index.ts:12-17`:
@@ -413,7 +413,7 @@ The shim as first written never takes a lock over.
 On 2026-11-14 an empty `<agentDir>/.models-store.json.lock` directory appeared at
 01:43:06 and stood until it was removed by hand at 02:02:59,
 and every pi run started in those twenty minutes died while loading an extension with
-`Lock file is already held (lock: /home/user/.pi/agent/.models-store.json.lock)`.
+`Lock file is already held (lock: ~/.pi/agent/.models-store.json.lock)`.
 Sixteen pi processes that were already running went on working;
 a lock nobody was inside stopped everything that started.
 This record's own condition for revisiting the shim was met,

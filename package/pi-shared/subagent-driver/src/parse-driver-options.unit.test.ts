@@ -181,8 +181,8 @@ await describe({
     it({
       name: 'reads the scratch folder a launcher made, and carries none when no launcher named one',
       fn: async () => {
-        expect(parseDriverOptions([...COMPLETE, '--scratch-folder=/home/a/temp/agent/a-scratch',],).scratchFolder,)
-          .toBe('/home/a/temp/agent/a-scratch',);
+        expect(parseDriverOptions([...COMPLETE, '--scratch-folder=/fixture/homedir/temp/agent/a-scratch',],).scratchFolder,)
+          .toBe('/fixture/homedir/temp/agent/a-scratch',);
         // A driver started by hand is handed none, and its brief names the folder it writes in as every brief did before.
         expect(parseDriverOptions(COMPLETE,).scratchFolder,).toBeUndefined();
       },

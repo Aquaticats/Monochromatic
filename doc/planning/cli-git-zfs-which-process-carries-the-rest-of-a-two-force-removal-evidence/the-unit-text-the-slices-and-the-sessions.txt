@@ -110,10 +110,10 @@ MainPID=157946
 Slice=app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice
 ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/app-monochromatic\x2dgit\x2dpolicy\x2dcli.slice/monochromatic-git-policy-cli@<digest>.service
 ==== the service's task, the session and group the kernel gave it, and its own session id
- 151741  151498  151741  151741 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 151741  151498  151741  151741 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal ~/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
  155799  142165  155799  155799 ?        Ssl  /run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /root/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
  155822  142165  155822  155822 ?        Ssl  /run/user/0/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /root/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
- 157946  151498  157946  157946 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal /home/ubuntu/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
+ 157946  151498  157946  157946 ?        Ssl  /run/user/1000/monochromatic-git-policy-cli-bin monochromatic-git-policy-cli service run --journal ~/.local/state/monochromatic-git-policy-cli/service/<digest> --git /usr/bin/git --instance <digest>
 ==== the manager's own task
  151498       1  151498  151498 ?        /usr/lib/systemd/systemd --user
 ==== date

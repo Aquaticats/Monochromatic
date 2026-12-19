@@ -1141,6 +1141,84 @@ the interface word,
 the two DROP rules,
 and the shell's complaint about the missing left side.
 
+### The reproduction repository, 2026-12-19
+
+The owner answered "Create it (Recommended)" on 2026-12-19,
+and the repository was created private that day:
+[`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo].
+The owner's answer makes it public only after two CI runs fail on the asserting step
+and the coordinating session reads every file,
+commit and author line.
+Both runs failed there;
+the coordinating session read the four files,
+the commit and its author and committer lines,
+which hold only the reproduction and the account's noreply address,
+committed a README status line saying so (`7cb8f71`),
+and made the repository public at 2026-12-19T17:15:32-05:00.
+
+The repository holds one commit,
+`6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
+authored and committed as
+`Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
+and four files:
+`README.md`,
+`.github/workflows/reproduce.yml`,
+`run-two-arm-reproduction.sh`,
+and `assert-expected-ipv6-rules.sh`.
+This run read every file,
+the commit message and the author and committer lines from
+the repository;
+they hold only this reproduction.
+
+The workflow downloads `daemon/References/Linux/etc/splittun.sh` at
+`f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54` (tag `v3.15.15`),
+checks its SHA-256 against
+`3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
+and runs the two-arm snippet above inside an `ubuntu:24.04` container with no network.
+Its asserting step checks the rules both arms print and fails when the no-route arm
+writes the masquerade rule naming a missing interface or omits the drop rules.
+
+Two runs were made on 2026-12-19,
+and both failed on the asserting step with every setup step green:
+[run 50545727338][run-1] (event `push`)
+and [run 50545775785][run-2] (event `workflow_dispatch`).
+In both runs `Set up job`,
+`Check out this repository`,
+`Fetch the tested IVPN script and check its SHA-256`,
+and `Run the two-arm reproduction in a container` concluded `success`;
+`Assert the expected IPv6 rules` concluded `failure`;
+`Post Check out this repository` and `Complete job` concluded `success`.
+
+The log lines of both runs held the same output:
+
+<!-- quote: reproduction-run -->
+```text
+splittun.sh matches the SHA-256 of v3.15.15 at f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54
+=== what `ip -6 route` reported at startup: 'no IPv6 default route'
+-w 2 -I IVPN_ST_POSTROUTING -t nat -m cgroup ! --cgroup 0x4956504e -o 1 -j MASQUERADE
+./splittun.sh: line 241: [: -eq: unary operator expected
+=== what `ip -6 route` reported at startup: 'example0'
+-w 2 -I IVPN_ST_POSTROUTING -t nat -m cgroup ! --cgroup 0x4956504e -o example0 -j MASQUERADE
+-w 2 -I IVPN_ST_OUTPUT -m cgroup --cgroup 0x4956504e -j DROP
+-w 2 -I IVPN_ST_INPUT -m cgroup --cgroup 0x4956504e -j DROP
+```
+
+The asserting step printed the same checks in both runs:
+
+<!-- quote: reproduction-run-assertion -->
+```text
+FAIL no IPv6 default route at startup: no IPv6 masquerade rule is written
+FAIL no IPv6 default route at startup: IVPN_ST_OUTPUT drops the split tunnel group
+FAIL no IPv6 default route at startup: IVPN_ST_INPUT drops the split tunnel group
+FAIL no IPv6 default route at startup: the block test prints no unary-operator error
+PASS IPv6 default route present at startup: the masquerade rule names example0
+PASS IPv6 default route present at startup: IVPN_ST_OUTPUT drops the split tunnel group
+PASS IPv6 default route present at startup: IVPN_ST_INPUT drops the split tunnel group
+PASS IPv6 default route present at startup: the block test prints no unary-operator error
+failures: 4
+the fault is here: with no IPv6 default route, the script writes a masquerade rule naming a missing interface and omits the drop rules
+```
+
 ## Verified workarounds
 
 ### Repair the IPv6 masquerade rule
@@ -1962,25 +2040,30 @@ Each item is dated 2026-12-19.
    the `v3.16.1` file (index blob `ee7b36f`),
    and the harness fails 5 checks before and passes all 11 after on the same blob.
 7. **Make the reproduction runnable by others.**
-   Not run.
-   It needs a repository in the poster's account:
-   private first,
-   two red CI runs on the
-   asserting step,
-   the file and commit reading,
-   then public.
-   This run's instruction forbids creating or publishing a repository on GitHub and forbids
-   asking the owner,
-   and no owner permission for a reproduction repository is recorded.
-   What would close it:
-   the owner's permission to create a private repository named for the
-   symptom in their account,
-   two red runs on the asserting step,
-   the file,
-   commit and author
-   reading,
-   then making it public.
-   The two-arm snippet in section `Draft issue, do not file as-is` is what its workflow would run.
+   Run,
+   2026-12-19:
+   the private repository
+   [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
+   was created in the poster's account with one commit,
+   `6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
+   authored and committed as
+   `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+   Its workflow pins `splittun.sh` to
+   `f8b82c6ae8b8a2adc7e6f674b0212bc824d15f54` (tag `v3.15.15`),
+   checks the SHA-256
+   `3992704cf9a2accd0a3bf4a9f7e5a15717863cdfa5bcec7abdefa7b0009d0c01`,
+   and runs the two-arm snippet in an `ubuntu:24.04` container with no network.
+   Two runs,
+   [50545727338][run-1] (`push`) and [50545775785][run-2] (`workflow_dispatch`),
+   failed on `Assert the expected IPv6 rules`
+   with every setup step green;
+   their step conclusions and log lines are in section
+   `The reproduction repository, 2026-12-19`.
+   This run read every file,
+   the commit message and the author and committer lines,
+   and they hold only the reproduction.
+   The coordinating session read the same and made the repository public at 2026-12-19T17:15:32-05:00,
+   after a README commit (`7cb8f71`) that replaced its "private while checked" status line.
 8. **State the verdict with its evidence.**
    All six constraints still hold;
    the reproduction ran on the latest release `v3.16.1`,
@@ -1990,14 +2073,17 @@ Each item is dated 2026-12-19.
    the duplicate,
    work-in-progress and trust searches were re-run on 2026-12-19;
    and the cited code is still on `development`.
-   Item 7 is not run and needs the owner's account and permission,
-   which this run's instruction
-   forbids requesting;
+   Item 7 is run through creation,
+   two red runs and the file,
+   commit and author reading,
+   but the repository remains private and the coordinating session's reading and public
+   switch are still open;
    fields only the poster can answer are the reporter's OS name and version and whether
    their name goes on the report.
    **Verdict:
    not ready to file as-is**,
-   with item 7 and the poster-only fields as blockers;
+   with the private state of the reproduction repository and the poster-only fields as
+   blockers;
    no recommendation to file is made here.
    Filing would put the owner's GitHub account in front of strangers,
    with the ordinary risk and no trust list or blocklist found at `e9f49b8e` on 2026-12-19
@@ -2008,7 +2094,8 @@ Each item is dated 2026-12-19.
 
 ### Draft issue, do not file as-is
 
-Marked "do not file as-is" because item 7 of the readiness check is not run.
+Marked "do not file as-is" because the reproduction repository is still private
+and item 7 of the readiness check is not complete.
 Nothing in this record was posted,
 commented or filed.
 
@@ -2150,15 +2237,22 @@ What was done and checked:
   5 checks before and passed all 11 after;
 - on 2026-12-19 the interface names in the host evidence and prose were masked as
   `<wireless link>` and `<tunnel link>`,
-  and the draft's Observed Results sentence was restored.
+  and the draft's Observed Results sentence was restored;
+- on 2026-12-19 the private reproduction repository
+  [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
+  was created and pushed,
+  two CI runs failed on its asserting step,
+  and its files,
+  commit and author line were read.
 
 What is open:
 
 - the cause of the late IPv6 route;
 - a run against real `ip6tables`,
   on a machine where that is allowed;
-- the reproduction repository the upstream readiness check asks for,
-  which needs the owner's account and permission;
+- the public switch of the reproduction repository,
+  after the coordinating session reads every file,
+  commit and author line;
 - the poster-only fields of the bug report:
   the reporter's OS name and version,
   and whether their name goes on the report;
@@ -2170,6 +2264,9 @@ What is open:
   in `doc/handover/questions-for-the-owner.md`,
   waiting off the priority path.
 
+[repro-repo]: https://github.com/Aquaticat/ivpn-split-tunnel-ipv6-rules-before-route-reproduction
+[run-1]: https://github.com/Aquaticat/ivpn-split-tunnel-ipv6-rules-before-route-reproduction/actions/runs/50545727338
+[run-2]: https://github.com/Aquaticat/ivpn-split-tunnel-ipv6-rules-before-route-reproduction/actions/runs/50545775785
 [issue-272]: https://github.com/ivpn/desktop-app/issues/272
 [issue-447]: https://github.com/ivpn/desktop-app/issues/447
 [issue-93]: https://github.com/ivpn/desktop-app/issues/93

@@ -473,7 +473,7 @@ Pale Moon follow-up audit found:
 
 Firefox Nightly follow-up verification found:
 
-- installed launcher resolves to `/var/home/user/.local/opt/firefox-nightly/firefox`;
+- installed launcher resolves to `~/.local/opt/firefox-nightly/firefox`;
 - transient scope status showed launcher and child commands under same install directory as `firefox-bin`;
 - rebuilt `wg-quicker-exempt list-targets` included a disposable app-slice scope running actual Firefox Nightly;
 - normal KDE desktop launch created `app-firefox\x2dnightly@*.service` from `firefox-nightly.desktop`;
@@ -603,7 +603,7 @@ The route integration assertion still expected the pre-netavark `8888` recommend
 and now expects the reserved `100`.
 
 Loading both live configs through `loadConfig` as root with the caller's home
-expanded the directive to `/var/home/user/allowed.txt` and `/var/home/user/disallowed.txt`,
+expanded the directive to `~/allowed.txt` and `~/disallowed.txt`,
 reported `exemptMark` `100`,
 and generated `6602` networks for `mx-que-mx1`.
 Membership probes against that generated value placed every added ChatGPT and Interpreter hostname outside it,
@@ -734,7 +734,7 @@ This launch shape produced the desktop-entry unit instead:
 systemd-run --user --collect --slice=app.slice \
   --unit='app-qure@9f3c1d2e4b5a6c7d8e9f0a1b2c3d4e5f' \
   --setenv=DESKTOPINTEGRATION=1 \
-  /home/user/AppImages/qure.appimage --no-sandbox
+  ~/AppImages/qure.appimage --no-sandbox
 ```
 
 The relaunched Qure occupied exactly two cgroups:

@@ -130,7 +130,7 @@ at the commit that adds the control and nothing else
 on the rented machine:
 
 ```text
-the file of the bound folder is still there: Deleted { bytes: 4154, modes_added: [], remaining: ["/home/ubuntu/shadow-6891/package/cargo-shadow/cli/target/debug/build/monochromatic-cargo-shadow/test-scratch/.tmpjnX7Jf/trash/9496-1796207247978818137-1-tree/mounted could not be removed: Device or resource busy (os error 16)"] }
+the file of the bound folder is still there: Deleted { bytes: 4154, modes_added: [], remaining: ["~/shadow-6891/package/cargo-shadow/cli/target/debug/build/monochromatic-cargo-shadow/test-scratch/.tmpjnX7Jf/trash/9496-1796207247978818137-1-tree/mounted could not be removed: Device or resource busy (os error 16)"] }
 ```
 
 which is the finding:

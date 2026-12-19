@@ -1411,7 +1411,7 @@ and 17 timing controls.
 State:
 `main` (5328f45ccc) is merged into the branch without conflicts.
 Review file:
-`/var/home/user/temp/agent/reviews/less-foreground-sol-1.txt`.
+`~/temp/agent/reviews/less-foreground-sol-1.txt`.
 No gate has run on the fixed tip;
 no gate unit is running.
 
@@ -1476,7 +1476,7 @@ where no directory on the changed path is wide.
 
 Next:
 run the gate on the tip
-(`node /var/home/user/temp/agent/gate/launch-gate.ts <worktree> <label>`
+(`node ~/temp/agent/gate/launch-gate.ts <worktree> <label>`
 (scratch,
 deleted on 2026-11-27;
 not kept),

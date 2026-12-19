@@ -50,7 +50,7 @@ before the descriptor change in `d3b3e0d611`:
 sh: 1: Syntax error: Bad fd number
 ...
 cargo-shadow: warning: the install step did not complete, so `--locked` is added to your cargo command; cargo stops with its own lock error where it would have changed Cargo.lock
-error: cannot update the lock file /home/ubuntu/cargo-shadow-check/session/fixture/package/sample/fixture/Cargo.lock because --locked was passed to prevent this
+error: cannot update the lock file ~/cargo-shadow-check/session/fixture/package/sample/fixture/Cargo.lock because --locked was passed to prevent this
 help: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.
 exit 101
 ```

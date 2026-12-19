@@ -78,7 +78,7 @@ measured with `rg` and a positive control per pattern.
 
 ```sh
 # run from any directory; tokei 15.0.0
-tokei --hidden --exclude .git --output json /var/home/user/worktrees/ide-runtime-languages
+tokei --hidden --exclude .git --output json ~/worktrees/ide-runtime-languages
 ```
 
 This repeats the rule of the 2026-10-04 measurement recorded in

@@ -2,7 +2,7 @@ I found three important problems and several smaller ones. I confirmed every imp
 
 ## Deviation from the isolation rules
 
-My first build did not set `CARGO_BUILD_BUILD_DIR`. Cargo read `/home/user/.cargo/config.toml` as an ancestor config, and `build.build-dir` sent artifacts to the real `~/.cargo/build`.
+My first build did not set `CARGO_BUILD_BUILD_DIR`. Cargo read `~/.cargo/config.toml` as an ancestor config, and `build.build-dir` sent artifacts to the real `~/.cargo/build`.
 
 - **Folder I wrote to:** only `~/.cargo/build/47/cca05e659b57f7`, at about 01:18:30 to 01:18:52 local time on 2026-12-19. The newest entry I saw there was `debug/incremental` at 01:18:52.
 - **Already existed:** the folder was there since 00:34 (`CACHEDIR.TAG` 00:34:22, `debug/` and `release/` since 00:34 and 00:38), so I added to someone else's build folder rather than creating one.
@@ -103,10 +103,10 @@ I ran the ten unit tests on a copy with one change each.
 - **Unit test results.** The ten new unit tests passed, and so did the two integration tests, with their names present in the output.
 
 Key files:
-- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair.rs`
-- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/database_check.rs`
-- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/cargo_locks.rs`
-- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/verified_record.rs`
-- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/README.md`
+- `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair.rs`
+- `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/database_check.rs`
+- `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/cargo_locks.rs`
+- `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/verified_record.rs`
+- `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/README.md`
 
-Scratch with the probe scripts and logs: `/home/user/temp/agent/cargo-shadow-auto-delete-gate-review-scratch`
+Scratch with the probe scripts and logs: `~/temp/agent/cargo-shadow-auto-delete-gate-review-scratch`

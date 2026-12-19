@@ -5,7 +5,7 @@ from `84b737d1cc` on `integrate/git-policy-cli-jam-fixes-after-alpha-9`.
 
 ## What was found
 
-An audit of the integration tip (`/var/home/user/temp/agent/sonnet-audits/integration-tip-never-stuck`,
+An audit of the integration tip (`~/temp/agent/sonnet-audits/integration-tip-never-stuck`,
 finding 2) measured an ordinary command in one linked worktree paying for another worktree's killed `git worktree add`:
 
 - after the add's process was `SIGKILL`ed while it copied ignored state,
@@ -89,7 +89,7 @@ a `git worktree add` there 64.0 s,
 and a `git push` there 119.8 s,
 summarised by one line printed after the work was done
 (`reproductions/s11_killed_add_then_other_command.sh` and `drive_s11_scale.sh` in
-`/var/home/user/temp/agent/sonnet-audits/integration-tip-never-stuck`).
+`~/temp/agent/sonnet-audits/integration-tip-never-stuck`).
 A commit in a linked worktree,
 which runs through the commit service,
 paid none of it.

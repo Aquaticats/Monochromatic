@@ -2,7 +2,7 @@
 
 Non-final and unapproved. Written by the round for issue 6313.
 Everything here was run in the round's own fixture repository,
-`/home/user/temp/agent/git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposal-page-scratch/fixture-repository-one`,
+`~/temp/agent/git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposal-page-scratch/fixture-repository-one`,
 on this machine's installed wrapper,
 `monochromatic-git-policy-cli 0.6.1-alpha.57, shadowing git at /usr/bin/git`
 (the answer to `git --version`).
@@ -23,7 +23,7 @@ systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
 Exit status 0. Output on standard error, in order:
 
 ```text
-git monochromatic-git-policy-cli doctor: Git's fsmonitor is off by the owner's decision of 2026-11-03 (core.fsmonitor is false in file:/home/user/.gitconfig, global scope). ...
+git monochromatic-git-policy-cli doctor: Git's fsmonitor is off by the owner's decision of 2026-11-03 (core.fsmonitor is false in file:~/.gitconfig, global scope). ...
 git monochromatic-git-policy-cli doctor: filesystem: <fixture> is on a ZFS dataset.
   Cloning a file's data into another file inside one ZFS dataset works where the pool's block cloning is enabled, which the first clone proves: ...
   A slot on another dataset gets Git's own checkout instead, and so does a slot a mounted ZFS clone already occupies, because a mounted clone is a dataset of its own; a snapshot does not apply on ZFS at all.

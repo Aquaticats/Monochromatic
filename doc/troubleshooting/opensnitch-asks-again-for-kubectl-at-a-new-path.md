@@ -12,8 +12,8 @@ The two Kubernetes clients shared a device number and inode.
 The existing OpenSnitch allow rule matched the first path only.
 The second was a hard link in another private work folder.
 
-- The rule from 2026-12-13T23:44:46+00:00 covered `/home/user/temp/agent/git-startup-20261213T2343Z/bin/kubectl`.
-- The new rule covers `/home/user/temp/agent/zfs-add-timing-20261214T0100Z/bin/kubectl`.
+- The rule from 2026-12-13T23:44:46+00:00 covered `~/temp/agent/git-startup-20261213T2343Z/bin/kubectl`.
+- The new rule covers `~/temp/agent/zfs-add-timing-20261214T0100Z/bin/kubectl`.
 - The client SHA-256 was `8f92535a14b567adbda5b48f8192105ad42f53027d9b5f9edb869451809917e6`.
 
 At 2026-12-14T02:08:22+00:00 OpenSnitch reloaded the permanent allowance in `/etc/opensnitchd/rules/allow-always-simple-home-user-temp-agent-zfs-add-timing-20261214t0100z-bin-kubectl.json`.

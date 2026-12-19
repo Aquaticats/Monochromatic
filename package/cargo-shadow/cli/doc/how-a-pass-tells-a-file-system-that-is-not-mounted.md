@@ -28,7 +28,7 @@ Neither says where a file system *was* mounted.
 On this account the build folder is a ZFS dataset mounted by its own `mountpoint` property,
 and `/etc/fstab` names no row for it:
 the second-pass read of `0.1.5-alpha.26` measured both on 2026-11-30
-(`zfs get` answered `mountpoint /home/user/.cargo/build`,
+(`zfs get` answered `mountpoint ~/.cargo/build`,
 and `awk '$1 !~ /^#/ && NF >= 2 {print $2}' /etc/fstab` printed `/boot` and `none`),
 this round ran no `zfs` command on the host,
 and a guard that asked the register froze nothing here
