@@ -10,7 +10,10 @@
  @module
  */
 
-import { execFileSync, } from 'node:child_process';
+import {
+  execFileSync,
+  spawnSync,
+} from 'node:child_process';
 import { createHash, } from 'node:crypto';
 import {
   chmod,
@@ -49,6 +52,18 @@ const REPO_ROOT = join(
   '..',
   '..',
   '..',
+);
+
+/**
+ Built child launcher entry point inside the mounted package.
+ */
+const CLI_PATH = join(
+  import.meta.dirname,
+  '..',
+  'dist',
+  'final',
+  'node',
+  'bin.mjs',
 );
 
 /**
@@ -417,6 +432,59 @@ await describe({
         expect(result.loaded,).toBe(true,);
         expect(result.values.EXA_API_KEY,).toBe(VALUES.EXA_API_KEY,);
         expect(result.values.LINKUP_API_KEY,).toBe(VALUES.LINKUP_API_KEY,);
+      },
+    },),
+    it({
+      name: 'runs a child with requested keys and masks stdout and stderr',
+      fn: async () => {
+        /**
+         Directory holding logger files for the spawned CLI process.
+         */
+        const logs = join(fixture.root, 'logs',);
+        await mkdir(logs, { recursive: true, },);
+        /**
+         Child program printing both streams.
+         */
+        const script = `
+          process.stdout.write('out:' + process.env.EXA_API_KEY + ':' + (process.env.LINKUP_API_KEY ?? 'absent') + '\\n');
+          process.stderr.write('err:' + process.env.EXA_API_KEY + '\\n');
+        `;
+        /**
+         Spawn result of the built CLI artifact.
+         */
+        const result = spawnSync(
+          process.execPath,
+          [
+            CLI_PATH,
+            'exec',
+            '--keys',
+            'EXA_API_KEY',
+            '--',
+            process.execPath,
+            '-e',
+            script,
+          ],
+          {
+            cwd: fixture.root,
+            encoding: 'utf8',
+            env: {
+              ENV_LOCAL_JSON_PATH: fixture.storePath,
+              HOME: REAL_HOME,
+              MONOCHROMATIC_LOG_DIRECTORY: logs,
+              PATH: process.env.PATH ?? '',
+              SOPS_AGE_KEY_FILE: fixture.identityPath,
+            },
+          },
+        );
+        expect(result.status,).toBe(0,);
+        expect(result.stdout,).toBe(
+          'out:[masked secret value of EXA_API_KEY]:absent\n',
+        );
+        expect(result.stderr,).toBe(
+          'err:[masked secret value of EXA_API_KEY]\n',
+        );
+        expect(result.stdout,).not.toContain(VALUES.EXA_API_KEY,);
+        expect(result.stderr,).not.toContain(VALUES.EXA_API_KEY,);
       },
     },),
     it({
