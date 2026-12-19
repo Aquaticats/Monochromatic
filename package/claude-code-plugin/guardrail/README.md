@@ -663,7 +663,7 @@ the rolldown output is byte-for-byte deterministic
 and the `caught-value-core` `dist` exists before the build.
 
 Option A,
-a cluster mise task plus a CI step:
+a cluster Pants target plus a CI step:
 a task in `package/claude-code-plugin` builds every bundle into a scratch directory
 and compares each file with its tracked copy.
 CI runs it in `.github/workflows/advisory-core.yml` after `prepare:pnpm`,

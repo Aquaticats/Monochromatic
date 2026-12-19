@@ -168,7 +168,7 @@ function forwardSignals({
 
  @example
  ```ts
- const status = await runNicedCommand({ command: ['mise', 'run', 'test'] });
+ const status = await runNicedCommand({ command: ['pants', '--no-pantsd', 'run', '//p:t'] });
  ```
  */
 export async function runNicedCommand({ command }: { readonly command: readonly string[] }): Promise<number> {

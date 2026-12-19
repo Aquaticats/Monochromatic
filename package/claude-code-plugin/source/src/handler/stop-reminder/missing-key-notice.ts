@@ -164,7 +164,7 @@ export async function notifyMissingKey({
         [
           '--app-name=Monochromatic',
           `${host} stop check needs an LLM Gateway key for Jev`,
-          `Set ${GATEWAY_KEY_ENV} in the hook environment or mise. Local checks are still active.`,
+          `Set ${GATEWAY_KEY_ENV} in the hook environment or the encrypted store. Local checks are still active.`,
         ],
         {
           env,
