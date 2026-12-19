@@ -380,7 +380,8 @@ fn text(bytes: &[u8]) -> String {
 }
 
 /// What:
-/// The test build's `test-seams` feature, which the controls of this file need to hand the built program a process table
+/// The test build's `test-seams` feature,
+/// which the controls of this file need to hand the built program a process table
 /// of their own.
 /// Why:
 /// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
