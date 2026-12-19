@@ -16,33 +16,15 @@ import {
   renderTarget,
   workspaceSourcesTargetName,
 } from './render-target.ts';
+import {
+  fingerprintArgsOf,
+} from './system-binary-probes.ts';
 import type {
   PackageInfo,
   RepositoryTasks,
   TaskDefinition,
   TaskPlan,
 } from './types.ts';
-
-/**
- Version arguments for host programs whose version flag differs from `--version`.
- */
-const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
-  ffplay: ['-version',],
-  ip: ['-Version',],
-  sh: ['-c', 'true',],
-};
-
-/**
- Version argument Pants passes to probe one system binary, for tools whose
- flag is shorter than the common `--version`.
-
- @param binary - executable name
-
- @returns version argument words for the binary target
- */
-function fingerprintArgsOf(binary: string,): readonly string[] {
-  return SYSTEM_BINARY_FINGERPRINT_ARGS[binary] ?? ['--version',];
-}
 
 /**
  Add every executable a task plan names to the binary set.
