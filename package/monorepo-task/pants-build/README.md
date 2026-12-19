@@ -37,7 +37,8 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 The compare command runs every task the generator emits for one package or the
 root through `task-run` and through Pants on the same commit,
 each runner in its own fresh clone copy of a source snapshot made once before
-the comparison starts, so commits landing in the source checkout while it runs
+the comparison starts,
+so commits landing in the source checkout while it runs
 never reach the copies or appear as differences:
 
 ```sh
@@ -219,9 +220,12 @@ only one copy is `real`.
 comparison;
 real differences and status differences do.
 The per-arm logs go to `--log-dir` when given.
-While it runs, the command prints one `progress <scope>: starting <spec>` line before
+While it runs,
+the command prints one `progress <scope>: starting <spec>` line before
 it prepares each task's fresh copies and one `progress <scope>: ...` line when
-that task ends, then the final report, so a long comparison shows where it stands
+that task ends,
+then the final report,
+so a long comparison shows where it stands
 and a stopped run names the last task it started.
 
 ## What a target carries
@@ -405,13 +409,17 @@ launch the default terminal through `@monochromatic-dev/terminal-exec-cli`,
 whose source and the task body name no display variable and no terminal binary.
 The generator therefore emits `verify:terminal.run` as a sandbox target whose
 `extra_env_vars` holds only the standard names and the `MISE_*` entries.
-On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`, `DISPLAY`,
-`XDG_RUNTIME_DIR`, `DBUS_SESSION_BUS_ADDRESS`, `XDG_SESSION_TYPE` and
-`XDG_CURRENT_DESKTOP`;
+On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`,
+`DISPLAY`,
+`XDG_RUNTIME_DIR`,
+`DBUS_SESSION_BUS_ADDRESS`,
+`XDG_SESSION_TYPE` and `XDG_CURRENT_DESKTOP`;
 the terminal opens and the answer helper connects.
-The Pants arm strips those variables: the terminal exits before the helper
-connects, `requestExternalAnswer` waits for an answer that never comes, and the
-target's `timeout=900` ends the task with exit status 124.
+The Pants arm strips those variables:
+the terminal exits before the helper
+connects,
+`requestExternalAnswer` waits for an answer that never comes,
+and the target's `timeout=900` ends the task with exit status 124.
 In a container with no desktop both arms fail fast or both time out,
 so the comparison matches there while a desktop run differs.
 
@@ -419,7 +427,8 @@ Declaring `binaries: ["odytty"]` under `pants.tasks` makes the target a host
 tool in the workspace and adds the system binary,
 but it does not add the session variables,
 because the generator adds them only for a task whose name or body names
-Wayland (`package/monorepo-task/pants-build/src/plan.ts`, `isWayland`).
+Wayland (`package/monorepo-task/pants-build/src/plan.ts`,
+`isWayland`).
 Passing these tasks requires a generator change:
 copy the host session variables for a declared display terminal,
 or add a package declaration that names the variables to pass.
@@ -941,7 +950,8 @@ written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
 the comparison probe,
 mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
-and the runner comparison progress, snapshot and terminal diagnosis round of
+and the runner comparison progress,
+snapshot and terminal diagnosis round of
 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
