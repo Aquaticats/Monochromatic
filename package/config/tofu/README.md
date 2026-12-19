@@ -75,8 +75,8 @@ Main Terraform configuration that:
 
 1. Store `HCLOUD_TOKEN` and `IPINFO_TOKEN` in the monorepo-root,
    SOPS-encrypted `.env.local.json`.
-   `plan` and `apply` run through `src/tofu-with-hcloud-token.ts`, which reads
-   only `HCLOUD_TOKEN` with `@monochromatic-dev/env-local-json-core` and hands
+   `plan` and `apply` run through `src/tofu-with-hcloud-token.ts`,
+   which reads only `HCLOUD_TOKEN` with `@monochromatic-dev/env-local-json-core` and hands
    it only to the tofu child process,
    and `src/fetch_ips.ts` reads only `IPINFO_TOKEN` the same way;
    neither key is added to the task's process environment:
