@@ -80,6 +80,7 @@ async function makeFixture(): Promise<{
   const work = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-work-',),);
   const root = fixture.path;
   await writeFixtureFile(root, 'pants.toml', '[GLOBAL]\npants_version = "2.33.2"\n',);
+  await writeFixtureFile(root, 'BUILD', 'system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["-version"])\n',);
   await mkdir(join(root, 'node_modules',), { recursive: true, },);
   await writeFixtureFile(root, 'pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n",);
   await writeFixtureFile(root, 'package/monorepo-task/pants-build/src/sandbox-setup.ts', '// fixture setup\n',);
@@ -116,7 +117,7 @@ run = "FOO=1 node x.js"
         'probe:own': { env: ['TASK_DEFINED_ONLY'], },
         'probe:wrapped': { env: ['TASK_DEFINED_ONLY'], },
         'probe:nodeinline': { env: ['TASK_DEFINED_ONLY'], },
-        'probe:sequence': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:sequence': { env: ['TASK_DEFINED_ONLY'], binaries: ['ffmpeg'], },
         'probe:bash': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
@@ -331,6 +332,7 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
   if (task === 'probe:sequence') {
     if (ARM === 'pants') {
       spawnSync('sh', ['-c', 'true'], { cwd, env: process.env, stdio: 'inherit' })
+      spawnSync('ffmpeg', ['-version'], { cwd, env: process.env, stdio: 'inherit' })
     }
     spawnSync('node', ['publish.js', '--target', 'site'], { cwd, env: process.env, stdio: 'inherit' })
     process.exit(0)
@@ -1354,7 +1356,7 @@ await describe({
           },
         },),
         it({
-          name: 'ignores the sh fingerprint probe Pants runs beside a sequence task command',
+          name: 'ignores the sh and ffmpeg fingerprint probes Pants runs beside a sequence task command',
           fn: async () => {
             const fixture = await makeFixture();
             const result = await compareRunners({

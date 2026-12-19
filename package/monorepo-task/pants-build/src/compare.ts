@@ -4140,7 +4140,7 @@ function probeHandlerSource(): string {
 const capturePath = process.argv[2] ?? ''
 const command = process.argv[3] ?? ''
 const args = process.argv.slice(4)
-if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version'))) {
+if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version') || (args[0] === '-version'))) {
   process.exit(0)
 }
 const originalPathName = ${JSON.stringify(PROBE_ORIGINAL_PATH_ENV)}

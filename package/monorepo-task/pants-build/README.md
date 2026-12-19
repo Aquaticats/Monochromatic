@@ -140,8 +140,8 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version` or `-Version` fingerprint probe and the `sh -c true` probe Pants
-runs for the shell binary are answered or ignored without recording.
+a `--version`, `-Version` or `-version` fingerprint probe and the `sh -c true`
+probe Pants runs for the shell binary are answered or ignored without recording.
 The `bash` and `sh` shims instead run their body through the host bash in
 restricted mode,
 with `PATH` holding only the directory of probe shims,
@@ -308,8 +308,8 @@ and a stopped run names the last task it started.
 - Every `system_binary` target probes its candidate with `--version`
   (except `ip`,
   which takes `-Version`),
-  except `ffplay`,
-  which takes `-version`,
+  except `ffmpeg` and `ffplay`,
+  which take `-version`,
   and `sh`,
   which takes `-c true` because dash refuses `--version` with exit 2,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
