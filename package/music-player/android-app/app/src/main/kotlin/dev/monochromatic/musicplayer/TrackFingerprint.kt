@@ -249,10 +249,6 @@ object TrackFingerprint {
     // }
     // ```
     /**
-     * Defines of behavior for this music-player component; the TypeScript-oriented notes above explain its call
-     * shape and effects.
-     */
-    /**
      * Metadata tuple sent to the encrypted native peak cache for one track.
      */
     data class CacheMeta(
@@ -266,13 +262,21 @@ object TrackFingerprint {
      * Reads `(folder, name, size, mtimeNs)` for one track URI, or null when size cannot be read.
      */
     suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
+        /** File size in bytes reported by the provider, or null when the provider cannot answer. */
         val size: Long = querySize(context, uri) ?: return@withContext null
+        /** Last-modified time in milliseconds, or zero when the provider does not report it. */
         val modifiedMs: Long = queryLastModifiedMs(context, uri)
+        /** Last path segment of the URI, or the URI text when it has no segment. */
         val rawPath: String = uri.lastPathSegment ?: uri.toString()
+        /** Index of the last slash in [rawPath], or -1 when there is none. */
         val slash: Int = rawPath.lastIndexOf('/')
+        /** File name after the last slash. */
         val name: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
+        /** Folder name one level above the file, or the URI authority at the root. */
         val folder: String = if (slash > 0) {
+            /** Path before the file name, whose own last segment names the folder. */
             val parent = rawPath.substring(0, slash)
+            /** Index of the last slash in [parent], or -1 when there is none. */
             val prevSlash = parent.lastIndexOf('/')
             if (prevSlash >= 0) parent.substring(prevSlash + 1) else parent
         } else {
@@ -286,6 +290,10 @@ object TrackFingerprint {
         )
     }
 
+    /**
+     * Returns the opaque XXH3-64 cache key for [uri], or null when the provider reports no size so the track
+     * cannot be keyed by content.
+     */
     suspend fun of(context: Context, uri: Uri): Long? = withContext(Dispatchers.IO) {
         // What:     `val size: Long = querySize(context, uri) ?: return@withContext null`
         //           declares a read-only `Long` local `size`. The right side uses the

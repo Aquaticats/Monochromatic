@@ -255,8 +255,10 @@ suspend fun warmTrack(
  * Warms one track natively (full-scan exact + encrypted cache) and returns its gain.
  */
 internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprint.CacheMeta): Float {
+    /** Read-only descriptor of the track, given to the native warm call and closed after it returns. */
     val descriptor: ParcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
         ?: throw FileNotFoundException("could not open $uri for true-peak warm")
+    /** Gain resolved by the native warm call for this track. */
     val gain = descriptor.use {
         NativeBridge.nativeWarmTrack(
             TruePeakGain.handle(context),
