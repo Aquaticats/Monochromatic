@@ -252,6 +252,12 @@ Each is landed when it ends:
   the push run at `e756172e2b9` failed only on lint,
   171 errors on main in seven music-player Rust files
   (`rust/require-rustdoc` and comment line breaks).
+- `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen plan listing stay on task-run because a Pants target gets no named variables from the repository's Mise configuration
+  (the generator reads a root `[env]` table that does not exist);
+  their manual tags and masks landed at 19:36,
+  and this agent adds a per-task declaration of the names to pass through,
+  then compares the two packages again.
 - `a-beam-create-waits-for-room-under-the-processor-quota`:
   with sixteen agents on Beam,
   `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
