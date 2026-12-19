@@ -375,20 +375,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
@@ -476,20 +482,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
@@ -545,20 +557,26 @@ jobs:
           package/config/rolldown
           package/config/typescript
           package/const/core
+          package/container-limit/core
+          package/env-local-json/core
           package/fs-path/core
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
           package/monorepo-task/cli
           package/monorepo-task/core-exec
+          package/null-record/core
           package/numeric-format/core
           package/or-throw/core
           package/ownership-marker/foreign-borrowed
           package/pnpm-override
+          package/repository-link/check
+          package/shell-argument/core
           package/ssg/aquati.cat
           package/test-harness/core
           package/test-harness/core-diagnostic
           package/test-harness/core-expect
+          package/test-harness/core-matrix
           package/test-harness/core-sandbox
           package/type-guard/core
           patches
