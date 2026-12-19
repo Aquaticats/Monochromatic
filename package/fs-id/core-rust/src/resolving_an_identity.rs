@@ -435,7 +435,12 @@ fn windows_volume_serial(
 ) -> Result<String, AnyError> {
     // Only the check counts here, so the drive it returns is not kept.
     windows_drive(&target.to_string_lossy())?;
-    return Ok(computer.volume_serial(target)?);
+    let serial: String = computer.volume_serial(target)?;
+    // A serial of zero names no volume, because many share it.
+    if serial.trim_start_matches('0').is_empty() {
+        return Err("the volume serial is zero, which many volumes share".into());
+    }
+    return Ok(serial);
 }
 
 /// What:

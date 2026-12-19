@@ -141,6 +141,34 @@ fn the_volume_serial_is_the_one_wmi_prints() {
     );
 }
 
+/// A file another program holds open for itself still names its volume,
+/// because the path is opened with no rights to its contents.
+#[cfg(windows)]
+#[test]
+fn a_file_held_open_elsewhere_names_its_volume() {
+    let folder: PathBuf = std::env::temp_dir();
+    let path: PathBuf = folder.join(format!("fs-id-held-{}", std::process::id()));
+    // `share_mode(0)` lets no other open of the file read or write it while `held` lives.
+    let held: std::fs::File = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .share_mode(0)
+        .open(&path)
+        .expect("a new file in the temporary folder");
+    let serial: io::Result<String> = ThisComputer.volume_serial(&path);
+    // `drop` closes the file before it is removed.
+    drop(held);
+    std::fs::remove_file(&path).expect("the file goes again");
+    assert_eq!(
+        serial.expect("the serial of a held file"),
+        ThisComputer
+            .volume_serial(&folder)
+            .expect("the serial of its folder")
+    );
+}
+
 /// A resolved path starts with its root or its drive,
 /// which on Windows means that the prefix is gone.
 #[test]

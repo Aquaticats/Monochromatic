@@ -5,6 +5,9 @@
 On Windows,
 `fs-id` reads the serial number of the volume that holds a path from the opened path,
 and asks PowerShell nothing.
+It opens the path with no rights to its contents,
+as Rust's own `canonicalize` does,
+and refuses a serial of zero.
 A path on a drive keeps the text it had,
 `volume-serial_` with eight hexadecimal digits.
 A volume mounted in a folder now gets its own serial;
@@ -52,7 +55,9 @@ and `Y:` mapped that share.
 - Formatting `C:\mnt\vol` again changed its serial from `2A794519` to `ACBF3EA5`,
   so the probe could see a change.
 - `GetFinalPathNameByHandleW`,
-  which Rust's `canonicalize` calls,
+  which Rust's `canonicalize` calls
+  ([Rust 1.100.1](https://github.com/rust-lang/rust/blob/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/fs/windows.rs#L1649-L1656),
+  [its `get_path_canonical`](https://github.com/rust-lang/rust/blob/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/fs/windows.rs#L1589-L1591)),
   gives `\\?\C:\mnt\vol\x.txt` for a file of the folder volume,
   and `\\?\UNC\localhost\fsidshare\x.txt` for `Y:\x.txt`.
   A resolved path on a drive is therefore on a volume of this computer.
@@ -77,6 +82,30 @@ volume-serial_4479a33e	stable
 device-number_2898214565	runtime	no volume-serial: the resolved path has no drive letter, as a path on a network share has none
 device-number_2898214565	runtime	no volume-serial: the resolved path has no drive letter, as a path on a network share has none
 ```
+
+## A file another program holds open
+
+[`winapi_util::Handle::from_path_any`](https://github.com/BurntSushi/winapi-util/blob/803874c57dc1f10ecd42f7c86d9de72f53818432/src/win.rs#L66-L76) asks for the right to read.
+A file another program holds open for itself refuses that,
+while Rust's own [`metadata`](https://github.com/rust-lang/rust/blob/20ddd01716a87c0fcf06ae4752d85a4abc15bcdf/library/std/src/sys/fs/windows.rs#L1484-L1494) and `canonicalize` open a path with no rights to its contents.
+So the first version of this change,
+`f6264fbbe43`,
+failed on such a file where asking about the drive had worked.
+Run 2026-12-19T03:33:24+00:00 in a second throwaway Windows Server 2025 machine,
+on a file PowerShell held open with no sharing:
+
+```text
+# cargo run --example print_filesystem_identity -- C:\fsidtest\held.txt C:\fsidtest
+# at f6264fbbe43
+Error: Unresolved { path: "C:\\fsidtest\\held.txt", stable_failure: "no volume-serial: The process cannot access the file because it is being used by another process. (os error 32)", runtime_failure: "no runtime number: The process cannot access the file because it is being used by another process. (os error 32)" }
+# opened with no rights
+volume-serial_00885821	stable
+volume-serial_00885821	stable
+```
+
+The test `a_file_held_open_elsewhere_names_its_volume` holds a file open that way.
+It passes,
+and with the right to read put back it fails.
 
 ## Why a network share stays one that may change
 

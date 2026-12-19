@@ -81,6 +81,59 @@ use std::process::{
     Output,
     Stdio,
 };
+/// What:
+///     `OpenOptionsExt` adds `access_mode` and `custom_flags` to `std::fs::OpenOptions` on Windows.
+///     A trait's methods can be called only where the trait is imported.
+/// Why:
+///     The volume serial is read from a path opened with no rights to its contents,
+///     as Rust's own `canonicalize` and `metadata` open it,
+///     so a file that another program holds open still names its volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: Node chooses the rights itself.
+/// ```
+#[cfg(windows)]
+use std::os::windows::fs::OpenOptionsExt;
+
+/// What:
+///     The flag of `CreateFileW` that lets it open a folder as well as a file,
+///     `FILE_FLAG_BACKUP_SEMANTICS` in the Windows headers.
+///     `u32` is an unsigned 32-bit number;
+///     its siblings `i32` and `u64` are not the type `custom_flags` takes.
+/// Why:
+///     A path may name a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+/// ```
+#[cfg(windows)]
+const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+
+/// What:
+///     Opens a file or folder with no rights to its contents,
+///     which is enough to read its volume serial.
+///     `winapi_util::Handle` owns the open file and closes it when it goes out of scope.
+/// Why:
+///     `winapi_util::Handle::from_path_any` asks for the right to read,
+///     which a file another program holds open for itself refuses.
+///     Rust's own `canonicalize` opens the path this way,
+///     so every path that resolved can be opened here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const opened = openSync(path, 'r'); // `openSync` asks to read or write; this asks for neither
+/// ```
+#[cfg(windows)]
+fn opened_without_rights(path: &Path) -> io::Result<winapi_util::Handle> {
+    // Each call returns the options again, so the calls chain.
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)?;
+    return Ok(winapi_util::Handle::from_file(file));
+}
 
 /// What:
 ///     What the Linux kernel says about the filesystem holding a path.
@@ -360,7 +413,7 @@ impl Computer for ThisComputer {
         &self,
         path: &Path,
     ) -> io::Result<String> {
-        let opened: winapi_util::Handle = winapi_util::Handle::from_path_any(path)?;
+        let opened: winapi_util::Handle = opened_without_rights(path)?;
         return Ok(winapi_util::file::information(&opened)?
             .volume_serial_number()
             .to_string());
@@ -388,8 +441,7 @@ impl Computer for ThisComputer {
         &self,
         path: &Path,
     ) -> io::Result<String> {
-        // `from_path_any` opens a file or a folder without reading it.
-        let opened: winapi_util::Handle = winapi_util::Handle::from_path_any(path)?;
+        let opened: winapi_util::Handle = opened_without_rights(path)?;
         let serial: u64 = winapi_util::file::information(&opened)?.volume_serial_number();
         return Ok(format!("{serial:08x}"));
     }
