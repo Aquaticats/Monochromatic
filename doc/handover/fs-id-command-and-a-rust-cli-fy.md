@@ -18,19 +18,17 @@ in pieces (the decision record,
 - `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
 - `--expr` is merged into `main` (`81cc7a4f1bd`) after two gate reviews and three fix rounds.
 - Async calls (owner's answer 5) are built on `feat/fy-cli-rust-async-calls`
-  (worktree `.claude/worktrees/pi-rust-cli-fy-async`,
-  `d11edff5b1e`):
-  a direct normal Tokio dependency selects a current-thread Tokio runtime pinned to the crate's locked Tokio,
-  a standard-library executor otherwise,
+  (worktree `.claude/worktrees/pi-rust-cli-fy-async`):
+  Tokio is found in the crate's own normal dependency tree on this host (`cargo tree --package`),
+  the runtime gets only features that change no lock entry,
+  a standard-library executor serves every other crate,
   and plain values run outside any runtime.
-  Its gate review led to a fix round (`f5ddc65ece2`):
-  Tokio is now found anywhere in the crate's resolved graph for this platform,
-  my reading of the owner's "among its dependencies",
-  because a crate that gets Tokio through a library otherwise panics
-  and already pays Tokio's build cost.
-  That round made a call of a crate without Tokio 1.30 times as slow as on `main`;
-  `pi-rust-cli-fy-async-cost` removes that cost before the merge.
-  Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
+  Four gate reviews each found real cases where a call that works on `main` failed;
+  the same writer answers the fourth as `pi-rust-cli-fy-async-review-fixes-4`.
+  Repeat calls cost what they cost on `main`;
+  a first call of a crate without Tokio costs about 1.24 times.
+  The reading of "among its dependencies" is recorded in the decision record as Claude Code's,
+  for the owner to overrule.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
 - `cargo_metadata` and `rustdoc-types` are vetted

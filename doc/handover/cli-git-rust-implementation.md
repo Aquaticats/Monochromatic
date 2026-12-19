@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T05:57:23-05:00)
+### The coordinating session's open work (2026-12-19T06:48:41-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -615,15 +615,26 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     every rewritten line untried until the next real publish).
     `task-run` is left in CI only in `push-checks.yml` (step 23,
     agent running) and the setup action's shim (step 22).
-    Order from here:
-    steps 22 and 26 once step 23 lands,
-    then 27,
-    28 and 29 one after another,
-    since step 27 removes the `install-task-run` entry every agent still uses
-    and step 28 deletes the `task.ts` files `task-run` reads.
-    The push checks' lint was red again on 9 errors from pages other sessions committed;
-    `8d4e8e6261f` broke the two still red on `main` at semantic boundaries with no word changed,
-    and a wait for the first finished run holding it was started at 05:57.
+    At 06:50 the later steps were split so their parts start while step 23 runs,
+    and four agents were queued;
+    each pushes a branch and the coordinating session lands them in this order:
+    step 23,
+    `the-generator-package-runs-through-pants` (step 26's first half:
+    `pants-build` cut over,
+    its comparison kept),
+    `the-ci-setup-action-drops-the-task-run-shim` (step 22),
+    then `the-agent-rules-name-pants-commands` and `the-live-documents-name-pants-commands` (step 27 without the root configuration).
+    After them come step 26's second half (delete the comparison),
+    step 27's root configuration (it removes the `install-task-run` entry every agent still uses),
+    step 28 (delete the `task.ts` files `task-run` reads) and step 29,
+    one after another.
+    The push checks' lint was red again on errors from pages other sessions committed;
+    `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
+    and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,
+    after which push-check run 50482531415 passed whole.
+    Linting the main checkout reads other sessions' uncommitted working copies,
+    so a page CI flags can lint clean here while its edits are in flight;
+    lint `git show <commit>:<path>` inside the repository to see what CI saw.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
