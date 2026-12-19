@@ -13,6 +13,11 @@
     }
   },
   "pants": {
+    "inputs": [
+      "package/config/dotfiles/odytty",
+      "package/config/dotfiles/kdeglobals",
+      "package/config/dotfiles/xdg-terminals.list"
+    ],
     "tasks": {
       "run": {
         "workspace": true,
