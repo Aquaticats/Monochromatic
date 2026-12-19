@@ -1,10 +1,9 @@
 name: task-cli setup
 description: >
   Mise-free CI bootstrap: installs the exact Node and pnpm versions the
-  repository's `chromapm.lock.json` records, exposes `task-run`, the node-native
-  task CLI that replaces `mise run` in every workflow, and puts the locked Pants
-  binary and the workspace `node_modules/.bin` on PATH for Linux runners. Plain
-  shell only, so running it never adds an external action to the repository's allow-list.
+  repository's `chromapm.lock.json` records, and puts the locked Pants binary
+  and the workspace `node_modules/.bin` on PATH for Linux runners. Plain shell
+  only, so running it never adds an external action to the repository's allow-list.
 
 inputs:
   node-version:
@@ -124,19 +123,6 @@ runs:
         npm install --global "pnpm@${{ steps.pins.outputs.pnpm-version }}"
         echo "$(npm prefix --global)" >> "$GITHUB_PATH"
         pnpm --version
-
-    - name: Expose task-run
-      shell: bash
-      run: |
-        set -euo pipefail
-        bin_dir="$RUNNER_TEMP/task-cli-bin"
-        run_ts="${GITHUB_WORKSPACE//\\//}/package/monorepo-task/cli/src/run.ts"
-        mkdir -p "$bin_dir"
-        chmod +x "$run_ts"
-        printf '#!/usr/bin/env bash\nexec node "%s" "$@"\n' "$run_ts" > "$bin_dir/task-run"
-        chmod +x "$bin_dir/task-run"
-        printf '@echo off\r\nnode "%s" %%*\r\n' "$run_ts" > "$bin_dir/task-run.cmd"
-        echo "$bin_dir" >> "$GITHUB_PATH"
 
     - name: Resolve the pinned Pants archive
       id: pants
