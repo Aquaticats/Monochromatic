@@ -7,13 +7,19 @@
 /// Process environment access for the private state and Cargo home paths.
 use std::env;
 /// NUL-terminated C strings and operating-system strings for mount arguments.
-use std::ffi::{CString, OsString};
+use std::ffi::{
+    CString,
+    OsString,
+};
 /// File-system operations for creating the state and reading the shared Cargo home.
 use std::fs;
 /// Unix byte conversion for path strings handed to the kernel.
 use std::os::unix::ffi::OsStrExt;
 /// Borrowed and owned path types for mount targets.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The environment variable holding the private Cargo state folder.
 use crate::private_build_home::PRIVATE_STATE_VARIABLE;
@@ -61,7 +67,6 @@ fn shared_cargo_home() -> Result<PathBuf, String> {
     }
 }
 
-
 /// What:
 /// `fn path_c_string(path: &Path) -> Result<CString, String>` converts a path to the bytes the kernel takes.
 /// Why:
@@ -80,7 +85,6 @@ fn path_c_string(path: &Path) -> Result<CString, String> {
         );
     });
 }
-
 
 /// What:
 /// `fn mount_call(source, target, filesystem, flags, data) -> Result<(), String>` makes one mount syscall and names a
@@ -143,7 +147,6 @@ fn mount_call(
     ));
 }
 
-
 /// What:
 /// `fn mount_bind_tree(source: &Path, target: &Path) -> Result<(), String>` binds one folder and every mount below it
 /// over another folder.
@@ -182,7 +185,6 @@ fn mount_bind_tree(
     ));
 }
 
-
 /// What:
 /// `fn detach_mount(path: &Path) -> Result<(), String>` lazily detaches one mount point with `MNT_DETACH`.
 /// Why:
@@ -207,7 +209,6 @@ fn detach_mount(path: &Path) -> Result<(), String> {
         std::io::Error::last_os_error()
     ));
 }
-
 
 /// What:
 /// `fn mount_private_overlay(lower, target, state, label)` puts a copy-on-write overlay over one shared folder.
@@ -247,7 +248,6 @@ fn mount_private_overlay(
     );
     return mount_call("overlay", target, "overlay", 0, &options);
 }
-
 
 /// What:
 /// `fn mount_private_view() -> Result<(), String>` builds the namespace's Cargo home view.
@@ -336,7 +336,10 @@ pub(super) fn mount_private_view() -> Result<(), String> {
 
     for entry in planned {
         match entry {
-            PlannedEntry::CopyFile { name, staged } => {
+            PlannedEntry::CopyFile {
+                name,
+                staged,
+            } => {
                 let target_path: PathBuf = shared.join(&name);
                 let metadata: fs::Metadata = fs::metadata(&staged).map_err(|error| {
                     return format!(
@@ -346,7 +349,10 @@ pub(super) fn mount_private_view() -> Result<(), String> {
                 })?;
                 copy_shared_file(&staged, &target_path, &metadata)?;
             }
-            PlannedEntry::Symlink { name, target } => {
+            PlannedEntry::Symlink {
+                name,
+                target,
+            } => {
                 make_private_symlink(&target, &shared.join(&name))?;
             }
             PlannedEntry::Directory {
@@ -368,7 +374,6 @@ pub(super) fn mount_private_view() -> Result<(), String> {
     detach_mount(&source)?;
     return Ok(());
 }
-
 
 /// What:
 /// `fn make_mounts_private(mounts: &[PathBuf]) -> Result<(), String>` calls `libc::mount` with `MS_PRIVATE` on each

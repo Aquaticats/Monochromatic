@@ -188,7 +188,8 @@ pub(crate) fn configured_shared_build_top_level(shared: &Path) -> Option<OsStrin
         let Some(template) = document
             .get("build")
             .and_then(|table| return table.get("build-dir"))
-            .and_then(|value| return value.as_str()) else {
+            .and_then(|value| return value.as_str())
+        else {
             continue;
         };
         // `replace` expands Cargo's Cargo-home template token with the shared home path.
@@ -240,13 +241,13 @@ pub(crate) fn plan_view_entries(
         );
     })?;
     for entry in listing {
-        let entry = entry.map_err(|error| {
+        let found = entry.map_err(|error| {
             return format!(
                 "could not read one entry of the shared Cargo home {} for a private Cargo namespace: {error}",
                 shared.display()
             );
         })?;
-        names.push(entry.file_name());
+        names.push(found.file_name());
     }
     names.sort();
 
@@ -287,10 +288,12 @@ pub(crate) fn plan_view_entries(
                     );
                 })?;
                 let source: PathBuf = match resolved.strip_prefix(shared) {
-                    Ok(relative) if relative.as_os_str().is_empty() => return Err(format!(
-                        "the Cargo home entry {} links to the Cargo home root, which a private Cargo namespace cannot overlay",
-                        entry_path.display()
-                    )),
+                    Ok(relative) if relative.as_os_str().is_empty() => {
+                        return Err(format!(
+                            "the Cargo home entry {} links to the Cargo home root, which a private Cargo namespace cannot overlay",
+                            entry_path.display()
+                        ));
+                    }
                     Ok(relative) => saved_source.join(relative),
                     Err(_) => resolved,
                 };
@@ -300,7 +303,10 @@ pub(crate) fn plan_view_entries(
                     overlay: true,
                 });
             } else {
-                planned.push(PlannedEntry::Symlink { name, target });
+                planned.push(PlannedEntry::Symlink {
+                    name,
+                    target,
+                });
             }
             continue;
         }
@@ -316,7 +322,10 @@ pub(crate) fn plan_view_entries(
         if file_type.is_file() {
             let staged: PathBuf = staging.join(&name);
             copy_shared_file(&entry_path, &staged, &metadata)?;
-            planned.push(PlannedEntry::CopyFile { name, staged });
+            planned.push(PlannedEntry::CopyFile {
+                name,
+                staged,
+            });
             continue;
         }
         // FIFOs, sockets and other special entries are not Cargo inputs, so the view omits them.

@@ -42,8 +42,8 @@ use std::time::{
 
 use cargo_shadow::private_build_home::{
     PRIVATE_STATE_VARIABLE,
-    REEXECUTED_AS_CARGO_VARIABLE,
     REENTER_VARIABLE,
+    REEXECUTED_AS_CARGO_VARIABLE,
 };
 use paths_of_a_replayed_build::{
     built_executable,
@@ -168,8 +168,11 @@ impl World {
             "[package]\nname = \"fixture\"\nversion = \"0.1.0\"\nedition = \"2021\"\n\n[workspace]\n",
         )
         .expect("write Cargo.toml");
-        fs::write(workspace.join("src").join("lib.rs"), "pub fn fixture() {}\n")
-            .expect("write the crate source");
+        fs::write(
+            workspace.join("src").join("lib.rs"),
+            "pub fn fixture() {}\n",
+        )
+        .expect("write the crate source");
         fs::write(
             workspace.join("Cargo.lock"),
             "version = 4\n\n[[package]]\nname = \"fixture\"\nversion = \"0.1.0\"\n",
@@ -195,8 +198,7 @@ impl World {
         &self,
         source: &str,
     ) {
-        fs::write(self.workspace.join("build.rs"), source)
-            .expect("write the fixture build script");
+        fs::write(self.workspace.join("build.rs"), source).expect("write the fixture build script");
     }
 
     /// The path of one log of one run,
@@ -465,12 +467,7 @@ fn run_in_private_mount_namespace(
             "--",
         ])
         .arg(&executable)
-        .args([
-            "--exact",
-            test.as_str(),
-            "--nocapture",
-            "--test-threads=1",
-        ])
+        .args(["--exact", test.as_str(), "--nocapture", "--test-threads=1"])
         .env(variable, "1")
         .stdin(Stdio::null())
         .output()
@@ -491,7 +488,8 @@ fn run_in_private_mount_namespace(
 
 /// Creates a FIFO at the given path.
 fn make_fifo(path: &Path) {
-    let path_c: CString = CString::new(path.as_os_str().as_bytes()).expect("FIFO path holds no NUL");
+    let path_c: CString =
+        CString::new(path.as_os_str().as_bytes()).expect("FIFO path holds no NUL");
     // `unsafe { libc::mkfifo(..) }` creates the FIFO special file the layout carries.
     let result: libc::c_int = unsafe { libc::mkfifo(path_c.as_ptr(), 0o600) };
     assert_eq!(
@@ -642,7 +640,8 @@ fn a_namespaced_cargo_leaves_no_file_in_the_shared_cargo_home() {
 }
 
 #[test]
-fn an_outside_quick_check_of_the_shared_database_stays_ok_after_a_namespaced_cargo_runs_and_is_killed() {
+fn an_outside_quick_check_of_the_shared_database_stays_ok_after_a_namespaced_cargo_runs_and_is_killed()
+ {
     if !programs_or_skip() {
         return;
     }
@@ -697,12 +696,8 @@ fn a_plain_build_folder_under_the_cargo_home_receives_build_output_and_keeps_the
     let database_before: Vec<u8> = fs::read(&database).expect("read the seeded shared database");
     let before: Vec<String> = entries(&world.shared_home);
     let build_dir: PathBuf = world.shared_home.join("build").join("plain");
-    let mut command: Command = world.command(
-        "plain-build",
-        &["build", "--offline"],
-        &build_dir,
-        false,
-    );
+    let mut command: Command =
+        world.command("plain-build", &["build", "--offline"], &build_dir, false);
     let mut child: Child = command.spawn().expect("start the plain-folder build");
     let status: ExitStatus = wait_finished(&mut child, "the plain-folder namespaced build");
     assert!(
@@ -722,16 +717,19 @@ fn a_plain_build_folder_under_the_cargo_home_receives_build_output_and_keeps_the
         world.shared_home.display(),
     );
     assert_quick_check_ok(&database);
-    let database_after: Vec<u8> = fs::read(&database).expect("read the shared database after the build");
+    let database_after: Vec<u8> =
+        fs::read(&database).expect("read the shared database after the build");
     assert_eq!(
-        database_after, database_before,
+        database_after,
+        database_before,
         "the plain-folder namespaced build changed the shared database {}",
         database.display(),
     );
 }
 
 #[test]
-fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_and_the_journal_private() {
+fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_and_the_journal_private()
+ {
     if !programs_or_skip() {
         return;
     }
@@ -744,12 +742,8 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
             fs::read(&database).expect("read the seeded shared database");
         let before: Vec<String> = entries(&world.shared_home);
         let build_dir: PathBuf = world.shared_home.join("build").join("plain");
-        let mut command: Command = world.command(
-            "mounted-build",
-            &["build", "--offline"],
-            &build_dir,
-            false,
-        );
+        let mut command: Command =
+            world.command("mounted-build", &["build", "--offline"], &build_dir, false);
         let mut child: Child = command.spawn().expect("start the mounted-layout build");
         let status: ExitStatus = wait_finished(&mut child, "the mounted-layout namespaced build");
         assert!(
@@ -782,13 +776,16 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
         let database_after: Vec<u8> =
             fs::read(&database).expect("read the shared database after the mounted build");
         assert_eq!(
-            database_after, database_before,
+            database_after,
+            database_before,
             "the mounted-layout namespaced build changed the shared database {}",
             database.display(),
         );
 
         let (mut killed_command, killed_trace) = world.traced_command("mounted-killed");
-        let mut killed_child: Child = killed_command.spawn().expect("start the mounted-layout kill run");
+        let mut killed_child: Child = killed_command
+            .spawn()
+            .expect("start the mounted-layout kill run");
         wait_for_journal_unlink(&killed_trace, &mut killed_child);
         kill_process_group(&mut killed_child);
         assert_eq!(
@@ -801,7 +798,8 @@ fn a_mounted_registry_and_build_below_the_cargo_home_keep_build_output_shared_an
         let database_after_kill: Vec<u8> =
             fs::read(&database).expect("read the shared database after the mounted-layout kill");
         assert_eq!(
-            database_after_kill, database_before,
+            database_after_kill,
+            database_before,
             "the killed mounted-layout run changed the shared database {}",
             database.display(),
         );
@@ -823,8 +821,11 @@ fn the_saved_shared_bind_is_detached_before_the_command_runs() {
     fs::write(shared.join("config.toml"), "# shared config\n").expect("write shared config");
     fs::write(shared.join("precious"), "precious").expect("write shared top-level marker");
     fs::create_dir_all(shared.join("registry")).expect("make shared registry");
-    fs::write(shared.join("registry").join("precious-crate"), "precious-crate")
-        .expect("write shared registry marker");
+    fs::write(
+        shared.join("registry").join("precious-crate"),
+        "precious-crate",
+    )
+    .expect("write shared registry marker");
     world.write_build_script(
         r#"
 use std::env;
@@ -924,7 +925,10 @@ fn top_level_links_and_special_entries_do_not_stop_a_build() {
             .is_symlink(),
         "the shared config link did not stay a link"
     );
-    assert_eq!(fs::read_to_string(&outside_file).expect("read outside file"), "");
+    assert_eq!(
+        fs::read_to_string(&outside_file).expect("read outside file"),
+        ""
+    );
 }
 
 #[test]
@@ -938,8 +942,7 @@ fn registry_and_git_writes_stay_in_the_private_view() {
     fs::write(shared.join("registry").join("shared-crate"), "registry-row")
         .expect("write shared registry marker");
     fs::create_dir_all(shared.join("git")).expect("make shared git");
-    fs::write(shared.join("git").join("shared-git"), "git-row")
-        .expect("write shared git marker");
+    fs::write(shared.join("git").join("shared-git"), "git-row").expect("write shared git marker");
     world.write_build_script(
         r#"
 use std::env;
@@ -984,8 +987,7 @@ fn main() {
         "a git write reached the shared git folder"
     );
     assert_eq!(
-        fs::read_to_string(shared.join("git").join("shared-git"))
-            .expect("read shared git marker"),
+        fs::read_to_string(shared.join("git").join("shared-git")).expect("read shared git marker"),
         "git-row"
     );
 }
@@ -1040,16 +1042,15 @@ fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_
     let world: World = World::new();
     let shared: &Path = &world.shared_home;
     let build_folder: PathBuf = shared.join("build");
-    assert!(!build_folder.exists(), "the fixture must start without a build folder");
+    assert!(
+        !build_folder.exists(),
+        "the fixture must start without a build folder"
+    );
     let database: PathBuf = shared.join(GLOBAL_CACHE_FILE);
     let database_before: Vec<u8> = fs::read(&database).expect("read seeded shared database");
     let build_dir: PathBuf = build_folder.join("plain");
-    let mut command: Command = world.command(
-        "missing-build",
-        &["build", "--offline"],
-        &build_dir,
-        false,
-    );
+    let mut command: Command =
+        world.command("missing-build", &["build", "--offline"], &build_dir, false);
     let mut child: Child = command.spawn().expect("start the missing-build build");
     let status: ExitStatus = wait_finished(&mut child, "the missing-build namespaced build");
     assert!(
@@ -1065,7 +1066,8 @@ fn a_missing_configured_build_folder_under_the_cargo_home_receives_shared_build_
     assert_quick_check_ok(&database);
     let database_after: Vec<u8> = fs::read(&database).expect("read shared database after build");
     assert_eq!(
-        database_after, database_before,
+        database_after,
+        database_before,
         "the missing-build run changed the shared database {}",
         database.display()
     );
@@ -1124,7 +1126,10 @@ fn an_overlay_lower_path_holding_a_delimiter_is_refused_with_a_clear_message() {
     let status: ExitStatus = wait_finished(&mut child, "the bad-overlay-lower refusal");
     let stderr: String = fs::read_to_string(world.log_path("bad-overlay-lower", "stderr"))
         .expect("read the refusal's standard error");
-    assert!(!status.success(), "a colon overlay lower path was accepted: {stderr}");
+    assert!(
+        !status.success(),
+        "a colon overlay lower path was accepted: {stderr}"
+    );
     assert!(
         stderr.contains("overlay lower folder") && stderr.contains("`:`"),
         "the refusal does not name the lower path and the overlay delimiter: {stderr}"

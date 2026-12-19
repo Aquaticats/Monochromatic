@@ -32,7 +32,6 @@ pub(crate) fn make_private_directory(path: &Path) -> Result<(), String> {
     });
 }
 
-
 /// What:
 /// `fn make_private_empty_file(path: &Path) -> Result<(), String>` creates an empty private lock or database file.
 /// Why:
@@ -58,7 +57,6 @@ pub(crate) fn make_private_empty_file(path: &Path) -> Result<(), String> {
             );
         });
 }
-
 
 /// What:
 /// `fn copy_shared_file(source, target, metadata)` copies one top-level shared file into the private tmpfs home.
@@ -91,7 +89,6 @@ pub(crate) fn copy_shared_file(
     });
 }
 
-
 /// What:
 /// `pub(crate) fn make_private_symlink(target, path)` recreates one top-level symbolic link in the private home.
 /// Why:
@@ -116,7 +113,6 @@ pub(crate) fn make_private_symlink(
     });
 }
 
-
 /// What:
 /// `pub(crate) fn validate_overlay_option_path(path, role)` refuses a path whose characters an overlay mount option
 /// cannot carry.
@@ -136,7 +132,7 @@ pub(crate) fn validate_overlay_option_path(
     role: &str,
 ) -> Result<(), String> {
     let bytes: &[u8] = path.as_os_str().as_bytes();
-    for forbidden in [b':', b',', b'\\'] {
+    for &forbidden in b":,\\" {
         if bytes.contains(&forbidden) {
             // `as char` turns the ASCII delimiter byte into the character the message shows.
             let shown: char = forbidden as char;
@@ -148,7 +144,6 @@ pub(crate) fn validate_overlay_option_path(
     }
     return Ok(());
 }
-
 
 /// What:
 /// `fn is_private_cargo_home_entry(name: &str) -> bool` names the shared top-level entries the private view replaces
