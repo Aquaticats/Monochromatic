@@ -743,6 +743,21 @@ host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
 `task-run` from their task mirrors.
 
+The package cut over by the declared workspace outputs step is committed too:
+`package/kwin/key-helper`.
+Its comparison matched 15 compared tasks with 0 unsupported and 0 mismatched:
+`build:generate` declares `kwin-script/contents/code/main.js` and `sea` declares
+`key-helper-service` as outputs,
+so both run as workspace session writers with those paths excluded from package
+sources and invalidation entries;
+`lint` runs `build:js:node`, `lint:oxlint` and `lint:types` in order in the
+workspace;
+`test:unit` runs from the root `.gitignore` without repository Git metadata;
+`sea` and `binary` leave the same `key-helper-service` product in the package
+with its path masked in `pants-compare.json`;
+the manual `run`,
+`run:dev` and `install` targets stay tagged manual.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -896,21 +911,7 @@ non-deterministic:
   It needs `install` manual,
   workspace and session,
   and `check:installed` workspace and session.
-- `package/kwin/key-helper`:
-  `install`,
-  `run` and `run:dev` are manual;
-  `run` and `run:dev` declare `DBUS_SESSION_BUS_ADDRESS` passthrough,
-  and their probe differs in `PATH`,
-  `MISE_*` and ambient Beam variables,
-  and `run:dev` also records the task-run mise handover command,
-  `build` and tasks depending on it time out because the workspace step
-  rewrites `kwin-script/contents/code/main.js` and Pants retries
-  `Filesystem changed during run`,
-  its `test:unit` is declared workspace and session because it walks up to the
-  repository `.git`,
-  and `sea` and `binary` write `key-helper-service` without a declared output,
-  so the Pants sandbox discards it.
-- `package/mutation-test/cli-cargo-mutants`:
+- `package/mutation-test/cli-cargo-mutants`: 
   the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
   `MUT_ROOT`,
   `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
