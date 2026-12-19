@@ -161,6 +161,38 @@ fn call_input_refuses_missing_or_combined_inputs() {
 }
 
 /// What:
+///     Checks that a lock explanation keeps a compiler error when both appear.
+/// Why:
+///     A classified build failure must still show the compiler's own error whenever it is there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = buildFailure(target, status, cargoLockLine + rustcErrorLine, false);
+/// expect(message).toContain('does not match its Cargo.toml');
+/// expect(message).toContain('mismatched types');
+/// ```
+#[cfg(unix)]
+#[test]
+fn build_failure_message_keeps_a_compiler_error_beside_a_lock_explanation() {
+    // The stderr text is a stand-in shaped like Cargo's lock error line followed by a rustc error;
+    // the real caller-text path is exercised in tests/expression_calls.rs.
+    let stderr: &str = "error: the lock file /crate/Cargo.lock needs to be updated but --locked was passed to prevent this\n\nerror[E0308]: mismatched types\n --> rust_cli_fy_call.rs:1:1\n";
+    let status = std::process::Command::new("sh")
+        .args(["-c", "exit 1"])
+        .status()
+        .expect("start the exit-status fixture");
+    let message: String = build_failure_message(&target(), status, stderr, false).to_string();
+    assert!(
+        message.contains("does not match its Cargo.toml"),
+        "the lock explanation is present: {message}"
+    );
+    assert!(
+        message.contains("error[E0308]: mismatched types"),
+        "the compiler's own error stays beside it: {message}"
+    );
+}
+
+/// What:
 ///     Checks that starting a missing binary returns a message naming the path.
 /// Why:
 ///     A failed start must report the path instead of panicking.

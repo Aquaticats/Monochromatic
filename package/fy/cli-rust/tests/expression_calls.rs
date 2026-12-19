@@ -484,6 +484,18 @@ fn an_expression_that_fails_to_compile_shows_the_compiler_error() {
             "{expression} does not report a word-converter explanation: {stderr}"
         );
     }
+    let syntax_error: Output = run_expression(folder.path(), &manifest, "1;");
+    assert_eq!(syntax_error.status.code(), Some(FAILURE_STATUS));
+    assert_eq!(String::from_utf8_lossy(&syntax_error.stdout), "");
+    let syntax_stderr: String = String::from_utf8_lossy(&syntax_error.stderr).into_owned();
+    assert!(
+        syntax_stderr.contains("expected one of"),
+        "the syntax error shows the compiler message: {syntax_stderr}"
+    );
+    assert!(
+        !syntax_stderr.contains("does not match its Cargo.toml"),
+        "the syntax error does not report a lock mismatch: {syntax_stderr}"
+    );
 }
 
 /// What:
