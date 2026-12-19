@@ -3,7 +3,9 @@
 
  A ReactOS guest's disk is on SATA: ReactOS has no VirtIO disk driver, and with
  mvm's default 8 GiB its IDE driver crashed while SATA started every time,
- measured on 2026-12-18. Its files move through the guest agent: the virtiofs
+ measured on 2026-12-18, because ReactOS hands the 32-bit IDE controller buffers
+ that lie above 4 GiB
+ (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`). Its files move through the guest agent: the virtiofs
  share needs WinFsp and the VirtIO file system service, which need newer Windows
  than ReactOS reports (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
 

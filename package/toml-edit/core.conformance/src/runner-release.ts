@@ -35,6 +35,12 @@ import {
 
 import { isRecord, } from '@monochromatic-dev/type-guard-core/ts';
 
+import {
+  fetchLatestRelease,
+  GITHUB_USER_AGENT,
+  REQUEST_TIMEOUT_MILLISECONDS,
+} from './github-release-api.ts';
+
 //region Names, paths and bounds
 
 /**
@@ -46,21 +52,6 @@ const REPOSITORY_ROOT = fileURLToPath(
     import.meta.url,
   ),
 );
-
-/**
- GitHub API endpoint naming the latest `toml-test` release.
- */
-const RELEASE_API_URL = 'https://api.github.com/repos/toml-lang/toml-test/releases/latest';
-
-/**
- Header GitHub's release API requires on anonymous requests.
- */
-const GITHUB_API_ACCEPT = 'application/vnd.github+json';
-
-/**
- User agent GitHub requires on anonymous API and asset requests.
- */
-const GITHUB_USER_AGENT = 'monochromatic-toml-edit-conformance';
 
 /**
  Release asset platform spelling by Node platform.
@@ -92,13 +83,6 @@ const EXECUTABLE_MODE = 0o755;
  Suffix of the compressed release asset name.
  */
 const COMPRESSED_ASSET_SUFFIX = '.gz';
-
-/**
- Deadline for one release API or asset request in milliseconds.
- A release asset is about 2.7 MB and mise installed the same asset in 3.6 s
- on 2026-12-17; 60 s leaves room for a slower network without waiting forever.
- */
-const REQUEST_TIMEOUT_MILLISECONDS = 60_000;
 
 /**
  Absence signal for a release asset entry missing a required string field.
@@ -303,32 +287,6 @@ function runnerAssetOf({
 //endregion Release asset selection
 
 //region Download and cache
-
-/**
- Fetch the latest release description from GitHub.
-
- @returns parsed JSON response body
-
- @throws When the request fails or answers a non-success status
- */
-async function fetchLatestRelease(): Promise<unknown> {
-  /**
-   GitHub release API response for the latest release.
-   */
-  const response = await fetch(
-    RELEASE_API_URL,
-    {
-      headers: {
-        accept: GITHUB_API_ACCEPT,
-        'user-agent': GITHUB_USER_AGENT,
-      },
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MILLISECONDS,),
-    },
-  );
-  if (!response.ok)
-    throw new Error(`toml-test conformance: release API answered ${String(response.status,)}`,);
-  return response.json();
-}
 
 /**
  Decompress one compressed runner asset through the asynchronous zlib API.

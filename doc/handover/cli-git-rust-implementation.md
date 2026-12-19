@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:46:07-05:00)
+### The coordinating session's open work (2026-12-18T23:09:08-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -230,40 +230,75 @@ Each is landed when it ends:
   with the task-run shims kept.
   `node_modules/.bin` is on `PATH` on this machine too,
   and a generated target in the `workspace` environment spawns bare workspace tools such as `tsrs`.
-  The first push run after `6335257ec1c` shows the setup working in CI.
-- `release-workflows-call-pants-for-packages-already-on-it`,
-  queued at 22:46:
-  steps 24 and 25 for the publish and release workflows whose packages all have a `BUILD`,
-  never starting a release or publish run.
-- `toml-test-conformance-finds-its-release-past-the-rate-limit`,
-  queued at 22:42,
-  and `landing-lets-the-wrapper-rebuild-built-file-conflicts`,
-  queued at 22:45:
-  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` (around lines 166 to 195) refuses on its own conflict check
-  before the wrapper's merge can rebuild built files,
+  Push run 50439367405,
+  at `6335257ec1c`,
+  ended in success:
+  its job log shows `Resolve the pinned Pants archive`,
+  the `sha256sum --check --strict` line and `2.33.2` from `pants --version`.
+- Landed at 23:08:36,
+  no longer running,
+  `release-workflows-call-pants-for-packages-already-on-it`:
+  steps 24 and 25 for `npm-release.yml`,
+  `ide-release.yml` and the preparation line of `music-player-release.yml`,
+  each running a generated task with `pants --no-pantsd export-codegen <address>`,
+  since `pants run` does not run an `adhoc_tool`.
+  `package/ide/app`,
+  which has no `package.json`,
+  declares its release variables in `pants-tasks.json`.
+  `npm-publish.yml` and `pnpr-publish.yml` wait for `config/pnpr`,
+  `site-publish.yml` for `ssg/aquati.cat`,
+  `kotlin-linter-publish.yml` for `linter/kotlin`,
+  and the music-player release's step programs in `package/monorepo-task/core-exec` for step 23.
+  `ide-release.yml` and `music-player-release.yml` run only on a version bump or by hand,
+  so their rewritten lines are untried until their next release.
+  The `npm-release.yml` run on the landing commit,
+  50441527577,
+  succeeded but skipped "Open or update the version pull request",
+  the step holding the rewritten line,
+  since its "Select mode" step found no pending version change,
+  so that line is untried too until the next changeset;
+  the run had no publish job.
+- Landed at 23:05:10,
+  `doc/planning/the-end-of-mise.md`:
+  thirteen ordered steps for removing the rest of Mise after task-run,
+  ending in the gate that releases the hold on the old issues;
+  its eight open questions wait in `doc/handover/questions-for-the-owner.md` until Pants is done.
+- Landed at 22:58:01,
+  no longer running,
+  `landing-lets-the-wrapper-rebuild-built-file-conflicts`:
+  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` refused on its own conflict check
+  before the wrapper's merge could rebuild built files,
   so at 22:44:01 the privileged batch's landing printed `NOT merged: conflicts`
   with only the root `BUILD` and `sandbox-deps.json` conflicted.
-  Until it lands,
-  such a branch is sent back to merge `main`.
+  The check now only reports,
+  and the wrapper's merge decides:
+  in a throwaway repository with the installed wrapper a built-file-only conflict landed rebuilt,
+  and another conflict still printed `NOT merged: conflicts` and left `main` unchanged.
+- Landed at 22:55:58,
+  no longer running,
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`:
+  the release lookup sends `GH_TOKEN` or `GITHUB_TOKEN` when set,
+  and the push-checks step passes `github.token`;
+  the job token exists only in the workflow environment,
+  so passing it by name is the written exception to reading credentials through `env-local-json-core`.
 - Steps 23 and later wait for the last package to be cut over:
   the push checks run every package's tasks through task-run,
   so moving them early would stop checking the packages still on it.
   Every package without a `BUILD` at 22:17 has an agent,
   a probe follow-up,
   or this pair.
-- `route-the-privileged-network-and-guest-batch-through-pants-again`
-  (step 16 after the generator's gaps landed).
-  Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
-  and a trial merge with the probe fix's branch conflicts there.
-  Both agents were told at 22:08 that the probe fix's branch owns that file:
-  the probe fix covers the two commits' cases.
-  It ended at about 22:40 with its four packages (`firewall/ivpn-ipv6-rule-repair`,
+- Landed at 22:49:04,
+  no longer running,
+  `route-the-privileged-network-and-guest-batch-through-pants-again`:
+  `firewall/ivpn-ipv6-rule-repair`,
   `wg/cli-quicker`,
-  `wg/cli-quicker-exempt`,
-  `zfs/request-to-openzfs-kernel-device`) at 0 mismatched on their normal tasks,
-  and was sent back at 22:45 to merge `main` over the root generated files;
-  its two `compare.ts` commits stay,
-  and the probe fix reconciles them when it merges `main`,
+  `wg/cli-quicker-exempt` and `zfs/request-to-openzfs-kernel-device`,
+  each at 0 mismatched on its normal tasks.
+  It also carried two `compare.ts` commits,
+  `557c4b61f44` and `639d7cc19d7`;
+  the probe fix,
+  told at 22:50,
+  resolves `compare.ts` in favour of its own design when it merges `main`,
 - `the-probe-compares-the-environment-a-task-is-defined-with`,
   started at about 20:51 without waiting for the runner comparison to land,
   since the hold prevented only a merge conflict in `src/compare.ts`.
@@ -413,7 +448,9 @@ Each is landed when it ends:
   (`package/toml-edit/core.conformance/src/runner-release.ts:329`,
   a request with no credential);
   the run before passed the same step.
-  `toml-test-conformance-finds-its-release-past-the-rate-limit` was queued for it at 22:42.
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`,
+  landed at 22:55:58,
+  fixes it.
 - Landed at 20:34:44 as `f9ac5647af8`,
   no longer running,
   `pants-tasks-declare-the-environment-names-they-pass-through`:
@@ -11784,7 +11821,14 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   the same night:
   "Sorry,
   changed my mind - the old issues must not be started before mise is completely removed.",
-  which replaced the answer "Start them after Pants wave 2");
+  which replaced the answer "Start them after Pants wave 2").
+  That hold covers every old review issue,
+  not only the numbered ones:
+  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues may fill free agent slots before Mise is removed
+  (for example 1618,
+  1649 and 1762),
+  the owner chose "Hold all old issues (Recommended)",
+  so free slots go to the Pants and Mise work;
   and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);

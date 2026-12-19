@@ -51,6 +51,29 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Eight design choices for the end of Mise, waiting until Pants is done (written 2026-12-18T23:07:00-05:00)
+
+`doc/planning/the-end-of-mise.md`,
+section `Open questions`,
+asks eight choices,
+each with its options,
+their pros and cons,
+a ranking and a recommended first option:
+which program injects the repository environment,
+whether shell directory-entry activation stays,
+how secrets reach children and output,
+where the age identity lives,
+what replaces `mise.toml` as the task source,
+what happens to the owner's Mac,
+what happens to paused packages,
+historical records and fixtures,
+and what proves a task after `mise.toml` is gone.
+The owner put the rest of Mise after Pants ("Migrate now";
+the rest of Mise "After Pants"),
+so these wait and are asked once the last package is on Pants;
+the plan's section `When the old issues may start` names the gate that releases the hold on the old issues.
+Write an answer under the plan's question to give it sooner.
+
 ## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
 
 Nothing waits for this,
