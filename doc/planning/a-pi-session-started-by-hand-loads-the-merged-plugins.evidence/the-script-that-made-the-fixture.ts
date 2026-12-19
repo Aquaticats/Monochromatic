@@ -21,12 +21,12 @@ import { dirname, join, } from 'node:path';
 /**
  The round's scratch folder.
  */
-const SCRATCH = '/home/user/temp/agent/pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch';
+const SCRATCH = '~/temp/agent/pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt-scratch';
 
 /**
  The worktree this round works in, whose packages the fixture copies.
  */
-const WORKTREE = '/home/user/Monochromatic/.claude/worktrees/pi-pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt';
+const WORKTREE = '~/Monochromatic/.claude/worktrees/pi-pi-plugin-refresh-before-load-starts-pi-without-a-wait-refreshes-the-checkout-it-lives-in-and-reloads-when-a-file-was-rebuilt';
 
 /**
  The fixture checkout, which stands in for this repository's main checkout.
