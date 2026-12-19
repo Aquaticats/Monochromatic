@@ -1089,17 +1089,8 @@ function taskRunsPackageScript(task: TaskDefinition,): boolean {
     }
   }
   return bodies.some(function runsScript(body: string,) {
-    for (const match of body.matchAll(
-      /\bnode\s+(?:--?[^\s]+\s+)*['"]?(?<script>[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs))\b/gu,
-    )) {
-      const script = match.groups
-        ?.script
-        ?? '';
-      if ((!script.startsWith('/',)) && (!script.startsWith('../',))) {
-        return true;
-      }
-    }
-    return /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(body,);
+    return /\bnode\s+(?:--?[^\s]+\s+)*['"]?[A-Za-z0-9_./-]+\.(?:ts|mts|cts|js|mjs|cjs)\b/u.test(body,)
+      || /execFileSync\(\s*process\.execPath\s*,\s*\[[^\]]*['"][^'"]+\.(?:ts|mts|cts|js|mjs|cjs)/u.test(body,);
   },);
 }
 

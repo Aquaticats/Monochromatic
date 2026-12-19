@@ -1118,32 +1118,6 @@ run = "echo ok && true # cargo-mutants"
           },
         },),
         it({
-          name: 'does not load package script commands for a script outside the package',
-          fn: async () => {
-            const fixture = await makeFixture();
-            await writeFixtureFile(fixture.root, 'package/demo/scripted/package.json', JSON.stringify({
-              name: '@demo/scripted',
-            },),);
-            await writeFixtureFile(
-              fixture.root,
-              'package/demo/scripted/bin/runner.ts',
-              "import { execFileSync } from 'node:child_process'\nexecFileSync('ffmpeg', ['-version'])\n",
-            );
-            await writeFixtureFile(fixture.root, 'package/demo/scripted/mise.toml', `
-[tasks."external:script"]
-run = "node ../other/tool.mjs"
-
-[tasks."local:script"]
-run = "node bin/runner.ts"
-`,);
-            const generation = generateRepository(fixture.root,);
-            const externalPlan = generation.packagePlans.get('package/demo/scripted\0external:script',);
-            const localPlan = generation.packagePlans.get('package/demo/scripted\0local:script',);
-            expect(externalPlan?.extraBinaries,).toEqual([],);
-            expect(localPlan?.extraBinaries,).toEqual(['ffmpeg'],);
-          },
-        },),
-        it({
           name: 'still counts host programs named by real commands',
           fn: async () => {
             const fixture = await makeFixture();
