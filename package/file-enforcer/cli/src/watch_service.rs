@@ -69,7 +69,8 @@ pub const MEMORY_MAX: &str = "128M";
 /// three hand-edit rounds at a 100% runtime `CPUQuota` used 0.432 s of processor time in `cpu.stat`
 /// with no throttling,
 /// while an earlier 25% quota was throttled 45 periods (3.43 s) across five edits;
-/// 100% is one core, enough for an edit to finish without throttling and still a cap on a runaway loop.
+/// 100% is one core,
+/// enough for an edit to finish without throttling and still a cap on a runaway loop.
 pub const CPU_QUOTA: &str = "100%";
 
 /// How long one manager command may take to answer.
@@ -336,7 +337,8 @@ fn held_units() -> Result<Vec<String>, String> {
 }
 
 /// What:
-///  Clear the last run of the service, treating a unit the manager does not hold as already clear.
+///  Clear the last run of the service,
+///  treating a unit the manager does not hold as already clear.
 /// Why:
 ///  A failed unit stays loaded until its state is cleared,
 /// and a loaded unit is an older copy the manager would not read again without a reload.
@@ -356,7 +358,8 @@ fn reset_failed() -> Result<(), String> {
 }
 
 /// What:
-///  Stop the service, treating a unit the manager does not hold as already stopped.
+///  Stop the service,
+///  treating a unit the manager does not hold as already stopped.
 /// Why:
 ///  A stopped service leaves the manager's loaded copy free to be collected,
 /// which is what lets the next start read the newly written file without a reload.
@@ -376,7 +379,9 @@ fn stop_loaded_service() -> Result<(), String> {
 }
 
 /// What:
-///  Wait, bounded, until the manager lists no unit for this service.
+///  Wait,
+///  bounded,
+///  until the manager lists no unit for this service.
 /// Why:
 ///  A manager that lists none reads the service file again when it next loads the unit.
 ///
@@ -405,7 +410,8 @@ fn wait_for_manager_to_let_go() -> Result<Vec<String>, String> {
 /// Why:
 ///  `enable --no-reload` writes the `default.target.wants` link without a whole-manager reload,
 /// and `start` makes a manager that has not loaded the unit read the file this call just wrote.
-/// When the manager already holds the unit, stopping it and waiting for the manager to let it go
+/// When the manager already holds the unit,
+///  stopping it and waiting for the manager to let it go
 /// makes the next start read the file just written rather than the copy the manager held.
 ///
 /// In TS you'd write (pseudocode):
