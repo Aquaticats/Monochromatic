@@ -59,10 +59,11 @@ const JAVASCRIPT_TOOL_WORDS: readonly string[] = [
 ];
 
 /**
- Tool names that need the pinned toolchain but not the workspace dependencies.
+ Tool names that need the pinned toolchain even without a package manifest.
  */
 const TOOLCHAIN_ONLY_WORDS: readonly string[] = [
   'monochromatic-lint',
+  'pants',
   'podman',
 ];
 
@@ -94,7 +95,7 @@ const ANDROID_TOOL_WORDS: readonly string[] = [
  */
 const TASK_RUNNER_WORDS: readonly string[] = [
   'mise',
-  'task-run',
+  'pants',
 ];
 
 /**

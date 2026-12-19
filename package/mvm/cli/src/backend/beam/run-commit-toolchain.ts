@@ -5,14 +5,15 @@
  Beam template carries them to the next run.
 
  Every tool lives under `/root/.mvm/toolchain` or `/root/.cargo`, and the links
- under `/usr/local/bin`, the podman configuration under `/etc/containers` and
- the task launcher are checked each run because a fresh machine starts
- from the template's root filesystem. A task is named on such a machine as its
- Pants address, `pants --no-pantsd export-codegen //<package>:<task>`.
+ under `/usr/local/bin` and the podman configuration under `/etc/containers`
+ are checked each run because a fresh machine starts from the template's root
+ filesystem. A task is named on such a machine as its Pants address,
+ `pants --no-pantsd export-codegen //<package>:<task>`.
 
  @module
  */
 
+import { RUN_COMMIT_REPOSITORY_DIR, } from './commit-checkout.ts';
 import {
   androidSdkInstallLinesOf,
   quotedWord,
@@ -53,6 +54,21 @@ const PODMAN_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/podman`;
  Folder holding the repository linter.
  */
 const LINTER_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/linter`;
+
+/**
+ Folder holding the Pants binary.
+ */
+const PANTS_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/pants`;
+
+/**
+ Path of the Pants binary inside the toolchain.
+ */
+const PANTS_BINARY = `${PANTS_PREFIX}/pants`;
+
+/**
+ Marker recording the Pants release installed.
+ */
+const PANTS_VERSION_MARKER = `${PANTS_PREFIX}/version`;
 
 /**
  Folder holding the preparation markers in the worktree's Beam template.
@@ -156,6 +172,7 @@ function toolchainInstallLinesOf({
     mise,
     nextest,
     node,
+    pants,
     podman,
     pnpm,
     rust,
@@ -246,6 +263,15 @@ function toolchainInstallLinesOf({
     },),
     '  fi',
     `  chmod 0755 ${LINTER_PREFIX}/monochromatic-lint`,
+    `  if test "$(cat ${PANTS_VERSION_MARKER} 2>/dev/null || true)" != ${quotedWord(pants.release,)} || ! test -x ${PANTS_BINARY}; then`,
+    `    echo "mvm run-commit: installing pants ${pants.release}"`,
+    `    mkdir --parents ${PANTS_PREFIX}`,
+    `    curl --fail --location --retry 2 --max-time 600 --output ${PANTS_BINARY}.download ${pants.url}`,
+    `    printf '%s  %s\\n' ${pants.sha256} ${PANTS_BINARY}.download | sha256sum --check --strict -`,
+    `    mv --force ${PANTS_BINARY}.download ${PANTS_BINARY}`,
+    `    chmod 0755 ${PANTS_BINARY}`,
+    `    printf '%s\\n' ${quotedWord(pants.release,)} > ${PANTS_VERSION_MARKER}`,
+    '  fi',
     `  if test ! -x ${PODMAN_ARCHIVE}/usr/local/bin/podman; then`,
     `    echo "mvm run-commit: installing static podman ${podman.release}"`,
     `    mkdir --parents ${PODMAN_PREFIX}`,
@@ -289,31 +315,13 @@ function linkLinesOf(): readonly string[] {
     'ln --force --symbolic /root/.cargo/bin/rustc /usr/local/bin/rustc',
     'ln --force --symbolic /root/.cargo/bin/cargo-nextest /usr/local/bin/cargo-nextest',
     `ln --force --symbolic ${LINTER_PREFIX}/monochromatic-lint /usr/local/bin/monochromatic-lint`,
+    `ln --force --symbolic ${PANTS_BINARY} /usr/local/bin/pants`,
     'mkdir --parents /usr/share/containers /etc/containers',
     `if test ! -f /usr/share/containers/seccomp.json; then cp --force ${PODMAN_ARCHIVE}/etc/containers/seccomp.json /usr/share/containers/seccomp.json; fi`,
     `if test ! -f /etc/containers/policy.json; then cp --force ${PODMAN_ARCHIVE}/etc/containers/policy.json /etc/containers/policy.json; fi`,
     `if test ! -f /etc/containers/registries.conf; then cp --force ${PODMAN_ARCHIVE}/etc/containers/registries.conf /etc/containers/registries.conf; fi`,
     `if test ! -f /etc/containers/storage.conf; then cp --force ${PODMAN_ARCHIVE}/etc/containers/storage.conf /etc/containers/storage.conf; fi`,
     `if test ! -f /etc/containers/containers.conf; then cp --force ${PODMAN_ARCHIVE}/etc/containers/containers.conf /etc/containers/containers.conf; fi`,
-  ];
-}
-
-/**
- The lines that write the task launcher for the checkout.
-
- @returns the shell lines
-
- @example
- ```ts
- taskRunLinesOf();
- ```
- */
-function taskRunLinesOf(): readonly string[] {
-  return [
-    'mkdir --parents /root/.local/bin',
-    `printf '%s\\n' '#!/bin/sh' 'exec node /root/mvm-run-commit/repository/package/monorepo-task/cli/src/run.ts "$@"' > /usr/local/bin/task-run`,
-    'chmod 0755 /usr/local/bin/task-run',
-    'ln --force --symbolic /usr/local/bin/task-run /root/.local/bin/task-run',
   ];
 }
 
@@ -398,7 +406,7 @@ export function runCommitPreparationScriptOf({
     'export HOME=/root',
     'export CARGO_HOME=/root/.cargo',
     'export RUSTUP_HOME=/root/.rustup',
-    `export PATH=${NODE_PREFIX}/bin:${PNPM_PREFIX}:${MISE_BIN}:/root/.cargo/bin:/root/.local/bin:${LINTER_PREFIX}:${PODMAN_ARCHIVE}/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
+    `export PATH=${NODE_PREFIX}/bin:${PNPM_PREFIX}:${MISE_BIN}:/root/.cargo/bin:/root/.local/bin:${LINTER_PREFIX}:${PODMAN_ARCHIVE}/usr/local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     'export MISE_AUTO_INSTALL=false',
     'export MISE_TRUSTED_CONFIG_PATHS=/root/mvm-run-commit/repository',
     ...compilerLines,
@@ -407,7 +415,6 @@ export function runCommitPreparationScriptOf({
       pins,
     },),
     ...linkLinesOf(),
-    ...taskRunLinesOf(),
     ...(needsAndroidSdk
       ? androidSdkInstallLinesOf({
         androidDigest,
