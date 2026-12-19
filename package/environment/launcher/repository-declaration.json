@@ -1,0 +1,17 @@
+{
+  "pathEntries": [
+    ".cache/search-shadow-bin",
+    ".cache/pnpm-shadow-bin",
+    ".cache/cargo-shadow-bin",
+    ".cache/chromapm-bin",
+    ".cache/toolchain-bin",
+    ".cache/monochromatic-git-policy-cli-bin",
+    "node_modules/.bin"
+  ],
+  "variables": {
+    "FORBIDDEN_STRINGS_RULES": "{{root}}/forbidden-strings.append.txt,{{root}}/forbidden-strings.append.local.txt?",
+    "PNPM_CONFIG_STORE_DIR": "{{home}}/.local/share/pnpm/store",
+    "SLINT_EMIT_DEBUG_INFO": "1",
+    "SLINT_ENABLE_EXPERIMENTAL_FEATURES": "internal-types"
+  }
+}

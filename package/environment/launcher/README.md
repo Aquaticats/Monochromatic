@@ -1,0 +1,73 @@
+# `@monochromatic-dev/environment-launcher`
+
+Computes this repository's environment and runs one program with it, or prints
+shell assignments that carry the same environment.
+
+Status:
+unapproved and non-final.
+Written on branch `feat/environment-launcher-and-neutral-declarations` on 2026-12-19.
+Checked:
+its unit suite, its lint tasks and one `exec -- node --version` run in a clean
+fixture without Mise.
+Open:
+the callers and the Mise configuration stay in place until their own steps of
+[`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
+remove them.
+
+## Use
+
+```sh
+launcher exec -- node --version
+```
+
+The command requires `--` after `exec` and then one program name followed by its
+arguments. It starts the program with the computed environment and inherits
+standard input, standard output and standard error. It exits with the child's
+status, `128` plus the signal number when the child died by a signal, `127` when
+the program cannot be found, and `126` for another start failure.
+
+Print shell assignments for the current shell instead:
+
+```sh
+eval "$(launcher shell --shell bash)"
+launcher shell --shell fish | source
+```
+
+The owner chose an explicit command only, with no directory hook, so entering a
+checkout changes no shell state.
+
+## What it reads
+
+The launcher finds the checkout root through the nearest Git repository marker,
+then reads three declarations from that root. Every declaration is owned by the
+current user and must carry no group or other write permission; a file owned by
+another user or writable by group or others is refused with a diagnostic naming
+it.
+
+- `package/environment/launcher/repository-declaration.json` is committed with
+  this package. Its `pathEntries` are checkout-relative directories placed at
+  the front of `PATH`; its `variables` are root variables, with `{{root}}`
+  replaced by the checkout root and `{{home}}` by the canonical home directory.
+- `.cache/package-bin-dirs.json` is written by `file-enforcer` and lists the
+  checkout-relative package bin directories pnpm created. It is absent on a
+  fresh checkout and then contributes no entries.
+- `.cache/chromapm.env.json` is written by `chromapm install` and maps the
+  repository tool variables to their resolved values. It is absent before the
+  first install and then contributes no variables.
+
+The final `PATH` is the fixed repository path entries, then the package bin
+directories, then the `PATH` the caller already holds. Declared variables
+override inherited variables of the same name, and tool variables override the
+repository declaration when both name one variable.
+
+The launcher does not read `.env.local.json` or decrypt secrets;
+[`@monochromatic-dev/env-local-json-core`](../../env-local-json/core/README.md)
+owns secrets for children that ask for named keys.
+
+## Checks
+
+```sh
+pants --no-pantsd export-codegen //package/environment/launcher:build
+pants --no-pantsd export-codegen //package/environment/launcher:test.unit
+pants --no-pantsd export-codegen //package/environment/launcher:lint
+```
