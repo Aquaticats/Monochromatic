@@ -168,7 +168,7 @@ env-local-json exec --keys EXA_API_KEY,LINKUP_API_KEY -- node script.mjs
 
 `exec --keys <names> -- <program> [<arguments>...]` resolves the requested
 keys through the same reader and starts `<program>` without a shell.
-Key names after one `--keys` may be comma-separated or separate words near
+Key names after one `--keys` may be comma-separated or separate words before
 `--`; `--keys` may also repeat.
 
 - The child inherits the caller's environment and receives only the requested
@@ -228,8 +228,8 @@ not from the public index:
 
 The `exec` command uses the same reader errors and exits `1` after printing
 their redacted message.
-Spawn failures use `EnvLocalJsonExecError`, and malformed arguments use
-`EnvLocalJsonUsageError` before any secret value is resolved.
+Internally, spawn failures use `EnvLocalJsonExecError`, and malformed arguments
+use `EnvLocalJsonUsageError` before any secret value is resolved.
 
 ## Test fixtures
 
