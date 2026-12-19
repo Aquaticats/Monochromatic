@@ -50,7 +50,7 @@ const execFileAsync: typeof execFile.__promisify__ = promisifyExecFile(execFile,
 /**
  The command the line names to mend a disagreement, which one control asserts the line carries.
  */
-const MENDING_COMMAND = 'mise exec -- pnpm install --lockfile-only';
+const MENDING_COMMAND = 'pnpm install --lockfile-only';
 
 /**
  The lockfile of the control whose base holds the root project and one workspace package, with no dependencies.

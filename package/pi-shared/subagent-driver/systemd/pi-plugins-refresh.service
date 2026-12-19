@@ -1,6 +1,6 @@
 # Source of the account's user service that rebuilds the built file Pi loads of every plugin of this repository, for the commit `main`
 # of the main checkout stands at, and again for a move of `main` that lands while an earlier pass runs.
-# `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` renders the at-sign placeholders and copies it,
+# `pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install` renders the at-sign placeholders and copies it,
 # and the path unit beside it, into the account's `~/.config/systemd/user`.
 # There is deliberately no [Install] section: only pi-plugins-refresh.path starts this service, never a login and never a boot.
 [Unit]

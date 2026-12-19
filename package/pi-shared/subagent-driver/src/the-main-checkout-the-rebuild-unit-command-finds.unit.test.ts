@@ -1,20 +1,20 @@
 /**
- The checkout the two units name, when the command is given the way the package's README gives it: this checkout, its own Git
- wrapper, and `mise`, which starts a package task in the package's own folder.
+ The checkout the two units name, when the command is started from the package's own folder, the way Pants starts a package task,
+ rather than from the top of the checkout.
 
  The command's `--check` step only reads: it asks the manager three questions and reads the files the units name, so a case can run it
  on this machine without installing, removing or starting anything. Each case names a home of its own under the test harness's scratch
  folder, so neither the account's units nor the account's own unit folder is read for what a case asserts.
 
  Why the default checkout is worth these cases at all: on 2026-11-30
- `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --check` ended with
- "`<package folder>` is not a Git checkout" (issue 6796), because the command took the folder `mise` started it in as the main
- checkout, and this repository's Git wrapper refuses every question asked below the root of the repository
+ the rebuild unit's check run as a package task ended with
+ "`<package folder>` is not a Git checkout" (issue 6796), because the command took the folder the task runner started it in as the
+ main checkout, and this repository's Git wrapper refuses every question asked below the root of the repository
  (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`). With `--repository=<the main checkout>` the same task
  installed both units and its check passed, so only the default was wrong.
 
  The case that starts the command at the top of the checkout this file runs in is the shape of a run: a run works in a worktree of the
- main checkout, and its own copy of this package is what `mise` starts. The units may name neither, because a worktree is removed with
+ main checkout, and its own copy of this package is what Pants starts. The units may name neither, because a worktree is removed with
  the run that works in it (`src/the-pi-plugins-rebuild-unit.ts`, `requireMainCheckout`).
 
  @module
@@ -41,19 +41,14 @@ import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-ro
 const SOURCE_FOLDER = import.meta.dirname;
 
 /**
- The package's own folder, which holds the `mise.toml` whose task the README names.
+ The package's own folder, which holds the `BUILD` file whose target the README names.
  */
 const PACKAGE_FOLDER = dirname(SOURCE_FOLDER,);
 
 /**
- The command's own entry file, which is what the package's task runs with `node` and what a case started off `mise` runs directly.
+ The command's own entry file, which is what the package's task runs with `node` and what a case starts with `node` directly.
  */
 const COMMAND_PATH = join(SOURCE_FOLDER, 'install-the-pi-plugins-rebuild-unit.ts',);
-
-/**
- The task's name, as the root `mise.toml` gives it: the README's own line, without the `mise run` before it.
- */
-const TASK_PATH = '//package/pi-shared/subagent-driver:pi-plugins-rebuild-unit';
 
 /**
  The marker that says a folder is the top of a checkout: a folder in the main checkout, a file in a linked worktree.
@@ -88,12 +83,6 @@ const START_MILLISECONDS = 180_000;
 const GIT_MILLISECONDS = 60_000;
 
 /**
- The name `mise` gives a task's own folder in the environment, which a `mise` started from inside a `mise` task must not inherit: the
- names point it at the task that started it instead of the fixture's own.
- */
-const MISE_ENVIRONMENT_PREFIX = 'MISE_';
-
-/**
  `execFile` with a promise result, typed through Node's own adapter contract.
  */
 const promisifyExecFile: (original: typeof execFile) => typeof execFile.__promisify__ = promisify;
@@ -125,8 +114,6 @@ type Started = {
 
  @param cwd - the folder it runs in
 
- @param withoutMiseNames - whether the names that say which `mise` task this process is in are kept from it
-
  @returns what it printed and the status it ended with
 
  @throws Error when the program could not be started at all, which names what to put on `PATH`
@@ -140,20 +127,17 @@ async function startCommand({
   program,
   args,
   cwd,
-  withoutMiseNames = false,
 }: {
   readonly program: string;
   readonly args: readonly string[];
   readonly cwd: string;
-  readonly withoutMiseNames?: boolean;
 },): Promise<Started> {
   /**
-   The environment the program runs with: this process's own, without the names a task's own `mise` must not see.
+   The environment the program runs with: this process's own.
    */
   const environment: Record<string, string> = {};
   for (const [name, value,] of Object.entries(process.env,)) {
     if (value === undefined) continue;
-    if (withoutMiseNames && name.startsWith(MISE_ENVIRONMENT_PREFIX,)) continue;
     environment[name] = value;
   }
   try {
@@ -202,8 +186,8 @@ async function startCommand({
 }
 
 /**
- The lines the command itself reported, from one start's standard error: `mise` prints its own lines there too, each of them opening
- with a bracket or with its own name, as a warning about a setting does, and the command's own lines never do.
+ The lines the command itself reported, from one start's standard error, leaving out lines a runner opens with a bracket, as a
+ warning about a setting does; the command's own lines never do.
 
  @param started - what one start printed
 
@@ -220,7 +204,7 @@ function reportLinesOf(started: Started,): readonly string[] {
       return line.trim();
     },)
     .filter(function isTheCommandsOwn(line,) {
-      return (line.length > 0) && (!line.startsWith('[',)) && (!line.startsWith('mise ',));
+      return (line.length > 0) && (!line.startsWith('[',));
     },);
 }
 
@@ -530,23 +514,20 @@ await describe({
   name: 'the checkout the rebuild unit command finds for itself',
   children: [
     it({
-      name: 'reaches the check through the task the README gives, started in the package folder, when it names no repository',
+      name: 'reaches the check started in the package folder, which is where Pants runs a package task, when it names no repository',
       fn: async () => {
         await using aHome = await makeAHome();
         /**
-         What `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --check --home <a home of the case>`
-         printed, started in the package's own folder, which is where `mise` runs a package task.
+         What the command printed when `node` started its own file in the package's own folder, which is where Pants runs a package
+         task.
          */
         const started = await startCommand({
-          program: 'mise',
+          program: process.execPath,
           args: [
-            'run',
-            TASK_PATH,
-            '--',
+            COMMAND_PATH,
             ...checkWordsIn({ home: aHome.home, },),
           ],
           cwd: PACKAGE_FOLDER,
-          withoutMiseNames: true,
         },);
         expectAReachedCheck({
           started,

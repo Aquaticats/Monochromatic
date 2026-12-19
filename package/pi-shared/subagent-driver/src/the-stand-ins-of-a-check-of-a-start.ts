@@ -4,7 +4,7 @@
  back.
 
  Every program here is written under the check's scratch folder, and each is a stand-in for something a real start would ask of this
- machine: the service manager, `mise`, and Pi. Nothing the check writes starts a unit of this machine, and no folder of this machine's
+ machine: the service manager, `launcher`, and Pi. Nothing the check writes starts a unit of this machine, and no folder of this machine's
  real runs folder is read or written: `systemd-run` runs the unit's own command in this process's place, and every path a start is given
  lies under the scratch folder.
 

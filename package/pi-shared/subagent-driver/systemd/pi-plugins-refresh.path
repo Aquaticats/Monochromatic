@@ -1,5 +1,5 @@
 # Source of the account's user path unit that starts pi-plugins-refresh.service at each move of `main` in the main checkout.
-# `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install` renders the at-sign placeholders and copies it,
+# `pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/install-the-pi-plugins-rebuild-unit.ts --install` renders the at-sign placeholders and copies it,
 # and the service beside it, into the account's `~/.config/systemd/user`, then enables and starts this unit.
 #
 # The watched file is Git's own reflog of the branch `main`, which Git appends one line to at every move of the branch, a fast-forward

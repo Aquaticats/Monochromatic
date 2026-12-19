@@ -3,7 +3,7 @@
  the command's own code belongs to, the checkout named.
  `install-the-pi-plugins-rebuild-unit.ts` is the entry that calls {@link main}.
 
- The checkout is found from the folder this command's own code lies in, never from the folder it was started in: `mise` starts a
+ The checkout is found from the folder this command's own code lies in, never from the folder it was started in: Pants starts a
  package task in the package's own folder, several folders below the root of the checkout, and this repository's Git wrapper refuses
  every question asked below that root (`doc/troubleshooting/cli-git-require-root-refuses-a-tools-git-question.md`). On 2026-11-30
  that refusal ended the task with "`<package folder>` is not a Git checkout" (issue 6796).
@@ -101,7 +101,7 @@ async function isThere({ path, }: { readonly path: string },): Promise<boolean> 
 /**
  The main checkout a folder belongs to, which is the folder holding the Git directory every worktree of it shares.
 
- `mise` runs a package task in the package's own folder, several folders below the root of the checkout, and this repository's Git
+ Pants runs a package task in the package's own folder, several folders below the root of the checkout, and this repository's Git
  wrapper refuses every Git question asked below that root (`require-root`). So the checkout is read the way the rest of this
  package reads it: by walking up to the nearest folder a checkout marks, which needs no Git at all, and then by reading the Git
  directory every worktree shares (`checkout-of-a-command.ts`). A worktree this command's code lies in therefore answers the
@@ -138,7 +138,7 @@ async function mainCheckoutAround({ folder, }: { readonly folder: string },): Pr
 
 /**
  The folder this module's own file lies in, which is the folder the main checkout is found from when none was named: a module that
- `mise` starts as `node src/install-the-pi-plugins-rebuild-unit.ts` lies in this package's `src` folder, and one the built entry
+ Pants starts as `node src/install-the-pi-plugins-rebuild-unit.ts` lies in this package's `src` folder, and one the built entry
  runs lies in this package's `dist` folder.
 
  @returns the folder this module's own file lies in

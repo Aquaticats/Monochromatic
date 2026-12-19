@@ -50,8 +50,8 @@ const COMMAND = 'wait-for-ended-silent-or-spinning-agents';
 const LOOK_COMMAND_TIMEOUT_MILLISECONDS = 30_000;
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
-// or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
-// mise's own flag, so this is the only place it can land.
+// or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
+// only place it can land.
 if (usageWasAsked({
   words: argv.slice(2,),
   usage: AGENT_WATCH_USAGE,

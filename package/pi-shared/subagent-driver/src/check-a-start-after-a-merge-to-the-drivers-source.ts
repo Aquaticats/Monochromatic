@@ -43,7 +43,7 @@ import {
   sessionPathOfAStart,
 } from './the-stand-ins-of-a-check-of-a-start.ts';
 import {
-  writeMise,
+  writeLauncher,
   writePi,
   writeSystemctl,
   writeSystemdRun,
@@ -134,7 +134,7 @@ const CHECK_FOLDER_MODE = 0o700;
 //endregion Constants
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option or touches
-// anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is mise's own flag.
+// anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the only place it can land.
 if (usageWasAsked({
   words: argv.slice(2,),
   usage: USAGE,
@@ -402,7 +402,7 @@ await writeFile(
 // The throwaway repository's `main` names the commit a start's base is read against: a repository with no commit is a start refused
 // before its unit, which is no arm of this check.
 await makeAThrowawayRepository(repository,);
-await writeMise({
+await writeLauncher({
   folder: programFolder,
   sessionPath: sessionPathOfAStart({ programFolder, },),
 },);

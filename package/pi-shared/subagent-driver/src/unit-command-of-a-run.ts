@@ -110,7 +110,7 @@ export type UnitCommandRequest = {
   /**
    The `PATH` Pi's environment holds, which a unit does not inherit from the shell that started it.
    */
-  readonly pathOfMiseEnvironment: string;
+  readonly pathOfSession: string;
 
   /**
    The home folder Pi's environment names.
@@ -217,7 +217,7 @@ export function runtimeMaxSecondsOf({ wallSeconds, }: { readonly wallSeconds: nu
 
  @example
  ```ts
- const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, },);
+ const command = unitCommandOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfSession: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, },);
  ```
  */
 export function unitCommandOf(request: UnitCommandRequest,): {
@@ -244,7 +244,7 @@ export function unitCommandOf(request: UnitCommandRequest,): {
       `--property=IOWeight=${String(UNIT_IO_WEIGHT,)}`,
       `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
       ...fileSystemPropertiesOf(request.fileSystem,),
-      `--setenv=PATH=${request.pathOfMiseEnvironment}`,
+      `--setenv=PATH=${request.pathOfSession}`,
       `--setenv=HOME=${request.home}`,
       ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
       // A scope inside this unit reaches the manager through this folder: named here so that a run's commands do not depend on the
@@ -302,7 +302,7 @@ function withTheLaunchersRuntimeDirectory({
 
  @example
  ```ts
- const unit = await runUnitOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, launcherRuntimeDirectory: '/run/user/1000', });
+ const unit = await runUnitOf({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfSession: '/bin', home: '/home/a', node: '/bin/node', driverEntry: '/pkg/src/drive-pi-subagent.ts', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo'], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route', '-/repo/.cache'], }, launcherRuntimeDirectory: '/run/user/1000', });
  ```
  */
 export async function runUnitOf(request: UnitCommandRequest & {

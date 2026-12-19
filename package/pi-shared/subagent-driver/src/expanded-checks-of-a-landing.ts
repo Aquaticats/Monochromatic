@@ -26,7 +26,7 @@ const MISSING_PATH_CODE = 'ENOENT';
 
  @example
  ```ts
- const there = await pathIsThere('/repo/package/x/mise.toml',);
+ const there = await pathIsThere('/repo/package/x/BUILD',);
  ```
  */
 async function pathIsThere(path: string,): Promise<boolean> {
@@ -43,7 +43,7 @@ async function pathIsThere(path: string,): Promise<boolean> {
 }
 
 /**
- Reads a package's `mise.toml`, answering an empty object when it is not there.
+ Reads a package's `BUILD` file, answering an empty object when it is not there.
 
  @param path - the file's path
 
@@ -51,7 +51,7 @@ async function pathIsThere(path: string,): Promise<boolean> {
 
  @example
  ```ts
- const manifest = await manifestOrEmpty('/repo/package/x/mise.toml',);
+ const manifest = await manifestOrEmpty('/repo/package/x/BUILD',);
  ```
  */
 async function manifestOrEmpty(path: string,): Promise<{ readonly text?: string }> {
@@ -67,29 +67,6 @@ async function manifestOrEmpty(path: string,): Promise<{ readonly text?: string 
     }
     throw error;
   }
-}
-
-/**
- Says whether a manifest declares a build task.
-
- @param text - the manifest's text
-
- @returns whether a line declares `[tasks.build]` or `[tasks."build"]`
-
- @example
- ```ts
- const hasBuild = manifestDeclaresBuild('[tasks.build]\n',);
- ```
- */
-function manifestDeclaresBuild(text: string,): boolean {
-  return text.split('\n',)
-    .some(function declares(line,) {
-      /**
-       The line without carriage return or surrounding space.
-       */
-      const trimmed = line.trim();
-      return (trimmed === '[tasks.build]') || (trimmed === '[tasks."build"]');
-    },);
 }
 
 /**
@@ -466,8 +443,8 @@ async function pantsTargetRunsBuild({
 /**
  Adds the build a package's first check needs, and the root `check:files` task, in the order the scratch script built them.
 
- A package check reads what its package built, and a merge does not rebuild it; so a package whose `mise.toml` declares a build
- gets that build before its first check unless the settings already name a build or native task for it.
+ A package check reads what its package built, and a merge does not rebuild it; so a package with a Pants `BUILD` file gets its
+ build before its first check unless the settings already name a build or native task, or its check target already depends on it.
 
  @param checks - the settings' check texts and the main checkout the packages lie in
  
@@ -502,32 +479,28 @@ export async function expandedChecksOf({
      The package name a check starts with, before its first colon.
      */
     const packageName = what.split(':',)[0] ?? '';
-    if ((packageName !== '') && (!seen.has(packageName,))
-      && (!settingsNameBuildOrNative({
-        packageName,
-        checks,
-      },))
-      && (await pathIsThere(join(
-        checkoutFolder,
-        'package',
-        packageName,
-        'mise.toml',
-      ),))
-      && (!await pantsTargetRunsBuild({
-        what,
-        packageName,
-        checkoutFolder,
-      },))) {
+    if (!seen.has(packageName,)) {
       /**
-       The package's manifest, when it could be read.
+       Whether this package has a BUILD file and its check target does not already build it.
        */
-      const manifest = await manifestOrEmpty(join(
-        checkoutFolder,
-        'package',
-        packageName,
-        'mise.toml',
-      ),);
-      if ((manifest.text !== undefined) && manifestDeclaresBuild(manifest.text,)) {
+      const needsBuild = (packageName !== '')
+        && (!what.startsWith('//',))
+        && (!settingsNameBuildOrNative({
+          packageName,
+          checks,
+        },))
+        && (await pathIsThere(join(
+          checkoutFolder,
+          'package',
+          packageName,
+          'BUILD',
+        ),))
+        && (!await pantsTargetRunsBuild({
+          what,
+          packageName,
+          checkoutFolder,
+        },));
+      if (needsBuild) {
         first.push(`${packageName}:build`,);
       }
     }

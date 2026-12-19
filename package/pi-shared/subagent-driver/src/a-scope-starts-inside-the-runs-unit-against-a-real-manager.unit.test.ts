@@ -350,7 +350,7 @@ await describe({
               memory: '2G',
               taskCount: 256,
               wallSeconds: 60,
-              pathOfMiseEnvironment: '/usr/local/bin:/usr/bin:/bin',
+              pathOfSession: '/usr/local/bin:/usr/bin:/bin',
               home: THE_ACCOUNT_HOME,
               node: process.execPath,
               driverEntry: join(import.meta.dirname, 'scope-probe-inside-the-run-unit.ts',),

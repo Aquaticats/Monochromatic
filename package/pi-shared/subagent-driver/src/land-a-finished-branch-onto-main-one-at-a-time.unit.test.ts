@@ -3,7 +3,7 @@
  `NOT merged: conflicts` and leaves `main` untouched, a red check that prints `RED` and settles no issue, and a held lock that
  keeps a commit on main waiting until the landing ends.
 
- Each test has a home, a Git repository, a runs folder, a state folder and stand-ins for `pants`, `mise` and `gh` of its own.
+ Each test has a home, a Git repository, a runs folder, a state folder and stand-ins for `pants`, `gh` and `file-enforcer` of its own.
  The real Git creates the branches, the merge and the worktree; no test reads or changes this repository's main checkout or
  touches any issue on GitHub.
  */
@@ -100,7 +100,7 @@ type Fixture = {
 
  @example
  ```ts
- await writeProgram({ folder: '/t/bin', name: 'mise', body: 'exit 0', });
+ await writeProgram({ folder: '/t/bin', name: 'launcher', body: 'exit 0', });
  ```
  */
 async function writeProgram({
@@ -261,6 +261,14 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
       String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
       'fi',
+      'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
+      String.raw`  case "$*" in *"//:check.files"*)`,
+      '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
+      '    i=0',
+      '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
+      '    ;;',
+      '  esac',
+      'fi',
       'if [ -n "$STAND_IN_RUN_NODE_SCRIPT" ]; then',
       String.raw`  node "$STAND_IN_RUN_NODE_SCRIPT" || exit 1`,
       'fi',
@@ -270,25 +278,6 @@ async function makeFixture(): Promise<Fixture> {
       '      : > "$STAND_IN_STARTED"',
       '      while [ ! -e "$STAND_IN_RELEASE" ]; do sleep 0.1; done',
       '      ;;',
-      '  esac',
-      'fi',
-      'exit 0',
-    ].join('\n',),
-  },);
-  await writeProgram({
-    folder: bins,
-    name: 'mise',
-    body: [
-      String.raw`printf 'mise %s\n' "$*" >> "$STAND_IN_LOG"`,
-      'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
-      String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
-      'fi',
-      'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
-      String.raw`  case "$*" in *"//:check:files"*)`,
-      '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
-      '    i=0',
-      '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
-      '    ;;',
       '  esac',
       'fi',
       'exit 0',
@@ -741,7 +730,7 @@ await describe({
          */
         const logged = await loggedBy({ fixture, },);
         expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('mise run //:check:files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
         expect(logged,).toContain('gh issue close 101 --repo Aquaticats/Monochromatic --reason completed --comment Mended on main.',);
         expect(logged,).toContain('gh issue comment 102 --repo Aquaticats/Monochromatic --body Read on main.',);
         expect(await pathExists(worktree,),).toBe(false,);
@@ -1039,7 +1028,7 @@ await describe({
          */
         const logged = await loggedBy({ fixture, },);
         expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
-        expect(logged,).toContain('mise run //:check:files',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:check.files',);
         expect(logged,).not.toContain('gh issue',);
       },
     },),
@@ -1121,7 +1110,7 @@ await describe({
             close: {},
             note: {},
             leave: [],
-            after: [['mise', 'run', '//:after',],],
+            after: [['pants', '--no-pantsd', 'export-codegen', '//:after',],],
           },),
         );
         /**
@@ -1133,7 +1122,7 @@ await describe({
         },);
         expect(ran.status,).toBe(0,);
         expect(ran.stdout,).toContain(`${specification} LANDED`,);
-        expect(ran.stdout,).toContain('after it: mise run //:after exit 0',);
+        expect(ran.stdout,).toContain('after it: pants --no-pantsd export-codegen //:after exit 0',);
         expect(ran.stdout,).toContain('did not land: none',);
         /**
          What the landing wrote beside the specification.
@@ -1146,7 +1135,7 @@ await describe({
           { encoding: 'utf8', },
         );
         expect(log,).toContain('LANDED feat/line-branch',);
-        expect(await loggedBy({ fixture, },),).toContain('mise run //:after',);
+        expect(await loggedBy({ fixture, },),).toContain('pants --no-pantsd export-codegen //:after',);
       },
     },),
     it({
@@ -1562,15 +1551,6 @@ await describe({
               name,
             ),
             { recursive: true, },
-          );
-          await writeFile(
-            join(
-              fixture.repo,
-              'package',
-              name,
-              'mise.toml',
-            ),
-            '[tasks.build]\nrun = "node build.js"\n[tasks."test:unit"]\nextends = "test:unit"\ndepends = ["build"]\n',
           );
           await writeFile(
             join(

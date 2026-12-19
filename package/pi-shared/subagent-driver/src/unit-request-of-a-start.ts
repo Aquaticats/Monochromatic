@@ -3,7 +3,7 @@
  own entry point, and what the environment holds that the unit inherits only as a word.
 
  Split out of `start-pi-run-in-a-worktree.ts` so that file stays one screen long, and because the questions the launcher asks the
- mise environment and this package's own built entries are the whole of what this module does.
+ environment launcher and this package's own built entries are the whole of what this module does.
 
  @module
  */
@@ -49,7 +49,7 @@ export type RequestOfAStart = {
   /**
    The `PATH` every unit of this run gets, with the run's own `podman` first.
    */
-  readonly pathOfMiseEnvironment: string;
+  readonly pathOfSession: string;
 
   /**
    The checkout the launcher works in.
@@ -110,8 +110,8 @@ export type RequestOfAStart = {
  Builds the request one run's unit is started with, asking this package's own built entries where the driver is and running the
  driver on the node that runs this launcher.
 
- The node is `process.execPath` rather than a question of the mise environment: the launcher already runs on a node, and asking a
- loaded machine `command -v node` cost a start its bound on 2026-11-30 (issue 6785). No answer is known before the question is asked
+ The node is `process.execPath` rather than a question of the environment: the launcher already runs on a node, and asking a loaded
+ machine `command -v node` cost a start its bound on 2026-11-30 (issue 6785). No answer is known before the question is asked
  already.
 
  @param request - the run's caps, model, folders, what the unit may write and the environment it is built in
@@ -122,7 +122,7 @@ export type RequestOfAStart = {
 
  @example
  ```ts
- const request = await unitRequestOfAStart({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfMiseEnvironment: '/bin', checkoutFolder: '/repo', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo',], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route',], }, });
+ const request = await unitRequestOfAStart({ runName: 'copy-route', cpuPercent: 800, memory: '12G', taskCount: 3_000, wallSeconds: 7_200, pathOfSession: '/bin', checkoutFolder: '/repo', runFolder: '/runs/copy-route-4', workingFolder: '/repo/.claude/worktrees/pi-copy-route', promptFile: '/runs/copy-route-prompt.md', scratchFolder: '/home/a/temp/agent/copy-route-scratch', provider: 'neuralwatt', model: 'deepseek-v4.1-flash', idleSeconds: 120, turnCap: 400, fileSystem: { foldersAUnitCannotWrite: ['/repo',], foldersAUnitMustWrite: ['/repo/.claude/worktrees/pi-copy-route',], }, });
  ```
  */
 export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<UnitCommandRequest & {
@@ -145,7 +145,7 @@ export async function unitRequestOfAStart(request: RequestOfAStart,): Promise<Un
     memory: request.memory,
     taskCount: request.taskCount,
     wallSeconds: request.wallSeconds,
-    pathOfMiseEnvironment: request.pathOfMiseEnvironment,
+    pathOfSession: request.pathOfSession,
     home: env.HOME ?? '',
     // The unit inherits nothing, so a pool this command reopened through the variable is reopened for the driver inside the unit
     // only by this word. Without it the driver reads the shipped table, finds the pool closed and refuses the run the launcher let

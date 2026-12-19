@@ -23,7 +23,7 @@ const SECOND = 1_000;
 /**
  The arguments a feed keeps for a call.
  */
-const ARGUMENTS = 'cd -- /work && mise run test';
+const ARGUMENTS = 'cd -- /work && pants --no-pantsd export-codegen //package/x:test';
 
 await describe({
   name: toolCallTimesOfFeed.name,
@@ -164,7 +164,7 @@ await describe({
                   t: 9 * SECOND,
                   kind: 'tool_start',
                   tool: 'bash',
-                  args: 'mise run test',
+                  args: 'pants --no-pantsd export-codegen //package/x:test',
                 },
               ],
             },
