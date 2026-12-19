@@ -146,62 +146,6 @@ pub(crate) fn mount_rows(mountinfo: &str) -> Vec<MountRow> {
 }
 
 /// What:
-/// `pub(crate) fn mount_points_below(root: &Path, mountinfo: &str) -> Vec<PathBuf>` lists every mount point strictly below
-/// `root`,
-/// parents before children.
-/// Why:
-/// An overlay mounted over a folder hides the mounts below it,
-/// so the private Cargo view records those child mounts first and puts each one back inside the overlay.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function mountPointsBelow(root: string, mountinfo: string): string[] {
-///   const resolved = realpathSync(root);
-///   const prefix = resolved === '/' ? '/' : resolved + '/';
-///   return [...new Set(mountRows(mountinfo).map((row) => row.mountPoint).filter((point) => point.startsWith(prefix)))]
-///     .sort((a, b) => depth(a) - depth(b) || a.localeCompare(b));
-/// }
-/// ```
-pub(crate) fn mount_points_below(
-    root: &Path,
-    mountinfo: &str,
-) -> Vec<PathBuf> {
-    // canonicalize resolves links so mount points compare equal to the kernel's spelling; when it fails the path is used
-    // as given.
-    let resolved: PathBuf = match fs::canonicalize(root) {
-        Ok(found) => found,
-        Err(_) => root.to_path_buf(),
-    };
-    // `to_string_lossy().to_string()` copies the path as owned text the mount rows can be compared through.
-    let mut text: String = resolved.to_string_lossy().to_string();
-    if !text.ends_with('/') {
-        text.push('/');
-    }
-    // Vec<PathBuf> (sibling: &[PathBuf]) holds the child mount points with no repetition.
-    let mut found: Vec<PathBuf> = Vec::new();
-    for row in mount_rows(mountinfo) {
-        if !row.mount_point.starts_with(&text) {
-            continue;
-        }
-        // PathBuf::from copies the decoded mount point into an owned path.
-        let point: PathBuf = PathBuf::from(&row.mount_point);
-        if !found.contains(&point) {
-            found.push(point);
-        }
-    }
-    // sort_by puts every parent before its children, then orders siblings by their path text.
-    found.sort_by(|left, right| {
-        let left_depth: usize = left.components().count();
-        let right_depth: usize = right.components().count();
-        return left_depth
-            .cmp(&right_depth)
-            .then_with(|| left.cmp(right));
-    });
-    return found;
-}
-
-
-/// What:
 /// `pub(crate) fn mounts_to_make_private(targets: &[&Path], mountinfo: &str) -> Vec<PathBuf>` picks the deepest mount
 /// row that is an ancestor of each target and is still shared.
 /// Why:

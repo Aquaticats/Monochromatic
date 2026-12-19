@@ -292,9 +292,11 @@ beside a hot journal and rolls the journal into the shared file.
 
 ## What remains unknown
 
-A later change on 2026-12-19 closes the journal-path mechanism this record found;
-it is described under "The change that closes the journal path" below.
-The unknowns in this section were recorded before that change and remain open where the later section says so.
+Later changes on 2026-12-19 close the journal-path mechanism this record found;
+the first is described under "The change that closes the journal path" below,
+and the gate-reviewed replacement of that whole-home overlay is described under
+"The tmpfs Cargo home after the gate review" below.
+The unknowns in this section were recorded before those changes and remain open where the later sections say so.
 
 - The cause of the actual 2026-12-19 damage to `~/.cargo/.global-cache` was not investigated directly:
   the real home was not touched.
@@ -334,6 +336,9 @@ so the run decided these and records them:
 
 ## The change that closes the journal path
 
+This whole-home overlay was replaced after the gate review described in the last section;
+its child-mount bind failed with EINVAL when the shared Cargo home had locked mounts below it,
+and its overlay lost a plain `build` folder under the Cargo home to the tmpfs.
 A later run on branch `fix/cargo-shadow-private-global-cache-journal`
 replaced the file-only bind mounts with an overlay of the whole shared Cargo home.
 That run was made at 2026-12-19T00:53:25-05:00.
@@ -364,3 +369,75 @@ after both a normal namespaced run and a killed one.
 Both tests fail with the file-only bind mounts restored and pass after this change;
 what still is not known is the cause of the actual 2026-12-19 damage to the real `~/.cargo/.global-cache`,
 and concurrent outside Cargo processes beyond the single outside SQLite open remain unmeasured.
+
+## The tmpfs Cargo home after the gate review
+
+A gate review blocked the whole-home overlay for three confirmed faults:
+the non-recursive bind and the overlay with a lower folder holding locked child mounts both fail with EINVAL in a user
+namespace,
+so the namespace could not start with `registry` and `build` mounted below the real Cargo home;
+no test put a mount below its disposable Cargo home;
+and a plain `build` folder under the Cargo home was hidden by the overlay and lost to its tmpfs.
+It also found a colon in the state folder breaking overlay options,
+and that the README did not state overlayfs's undefined behaviour when a lower layer changes.
+The probes were rerun before the redesign:
+the whole-home binary exited 1 with
+`could not bind .../shared over .../state/shared-home-lower ... Invalid argument (os error 22)` on a private-namespace
+fixture with two bind-mounted child directories,
+the earlier file-only binary exited 0 on the same layout,
+and the whole-home binary failed a plain-folder build with `Invalid cross-device link`.
+The colon state path failed with `could not mount overlay from overlay at .../shared: No such file or directory`.
+
+Cargo's source at commit `9b86efbd066fbc0df009f59a90147484d8bb00af` shows that no setting removes the need for a private
+database.
+`GlobalCacheTracker::new` (`src/workspace/global_cache_tracker.rs:357`) opens and migrates `$CARGO_HOME/.global-cache`,
+`DeferredGlobalLastUse::save_no_error` calls `save_with_gctx` (`src/workspace/global_cache_tracker.rs:1683`),
+and `save_with_gctx` calls `gctx.global_cache_tracker()` before `save` checks whether there is anything to write
+(`src/workspace/global_cache_tracker.rs:1706`).
+`ops/resolve.rs:532` calls `save_no_error` after resolution,
+and `workspace/package.rs:395` calls it after downloads.
+`cache.auto-clean-frequency = "never"` only disables automatic deletion in `Gc::auto` (`src/workspace/gc.rs:270`) and does
+not stop the last-use database writes.
+
+A private tmpfs Cargo home was therefore chosen over the whole-home overlay and over leaving the last-use database
+alone:
+first a recursive bind of the shared Cargo home is saved under a tmpfs mounted over the state folder,
+then a tmpfs is mounted at the shared Cargo home path itself and filled with empty private `.package-cache`,
+`.package-cache-mutate` and `.global-cache` files.
+Top-level entries from the saved recursive bind are placed into the tmpfs view:
+a `registry` or `git` folder,
+whether a child mount or a plain folder,
+gets its own copy-on-write overlay over the saved copy;
+every other shared folder,
+including `build` in both its mounted and plain-folder layouts,
+is recursively bound live at the same path so build output reaches the shared build folder;
+and top-level regular files are copied into the tmpfs so Cargo reads them and writes stay private.
+A missing `build` folder is created in the shared home when `CARGO_BUILD_BUILD_DIR` or the shared Cargo config points
+under it.
+A state folder whose path holds `:`,
+`,` or `\` is refused with a message naming the state folder and the character.
+
+The limits that remain are stated in the package README:
+top-level entries created in the shared Cargo home after the snapshot are invisible and copied top-level files are a
+snapshot;
+changes to the lower layer of the `registry` or `git` overlay while mounted are overlayfs undefined behaviour;
+and writes to other shared folders such as `build` reach the shared folder.
+
+The integration tests now make the mounted layout for real inside the test's own
+`unshare --user --map-root-user --mount --propagation private`:
+bind mounts are created at `registry` and `build` below a disposable Cargo home,
+then the built shadow runs inside it.
+They also test a plain `build` folder layout,
+the layout with nothing mounted below the home,
+the refusal of a colon state path,
+and the journal kill arm in the mounted layout.
+With the earlier file-only shadow all five integration tests failed;
+with the whole-home overlay the mounted layout and plain build folder tests failed while the two no-child-mount journal
+tests passed.
+In 12 alternating paired rounds of `cargo metadata --offline` against the released 0.1.5-alpha.56 shadow,
+the median new-over-released ratio was 0.922 in the layout with nothing mounted (range 0.612 to 1.348),
+0.905 with a plain `build` folder (range 0.739 to 1.130),
+and 1.040 with mounted `registry` and `build` (range 0.658 to 1.732).
+The full cargo-shadow suite ended status 0 with 1674 tests run across 7 binaries,
+1674 passed,
+30 skipped.

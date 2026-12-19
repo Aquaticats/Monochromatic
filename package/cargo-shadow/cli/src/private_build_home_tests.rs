@@ -1,14 +1,14 @@
 //! The unit tests of the private Cargo view's verb list and mount selection.
 
 /// Imports the mount-info decoder,
-/// the mount rows reader,
-/// the child mount lister and the private-mount selector.
+/// the mount rows reader and the private-mount selector.
 use crate::private_build_home_mount_rows::{
     decode_mountinfo_path,
-    mount_points_below,
     mount_rows,
     mounts_to_make_private,
 };
+/// Imports the overlay option path check.
+use crate::private_build_home_mount_entries::validate_overlay_option_path;
 /// Imports the private-verb question.
 use crate::private_build_home::verb_is_private;
 /// Imports the borrowed path type for the mount targets.
@@ -133,21 +133,15 @@ fn a_slave_holder_is_not_made_private() {
 }
 
 #[test]
-fn mount_points_below_lists_only_strict_descendants_parents_first() {
-    let mountinfo = concat!(
-        "1 0 0:1 / / rw shared:1 - ext4 /dev/root rw\n",
-        "2 1 0:59 / /home rw shared:215 - zfs data rw\n",
-        "3 2 0:61 / /home/user/.cargo/registry rw shared:239 - zfs registry rw\n",
-        "4 2 0:62 / /home/user/.cargo/build rw shared:257 - zfs build rw\n",
-        "5 4 0:63 / /home/user/.cargo/build/silent rw shared:3 - zfs silent rw\n",
-    );
-    let found = mount_points_below(Path::new("/home/user/.cargo"), mountinfo);
-    assert_eq!(
-        found,
-        vec![
-            PathBuf::from("/home/user/.cargo/build"),
-            PathBuf::from("/home/user/.cargo/registry"),
-            PathBuf::from("/home/user/.cargo/build/silent"),
-        ],
-    );
+fn overlay_mount_options_refuse_state_paths_holding_their_delimiters() {
+    for state in ["/run/st:colon", "/run/st,comma", "/run/st\\backslash"] {
+        let refused = validate_overlay_option_path(Path::new(state))
+            .expect_err("a state path holding an overlay delimiter is refused");
+        assert!(
+            refused.contains("private Cargo state folder") && refused.contains("overlay mount option"),
+            "{state}: {refused}"
+        );
+    }
+    validate_overlay_option_path(Path::new("/run/ordinary-state"))
+        .expect("an ordinary state path is accepted");
 }

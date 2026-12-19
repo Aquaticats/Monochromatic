@@ -44,6 +44,9 @@ pub mod private_build_home;
 /// Mount helpers for the private Cargo namespace (split out of the private build home module).
 pub(crate) mod private_build_home_mount_calls;
 
+/// Entry rules and file copies for the private Cargo home view (split out of the mount calls module).
+pub(crate) mod private_build_home_mount_entries;
+
 /// Reading and selecting the mounts a private Cargo namespace makes private (split out of the private build home module).
 pub(crate) mod private_build_home_mount_rows;
 
