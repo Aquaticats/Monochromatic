@@ -350,6 +350,16 @@ fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_t
  {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let holder = start_in_scope(Command::new("sleep").arg("600"));
+    let procs: PathBuf = holder.group.directory().join("cgroup.procs");
+    if let Err(error) = fs::OpenOptions::new().write(true).open(&procs) {
+        if error.kind() == std::io::ErrorKind::PermissionDenied {
+            crate::test_scratch::skip_or_fail(&format!(
+                "this host refuses writing a member's process number into the scope's cgroup.procs ({error})"
+            ));
+            return;
+        }
+        panic!("{} cannot be written ({error})", procs.display());
+    }
     let directory = scratch();
     let status = Command::new(std::env::current_exe().expect("this test executable"))
         .args([

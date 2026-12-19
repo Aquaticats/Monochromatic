@@ -5512,10 +5512,12 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
   and `test.push-check` forwards both variables.
   With that manager the 172 tests that need a delegated control group run on the hosted runner;
-  165 of them pass,
-  and the other 7 print a `skipped:` line with their reason to the job log and return:
-  six controls in `control_group_stop::leftover_tests` cannot move a process into the scope's `cgroup.procs`
-  (`this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
+  164 of them pass,
+  and the other 8 print a `skipped:` line with their reason to the job log and return:
+  seven controls cannot move a process into the scope's `cgroup.procs`
+  (the six controls in `control_group_stop::leftover_tests` and
+  `round_sixteen_tests::a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_the_boundary_test_sees`,
+  each printing `this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
   and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
   skips because its scope's `io.weight` file is empty,
   so the runner's cgroup subtree does not enable the io controller.
