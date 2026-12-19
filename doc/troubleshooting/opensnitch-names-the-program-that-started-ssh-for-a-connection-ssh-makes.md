@@ -3864,7 +3864,7 @@ and its `patched` job misjudged it on 0 of 10 and passed;
 what each of the earlier runs shows is under "To Reproduce".
 On 2026-12-19 commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f` of the public repository
 replaced both patch files with the mended patches and updated the README to say which patch each line carries;
-all links to the public repository in this draft are pinned to that commit, which run 31 ran.
+the file links to the public repository in this draft are pinned to that commit, which run 31 ran.
 The mended patch is the file `patches/on-v1.8.0.patch` there,
 and the README says which patch each line carries.
 
