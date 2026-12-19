@@ -82,6 +82,18 @@ with `ON CONFLICT DO UPDATE`:
   `aarch64-linux-android` in `27.85 s` (`467 KiB` unstripped `.so`)
   and `x86_64-linux-android` in `20.90 s` (`437 KiB` unstripped `.so`).
   `libsqlite3-sys-0.41.0/build.rs:313-316` explicitly handles Android (`SQLITE_TEMP_STORE=3`).
+  A standalone `x86_64-linux-android` binary (`25.72 s` build, `2.5 MiB` unstripped) also ran on a
+  private headful `Pixel_9_Pro_Fold` emulator copy (Android `17`, `x86_64`, `16384`-byte page size,
+  `sdk_gphone16k_x86_64`, using `/home/user/Android/Sdk/platform-tools/adb` with `ADB_VENDOR_KEYS`):
+  `ANDROID_RUNTIME_OK sqlite=3.55.0 mode=wal rows=10000 exact=6667 wal=true shm=true integrity=ok elapsed_ms=11.8`,
+  with the static `SQLITE_SOURCE_ID` and downgrade guard passing.
+- **Windows (`x86_64-pc-windows-gnu`, ephemeral `mvm --backend libvirt` Windows Server 2025 VM):**
+  built natively with `nightly-2026-12-18-x86_64-pc-windows-gnu` and WinLibs GCC `16.2.0` UCRT
+  in `1m 09s` cold (zero `windres` needed) and ran the same 10,000-row WAL + downgrade-guard +
+  read-only integrity test:
+  `WINDOWS_GNU_OK sqlite=3.55.0 mode=wal rows=10000 exact=6667 wal=true shm=true integrity=ok elapsed_ms=9.6`,
+  matching the static `SQLITE_SOURCE_ID`.
+  The VM (`option-b-win`) was destroyed immediately after.
 - **Alpine `musl` (`alpine:3.25.1` digest from `Containerfile.alpine`, Rust `1.100.1-r0`):**
   `cargo test --release` compiled and passed `in_memory_round_trip` (took `1m 21s` while contending
   on a shared bind-mounted target lock with a host build).
@@ -147,14 +159,14 @@ while turning `DecisionCache` synchronous.
 
 Items **not** verified in this check:
 
-- **Windows (`x86_64-pc-windows-gnu`, `x86_64-pc-windows-msvc`, `aarch64-pc-windows-msvc`):**
-  no `mingw-w64-gcc`, `x86_64-pc-windows-gnu` rust stdlib, or Windows host was available locally.
-- **Android on-device / emulator runtime:**
-  both ABIs cross-compiled cleanly and macOS ARM64 ran natively,
-  but no Android device was attached (`adb devices` was empty) and no emulator was launched.
-  An Android ARM64 emulator install on `m1` was skipped for this pre-decision check because
-  `libsqlite3-sys` compiles the same C amalgamation and the meaningful test is running the integrated
-  `musicplayer_native` JNI library against app-private `filesDir` after migration.
+- **Windows MSVC targets (`x86_64-pc-windows-msvc` and `aarch64-pc-windows-msvc`):**
+  only `x86_64-pc-windows-gnu` (UCRT) was verified natively in the `mvm` Windows Server 2025 VM.
+- **Android `arm64-v8a` on-device runtime:**
+  `arm64-v8a` cross-compiled cleanly (`467 KiB` unstripped `.so`), `x86_64` ran on Android `17` (`16384`-byte pages),
+  and macOS `arm64` ran natively on `m1`.
+  `utmctl` on `m1` failed over SSH (`OSStatus error -1743: utmctl does not work from SSH sessions or before logging in`),
+  so no `arm64-v8a` Android guest was launched on `m1`.
+  The real remaining check is running the integrated `musicplayer_native` JNI library against app-private `filesDir` after migration.
 - **Real Firefox `Profile Groups/*.sqlite` file:**
   `~/.mozilla/firefox/Profile Groups` was absent on this host.
 
@@ -168,7 +180,7 @@ Items **not** verified in this check:
   79 to 213 fewer reachable crate names, zero `cargo-about` clarify blocks,
   static reproducible `SQLITE_SOURCE_ID`, and removal of `branches-0-4`, `windres`, and the direct `tokio` actor.
   The cost is rewriting the isolated cache/actor layer (3,670 lines including tests and docs)
-  and confirming Windows plus Android runtime during implementation.
+  and confirming Windows MSVC plus integrated Android `arm64-v8a` runtime during implementation.
 - **Option A (keep both) beats Option C (`turso`)** because `browser-selector` only executes one synchronous
   read-only `SELECT` against live Firefox databases;
   moving it to `turso` adds 246 transitive crates, an async runtime, and experimental multiprocess WAL risk.
