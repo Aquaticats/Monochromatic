@@ -708,6 +708,35 @@ run = "node build.ts"
           },
         },),
         it({
+          name: 'keeps a task that depends on an own build whose package build depends on another package build in the workspace',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/cross/package.json', '{"name":"@demo/cross"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/cross/mise.toml', `
+[tasks.build]
+run = "node build.ts"
+`,);
+            await writeFixtureFile(fixture.root, 'package/demo/chain/package.json', '{"name":"@demo/chain"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/chain/mise.toml', `
+[tasks.build]
+run = "node build.ts"
+
+[tasks."build:js:node"]
+depends = ["//package/demo/cross:build"]
+run = "node bundle.js"
+
+[tasks."test:unit"]
+depends = ["build"]
+run = "node test-unit.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/chain/BUILD',) ?? '';
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('environment="workspace"',);
+            expect(unitBlock,).not.toContain('sandbox-setup.ts',);
+          },
+        },),
+        it({
           name: 'names repository inputs a package declares in its external input target and sandbox dependencies',
           fn: async () => {
             const fixture = await makeFixture();

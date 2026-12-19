@@ -312,6 +312,8 @@ and a stopped run names the last task it started.
   in the sandbox and receives both the named build target and `:build_outputs`,
   so it reads the built files without writing into the checkout.
   A task that depends on another package's build task,
+  on its own build task when some build task of its package depends on another
+  package's build task (whose generated files may land outside `dist`),
   or a sequence whose run array starts a build,
   still runs in the workspace,
   with session scope when its package declares that placement or when any
