@@ -348,6 +348,20 @@ Like,
 just think about it."
 The repository installs with `pnpm`,
 so the `node` row lists `node` alone.
+On a system without `node`,
+the owner wrote:
+"No system node:
+The install does that if sudo is given,
+falling back to a desktop dialog (this is inaccurate language but you know what I mean) managed by the desktop env,
+falling back to printing the commands to copypaste."
+So chromapm installs the distribution's package itself:
+through `sudo` when it works without a password,
+else through the desktop environment's authorization prompt,
+else by printing the commands to copy.
+Inside an agent run,
+or with no desktop session,
+the prompt is skipped,
+because the repository keeps password dialogs off the owner's desktop.
 
 ## Two held issues fixed by mistake stay fixed
 
