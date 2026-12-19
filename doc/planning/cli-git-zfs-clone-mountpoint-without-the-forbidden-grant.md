@@ -12,7 +12,7 @@ on branch `docs/planning-zfs-clone-mountpoint-design-third-revision`,
 made from `main`.
 It is the third revision of 2026-11-25.
 It answers the second gate review of the second revision,
-which is `/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
+which is `~/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -745,7 +745,7 @@ Where it fails:
   including inside the checkout,
   and a root-run `zfs mount -a` at boot then mounts it there.
   The earlier round's first shape is measured at `mountpoint-arm-2026-11-25.log:129` to `:147`:
-  the account set `/home/cloneprobe-checkout/.claude/worktrees/auto`,
+  the account set `~/.claude/worktrees/auto`,
   root's ordinary scan mounted the clone on the checkout's own mount (mount 70 on mount 52),
   and a second aim at an arbitrary path outside the checkout was mounted the same way.
   The second revision's guest measured the second shape,
@@ -1014,7 +1014,7 @@ both on the same release and the same recipe.
   Its logs are `mountpoint-arm-2026-11-25.log` (cited here as log one)
   and `mountpoint-arm-two-2026-11-25.log` (log two),
   both in
-  `/home/user/temp/agent/zfs-add-clone-mountpoint-without-the-forbidden-grant-design-2026-11-25/keep/guest-logs/`
+  `~/temp/agent/zfs-add-clone-mountpoint-without-the-forbidden-grant-design-2026-11-25/keep/guest-logs/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1028,7 +1028,7 @@ both on the same release and the same recipe.
   the creation-time grant arm,
   and the control that removes that grant.
   Its commands are kept in that round folder's
-  `/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
+  `~/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here) as `probe-commands-2026-11-25.txt`,
@@ -1093,7 +1093,7 @@ cannot inherit mountpoint for 'cloneprobe/ROOT/clones/negctl': permission denied
 inherit-mountpoint exit=1
 ```
 
-The three refused commands were `zfs set mountpoint=/home/negctl-aimed <clone>`,
+The three refused commands were `zfs set mountpoint=~/negctl-aimed <clone>`,
 `zfs set mountpoint=legacy <clone>` and `zfs inherit mountpoint <clone>`,
 each run as `ubuntu` through `runuser`.
 The clone still read:
@@ -1126,28 +1126,28 @@ cloneprobe/ROOT/clones/negctl	legacy	no
 ```
 
 The transcript is in that round folder's
-`/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
+`~/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here) as `setup-and-negative-control-2026-11-25.log`.
 
 ### The separating control: a container with an ordinary mountpoint (log one)
 
-A second container was created at `mountpoint=/home/cloneprobe-other`,
+A second container was created at `mountpoint=~` (the cloneprobe-other fixture),
 and a bare clone made in it,
 whose actor the log does not record:
 
 ```text
 other-container exit=0
-cloneprobe/ROOT/other/plain  mountpoint  /home/cloneprobe-other/plain  inherited from cloneprobe/ROOT/other
+cloneprobe/ROOT/other/plain  mountpoint  ~/plain  inherited from cloneprobe/ROOT/other
 cloneprobe/ROOT/other/plain  canmount    on                            default
 cloneprobe/ROOT/other/plain  setuid      on                            default
 cloneprobe/ROOT/other/plain  devices     on                            default
 ```
 
 The clone followed its parent,
-`/home/cloneprobe-other`,
-and not the checkout at `/home/cloneprobe-checkout`,
+`~` of the cloneprobe-other fixture,
+and not the checkout at `~` of the cloneprobe-checkout fixture,
 which is the dataset it was cloned from.
 So the issue's sentence is wrong about the direction of inheritance.
 The control's own `setuid` and `devices` read `on default`,
@@ -1171,21 +1171,21 @@ as the account:
 
 ```text
 aim exit=0
-cloneprobe/ROOT/clones/granted  mountpoint  /home/cloneprobe-checkout/.claude/worktrees/auto  local
+cloneprobe/ROOT/clones/granted  mountpoint  ~/.claude/worktrees/auto  local
 ```
 
 And root's ordinary boot scan mounted it there:
 
 ```text
 zfs-mount-a exit=0
-52 29 0:45 / /home/cloneprobe-checkout ... - zfs cloneprobe/ROOT/checkout ...
-62 29 0:48 / /home/cloneprobe-other/plain ... - zfs cloneprobe/ROOT/other/plain ...
-70 52 0:47 / /home/cloneprobe-checkout/.claude/worktrees/auto ... - zfs cloneprobe/ROOT/clones/granted ...
+52 29 0:45 / ~ ... - zfs cloneprobe/ROOT/checkout ...
+62 29 0:48 / ~/plain ... - zfs cloneprobe/ROOT/other/plain ...
+70 52 0:47 / ~/.claude/worktrees/auto ... - zfs cloneprobe/ROOT/clones/granted ...
 ```
 
 Mount 70 sits on mount 52,
 which is the checkout's own mount.
-A second aim at an arbitrary path outside the checkout was mounted the same way at `/home/cloneprobe-aimed`
+A second aim at an arbitrary path outside the checkout was mounted the same way at `~/cloneprobe-aimed`
 (mount 70,
 parent 29).
 The same scan mounted `cloneprobe/ROOT/other/plain`,
@@ -1252,7 +1252,7 @@ a directory root already owned and had filled:
 === a root-owned, non-empty directory at a path the account picks ===
 mkdir exit=0
 touch exit=0
-root:root:755:/home/creategrant-aimed
+root:root:755:~/creategrant-aimed
 total 8
 drwxr-xr-x 2 root root 4096 Nov 25 22:26 .
 drwxr-xr-x 6 root root 4096 Nov 25 22:26 ..
@@ -1264,7 +1264,7 @@ drwxr-xr-x 6 root root 4096 Nov 25 22:26 ..
 cannot mount 'cloneprobe/ROOT/clones/creategrant': Insufficient privileges
 property may be set but unable to remount filesystem
 aim exit=0
-mountpoint	/home/creategrant-aimed	local
+mountpoint	~/creategrant-aimed	local
 on
 ```
 
@@ -1279,8 +1279,8 @@ Root's ordinary boot scan then mounted it there:
 ```text
 === roots ordinary boot scan, with overlay on ===
 zfs-mount-a exit=0
-71 29 0:48 / /home/creategrant-aimed rw,nosuid,nodev,relatime shared:309 - zfs cloneprobe/ROOT/clones/creategrant rw,xattr,noacl,casesensitive
-root:root:755:/home/creategrant-aimed
+71 29 0:48 / ~/creategrant-aimed rw,nosuid,nodev,relatime shared:309 - zfs cloneprobe/ROOT/clones/creategrant rw,xattr,noacl,casesensitive
+root:root:755:~/creategrant-aimed
 total 5
 drwxr-xr-x 2 root root    2 Nov 25 22:24 .
 drwxr-xr-x 6 root root 4096 Nov 25 22:26 ..
@@ -1293,7 +1293,7 @@ and the emptiness check it skips is at `:535` to `:541`,
 whose comment at `:530` to `:534` says why),
 and the mount's `nosuid,nodev` are the container's inherited properties.
 The transcript is in that round folder's
-`/home/user/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
+`~/temp/agent/zfs-clone-mountpoint-design-second-revision-2026-11-25/keep/guest-logs/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here) as `creation-time-grant-2026-11-25.log`.
@@ -1313,7 +1313,7 @@ in log one:
 `cannot mount 'cloneprobe/ROOT/clones/bare': legacy mountpoint`,
 exit 1
 (log one lines 209 to 210).
-Root's `mount -t zfs <clone> /home/cloneprobe2-attach` succeeded,
+Root's `mount -t zfs <clone> ~/cloneprobe2-attach` succeeded,
 and the mount table showed `rw,nosuid,nodev`,
 the container's `setuid=off` and `devices=off` carried into the mount flags.
 
@@ -1416,7 +1416,7 @@ which already run C's path in a guest.
   A recorded run exists,
   twice,
   on 2026-11-25:
-  `/home/user/temp/agent/sweep-guest-arms-find-a-clone-by-its-whole-name-2026-11-25/keep/guest-sweep-arm-first-run.log`
+  `~/temp/agent/sweep-guest-arms-find-a-clone-by-its-whole-name-2026-11-25/keep/guest-sweep-arm-first-run.log`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here) and `guest-sweep-arm-second-run-after-the-cleanup.log`,
@@ -1429,7 +1429,7 @@ which already run C's path in a guest.
   the account clones through the device itself with a creation-time user property and reads it back.
   `:423` to `:449` clone the same name again with `None`.
   A recorded run exists:
-  `/home/user/temp/agent/zfs-step-6-recheck-findings-fixed-2026-11-20/keep/guest/account-suite.log:107`
+  `~/temp/agent/zfs-step-6-recheck-findings-fixed-2026-11-20/keep/guest/account-suite.log:107`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here) and `:140`,
@@ -1439,7 +1439,7 @@ which already run C's path in a guest.
   a refused creation request creates nothing (as root,
   `E2BIG`).
   A recorded run exists:
-  `/home/user/temp/agent/gate-recheck-zfs-step-6-after-its-findings-2026-11-20/keep/guest/root-suite.log:790`
+  `~/temp/agent/gate-recheck-zfs-step-6-after-its-findings-2026-11-20/keep/guest/root-suite.log:790`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here).
@@ -1489,7 +1489,7 @@ so the issue is not hypothetical.
 ## The first gate review's findings, and where each is answered
 
 The review is
-`/home/user/temp/agent/gate-review-zfs-clone-mountpoint-without-the-forbidden-grant-2026-11-25/keep/review.md`
+`~/temp/agent/gate-review-zfs-clone-mountpoint-without-the-forbidden-grant-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1591,7 +1591,7 @@ and each answer is in this document.
 
 ## The second gate review's findings, and where each is answered
 
-The review is `/home/user/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
+The review is `~/temp/agent/gate-review-zfs-clone-mountpoint-second-revision-2026-11-25/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

@@ -303,7 +303,7 @@ and the questions left".
   lines 17 to 55),
   and the slot identity store's shape ([store][store]).
 
-- Upstream Linux `v7.3` in `/home/user/temp/agent/zfs-forced-removal-holders-ended-and-caller-spared-design-2026-11-22/scratch/linux-v7.3`,
+- Upstream Linux `v7.3` in `~/temp/agent/zfs-forced-removal-holders-ended-and-caller-spared-design-2026-11-22/scratch/linux-v7.3`,
   OpenZFS `zfs-2.4.4`,
   systemd `v262`,
   and sudo `v1.9.17p2`,
@@ -391,7 +391,7 @@ and the questions left".
 
 No probe this round.
 The five host probes of the first round stand,
-kept with their outputs in `/home/user/temp/agent/zfs-forced-removal-holders-ended-and-caller-spared-design-2026-11-22/keep/`
+kept with their outputs in `~/temp/agent/zfs-forced-removal-holders-ended-and-caller-spared-design-2026-11-22/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here):
@@ -2580,7 +2580,7 @@ is `holder-locked` and refused before any signal,
 and the promise's first sentence is the one that holds for the cases it names.
 
 Concrete case:
-the checkout `/home/user/Monochromatic` is its own mount and is private on the host,
+the checkout `~/Monochromatic` is its own mount and is private on the host,
 the repaired state;
 `watcher.service` has a build sandbox inside it (a slave namespace),
 and a job in the service has its working directory in `one/target`.

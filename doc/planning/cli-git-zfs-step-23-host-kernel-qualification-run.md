@@ -100,7 +100,7 @@ and a serial console on `ttyS0`.
   an empty `/root/.rustup`,
   which the account episode's copy finds rather than misses;
   the account `ubuntu` with a locked password;
-  `/home/zfs-step-2-fixture`;
+  `~/zfs-step-2-fixture`;
   `/mnt/shared` in `fstab` as a virtiofs share with `nofail`;
   and `zfs` named in `/etc/modules-load.d/zfs.conf`,
   so the module is loaded at boot rather than by the first command that needs it.
@@ -574,8 +574,8 @@ and four mounts:
 git-policy-cli-store
 zfsstep2-account
 == mounts below the arms' fixture roots before teardown
-165 40 0:55 / /home/zfs-step-2-fixture/zfsstep2-account/home rw,relatime shared:235 - zfs zfsstep2-account/home rw,xattr,posixacl,casesensitive
-275 165 0:56 / /home/zfs-step-2-fixture/zfsstep2-account/home/checkout rw,relatime shared:242 - zfs zfsstep2-account/home/checkout rw,xattr,posixacl,casesensitive
+165 40 0:55 / ~/zfs-step-2-fixture/zfsstep2-account/home rw,relatime shared:235 - zfs zfsstep2-account/home rw,xattr,posixacl,casesensitive
+275 165 0:56 / ~/zfs-step-2-fixture/zfsstep2-account/home/checkout rw,relatime shared:242 - zfs zfsstep2-account/home/checkout rw,xattr,posixacl,casesensitive
 303 40 0:60 / /root/holder-scan-checkout rw,relatime - zfs git-policy-cli-store/step9/monochromatic-git-checkout rw,xattr,noacl,casesensitive
 310 40 0:61 / /root/sweep-checkout rw,relatime - zfs git-policy-cli-store/step8/monochromatic-git-checkout rw,xattr,noacl,casesensitive
 ```

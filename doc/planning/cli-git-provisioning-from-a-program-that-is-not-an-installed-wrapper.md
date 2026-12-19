@@ -86,7 +86,7 @@ issue 6586).
 
 The same account's link names a program that is not an install today:
 on 2026-11-27T08:36:23-05:00 it was
-`/home/user/Monochromatic/.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`,
+`~/Monochromatic/.cache/wrapper-built-by-cargo-from-main-ee0cf2268b-2026-11-22/monochromatic-git-policy-cli`,
 a build made from `main` and kept by hand.
 So any rule about "an installed wrapper" also decides whether this machine may keep committing from a build,
 which is the practice every round of this worktrees' development depends on.
@@ -152,7 +152,7 @@ Cons:
 
 - It refuses the practice this machine uses now,
   where the link names a build from `main`
-  (`/home/user/Monochromatic/.cache/wrapper-built-by-cargo-from-main-…`),
+  (`~/Monochromatic/.cache/wrapper-built-by-cargo-from-main-…`),
   so every commit from a build would stop until the install is the program being run.
 - It needs a decision the code does not have:
   which path is "the install" (cargo's,

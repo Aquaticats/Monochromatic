@@ -79,7 +79,7 @@ so the unsupported `cwd` property has no effect.
 `package/pi-plugin/guardrail/src/index.ts` already owns the deterministic `tool_call` refusal seam.
 Its Bash rule in `package/pi-plugin/guardrail/src/bash-guard.ts` currently detects only `bun test`.
 The package is documented for global installation,
-but `/home/user/.pi/agent/settings.json` does not currently install it.
+but `~/.pi/agent/settings.json` does not currently install it.
 Project `.pi/settings.json` intentionally has no packages.
 
 `package/pi-plugin/auto-mode` is installed globally,
@@ -139,8 +139,8 @@ The effective signing configuration is global:
 
 - `commit.gpgSign=true`
 - `gpg.format=ssh`
-- `user.signingKey=/home/user/.ssh/github_sign.pub`
-- `gpg.ssh.allowedSignersFile=/home/user/.ssh/allowed_signers`
+- `user.signingKey=~/.ssh/github_sign.pub`
+- `gpg.ssh.allowedSignersFile=~/.ssh/allowed_signers`
 
 GitHub classic branch protection for `main` currently has:
 
@@ -307,7 +307,7 @@ If a future Pi release adds a real Bash property,
 the guardrail must be updated and verified before that property is accepted locally.
 
 After building and testing the package,
-install `package/pi-plugin/guardrail` in `/home/user/.pi/agent/settings.json` as documented in its README.
+install `package/pi-plugin/guardrail` in `~/.pi/agent/settings.json` as documented in its README.
 Keep project `.pi/settings.json` package-free.
 
 ### Layer B: reject dangerous Git invocations before spawn
