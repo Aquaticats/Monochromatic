@@ -322,12 +322,15 @@ class PeakSweepService : Service() {
 
         /** Reads the sealed ledger of analysed tracks; missing, locked, or damaged reads as empty. */
         private fun loadLedger(context: Context): SweepLedger {
+            /** App-private file that holds the sealed sweep ledger. */
             val file = File(context.filesDir, LEDGER_FILE)
             if (!file.isFile) {
                 return SweepLedger.EMPTY
             }
             return try {
+                /** Sealed bytes read from the ledger file. */
                 val raw = file.readBytes()
+                /** Plain ledger bytes after unsealing, or null when no secret opens them. */
                 val opened = TruePeakGain.openSelected(context, raw) ?: return SweepLedger.EMPTY
                 SweepLedger.fromBytes(opened)
             } catch (expectedFailure: java.io.IOException) {
@@ -339,8 +342,11 @@ class PeakSweepService : Service() {
         /** Writes the ledger sealed under the library secret through a temporary file. */
         private fun saveLedger(context: Context, ledger: SweepLedger) {
             TruePeakGain.flush(context)
+            /** Sealed ledger bytes, or null when no secret is available to seal them. */
             val sealed = TruePeakGain.sealSelected(context, ledger.toBytes()) ?: return
+            /** App-private file that holds the sealed sweep ledger. */
             val file = File(context.filesDir, LEDGER_FILE)
+            /** Temporary sibling written before the atomic move replaces the ledger. */
             val temporary = File(context.filesDir, "$LEDGER_FILE.tmp")
             try {
                 temporary.writeBytes(sealed)

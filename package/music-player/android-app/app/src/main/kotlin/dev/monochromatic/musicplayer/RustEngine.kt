@@ -391,15 +391,20 @@ class RustEngine(context: Context) : AudioEngine {
             dispatcher = Dispatchers.IO,
             timeoutMs = OPEN_TIMEOUT_MS,
             fingerprintOf = { uri ->
+                /** Parsed content URI of the track being resolved. */
                 val parsed = Uri.parse(uri)
+                /** Fingerprint metadata for the track, or null when its size cannot be read. */
                 val meta = TrackFingerprint.metaOf(appContext, parsed) ?: return@NormalizationGainResolver null
+                /** Opaque fingerprint used as the key for the pending metadata. */
                 val token = NativeBridge.nativeFingerprint(uri, meta.size, meta.mtimeNs)
                 gainMetaByToken[token] = meta
                 token
             },
             openDescriptor = { uri -> openDescriptor(uri) },
             resolveGain = { descriptor, token ->
+                /** Metadata stored when the fingerprint was computed, or null for a stale token. */
                 val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver 0.8912509f
+                /** Gain resolved by the native decision service for the opened track. */
                 val gain = NativeBridge.nativeResolveGain(
                     TruePeakGain.handle(appContext),
                     descriptor.fd,

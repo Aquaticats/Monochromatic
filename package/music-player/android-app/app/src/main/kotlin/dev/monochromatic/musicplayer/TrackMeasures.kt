@@ -163,9 +163,13 @@ object TrackMeasures {
     // ```
     /** Reads one track's duration and its peak from the decision cache, with either one left null when unknown. */
     private suspend fun measureOf(context: Context, track: Track): TrackMeasure {
+        /** Parsed content URI of the track. */
         val uri: Uri = track.uri.toUri()
+        /** Fingerprint metadata for the encrypted cache, or null when the size cannot be read. */
         val meta: TrackFingerprint.CacheMeta? = TrackFingerprint.metaOf(context, uri)
+        /** Track duration in milliseconds, or null when neither MediaStore nor the file reports it. */
         val durationMs: Long? = durationMsOf(context, uri)
+        /** Cached peak reading, or null when no fingerprint or cached decision is available. */
         val peak: MeasurePeakReading? = meta?.let { info -> peakOf(context, info) }
         return TrackMeasure(
             durationSec = durationMs?.let { ms -> ms / MEASURE_MS_PER_SEC },
@@ -237,6 +241,7 @@ object TrackMeasures {
     // ```
     /** Peak of one track read from the encrypted decision cache, or null when no decision is cached. */
     private fun peakOf(context: Context, meta: TrackFingerprint.CacheMeta): MeasurePeakReading? {
+        /** Native reply holding the cached peak, or null when no decision is cached. */
         val reply: FloatArray? = NativeBridge.nativePeekPeak(
             TruePeakGain.handle(context),
             meta.folder,
