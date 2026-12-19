@@ -760,6 +760,14 @@ Change `chromapm` to write its resolved tool variables to `.cache/chromapm.env.j
 and keep its tests and README on the declaration boundary.
 Change `file-enforcer`'s `mise-path-list` rule to a neutral `directory-path-list`
 rule writing `.cache/package-bin-dirs.json`.
+This lands in two parts with a release between them,
+because the push checks' `//:check:files`,
+the session-start hooks and `file-enforcer-watch.service` run the installed file-enforcer from `chromapm.lock.json`,
+and on 2026-12-19 the installed 0.1.4-alpha.7 answered a config naming `directory-path-list` with `config-invalid`,
+"unknown kind":
+first the code that accepts both kinds lands with the config unchanged,
+then file-enforcer is released and the lock updated,
+then the config switch lands.
 Create `package/environment/launcher` as a new package placed under Pants from the start;
 it reads the two declarations and its own repository declaration for the
 fixed `.cache` `PATH` entries and root variables,
