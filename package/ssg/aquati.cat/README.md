@@ -491,23 +491,29 @@ The workflow's `configure-aws-credentials` step mints ephemeral OIDC credentials
 for the `aws` job and exports these names,
 so no stored copy exists in `.env.local.json` for CI and they pass through by
 name for the same reason as the Fastly names:
-they exist only in the job environment, and the program reads the store only
+they exist only in the job environment,
+and the program reads the store only
 when the environment lacks a name.
 
 No other name the workflow sets needs a `pants.tasks` declaration:
 
-- `BUILD`, `AWS_SITE_BUCKET` and `RELEASE_ASSETS` are shell variables the steps
-  pass as command-line words to the program, which reads them from argv.
-- `AWS_SITE_REGION` is passed to `configure-aws-credentials`, which exports
-  `AWS_REGION` and `AWS_DEFAULT_REGION`, both declared on `publish:aws`.
-- `INPUT_COMMIT` is set only on the workflow's stamp step, an inline node step
+- `BUILD`,
+  `AWS_SITE_BUCKET` and `RELEASE_ASSETS` are shell variables the steps
+  pass as command-line words to the program,
+  which reads them from argv.
+- `AWS_SITE_REGION` is passed to `configure-aws-credentials`,
+  which exports `AWS_REGION` and `AWS_DEFAULT_REGION`,
+  both declared on `publish:aws`.
+- `INPUT_COMMIT` is set only on the workflow's stamp step,
+  an inline node step
   no task runs and no task reads.
 
 The workflow calls a generated target with no runtime words as
 `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
 (`build` and `test.caddy-block`).
 A task that needs runtime words runs its node program through the runnable root
-`system_binary` target, because Pants's `run` goal runs runnable targets and not
+`system_binary` target,
+because Pants's `run` goal runs runnable targets and not
 an `adhoc_tool`:
 `pants --no-pantsd run //:node -- package/ssg/aquati.cat/<script> <words>`.
 A local probe showed a generated `adhoc_tool` receives only a name in its
@@ -530,7 +536,8 @@ and `AWS_DEFAULT_REGION`.
 
 Unapproved and non-final:
 none of these lines rewritten in `.github/workflows/site-publish.yml` has run
-in GitHub Actions; the next real publish tries them:
+in GitHub Actions;
+the next real publish tries them:
 
 ```bash
 # .github/workflows/site-publish.yml
@@ -557,7 +564,9 @@ pants --no-pantsd run //:node -- \
   --base https://mirror.fastly.aquati.cat
 ```
 
-Locally, the `pants --no-pantsd run //:node -- ...` form ran the verify task's
+Locally,
+the `pants --no-pantsd run //:node -- ...` form ran the verify task's
 `--only-content` mode to a pass and `pants --no-pantsd list
 //package/ssg/aquati.cat::` named the generated targets the workflow calls.
-No publish, provider or deployment line was run.
+No publish,
+provider or deployment line was run.
