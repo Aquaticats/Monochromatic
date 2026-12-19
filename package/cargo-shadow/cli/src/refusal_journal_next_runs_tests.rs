@@ -558,6 +558,7 @@ fn run_one_in(
             "--nocapture",
         ])
         .current_dir(working)
+        .env("CARGO_HOME", fixture.root.path().join("cargo-home"))
         .env(FIXTURE_ROOT, fixture.root.path())
         .env(NEXT_RUN, name)
         .env("FAKE_CARGO_LOG", &fixture.log)
