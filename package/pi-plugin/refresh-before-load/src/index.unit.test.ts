@@ -319,6 +319,82 @@ function standInContext({
 }
 
 /**
+ The message Pi's extension runner throws when a captured context is used after the runtime was invalidated.
+
+ Copied from `@earendil-works/pi-coding-agent` 1.10.0 `dist/core/extensions/runner.js:489` (and `agent-session.js:1098`).
+ */
+const STALE_CONTEXT_MESSAGE = 'This extension ctx is stale after session replacement or reload.'
+  + ' Do not use a captured pi or command ctx after ctx.newSession(), ctx.fork(), ctx.switchSession(), or ctx.reload().'
+  + ' For newSession, fork, and switchSession, move post-replacement work into withSession and use the ctx passed to withSession.'
+  + ' For reload, do not use the old ctx after await ctx.reload().';
+
+/**
+ A stand-in session context that throws Pi's stale-context error once the session that owns it is gone.
+
+ Pi's runner invalidates a context on reload, session replacement and disposal; every guarded read or call after that
+ throws the message above (`dist/core/extensions/runner.js:489`).
+
+ @param shown - where the lines go while the context is live
+
+ @param idle - what the live context answers to `isIdle()`
+
+ @param mode - the Pi mode the context belongs to, `--print` or RPC
+
+ @returns the context and the way to retire it
+
+ @example
+ ```ts
+ const aging = standInContextThatAges({ shown, idle: true, mode: 'print' });
+ aging.retire();
+ ```
+ */
+function standInContextThatAges({
+  shown,
+  idle,
+  mode,
+}: {
+  readonly shown: AShownLine[];
+  readonly idle: boolean;
+  readonly mode: 'print' | 'rpc';
+},): {
+  readonly context: PiExtensionContext;
+  readonly retire: () => void;
+} {
+  /**
+   Whether Pi has invalidated this context.
+   */
+  let stale = false;
+  /**
+   Throws as Pi's `assertActive()` does once this runtime is stale.
+   */
+  function assertLive(): void {
+    if (stale)
+      throw new Error(STALE_CONTEXT_MESSAGE,);
+  }
+  return {
+    context: {
+      mode,
+      get ui() {
+        assertLive();
+        return {
+          notify(message: string, kind: 'info' | 'warning',) {
+            assertLive();
+            shown.push({ message, kind, },);
+          },
+        };
+      },
+      isIdle() {
+        assertLive();
+        return idle;
+      },
+    },
+    retire() {
+      stale = true;
+    },
+  };
+}
+
+/**
  A stand-in command context, which is the one Pi hands a command handler and the only one that can reload.
 
  @param reloaded - how many times the session was asked to reload
@@ -690,7 +766,7 @@ await describe({
       name: factoryOf.name,
       children: [
         it({
-          name: 'registers the reload command and the two handlers, and starts no refresh of its own',
+          name: 'registers the reload command and the three handlers, and starts no refresh of its own',
           fn: async function testRegistersAndStartsNothing() {
             const pi = standInPi();
             /**
@@ -712,7 +788,7 @@ await describe({
 
             expect(returned,).toBeUndefined();
             expect(started,).toHaveLength(0,);
-            expect(pi.events,).toEqual(['session_start', 'agent_settled',],);
+            expect(pi.events,).toEqual(['session_start', 'agent_settled', 'session_shutdown',],);
             expect([...pi.commands.keys(),],).toEqual([RELOAD_COMMAND,],);
           },
         },),
@@ -1004,6 +1080,89 @@ await describe({
               idle: true,
             },),);
 
+            expect(pi.sent,).toEqual([{
+              content: `/${RELOAD_COMMAND}`,
+              expandPromptTemplates: true,
+            },],);
+          },
+        },),
+        it({
+          name: 'drops a pending refresh answer in --print mode after Pi shuts the session down and its context turns stale',
+          fn: async function testPrintDisposalDoesNotUseStaleContext() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const delayed = anAnswerThatArrivesLater();
+            const aged = standInContextThatAges({
+              shown,
+              idle: true,
+              mode: 'print',
+            },);
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: async function holdTheAnswer() {
+                return await delayed.promise;
+              },
+            },);
+            factory(pi.api,);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, aged.context,);
+            handlerOf({
+              pi,
+              event: 'session_shutdown',
+            },)({ type: 'session_shutdown', reason: 'quit', }, aged.context,);
+            aged.retire();
+            delayed.answer({ status: 0, stderr: `${A_REBUILD_LINE}\n`, },);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toEqual([],);
+            expect(pi.sent,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'shows a pending refresh answer on the fresh context Pi hands a reload in RPC mode, not the stale one',
+          fn: async function testReloadUsesFreshContext() {
+            const pi = standInPi();
+            const shownBefore: AShownLine[] = [];
+            const shownAfter: AShownLine[] = [];
+            const delayed = anAnswerThatArrivesLater();
+            const oldSession = standInContextThatAges({
+              shown: shownBefore,
+              idle: true,
+              mode: 'rpc',
+            },);
+            const freshSession = standInContextThatAges({
+              shown: shownAfter,
+              idle: true,
+              mode: 'rpc',
+            },);
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: async function holdTheAnswer() {
+                return await delayed.promise;
+              },
+            },);
+            factory(pi.api,);
+
+            /**
+             The session_start handler Pi calls again for a reload.
+             */
+            const onSessionStart = handlerOf({
+              pi,
+              event: 'session_start',
+            },);
+            onSessionStart({ type: 'session_start', reason: 'startup', }, oldSession.context,);
+            onSessionStart({ type: 'session_start', reason: 'reload', }, freshSession.context,);
+            oldSession.retire();
+            delayed.answer({ status: 0, stderr: `${A_REBUILD_LINE}\n`, },);
+            await waitForTheMicrotasks();
+
+            expect(shownBefore,).toEqual([],);
+            expect(shownAfter,).toHaveLength(1,);
+            expect(shownAfter[0]?.kind,).toBe('info',);
+            expect(shownAfter[0]?.message.split('\n',)[0],).toBe(A_REBUILD_LINE,);
             expect(pi.sent,).toEqual([{
               content: `/${RELOAD_COMMAND}`,
               expandPromptTemplates: true,
