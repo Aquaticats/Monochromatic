@@ -154,12 +154,17 @@ target's `extra_env_vars` on the Pants side;
 variables present in neither are reported on an `ambient-only environment` line
 and do not count as a mismatch,
 while a variable the task-run side defines that Pants does not pass still counts.
-The comparison arms receive the copy's Mise environment values, so a declared
+The comparison arms receive the copy's Mise environment values,
+so a declared
 `extra_env_vars` name resolves without the invoking shell;
 relative values are resolved against the invocation working directory before
 comparing.
-A variable whose name holds `TOKEN`, `SECRET`, `KEY`, `PASSWORD`, `CREDENTIAL`
-or `AUTH` has no value printed, and `.env.local.json` is never read.
+A variable whose name holds `TOKEN`,
+`SECRET`,
+`KEY`,
+`PASSWORD`,
+`CREDENTIAL` or `AUTH` has no value printed,
+and `.env.local.json` is never read.
 A task body that runs entirely inside the runner without starting a command
 has nothing to intercept and is reported as differing in command count.
 
@@ -639,7 +644,8 @@ The five host service packages are committed too:
 `package/plasma/systemtray-two-rows`,
 `package/repository-link/check`
 and `package/terminal-exec/cli`,
-with their manual tasks, environment names and repository inputs declared.
+with their manual tasks,
+environment names and repository inputs declared.
 The packages cut over by the mutation,
 hardware watcher and KWin step are
 committed too:
