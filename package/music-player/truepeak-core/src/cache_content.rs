@@ -1,11 +1,21 @@
 //! Content IDs derived from small header and tail reads (behind `service`).
 //!
-//! - FLAC: STREAMINFO sample rate, channels, bit depth, total samples, and audio MD5 (1 read of 4 KiB).
+//! - FLAC:
+//!   STREAMINFO sample rate,
+//!   channels,
+//!   bit depth,
+//!   total samples,
+//!   and audio MD5 (1 read of 4 KiB).
 //!   An all-zero MD5 falls back to the raw check.
-//! - Ogg Opus: OpusHead pre-skip and output gain, plus the last Ogg page's serial, granule, and payload.
-//!   Verifies `OpusHead` on the 4 KiB head read before issuing any tail read, so Ogg Vorbis `.ogg`/`.oga`
-//!   files skip the wasted 24 KiB and 65 KiB tail reads.
-//! - Everything else (or files that do not parse): file size plus first and last 64 KiB.
+//! - Ogg Opus:
+//!   OpusHead pre-skip and output gain,
+//!   plus the last Ogg page's serial,
+//!   granule,
+//!   and payload.
+//!   Verifies `OpusHead` on the 4 KiB head read before issuing any tail read,
+//!   so Ogg Vorbis `.ogg`/`.oga` files skip the wasted 24 KiB and 65 KiB tail reads.
+//! - Everything else (or files that do not parse):
+//!   file size plus first and last 64 KiB.
 
 /// Import the content domain tag from `cache_derive`.
 use crate::cache_derive::DOMAIN_CONTENT;
@@ -13,7 +23,8 @@ use crate::cache_derive::DOMAIN_CONTENT;
 /// Import standard I/O result type for the `ReadAt` trait.
 use std::io;
 
-/// Import `XxHash3_128` for fast, platform-independent 128-bit content IDs.
+/// Import `XxHash3_128` for fast,
+/// platform-independent 128-bit content IDs.
 use twox_hash::XxHash3_128;
 
 /// Bytes read from the head of a FLAC or Ogg file.
@@ -30,12 +41,15 @@ pub const RAW_READ: usize = 64 * 1024;
 pub enum Format {
     /// `.flac`
     Flac,
-    /// `.opus`, `.ogg`, `.oga`
+    /// `.opus`,
+    /// `.ogg`,
+    /// `.oga`
     Opus,
     /// Any other extension.
     Other,
 }
 
+/// Extension-based container classification applied before parsing the bytes.
 impl Format {
     /// Classify a file name case-insensitively by extension.
     pub fn from_name(name: &str) -> Format {
@@ -48,7 +62,9 @@ impl Format {
     }
 }
 
-/// Hash the content domain tag, format byte, and parts with `XXH3-128`.
+/// Hash the content domain tag,
+/// format byte,
+/// and parts with `XXH3-128`.
 fn hash_content(
     tag: u8,
     parts: &[&[u8]],
@@ -66,7 +82,8 @@ fn hash_content(
     return XxHash3_128::oneshot(&material);
 }
 
-/// Parse a FLAC content ID from the head bytes, returning `None` if unparseable or MD5 is all zero.
+/// Parse a FLAC content ID from the head bytes,
+/// returning `None` if unparseable or MD5 is all zero.
 pub fn flac_id(head: &[u8]) -> Option<u128> {
     if head.len() < 42 || &head[..4] != b"fLaC" || (head[4] & 0x7f) != 0 {
         return None;
@@ -107,7 +124,8 @@ const fn build_ogg_crc_table() -> [u32; 256] {
 /// Precomputed lookup table for fast allocation-free Ogg CRC-32 checks.
 const OGG_CRC_TABLE: [u32; 256] = build_ogg_crc_table();
 
-/// Compute Ogg CRC-32 over a complete page slice, treating bytes `22..26` as zeros without copying.
+/// Compute Ogg CRC-32 over a complete page slice,
+/// treating bytes `22..26` as zeros without copying.
 fn ogg_page_crc(page: &[u8]) -> u32 {
     let mut crc: u32 = 0;
     for (index, byte) in page.iter().enumerate() {
@@ -124,8 +142,11 @@ fn ogg_page_crc(page: &[u8]) -> u32 {
 
 /// Parsed fields of a verified Ogg page.
 struct OggPage<'a> {
+    /// Codec-sample position of the last packet that ends on this page.
     granule: i64,
+    /// Stream serial number identifying the logical bitstream.
     serial: u32,
+    /// Body bytes after the 27-byte header and the lacing table.
     payload: &'a [u8],
 }
 
@@ -239,7 +260,8 @@ pub fn raw_id(
     return hash_content(3, &[&size.to_le_bytes(), head, tail]);
 }
 
-/// Random-access file source implemented by platform code (desktop `File`, Android `ParcelFileDescriptor`).
+/// Random-access file source implemented by platform code (desktop `File`,
+/// Android `ParcelFileDescriptor`).
 pub trait ReadAt {
     /// Total file size in bytes.
     fn size(&self) -> u64;
@@ -310,10 +332,13 @@ pub fn content_id(
 
 /// Read-at wrapper for a standard `std::fs::File`.
 pub struct FileReadAt {
+    /// Open file handle used for positioned reads.
     file: std::fs::File,
+    /// Total byte length captured when the file was opened.
     size: u64,
 }
 
+/// Constructor for the file-backed reader.
 impl FileReadAt {
     /// Open `path` read-only and capture its size.
     pub fn open(path: &std::path::Path) -> io::Result<FileReadAt> {
@@ -326,11 +351,14 @@ impl FileReadAt {
     }
 }
 
+/// Expose a standard file through the `ReadAt` trait.
 impl ReadAt for FileReadAt {
+    /// Report the file length captured at open.
     fn size(&self) -> u64 {
         return self.size;
     }
 
+    /// Fill `buf` from `offset` with a positioned read.
     fn read_at(
         &self,
         offset: u64,

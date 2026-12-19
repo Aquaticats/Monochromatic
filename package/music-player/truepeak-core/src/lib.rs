@@ -75,7 +75,9 @@ mod resolve;
 #[cfg(feature = "fingerprint")]
 mod fingerprint;
 
-/// Key, ID, and input derivations for the encrypted peak cache (behind `service`).
+/// Key,
+/// ID,
+/// and input derivations for the encrypted peak cache (behind `service`).
 #[cfg(feature = "service")]
 pub mod cache_derive;
 
@@ -83,7 +85,9 @@ pub mod cache_derive;
 #[cfg(feature = "service")]
 pub mod cache_budget;
 
-/// Record encoding, clustering, and version selection for the encrypted peak cache (behind `service`).
+/// Record encoding,
+/// clustering,
+/// and version selection for the encrypted peak cache (behind `service`).
 #[cfg(feature = "service")]
 pub mod cache_record;
 
@@ -209,7 +213,8 @@ pub use crate::fingerprint::{
     track_fingerprint,
 };
 
-/// Re-exports primary encrypted peak cache types, behind the `service` feature.
+/// Re-exports primary encrypted peak cache types,
+/// behind the `service` feature.
 #[cfg(feature = "service")]
 pub use crate::cache_library::{
     Answer as KeystoreAnswer,
@@ -217,7 +222,8 @@ pub use crate::cache_library::{
     Unlocked as PrivacyCacheUnlocked,
 };
 
-/// Re-exports single-generation encrypted cache types, behind the `service` feature.
+/// Re-exports single-generation encrypted cache types,
+/// behind the `service` feature.
 #[cfg(feature = "service")]
 pub use crate::cache_flow::{
     Cache as PrivacyCache,
@@ -227,7 +233,8 @@ pub use crate::cache_flow::{
     Track as PrivacyCacheTrack,
 };
 
-/// Re-exports content ID helpers, behind the `service` feature.
+/// Re-exports content ID helpers,
+/// behind the `service` feature.
 #[cfg(feature = "service")]
 pub use crate::cache_content::{
     FileReadAt,

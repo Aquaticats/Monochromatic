@@ -1067,6 +1067,8 @@ await describe({
             expect(script,).toContain(`printf '%s  %s\\n' ${FIXTURE_PINS.pants.tarballSha256} /root/pants | sha256sum --check --strict -`,);
             expect(script,).toContain(`if test ! -x ${RENTED_PANTS_PREFIX}/pants; then`,);
             expect(script,).toContain(`ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants`,);
+            expect(script,).toContain('cd /root/pants-version-check',);
+            expect(script,).toContain(': > /root/pants-version-check/pants.toml',);
             expect(script,).toContain('pants --version',);
             expect(script,).toContain(RENTED_LAUNCHER_PATH,);
           },
