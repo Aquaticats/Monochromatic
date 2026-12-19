@@ -41,6 +41,11 @@ const NODE_ROW = 'node';
 const PNPM_ROW = 'pnpm';
 
 /**
+ The lock row of Pants.
+ */
+const PANTS_ROW = 'pants';
+
+/**
  The lock row of the Rust toolchain.
  */
 const RUST_ROW = 'rust';
@@ -162,6 +167,7 @@ export type ToolchainPins = {
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
   readonly mise: DownloadedRelease;
+  readonly pants: DownloadedRelease;
   readonly podman: DownloadedRelease;
   readonly linter: DownloadedRelease;
   readonly java: JavaPins;
@@ -336,6 +342,10 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
       lock,
       row: NODE_ROW,
     },),
+    pants: downloadInLock({
+      lock,
+      row: PANTS_ROW,
+    },),
     podman: {
       release: PODMAN_RELEASE,
       sha256: PODMAN_TARBALL_SHA256,
@@ -351,12 +361,15 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
     },
   };
   /**
-   The digest of the lock text and the two releases pinned here.
+   The digest of the lock text and the releases the preparation installs,
+   naming `pants` so a template prepared before Pants was installed prepares
+   again.
    */
   const digest = createHash('sha256',)
     .update(lockText,)
     .update(JSON.stringify({
       mise: pins.mise,
+      pants: pins.pants,
       podman: pins.podman,
     },),)
     .digest('hex',)

@@ -411,6 +411,15 @@ function toolchainLockTextOf(): string {
         },
         version: '99.0.0',
       },
+      pants: {
+        artifacts: {
+          'linux-x64': {
+            sha256: 'f'.repeat(64,),
+            url: 'https://example.invalid/pants',
+          },
+        },
+        version: '2.33.2',
+      },
       pnpm: {
         artifacts: {
           'linux-x64': {
@@ -713,12 +722,13 @@ await describe({
             const root = join(sandbox.home, 'lock-root',);
             await mkdir(join(root, 'package', 'rust-crate'), { recursive: true, },);
             await mkdir(join(root, 'package', 'js-package'), { recursive: true, },);
+            await mkdir(join(root, 'package', 'plain-package'), { recursive: true, },);
             await writeFile(join(root, 'chromapm.lock.json',), toolchainLockTextOf(),);
             await writeFile(join(root, 'package', 'rust-crate', 'Cargo.toml',), '',);
             await writeFile(join(root, 'package', 'js-package', 'package.json',), '{}',);
             const rustNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/rust-crate:test',],
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/rust-crate:test',],
             },);
             expect(rustNeeds,).toEqual({
               lockRoot: root,
@@ -729,7 +739,7 @@ await describe({
             },);
             const jsNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/js-package:build',],
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/js-package:build',],
             },);
             expect(jsNeeds,).toEqual({
               lockRoot: root,
@@ -737,6 +747,17 @@ await describe({
               needsCCompiler: false,
               needsToolchain: true,
               needsWorkspace: true,
+            },);
+            const plainPackageNeeds = await runCommitNeedsOf({
+              root,
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/plain-package:build',],
+            },);
+            expect(plainPackageNeeds,).toEqual({
+              lockRoot: root,
+              needsAndroidSdk: false,
+              needsCCompiler: false,
+              needsToolchain: true,
+              needsWorkspace: false,
             },);
             const plain = await runCommitNeedsOf({
               root,
@@ -776,12 +797,12 @@ await describe({
             );
             const gradleNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/linter/kotlin:test',],
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/linter/kotlin:test',],
             },);
             expect(gradleNeeds.needsAndroidSdk,).toBe(true,);
             const androidAppNeeds = await runCommitNeedsOf({
               root,
-              words: ['task-run', '//package/music-player/android-app:test:unit',],
+              words: ['pants', '--no-pantsd', 'export-codegen', '//package/music-player/android-app:test.unit',],
             },);
             expect(androidAppNeeds.needsAndroidSdk,).toBe(true,);
             const toolNeeds = await runCommitNeedsOf({
@@ -809,6 +830,9 @@ await describe({
             expect(pins.rust.release,).toBe('nightly-2099-01-01',);
             expect(pins.rust.components,).toEqual(['clippy', 'rustfmt',],);
             expect(pins.nextest.url,).toBe('https://get.nexte.st/9.9.9/linux',);
+            expect(pins.pants.release,).toBe('2.33.2',);
+            expect(pins.pants.url,).toBe('https://example.invalid/pants',);
+            expect(pins.pants.sha256,).toBe('f'.repeat(64,),);
             expect(digest,).toHaveLength(32,);
             const rustText = runCommitPreparationScriptOf({
               digest,
@@ -822,7 +846,12 @@ await describe({
             expect(rustText,).toContain('apt-get --option Acquire::Retries=2 --yes --no-install-recommends',);
             expect(rustText,).toContain('https://example.invalid/linter.tar.gz',);
             expect(rustText,).not.toContain('pnpm install --frozen-lockfile',);
-            expect(rustText,).toContain('/usr/local/bin/task-run',);
+            expect(rustText,).toContain('https://example.invalid/pants',);
+            expect(rustText,).toContain(`printf '%s  %s\\n' ${'f'.repeat(64,)} /root/.mvm/toolchain/pants/pants.download`,);
+            expect(rustText,).toContain('mv --force /root/.mvm/toolchain/pants/pants.download /root/.mvm/toolchain/pants/pants',);
+            expect(rustText,).toContain('chmod 0755 /root/.mvm/toolchain/pants/pants',);
+            expect(rustText,).toContain('ln --force --symbolic /root/.mvm/toolchain/pants/pants /usr/local/bin/pants',);
+            expect(rustText,).toContain('/root/mvm-run-commit/repository/node_modules/.bin',);
             expect(rustText,).toContain('/usr/local/lib/podman/$helper',);
             expect(rustText,).toContain('for helper in conmon netavark aardvark-dns rootlessport catatonit',);
             expect(rustText,).toContain('pasta pasta.avx2',);

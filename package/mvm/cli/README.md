@@ -354,6 +354,14 @@ The template holds the pinned toolchain,
 the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
+The preparation installs the locked Pants release whose version,
+URL and SHA-256 digest `chromapm.lock.json` records,
+checks the download against that digest,
+and links it as `pants`.
+It also puts the checkout's `node_modules/.bin` on `PATH`,
+so a package task runs as
+`pants --no-pantsd export-codegen //package/<path>:<task with later colons as dots>`
+as it does on the workstation.
 The preparation links the static podman archive's binaries and its
 `usr/local/lib/podman` helpers
 (`conmon`,
