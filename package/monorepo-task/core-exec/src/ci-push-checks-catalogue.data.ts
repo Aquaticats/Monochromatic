@@ -530,6 +530,20 @@ const HEAVY_LINUX_CHECKS: readonly PushCheck[] = [
     task: '//package/git-policy/cli.fuzz:lint:types',
   },
   {
+    id: 'rust-cli-fy',
+    title: 'run the rust-cli-fy test suite',
+    tier: 'heavy',
+    platform: 'linux',
+    job: 'heavy-linux',
+    marker: `${MARKER_MASTHEAD}-rust-cli-fy-v1`,
+    reads: [
+      'package/fy/cli-rust/',
+    ],
+    wholeTree: false,
+    alwaysRun: false,
+    task: '//package/fy/cli-rust:test',
+  },
+  {
     id: 'bash-poke-tui',
     title: 'run the bash-poke terminal suite against a real Pi TUI',
     tier: 'heavy',

@@ -687,6 +687,33 @@ mise run lint:monochromatic-lint -- package/fy/cli-rust
 
 Timeout cleanup under an early test-runner kill is described in [tests/README.md](tests/README.md).
 
+The `rust-cli-fy` push check runs `//package/fy/cli-rust:test` on Linux when a push changes this package
+or `package/fs-id/core-rust`.
+Before it starts,
+the workflow runs `cargo fetch` on `tests/runner-registry-prefetch/Cargo.toml`
+and `cargo fetch --locked` on `package/fs-id/core-rust/Cargo.toml`,
+so the offline fixture lockfiles resolve the registry crates they name
+and the fs-id dependency crates it needs.
+The hand-owned `BUILD` file's `test` target runs the suite with `--success-output=final`,
+so a skipped control's reason appears in the log,
+and forwards `RUSTUP_TOOLCHAIN`,
+so the tool's child Cargo calls use the nightly toolchain the job installed.
+The shared tool runners and the strace-wrapped swap control clear inherited `CARGO_TARGET_DIR`
+and `CARGO_BUILD_TARGET_DIR` before the tool starts,
+so their fixtures keep their generated entry and binary under their own `target` folder.
+A fixture crate that Cargo reads directly carries its own `[workspace]` table,
+so a test build directory inside this package's workspace still leaves each fixture standalone.
+
+The tests skip and print their reason on a runner that lacks what they need:
+`the_nightly_explanation_fires_against_real_stable_cargo` in `tests/nightly_cargo_refusal.rs`
+when `rustup toolchain list` reports no installed stable toolchain beside the pinned nightly;
+`a_timed_out_call_leaves_no_generated_program` in `tests/timeout_cleanup.rs`
+when `ps -ww -eo pid=,pgid=,args=` cannot list processes;
+and `two_concurrent_calls_on_one_crate_cannot_swap_programs` in `tests/program_swap.rs`
+when `strace` cannot be started.
+Nextest reports a returning control as passed,
+with the reason in the replayed output.
+
 The tests run the built command against `package/fs-id/core-rust` and disposable fixture crates,
 covering every listed word type,
 negative and hyphen-led words,

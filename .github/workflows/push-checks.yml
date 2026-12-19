@@ -172,6 +172,12 @@ jobs:
       check-pnpr-config-drift-carry: ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
       check-pnpr-config-drift-fail: ${{ steps.plan.outputs.check-pnpr-config-drift-fail }}
       check-pnpr-config-drift-reason: ${{ steps.plan.outputs.check-pnpr-config-drift-reason }}
+      check-rust-cli-fy-runs: ${{ steps.plan.outputs.check-rust-cli-fy-runs }}
+      check-rust-cli-fy-since: ${{ steps.plan.outputs.check-rust-cli-fy-since }}
+      check-rust-cli-fy-record: ${{ steps.plan.outputs.check-rust-cli-fy-record }}
+      check-rust-cli-fy-carry: ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
+      check-rust-cli-fy-fail: ${{ steps.plan.outputs.check-rust-cli-fy-fail }}
+      check-rust-cli-fy-reason: ${{ steps.plan.outputs.check-rust-cli-fy-reason }}
       check-rust-frozen-lockfile-runs: ${{ steps.plan.outputs.check-rust-frozen-lockfile-runs }}
       check-rust-frozen-lockfile-since: ${{ steps.plan.outputs.check-rust-frozen-lockfile-since }}
       check-rust-frozen-lockfile-record: ${{ steps.plan.outputs.check-rust-frozen-lockfile-record }}
@@ -353,6 +359,9 @@ jobs:
       - name: record pnpr-config-drift ci-push-checks-pnpr-config-v1 ${{ steps.plan.outputs.check-pnpr-config-drift-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-pnpr-config-drift-carry != '' }}
         run: echo pnpr-config-drift carried forward its last pass at this commit
+      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1 ${{ steps.plan.outputs.check-rust-cli-fy-carry }}
+        if: ${{ !cancelled() && steps.plan.outputs.check-rust-cli-fy-carry != '' }}
+        run: echo rust-cli-fy carried forward its last pass at this commit
       - name: record rust-frozen-lockfile ci-push-checks-cargo-and-catalog-v1 ${{ steps.plan.outputs.check-rust-frozen-lockfile-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-rust-frozen-lockfile-carry != '' }}
         run: echo rust-frozen-lockfile carried forward its last pass at this commit
@@ -572,7 +581,7 @@ jobs:
     needs: quick
 # It starts only for what the plan selected, and never for a failed quick check: the quick job hands every result to the
 # last job instead of failing on one.
-    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
+    if: ${{ !cancelled() && (needs.quick.outputs.check-bash-poke-tui-runs == 'true' || needs.quick.outputs.check-build-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-build-logger-core-runs == 'true' || needs.quick.outputs.check-build-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-build-p-map-runs == 'true' || needs.quick.outputs.check-build-toml-edit-core-runs == 'true' || needs.quick.outputs.check-git-policy-cli-fuzz-runs == 'true' || needs.quick.outputs.check-logger-fuzz-runs == 'true' || needs.quick.outputs.check-rust-cli-fy-runs == 'true' || needs.quick.outputs.check-rust-frozen-lockfile-runs == 'true' || needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' || needs.quick.outputs.check-tsrs-filter-runs == 'true' || needs.quick.outputs.check-unit-forbidden-strings-cli-runs == 'true' || needs.quick.outputs.check-unit-git-policy-cli-runs == 'true' || needs.quick.outputs.check-unit-logger-core-runs == 'true' || needs.quick.outputs.check-unit-monochromatic-lint-runs == 'true' || needs.quick.outputs.check-unit-p-map-runs == 'true' || needs.quick.outputs.check-unit-toml-edit-core-runs == 'true') }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     outputs:
@@ -584,6 +593,7 @@ jobs:
       build-toml-edit-core-outcome: ${{ steps.tasks.outputs.build-toml-edit-core-outcome }}
       git-policy-cli-fuzz-outcome: ${{ steps.git-policy-cli-fuzz.outcome }}
       logger-fuzz-outcome: ${{ steps.logger-fuzz.outcome }}
+      rust-cli-fy-outcome: ${{ steps.rust-cli-fy.outcome }}
       rust-frozen-lockfile-outcome: ${{ steps.rust-frozen-lockfile.outcome }}
       toml-edit-fuzz-outcome: ${{ steps.toml-edit-fuzz.outcome }}
       tsrs-filter-outcome: ${{ steps.tsrs-filter.outcome }}
@@ -804,6 +814,22 @@ jobs:
       - name: record tsrs-filter ci-push-checks-tsrs-filter-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-tsrs-filter-record == 'on-success' && needs.quick.outputs.check-tsrs-filter-runs == 'true' && steps.tsrs-filter.outcome == 'success' }}
         run: echo tsrs-filter passed at this commit
+      - name: Fetch the crates the rust-cli-fy fixtures resolve
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}
+        continue-on-error: true
+# The suite resolves its disposable crates and fs-id dependency crates with Cargo offline,
+# so both manifests are fetched before the suite starts.
+        run: |
+          cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
+          cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml
+      - name: Run the rust-cli-fy test suite
+        id: rust-cli-fy
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}
+        continue-on-error: true
+        run: pants --no-pantsd export-codegen //package/fy/cli-rust:test
+      - name: record rust-cli-fy ci-push-checks-rust-cli-fy-v1
+        if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-record == 'on-success' && needs.quick.outputs.check-rust-cli-fy-runs == 'true' && steps.rust-cli-fy.outcome == 'success' }}
+        run: echo rust-cli-fy passed at this commit
   host-evidence-linux:
     name: Linux host evidence checks
     needs: quick

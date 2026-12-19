@@ -1,9 +1,9 @@
 //! Version history for desktop decode warnings.
-//! This file is separate from session.json so a
-//! background notification cannot race a playback or preferences save.
+//! This file is separate from session.json so a background notification cannot race a playback or preferences save.
 //! Entries are keyed with the OS-keystore peak-cache secret so offline readers cannot
-//! test guessed filenames against the stored hashes. When no secret is available in
-//! production, deduplication stays in memory and any legacy unkeyed file is removed.
+//! test guessed filenames against the stored hashes.
+//! When no secret is available in production,
+//! deduplication stays in memory and any legacy unkeyed file is removed.
 
 /// Map from a file's keyed opaque identifier to the version last announced.
 use std::collections::BTreeMap;
@@ -18,9 +18,19 @@ use crate::session::replace_file;
 /// File name under `config_dir` holding keyed notice versions.
 const HISTORY_FILE: &str = "unplayable-notices.json";
 
+/// Join the history file name under one config directory.
+fn history_file_in(dir: PathBuf) -> PathBuf {
+    return dir.join(HISTORY_FILE);
+}
+
+/// Decode one persisted history file into its version map.
+fn parse_versions(data: Vec<u8>) -> io::Result<BTreeMap<u64, u64>> {
+    return serde_json::from_slice(&data).map_err(io::Error::other);
+}
+
 /// A failed or unavailable config directory leaves the in-memory reporting rules intact.
 fn file() -> Option<PathBuf> {
-    return crate::identity::config_dir().map(|dir| return dir.join(HISTORY_FILE));
+    return crate::identity::config_dir().map(history_file_in);
 }
 
 /// Resolve the 32-byte key used to domain-separate persisted notice entry IDs.
@@ -57,9 +67,7 @@ pub(super) fn load(key: Option<[u8; 32]>) -> BTreeMap<u64, u64> {
         remove_legacy_if_present(&path);
         return BTreeMap::new();
     }
-    let loaded = std::fs::read(&path).and_then(|data| {
-        return serde_json::from_slice(&data).map_err(io::Error::other);
-    });
+    let loaded = std::fs::read(&path).and_then(parse_versions);
     return match loaded {
         Ok(versions) => versions,
         Err(error) if error.kind() == io::ErrorKind::NotFound => BTreeMap::new(),
