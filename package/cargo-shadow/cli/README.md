@@ -199,8 +199,10 @@ a failed deletion or a damaged database without a lock,
 beginning `cargo-shadow: warning: left`,
 naming the database path and the condition or SQLite's words.
 A healthy or missing database,
-a held Cargo lock and a journal waiting for rollback print nothing,
-and SQLite's multi-line report is joined into that single line.
+a held Cargo lock and a journal waiting for rollback print nothing.
+SQLite's `PRAGMA quick_check` report holds many rows in one value;
+every line that prints SQLite's words names the first row SQLite printed and how many more rows followed.
+The removal line ends by saying that Cargo makes a fresh database on its next save.
 A closed standard error is ignored so writing the line cannot abort the shadow.
 
 After a healthy check the shadow records the database's device,

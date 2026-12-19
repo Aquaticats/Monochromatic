@@ -119,6 +119,12 @@ const PAGE_SIZE_ONE_MEANS: u16 = 1;
 const LARGE_PAGE_SIZE: usize = 65_536;
 /// The two bytes written into a cell pointer to point past the page's end.
 const POINTER_PAST_END: [u8; 2] = [0xFF, 0xFF];
+/// The byte at a SQLite page's start that marks a table b-tree leaf page.
+const LEAF_TABLE_PAGE_TYPE: u8 = 13;
+/// The offset of a page header's two-byte cell count.
+const CELL_COUNT_FIELD_OFFSET: usize = 3;
+/// The width of one cell pointer in a page's cell pointer array.
+const CELL_POINTER_WIDTH: usize = 2;
 
 /// What:
 /// `fn repair(cargo_home: &Path) -> GlobalCacheOutcome` calls the shipped repair function with the home's record path.
@@ -154,6 +160,32 @@ fn write_healthy_database(path: &Path) {
 }
 
 /// What:
+/// `fn fixture_page_size(bytes: &[u8]) -> usize` reads the page size from a SQLite database header.
+/// Why:
+/// The damage fixtures locate pages by that size instead of assuming a fixed page size.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const fixturePageSize = (bytes: Uint8Array): number => {
+///   const field = (bytes[16] << 8) | bytes[17];
+///   return field === 1 ? 65536 : field;
+/// };
+/// ```
+fn fixture_page_size(bytes: &[u8]) -> usize {
+    // `u16::from_be_bytes` reads the big-endian page size field SQLite writes.
+    let header_page_size: u16 = u16::from_be_bytes([
+        bytes[PAGE_SIZE_FIELD_OFFSET],
+        bytes[PAGE_SIZE_FIELD_OFFSET + 1],
+    ]);
+    // `if` maps the header's sentinel to 65,536 bytes and keeps every other value as its own size.
+    if header_page_size == PAGE_SIZE_ONE_MEANS {
+        return LARGE_PAGE_SIZE;
+    }
+    // `usize::from` widens the field to the platform's address width.
+    return usize::from(header_page_size);
+}
+
+/// What:
 /// `fn damage_second_page(path: &Path)` writes a cell pointer past the end of the database's second page.
 /// Why:
 /// SQLite's `PRAGMA quick_check` reports this damage as a row other than `ok`,
@@ -161,16 +193,7 @@ fn write_healthy_database(path: &Path) {
 fn damage_second_page(path: &Path) {
     // `read` loads the whole fixture database so the page size can be read from its header.
     let mut bytes: Vec<u8> = fs::read(path).expect("read the healthy fixture database");
-    // `u16::from_be_bytes` reads the big-endian page size field SQLite writes.
-    let header_page_size: u16 = u16::from_be_bytes([
-        bytes[PAGE_SIZE_FIELD_OFFSET],
-        bytes[PAGE_SIZE_FIELD_OFFSET + 1],
-    ]);
-    let page_size: usize = if header_page_size == PAGE_SIZE_ONE_MEANS {
-        LARGE_PAGE_SIZE
-    } else {
-        usize::from(header_page_size)
-    };
+    let page_size: usize = fixture_page_size(&bytes);
     let offset: usize = page_size + BTREE_PAGE_HEADER_BYTES;
     assert!(
         bytes.len() > offset + POINTER_PAST_END.len(),
@@ -185,6 +208,88 @@ fn damage_second_page(path: &Path) {
     let replacement: PathBuf = PathBuf::from(replacement_name);
     fs::write(&replacement, bytes).expect("write the replacement damaged fixture database");
     fs::rename(&replacement, path).expect("replace the database with the damaged fixture");
+}
+
+/// What:
+/// `fn damage_every_leaf_page_cell_pointer(path: &Path)` writes `0xFFFF` into every cell pointer of every table leaf
+/// page.
+/// Why:
+/// SQLite's `PRAGMA quick_check` then prints many damaged rows in one report,
+/// which shows that the line names only the first row and counts the rest.
+fn damage_every_leaf_page_cell_pointer(path: &Path) {
+    // `read` loads the whole fixture database so every page can be checked.
+    let mut bytes: Vec<u8> = fs::read(path).expect("read the healthy fixture database");
+    let page_size: usize = fixture_page_size(&bytes);
+    // `page_number` starts at the second page because the first holds the file header and schema.
+    let mut page_number: usize = 2;
+    let mut damaged_a_page: bool = false;
+    // `while` visits each page that lies whole inside the fixture file.
+    while page_number * page_size <= bytes.len() {
+        // `page_start` is the first byte of this page.
+        let page_start: usize = (page_number - 1) * page_size;
+        if bytes[page_start] == LEAF_TABLE_PAGE_TYPE {
+            // `u16::from_be_bytes` reads the page header's big-endian cell count.
+            let cell_count: usize = usize::from(u16::from_be_bytes([
+                bytes[page_start + CELL_COUNT_FIELD_OFFSET],
+                bytes[page_start + CELL_COUNT_FIELD_OFFSET + 1],
+            ]));
+            let mut cell_index: usize = 0;
+            // `while` writes the past-the-end pointer into every cell pointer of this leaf page.
+            while cell_index < cell_count {
+                // `pointer_offset` locates one two-byte entry in the cell pointer array after the page header.
+                let pointer_offset: usize =
+                    page_start + BTREE_PAGE_HEADER_BYTES + cell_index * CELL_POINTER_WIDTH;
+                bytes[pointer_offset] = POINTER_PAST_END[0];
+                bytes[pointer_offset + 1] = POINTER_PAST_END[1];
+                cell_index += 1;
+            }
+            damaged_a_page = true;
+        }
+        page_number += 1;
+    }
+    assert!(
+        damaged_a_page,
+        "the fixture database holds no table leaf page to damage"
+    );
+    // Write the damaged file under a new name and rename it over the database,
+    // so the replacement has a new inode and no same-tick timestamp can leave the record matching.
+    let mut replacement_name = path.as_os_str().to_os_string();
+    replacement_name.push(".damaged");
+    let replacement: PathBuf = PathBuf::from(replacement_name);
+    fs::write(&replacement, bytes).expect("write the replacement damaged fixture database");
+    fs::rename(&replacement, path).expect("replace the database with the damaged fixture");
+}
+
+/// What:
+/// `fn quick_check_first_row_and_more_rows(path: &Path) -> (String, usize)` reads SQLite's own quick-check report and
+/// returns its first line and the number of lines after it.
+/// Why:
+/// The fixture's expected line is derived from what SQLite printed,
+/// not from a constant in the test.
+fn quick_check_first_row_and_more_rows(path: &Path) -> (String, usize) {
+    // `open_with_flags` reads the fixture without writing a journal or changing its bytes.
+    let connection: Connection = Connection::open_with_flags(
+        path,
+        rusqlite::OpenFlags::SQLITE_OPEN_READ_ONLY | rusqlite::OpenFlags::SQLITE_OPEN_NO_MUTEX,
+    )
+    .expect("open the damaged fixture read-only");
+    // `query_row` reads the single SQLite row that carries the whole quick-check report.
+    let report: String = connection
+        .query_row("PRAGMA quick_check", [], |row| {
+            return row.get(0);
+        })
+        .expect("read SQLite's quick-check report");
+    // `lines` iterates over the report's lines, which are the rows the shadow's line summarizes.
+    let mut lines = report.lines();
+    // `match` takes the first row and fails when SQLite returned an empty report.
+    let first_row: &str = match lines.next() {
+        Some(found) => found,
+        None => panic!("SQLite's quick-check report held no row"),
+    };
+    // `count` counts the remaining rows in the same single pass.
+    let more_rows: usize = lines.count();
+    // `to_string` copies the borrowed first row into an owned String.
+    return (first_row.to_string(), more_rows);
 }
 
 /// What:
@@ -334,6 +439,38 @@ fn deletes_a_damaged_database_and_its_journal_from_a_non_ok_quick_check_row() {
     assert!(
         line.contains(&database_path.display().to_string()),
         "{line}"
+    );
+}
+
+#[test]
+fn removal_line_names_the_first_damaged_row_and_counts_the_rest() {
+    let root = scratch();
+    let cargo_home: &Path = root.path();
+    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    damage_every_leaf_page_cell_pointer(&database_path);
+    write_empty_journal(&database_path);
+    let (first_row, more_rows) = quick_check_first_row_and_more_rows(&database_path);
+    assert!(
+        more_rows > 1,
+        "the fixture SQLite report held too few rows after the first: {more_rows}"
+    );
+
+    let outcome: GlobalCacheOutcome = repair(cargo_home);
+
+    let line: String = outcome_line(&outcome).expect("a removal prints one line");
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(
+        line.contains(&first_row),
+        "the line did not name SQLite's first row {first_row:?}: {line}"
+    );
+    assert!(
+        line.contains(&format!("and {more_rows} more rows")),
+        "the line did not say how many rows followed the first ({more_rows}): {line}"
+    );
+    assert!(
+        line.contains("Cargo makes a fresh database on its next save"),
+        "the line did not say what happens next: {line}"
     );
 }
 

@@ -33,17 +33,44 @@ use super::GlobalCacheOutcome;
 use crate::constants::WARNING_LEAD;
 
 /// What:
-/// `fn one_line(text: &str) -> String` turns every line break in SQLite's words into a space.
+/// `fn summarize_rows(text: &str) -> String` keeps the first line of SQLite's words and adds how many more lines
+/// followed it.
 /// Why:
-/// `PRAGMA quick_check` reports a damaged database in several lines,
-/// and the shadow prints a deletion or refusal as exactly one line.
+/// `PRAGMA quick_check` returns its whole report as one SQLite row with one problem per line,
+/// so joining every line would put every damaged row into one printed line,
+/// while the reader needs the first problem and how many more rows SQLite printed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const oneLine = (text: string): string => text.replace(/[\r\n]/g, ' ');
+/// const summarizeRows = (text: string): string => {
+///   const lines = text.split(/\r?\n/);
+///   if (lines.length === 1) return lines[0];
+///   return `${lines[0]} (and ${lines.length - 1} more ${lines.length === 2 ? 'row' : 'rows'})`;
+/// };
 /// ```
-fn one_line(text: &str) -> String {
-    return text.replace(['\n', '\r'], " ");
+fn summarize_rows(text: &str) -> String {
+    // `lines` walks the text's lines without collecting them into a list.
+    let mut lines = text.lines();
+    // `match` extracts the first line's present `Some(line)` value or takes the absent `None` branch for empty text.
+    let first_row: &str = match lines.next() {
+        Some(line) => line,
+        None => {
+            // `String::new()` makes an owned empty String, the owning sibling of the borrowed `&str`.
+            return String::new();
+        }
+    };
+    // `count` counts the remaining lines in the same single pass;
+    // `usize` is the platform's address-width unsigned integer (the siblings are `u32`, `u64` and `i64`),
+    // and it is the count type standard iterators return.
+    let more_rows: usize = lines.count();
+    if more_rows == 0 {
+        // `to_string` copies the borrowed first row into the owned String this function returns.
+        return first_row.to_string();
+    }
+    // `row_word` picks the singular noun only when SQLite printed one row after the first.
+    let row_word: &str = if more_rows == 1 { "row" } else { "rows" };
+    // `format!` builds one line naming the first row and how many more rows SQLite printed after it.
+    return format!("{first_row} (and {more_rows} more {row_word})");
 }
 
 /// What:
@@ -81,9 +108,9 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
             // `format!` builds the one line from the path and SQLite's words,
             // and `Some` wraps it as the present value.
             return Some(format!(
-                "cargo-shadow: removed damaged Cargo last-use database {}: SQLite said: {}",
+                "cargo-shadow: removed damaged Cargo last-use database {}: SQLite said: {}; Cargo makes a fresh database on its next save",
                 database_path.display(),
-                one_line(reason)
+                summarize_rows(reason)
             ));
         }
         GlobalCacheOutcome::Busy {
@@ -93,7 +120,7 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
             return Some(format!(
                 "{WARNING_LEAD}left Cargo last-use database {} in place: SQLite said: {}",
                 database_path.display(),
-                one_line(reason)
+                summarize_rows(reason)
             ));
         }
         GlobalCacheOutcome::DamagedWithoutLock {
@@ -103,7 +130,7 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
             return Some(format!(
                 "{WARNING_LEAD}left damaged Cargo last-use database {} in place: Cargo's lock was not taken ({})",
                 database_path.display(),
-                one_line(reason)
+                summarize_rows(reason)
             ));
         }
         GlobalCacheOutcome::Failed {
@@ -113,7 +140,7 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
             return Some(format!(
                 "{WARNING_LEAD}left Cargo last-use database {} in place: {}",
                 database_path.display(),
-                one_line(reason)
+                summarize_rows(reason)
             ));
         }
     }
