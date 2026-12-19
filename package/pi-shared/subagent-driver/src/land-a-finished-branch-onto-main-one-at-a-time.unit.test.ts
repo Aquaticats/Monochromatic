@@ -3,7 +3,7 @@
  `NOT merged: conflicts` and leaves `main` untouched, a red check that prints `RED` and settles no issue, and a held lock that
  keeps a commit on main waiting until the landing ends.
 
- Each test has a home, a Git repository, a runs folder, a state folder and stand-ins for `task-run`, `mise` and `gh` of its own.
+ Each test has a home, a Git repository, a runs folder, a state folder and stand-ins for `pants`, `mise` and `gh` of its own.
  The real Git creates the branches, the merge and the worktree; no test reads or changes this repository's main checkout or
  touches any issue on GitHub.
  */
@@ -249,9 +249,9 @@ async function makeFixture(): Promise<Fixture> {
   );
   await writeProgram({
     folder: bins,
-    name: 'task-run',
+    name: 'pants',
     body: [
-      String.raw`printf 'task-run %s\n' "$*" >> "$STAND_IN_LOG"`,
+      String.raw`printf 'pants %s\n' "$*" >> "$STAND_IN_LOG"`,
       'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
       String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
       'fi',
@@ -264,9 +264,13 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_RUN_NODE_SCRIPT" ]; then',
       String.raw`  node "$STAND_IN_RUN_NODE_SCRIPT" || exit 1`,
       'fi',
-      'if [ -n "$STAND_IN_WAIT_FOR" ] && [ "$1" = "$STAND_IN_WAIT_FOR" ]; then',
-      '  : > "$STAND_IN_STARTED"',
-      '  while [ ! -e "$STAND_IN_RELEASE" ]; do sleep 0.1; done',
+      'if [ -n "$STAND_IN_WAIT_FOR" ]; then',
+      '  case "$*" in',
+      '    *"$STAND_IN_WAIT_FOR"*)',
+      '      : > "$STAND_IN_STARTED"',
+      '      while [ ! -e "$STAND_IN_RELEASE" ]; do sleep 0.1; done',
+      '      ;;',
+      '  esac',
       'fi',
       'exit 0',
     ].join('\n',),
@@ -736,7 +740,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('task-run //package/example:test:unit',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
         expect(logged,).toContain('mise run //:check:files',);
         expect(logged,).toContain('gh issue close 101 --repo Aquaticats/Monochromatic --reason completed --comment Mended on main.',);
         expect(logged,).toContain('gh issue comment 102 --repo Aquaticats/Monochromatic --body Read on main.',);
@@ -1023,7 +1027,7 @@ await describe({
             note: { 202: 'Should not note.', },
             leave: [],
           },),
-          extra: { STAND_IN_FAIL_CHECK: 'example:test:unit', },
+          extra: { STAND_IN_FAIL_CHECK: '//package/example:test.unit', },
         },);
         expect(ran.status,).toBe(1,);
         expect(ran.stdout,).toContain('RED, no issue touched:',);
@@ -1034,7 +1038,7 @@ await describe({
          What the stand-ins logged.
          */
         const logged = await loggedBy({ fixture, },);
-        expect(logged,).toContain('task-run //package/example:test:unit',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
         expect(logged,).toContain('mise run //:check:files',);
         expect(logged,).not.toContain('gh issue',);
       },
@@ -1180,7 +1184,7 @@ await describe({
         const ran = await runLanding({
           fixture,
           args: ['--line', specification,],
-          extra: { STAND_IN_FAIL_CHECK: 'example:test:unit', },
+          extra: { STAND_IN_FAIL_CHECK: '//package/example:test.unit', },
         },);
         expect(ran.status,).toBe(0,);
         expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
@@ -1378,7 +1382,7 @@ await describe({
           fixture,
           args: ['--line', specification,],
           extra: {
-            STAND_IN_FAIL_CHECK: 'example:test:unit',
+            STAND_IN_FAIL_CHECK: '//package/example:test.unit',
             STAND_IN_START_FILE_ENFORCER_SERVER: '1',
             STAND_IN_FILE_ENFORCER_READY: ready,
           },
@@ -1442,7 +1446,7 @@ await describe({
           fixture,
           args: ['--line', specification,],
           extra: {
-            STAND_IN_FAIL_CHECK: 'example:test:unit',
+            STAND_IN_FAIL_CHECK: '//package/example:test.unit',
             STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
           },
         },);
@@ -1535,6 +1539,90 @@ await describe({
           folder: fixture.repo,
         },);
         expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'adds a package build before a check only when the package\'s Pants target does not already depend on build',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await Promise.all([
+          {
+            name: 'example',
+            dependencies: '":sources", ":build"',
+          },
+          {
+            name: 'other',
+            dependencies: '":sources", ":build_outputs"',
+          },
+        ].map(async function writePackage({ name, dependencies, },) {
+          await mkdir(
+            join(
+              fixture.repo,
+              'package',
+              name,
+            ),
+            { recursive: true, },
+          );
+          await writeFile(
+            join(
+              fixture.repo,
+              'package',
+              name,
+              'mise.toml',
+            ),
+            '[tasks.build]\nrun = "node build.js"\n[tasks."test:unit"]\nextends = "test:unit"\ndepends = ["build"]\n',
+          );
+          await writeFile(
+            join(
+              fixture.repo,
+              'package',
+              name,
+              'BUILD',
+            ),
+            `adhoc_tool(\n    name="build",\n    execution_dependencies=[":sources"],\n)\n\nadhoc_tool(\n    name="test.unit",\n    execution_dependencies=[${dependencies}],\n)\n`,
+          );
+        },),);
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'package',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add two packages with a build task',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/package-builds',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the command answered with one check whose Pants target builds and one whose target does not.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'package-builds',
+            subject: 'feat(example): merge a branch checking two packages',
+            body: 'One Pants target builds as a dependency and the other needs a build first.',
+            checks: ['example:test:unit', 'other:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/package-builds',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/example:test.unit',);
+        expect(logged,).not.toContain('//package/example:build',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //package/other:build',);
+        expect(logged.indexOf('//package/other:build',),).toBeLessThan(logged.indexOf('//package/other:test.unit',),);
       },
     },),
     it({
