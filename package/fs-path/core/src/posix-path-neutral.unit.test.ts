@@ -26,7 +26,6 @@ import {
   GIT_REPOSITORY,
   isAbsolute,
   join,
-  MISE_MONOREPO,
   normalize,
   PNPM_WORKSPACE,
   resolve,
@@ -161,18 +160,16 @@ await describe({
       name: 'root discovery sees no filesystem and fails instead of reaching node:fs',
       fn: async () => {
         /**
-         Rejections for the three preset markers, started from this checkout
+         Rejections for the two preset markers, started from this checkout
          where every marker exists on the real filesystem.
          */
         const outcomes = await Promise.allSettled([
-          findRoot({ cwd: import.meta.dirname, marker: MISE_MONOREPO, },),
           findRoot({ cwd: import.meta.dirname, marker: GIT_REPOSITORY, },),
           findRoot({ cwd: import.meta.dirname, marker: PNPM_WORKSPACE, },),
         ],);
         expect(outcomes.map(function toStatus(outcome,): string {
           return outcome.status;
         },),).toEqual([
-          'rejected',
           'rejected',
           'rejected',
         ],);

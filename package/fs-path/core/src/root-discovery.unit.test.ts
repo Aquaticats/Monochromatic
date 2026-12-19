@@ -33,7 +33,6 @@ import {
   findRootCached,
   GIT_REPOSITORY,
   isAbsolute,
-  MISE_MONOREPO,
   packageNamed,
   PNPM_WORKSPACE,
   type RootMarker,
@@ -507,8 +506,8 @@ await describe({
         it({
           name: 'matches findRoot for the same arguments',
           fn: async () => {
-            expect(await findRootCached({ cwd: import.meta.dirname, marker: MISE_MONOREPO, },),)
-              .toBe(await findRoot({ cwd: import.meta.dirname, marker: MISE_MONOREPO, },),);
+            expect(await findRootCached({ cwd: import.meta.dirname, marker: PNPM_WORKSPACE, },),)
+              .toBe(await findRoot({ cwd: import.meta.dirname, marker: PNPM_WORKSPACE, },),);
           },
         },),
       ],
@@ -518,13 +517,12 @@ await describe({
       name: 'real filesystem',
       children: [
         it({
-          name: 'mise, git, and pnpm markers resolve to one absolute directory from this package',
+          name: 'git and pnpm markers resolve to one absolute directory from this package',
           fn: async () => {
             /**
              Roots by marker, walked from this test file's directory.
              */
             const roots = await Promise.all([
-              findRoot({ cwd: import.meta.dirname, marker: MISE_MONOREPO, },),
               findRoot({ cwd: import.meta.dirname, marker: GIT_REPOSITORY, },),
               findRoot({ cwd: import.meta.dirname, marker: PNPM_WORKSPACE, },),
             ],);
@@ -533,12 +531,12 @@ await describe({
           },
         },),
         it({
-          name: 'the process working directory lies inside the monorepo root',
+          name: 'the process working directory lies inside the workspace root',
           fn: async () => {
             /**
              Root from the default start directory.
              */
-            const root = await findRoot({ marker: MISE_MONOREPO, },);
+            const root = await findRoot({ marker: PNPM_WORKSPACE, },);
             /**
              Runtime-native process directory.
              */
@@ -560,17 +558,34 @@ await describe({
           },
         },),
         it({
-          name: 'reads a CRLF mise.toml from disk',
+          name: 'reads a pnpm-workspace.yaml file from disk',
           fn: async () => {
-            await using tree = await createTempTree({ prefix: 'fs-path-crlf-', },);
+            await using tree = await createTempTree({ prefix: 'fs-path-pnpm-workspace-', },);
             await writeFile(
               nodeJoin(
                 tree.root,
-                'mise.toml',
+                'pnpm-workspace.yaml',
               ),
-              '[tools]\r\nnode = "24"\r\n\r\n[monorepo]\r\n',
+              'packages:\r\n  - package/*\r\n',
             );
-            expect(await findRoot({ cwd: tree.nested, marker: MISE_MONOREPO, },),).toBe(tree.root,);
+            expect(await findRoot({ cwd: tree.nested, marker: PNPM_WORKSPACE, },),).toBe(tree.root,);
+          },
+        },),
+        it({
+          name: 'resolves a nested Git checkout to its own root',
+          fn: async () => {
+            await using tree = await createTempTree({ prefix: 'fs-path-nested-checkout-', },);
+            await writeGitSignatures(nodeJoin(tree.root, '.git',),);
+            await writeFile(
+              nodeJoin(tree.root, '.git', 'HEAD',),
+              'ref: refs/heads/main\n',
+            );
+            await writeGitSignatures(nodeJoin(tree.nested, '.git',),);
+            await writeFile(
+              nodeJoin(tree.nested, '.git', 'HEAD',),
+              'ref: refs/heads/inner\n',
+            );
+            expect(await findRoot({ cwd: tree.nested, marker: GIT_REPOSITORY, },),).toBe(tree.nested,);
           },
         },),
         it({
