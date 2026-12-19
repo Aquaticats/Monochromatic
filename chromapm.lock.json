@@ -1288,6 +1288,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/ggml-org/llama.cpp/releases/download/b9829/llama-b9829-bin-ubuntu-x64.tar.gz",
           "sha256": "be52668d34106d1fccf4ddff63ad7be7c938c3cb3bdaf565eaeff01200810e5f"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b9829/llama-b9829-bin-macos-arm64.tar.gz",
+          "sha256": "11ccfba6c46eafc597e0c9eda4a44587254fdf096607194c54b46b42de24c523"
         }
       }
     },
@@ -1568,5 +1572,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:3d937e96f192e247e2186d54ab5dd89f30e5d314e158e264ccdff49e92d1231f"
+  "digest": "sha256:a7e3e87daa3e914023b120217e74a4e572985c67a9741a733cbaae245a95eb47"
 }
