@@ -91,3 +91,34 @@ fn explain_names_the_rule_that_generates_a_path() {
     assert_eq!(count_code(&lines, "explain-output"), 1, "{lines:?}");
     assert_eq!(lines[0]["rule"], "claude");
 }
+
+#[test]
+fn watch_service_install_without_enabling_writes_the_unit_and_reports_one_json_event() {
+    let harness = Harness::new();
+    harness.write("file-enforcer.config.jsonc", CONFIG);
+    let binary = harness
+        .repo
+        .path()
+        .join(".cache/chromapm-bin/file-enforcer");
+    std::fs::create_dir_all(binary.parent().expect("parent")).expect("directories");
+    std::fs::write(&binary, b"").expect("binary");
+    let units = harness.runtime.path().join("units");
+    let (code, lines) = harness.run(&[
+        "watch-service",
+        "install",
+        "--no-enable",
+        "--unit-directory",
+        units.to_str().expect("a UTF-8 path"),
+    ]);
+    assert_eq!(code, 0, "{lines:?}");
+    assert_eq!(lines.len(), 1, "{lines:?}");
+    assert_eq!(lines[0]["code"], "watch-service-installed", "{lines:?}");
+    let unit = std::fs::read_to_string(units.join("file-enforcer-watch.service"))
+        .expect("the unit is written");
+    assert!(
+        unit.contains(&format!("ExecStart={} watch", binary.display())),
+        "{unit}"
+    );
+    assert!(unit.contains("MemoryMax=128M"), "{unit}");
+    assert!(unit.contains("CPUQuota=100%"), "{unit}");
+}

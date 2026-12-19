@@ -1,10 +1,14 @@
 #!/usr/bin/env node
 /**
- `env-local-json edit <file>`: run `sops edit` with the identity resolved by
- the same precedence as the reader, instead of a hardcoded identity path.
+ `env-local-json edit <file>` runs `sops edit` with the identity resolved by
+ the same precedence as the reader. `env-local-json exec --keys <names> -- <program>`
+ adds only the named store keys to the child environment and masks their values
+ in the child's output and failure messages.
 
- Exit codes follow sops: the editor/sops status is passed through, argument
- errors exit 2, and identity or tooling failures exit 1.
+ Exit codes follow sops for editing: the editor/sops status is passed through,
+ argument errors exit 2, and identity or tooling failures exit 1. For `exec`,
+ the child's exit status or terminating signal is passed through, argument
+ errors exit 2, and launcher or identity failures exit 1.
  */
 
 import { homedir, } from 'node:os';
@@ -14,6 +18,20 @@ import {
 } from '@monochromatic-dev/caught-value-core/ts';
 
 import {
+  parseCliArguments,
+  type ExecInvocation,
+} from '../cli-arguments.ts';
+import {
+  runChild,
+  type ChildExitOutcome,
+} from '../child-runner.ts';
+import {
+  EnvLocalJsonUsageError,
+} from '../exec-errors.ts';
+import {
+  resolveExecEnvironment,
+} from '../exec-environment.ts';
+import {
   EnvLocalJsonMissingIdentityError,
   EnvLocalJsonSopsMissingError,
 } from '../errors.ts';
@@ -21,6 +39,10 @@ import {
   buildSopsChildEnv,
   resolveSopsIdentity,
 } from '../identity.ts';
+import {
+  redactText,
+  type SecretToRedact,
+} from '../redaction.ts';
 import { resolveSopsExecutable, } from '../sops-executable.ts';
 import { runSopsEdit, } from '../sops.ts';
 
@@ -30,11 +52,22 @@ import { runSopsEdit, } from '../sops.ts';
  Usage text shown for malformed invocations.
  */
 const USAGE = `usage: env-local-json edit <file>
+       env-local-json exec --keys <names> -- <program> [<arguments>...]
 
-Edit the sops/age-encrypted environment store in <file>.
-The decryption identity is resolved from MISE_SOPS_AGE_KEY,
-MISE_SOPS_AGE_KEY_FILE, SOPS_AGE_KEY_FILE, SOPS_AGE_KEY, then the mise
-configuration directory's age.txt; mise settings files are not read.`;
+Commands:
+  edit <file>
+    Edit the sops/age-encrypted environment store in <file>.
+    The decryption identity is resolved from MISE_SOPS_AGE_KEY,
+    MISE_SOPS_AGE_KEY_FILE, SOPS_AGE_KEY_FILE, SOPS_AGE_KEY, then the mise
+    configuration directory's age.txt; mise settings files are not read.
+
+  exec --keys <names> -- <program> [<arguments>...]
+    Decrypt the named keys, add them to the child environment without
+    changing the parent, and replace their values with
+    [masked secret value of <KEY>] in standard output, standard error and
+    failure messages. <names> holds environment variable names, separated by
+    commas or as separate words after --keys; --keys may repeat.
+    Environment values already present take precedence over the store.`;
 
 /**
  Exit status for malformed command-line usage.
@@ -48,31 +81,25 @@ const FAILURE_EXIT_CODE = 1;
 
 //endregion Constants
 
-//region Entry point
+//region Edit command
 
 /**
- Runs the CLI for one argument vector.
+ Runs the interactive editing command.
 
- @param argv - arguments after the executable and script name
+ @param file - encrypted store path to edit
 
- @returns process exit status to pass through
+ @returns exit status to pass through, or a terminating signal outcome
 
  @example
  ```ts
- await main({ argv: ['edit', '.env.local.json'] });
+ const result = await runEdit({ file: '.env.local.json' });
  ```
  */
-async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<number> {
-  /**
-   Subcommand name and store path from the argument vector.
-   */
-  const [command, file,] = argv;
-  if ((command !== 'edit') || (file === undefined)
-    || (argv.length > 2)) {
-    console.error(USAGE,);
-    return USAGE_EXIT_CODE;
-  }
-
+async function runEdit({
+  file,
+}: {
+  readonly file: string;
+},): Promise<ChildExitOutcome> {
   try {
     /**
      Decryption identity resolved before sops starts.
@@ -104,18 +131,144 @@ async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<
     },);
     if (outcome.kind === 'signaled') {
       console.error(`sops edit was terminated by ${outcome.signal}`,);
-      return FAILURE_EXIT_CODE;
+      return {
+        code: FAILURE_EXIT_CODE,
+        kind: 'exited',
+      };
     }
-    return outcome.code;
+    return {
+      code: outcome.code,
+      kind: 'exited',
+    };
   }
   catch (error) {
     if ((error instanceof EnvLocalJsonMissingIdentityError)
       || (error instanceof EnvLocalJsonSopsMissingError)) {
       console.error(error.message,);
-      return FAILURE_EXIT_CODE;
+      return {
+        code: FAILURE_EXIT_CODE,
+        kind: 'exited',
+      };
     }
     console.error(caughtValueText(error,),);
-    return FAILURE_EXIT_CODE;
+    return {
+      code: FAILURE_EXIT_CODE,
+      kind: 'exited',
+    };
+  }
+}
+
+//endregion Edit command
+
+//region Exec command
+
+/**
+ Runs the child launcher command with redacted failure diagnostics.
+
+ @param invocation - parsed exec invocation
+
+ @returns child exit status or terminating signal
+
+ @example
+ ```ts
+ const outcome = await runExec({ invocation });
+ ```
+ */
+async function runExec({
+  invocation,
+}: {
+  readonly invocation: ExecInvocation;
+},): Promise<ChildExitOutcome> {
+  /**
+   Secrets resolved before a failure, so a caught diagnostic can still be
+   redacted.
+   */
+  const failureState: {
+    secrets: readonly SecretToRedact[];
+  } = {
+    secrets: [],
+  };
+
+  try {
+    /**
+     Child environment and redaction arms for the requested keys.
+     */
+    const resolved = await resolveExecEnvironment({
+      env: process.env,
+      home: homedir(),
+      keys: invocation.keys,
+    },);
+    failureState.secrets = resolved.secrets;
+    return await runChild({
+      args: invocation.args,
+      env: resolved.env,
+      program: invocation.program,
+      secrets: resolved.secrets,
+    },);
+  }
+  catch (error) {
+    /**
+     Diagnostic text with every armed secret value replaced.
+     */
+    const message = redactText({
+      secrets: failureState.secrets,
+      text: caughtValueText(error,),
+    },);
+    console.error(message,);
+    return {
+      code: FAILURE_EXIT_CODE,
+      kind: 'exited',
+    };
+  }
+}
+
+//endregion Exec command
+
+//region Entry point
+
+/**
+ Runs the CLI for one argument vector.
+
+ @param argv - arguments after the executable and script name
+
+ @returns process exit status or terminating signal to pass through
+
+ @example
+ ```ts
+ await main({ argv: ['edit', '.env.local.json'] });
+ ```
+ */
+async function main({
+  argv,
+}: {
+  readonly argv: readonly string[];
+},): Promise<ChildExitOutcome> {
+  try {
+    /**
+     Parsed invocation of the requested subcommand.
+     */
+    const invocation = parseCliArguments({
+      argv,
+    },);
+    if (invocation.kind === 'edit') {
+      return await runEdit({ file: invocation.file, },);
+    }
+    return await runExec({ invocation, },);
+  }
+  catch (error) {
+    if (Error.isError(error,) && (error.name === EnvLocalJsonUsageError.name)) {
+      console.error(error.message,);
+      console.error(USAGE,);
+      return {
+        code: USAGE_EXIT_CODE,
+        kind: 'exited',
+      };
+    }
+    console.error(caughtValueText(error,),);
+    return {
+      code: FAILURE_EXIT_CODE,
+      kind: 'exited',
+    };
   }
 }
 
@@ -124,6 +277,16 @@ async function main({ argv, }: { readonly argv: readonly string[]; },): Promise<
 /**
  Exit status produced by this invocation.
  */
-const exitStatus = await main({ argv: process.argv
-  .slice(2,), },);
-process.exitCode = exitStatus;
+const result = await main({
+  argv: process.argv
+    .slice(2,),
+},);
+if (result.kind === 'exited') {
+  process.exitCode = result.code;
+}
+else {
+  process.kill(
+    process.pid,
+    result.signal,
+  );
+}

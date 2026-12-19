@@ -313,39 +313,17 @@ fn background_sweep_skips_current_track() {
     // What:     `let current_key = peakcache::fingerprint(&current).unwrap();`. Key for
     //           the current track.
     // Why:      Assert it stays uncached by this sweep.
-    let current_key = peakcache::fingerprint(&current).unwrap();
-    // What:     `let other_key = peakcache::fingerprint(&other).unwrap();`. Key for
-    //           the non-current track.
-    // Why:      Poll for this one to confirm the sweep ran.
-    let other_key = peakcache::fingerprint(&other).unwrap();
-    // What:     `let mut other_found = false;`. Whether non-current measurement landed.
-    // Why:      Poll loop records success.
     let mut other_found = false;
-    // What:     `for _ in 0..100 { ... }`. Poll briefly for the background worker.
-    // Why:      The worker runs on another thread and should finish the tiny fixture.
     for _ in 0..100 {
-        // What:     `if controller.peaks.get(&other_key).is_some() { ... }`. Check whether the
-        //           non-current track was cached.
-        // Why:      Detect sweep completion without sleeping a fixed long time.
-        if controller.peaks.get(other_key).is_some() {
+        if controller.peaks.get_path(&other).is_some() {
             other_found = true;
             break;
         }
-        // What:     `std::thread::sleep(Duration::from_millis(50));`. Sleep before polling again.
-        // Why:      Avoid busy-spinning while the background worker decodes.
         std::thread::sleep(Duration::from_millis(50));
     }
-    // What:     `assert!(other_found);`. Non-current track was measured.
-    // Why:      Prove the background sweep actually did work.
     assert!(other_found);
-    // What:     `assert!(controller.peaks.get(&current_key).is_none());`. Check current track
-    //           remains absent from the cache.
-    // Why:      Dedicated current-track measurement, not background sweep, owns that path.
-    assert!(controller.peaks.get(current_key).is_none());
-
-    // What:     `let _ = std::fs::remove_file(&cache_path);`. Best-effort cleanup.
-    // Why:      Leave no temp cache file behind.
-    let _ = std::fs::remove_file(&cache_path);
+    assert!(controller.peaks.get_path(&current).is_none());
+    let _ = std::fs::remove_dir_all(&cache_path);
 }
 
 // What:     `#[test] fn rescan_reflects_disk_and_preserves_selection_by_path()`. Drive the
@@ -453,11 +431,11 @@ fn a_plain_open_measures_the_first_track_too() {
         "a plain open selects nothing"
     );
 
-    let first_key = peakcache::fingerprint(&first).expect("the first fixture has a fingerprint");
-    let second_key = peakcache::fingerprint(&second).expect("the second fixture has a fingerprint");
     let mut both_found = false;
     for _ in 0..200 {
-        if controller.peaks.get(first_key).is_some() && controller.peaks.get(second_key).is_some() {
+        if controller.peaks.get_path(&first).is_some()
+            && controller.peaks.get_path(&second).is_some()
+        {
             both_found = true;
             break;
         }

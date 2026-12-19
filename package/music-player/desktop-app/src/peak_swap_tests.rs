@@ -78,12 +78,10 @@ fn test_cache(path: &Path) -> CacheHandle {
 // Why:      Writes are fire-and-forget, so a test must wait before reading the value back.
 fn wait_cached(
     cache: &CacheHandle,
-    key: u64,
+    path: &Path,
 ) -> bool {
-    // What:     up to 100 polls, 20ms apart.
-    // Why:      Bounded wait for the async write to land.
     for _ in 0..100 {
-        if cache.get(key).is_some() {
+        if cache.get_path(path).is_some() {
             return true;
         }
         thread::sleep(Duration::from_millis(20));
@@ -119,35 +117,19 @@ fn cached_track_decision_returns_measured_gain() {
     // What:     `let key = peakcache::fingerprint(fixture()).unwrap();`. Compute the
     //           fixture's opaque cache key and unwrap it.
     // Why:      Seed a known cache hit without decoding the fixture.
-    let key = peakcache::fingerprint(fixture()).unwrap();
-    // What:     `let seeded = Decision { gain: fallback_track_gain() / 2.0, ... };`. A stored
-    //           decision whose gain is half the ceiling fallback (the gain a peak of 2.0
-    //           would produce).
-    // Why:      The shared cache stores decisions with a precomputed gain, so seed a decision,
-    //           not a raw peak.
+    let _key = peakcache::fingerprint(fixture()).unwrap();
     let seeded = Decision {
         gain: fallback_track_gain() / 2.0,
         kind: DecisionKind::FullScanExact,
         measured_peak: 2.0,
         duration_secs: 200.0,
     };
-    // What:     `cache.upsert(key, seeded);` then wait for it to land.
-    // Why:      Seed a known cache hit; the write is async, so wait before reading it back.
-    cache.upsert(key, seeded);
-    assert!(wait_cached(&cache, key), "seeded decision did not land");
+    cache.upsert_path(fixture(), seeded);
+    assert!(wait_cached(&cache, fixture()), "seeded decision did not land");
 
-    // What:     `let gain = cached_track_decision(fixture(), &cache).unwrap();`. Read the cached
-    //           decision's gain through the cache-hit fast path.
-    // Why:      Exercise the cache-hit fast path.
     let gain = cached_track_decision(fixture(), &cache).unwrap().gain;
-    // What:     `assert!(approx_eq(gain, fallback_track_gain() / 2.0));`. The returned gain is
-    //           the seeded decision's gain.
-    // Why:      Confirms the cache-hit path returns the stored decision's gain unchanged.
     assert!(approx_eq(gain, fallback_track_gain() / 2.0));
-
-    // What:     `let _ = std::fs::remove_file(&cache_path);`. Best-effort cleanup.
-    // Why:      Leave no temp cache file behind.
-    let _ = std::fs::remove_file(&cache_path);
+    let _ = std::fs::remove_dir_all(&cache_path);
 }
 
 // What:     `#[test]` marks the next function as a unit test.
@@ -221,13 +203,9 @@ fn async_current_track_measurement_populates_cache_and_returns_gain() {
     // What:     `assert!(approx_eq(result.gain, 1.0));`. Quiet fixture stays unattenuated.
     // Why:      Attenuate-only normalization should not boost or cut this track.
     assert!(approx_eq(result.gain, 1.0));
-    // What:     `let key = peakcache::fingerprint(fixture()).unwrap();`. Recompute the
-    //           fixture cache key.
-    // Why:      Confirm the worker warmed the cache.
-    let key = peakcache::fingerprint(fixture()).unwrap();
-    // What:     `assert!(wait_cached(&cache, key));`. Wait for and check the cache entry.
+    // What:     `assert!(wait_cached(&cache, fixture()));`. Wait for and check the cache entry.
     // Why:      Current-track measurement must warm the shared cache (write is async).
-    assert!(wait_cached(&cache, key), "worker did not warm the cache");
+    assert!(wait_cached(&cache, fixture()), "worker did not warm the cache");
 
     // What:     `let _ = std::fs::remove_file(&cache_path);`. Best-effort cleanup.
     // Why:      Leave no temp cache file behind.
