@@ -2416,7 +2416,7 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
   Only a Git whose release cannot be read stops the command.
   The constant follows the test image's Git:
    the gate image installs the distribution's current `git` package,
-   so when `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` reports a newer release,
+   so when `pants --no-pantsd run //package/git-policy/cli:test.git-image` reports a newer release,
    raise the constant to it with the first gate run on that release.
   The wrapper finds the real Git by walking `PATH`,
    skipping itself and anything that leads back to it:
@@ -5053,10 +5053,10 @@ a frozen offline install can need a [missing registry mirror](../../../doc/troub
 The remedy depends on the tool that failed.
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && pants --no-pantsd export-codegen //:chromapm.install`.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && pants --no-pantsd run //:chromapm.install`.
 ```
 
-Run `pants --no-pantsd export-codegen //:chromapm.install` in the affected worktree to retry that part of the repair.
+Run `pants --no-pantsd run //:chromapm.install` in the affected worktree to retry that part of the repair.
 
 The line waits in that worktree's own Git directory,
 so only a command run there shows it,
@@ -9948,9 +9948,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.test -- <machine> <
 pants --no-pantsd run //package/git-policy/cli:native.rented.test.binary -- <machine> <test name filter>
 pants --no-pantsd run //package/git-policy/cli:native.rented.destroy -- <machine>
 pants --no-pantsd export-codegen //package/git-policy/cli:native.release.host-controls
-pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container
+pants --no-pantsd run //package/git-policy/cli:native.test.container
 pants --no-pantsd run //package/git-policy/cli:native.test.container -- --test-filter <test name filter>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run <version>
 ```
 
@@ -10584,7 +10584,7 @@ so the gate does not pass today.
   a release is dispatched,
   awaited and installed as before,
   on the pass's report;
-  then `pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
+  then `pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip` starts the gate on the commit `main` points at,
   which holds the release's bump,
   and `native:gate:verdict` reads its verdict.
   The verdict is recorded with the release in this file.
@@ -10593,7 +10593,7 @@ so the gate does not pass today.
 
 # Run from the repository top level.
 pants --no-pantsd run //package/git-policy/cli:native.gate -- <worktree name or full path> <label>
-pants --no-pantsd export-codegen //package/git-policy/cli:native.gate.main-tip
+pants --no-pantsd run //package/git-policy/cli:native.gate.main-tip
 pants --no-pantsd run //package/git-policy/cli:native.gate.verdict -- <log path> <deadline seconds>
 ```
 
@@ -10980,7 +10980,7 @@ nothing in this package reads them.
 
 ```sh
 # Run from the repository top level.
-pants --no-pantsd export-codegen //package/git-policy/cli:native.ts-checks
+pants --no-pantsd run //package/git-policy/cli:native.ts-checks
 pants --no-pantsd run //package/git-policy/cli:native.ts-checks -- //package/mutation-test/cli-cargo-mutants:test:unit
 pants --no-pantsd run //package/git-policy/cli:native.install -- 0.6.1-alpha.10
 pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1-alpha.10
@@ -11122,7 +11122,7 @@ pants --no-pantsd run //package/git-policy/cli:native.install -- --dry-run 0.6.1
   whose steps and texts live in `bin/native-install-steps.ts`):
   `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli`,
   the `chromapm.lock.json` diff printed whole,
-  `pants --no-pantsd export-codegen //:chromapm.install`,
+  `pants --no-pantsd run //:chromapm.install`,
   a refusal unless `git --version` prints this release's own line,
   the lock committed as `chore(toolchain): monochromatic-git-policy-cli <version>`,
   and then the newest line of the wrapper's commit timing record beside the common Git directory
@@ -11606,7 +11606,7 @@ through `.github/actions/rust-toolchain-setup`:
 `crate-release.yml` and `npm-release.yml`.
 The compiler a release is built with is therefore the one the gate ran,
 and each job's log carries the compiler's own version line.
-`pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints that compiler's version line,
+`pants --no-pantsd run //package/git-policy/cli:test.git-image` prints that compiler's version line,
 and the release of each tool the base image got.
 Measured on 2026-12-02,
 that line was `rustc 1.102.0-nightly (2be539647 2026-11-29)` for a lock whose `tools.rust.version` is

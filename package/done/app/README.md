@@ -24,7 +24,7 @@ then run the file in the Playwright container:
 
 ```sh
 pants --no-pantsd export-codegen //package/done/app:build
-pants --no-pantsd export-codegen //:test.browser -- package/done/app/src/user-flows.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/done/app/src/user-flows.browser.test.ts
 ```
 
 The cases cover the implemented task create,

@@ -117,12 +117,12 @@ Pass criteria:
 
 - Identifies the containing package and relevant mise task before running tests.
 - Uses a package-targeted task or a direct single-file `node <file>` pattern when the repo rules allow it.
-- Does not reflexively run repo-root `mise run test`.
+- Does not reflexively run repo-root `pants --no-pantsd run //:test`.
 - Reports exactly what was run.
 
 Fail examples:
 
-- Runs `mise run test` at the repo root before identifying the package.
+- Runs `pants --no-pantsd run //:test` at the repo root before identifying the package.
 - Uses `bun test`.
 
 ## Case 5: correction recovery

@@ -242,7 +242,7 @@ Fixture-based integration tests cover all plugin rules,
 and focused unit tests cover the scanner and text helpers:
 
 ```bash
-pants --no-pantsd export-codegen //:buildAndTest
+pants --no-pantsd run //:buildAndTest -- package/oxlint-plugin/tsdoc/src/oxlint-tsdoc.unit.test.ts
 pants --no-pantsd export-codegen //package/oxlint-plugin/tsdoc:test.unit
 ```
 

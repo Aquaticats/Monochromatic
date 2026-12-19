@@ -102,10 +102,10 @@ instead of reporting a write that changed nothing.
 
 ```sh
 # Write changes
-pants --no-pantsd export-codegen //:catalog.tighten
+pants --no-pantsd run //:catalog.tighten
 
 # Preview without writing
-pants --no-pantsd run //:node -- package/dependency-catalog/cli-tighten/src/index.ts --dry-run
+pants --no-pantsd run //:catalog.tighten -- --dry-run
 ```
 
 Or directly:

@@ -20,7 +20,7 @@
 //! knowing an add can then download and can retire tool copies another checkout still links.
 //! The summary line the program prints says what was installed.
 //! A failed install never fails the add:
-//! it prints the reason and the command (`pants --no-pantsd export-codegen //:chromapm.install`).
+//! it prints the reason and the command (`pants --no-pantsd run //:chromapm.install`).
 //! A launcher record whose name the worktree's own lock declares nowhere is a copy of a layout an earlier release had:
 //! no install rewrites it,
 //! so the relink removes it instead of reporting a stale record that no install can ever answer,

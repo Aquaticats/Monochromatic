@@ -300,4 +300,4 @@ The targets are defined in [`BUILD`](BUILD),
 which describes each task and where the host or container fallback applies.
 Run one with `pants --no-pantsd export-codegen //package/terminal/app:<task>`.
 The repository linter runs from the repository root:
-`pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/terminal/app`.
+`pants --no-pantsd run //:lint.monochromatic-lint -- package/terminal/app`.

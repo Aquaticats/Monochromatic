@@ -24,7 +24,7 @@ This runbook itself goes away in step two.
    `chromapm --version` names that release,
    and `ls -ld .cache/chromapm-bin .cache/chromapm-launchers` shows the new folders.
 2. In every checkout and worktree that runs tools,
-   run `mise run chromapm:install -- --frozen-lockfile`,
+   run `pants --no-pantsd run //:chromapm.install -- --frozen-lockfile`,
    or `chromapm install --frozen-lockfile` from that checkout.
    The install writes the new folders first and turns the old names into relative links,
    and it rewrites the new checkout's postinstall links and `task-run` launcher.
@@ -49,11 +49,11 @@ Do not edit the tracked sources in this repository for this step.
   `systemctl --user daemon-reload`.
 - `pi-plugins-refresh.service`:
   its `ExecStart` names `/home/user/Monochromatic/.cache/toolchain-bin/node`.
-  Re-render the unit with `mise run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`
+  Re-render the unit with `pants --no-pantsd run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`
   after the new chromapm is installed,
   or edit the line by hand and run `systemctl --user daemon-reload`.
 
-The daily update service has its own unit name and runs `mise run chromapm:update:daily`;
+The daily update service has its own unit name and runs `pants --no-pantsd run //:chromapm.update.daily`;
 it has no old cache path in its unit text.
 It reads its old state files while the new ones are absent and writes its new ones when the new source runs once:
 read `.cache/chromapm-daily-update-holds.json` and `.cache/chromapm-daily-update-pending-issues.json`,

@@ -6,7 +6,7 @@
  so it comes from the command line rather than from a clock this task would read
  again: `publish:manifest -- --build <id>` writes that string into `build`.
 
- Run through `pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.manifest -- --build <id>`;
+ Run through `pants --no-pantsd run //package/ssg/aquati.cat:publish.manifest -- --build <id>`;
  `--commit`, `--dist` and `--content` exist for a build made from something other
  than a clean checkout, and are absent on the workflow's own run.
  */

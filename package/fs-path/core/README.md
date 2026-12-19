@@ -218,7 +218,7 @@ run the OPFS root-discovery browser test in the Playwright container:
 
 ```sh
 pants --no-pantsd export-codegen //package/fs-path/core:build
-pants --no-pantsd export-codegen //:test.browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts
 ```
 
 Headless WebKit refuses OPFS writes in the container and reports that file skipped.

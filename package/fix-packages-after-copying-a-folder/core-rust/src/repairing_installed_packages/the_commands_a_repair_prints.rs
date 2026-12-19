@@ -13,7 +13,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const MANUAL_COMMAND = 'pants --no-pantsd export-codegen //:chromapm.install';
+//! export const MANUAL_COMMAND = 'pants --no-pantsd run //:chromapm.install';
 //! ```
 
 /// What:
@@ -29,6 +29,6 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MANUAL_COMMAND = "pants --no-pantsd export-codegen //:chromapm.install";
+/// const MANUAL_COMMAND = "pants --no-pantsd run //:chromapm.install";
 /// ```
-pub const MANUAL_COMMAND: &str = "pants --no-pantsd export-codegen //:chromapm.install";
+pub const MANUAL_COMMAND: &str = "pants --no-pantsd run //:chromapm.install";

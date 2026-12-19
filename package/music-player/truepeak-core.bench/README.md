@@ -49,13 +49,13 @@ and writes a per-track feature dump
 ```sh
 # The corpus is produced by the collector (truepeak-core-collect); it is not committed.
 # The classifier-era sweep (historical exploration):
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks.jsonl
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks.jsonl
 # The shipped bucket-zoom policy on the fine corpus, with the tag sweep and optional FLAC profiles:
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl /path/to/tags-full.jsonl /path/to/flac-profiles.jsonl --buckets
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl /path/to/tags-full.jsonl /path/to/flac-profiles.jsonl --buckets
 # The uniform frontier-zoom layer, with optional provenance metadata:
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl /path/to/metadata.jsonl --zoom
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl /path/to/metadata.jsonl --zoom
 # The superseded stage-two proportional policy, with optional provenance metadata:
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl /path/to/metadata.jsonl --proportional
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl /path/to/metadata.jsonl --proportional
 ```
 
 The target is computed from the corpus as `total decodable seconds / 4`,
@@ -70,9 +70,9 @@ because both read the library itself:
 # The tag sweep: one codec and embedded-tag record per track.
 node analysis/tags-sweep.mjs
 # The FLAC byte profiles: the shared framing walk over every loud long FLAC.
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl
 # The composite, over the corpus and both side files.
-pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl out/tags-full.jsonl out/flac-profiles.jsonl --buckets
+pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl out/tags-full.jsonl out/flac-profiles.jsonl --buckets
 ```
 
 `--bones` writes one `{"path", "slotSecs", "bytes"}` row per loud long FLAC,
@@ -137,7 +137,7 @@ Create `out/` and put `tracks-fine.jsonl` there from the collector (`truepeak-co
 Generate the side files in this order:
 
 - `node analysis/tags-sweep.mjs` writes `out/tags-full.jsonl`.
-- `pants --no-pantsd run //:cargo -- run --release --bin truepeak-core-bench -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl`
+- `pants --no-pantsd run //package/music-player/truepeak-core.bench:run -- /path/to/tracks-fine.jsonl --bones out/flac-profiles.jsonl`
   writes `out/flac-profiles.jsonl` through `truepeak_core::flac_bones_profile`.
 - `node analysis/bones-extract.mjs` writes `out/byte-profiles.jsonl` for every lossy track in
   `out/tracks-fine.jsonl`.

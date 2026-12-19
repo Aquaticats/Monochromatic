@@ -54,7 +54,7 @@ it refuses to start while another run of this suite is active.
    ImageMagick (`magick`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
-  installed by `pants --no-pantsd export-codegen //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
+  installed by `pants --no-pantsd run //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
   The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
   which the environment launcher gives `.cache/chromapm-bin`,
@@ -75,7 +75,7 @@ it refuses to start while another run of this suite is active.
   is always accepted.
   An older version,
   or output with no version,
-  is refused with a plain message that names `node package/monorepo-task/core-exec/src/chromapm.ts update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
+  is refused with a plain message that names `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
   Version 0.4.0 added the key names the checks press (Menu,
   F10 and the other F keys,
   chords,

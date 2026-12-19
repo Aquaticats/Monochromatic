@@ -41,7 +41,7 @@ await describe({
          */
         const report = renderReport({ summary, },);
         expect(report,).toContain('pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist <dir>',);
-        expect(report,).toContain('pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.sweep.control',);
+        expect(report,).toContain('pants --no-pantsd run //package/ssg/aquati.cat:test.sweep.control',);
         expect(report,).not.toContain('mise',);
       },
     },),

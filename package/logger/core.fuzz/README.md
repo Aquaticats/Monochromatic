@@ -182,4 +182,4 @@ because a stale build made a property report a model disagreement
 that no current source produced.
 The browser property layer runs locally in podman:
 build the bundle with `bundle:browser-properties` first,
-then run `pants --no-pantsd export-codegen //:test.browser -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.
+then run `pants --no-pantsd run //:test.browser -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.

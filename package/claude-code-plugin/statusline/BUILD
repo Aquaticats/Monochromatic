@@ -107,18 +107,11 @@ adhoc_tool(
 
 # task //package/claude-code-plugin/statusline:generate:wordnet-nouns
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
+run_shell_command(
     name="generate.wordnet-nouns",
-    runnable="//:sh",
-    args=["-c", "node src/generate-wordnet-nouns.ts \"$usage_index_sense\""],
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoiaW5kZXhfc2Vuc2UiLCJ2YXJpYWRpYyI6ZmFsc2UsInJlcXVpcmVkIjp0cnVlfV19 WyJzaCIsICItYyIsICJub2RlIHNyYy9nZW5lcmF0ZS13b3JkbmV0LW5vdW5zLnRzIFwiJHVzYWdlX2luZGV4X3NlbnNlXCIiXQ== \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "usage_index_sense"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/claude-code-plugin/statusline:lint

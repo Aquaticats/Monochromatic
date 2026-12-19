@@ -15,7 +15,7 @@ pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandb
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
 
 # compare sandbox-deps.json with the manifest built from pnpm-lock.yaml
-pants --no-pantsd export-codegen //package/monorepo-task/pants-build:check.builds
+pants --no-pantsd run //package/monorepo-task/pants-build:check.builds
 node package/monorepo-task/pants-build/src/generate.ts --check
 ```
 

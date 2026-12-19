@@ -226,7 +226,7 @@ owner quotes and incidents behind these rules:
   rewrite no link by hand.
   Name a missing build input in the report.
 - When a tool the worktree's `chromapm.lock.json` names is missing,
-  `pants --no-pantsd export-codegen //:chromapm.install` in the run's own worktree puts it there beside the versions other worktrees use.
+  `pants --no-pantsd run //:chromapm.install` in the run's own worktree puts it there beside the versions other worktrees use.
   Never run `chromapm:update`,
   nor any machine-wide `chromapm` task (`:global`,
   `--global`).

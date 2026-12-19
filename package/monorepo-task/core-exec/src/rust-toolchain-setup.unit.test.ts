@@ -230,7 +230,7 @@ await describe({
         const run = await runStep(fixture,);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('.tools.rust.version',);
-        expect(run.stderr,).toContain('pants --no-pantsd export-codegen //:chromapm.update',);
+        expect(run.stderr,).toContain('pants --no-pantsd run //:chromapm.update',);
         expect(run.githubEnv,).toBe('',);
         expect(run.stdout,).toBe('',);
       },
@@ -316,7 +316,7 @@ await describe({
         const run = await runStep(fixture, 'rust-src',);
         expect(run.status,).toBe(1,);
         expect(run.stderr,).toContain('.tools.rust.options.rustComponents',);
-        expect(run.stderr,).toContain('pants --no-pantsd export-codegen //:chromapm.update',);
+        expect(run.stderr,).toContain('pants --no-pantsd run //:chromapm.update',);
         expect(await rustupCalls(fixture,),).toEqual([
           [
             'toolchain',

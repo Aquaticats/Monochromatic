@@ -45,7 +45,7 @@ pants --no-pantsd run //:node -- \
   --dist package/ssg/aquati.cat/dist
 
 # the control: red on a tree with planted defects, green on a clean one
-pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.sweep.control
+pants --no-pantsd run //package/ssg/aquati.cat:test.sweep.control
 ```
 
 `--dist` is the only required word.

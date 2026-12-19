@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  Container entry point of the concurrent-commit end-to-end suite.
- Run only through `pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native`,
+ Run only through `pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native`,
  which starts it inside a bounded,
  network-isolated Podman container with the native executable.
 
@@ -228,7 +228,7 @@ async function runSuite(): Promise<void> {
     bin: WRAPPER_BIN,
   },),);
   console.log(`seed=${String(seed,)}${generated ? ' (generated)' : ''}`,);
-  console.log(`replay: pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native --seed ${String(seed,)}`,);
+  console.log(`replay: pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed ${String(seed,)}`,);
   /**
    Committed trace.
    */

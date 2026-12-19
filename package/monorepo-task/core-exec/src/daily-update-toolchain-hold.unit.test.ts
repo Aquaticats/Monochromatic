@@ -81,12 +81,12 @@ const NODE_REASON = 'SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.1
 /**
  The label of the command that holds tools.
  */
-const UPDATE = 'pants --no-pantsd export-codegen //:chromapm.update';
+const UPDATE = 'pants --no-pantsd run //:chromapm.update';
 
 /**
  The label of the install step of the same group.
  */
-const INSTALL = 'pants --no-pantsd export-codegen //:chromapm.install';
+const INSTALL = 'pants --no-pantsd run //:chromapm.install';
 
 /**
  The hidden marker the issue for a held tool carries, as `heldToolMarker` in `daily-update-held-tool-issue.ts` renders
@@ -590,7 +590,7 @@ await describe({
          Everything the owner was told.
          */
         const told = toldOf(night,);
-        expect(told,).toContain('`pants --no-pantsd export-codegen //:chromapm.update` exited with status 1',);
+        expect(told,).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 1',);
         expect(told,).toContain('chromapm update: 1 lookups failed; chromapm.lock.json was not written',);
         // Nothing is named as held and no issue is opened for a failure that wrote nothing.
         expect(callsOf(night,),).toEqual([],);
@@ -606,7 +606,7 @@ await describe({
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
         expect(result.exitCode,).toBe(1,);
-        expect(toldOf(night,),).toContain('`pants --no-pantsd export-codegen //:chromapm.update` exited with status 4',);
+        expect(toldOf(night,),).toContain('`pants --no-pantsd run //:chromapm.update` exited with status 4',);
         expect(callsOf(night,),).toEqual([],);
       },
     },),

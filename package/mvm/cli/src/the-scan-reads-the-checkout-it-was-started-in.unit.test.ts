@@ -3,8 +3,7 @@
  round works in: a folder below the top of a worktree of a made-up repository, under
  this repository's own Git wrapper.
 
- The command's README gives it as `pants --no-pantsd export-codegen
- //package/mvm/cli:scan.branch -- ...`, and Pants runs a package target in the package's own
+ The command's README gives it as `pants --no-pantsd run //package/mvm/cli:scan.branch -- ...`, and Pants runs a package target in the package's own
  folder, which is several folders below the top of the checkout. On 2026-11-30 the
  merging session ran the old package task line in a round's worktree and the scan ended
  with its refusal status and scanned nothing: this repository's `git` is its own wrapper, and its `require-root` policy

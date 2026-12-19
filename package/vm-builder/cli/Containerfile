@@ -8,7 +8,7 @@
 # - Terminal (OdyTTY upstream RPM)
 # - Dev tools (helix, strace, inotify-tools, etc.)
 # - Pants (task runner in the user's ~/.local/bin; tool versions are provisioned
-#   per worktree by `pants --no-pantsd export-codegen //:chromapm.install`,
+#   per worktree by `pants --no-pantsd run //:chromapm.install`,
 #   never seeded into the image)
 # - User account with passwordless sudo
 

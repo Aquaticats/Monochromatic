@@ -1013,10 +1013,10 @@ pants --no-pantsd export-codegen //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
 # Pants takes no runtime words, so mise forwards the folder.
-pants --no-pantsd export-codegen //package/music-player/desktop-app:run -- path/to/music-folder
+pants --no-pantsd run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
-pants --no-pantsd export-codegen //package/music-player/desktop-app:test
+pants --no-pantsd run //package/music-player/desktop-app:test
 ```
 
 Linux builds use host development libraries when available and otherwise use the package's CachyOS container,

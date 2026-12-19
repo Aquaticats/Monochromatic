@@ -1,5 +1,5 @@
 /**
- What `pants --no-pantsd export-codegen //:chromapm.timer.install` leaves behind when one of its systemd commands fails:
+ What `pants --no-pantsd run //:chromapm.timer.install` leaves behind when one of its systemd commands fails:
  the units are written and
  the timer is not enabled, and the install has to say so and name the one command that finishes the job.
 

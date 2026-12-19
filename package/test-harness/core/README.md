@@ -1923,7 +1923,7 @@ Browser acceptance builds a consumer of the neutral artifact and runs it in disp
 
 ```bash
 # Chromium, Firefox, and WebKit in a container limited to 2 GiB RAM and 2 CPUs.
-pants --no-pantsd export-codegen //package/test-harness/core:test.browser
+pants --no-pantsd run //package/test-harness/core:test.browser
 ```
 
 The Node and neutral artifacts share one declared build dependency graph.

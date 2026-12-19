@@ -177,7 +177,7 @@ and it exits 1 saying:
 - what that program answered,
 - and the fix:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-  which `pants --no-pantsd export-codegen //:chromapm.install` makes,
+  which `pants --no-pantsd run //:chromapm.install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
 What the preflight asks has not changed:
@@ -8301,7 +8301,8 @@ A landing:
    whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
    and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
-   Package and root tasks run through `pants --no-pantsd export-codegen`;
+   Package and root tasks run through `pants --no-pantsd run` for a committed `run_shell_command` target and
+   `pants --no-pantsd export-codegen` for every other target;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
 6. On any failing check prints

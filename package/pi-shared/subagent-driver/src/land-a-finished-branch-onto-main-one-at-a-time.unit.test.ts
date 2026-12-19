@@ -757,6 +757,62 @@ await describe({
       },
     },),
     it({
+      name: 'runs a converted check target through pants run and an adhoc_tool target through export-codegen',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The branch's worktree, where the committed BUILD file is added.
+         */
+        const worktree = await addBranch({
+          fixture,
+          branch: 'feat/check-target-kinds',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await writeFile(
+          join(
+            worktree,
+            'BUILD',
+          ),
+          'run_shell_command(\n    name="lint.skills",\n    command="exit 0",\n    workdir=".",\n)\n\nadhoc_tool(\n    name="lint.oxlint",\n    runnable="//:node",\n    args=["-e", ""],\n    workdir=".",\n)\n',
+        );
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'BUILD',],
+          folder: worktree,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add check targets',],
+          folder: worktree,
+        },);
+        /**
+         What the command answered with one check of each target kind.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'check-target-kinds',
+            subject: 'feat(example): merge checks of both Pants kinds',
+            body: 'The landing reads each target kind from the committed BUILD.',
+            checks: ['//:lint:skills -- .agents/skills', '//:lint:oxlint',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/check-target-kinds',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pants --no-pantsd run //:lint.skills -- .agents/skills',);
+        expect(logged,).toContain('pants --no-pantsd export-codegen //:lint.oxlint',);
+        expect(logged,).not.toContain('pants --no-pantsd export-codegen //:lint.skills',);
+      },
+    },),
+    it({
       name: 'names the run folder in a handled entry and reads the key of a handled entry that names one',
       fn: async () => {
         await using fixture = await makeFixture();

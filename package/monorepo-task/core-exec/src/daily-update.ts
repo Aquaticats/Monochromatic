@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `pants --no-pantsd export-codegen //:chromapm.update.daily`: updates the repository toolchain, the
+ Command-line entry of `pants --no-pantsd run //:chromapm.update.daily`: updates the repository toolchain, the
  machine-global toolchain and the pnpm and Cargo dependency locks, and commits what moved.
 
- The systemd user service `toolchain-daily-update` runs it once a day (`pants --no-pantsd export-codegen
+ The systemd user service `toolchain-daily-update` runs it once a day (`pants --no-pantsd run
  //:chromapm.timer.install` installs the units). A step that fails lands nothing from its group and the owner is told,
  on the desktop and in the journal.
  A toolchain update that ends with the status `chromapm` uses for a tool it held is no failed step: the lock it wrote
@@ -18,7 +18,7 @@
 
  @example
  ```bash
- pants --no-pantsd export-codegen //:chromapm.update.daily
+ pants --no-pantsd run //:chromapm.update.daily
  ```
  */
 

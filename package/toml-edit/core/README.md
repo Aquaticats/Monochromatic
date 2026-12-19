@@ -17,7 +17,7 @@ pnpm add @monochromatic-dev/toml-edit-core
 Run the repository's container-isolated mutation tester from the repository root:
 
 ```sh
-pants --no-pantsd export-codegen //package/toml-edit/core:test.mutation
+pants --no-pantsd run //package/toml-edit/core:test.mutation
 ```
 
 The task always passes `--full-suite` because tests are organized across API and cross-path files,
@@ -34,8 +34,8 @@ Preview mutant and test selection without starting containers,
 or limit the run to a package-relative source file:
 
 ```sh
-pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/toml-edit/core --full-suite --dry-run src/toml-has.ts
-pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/toml-edit/core --full-suite src/toml-has.ts
+pants --no-pantsd run //package/toml-edit/core:test.mutation -- --dry-run src/toml-has.ts
+pants --no-pantsd run //package/toml-edit/core:test.mutation -- src/toml-has.ts
 ```
 
 ## Sidecars

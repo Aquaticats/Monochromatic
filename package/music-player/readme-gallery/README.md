@@ -34,9 +34,9 @@ so a partial run names the package's CLI through the runnable root `//:node`;
 
 ```sh
 # Run from the repository root after preparing the apps and the generated library.
-pants --no-pantsd run //:node -- package/music-player/readme-gallery/src/cli.ts capture --only two-pane-light,two-pane-dark
-pants --no-pantsd run //:node -- package/music-player/readme-gallery/src/cli.ts capture-android --only fold-inner-light,fold-inner-dark
-pants --no-pantsd run //:node -- package/music-player/readme-gallery/src/cli.ts avif --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
+pants --no-pantsd run //package/music-player/readme-gallery:capture.desktop -- --only two-pane-light,two-pane-dark
+pants --no-pantsd run //package/music-player/readme-gallery:capture.android -- --only fold-inner-light,fold-inner-dark
+pants --no-pantsd run //package/music-player/readme-gallery:avif -- --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
 ```
 
 Both full and named AVIF runs share one concurrency gate across all images and their widening cells,

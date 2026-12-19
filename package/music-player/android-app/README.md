@@ -108,7 +108,7 @@ pants --no-pantsd export-codegen //package/music-player/android-app:run.release
 pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
 pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented
-pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.device
+pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
 ```
 
 - `test:unit` runs the pure-logic JVM tests without a device or native build.

@@ -187,7 +187,7 @@ tar --extract --file wordnet-db-3.1.14.tgz
 realpath package/dict/index.sense
 
 # in this repository, with the path the last command printed
-pants --no-pantsd export-codegen //package/claude-code-plugin/statusline:generate.wordnet-nouns <path>
+pants --no-pantsd run //package/claude-code-plugin/statusline:generate.wordnet-nouns -- <path>
 ```
 
 ### Exceptions to WordNet

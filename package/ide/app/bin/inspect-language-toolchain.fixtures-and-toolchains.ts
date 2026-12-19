@@ -160,7 +160,7 @@ export const names: {
   lock: 'chromapm.lock.json',
   program: 'chromapm',
   command: 'chromapm bin --json',
-  install: 'pants --no-pantsd export-codegen //:chromapm.install'
+  install: 'pants --no-pantsd run //:chromapm.install'
 };
 /**
  The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is

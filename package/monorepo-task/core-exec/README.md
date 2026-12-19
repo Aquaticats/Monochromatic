@@ -24,7 +24,7 @@ fallback and malformed-file cases.
 
 ## Fetching locked Rust dependencies together
 
-`pants --no-pantsd export-codegen //:fetch.rust-dependencies` overlaps up to four directories on the same Cargo home.
+`pants --no-pantsd run //:fetch.rust-dependencies` overlaps up to four directories on the same Cargo home.
 Every directory still gets one `cargo fetch --locked`.
 An explicit directory list replaces discovery.
 With no list the task finds every tracked `Cargo.lock`.
@@ -32,7 +32,7 @@ Only `--host-only` adds `--target host-tuple`.
 The lint task passes its selected directories without `--host-only`,
 because the closure check reads the dependencies of other targets too.
 
-`pants --no-pantsd export-codegen //:lint.monochromatic-lint` calls the same module from its body instead of depending on the fetch task.
+`pants --no-pantsd run //:lint.monochromatic-lint` calls the same module from its body instead of depending on the fetch task.
 Its inputs pick the lock directories through `src/lint-monochromatic-lint-rust-locks.ts` and
 `src/lint-monochromatic-lint-path-walk.ts`.
 No path argument selects every tracked lock,
@@ -94,7 +94,7 @@ Neither measurement predicts a cold download or an update of the entire reposito
 
 ### Lock selection measurements at 2026-12-16T23:02:47-05:00
 
-Three interleaved rounds compared `pants --no-pantsd export-codegen //:lint.monochromatic-lint` on this branch with the same task at branch
+Three interleaved rounds compared `pants --no-pantsd run //:lint.monochromatic-lint` on this branch with the same task at branch
 base `b5cbaa5b799`.
 Both used a disposable checkout with the same warm Cargo home and shared package target links.
 All runs used one systemd scope with `CPUQuota=300%`,
@@ -215,7 +215,7 @@ including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separat
 
 ```sh
 # Repository root
-pants --no-pantsd export-codegen //package/monorepo-task/core-exec:buildAndTest
+pants --no-pantsd run //:buildAndTest -- package/monorepo-task/core-exec/src/build-and-test.unit.test.ts
 ```
 
 ## Binaries
@@ -460,8 +460,8 @@ See [the package manager reference](../../chromapm/cli/README.md) for command an
 
 The daily update of the toolchain locks and the dependency locks,
 and the report of what it breaks.
-`pants --no-pantsd export-codegen //:chromapm.update.daily` runs it once;
-the systemd user timer installed by `pants --no-pantsd export-codegen //:chromapm.timer.install` runs it every day.
+`pants --no-pantsd run //:chromapm.update.daily` runs it once;
+the systemd user timer installed by `pants --no-pantsd run //:chromapm.timer.install` runs it every day.
 The order of its steps,
 the failure rules,
 the measured caps and the check bounds are in
@@ -798,7 +798,7 @@ so a plain `test:unit` skips it.
 
 ```sh
 # Repository root
-pants --no-pantsd export-codegen //:chromapm.update.daily
+pants --no-pantsd run //:chromapm.update.daily
 pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 ```
 
@@ -806,7 +806,7 @@ pants --no-pantsd export-codegen //package/monorepo-task/core-exec:test.unit
 
 The daily update's own state as a sentence a session or a person meets,
 because a timer left off or a toolchain lock nobody moved is otherwise silent.
-`pants --no-pantsd export-codegen //:chromapm.update.daily.status` prints it,
+`pants --no-pantsd run //:chromapm.update.daily.status` prints it,
 and the Claude Code `SessionStart` hook
 (`package/claude-code-plugin/session-start-housekeeping`) runs the same entry from source,
 so a session starting in this repository reads it without asking.

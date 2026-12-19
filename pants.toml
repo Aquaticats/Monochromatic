@@ -2,7 +2,7 @@
 # backends, ignores, workspace and system binaries; merge these keys into that [GLOBAL] table.
 [GLOBAL]
 pants_version = "2.33.2"
-backend_packages = ["pants.backend.experimental.adhoc"]
+backend_packages = ["pants.backend.experimental.adhoc", "pants.backend.shell"]
 # `**/uses/` holds the Rust layout's tracked link mirrors; a `**/*` glob that
 # follows the symlinked folders multiplies through their DAG and exhausts memory.
 # The mutation-test unit tests declare package/forbidden-strings/core/.cargo/mutants.toml as an input,

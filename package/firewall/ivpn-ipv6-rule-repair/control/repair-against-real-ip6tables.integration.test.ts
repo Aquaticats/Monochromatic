@@ -12,7 +12,7 @@
 //
 // It is named like the integration tests the repository runs by hand rather than by the suite, because it can
 // only run inside a container of its own: `pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:control.real-ip6tables`
-// builds that container, and no `pants --no-pantsd export-codegen //package/firewall/ivpn-ipv6-rule-repair:test` finds this file.
+// builds that container, and no `pants --no-pantsd run //:test` finds this file.
 
 import { spawn, } from 'node:child_process';
 import { readdir, } from 'node:fs/promises';

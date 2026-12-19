@@ -61,7 +61,7 @@ the strategy-layout test runs in the Playwright container:
 
 ```sh
 pants --no-pantsd export-codegen //package/syllable-break-demo/app:build
-pants --no-pantsd export-codegen //:test.browser -- package/syllable-break-demo/app/src/page.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/syllable-break-demo/app/src/page.browser.test.ts
 ```
 
 WebKit in the Playwright container has no en-US hyphenation dictionary,
