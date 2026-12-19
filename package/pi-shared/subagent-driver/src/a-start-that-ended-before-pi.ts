@@ -80,7 +80,7 @@ export async function noteTheStoreThatCannotBeRead({
       what: `nothing could be read from it, so no value of this machine's secret environment could be masked before it reached a model, and Pi was never started: ${cause}`,
       next: `Start the run again when the host is quieter: the sops decrypt that reads the store is given ${String(
         SOPS_TIMEOUT_MS,
-      )} ms by the reader in @monochromatic-dev/env-local-json-core, and a loaded host can spend longer. If it fails again on a quiet host, run \`sops --decrypt --output-type json <the store named above>\` by hand and fix what it says, and check that the age identity the reader resolves (SOPS_AGE_KEY_FILE, ~/.config/monochromatic-dev/age.txt, or the legacy ~/.config/mise/age.txt) is the one the store was encrypted to. doc/troubleshooting/pi-neuralwatt-encrypted-store-timeout.md walks the same read.`,
+      )} ms by the reader in @monochromatic-dev/env-local-json-core, and a loaded host can spend longer. If it fails again on a quiet host, run \`sops --decrypt --output-type json <the store named above>\` by hand and fix what it says, and check that the age identity the reader resolves (SOPS_AGE_KEY_FILE, ~/.config/monochromatic-dev/age.txt, or the legacy age identity under the mise configuration directory) is the one the store was encrypted to. doc/troubleshooting/pi-neuralwatt-encrypted-store-timeout.md walks the same read.`,
     },
   },);
 }

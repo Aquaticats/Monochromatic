@@ -6,7 +6,7 @@
 //!  and a selected semantic rule must fail loudly instead of passing the file unchecked.
 //!  The router's source file is compiled only without the feature,
 //!  so these controls are the only code that reaches it,
-//!  and `mise run test:syntax-only` runs them.
+//!  and `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.syntax-only` runs them.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts

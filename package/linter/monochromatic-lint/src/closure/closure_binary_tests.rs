@@ -9,7 +9,7 @@
 //! so the tests need no network,
 //! nightly toolchain or `cargo-dylint`
 //!  and run in the bounded test container.
-//!  The one test that runs the real tools is ignored by default and runs on the host (`mise run test:host`).
+//!  The one test that runs the real tools is ignored by default and runs on the host (`pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.host`).
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -552,7 +552,7 @@ fn a_machine_without_cargo_dylint_skips_everything() {
         output.stderr
     );
     assert!(
-        output.stderr.contains("mise run chromapm:install"),
+        output.stderr.contains("pants --no-pantsd export-codegen //:chromapm.install"),
         "{}",
         output.stderr
     );
@@ -624,7 +624,7 @@ fn a_machine_without_cargo_dylint_still_lints_and_names_the_omission() {
         output.stderr
     );
     assert!(
-        output.stderr.contains("mise run chromapm:install"),
+        output.stderr.contains("pants --no-pantsd export-codegen //:chromapm.install"),
         "{}",
         output.stderr
     );
@@ -648,7 +648,7 @@ fn a_stale_installed_cargo_fails_the_run_with_status_two() {
         output.stdout
     );
     assert!(
-        output.stdout.contains("mise run chromapm:install"),
+        output.stdout.contains("pants --no-pantsd export-codegen //:chromapm.install"),
         "{}",
         output.stdout
     );
@@ -1246,7 +1246,7 @@ fn debug_notes_name_the_checked_package() {
 /// compared with an `--all-targets` run of
 /// the same library so that the absence of test findings is shown by a probe that could have found them.
 #[test]
-#[ignore = "needs cargo-dylint, the rustc-dev nightly and a warm cargo cache; run with `mise run test:host`"]
+#[ignore = "needs cargo-dylint, the rustc-dev nightly and a warm cargo cache; run with `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.host`"]
 fn host_real_run_over_wg_quicker_exempt() {
     let root: PathBuf =
         std::fs::canonicalize(Path::new(env!("CARGO_MANIFEST_DIR")).join("../../.."))

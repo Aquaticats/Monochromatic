@@ -53,7 +53,7 @@ export class PnprConfigShapeError extends Error {
    ```
    */
   constructor(field: string,) {
-    super(`pnpr config.yaml is missing or malformed at ${field}; regenerate it with mise run sync:files`,);
+    super(`pnpr config.yaml is missing or malformed at ${field}; regenerate it with pants --no-pantsd export-codegen //:sync.files`,);
     this.name = 'PnprConfigShapeError';
   }
 }

@@ -616,7 +616,7 @@ fn a_review_stopped_at_the_ceiling_names_the_review_the_ceiling_and_the_command(
     );
     assert!(
         reason.contains("standards review")
-            && reason.contains(format!("SHADOW_REVIEW_SHA={oid} mise run shadow-review").as_str()),
+            && reason.contains(format!("SHADOW_REVIEW_SHA={oid} pants --no-pantsd export-codegen //:shadow-review").as_str()),
         "{reason}"
     );
 }

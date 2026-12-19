@@ -112,7 +112,7 @@ pub(crate) fn delegated_route() -> Route {
                     return "<a test the runner did not name>".to_string();
                 });
             panic!(
-                "{NOT_RUN_PREFIX}{test}]: this host cannot give it a delegated control group ({unavailable}); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`"
+                "{NOT_RUN_PREFIX}{test}]: this host cannot give it a delegated control group ({unavailable}); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- pants --no-pantsd export-codegen //package/cargo-shadow/cli:test`"
             );
         }
     };

@@ -94,7 +94,7 @@ type DownloadedRelease = {
 
  @example
  ```ts
- indentedDownloadLinesOf({ release: { url, sha256, path: '/root/mise.tar.gz' } });
+ indentedDownloadLinesOf({ release: { url, sha256, path: '/root/archive.tar.gz' } });
  ```
  */
 function indentedDownloadLinesOf({ release, }: { readonly release: DownloadedRelease; },): readonly string[] {
@@ -116,7 +116,7 @@ function indentedDownloadLinesOf({ release, }: { readonly release: DownloadedRel
 
  @example
  ```ts
- downloadLinesOf({ release: { url, sha256, path: '/root/mise.tar.gz' } });
+ downloadLinesOf({ release: { url, sha256, path: '/root/archive.tar.gz' } });
  ```
  */
 function downloadLinesOf({ release, }: { readonly release: DownloadedRelease; },): readonly string[] {

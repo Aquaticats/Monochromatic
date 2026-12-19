@@ -51,7 +51,7 @@ function quoteWord(value: string): string {
  
  @param gateSlotArguments - options of the limiter, empty to use its defaults
  
- @param task - mise task that runs the campaign
+ @param task - task target that runs the campaign
  
  @param taskArguments - arguments after `--` on the task's command line
  

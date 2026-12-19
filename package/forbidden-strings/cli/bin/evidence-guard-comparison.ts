@@ -99,7 +99,7 @@ function compiledSources(record: Pick<GuardRecord, 'sources'>): ReadonlyMap<stri
       if (source.path
         .includes('/bin/')) return false;
       return !source.path
-        .endsWith('/mise.toml');
+        .endsWith('/BUILD');
     })
     .map(function digestOf(source) {
       return [

@@ -3,7 +3,7 @@
 //! which landed commits get an entry,
 //! and the capped model input built from the commit's patch and the excerpts of its changed code files.
 //! Why:
-//!  This is the root `mise.toml` task `shadow-review` after its Git reads:
+//!  This is the root `BUILD` task `shadow-review` after its Git reads:
 //! the no-entry,
 //! no-code-files and review cases,
 //! the 2000-line patch cap,

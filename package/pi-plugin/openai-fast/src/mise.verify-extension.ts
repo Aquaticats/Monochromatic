@@ -269,7 +269,7 @@ const expected = expectedRegistrations(catalogSizes,);
 
  @example
  ```sh
- mise run //package/pi-plugin/openai-fast:verify:extension
+ pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:verify.extension
  ```
  */
 const {

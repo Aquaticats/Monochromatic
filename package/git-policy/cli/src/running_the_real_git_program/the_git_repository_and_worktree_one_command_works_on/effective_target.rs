@@ -266,64 +266,6 @@ pub fn uv_cache_dir(
 }
 
 /// What:
-///  Resolve mise's data directory the way mise does:
-///  `MISE_DATA_DIR`,
-///  then `XDG_DATA_HOME/mise`,
-///  then `HOME/.local/share/mise`;
-///  an empty value counts as unset.
-///       `Option<&Path>` is "a borrowed home directory or nothing";
-///       `Option<PathBuf>` is "an owned path or nothing".
-/// Why:
-///   mise keeps each tool plugin as a Git clone under `plugins/` there and updates it with a forced checkout,
-/// which the main-worktree rule would reject.
-///  The home directory is injected so tests never read the real one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function miseDataDir(environment: [string, string][], home?: string): string | undefined;
-/// ```
-pub fn mise_data_dir(
-    environment: &[(OsString, OsString)],
-    home: Option<&Path>,
-) -> Option<ToolCacheDirectory> {
-    // `if let Some(x) = ... && cond` runs only when the variable is set and the second
-    // condition also holds, like `x !== undefined && x !== ""`.
-    if let Some(explicit) = environment_value(environment, "MISE_DATA_DIR")
-        && !explicit.is_empty()
-    {
-        // `Some(...)` is the "present" variant.
-        return Some(ToolCacheDirectory {
-            path: PathBuf::from(explicit),
-            named_by: "MISE_DATA_DIR",
-        });
-    }
-    if let Some(data_home) = environment_value(environment, "XDG_DATA_HOME")
-        && !data_home.is_empty()
-    {
-        // `.join` appends one path segment and returns an owned path.
-        return Some(ToolCacheDirectory {
-            path: PathBuf::from(data_home).join("mise"),
-            named_by: "XDG_DATA_HOME",
-        });
-    }
-    // What: `let Some(x) = ... else { return None; };` unwraps the home or exits.
-    // Why:  Without any hint and without a home directory there is no data directory to exempt.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // if (home === undefined) return undefined;
-    // ```
-    let Some(home_directory) = home else {
-        // `None` is the "absent" variant.
-        return None;
-    };
-    return Some(ToolCacheDirectory {
-        path: home_directory.join(".local").join("share").join("mise"),
-        named_by: "HOME",
-    });
-}
-
-/// What:
 ///  Cargo's output directory for one build script,
 /// as the invocation's environment names it:
 ///  `OUT_DIR`,
@@ -333,7 +275,7 @@ pub fn mise_data_dir(
 ///   A crate that vendors another project clones it into this directory and runs Git there
 /// (`libghostty-vt-sys` cloned Ghostty into `OUT_DIR/ghostty-src`),
 ///  and that clone belongs to the build step rather than to the person,
-///  so a guarded command inside it is exempt as one inside uv's cache or mise's data directory is.
+///  so a guarded command inside it is exempt as one inside uv's cache is.
 ///  Cargo decides the directory,
 ///  so the value is taken verbatim,
 /// exactly as Cargo uses it;
@@ -387,7 +329,7 @@ const CARGO_BUILD_DIRECTORY_VARIABLES: &[&str] = &[
 ///   A crate that vendors another project clones it under this directory and runs Git there
 /// (`libghostty-vt-sys` cloned Ghostty under the build directory),
 ///  and a step that runs Git in that clone works in the build's own tree,
-///  so the directory is exempt as uv's cache and mise's data directory are
+///  so the directory is exempt as uv's cache is
 ///  (`#3024`,
 /// the owner's answer of 2026-11-11).
 ///  The three names are not the same setting to Cargo:
@@ -472,9 +414,6 @@ pub fn default_allowed_worktree_dirs(
     let mut directories: Vec<ToolCacheDirectory> = Vec::<ToolCacheDirectory>::new();
     if let Some(uv) = uv_cache_dir(environment, home) {
         directories.push(uv);
-    }
-    if let Some(mise) = mise_data_dir(environment, home) {
-        directories.push(mise);
     }
     // Cargo's build-script directory is the narrowest of its two: one build step's own output, not a whole build
     //  directory.

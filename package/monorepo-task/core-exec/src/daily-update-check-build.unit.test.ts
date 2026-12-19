@@ -40,7 +40,6 @@ import {
   runUpdateWithChecks,
   TYPESCRIPT_CHECK_TIMEOUT_MS,
 } from '../dist/final/node/testing-build.mjs';
-import { COMBINED_TASK_NAME, } from './build-and-lint-types-fixture.ts';
 import {
   FIXTURE_GLOBAL_LOCK,
   FIXTURE_REPOSITORY,
@@ -48,6 +47,11 @@ import {
   fixture,
   PASSES,
 } from './daily-update-checks-fixture.ts';
+
+/**
+ Name of the combined build-and-type-check task the package declares.
+ */
+const COMBINED_TASK_NAME = 'buildAndLint:types';
 
 //region Stand-ins for the commands
 

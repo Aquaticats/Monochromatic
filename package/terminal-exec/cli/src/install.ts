@@ -1,7 +1,7 @@
 /**
  Installs the built account launcher or updates an existing copy.
 
- `mise run //package/terminal-exec/cli:install` calls this entry. The work and
+ `pants --no-pantsd export-codegen //package/terminal-exec/cli:install` calls this entry. The work and
  its guards live in {@link installLauncher}; this file reads the home folder and
  prints the changes the task made, or that nothing changed.
 

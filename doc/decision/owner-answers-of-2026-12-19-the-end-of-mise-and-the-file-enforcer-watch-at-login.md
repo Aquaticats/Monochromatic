@@ -103,6 +103,50 @@ no Mac parity work blocking Linux.
 Cons:
 the Mac still runs Mise until then."
 
+Asked later the same day how the Mac comes off Mise once chromapm records macOS arm64 rows and is released,
+the owner chose "You do it over ssh (Recommended)".
+The option's text:
+"I run the steps on m1 right after chromapm's release,
+keeping copies of the shell startup file and Mise's folders so it can be undone.
+Pros:
+no wait for you;
+each tool is checked as it's installed.
+Cons:
+changes your Mac's shell setup without you watching;
+a tool with no macOS arm64 build would be missing until I find it a source."
+The steps the question named:
+over `ssh m1`,
+install the released chromapm,
+install the locked tools into the Mac's checkout,
+check that node,
+pnpm and pants start from `.cache/chromapm-bin`,
+then remove the line that activates Mise from the Mac's shell startup file and uninstall Mise and its folders,
+keeping a copy of everything removed.
+
+A read-only probe of the Mac afterwards found no checkout of this repository there,
+and the owner wrote:
+"Mac probably doesn't have a checkout of this repo."
+and then
+"Feel free to make mac have the checkout."
+The same probe found that the Mac's Mise is installed from Homebrew,
+is activated by the first line of the Mac's zsh startup file,
+and answers only `node` and `claude-code`,
+both at "latest",
+from its global configuration;
+the other tools it holds have no configuration that asks for them.
+
+Asked what replaces Mise as the Mac's source of Claude Code,
+the owner chose "Homebrew claude-code (stable)",
+against the recommendation of Claude Code's own installer.
+The option's text:
+"`brew install --cask claude-code`.
+Pros:
+skips releases with major regressions.
+Cons:
+about a week behind the latest you use today,
+and no automatic updates."
+So the Mac's `claude` comes from that cask and moves only with `brew upgrade claude-code`.
+
 ## When the held old issues may start
 
 The owner chose "Wait for the Mac too",

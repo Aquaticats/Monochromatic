@@ -85,7 +85,7 @@ await describe({
       name: 'splitSegments drops empty segments without resolving dot segments',
       fn: async () => {
         expect(splitSegments('/repo//pkg/',),).toEqual(['repo', 'pkg',],);
-        expect(splitSegments('/repo/pkg/../mise.toml',),).toEqual(['repo', 'pkg', '..', 'mise.toml',],);
+        expect(splitSegments('/repo/pkg/../BUILD',),).toEqual(['repo', 'pkg', '..', 'BUILD',],);
         expect(splitSegments('/',),).toEqual([],);
       },
     },),

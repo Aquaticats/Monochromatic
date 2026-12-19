@@ -28,7 +28,7 @@ use super::model::{
 };
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     by_name,
@@ -148,7 +148,7 @@ pub fn resolve_crate(
 /// the text is locked as it stands,
 /// exact version or not.
 /// A wheel bootstrap also records the wheel's URL and SHA-256 from the same document's `urls`,
-/// for the four Linux platforms.
+/// for the four Linux platforms and macOS arm64.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -197,7 +197,7 @@ pub fn resolve_pypi(
 
 /// The wheel artifact rows of a release document:
 /// its pure-Python wheel,
-/// recorded for the four Linux platforms.
+/// recorded for the four Linux platforms and macOS arm64.
 fn wheel_rows(
     document: &Value,
     url: &str,
@@ -222,7 +222,7 @@ fn wheel_rows(
             continue;
         }
         let mut rows: Vec<(String, Artifact)> = Vec::new();
-        for platform in LINUX_PLATFORMS {
+        for platform in PLATFORMS {
             rows.push((
                 platform.to_string(),
                 Artifact {

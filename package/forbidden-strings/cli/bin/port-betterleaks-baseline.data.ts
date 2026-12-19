@@ -57,7 +57,7 @@ export const HEADER: string = `# forbidden-strings built-in baseline deny-list.
 #      package/forbidden-strings/core.bench/src/bin/ rewrites each body
 #      into the forbidden-regex dialect and writes this file.
 # Re-generate via:
-#   mise run //package/forbidden-strings/cli:generate:rules
+#   pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.rules
 #
 # Composition:
 #   - This file ports the betterleaks default ruleset into the

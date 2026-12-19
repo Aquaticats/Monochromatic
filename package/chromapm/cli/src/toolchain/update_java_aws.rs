@@ -30,11 +30,13 @@ use super::update_github::{
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
     LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     get_json,
     hash_download,
     is_arm64,
+    is_macos,
     is_musl,
     text_at,
 };
@@ -58,7 +60,9 @@ fn jdk_asset_name(
     platform: &str,
 ) -> String {
     let arch: &str = if is_arm64(platform) { "aarch64" } else { "x64" };
-    let os: &str = if is_musl(platform) {
+    let os: &str = if is_macos(platform) {
+        "mac"
+    } else if is_musl(platform) {
         "alpine-linux"
     } else {
         "linux"
@@ -73,10 +77,11 @@ fn jdk_asset_name(
 /// Resolves the Temurin JDK for a major line (`java:temurin@21`) or for one release (`java:temurin@21.0.13+9`):
 /// the newest release the Adoptium API lists for the major version,
 /// then the GitHub release of that tag in `adoptium/temurin<major>-binaries`,
-/// with the archive of each Linux platform picked by name and its digest taken from the asset.
+/// with the archive of each recorded platform picked by name and its digest taken from the asset.
 /// Why:
 /// The lock's version is `temurin-<release>.0.LTS`,
-/// and glibc and musl platforms use the `linux` and `alpine-linux` builds.
+/// glibc and musl platforms use the `linux` and `alpine-linux` builds,
+/// and macOS arm64 uses the `aarch64_mac` build.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -110,7 +115,7 @@ pub fn resolve_java(
     let repo: String = format!("adoptium/temurin{major}-binaries");
     let release: Value = release_by_tag(ctx, &repo, &format!("jdk-{core}"))?;
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
-    for platform in LINUX_PLATFORMS {
+    for platform in PLATFORMS {
         let name: String = jdk_asset_name(&major, &core, platform);
         let Some(asset) = find_asset(&release, &name) else {
             return Err(ResolveError::Failed(format!(

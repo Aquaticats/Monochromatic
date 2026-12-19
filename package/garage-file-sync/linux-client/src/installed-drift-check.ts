@@ -248,7 +248,7 @@ export async function checkInstalled({
     if (stats === undefined) {
       return [{
         target: copy.target,
-        problem: `missing: ${copy.target} was never installed; run mise run //package/garage-file-sync/linux-client:install`,
+        problem: `missing: ${copy.target} was never installed; run pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:install`,
       },];
     }
     if (stats.isSymbolicLink()) {

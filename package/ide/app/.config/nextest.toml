@@ -1,6 +1,6 @@
 # cargo-nextest reads this file from the package directory: the package is its own workspace root ([workspace] in
 # Cargo.toml), and the tasks run nextest with that directory as the working directory.
-# bin/check-nextest-config.ts (mise run test:nextest-config) proves it inside the build container.
+# bin/check-nextest-config.ts (pants --no-pantsd export-codegen //package/ide/app:test.nextest-config) proves it inside the build container.
 
 # A test that hangs is killed instead of running for hours.
 # The cap is 1800 seconds (a 120 second period, 15 periods), far above the slowest legitimate test measured:

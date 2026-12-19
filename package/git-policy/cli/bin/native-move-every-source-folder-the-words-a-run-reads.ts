@@ -45,7 +45,7 @@ export type TheWordsThisCommandReads = {
    */
   readonly 'group'?: string;
   /**
-   The folders beside the crate whose TypeScript and `mise.toml` name source paths.
+   The folders beside the crate whose TypeScript and `BUILD` name source paths.
    */
   readonly 'beside-the-crate': readonly string[];
   /**

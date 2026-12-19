@@ -374,7 +374,7 @@ fn linked_worktree_exempts_an_allowed_tool_cache() {
     let mut exempt: ShippedChecks<ScriptedFacts> = checks(&["reset", "--hard"], facts.clone());
     exempt.allowed_worktree_dirs = vec![ToolCacheDirectory {
         path: cache,
-        named_by: "MISE_DATA_DIR",
+        named_by: "UV_CACHE_DIR",
     }];
     assert_eq!(
         exempt.check(PolicyId::LinkedWorktreeOnly, Trigger::PreForward),

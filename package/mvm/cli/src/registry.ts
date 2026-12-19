@@ -297,7 +297,7 @@ export const WINFSP_FILENAME = 'winfsp.msi';
  Cached filename for `mise.exe`, which the Windows guest images carry for the
  lifecycle tests.
  */
-export const MISE_WINDOWS_FILENAME = 'mise.exe';
+export const WINDOWS_TOOL_RUNNER_FILENAME = 'mise.exe';
 
 //region Built-in image registry
 
@@ -454,7 +454,7 @@ export const IMAGE_FILE_NAMES_MVM_MADE: ReadonlySet<string> = new Set([
     .flatMap(imageFileNamesOf),
   VIRTIO_WIN_FILENAME,
   WINFSP_FILENAME,
-  MISE_WINDOWS_FILENAME,
+  WINDOWS_TOOL_RUNNER_FILENAME,
 ],);
 
 /**

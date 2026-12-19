@@ -26,7 +26,7 @@ import { folderOfPath, } from './ci-push-checks-paths.ts';
 export const BUILD_ROOT_INPUTS: readonly string[] = [
   '.browserslistrc',
   'browserslist-data.lock.json',
-  'mise.toml',
+  'pants.toml',
   'node.config.json',
   'package.json',
   'pnpm-lock.yaml',

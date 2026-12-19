@@ -335,10 +335,10 @@ await describe({
                 return await readFile(path, 'utf8');
               },
             });
-            // The release tasks are the mise tasks that run the dispatch command with `--crate <name>`; the
+            // The release tasks are the Pants targets that run the dispatch command with `--crate <name>`; the
             // registry lists exactly the crates they name.
             const repositoryRoot = resolve(import.meta.dirname, '..', '..', '..', '..');
-            const taskFiles = await Array.fromAsync(glob('package/**/mise.toml', {
+            const taskFiles = await Array.fromAsync(glob('package/**/BUILD', {
               cwd: repositoryRoot,
               exclude: ['**/node_modules/**'],
             }));

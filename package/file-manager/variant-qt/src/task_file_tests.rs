@@ -1,27 +1,27 @@
 //! What:
-//!  guards on this package's mise task file for cross-platform Qt discovery.
+//!  guards on this package's BUILD target definitions for cross-platform Qt discovery.
 //! Why:
-//!  every task inherits the task file's environment,
+//!  every target carries its own environment,
 //!  so a machine-specific
 //!  QMAKE path or an unconditional Wayland platform would break other hosts
 //!  before the application or its tests run.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! describe('mise task environment', () => { ... });
+//! describe('Pants target environment', () => { ... });
 //! ```
 
 /// What:
-///  the package task file embedded at compile time,
-///  the same file mise reads.
+///  the package BUILD file embedded at compile time,
+///  the same file Pants reads.
 /// Why:
 ///  the assertions compare the shipped task environment without running mise.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const taskFile = readFileSync(new URL('../mise.toml', import.meta.url), 'utf8');
+/// const taskFile = readFileSync(new URL('../BUILD', import.meta.url), 'utf8');
 /// ```
-const TASK_FILE: &str = include_str!("../mise.toml");
+const TASK_FILE: &str = include_str!("../BUILD");
 
 /// What:
 ///  the Fedora-only absolute qmake path the task file used to pin.
@@ -77,7 +77,7 @@ const WAYLAND_SESSION_READ: &str = "process.env.WAYLAND_DISPLAY";
 fn qmake_is_not_pinned_to_a_host_path() {
     assert!(
         !TASK_FILE.contains(PINNED_FEDORA_QMAKE),
-        "mise.toml still pins QMAKE to the Fedora path"
+        "BUILD still pins QMAKE to the Fedora path"
     );
 }
 
@@ -98,10 +98,10 @@ fn qmake_is_not_pinned_to_a_host_path() {
 fn wayland_platform_is_only_forced_in_a_wayland_session() {
     assert!(
         !TASK_FILE.contains(UNCONDITIONAL_WAYLAND_PLATFORM),
-        "mise.toml still forces QT_QPA_PLATFORM for every session"
+        "BUILD still forces QT_QPA_PLATFORM for every session"
     );
     assert!(
         TASK_FILE.contains(WAYLAND_SESSION_READ),
-        "mise.toml does not read the session's Wayland display before choosing the Qt platform"
+        "BUILD does not read the session's Wayland display before choosing the Qt platform"
     );
 }

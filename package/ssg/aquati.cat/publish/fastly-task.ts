@@ -375,7 +375,7 @@ async function runStep({
   }
   catch (error) {
     throw new Error(
-      `publish:fastly step '${String(stepName,)}' did not finish: ${String(error,)}. Nothing after it ran, so live still serves the previous collection unless the step that failed was the clean; a step that could not start at all usually means the app's dependencies are missing, which \`mise run prepare:pnpm\` installs.`,
+      `publish:fastly step '${String(stepName,)}' did not finish: ${String(error,)}. Nothing after it ran, so live still serves the previous collection unless the step that failed was the clean; a step that could not start at all usually means the app's dependencies are missing, which \`pants --no-pantsd export-codegen //package/ssg/aquati.cat:prepare.pnpm\` installs.`,
       { cause: error, },
     );
   }

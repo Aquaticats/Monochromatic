@@ -1,6 +1,7 @@
 /**
- Every active-tree `*.expensive.unit.test.ts` file has an owner that names it: a package task body or the package README's
- documented command. Without one, the default unit runner skips the file and nothing in the repository runs it (TRV).
+ Every active-tree `*.expensive.unit.test.ts` file has an owner that names it: a package Pants target or the package
+ README's documented command. Without one, the default unit runner skips the file and nothing in the repository runs it
+ (TRV).
 
  @module
  */
@@ -18,15 +19,15 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 
 /**
- One task table of a package's `mise.toml`: its name and the lines beneath it.
+ One Pants target block of a package's `BUILD`: its name and the block text.
  */
-type TaskSection = {
+type TaskBlock = {
   /**
-   Task name without the table prefix or quotes.
+   Target name without its address prefix.
    */
   readonly name: string;
   /**
-   Lines under the task header, up to the next table.
+   The target block's lines.
    */
   readonly body: string;
 };
@@ -40,7 +41,7 @@ type ExpensiveTestOwner = {
    */
   readonly path: string;
   /**
-   Task names whose bodies name the file.
+   Target names whose blocks name the file.
    */
   readonly taskNames: readonly string[];
   /**
@@ -55,45 +56,43 @@ type ExpensiveTestOwner = {
 const repositoryRoot = fileURLToPath(new URL('../../../../', import.meta.url,),);
 
 /**
- Sentinel for no task table being open while parsing.
+ Splits a `BUILD` file into its `adhoc_tool` target blocks.
+
+ @param source - the `BUILD` text
+
+ @returns every target name and block body in file order
  */
-const OUTSIDE_TASK_TABLE: unique symbol = Symbol('scanner is outside every task table',);
-
-/**
- Splits a `mise.toml` into its top-level task tables.
-
- @param source - the `mise.toml` text
-
- @returns every task header and its body lines
- */
-function taskSectionsOf(source: string,): TaskSection[] {
-  const sections: TaskSection[] = [];
-  let currentName: string | typeof OUTSIDE_TASK_TABLE = OUTSIDE_TASK_TABLE;
-  let currentLines: string[] = [];
-  const closeSection = (): void => {
-    if (currentName !== OUTSIDE_TASK_TABLE)
-      sections.push({ name: currentName, body: currentLines.join('\n',), },);
-    currentName = OUTSIDE_TASK_TABLE;
-    currentLines = [];
-  };
-  for (const line of source.split('\n',)) {
-    if (line.startsWith('[',) && line.endsWith(']',) && (line.includes('"',) || line.startsWith('[tasks.',))) {
-      closeSection();
-      if (line.startsWith('[tasks.',)) {
-        currentName = line.slice('[tasks.'.length, (-1),)
-          .replaceAll('"', '');
-      }
-      continue;
+function taskSectionsOf(source: string,): TaskBlock[] {
+  const sections: TaskBlock[] = [];
+  const openMarker = 'adhoc_tool(';
+  const closeMarker = '\n)';
+  let from = 0;
+  while (from < source.length) {
+    const open = source.indexOf(openMarker, from,);
+    if (open === (-1)) break;
+    const close = source.indexOf(closeMarker, open + openMarker.length,);
+    if (close === (-1)) break;
+    const body = source.slice(open, close + closeMarker.length,);
+    const nameLine = body.split('\n',)
+      .map(function trimLine(line,) {
+        return line.trim();
+      },)
+      .find(function isName(line,) {
+        return line.startsWith('name="',);
+      },);
+    if (nameLine !== undefined) {
+      sections.push({
+        name: nameLine.slice('name="'.length, -2,),
+        body,
+      },);
     }
-    if ((currentName !== OUTSIDE_TASK_TABLE) && (!line.trimStart().startsWith('#',)))
-      currentLines.push(line,);
+    from = close + closeMarker.length;
   }
-  closeSection();
   return sections;
 }
 
 /**
- Reads the active-tree expensive test files and whether a package task or README names each one.
+ Reads the active-tree expensive test files and whether a package target or README names each one.
  */
 const owners: readonly ExpensiveTestOwner[] = await Promise.all(
   (await Array.fromAsync(glob(
@@ -106,11 +105,11 @@ const owners: readonly ExpensiveTestOwner[] = await Promise.all(
         .join('/',);
       const relativeInPackage = segments.slice(3,)
         .join('/',);
-      const [miseText, readmeText] = await Promise.all([
-        readFile(join(repositoryRoot, packagePath, 'mise.toml',), 'utf8',),
+      const [buildText, readmeText] = await Promise.all([
+        readFile(join(repositoryRoot, packagePath, 'BUILD',), 'utf8',),
         readFile(join(repositoryRoot, packagePath, 'README.md',), 'utf8',),
       ],);
-      const taskNames = taskSectionsOf(miseText,)
+      const taskNames = taskSectionsOf(buildText,)
         .filter((section,) => section.body.includes(relativeInPackage,),)
         .map((section,) => section.name,);
       return {
@@ -136,7 +135,7 @@ await describe({
         fn: async () => {
           expect({
             condition: (owner.taskNames.length > 0) || owner.documentedInReadme,
-            message: `${owner.path} is skipped by the default runner and no package task (${owner.taskNames.join(', ',) || 'none'}) or README command names it`,
+            message: `${owner.path} is skipped by the default runner and no package target (${owner.taskNames.join(', ',) || 'none'}) or README command names it`,
           },).toHaveProperty('condition', true,);
         },
       },);

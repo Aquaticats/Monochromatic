@@ -19,7 +19,7 @@
  import { parseTomlEdit, tomlStringify } from '\@monochromatic-dev/toml-edit-core';
  import { readFile } from 'node:fs/promises';
  
- const source = await readFile('mise.toml', 'utf8',);
+ const source = await readFile('BUILD', 'utf8',);
  const edit = parseTomlEdit({ source, },);
  const text = tomlStringify({ edit, },);
  // text === source

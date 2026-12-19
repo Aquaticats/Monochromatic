@@ -45,9 +45,10 @@ use super::super::the_command_a_remedy_prints::the_command;
 /// which are the names no release can give this platform a row with.
 use super::super::update_github_assets::the_kinds_of_names_the_chooser_drops;
 /// Imports the platform ids a lock records,
-/// and the reader that says whether one names a `musl` machine.
+/// and the readers that say whether one names a `musl` or a macOS machine.
 use super::super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
+    is_macos,
     is_musl,
 };
 /// Imports the lookup of one plan row by its id,
@@ -238,19 +239,26 @@ fn the_family_of_the_id(platform: &str) -> &str {
 }
 
 /// What:
-/// The family every platform id the lock records names,
+/// The families every platform id the lock records names,
 /// read from the table the lock is written from.
 /// Why:
 /// The `os` example says which machines an entry stays for,
-/// and those are the machines the lock records rows for,
-/// so the list it shows is that family rather than a word spelled here.
+/// and those are the families the lock records rows for,
+/// so the list it shows is that list rather than a word spelled here.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theFamilyTheLockRecords(): string
+/// function theFamiliesTheLockRecords(): string[]
 /// ```
-fn the_family_the_lock_records() -> &'static str {
-    return LINUX_PLATFORMS[0].split('-').next().unwrap_or("");
+fn the_families_the_lock_records() -> Vec<&'static str> {
+    let mut families: Vec<&'static str> = Vec::new();
+    for platform in PLATFORMS {
+        let family: &str = platform.split('-').next().unwrap_or("");
+        if !families.contains(&family) {
+            families.push(family);
+        }
+    }
+    return families;
 }
 
 /// What:
@@ -268,15 +276,16 @@ fn the_family_the_lock_records() -> &'static str {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function noRowRefusal(scope: Scope, tool: LockedTool, platform: string): Error {
-///   const recorded = LINUX_PLATFORMS.join(', ');
+///   const recorded = PLATFORMS.join(', ');
 ///   const parts = [`the toolchain lock has no artifact for ${tool.id} on ${platform}.`];
-///   if (!LINUX_PLATFORMS.includes(platform)) parts.push(`... four Linux platforms only ...`);
+///   if (!PLATFORMS.includes(platform)) parts.push(`... four Linux platforms and macOS arm64 only ...`);
 ///   else if (isMusl(platform)) parts.push(`... says Linux, this CPU and musl ...`);
+///   else if (isMacos(platform)) parts.push(`... says macOS and arm64 ...`);
 ///   else parts.push(`... says Linux and this CPU ...`);
-///   if (LINUX_PLATFORMS.includes(platform)) parts.push(`... a name that says ${kinds} is dropped ...`);
+///   if (PLATFORMS.includes(platform)) parts.push(`... a name that says ${kinds} is dropped ...`);
 ///   parts.push(`... never from the host the resolution runs on ...`);
 ///   parts.push(`options.asset ... can let a GPU build's name through ... cannot give this platform a name ...`);
-///   if (LINUX_PLATFORMS.includes(platform)) parts.push(`- update alone ... or name a version ...`);
+///   if (PLATFORMS.includes(platform)) parts.push(`- update alone ... or name a version ...`);
 ///   if (ownTool && isMusl(platform)) parts.push(`- a musl archive comes from a release job that lists the target ...`);
 ///   parts.push(`- set the request and the route together ... or delete the entry ...`);
 ///   parts.push(`- ... needs cargo and cargo-binstall on PATH ... pnpm, uv or go row ...`);
@@ -290,15 +299,15 @@ fn the_no_row_refusal(
     tool: &LockedTool,
     platform: &str,
 ) -> ToolchainError {
-    // What: the four platform ids a lock records, written as one list between brackets, the way prose quotes them.
+    // What: the platform ids a lock records, written as one list between brackets, the way prose quotes them.
     // Why: "why is my platform not in the lock" is answered by that list, and it is read from the one table the
-    //  lock is written from, so a fifth platform would be named here without this sentence changing.
+    //  lock is written from, so a platform added to that table is named here without this sentence changing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recorded = LINUX_PLATFORMS.join(', ');
+    // const recorded = PLATFORMS.join(', ');
     // ```
-    let recorded: String = LINUX_PLATFORMS.join(", ");
+    let recorded: String = PLATFORMS.join(", ");
     // What: `Vec<String>` is a growable list, held on the heap, whose items are owned `String`s (the sibling of
     //  `&[String]`, a borrowed list, and of `[String; N]`, a fixed-length array).
     // Why: the parts of the refusal are built one at a time, and their number depends on the platform, so a list
@@ -326,9 +335,9 @@ fn the_no_row_refusal(
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recordedPlatform = LINUX_PLATFORMS.includes(platform);
+    // const recordedPlatform = PLATFORMS.includes(platform);
     // ```
-    let is_recorded: bool = LINUX_PLATFORMS.contains(&platform);
+    let is_recorded: bool = PLATFORMS.contains(&platform);
     // What: the rule line, chosen by the arm this platform is in.
     // Why: the row a platform gets is decided by the platform id and by the names a release carries, and each arm
     //  names every condition the chooser applies to it, because one clause of several is a rule a person cannot act on.
@@ -337,21 +346,28 @@ fn the_no_row_refusal(
     // ```ts
     // if (!recorded) parts.push(`... whatever a release names.`);
     // else if (isMusl(platform)) parts.push(`... says Linux, this CPU and musl ...`);
+    // else if (isMacos(platform)) parts.push(`... says macOS and arm64 ...`);
     // else parts.push(`... says Linux and this CPU ...`);
     // ```
+    let recorded_platforms: &str = "the four Linux platforms and macOS arm64 only";
     if !is_recorded {
         lines.push(format!(
-            "The lock records a downloaded tool for the four Linux platforms only ({recorded}), \
+            "The lock records a downloaded tool for {recorded_platforms} ({recorded}), \
              so it can hold no row for {platform} whatever a release names."
         ));
     } else if is_musl(platform) {
         lines.push(format!(
-            "The lock records a downloaded tool for the four Linux platforms only ({recorded}), and a `-musl` platform \
+            "The lock records a downloaded tool for {recorded_platforms} ({recorded}), and a `-musl` platform \
              takes an asset only when its name says Linux, this CPU and `musl`, so the lock holds no row for {platform}."
+        ));
+    } else if is_macos(platform) {
+        lines.push(format!(
+            "The lock records a downloaded tool for {recorded_platforms} ({recorded}), and this platform's row \
+             needs an asset whose name says macOS and arm64, so the lock holds no row for {platform}."
         ));
     } else {
         lines.push(format!(
-            "The lock records a downloaded tool for the four Linux platforms only ({recorded}), and this platform's row \
+            "The lock records a downloaded tool for {recorded_platforms} ({recorded}), and this platform's row \
              needs an asset whose name says Linux and this CPU, so the lock holds no row for {platform}."
         ));
     }
@@ -390,7 +406,7 @@ fn the_no_row_refusal(
     // ```ts
     // parts.push(isRecorded
     //   ? '`options.asset` narrows ... cannot give this platform a name the release does not carry.'
-    //   : '`options.asset` narrows ... and no name it matches gives this platform a row: the lock records the four Linux platforms only.');
+    //   : '`options.asset` narrows ... and no name it matches gives this platform a row: the lock records the four Linux platforms and macOS arm64 only.');
     // ```
     if is_recorded {
         lines.push(
@@ -402,7 +418,7 @@ fn the_no_row_refusal(
     } else {
         lines.push(format!(
             "`options.asset` narrows the names the chooser may pick from, and no name it matches gives {platform} a \
-             row: the lock records the four Linux platforms only."
+             row: the lock records the four Linux platforms and macOS arm64 only."
         ));
     }
     // What: the plan file this run reads, shown the way every printed path is.
@@ -582,8 +598,8 @@ fn the_no_row_refusal(
         // else parts.push(`- Leave this platform out of the entry ... a ${own} host is left out by \`"os": ["${recorded}"]\` ... or delete the entry ...`);
         // ```
         let its_own: &str = the_family_of_the_id(platform);
-        let the_recorded_machines: &str = the_family_the_lock_records();
-        if its_own == the_recorded_machines {
+        let recorded_families: Vec<&'static str> = the_families_the_lock_records();
+        if recorded_families.contains(&its_own) {
             lines.push(format!(
                 "- The plan has no field that leaves out one CPU of a family: `os` limits an entry to whole families, \
                  so a list without `{its_own}` leaves out every {its_own} machine that reads the plan, this one included, \
@@ -592,10 +608,15 @@ fn the_no_row_refusal(
                  machine the program and leaves the entry refused."
             ));
         } else {
+            let mut quoted: Vec<String> = Vec::new();
+            for family in &recorded_families {
+                quoted.push(format!("\"{family}\""));
+            }
+            let the_recorded_machines: String = quoted.join(", ");
             lines.push(format!(
                 "- Leave this platform out of the entry, which keeps it for the machines it is for: set its `os` to a \
                  family list this platform is not in (a {its_own} host is left out by \
-                 `\"os\": [\"{the_recorded_machines}\"]`), and the install after that writes the lock with the entry \
+                 `\"os\": [{the_recorded_machines}]`), and the install after that writes the lock with the entry \
                  still in it and its new `os`, because `os` is read when the entry is resolved; or delete the entry \
                  from {plan_file}, and the next install writes the lock without it."
             ));

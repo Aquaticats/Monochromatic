@@ -2,7 +2,7 @@
 //
 // `conformance/expected.json` holds what the real package answered, inside a container, for every case of
 // `conformance/cases.json`, over the same caniuse-lite and node-releases revision as the committed fixtures and the
-// lock. Regenerate it with `mise run //package/browserslist/core-rust:conformance:regenerate`.
+// lock. Regenerate it with `pants --no-pantsd export-codegen //package/browserslist/core-rust:conformance.regenerate`.
 //
 // In TS you'd write (pseudocode):
 //   for (const testCase of expected.cases) expect(resolve(testCase.config, data)).toEqual(testCase.npm.result);

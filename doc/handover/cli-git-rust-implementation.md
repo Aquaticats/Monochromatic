@@ -186,6 +186,141 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
+### The coordinating session's open work (2026-12-19T15:02:57-05:00)
+
+This section supersedes the running and queued lists of the 09:30:16 section after it.
+
+#### The chain that releases the old-issue hold
+
+The owner's hold covers every issue filed before 2026-12-18T22:51:20-05:00
+and lifts only when Mise is gone from the repository,
+this workstation and the Mac
+(`doc/planning/the-end-of-mise.md`,
+"When the old issues may start").
+Steps 1 to 11 and 3b are on `main`;
+step 10 landed at 14:56:35.
+`task-run` is gone:
+step 29's live-scope search prints nothing,
+and the ignored leftover folder `package/monorepo-task/cli` was deleted at 15:00.
+What is left runs in this order:
+
+1.  Step 12,
+    agent `mise-step-12-active-mise-configuration-deleted`,
+    finished at 15:08 with every check of the step but the clean checkout without Mise,
+    which belongs to step 13;
+    it lands after the `chromapm` macOS rows,
+    because the landing chain started at 14:57 starts each landing through `mise run`.
+2.  Step 13 on this workstation,
+    after step 12 lands.
+    Read at 15:02:
+    `toolchain-daily-update.service` runs `/usr/bin/mise run chromapm:update:daily`,
+    `xinyanchen-preview.service` runs `/usr/bin/mise run preview`,
+    `~/.bashrc` has two lines naming Mise,
+    and the brief starter units and their 22:49:13 timer set `MISE_PATH` and `MISE_BIN`,
+    so the starter's launcher must stop needing Mise before Mise goes:
+    `start-a-batch.py` in the state folder starts each agent with `mise exec -- node`.
+    Its replacement waits for `environment-launcher-command-starts-without-mise`,
+    queued 15:06:
+    the docs say `launcher exec -- <program>`,
+    but at 15:05 nothing provided a `launcher` command
+    (no `node_modules/.bin/launcher`,
+    no root dependency,
+    the package's `dist` unbuilt).
+3.  A chromapm release carrying the macOS arm64 rows
+    (branch `feat/chromapm-records-macos-arm64-tool-rows`,
+    landing third in the chain started at about 14:57).
+4.  The Mac,
+    by the coordinating session over `ssh m1`
+    (the owner's "You do it over ssh (Recommended)" of 2026-12-19,
+    quoted in the decision record).
+    Read at 15:02:
+    macOS 27.2.1 on arm64,
+    Mise from Homebrew at `/opt/homebrew/bin/mise`,
+    activated by the first line of `~/.zshrc`,
+    with `~/.config/mise`,
+    `~/.local/share/mise` and `~/.local/state/mise`;
+    the Mac's checkout is at neither `~/Monochromatic` nor `/Volumes/MacData/Monochromatic`,
+    so find it before the switch.
+
+#### Running and landing
+
+- Landing in turn from about 14:57:
+  `fix/core-exec-every-command-case-after-the-noon-landings`
+  (the every-command case failed because a cached build replay left `dist` absent),
+  `fix/issue-7054-merge-and-daily-update-keep-catalog-entries`
+  (the wrapper saves a merge for later while the daily update holds its run lock),
+  then the chromapm macOS rows.
+  The next wrapper alpha carries 7010,
+  7019,
+  7034,
+  7038,
+  7055 and 7054 once 7054 lands.
+- `pants-task-targets-take-arguments-again`:
+  task targets take arguments again through `pants run` (`mvm/cli:run -- --help` prints the full usage);
+  sent back at 14:57 because the landing tool still runs every check through `export-codegen`,
+  which breaks on the targets it moved to `run_shell_command`.
+  Land it only after the landing tool picks the invocation by target kind.
+- `old-toolchain-bin-folder-name-leaves-launcher-and-watch`,
+  queued 15:01:
+  `//:lint.chromapm-cache-folder-names` has been red on `main` since the environment launcher landed at 10:04,
+  on three lines naming the old `.cache/toolchain-bin`
+  (a link to `chromapm-bin` on this machine).
+- The landing lock serves waiters in arrival order since 14:59:25.
+- Wrapper `0.6.1-alpha.118` (7054,
+  7055,
+  7010,
+  7019,
+  7034,
+  7038):
+  release run 50534582296 dispatched at about 15:15 after a green dry run;
+  the unit `release-wrapper-alpha-118-after-publish-20261219` waits for its publish,
+  then locks,
+  installs,
+  commits the lock,
+  replaces root's copy and runs the gate at Beam with the prefix `gz`,
+  logging to `release-wrapper-118.out` and `rented-gate-118.log` in the state folder.
+- `feat/chromapm-records-macos-arm64-tool-rows` is on `main` (`20f1be23e04`) with no landing checks run:
+  the checks worktree's relink failed three tries,
+  and the landing tool then printed `DID NOT LAND`.
+  Its checks ran on `main` by hand at 15:17:
+  `lint.types`,
+  `lint.clippy` and `test` (1543 passed) green,
+  `//:chromapm.lock.check` red,
+  because the installed chromapm 0.3.0-alpha.6 refuses the new rows
+  ("\"macos-arm64\" is not a platform id").
+  So the lock and plan went back to their content before the merge at about 15:19,
+  keeping the code;
+  copies with the rows are in the state folder's `keep/`.
+  The rows return after chromapm 0.3.0-alpha.7,
+  whose dry run starts after that commit.
+  `commit-service-relink-of-the-landing-checks-worktree-fails`
+  and `landing-verdict-says-merged-with-checks-not-run` are queued for the two landing defects.
+
+#### Running the driver's commands without Mise
+
+Step 12 deletes the `mise.toml` files that define the driver's Mise tasks,
+so from 15:12 on 2026-12-19 the coordinating session runs them directly:
+`PATH` is the launcher's declared entries
+(`package/environment/launcher/repository-declaration.json` without the old `toolchain-bin`)
+plus the 53 folders of `.cache/package-bin-dirs.json`,
+written to `mise-free-path.txt` in the state folder;
+`pi` resolves only through those package folders.
+From `package/pi-shared/subagent-driver`,
+`env PATH="$(cat <state folder>/mise-free-path.txt)" ../../../.cache/chromapm-bin/node src/<command>.ts <arguments>`
+runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
+the watch,
+the send-back and the report printer
+(`print-the-whole-final-message-of-a-run.ts`,
+whose output matched the Mise route's at 15:10).
+The launcher replaces this once `launcher` is a command.
+
+#### Measured at 14:58
+
+Today's 76 landings spent 130 minutes on checks in all,
+under two minutes each on average,
+so landing is not what limits the work;
+the hold is.
+
 ### The coordinating session's open work (2026-12-19T09:30:16-05:00)
 
 This section replaces nothing below it;

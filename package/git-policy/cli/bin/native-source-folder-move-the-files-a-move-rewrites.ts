@@ -53,7 +53,7 @@ async function aFolderStandsAt({ path, }: {
 }
 
 /**
- The folders of this package whose TypeScript and `mise.toml` files name the crate's sources.
+ The folders of this package whose TypeScript and `BUILD` files name the crate's sources.
  */
 const HARNESS_FOLDERS: readonly string[] = [
   'bin',
@@ -100,7 +100,7 @@ async function harnessFilesOf({
 }
 
 /**
- The TypeScript and `mise.toml` files of one folder that names the crate's sources.
+ The TypeScript and `BUILD` files of one folder that names the crate's sources.
 
  @param root - the folder's own path
 
@@ -224,11 +224,11 @@ export async function everyEntryUnder({
 
 /**
  Every file the rewrite reads: the crate's sources and ledgers, its two release documents, and the TypeScript and
- `mise.toml` paths of the folders that name sources.
+ `BUILD` paths of the folders that name sources.
 
  @param crateRoot - the crate's own root, which names every folder this reading walks
 
- @param besideTheCrate - the folders beside the crate whose TypeScript and `mise.toml` name its sources
+ @param besideTheCrate - the folders beside the crate whose TypeScript and `BUILD` name its sources
 
  @returns every file's absolute path, each once
 
@@ -258,13 +258,13 @@ export async function filesToRewrite({
     return path.endsWith('.rs',) || path.endsWith('.txt',);
   },);
   /**
-   The TypeScript and `mise.toml` files of this package's harness folders, and of every folder beside the crate that
+   The TypeScript and `BUILD` files of this package's harness folders, and of every folder beside the crate that
    names this crate's sources, such as the fuzz drivers.
    */
   const harness: readonly string[] = [
     join(
       crateRoot,
-      'mise.toml',
+      'BUILD',
     ),
     ...(await Promise.all([
       ...HARNESS_FOLDERS.map(function filesOf(folder) {

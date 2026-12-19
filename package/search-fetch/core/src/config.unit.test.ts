@@ -166,7 +166,7 @@ await describe({
 
         expect(requireError(caught,).name,).toBe('SearchFetchMigrationRequiredError',);
         expect(requireError(caught,).message,).toContain('exaApiKey',);
-        expect(requireError(caught,).message,).toContain('mise run secrets:migrate',);
+        expect(requireError(caught,).message,).toContain('pants --no-pantsd export-codegen //package/search-fetch/core:secrets.migrate',);
         expect(requireError(caught,).message,).not.toContain(DEPRECATED_SENTINEL,);
       },
     },),
@@ -202,7 +202,7 @@ await describe({
         }
 
         expect(requireError(caught,).message,).toContain('linkupApiKey',);
-        expect(requireError(caught,).message,).toContain('mise run secrets:migrate',);
+        expect(requireError(caught,).message,).toContain('pants --no-pantsd export-codegen //package/search-fetch/core:secrets.migrate',);
       },
     },),
     it({

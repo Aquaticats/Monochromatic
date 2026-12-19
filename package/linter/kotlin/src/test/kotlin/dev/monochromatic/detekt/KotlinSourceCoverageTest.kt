@@ -11,15 +11,15 @@ import java.io.File
  */
 class KotlinSourceCoverageTest {
     /**
-     * The `mise.toml` task inputs cover every non-test Kotlin source of each
+     * The `BUILD` target inputs cover every non-test Kotlin source of each
      * package declaring `detektCheck`.
      */
     @Test
-    fun miseTasksCoverEveryNonTestKotlinSource() {
-        assertCoverage("mise.toml")
+    fun buildTargetsCoverEveryNonTestKotlinSource() {
+        assertCoverage("BUILD")
     }
 
-    /** Checks the mise task inputs across every package that declares a detekt scan. */
+    /** Checks the BUILD target inputs across every package that declares a detekt scan. */
     private fun assertCoverage(taskFileName: String) {
         val repoRoot = repositoryRoot()
         val packages = packageDirectories(repoRoot)
@@ -95,7 +95,7 @@ class KotlinSourceCoverageTest {
         return categories
             .filter { category -> category.isDirectory && category.name != ".gradle" }
             .flatMap { category -> category.listFiles()?.filter { it.isDirectory } ?: emptyList() }
-            .filter { packageDir -> File(packageDir, "mise.toml").isFile }
+            .filter { packageDir -> File(packageDir, "BUILD").isFile }
     }
 
     /** Repository root, three levels above `package/linter/kotlin`. */
@@ -107,16 +107,16 @@ class KotlinSourceCoverageTest {
 
     /**
      * Walks up from the Gradle test working directory to the folder holding both
-     * `mise.toml` and `gradle.properties`.
+     * `BUILD` and `gradle.properties`.
      */
     private fun packageRoot(): File {
         val start = File(System.getProperty("user.dir")).absoluteFile
         val found = generateSequence(start) { directory -> directory.parentFile }
             .firstOrNull { directory ->
-                File(directory, "mise.toml").isFile && File(directory, "gradle.properties").isFile
+                File(directory, "BUILD").isFile && File(directory, "gradle.properties").isFile
             }
         if (found == null) {
-            error("no package folder with mise.toml and gradle.properties above ${start.path}")
+            error("no package folder with BUILD and gradle.properties above ${start.path}")
         }
         return found
     }

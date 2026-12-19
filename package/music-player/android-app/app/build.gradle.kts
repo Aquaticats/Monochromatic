@@ -141,7 +141,7 @@ android {
     // AGP's split option is project-wide; `onVariants` below gives each variant its own outputs: every release variant
     // keeps its two ABI-filtered APKs and disables the universal one, while the debug variant keeps only the universal
     // APK renamed to app-debug.apk, because the instrumented-test flow installs app/build/outputs/apk/debug/app-debug.apk
-    // by that exact name (mise.toml). No universal APK is built for a release, whatever task assembles it, so every
+    // by that exact name (BUILD). No universal APK is built for a release, whatever target assembles it, so every
     // release asset says which ABI it is for.
     splits {
         abi {

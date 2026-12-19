@@ -55,7 +55,8 @@ const LARGEST_FILE_BYTES: u64 = 512 * 1024;
 
 /// What:
 /// `fn reads(path: &Path) -> bool` says whether a file is one the scan reads:
-/// a Containerfile or a file with a source extension.
+/// a Containerfile,
+/// a BUILD file or a file with a source extension.
 /// Why:
 /// Documentation and lockfiles name old tags and are skipped.
 ///
@@ -65,7 +66,7 @@ const LARGEST_FILE_BYTES: u64 = 512 * 1024;
 /// ```
 fn reads(path: &Path) -> bool {
     let name: String = name_of(path);
-    if name.starts_with("Containerfile") || name.starts_with("Dockerfile") {
+    if name.starts_with("Containerfile") || name.starts_with("Dockerfile") || name == "BUILD" {
         return true;
     }
     for known in READ_EXTENSIONS {

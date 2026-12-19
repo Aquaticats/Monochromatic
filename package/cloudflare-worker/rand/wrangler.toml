@@ -1,5 +1,5 @@
 name = "rand"
-# The handler-only neutral bundle produced by `mise run build`; the deploy tasks depend on
+# The handler-only neutral bundle produced by `pants --no-pantsd export-codegen //:build`; the deploy tasks depend on
 # that build so wrangler ships the same artifact the unit tests exercised.
 main = "dist/final/neutral/worker.mjs"
 compatibility_date = "2026-06-01"

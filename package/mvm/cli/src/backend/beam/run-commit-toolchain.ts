@@ -41,11 +41,6 @@ const NODE_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/node`;
 const PNPM_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/pnpm`;
 
 /**
- Folder holding the mise release.
- */
-const MISE_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/mise`;
-
-/**
  Folder holding the static podman archive contents.
  */
 const PODMAN_PREFIX = `${RUN_COMMIT_TOOLCHAIN_ROOT}/podman`;
@@ -89,11 +84,6 @@ const WORKSPACE_MARKER = `${MARKER_DIRECTORY}/prepared-workspace`;
  The podman archive folder inside the toolchain root.
  */
 const PODMAN_ARCHIVE = `${PODMAN_PREFIX}/podman-linux-amd64`;
-
-/**
- The `mise` release's `bin` folder.
- */
-const MISE_BIN = `${MISE_PREFIX}/bin`;
 
 //endregion Constants
 
@@ -169,7 +159,6 @@ function toolchainInstallLinesOf({
    */
   const {
     linter,
-    mise,
     nextest,
     node,
     pants,
@@ -230,14 +219,6 @@ function toolchainInstallLinesOf({
     },),
     '  fi',
     `  chmod 0755 ${PNPM_PREFIX}/pnpm`,
-    `  if test ! -x ${MISE_BIN}/mise; then`,
-    ...downloadLinesOf({
-      archivePath: '/root/mise.tar.gz',
-      destination: MISE_PREFIX,
-      release: mise,
-      stripComponents: 1,
-    },),
-    '  fi',
     '  if test ! -x /root/.cargo/bin/rustup; then',
     '    echo "mvm run-commit: installing rustup"',
     `    curl --fail --location --retry 2 --max-time 600 --output /root/rustup-init ${RUSTUP_INIT_URL}`,
@@ -310,7 +291,6 @@ function linkLinesOf(): readonly string[] {
     `ln --force --symbolic ${NODE_PREFIX}/bin/npm /usr/local/bin/npm`,
     `ln --force --symbolic ${NODE_PREFIX}/bin/npx /usr/local/bin/npx`,
     `ln --force --symbolic ${PNPM_PREFIX}/pnpm /usr/local/bin/pnpm`,
-    `ln --force --symbolic ${MISE_BIN}/mise /usr/local/bin/mise`,
     'ln --force --symbolic /root/.cargo/bin/cargo /usr/local/bin/cargo',
     'ln --force --symbolic /root/.cargo/bin/rustc /usr/local/bin/rustc',
     'ln --force --symbolic /root/.cargo/bin/cargo-nextest /usr/local/bin/cargo-nextest',
@@ -406,9 +386,7 @@ export function runCommitPreparationScriptOf({
     'export HOME=/root',
     'export CARGO_HOME=/root/.cargo',
     'export RUSTUP_HOME=/root/.rustup',
-    `export PATH=${NODE_PREFIX}/bin:${PNPM_PREFIX}:${MISE_BIN}:/root/.cargo/bin:/root/.local/bin:${LINTER_PREFIX}:${PODMAN_ARCHIVE}/usr/local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
-    'export MISE_AUTO_INSTALL=false',
-    'export MISE_TRUSTED_CONFIG_PATHS=/root/mvm-run-commit/repository',
+    `export PATH=${NODE_PREFIX}/bin:${PNPM_PREFIX}:/root/.cargo/bin:/root/.local/bin:${LINTER_PREFIX}:${PODMAN_ARCHIVE}/usr/local/bin:${RUN_COMMIT_REPOSITORY_DIR}/node_modules/.bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`,
     ...compilerLines,
     ...toolchainInstallLinesOf({
       digest,

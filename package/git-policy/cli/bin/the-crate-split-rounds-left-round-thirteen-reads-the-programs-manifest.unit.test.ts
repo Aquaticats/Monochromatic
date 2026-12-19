@@ -404,7 +404,7 @@ The job this library does, in one paragraph.
 /**
  The task file step 10 asks a lift to write beside its manifest, like a sibling package's.
  */
-const LIBRARY_MISE = `[tasks.lint]
+const LIBRARY_BUILD = `[tasks.lint]
 description = "cargo check (no codegen)"
 run = "cargo check"
 `;
@@ -474,8 +474,8 @@ function fixtureFiles({ manifest, }: {
           text: LIBRARY_README,
         },
         {
-          path: `package/${library}/core-rust/mise.toml`,
-          text: LIBRARY_MISE,
+          path: `package/${library}/core-rust/BUILD`,
+          text: LIBRARY_BUILD,
         },
         {
           path: `package/${library}/core-rust/src/lib.rs`,

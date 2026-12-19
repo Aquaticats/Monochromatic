@@ -14,7 +14,7 @@
 //! "cargo-shadow's test task on a machine with no user service manager:
 //! 'Its own non-zero status (Recommended)'",
 //! issue 6439).
-//! The script the task runs is read out of `mise.toml` itself rather than copied here,
+//! The script the target runs is read out of `BUILD` itself rather than copied here,
 //! so a control drives the words a person's run runs.
 //! Nothing here starts a service manager or a test:
 //! `cargo` and the two manager programs are stand-ins,
@@ -74,7 +74,7 @@ use crate::cgroup_test_support::NOT_RUN_PREFIX;
 use crate::test_scratch::scratch;
 /// What:
 /// `fs` is the file system's own functions:
-/// it reads the task out of `mise.toml` and writes the stand-ins.
+/// it reads the target out of `BUILD` and writes the stand-ins.
 /// Why:
 /// A control that read a copy of the task would keep passing after the task changed.
 use std::fs;
@@ -162,7 +162,7 @@ const LEFT_OUT: [&str; 2] = [QUESTION, "a_control_that_needs_a_scope"];
 
 /// What:
 /// `QUESTION: &str` is the name of the test the task asks this host its question with,
-/// copied from the task's own script (`QUESTION` in `mise.toml`).
+/// copied from the target's own script (`QUESTION` in `BUILD`).
 /// Why:
 /// The task looks its answer up by that name in the output of the run that answered it,
 /// and a stand-in that answered under another name would show nothing.
@@ -256,98 +256,50 @@ struct Ran {
 }
 
 /// What:
-/// `fn the_test_tasks_script() -> String` reads this package's `mise.toml` and answers the program its `test` task runs.
+/// `fn the_test_tasks_script() -> String` reads this package's `BUILD` and answers the program its `test` target runs.
 /// Why:
 /// The controls must drive the words a person's run runs,
-/// and a copy of the script here would pass after the task had changed.
+/// and a copy of the script here would pass after the target had changed.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function theTestTasksScript(): string  // reads mise.toml and slices out the run = ''' ... ''' value
+/// function theTestTasksScript(): string  // reads BUILD target test's -e argument
 /// ```
 fn the_test_tasks_script() -> String {
-    // What: Read the task from the checkout nextest chose for this run.
-    // Why:      The task lives beside this crate's manifest, and a test's working directory is not that folder.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const file = path.join(PACKAGE_DIR, 'mise.toml');
-    // ```
-    let file: PathBuf = crate::test_scratch::crate_folder().join("mise.toml");
-    // What:     `fs::read_to_string(&file)` reads the whole file as UTF-8 and `expect` panics with our message on any error.
-    // Why:      A control that could not read the task would assert against nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const text = fs.readFileSync(file, 'utf8');
-    // ```
-    let text: String = fs::read_to_string(&file).expect("read this package's mise.toml");
-    // What:     `find` answers the byte offset of the section header, `expect` turns its absence into a panic, and the
-    //           `+` steps past the header's own line.
-    // Why:      The script is read from the `test` section alone, so a run of another task cannot be mistaken for it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const sectionStart = text.indexOf('\n[tasks.test]\n') + '\n[tasks.test]\n'.length;
-    // ```
-    let section_start: usize = text
-        .find("\n[tasks.test]\n")
-        .expect("a [tasks.test] section in mise.toml")
-        + "\n[tasks.test]\n".len();
-    // What:     `&text[section_start..]` is the borrowed tail of the file from that header on.
-    // Why:      The script's delimiters are searched for in the text that follows the section's own header.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const tail = text.slice(sectionStart);
-    // ```
-    let tail: &str = &text[section_start..];
-    // What:     `section` is that same tail: the first delimited program after the `test` header is the test task's.
-    // Why:      The file's other tasks state their programs in one line, and a section that is last in the file has no
-    //           next header to stop at.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const section = tail;
-    // ```
-    let section: &str = tail;
-    // What:     `find` answers where the delimited value opens, `expect` panics when the task states its program another
-    //           way, and the offset is stepped past the delimiter and its newline.
-    // Why:      A task that stopped holding a delimited program would leave the controls driving nothing.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const opens = section.indexOf("run = '''\n") + "run = '''\n".length;
-    // ```
-    let opens: usize = section
-        .find("run = '''\n")
-        .expect("a `run = '''` value in the test task")
-        + "run = '''\n".len();
-    // What:     `find` inside the opened region answers where the delimiter closes.
-    // Why:      The script's own text follows, up to that line.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const closes = section.slice(opens).indexOf("\n'''");
-    // ```
-    let closes: usize = section[opens..]
-        .find("\n'''")
-        .expect("the closing ''' of the test task's program");
-    // What:     Every line is kept but those that hold nothing but a `{{vars.NAME}}` placeholder, and the kept lines are
-    //           joined into an owned `String`.
-    // Why:      mise fills those placeholders in before it starts the program.
-    //           They guard the words a person adds after the task's name, and a control adds none.
-    //           Handed to Node as they stand, they are code that ends with an error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return section.slice(opens, opens + closes).split('\n').filter((line) => !/^{{vars\..*}}$/.test(line)).join('\n');
-    // ```
-    return section[opens..opens + closes]
-        .lines()
-        .filter(|line| return !(line.starts_with("{{vars.") && line.ends_with("}}")))
-        .collect::<Vec<&str>>()
-        .join("\n");
+    // What: Read the target from the checkout nextest chose for this run.
+    // Why:      The target lives beside this crate's manifest, and a test's working directory is not that folder.
+    let file: PathBuf = crate::test_scratch::crate_folder().join("BUILD");
+    let text: String = fs::read_to_string(&file).expect("read this package's BUILD");
+    let target_start: usize = text
+        .find("    name=\"test\",\n")
+        .expect("a target named test in BUILD");
+    let block_start: usize = text[..target_start]
+        .rfind("adhoc_tool(")
+        .expect("the test target opens with adhoc_tool(");
+    let block_end: usize = text[target_start..]
+        .find("\n)")
+        .expect("the test target closes on its own line");
+    let block: &str = &text[block_start..target_start + block_end];
+    let marker: &str = "args=[\"--input-type=module-typescript\", \"-e\", ";
+    let marker_at: usize = block.find(marker).expect("the test target passes -e");
+    let quoted_start: usize = marker_at + marker.len();
+    let bytes: &[u8] = block.as_bytes();
+    let mut at: usize = quoted_start + 1;
+    let mut escaped: bool = false;
+    while at < bytes.len() {
+        let byte: u8 = bytes[at];
+        if escaped {
+            escaped = false;
+        } else if byte == b'\\' {
+            escaped = true;
+        } else if byte == b'"' {
+            break;
+        }
+        at += 1;
+    }
+    let quoted: &str = &block[quoted_start..=at];
+    let script: String = serde_json::from_str(quoted).expect("the -e argument is a JSON string");
+    return script;
 }
 
 /// What:

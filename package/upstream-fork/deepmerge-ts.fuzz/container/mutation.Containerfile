@@ -1,4 +1,4 @@
-# Mutation-testing image for a deepmerge-ts checkout (the `mutation:*` mise tasks).
+# Mutation-testing image for a deepmerge-ts checkout (the Pants mutation targets).
 # StrykerJS runs upstream's own Vitest suite here, never in this repo (user decision in
 # doc/handover/deepmerge-ts-hardening.md); the checkout is mounted read-only at run time
 # and copied into /upstream by src/mutation-score.ts.

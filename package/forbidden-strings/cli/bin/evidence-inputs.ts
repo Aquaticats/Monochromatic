@@ -37,7 +37,7 @@ const repositoryInputs: readonly string[] = [
 /**
  Entries of the scanner that enter Cargo's artifact or its tests.
 
- `bin` and `mise.toml` are copied into every snapshot as the harness that produced its evidence,
+ `bin` and `BUILD` are copied into every snapshot as the harness that produced its evidence,
  so the manifests record their digests,
  but they stay outside this set and outside the comparison:
  the evidence is about the compiled artifact.

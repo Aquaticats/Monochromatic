@@ -1,7 +1,7 @@
 //! What:
 //! The generic GitHub release resolver for `github:<owner>/<repo>` requests:
 //! the newest release (or the release of the wanted tag),
-//! for every Linux platform the asset chosen by the usual OS and architecture naming convention,
+//! for every recorded platform the asset chosen by the usual OS and architecture naming convention,
 //! and,
 //! when the newest release carries no file at all,
 //! the newest older release that does.
@@ -44,7 +44,7 @@ use super::parse_output::normalize_version;
 use super::update_github_assets::pick_asset;
 /// Imports the shared resolver helpers.
 use super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
     Resolution,
     ResolveError,
     text_at,
@@ -101,7 +101,7 @@ pub(in crate::toolchain) use self::the_release_lists_for_one_update::ReleaseList
 /// Resolves a GitHub-hosted tool from its repository alone.
 /// Why:
 /// The version is the release tag without its `v` or `name-v` prefix;
-/// each Linux platform's asset is chosen by name;
+/// each recorded platform's asset is chosen by name;
 /// a platform with no matching asset is left out (and fails at `install` with a message naming it),
 /// and a release that matches no platform at all is an error,
 /// which says whether the release lists no asset at all
@@ -240,7 +240,7 @@ fn resolution_and_warnings(
     let assets: &[Value] = assets_of_release(repo, tag, &release)?;
     let mut artifacts: Vec<(String, Artifact)> = Vec::new();
     let mut missing: Vec<String> = Vec::new();
-    for platform in LINUX_PLATFORMS {
+    for platform in PLATFORMS {
         match pick_asset(
             assets,
             platform,
@@ -272,7 +272,7 @@ fn resolution_and_warnings(
                 "github.com/{repo} {tag} lists no release asset at all, so no platform can have one (platforms looked for: {platforms})"
             ),
             false => format!(
-                "github.com/{repo} {tag} has no Linux asset (platforms looked for: {platforms})"
+                "github.com/{repo} {tag} has no asset for any recorded platform (platforms looked for: {platforms})"
             ),
         };
         return Err(ResolveError::Failed(reason));

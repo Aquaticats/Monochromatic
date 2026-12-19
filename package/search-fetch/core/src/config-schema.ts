@@ -41,7 +41,7 @@ class SearchFetchMigrationRequiredError extends Error {
   },) {
     super(
       `Pi config at ${configPath} still contains ${keys.join(', ',)}. `
-        + 'Run `mise run secrets:migrate` to move credentials into .env.local.json, '
+        + 'Run `pants --no-pantsd export-codegen //package/search-fetch/core:secrets.migrate` to move credentials into .env.local.json, '
         + 'then remove the old fields.',
     );
     this.name = 'SearchFetchMigrationRequiredError';

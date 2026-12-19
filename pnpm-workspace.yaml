@@ -374,7 +374,7 @@ overrides:
   # Remove dprint globally. The npm distribution is a Node wrapper that re-execs
   # the native binary; each invocation pays the Node startup cost (multiple
   # seconds in this workspace, vs sub-100ms for the native binary directly).
-  # The workspace runs dprint through mise (pinned in mise.toml), which executes
+  # The workspace runs dprint through Pants (pinned in chromapm.lock.json), which executes
   # the native binary without the wrapper. No workspace package depends on the
   # npm distribution, so stripping it at install time is a no-op for the
   # current tree; the override exists to keep it that way. If a future change

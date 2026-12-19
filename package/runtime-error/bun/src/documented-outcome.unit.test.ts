@@ -59,9 +59,9 @@ const FIXTURE_DIRECTORY = fileURLToPath(FIXTURE_DIRECTORY_URL,);
 const ALLOCATION_LINE_PREFIX = 'Allocated ';
 
 /**
- Prefix of the mise.toml line that runs a fixture under Bun.
+ Prefix of the BUILD target-name line that runs a fixture under Bun.
  */
-const TASK_RUN_PREFIX = 'run = "bun src/';
+const TASK_RUN_PREFIX = '    name="run.';
 
 /**
  Signal the test sends a fixture that outlives its deadline.
@@ -367,17 +367,17 @@ await describe({
       },
     },),
     it({
-      name: 'every run task in mise.toml has a documented outcome here',
+      name: 'every run target in BUILD has a documented outcome here',
       fn: async () => {
-        const miseToml = readFileSync(
-          new URL('../mise.toml', import.meta.url,),
+        const buildText = readFileSync(
+          new URL('../BUILD', import.meta.url,),
           'utf8',
         );
         for (const outcome of DOCUMENTED_OUTCOMES) {
-          expect(miseToml,).toContain(`run = "bun src/${outcome.fileName}"`);
+          expect(buildText,).toContain(`    args=["src/${outcome.fileName}"],`);
         }
-        // One task per fixture, so a fixture added without an outcome fails here.
-        const runTaskCount = miseToml.split(TASK_RUN_PREFIX,).length - 1;
+        // One target per fixture, so a fixture added without an outcome fails here.
+        const runTaskCount = buildText.split(TASK_RUN_PREFIX,).length - 1;
         expect(runTaskCount,).toBe(DOCUMENTED_OUTCOMES.length,);
       },
     },),

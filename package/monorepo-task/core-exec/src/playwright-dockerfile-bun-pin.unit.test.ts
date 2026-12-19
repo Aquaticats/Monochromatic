@@ -9,8 +9,8 @@
  (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, section
  "The owner's answers on `playwright.Dockerfile`").
 
- The cases drive the program the mise task runs, over a folder of their own, so what is checked is the command the
- nightly update starts and not a second copy of its logic. On a tree without that program they all fail by name.
+ The cases drive the program the root Pants target runs, over a folder of their own, so what is checked is the command
+ the nightly update starts and not a second copy of its logic. On a tree without that program they all fail by name.
  */
 
 import {
@@ -66,12 +66,12 @@ const DIGEST_ARGUMENTS = [
 const VERSION_ARGUMENT = 'BUN_VERSION';
 
 /**
- The mise task the daily update runs, which `mise.toml` declares and which starts the program below.
+ The root task the daily update runs, which the root `BUILD` declares and which starts the program below.
  */
 const PIN_TASK = 'chromapm:playwright-dockerfile-bun-pin';
 
 /**
- The program's own entry name, spelled as `mise.toml`'s dispatch passes it to `runWorkspaceNode`.
+ The program's own entry name, spelled as the root `BUILD` dispatch passes it to `runWorkspaceNode`.
  */
 const CLI_NAME = 'playwright-dockerfile-bun-pin-cli';
 
@@ -91,9 +91,9 @@ const committedText = await readFile(join(repositoryRoot, DOCKERFILE_NAME,), 'ut
 const committedLockText = await readFile(join(repositoryRoot, LOCK_NAME,), 'utf8',);
 
 /**
- The repository's `mise.toml`, whose task is what the update starts.
+ The repository's root `BUILD`, whose target is what the update starts.
  */
-const miseToml = await readFile(join(repositoryRoot, 'mise.toml',), 'utf8',);
+const rootBuild = await readFile(join(repositoryRoot, 'BUILD',), 'utf8',);
 
 //endregion
 
@@ -455,8 +455,9 @@ await describe({
         it({
           name: `runs \`pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin\`, starting ${CLI_NAME}`,
           fn: async function hasATaskTheUpdateStarts() {
-            expect(miseToml,).toContain(`[tasks."${PIN_TASK}"]`,);
-            expect(miseToml,)
+            expect(rootBuild,).toContain(`# task //:${PIN_TASK}\n`,);
+            expect(rootBuild,).toContain(`    name="${PIN_TASK.replaceAll(':', '.')}",`);
+            expect(rootBuild,)
               .toContain(`runWorkspaceNode('package/monorepo-task/core-exec', '${CLI_NAME}', [])`,);
           },
         },),

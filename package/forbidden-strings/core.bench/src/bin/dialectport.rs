@@ -14,7 +14,7 @@
 //!  and writes `<repo>/package/forbidden-strings/cli/data/builtin-rules.txt`.
 //!  Why:
 //!  the committed baseline stays reproducible from the upstream TOML;
-//!  run both stages via `mise run //package/forbidden-strings/cli:generate:rules`.
+//!  run both stages via `pants --no-pantsd export-codegen //package/forbidden-strings/cli:generate.rules`.
 //!  This bin was first written for the one-shot #376 port,
 //!  removed after that cutover,
 //!  and recovered as the standing stage two when the baseline adopted the tail rule-file format.

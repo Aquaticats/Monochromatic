@@ -10,7 +10,7 @@
  The weight is left out on a machine whose control groups cannot hold it, so a container still starts with its other
  limits and one line on standard error says why. The inspection is in {@link diskWeightSupportOf}.
 
- The file imports only Node built-ins, so a `mise.toml` script of a package without a `package.json` can import it by
+ The file imports only Node built-ins, so a `BUILD` script of a package without a `package.json` can import it by
  relative path and node strips its types, as those scripts already import
  `package/test-harness/core-matrix/src/bin/*.ts`.
  */

@@ -9,7 +9,7 @@
 //!  Keeping the two apart from their encoding means a seed survives a wider mode:
 //!  `Seed::bytes` lays the answers out in `MODE_BYTES`,
 //!  so widening `Mode` re-encodes every seed,
-//!  `mise run //package/git-policy/cli.fuzz:seed:write` writes them,
+//!  `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:seed.write` writes them,
 //!  and `controls::tests::every_seed_spells_its_scenario` fails until it is run.
 //!  Writing the bytes by hand instead is what let nine seeds lose their spelling when the mode
 //!  widened from one byte to two.

@@ -3,7 +3,7 @@
 # Tail-format sections: a '==> name <==' header opens one rule; section names
 # surface in findings as 'rule=<name>'.
 # The scanner reads this file and forbidden-strings.append.local.txt directly through
-# FORBIDDEN_STRINGS_RULES (.config/mise/conf.d/20-env.toml)
+# at the repository root when no rules list is configured
 # (the betterleaks baseline ships inside the scanner binary; repo scans pass
 # --builtin-rules). Keep sensitive rules (codenames, customer names, partner
 # identifiers, politically-charged literals) out of this file; put those in

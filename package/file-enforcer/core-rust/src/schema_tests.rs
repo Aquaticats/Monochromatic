@@ -53,7 +53,7 @@ fn the_committed_schema_equals_the_derived_schema() {
     let committed = read_package_file("../../../file-enforcer.schema.json");
     assert!(
         committed == config_schema_text(),
-        "file-enforcer.schema.json is stale; run `mise run //package/file-enforcer/core-rust:schema:write` and commit it"
+        "file-enforcer.schema.json is stale; run `pants --no-pantsd export-codegen //package/file-enforcer/core-rust:schema.write` and commit it"
     );
 }
 

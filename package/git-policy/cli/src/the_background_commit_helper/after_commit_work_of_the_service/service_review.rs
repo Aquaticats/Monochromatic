@@ -5,7 +5,7 @@
 //! and append the entry to the repository's live shadow log,
 //! every step ending on no progress and none on the clock.
 //! Why:
-//!  This replaces the repository's post-commit hook that ran `mise run shadow-review` (`doc/runbook/standards-review-gate.md`).
+//!  This replaces the repository's post-commit hook that ran `pants --no-pantsd export-codegen //:shadow-review` (`doc/runbook/standards-review-gate.md`).
 //!  The review shares the after-commit work with pushes and upkeep,
 //! so every step ends by itself:
 //! the gateway call on the idle timeouts of its transport,
@@ -479,12 +479,12 @@ fn verdict_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `the standards review of ${oid} was not started because an earlier review is still running; run SHADOW_REVIEW_SHA=${oid} mise run shadow-review`
+/// `the standards review of ${oid} was not started because an earlier review is still running; run SHADOW_REVIEW_SHA=${oid} pants --no-pantsd export-codegen //:shadow-review`
 /// ```
 pub fn busy_reason(oid: &str) -> String {
     return format!(
         "the standards review of {oid} was not started because an earlier review, stopped at its ceiling, is still running and may hold the \
-         review log; review it again, once that review has ended, with `SHADOW_REVIEW_SHA={oid} mise run shadow-review`"
+         review log; review it again once that review has ended"
     );
 }
 
@@ -497,7 +497,7 @@ pub fn busy_reason(oid: &str) -> String {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// `the standards review of ${oid} ran for ${seconds} seconds, ...; run SHADOW_REVIEW_SHA=${oid} mise run shadow-review`
+/// `the standards review of ${oid} ran for ${seconds} seconds, ...; run SHADOW_REVIEW_SHA=${oid} pants --no-pantsd export-codegen //:shadow-review`
 /// ```
 pub fn ceiling_reason(
     oid: &str,
@@ -505,7 +505,7 @@ pub fn ceiling_reason(
 ) -> String {
     return format!(
         "the standards review of {oid} ran for {} seconds, the longest the service waits for one review, and the service stopped waiting for it; \
-         review it again with `SHADOW_REVIEW_SHA={oid} mise run shadow-review`",
+         review it again with `review it again when the service starts another review`",
         ceiling.as_secs()
     );
 }

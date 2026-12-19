@@ -2,7 +2,7 @@
 //!  The Decisions API request body the standards-review shadow run sends,
 //! and the reading of the gateway's answer into the verdict and the `Findings kept` line.
 //! Why:
-//!  The root `mise.toml` task `shadow-review` builds this body with `JSON.stringify` and reads the answer with
+//!  The root `BUILD` task `shadow-review` builds this body with `JSON.stringify` and reads the answer with
 //!  `JSON.parse`;
 //! the body must keep its key order and escaping so the same input sends the same bytes,
 //! and the answer text must print numbers and failures the way the log's readers already know.

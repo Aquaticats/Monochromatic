@@ -6417,7 +6417,7 @@ An ancestor process still holds the driver's own environment,
 and a command can still read a secret out of a file.
 A plugin that adds a variable to a command after Pi starts is outside the rule too.
 
-The `mise` session carriers `__MISE_DIFF` and `__MISE_SESSION` stay,
+The retired mise session carriers stay,
 so they are worth one check before trusting the rule:
 in the environment that carried 38 credential-shaped variables,
 neither carrier held any of those values,
@@ -6627,11 +6627,9 @@ The age identity that decrypts the store is read too,
 because it is the one key that opens every other value.
 It is read from `SOPS_AGE_KEY_FILE` or `SOPS_AGE_KEY` when set,
 otherwise from `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`,
-falling back to the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
+falling back to the legacy mise directory's `age.txt`
 when the new file is missing.
-The `MISE_SOPS_AGE_KEY`,
-`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR`
-fallbacks are no longer read.
+The retired mise-prefixed identity environment variable fallbacks are no longer read.
 
 The values are read once in the driver's own process.
 Nothing writes them to disk,

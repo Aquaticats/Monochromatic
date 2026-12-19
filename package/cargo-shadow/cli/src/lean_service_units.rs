@@ -201,7 +201,7 @@ pub fn install_service_outcome(
 ) -> Result<ServiceInstallOutcome, String> {
     if !binary.is_file() {
         return Err(format!(
-            "{} does not exist; run `mise run chromapm:install` first so the installed cargo-shadow is linked there",
+            "{} does not exist; run `pants --no-pantsd export-codegen //:chromapm.install` first so the installed cargo-shadow is linked there",
             binary.display()
         ));
     }

@@ -60,7 +60,7 @@ pub fn ghostty_setup(directory: &Path) -> Result<Vec<(String, String)>, String> 
     let packages: PathBuf = root.join("packages");
     if !marker.is_file() || !source.join("build.zig").is_file() || !packages.is_dir() {
         return Err(format!(
-            "the offline inputs of libghostty-vt-sys are not prepared ({} must exist and hold a Ghostty source tree with build.zig and the Zig packages); run `mise run //package/terminal/app:fetch:ghostty-offline-inputs` first",
+            "the offline inputs of libghostty-vt-sys are not prepared ({} must exist and hold a Ghostty source tree with build.zig and the Zig packages); run `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` first",
             marker.display()
         ));
     }

@@ -164,7 +164,7 @@ export const RENTED_SIDECAR_DIR: string = `${RENTED_REPOSITORY_DIR}/package/git-
  The sidecar's `cargo` words, which are the first line of its own `lint.types` task, word for word.
 
  Written as one word per element so a word holding a space stays one word, as {@link RENTED_ACTION_WORDS} is.
- `native-rented-machine-sidecar-check.unit.test.ts` reads that task out of `package/git-policy/cli.fuzz/mise.toml` and
+ `native-rented-machine-sidecar-check.unit.test.ts` reads that target out of `package/git-policy/cli.fuzz/BUILD` and
  fails while the two disagree.
  */
 export const SIDECAR_CHECK_WORDS: readonly string[] = [

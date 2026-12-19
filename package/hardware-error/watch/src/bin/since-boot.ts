@@ -1,7 +1,7 @@
 // Entry point of the "anything so far?" command: prints every counter and every finding since this boot
 // began, and exits 1 when it recorded something, 0 when it recorded nothing.
 //
-// Run it as `mise run //package/hardware-error/watch:since-boot`, or directly with
+// Run it as `pants --no-pantsd export-codegen //package/hardware-error/watch:since-boot`, or directly with
 // `node package/hardware-error/watch/src/bin/since-boot.ts`. It reads only; a start of the watcher is what
 // writes the state and the heartbeat.
 

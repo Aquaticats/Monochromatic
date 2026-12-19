@@ -369,28 +369,28 @@ export function requireCredentials(): OvhCredentials {
    The three keys OVHcloud issues together, then this tool's project name.
    */
   const applicationKey = requireName({
-    remedy: 'Create a script key on the OVHcloud API page for your endpoint and store the three keys with `mise run --raw secrets:edit`.',
+    remedy: 'Create a script key on the OVHcloud API page for your endpoint and store the three keys with `pants --no-pantsd export-codegen //:secrets.edit`.',
     variable: APPLICATION_KEY_ENV,
   },);
   /**
    The `AS`.
    */
   const applicationSecret = requireName({
-    remedy: `It is issued beside ${APPLICATION_KEY_ENV}; store it with \`mise run --raw secrets:edit\`.`,
+    remedy: `It is issued beside ${APPLICATION_KEY_ENV}; store it with \`pants --no-pantsd export-codegen //:secrets.edit\`.`,
     variable: APPLICATION_SECRET_ENV,
   },);
   /**
    The `CK`.
    */
   const consumerKey = requireName({
-    remedy: `It is issued beside ${APPLICATION_KEY_ENV}; store it with \`mise run --raw secrets:edit\`.`,
+    remedy: `It is issued beside ${APPLICATION_KEY_ENV}; store it with \`pants --no-pantsd export-codegen //:secrets.edit\`.`,
     variable: CONSUMER_KEY_ENV,
   },);
   /**
    The project every path is scoped to.
    */
   const projectId = requireName({
-    remedy: 'It is the Public Cloud project identifier from the OVHcloud Control Panel; store it with `mise run --raw secrets:edit`.',
+    remedy: 'It is the Public Cloud project identifier from the OVHcloud Control Panel; store it with `pants --no-pantsd export-codegen //:secrets.edit`.',
     variable: PROJECT_ID_ENV,
   },);
   return {

@@ -582,7 +582,7 @@ fn the_property_comparisons_detect_a_moved_word_a_split_quotation_and_a_changed_
 
 /// The measurement on a real tree,
 ///  run through the package task:
-///  `MONOCHROMATIC_LINT_PROPERTY_ROOT=<directory> MONOCHROMATIC_LINT_PROPERTY_STEP=<n> mise run //package/linter/monochromatic-lint:test:property`.
+///  `MONOCHROMATIC_LINT_PROPERTY_ROOT=<directory> MONOCHROMATIC_LINT_PROPERTY_STEP=<n> pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.property`.
 ///  Every `n`th tracked Markdown,
 /// MDX and Rust file under the directory is fixed on standard input.
 ///  Tokens are compared for every file;
