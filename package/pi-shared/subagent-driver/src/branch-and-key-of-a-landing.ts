@@ -1,7 +1,8 @@
 /**
- Which branch a landing merges, and the key a run's state files and check logs name it by. The reading matches the scratch
- scripts: the one local branch whose name holds `find`, the branch's name after its first slash, matched against the run
- folders and the session's handled and unmerged lists.
+ Which branch a landing merges, and the key a run's state files and check logs name it by. A landing selects the local
+ branch whose name equals `find` even when longer branch names hold it, or the only branch whose name holds it when none
+ equals it: the branch's name after its first slash, matched against the run folders and the session's handled and unmerged
+ lists.
 
  @module
  */
@@ -63,7 +64,9 @@ export class BranchSelectionError extends Error {
 }
 
 /**
- Finds the one local branch whose name holds a text.
+ Finds the local branch a landing's `find` text names: the branch whose name equals the text even when longer branch
+ names hold it, and otherwise the one branch whose name holds it. Refuses when no branch equals the text and zero or
+ several branches hold it, naming them and saying that none is named exactly the text.
 
  @param git - how git is asked, the main checkout and the text the branch's name must hold
  
@@ -73,7 +76,7 @@ export class BranchSelectionError extends Error {
 
  @returns the branch's short name
 
- @throws BranchSelectionError when no branch or more than one branch holds the text
+ @throws BranchSelectionError when no branch is named exactly the text and the number of branches holding it is not one
 
  @example
  ```ts
@@ -105,26 +108,38 @@ export async function branchNamedBy({
       .trim()}`,);
   }
   /**
-   The local branches whose names hold the settings' text.
+   The local branches Git listed.
    */
-  const matches = listed.stdout
+  const branches = listed.stdout
     .split('\n',)
     .filter(function nonempty(line,) {
       return line !== '';
-    },)
-    .filter(function holdsFind(line,) {
-      return line.includes(find,);
     },);
-  if (matches.length !== 1) {
-    /**
-     The  matches as one text for the refusal.
-     */
-    const names = matches.join(', ',) || 'none';
-    throw new BranchSelectionError(
-      `find "${find}" named ${String(matches.length,)} local branches, and a landing merges one: ${names}. Name a text that holds in one branch's name.`,
-    );
+  /**
+   The local branch whose name is exactly the settings' text, when one is.
+   */
+  const exact = branches.find(function isExact(line,) {
+    return line === find;
+  },);
+  if (exact !== undefined) {
+    return exact;
   }
-  return matches[0] ?? '';
+  /**
+   The local branches whose names hold the settings' text.
+   */
+  const matches = branches.filter(function holdsFind(line,) {
+    return line.includes(find,);
+  },);
+  if (matches.length === 1) {
+    return matches[0] ?? '';
+  }
+  /**
+   The matches as one text for the refusal.
+   */
+  const names = matches.join(', ',) || 'none';
+  throw new BranchSelectionError(
+    `find "${find}" named ${String(matches.length,)} local branches, and none is named exactly "${find}": ${names}. Name a branch's exact name, or a text that holds in one branch's name.`,
+  );
 }
 
 /**

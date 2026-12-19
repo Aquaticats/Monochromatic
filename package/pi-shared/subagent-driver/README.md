@@ -8263,8 +8263,13 @@ and `--lock-wait-seconds` bounds the wait (one day by default).
 
 A landing:
 
-1. Finds the one local branch whose name holds `find`,
+1. Finds the local branch whose name equals `find`,
+   even when longer branch names also hold it,
+   or otherwise the one local branch whose name holds `find`,
    and reads the key the session's state files name it by from `--runs-folder` and `--state-folder`.
+   When no branch equals `find` and zero or several hold it,
+   the landing refuses and names them,
+   saying that none is named exactly `find`.
 2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts and prints them on the branch line,
    but does not refuse on them:
    only the wrapper's merge decides which conflicts it rebuilds as listed built files
