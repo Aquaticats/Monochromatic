@@ -7,13 +7,14 @@
 import { spawn, } from 'node:child_process';
 import { once, } from 'node:events';
 import { access, } from 'node:fs/promises';
-import { delimiter, sep, } from 'node:path';
+import { delimiter, dirname, sep, } from 'node:path';
 
 import type { PackageTaskFile, TaskFunction, } from '../../monorepo-task/cli/src/types.ts';
 
 /**
- Drop inherited `node_modules/.bin` entries that do not exist, so this child's
- search path matches the task environment defined without runner-only ancestors.
+ Drop inherited `node_modules/.bin` entries whose `node_modules` directory does
+ not exist, so this child's search path matches the task environment defined
+ without runner-only ancestors.
 
  @param env - Task environment from the runner
 
@@ -32,7 +33,7 @@ async function environmentWithExistingModuleBins({ env, }: {
       return entry;
     }
     try {
-      await access(entry,);
+      await access(dirname(entry,),);
       return entry;
     }
     catch (error) {
