@@ -329,6 +329,11 @@ and a stopped run names the last task it started.
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  Package entries and root configuration files are decided from the paths Git
+  tracks, never from whether a Git-ignored file happens to exist in the
+  checkout;
+  outside a Git checkout every file beside the fixture is treated as tracked,
+  because the fixture has no ignore state.
   OpenTofu packages run there because provider cache,
   lock file and state land in the checkout,
   git-invoking tasks run there because a sandbox has no Git metadata,
@@ -423,11 +428,15 @@ and a stopped run names the last task it started.
   in a `pants-tasks.json` sidecar at its root.
   `pants.inputs` lists repository-relative files or directories its tasks read
   outside the package;
-  existing files become `:external_inputs_<package>`
+  tracked files and directories become `:external_inputs_<package>`
   sources,
   sandboxed tasks depend on them,
   and workspace tasks invalidate on
   them.
+  A declared path outside the tracked tree is kept as an explicit ignored
+  runtime input, as a file or as a folder when its declaration ends with a
+  slash,
+  so its presence in one checkout never changes the generated `BUILD` text.
   `pants.tasks.<task>` with `workspace: true` places that task in the checkout
   workspace with the reason `package declares this task runs in the workspace`;
   `session: true` gives it `cache_scope="session"`;
@@ -1455,7 +1464,8 @@ the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
 the test harness and edit libraries probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19,
-the aquati.cat probe-again round of 2026-12-19
-and the rented-machine probe-again round of 2026-12-19;
+the aquati.cat probe-again round of 2026-12-19,
+the rented-machine probe-again round of 2026-12-19
+and the ignored-file input round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
