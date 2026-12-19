@@ -26,8 +26,9 @@ and lowering the severity would also let a replaceable closure in
 `#[derive(Parser)]` generates the missing-argument closures of clap's `FromArgMatches` implementation,
 with the field type as their span.
 The lint reports them at `crate_argument: PathBuf`,
-`function: String`,
-`words: Vec<String>` and `release: bool`,
+`function: Option<String>`,
+`words: Vec<String>`,
+`expression: Option<String>` and `release: bool`,
 although no author-written closure exists there to refactor.
 The module-level attribute names the derive as the cause.
 `package/fs-id/cli/doc/closure-lint-suppressions.md` and

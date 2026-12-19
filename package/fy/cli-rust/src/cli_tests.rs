@@ -3,7 +3,8 @@
 //! Why:
 //!     The crate,
 //!     function,
-//!     words and release flag must reach the run step unchanged.
+//!     words,
+//!     expression and release flag must reach the run step unchanged.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,11 +45,12 @@ fn the_positional_arguments_and_release_flag_are_read() {
     ])
     .expect("the listed arguments are valid");
     assert_eq!(parsed.crate_argument, PathBuf::from("crate/Cargo.toml"));
-    assert_eq!(parsed.function, "module::function");
+    assert_eq!(parsed.function.as_deref(), Some("module::function"));
     assert_eq!(
         parsed.words,
         vec![String::from("first"), String::from("second")]
     );
+    assert_eq!(parsed.expression, None);
     assert!(parsed.release);
 }
 
@@ -92,4 +94,63 @@ fn a_crate_and_function_are_required_and_release_defaults_to_false() {
     assert!(parsed.words.is_empty());
     assert!(Cli::try_parse_from(["rust-cli-fy", "crate"]).is_err());
     assert!(Cli::try_parse_from(["rust-cli-fy"]).is_err());
+}
+
+/// What:
+///     Checks that `--expr` replaces the function and word positionals with one expression.
+/// Why:
+///     The expression form is `rust-cli-fy <crate> --expr '<expression>'`,
+///     with no function name or argument words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const parsed = parseCli(['rust-cli-fy', 'crate/Cargo.toml', '--expr', 'resolve(1)']);
+/// expect(parsed.function).toBeNull();
+/// expect(parsed.expression).toBe('resolve(1)');
+/// ```
+#[test]
+fn the_expression_form_parses_without_a_function_or_words() {
+    let parsed: Cli =
+        Cli::try_parse_from(["rust-cli-fy", "crate/Cargo.toml", "--expr", "resolve(1)"])
+            .expect("an expression with a crate is a valid call");
+    assert_eq!(parsed.crate_argument, PathBuf::from("crate/Cargo.toml"));
+    assert!(parsed.function.is_none());
+    assert!(parsed.words.is_empty());
+    assert_eq!(parsed.expression.as_deref(), Some("resolve(1)"));
+    assert!(!parsed.release);
+}
+
+/// What:
+///     Checks that a hyphen-led expression is taken as the option value.
+/// Why:
+///     A Rust expression can start with a minus sign without needing a `--` separator.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(parseCli(['rust-cli-fy', 'crate', '--expr', '-1']).expression).toBe('-1');
+/// ```
+#[test]
+fn a_hyphen_led_expression_is_read_as_the_option_value() {
+    let parsed: Cli = Cli::try_parse_from(["rust-cli-fy", "crate", "--expr", "-1"])
+        .expect("a negative expression value is accepted");
+    assert_eq!(parsed.expression.as_deref(), Some("-1"));
+}
+
+/// What:
+///     Checks that the word form and the expression form cannot be combined.
+/// Why:
+///     A call has one input form;
+///     keeping them exclusive avoids silently ignoring a function or words.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(() => parseCli(['rust-cli-fy', 'crate', 'function', '--expr', 'value()'])).toThrow();
+/// expect(() => parseCli(['rust-cli-fy', 'crate', '--expr', 'value()', 'word'])).toThrow();
+/// ```
+#[test]
+fn function_words_and_expression_cannot_be_mixed() {
+    assert!(
+        Cli::try_parse_from(["rust-cli-fy", "crate", "function", "--expr", "value()"]).is_err()
+    );
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--expr", "value()", "word"]).is_err());
 }

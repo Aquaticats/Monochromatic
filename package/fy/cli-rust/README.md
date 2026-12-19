@@ -4,8 +4,8 @@ Calls a function of a local Rust library crate from the command line,
 by compiling a small Cargo script and running it.
 
 It is the Rust counterpart of [`cli-fy`](../cli/README.md).
-This piece implements the plain-word call only;
-an expression form and a function-listing form are not built yet.
+The plain-word call and the `--expr` expression form are built;
+a function-listing form is not built yet.
 
 ## Use
 
@@ -34,6 +34,7 @@ the called crate's own `[profile.*]` settings are not inherited because the gene
 
 ```text
 rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
+rust-cli-fy [--release] <CRATE> --expr '<Rust expression>'
 ```
 
 ### Finding the crate
@@ -65,7 +66,8 @@ and Cargo offers no lockfile-path option to bypass that expansion.
 
 ### Argument words
 
-Unlike `cli-fy`,
+In the positional form,
+unlike `cli-fy`,
 words are not parsed as JSON.
 Each word is converted to the type the called function's parameter declares,
 and the compiler infers that type from the function signature.
@@ -96,6 +98,32 @@ A word that does not parse prints an error on standard error and exits nonzero.
 An unsupported parameter type or a wrong argument count is a compiler error,
 printed on standard error with a failing status and a plain explanation of the supported word types
 when the compiler reports the generated converter.
+
+### Expressions
+
+`--expr '<Rust expression>'` compiles the expression in the generated program with the called crate in scope.
+Its public items can be named directly,
+and the crate itself can be named by its library target name.
+The expression can therefore use structs,
+generics,
+methods and closures that the word form cannot express.
+For example,
+from the repository root:
+
+```sh
+./package/fy/cli-rust/target/release/rust-cli-fy package/fs-id/core-rust/Cargo.toml \
+  --expr 'resolve_fs_id(std::path::Path::new("/"))'
+```
+
+**The expression is Rust source the caller chose to run.**
+It is not escaped or sandboxed:
+the generated program compiles it as source and runs whatever it does,
+the same as writing a test or calling the crate directly.
+Shell quoting applies as usual when passing it on the command line.
+An empty or whitespace-only expression is refused before building.
+
+The expression's value is printed with the same `Display`-else-`Debug` rule as a word call,
+and a returned `Result::Err` prints on standard error and exits nonzero in the same way.
 
 ### Output and errors
 
@@ -251,14 +279,24 @@ lock cleanup and stale-lock messages,
 the snapshot fast path,
 `cargo-shadow`-free and in-repository paths,
 crate Cargo config and build directories,
-release builds and refusal paths.
+release builds and refusal paths,
+and the expression form:
+structs,
+generics,
+methods,
+closures,
+qualified and in-scope crate names,
+shared `Display`/`Debug` and `Result` printing,
+hostile source text at the expression boundary,
+and empty-expression refusal.
 
 ## Status
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-19;
 revised after a Claude Sonnet gate review on 2026-12-19;
-no cross-vendor reviewer has read this revision.
+the `--expr` form was added by Pi on 2026-12-19.
+No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
 macOS and Windows were not run here.

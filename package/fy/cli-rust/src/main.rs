@@ -1,8 +1,8 @@
 //! What:
-//!     Calls a function of a local Rust library crate from the command line.
+//!     Calls a function or evaluates a Rust expression in a local Rust library crate from the command line.
 //! Why:
 //!     It is the Rust counterpart of `cli-fy`:
-//!     a call compiles a small Cargo script that names the crate and function,
+//!     a call compiles a small Cargo script that names the crate and function or expression,
 //!     runs it,
 //!     and prints the result or error.
 //!

@@ -1,8 +1,8 @@
 //! What:
-//!     Runs one plain-word call from crate lookup through the generated program to its exit status.
+//!     Runs one plain-word or expression call from crate lookup through the generated program to its exit status.
 //! Why:
 //!     The steps share one entry lock and one sequence:
-//!     check the function path,
+//!     check the input,
 //!     write the script,
 //!     pin its lock,
 //!     build it with Cargo,
@@ -76,10 +76,10 @@ use crate::error::CliError;
 /// ```
 use crate::function_path::validate_function_path;
 /// What:
-///     `render_generated_program` fills the Cargo script template for one call.
+///     `render_generated_program` fills the Cargo script template for one call or expression.
 /// Why:
 ///     The script names the crate dependency,
-///     argument declarations and function call.
+///     argument declarations and function call or expression.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -87,6 +87,7 @@ use crate::function_path::validate_function_path;
 /// ```
 use crate::generated_program::{
     GeneratedCall,
+    GeneratedInput,
     render_generated_program,
 };
 /// What:
@@ -185,14 +186,41 @@ use std::process::{
 /// function runCall(cli: Cli): number { ... }
 /// ```
 pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
-    // What:     `?` returns early from `run_call` when the called step returns `Err`.
-    // Why:      Each failing step already built a plain message for standard error.
+    // What:     `call_input` holds either the validated word call or the Rust expression.
+    // Why:      Both input forms share the entry lock, lock policy, build and program start,
+    //           while only the generated call line differs.
+    //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const value = step(); // throws CliError instead of returning early
+    // const input = cli.expression !== null
+    //   ? { kind: 'expression', expression: cli.expression }
+    //   : { kind: 'words', functionPath: cli.function!, wordCount: cli.words.length };
     // ```
-    validate_function_path(&cli.function)?;
-    // `&cli.function` lends the parsed function path to the validator without moving it.
+    let call_input: GeneratedInput<'_> = if let Some(expression) = cli.expression.as_deref() {
+        // An expression with no Rust tokens would silently become an empty block and print `()`.
+        if expression.trim().is_empty() {
+            return Err(CliError::new("expression cannot be empty"));
+        }
+        GeneratedInput::Expression(expression)
+    } else {
+        // What:     `expect` states clap's invariant that a function exists without `--expr`.
+        // Why:      The CLI declares `FUNCTION` required unless `--expr` is present.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const function = cli.function!;
+        // ```
+        let function: &str = cli
+            .function
+            .as_deref()
+            .expect("clap requires FUNCTION when --expr is absent");
+        // `function` borrows the parsed path so the validator can refuse characters before source generation.
+        validate_function_path(function)?;
+        GeneratedInput::Words {
+            function_path: function,
+            word_count: cli.words.len(),
+        }
+    };
     let target: CrateTarget = locate_crate(&cli.crate_argument)?;
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
@@ -215,8 +243,7 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         package_name: &target.package_name,
         library_name: &target.library_name,
         crate_directory,
-        function_path: &cli.function,
-        word_count: cli.words.len(),
+        input: call_input,
     };
     let source: String = render_generated_program(&generated);
     // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.

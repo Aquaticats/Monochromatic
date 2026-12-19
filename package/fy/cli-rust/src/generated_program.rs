@@ -1,8 +1,9 @@
 //! What:
-//!     Renders the Cargo script that calls one function of the called crate.
+//!     Renders the Cargo script that calls one function or evaluates one expression of the called crate.
 //! Why:
 //!     The script is ordinary Rust source;
-//!     the compiler infers each word's type from the called function's signature.
+//!     the compiler infers each word's type from the called function's signature
+//!     and type-checks a caller-chosen expression.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -33,6 +34,60 @@ use crate::toml_string::escape_toml_string;
 const PROGRAM_TEMPLATE: &str = include_str!("generated_program_template.rs.txt");
 
 /// What:
+///     `GeneratedInput` is what the generated program evaluates:
+///     a validated function call with positional words,
+///     or a caller-chosen Rust expression.
+/// Why:
+///     The two input forms share the manifest and printer but build different call lines.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type GeneratedInput =
+///   | { kind: 'words'; functionPath: string; wordCount: number }
+///   | { kind: 'expression'; expression: string };
+/// ```
+pub(crate) enum GeneratedInput<'a> {
+    /// What:
+    ///     `Words` carries a validated function path and how many positional words to convert.
+    /// Why:
+    ///     The compiler infers each argument type from the named function's signature.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'words', functionPath: string, wordCount: number }
+    /// ```
+    Words {
+        /// Validated function path inside the library.
+        function_path: &'a str,
+        /// Number of argument words the generated program declares.
+        word_count: usize,
+    },
+    /// What:
+    ///     `Expression` carries Rust source the caller chose to run.
+    /// Why:
+    ///     The expression can name structs,
+    ///     generics,
+    ///     methods and closures in the called crate.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// { kind: 'expression', expression: string }
+    /// ```
+    Expression(
+        /// What:
+        ///     The Rust source text the caller chose to run.
+        /// Why:
+        ///     It is inserted as source into the generated expression block.
+        ///
+        /// In TS you'd write (pseudocode):
+        /// ```ts
+        /// // string
+        /// ```
+        &'a str,
+    ),
+}
+
+/// What:
 ///     The crate and call the generated program must contain.
 /// Why:
 ///     One struct carries every value that differs between calls.
@@ -43,28 +98,26 @@ const PROGRAM_TEMPLATE: &str = include_str!("generated_program_template.rs.txt")
 ///   packageName: string;
 ///   libraryName: string;
 ///   crateDirectory: string;
-///   functionPath: string;
-///   wordCount: number;
+///   input: GeneratedInput;
 /// };
 /// ```
 pub(crate) struct GeneratedCall<'a> {
     /// Cargo package name used as the dependency key in the script manifest.
     pub(crate) package_name: &'a str,
-    /// Library target name used as the Rust path prefix.
+    /// Library target name used as the Rust path prefix and expression scope.
     pub(crate) library_name: &'a str,
     /// Absolute crate folder written into the path dependency.
     pub(crate) crate_directory: &'a str,
-    /// Validated function path inside the library.
-    pub(crate) function_path: &'a str,
-    /// Number of argument words the generated program declares.
-    pub(crate) word_count: usize,
+    /// Function call with words,
+    /// or a Rust expression.
+    pub(crate) input: GeneratedInput<'a>,
 }
 
 /// What:
 ///     `render_generated_program` fills the template with the dependency,
-///     arguments and call.
+///     arguments and call or expression.
 /// Why:
-///     Cargo sees a complete single-file package whose call matches the caller's words.
+///     Cargo sees a complete single-file package whose body matches the caller's input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -86,26 +139,69 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         call.package_name,
         escape_toml_string(call.crate_directory)
     );
-    // `String::new()` is an empty growable string for the generated argument declarations.
-    let mut argument_lines: String = String::new();
-    // `Vec::new()` is an empty growable list of argument variable names.
-    let mut argument_names: Vec<String> = Vec::new();
-    for index in 0..call.word_count {
-        // `format!` builds the variable name and declaration for this positional word.
-        let name: String = format!("argument_{index}");
-        argument_lines.push_str(&format!("    let {name} = argument(&words[{index}])?;\n"));
-        argument_names.push(name);
-    }
-    // A function with no parameters takes no argument names.
-    let call_expression: String = if argument_names.is_empty() {
-        format!("{}::{}()", call.library_name, call.function_path)
-    } else {
-        format!(
-            "{}::{}({})",
-            call.library_name,
-            call.function_path,
-            argument_names.join(", ")
-        )
+    // What:     `(argument_lines, call_expression)` holds the two generated body pieces.
+    // Why:      A word call fills argument declarations and a function call,
+    //           while an expression leaves the argument declarations empty and fills the call with source.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let argumentLines = '';
+    // let callExpression = '';
+    // ```
+    let (argument_lines, call_expression): (String, String) = match call.input {
+        // What:     `Words { function_path, word_count }` builds one declaration per word
+        //           and passes the converted names to the named library function.
+        // Why:      The compiler infers each argument type from the function signature.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const names = Array.from({ length: wordCount }, (_, i) => {
+        //   argumentLines += `    let argument_${i} = argument(&words[${i}])?;\n`;
+        //   return `argument_${i}`;
+        // });
+        // ```
+        GeneratedInput::Words {
+            function_path,
+            word_count,
+        } => {
+            // `String::new()` is an empty growable string for the generated argument declarations.
+            let mut argument_lines: String = String::new();
+            // `Vec::new()` is an empty growable list of argument variable names.
+            let mut argument_names: Vec<String> = Vec::new();
+            for index in 0..word_count {
+                // `format!` builds the variable name and declaration for this positional word.
+                let name: String = format!("argument_{index}");
+                argument_lines.push_str(&format!("    let {name} = argument(&words[{index}])?;\n"));
+                argument_names.push(name);
+            }
+            // A function with no parameters takes no argument names.
+            let call_expression: String = if argument_names.is_empty() {
+                format!("{}::{}()", call.library_name, function_path)
+            } else {
+                format!(
+                    "{}::{}({})",
+                    call.library_name,
+                    function_path,
+                    argument_names.join(", ")
+                )
+            };
+            (argument_lines, call_expression)
+        }
+        // What:     `Expression(expression)` places the caller's Rust source in a block
+        //           with the called crate's public items imported.
+        // Why:      The crate's types,
+        //           functions and traits can be named without qualification,
+        //           and the raw source stays caller-chosen Rust code compiled by the compiler.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // return ['', `{ use ${libraryName}::*; ${expression} }`];
+        // ```
+        GeneratedInput::Expression(expression) => {
+            let scoped_expression: String =
+                format!("{{ use {}::*; {expression} }}", call.library_name);
+            (String::new(), scoped_expression)
+        }
     };
     // Fill each placeholder in one pass over the template so a path containing a marker
     // cannot be substituted a second time.

@@ -7,7 +7,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Cli = { crateArgument: string; function: string; words: string[]; release: boolean };
+//! type Cli = {
+//!   crateArgument: string;
+//!   function: string | null;
+//!   words: string[];
+//!   expression: string | null;
+//!   release: boolean;
+//! };
 //! ```
 
 #![cfg_attr(
@@ -47,7 +53,7 @@ use std::path::PathBuf;
 /// What:
 ///     The parsed command line:
 ///     the crate to call,
-///     the function path,
+///     the function path or Rust expression,
 ///     the argument words,
 ///     and whether to build release.
 /// Why:
@@ -55,13 +61,19 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Cli = { crateArgument: string; function: string; words: string[]; release: boolean };
+/// type Cli = {
+///   crateArgument: string;
+///   function: string | null;
+///   words: string[];
+///   expression: string | null;
+///   release: boolean;
+/// };
 /// ```
 #[derive(Debug, Parser)]
 #[command(
     name = "rust-cli-fy",
     version,
-    about = "Calls a function of a local Rust library crate from the command line.",
+    about = "Calls a function or evaluates an expression in a local Rust library crate from the command line.",
     long_about = None
 )]
 pub struct Cli {
@@ -85,24 +97,27 @@ pub struct Cli {
     )]
     pub crate_argument: PathBuf,
     /// What:
-    ///     `pub function: String` is the function path inside the crate's library,
+    ///     `pub function: Option<String>` is the function path inside the crate's library,
     ///     such as `resolve_fs_id` or `module::function`.
-    ///     `String` owns its text,
-    ///     where `&str` would borrow from the process arguments.
+    ///     `Option<String>` lets `--expr` replace the function with an expression;
+    ///     its sibling `String` would make a function mandatory even in expression mode,
+    ///     and `&str` would borrow from the process arguments.
     /// Why:
-    ///     The generated program calls the library path named here.
+    ///     The generated program calls the library path named here in the plain-word form.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // @positional()
-    /// function: string;
+    /// function: string | null;
     /// ```
     #[arg(
         value_name = "FUNCTION",
+        required_unless_present = "expression",
+        conflicts_with = "expression",
         help = "Function path inside the crate's library, for example resolve_fs_id or module::function",
         long_help = None
     )]
-    pub function: String,
+    pub function: Option<String>,
     /// What:
     ///     `pub words: Vec<String>` is the list of positional argument words,
     ///     each an owned string.
@@ -120,10 +135,35 @@ pub struct Cli {
     #[arg(
         value_name = "WORD",
         allow_hyphen_values = true,
+        conflicts_with = "expression",
         help = "Argument word converted to the function's parameter type by the compiler",
         long_help = None
     )]
     pub words: Vec<String>,
+    /// What:
+    ///     `pub expression: Option<String>` is the Rust expression given with `--expr`.
+    ///     `Option<String>` means the plain-word form has no expression;
+    ///     its sibling `String` would make `--expr` mandatory.
+    /// Why:
+    ///     The expression becomes Rust source in the generated program,
+    ///     so it can name structs,
+    ///     generics,
+    ///     methods and closures.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // @option("--expr")
+    /// expression: string | null;
+    /// ```
+    #[arg(
+        long = "expr",
+        value_name = "EXPRESSION",
+        allow_hyphen_values = true,
+        conflicts_with = "function",
+        help = "Rust expression compiled in the generated program and run",
+        long_help = None
+    )]
+    pub expression: Option<String>,
     /// What:
     ///     `pub release: bool` is true when `--release` is given.
     ///     `bool` is either true or false;

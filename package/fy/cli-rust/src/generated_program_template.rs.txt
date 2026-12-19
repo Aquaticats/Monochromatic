@@ -912,9 +912,10 @@ fn main() {
 
 /// What:
 ///     `run` collects the runtime words, converts them to the parameter types,
-///     calls the named function and hands its return value to the selected printer.
+///     evaluates the generated call or expression and hands its return value to the selected printer.
 /// Why:
-///     Keeping the call in a `Result` function lets `?` return conversion errors to `main`.
+///     Keeping the evaluation in a `Result` function lets `?` return conversion errors to `main`,
+///     and keeps one place ready for a later async runtime wait around the evaluated value.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -932,8 +933,14 @@ fn run() -> Result<(), String> {
     // the `?` operator returns a conversion error from `run` before printing anything.
     // The compiler infers each `T` from the call expression below.
     __RUST_CLI_FY_ARGUMENTS__
-    // `result` receives the called function's return value;
-    // the call uses the library target name and validated function path from the request.
+    // What:     `result` receives the called function's return value or the caller's expression value.
+    // Why:      One binding lets both input forms share the same printer and `Result` handling,
+    //           and an async form can wait for the same expression before wrapping it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const result = evaluateGeneratedCallOrExpression();
+    // ```
     let result = __RUST_CLI_FY_CALL__;
     // `Wrap` carries the value to the autoref printer without naming its type here.
     let wrapped = Wrap(result);
