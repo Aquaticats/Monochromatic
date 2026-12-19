@@ -135,7 +135,7 @@ IDEA logs show ADB initialized from:
 ~/Android/Sdk/platform-tools/adb
 ```
 
-`/home/user` and `/var/home/user` resolve to the same home on this machine.
+The `/home` and `/var/home` spellings of the home folder resolve to the same home on this machine.
 
 IntelliJ's global SDK table was stale before the manual update:
 
@@ -395,7 +395,7 @@ ANDROID_SDK_ROOT=~/Android/Sdk \
 Do not treat `~/.android/avd` as missing.
 It is present.
 
-Do not treat `/home/user` versus `/var/home/user` as the cause.
+Do not treat the `/home` spelling versus the `/var/home` spelling of the home folder as the cause.
 They resolve to the same home.
 
 Do not expect `.idea/deviceManager.xml` to restore devices by adding entries.

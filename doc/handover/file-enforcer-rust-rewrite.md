@@ -876,7 +876,7 @@ each finished branch is reviewed and merged into `main`):
   and afterwards no `wg-quicker*` unit or sentinel process exists,
   so a watcher's death would go unreported.
   System journal:
-  both units failed at exec with "Unable to locate executable '<path under /var/home/user>':
+  both units failed at exec with "Unable to locate executable '<path under ~>':
   Permission denied",
   `status=203/EXEC`,
   started by PID 1 in `init_t`;

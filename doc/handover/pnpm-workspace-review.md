@@ -147,7 +147,7 @@ Unrelated dirty worktree state observed before creating this file:
 - `pnpm-workspace.yaml:355` forces `packageImportMethod: hardlink`.
   pnpm docs describe `clone` as safer because edits in `node_modules` do not modify the central store.
   The repo and pnpm store are on Btrfs,
-   and a reflink test under `/var/home/user` succeeded,
+   and a reflink test under `~` succeeded,
    so `auto` should be able to use clone semantics on this host.
 - `pnpm-workspace.yaml:356` and `pnpm-workspace.yaml:360` combine `preferWorkspacePackages: true`
   with `saveWorkspaceProtocol: false`.

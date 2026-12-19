@@ -12,7 +12,7 @@ The owner selected the broad `apparmor.d` collection for network-facing and loca
 The required development,
 terminal,
 Podman,
-and Incus access to `/home/user` and `~/Monochromatic` is retained.
+and Incus access to `~` and `~/Monochromatic` is retained.
 This is `fsp no`,
 not experimental full-system policy that blocks every unprofiled executable.
 Unprofiled development processes remain a residual risk.

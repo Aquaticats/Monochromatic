@@ -175,7 +175,7 @@ systemd-run --user --scope --property=IOWeight=10 --property=CPUQuota=200% --pro
 - Restart every shell,
   editor and agent session whose working directory is inside the checkout.
 - `cli-git.service` (read only check on this host):
-  working directory `/var/home/user`,
+  working directory `~`,
   no open descriptor under the checkout;
   it resolves repository paths per job,
   so it needs no restart if `pending` and `claimed` are empty.

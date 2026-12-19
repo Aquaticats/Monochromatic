@@ -683,7 +683,7 @@ This checkout is 13 folders deep,
 its links climb 11 levels and land on `~/.local/share/pnpm/store`;
 mounting it at `/workspace` or `/work` makes the same links climb past the filesystem root and land on
 `~/.local/share/pnpm/store`.
-On this host `/home/user` is a symbolic link to `/var/home/user`
+On this host the home folder is reached through a symbolic link
 (`doc/troubleshooting/pnpm-symlinked-store-path.md`),
 so both spellings are mounted,
 the physical one taken from `PNPM_CONFIG_STORE_DIR`,

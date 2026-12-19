@@ -670,7 +670,7 @@ This is partial transport execution,
 not completed pause/resume qualification.
 Read-only collection matches both source/boot/challenge responses.
 Direct OpenSSH runs as UID 0/GID 0 in `/root`;
-native CLI RPC runs as UID 1001/GID 117 in `/home/runner`.
+native CLI RPC runs as UID 1001/GID 117 in the CI runner's `~`.
 Neither inherits the synthetic workflow environment.
 All recorded owned identities and the askpass socket are freshly absent.
 The final 276 log events show the paused action entering `apt-get update`

@@ -236,7 +236,7 @@ First line:
 97 HTML files load `./support.js` relatively (96 in `candidates/`,
 plus `design/Decisions.dc.html`).
 Each cluster pairs one function with itself across the two copies.
-The generator project `dc-runtime` does not exist anywhere under `/var/home/user`;
+The generator project `dc-runtime` does not exist anywhere under `~`;
 the only `dc-runtime` references in the repo are inside the two generated copies
 (17 occurrences each).
 Both copies are untracked because of the blanket `*.js` ignore.
