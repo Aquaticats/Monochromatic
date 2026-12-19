@@ -150,8 +150,8 @@ fn an_owed_clone_destroys_its_current_own_snapshots_not_the_plans_rotated_names(
         outcome.err().map(|refusal| match refusal {
             super::OwedDestruction::Refused {
                 said,
-            } => said,
-            _ => String::from("another refusal"),
+            } => return said,
+            _ => return String::from("another refusal"),
         })
     );
     assert_eq!(
