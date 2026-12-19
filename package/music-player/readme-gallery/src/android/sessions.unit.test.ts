@@ -335,6 +335,7 @@ await describe({
         it({
           name: 'waits for the first-run action of a device whose music permission is refused',
           fn: async () => {
+            expect(emptySteps().at(0,)?.does,).toBe('refusePermissionDialog',);
             expect(emptySteps().some(function isAllow(step,): boolean {
               return (step.does === 'waitFor') && (step.label.value === 'Allow access');
             },),).toBe(true,);

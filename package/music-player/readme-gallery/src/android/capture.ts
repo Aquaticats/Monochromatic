@@ -23,15 +23,14 @@
 
 import { join, } from 'node:path';
 
+import { selectedGalleryNames, } from '../selected-gallery-names.ts';
+
 import {
   logger,
   tagged,
 } from '@monochromatic-dev/logger-core/ts';
 
-import {
-  CheckFailureError,
-  expect,
-} from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
+import { expect, } from '@monochromatic-dev/music-player-desktop-e2e/ts/errors.ts';
 import {
   ensureDirectory,
   pathExists,
@@ -255,21 +254,14 @@ export function sessionsToRun(
   if (only === '')
     return sessions;
   /**
-   Validate the full request before starting either guest.
+   Check all names before starting a session. Each device keeps only its own sessions.
    */
-  const known = new Set(ANDROID_SESSIONS.map(function labelOf(entry,) {
-    return entry.label;
+  const selected = new Set(selectedGalleryNames({
+    only,
+    names: ANDROID_SESSIONS.map(function labelOf(entry,) {
+      return entry.label;
+    },),
   },),);
-  /**
-   One entry per label even if the caller named a session twice.
-   */
-  const selected = new Set(only.split(',',),);
-  for (const label of selected) {
-    if (!known.has(label,))
-      throw new CheckFailureError(
-        `Unknown Android gallery session "${label}". Choose from ${[...known,].join(', ',)}.`,
-      );
-  }
   return sessions.filter(function requested(entry,) {
     return selected.has(entry.label,);
   },);

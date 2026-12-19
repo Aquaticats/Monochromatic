@@ -51,49 +51,14 @@ import {
   readCapturesRecord,
 } from './records-readers.ts';
 
+import { selectedGalleryNames, } from './selected-gallery-names.ts';
+
 /**
- Choose images in capture order so a narrowed update can reuse every other measurement.
-
- @param names - recorded captures
-
- @param only - comma-separated names to search together or an empty string to search the full gallery
-
- @returns each requested name once
-
- @throws CheckFailureError for an unknown name
-
- @example
- ```ts
- selectedImages({ names: ['day', 'night',], only: 'night', },);
- ```
+ A single portrait scorer reached 883,296 KiB on 2026-12-18.
+ Limit named batches to four concurrent scores on the gallery host, allowing about 4 GiB for the scorers alone.
+ Full runs keep their serial search.
  */
-export function selectedImages(
-  {
-    names,
-    only,
-  }: {
-    readonly names: readonly string[];
-    readonly only: string;
-  },
-): readonly string[] {
-  if (only === '')
-    return names;
-  /**
-   Validate every name before writing a file. Duplicate requests use one search.
-   */
-  const known = new Set(names,);
-  /**
-   A selection can span both platform records.
-   */
-  const requested = new Set(only.split(',',),);
-  for (const name of requested) {
-    if (!known.has(name,))
-      throw new CheckFailureError(`No capture named "${name}". Use names from the capture list without extensions.`,);
-  }
-  return names.filter(function included(name,) {
-    return requested.has(name,);
-  },);
-}
+const MAX_NAMED_SEARCHES = 4;
 
 /**
  The AVIF record a run writes: for each image of the two captures, in their order, what this run measured, or else what
@@ -271,7 +236,7 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
   /**
    Capture names selected for measurement.
    */
-  const selected = new Set(selectedImages({
+  const selected = new Set(selectedGalleryNames({
     names,
     only,
   },),);
@@ -282,10 +247,9 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
     return selected.has(entry.name,);
   },);
   /**
-   Keep full runs serial. In a named batch a single portrait scorer used 883296 KiB on 2026-12-18.
-   Four such scorers fit within the 4 GiB set aside for scoring on the gallery host.
+   Only a request naming several files opts into concurrent searches.
    */
-  const batchSize = only === '' ? 1 : 4;
+  const batchSize = only === '' ? 1 : MAX_NAMED_SEARCHES;
   for (let start = 0; start < inputs.length; start += batchSize) {
     /**
      Finish all encoders in this group before starting more or reporting a failed measurement.

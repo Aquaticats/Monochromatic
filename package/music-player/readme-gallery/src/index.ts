@@ -13,6 +13,7 @@
  @packageDocumentation
  */
 
+export { selectedGalleryNames, } from './selected-gallery-names.ts';
 export {
   parseScore,
   type AvifTools,

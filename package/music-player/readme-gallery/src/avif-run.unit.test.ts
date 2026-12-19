@@ -11,7 +11,8 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 
-import { carriedAvifRecord, selectedImages, } from './avif-run.ts';
+import { carriedAvifRecord, } from './avif-run.ts';
+import { selectedGalleryNames, } from './selected-gallery-names.ts';
 import type { AvifRecord, } from './records.ts';
 
 /**
@@ -43,11 +44,11 @@ await describe({
       name: 'selects each requested image once and rejects a misspelled name before encoding',
       fn: async () => {
         const names = ['first', 'second', 'third',];
-        expect(selectedImages({ only: '', names, },),).toEqual(names,);
-        expect(selectedImages({ only: 'second', names, },),).toEqual(['second',],);
-        expect(selectedImages({ only: 'third,first,third', names, },),).toEqual(['first', 'third',],);
+        expect(selectedGalleryNames({ only: '', names, },),).toEqual(names,);
+        expect(selectedGalleryNames({ only: 'second', names, },),).toEqual(['second',],);
+        expect(selectedGalleryNames({ only: 'third,first,third', names, },),).toEqual(['first', 'third',],);
         expect(function unknown() {
-          selectedImages({ only: 'first,typo', names, },);
+          selectedGalleryNames({ only: 'first,typo', names, },);
         },).toThrow('typo',);
       },
     },),
