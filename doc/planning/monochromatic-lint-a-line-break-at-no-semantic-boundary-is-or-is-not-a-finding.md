@@ -504,7 +504,7 @@ that the folder's `README.md` names and that the round reverted:
 SURVEY_LIST="$PWD/doc/a-survey-of-line-breaks-at-no-semantic-boundary/files.txt" \
   SURVEY_ROOT="<the worktree the list came from>" \
   SURVEY_M13_DIR="<a folder outside the repository>" \
-  SURVEY_LINT_BIN=/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+  SURVEY_LINT_BIN=~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
   cargo nextest run --locked --lib --no-capture survey_
 ```
 

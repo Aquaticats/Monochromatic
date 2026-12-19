@@ -692,7 +692,7 @@ matching the sibling convention:
 
 ```bash
 # global settings only, never project .pi/settings.json, and last in the array
-pi install /var/home/user/Monochromatic/package/pi-plugin/model-retirement
+pi install ~/Monochromatic/package/pi-plugin/model-retirement
 ```
 
 ## Verification plan
@@ -747,7 +747,7 @@ the new entry was appended last,
 nothing was removed,
 and no setting outside `packages` changed.
 Pi stores a local package path relative to the home directory,
-so the recorded entry is `../../../../var/home/user/Monochromatic/package/pi-plugin/model-retirement`,
+so the recorded entry is `../../../..~/Monochromatic/package/pi-plugin/model-retirement`,
 the same form the existing `openai-fast` entry uses;
 `pi remove` accepts the absolute path anyway.
 

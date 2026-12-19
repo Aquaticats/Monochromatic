@@ -144,7 +144,7 @@ and complete print presentation should be preserved.
 ## Verification performed for this assessment
 
 Private workspace:
-`/var/home/user/temp/agent/promises-review-assessment.qUhUdO`.
+`~/temp/agent/promises-review-assessment.qUhUdO`.
 `mise run probe`,
 process `proc_0927`,
 completed successfully in 8 seconds.
