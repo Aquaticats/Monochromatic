@@ -262,6 +262,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-musl.zip",
           "sha256": "a93bcc0748dbcbed274d123bbbee415247e06a118157963e54e069588ca8bbb0"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-apple-darwin.zip",
+          "sha256": "49ff75bcaf8060fe291b9b10cb96ccf1e1aacaaf91e3a6c532a37620b0ef3dba"
         }
       }
     },
@@ -1592,5 +1596,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:8b3b4e2e1da41e8b940425997cf1e377f40e7fb91b61b565faa80b92432e6a0b"
+  "digest": "sha256:fb62c99ee0e89d7732a170660cd935f842faebb427706a1f629b192334142464"
 }
