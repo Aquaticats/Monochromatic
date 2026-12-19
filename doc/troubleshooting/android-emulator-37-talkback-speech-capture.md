@@ -85,10 +85,10 @@ Versions and sources:
 - Installed TalkBack 17.0.0.889642762,
   version code 60201248.
 - TalkBack source clone:
-  `/home/user/temp/agent/talkback-2026-09-08`,
+  `~/temp/agent/talkback-2026-09-08`,
   commit `229212fdf5842191d0a93fc95d9ca1423b346866`.
 - Emulator controller schema:
-  `/home/user/Android/Sdk/emulator/lib/emulator_controller.proto`.
+  `~/Android/Sdk/emulator/lib/emulator_controller.proto`.
 
 The emulator was started on a loopback-only control port:
 
@@ -111,7 +111,7 @@ Each swipe sent several `TouchEvent` messages with one contact,
 increasing x coordinates,
 and pressure 1024,
 followed by the same identifier at pressure zero.
-A full runnable copy was used from `/home/user/temp/agent/emulator-grpc-swipe.py`.
+A full runnable copy was used from `~/temp/agent/emulator-grpc-swipe.py`.
 
 ### Working catalog
 

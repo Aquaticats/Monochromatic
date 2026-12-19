@@ -255,11 +255,11 @@ kopia --no-auto-maintenance --no-progress snapshot list --all --json > /tmp/agen
 The recorded sources were:
 
 ```text
-/home/user/.local/share/Trash
-/home/user/Downloads
-/home/user/Monochromatic
-/home/user/Seafile/Plain
-/var/home/user/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data
+~/.local/share/Trash
+~/Downloads
+~/Monochromatic
+~/Seafile/Plain
+~/.var/app/org.telegram.desktop/data/TelegramDesktop/tdata/temp_data
 /var/mnt/encrypted/Archive
 /var/mnt/encrypted/low
 ```

@@ -30,9 +30,9 @@ systemd-run --user --unit=readme-gallery-fold-emulator-964890 --collect --slice=
   --setenv=DISPLAY=:0 --setenv=WAYLAND_DISPLAY=wayland-1 --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
   --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus \
   --setenv=HOME=<scratch>/home-fold --setenv=ANDROID_USER_HOME=<scratch>/home-fold/.android \
-  --setenv=ANDROID_AVD_HOME=<scratch>/avd --setenv=ANDROID_HOME=/home/user/Android/Sdk \
+  --setenv=ANDROID_AVD_HOME=<scratch>/avd --setenv=ANDROID_HOME=~/Android/Sdk \
   --setenv=ANDROID_ADB_SERVER_PORT=<free port> \
-  /home/user/Android/Sdk/emulator/emulator -avd Pixel9ProFold_GalleryCaptures -ports 35071,35072 \
+  ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_GalleryCaptures -ports 35071,35072 \
   -no-snapshot -no-audio -no-boot-anim -gpu host -camera-back none -camera-front none \
   -memory 4096 -cores 4 -no-metrics
 ```

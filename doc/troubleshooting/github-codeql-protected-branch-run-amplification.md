@@ -191,7 +191,7 @@ or cancels an older GitHub workflow run.
 Run from this repository with a GitHub CLI identity that can read Actions and repository rules:
 
 ```console
-cd -- /var/home/user/Monochromatic
+cd -- ~/Monochromatic
 
 gh api graphql --raw-field query='query {
   repository(owner: "Aquaticat", name: "Monochromatic") {

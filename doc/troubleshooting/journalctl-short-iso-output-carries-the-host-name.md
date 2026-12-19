@@ -287,7 +287,7 @@ and both exited 1:
 Failed to open files: Permission denied
 exit=1
 # journalctl --directory=<the fixture folder> --no-pager --output=short-iso
-Failed to open /home/user/temp/agent/troubleshooting-record-owed-journalctl-short-iso-prints-the-host-name-scratch/fixture-handwritten: Permission denied
+Failed to open ~/temp/agent/troubleshooting-record-owed-journalctl-short-iso-prints-the-host-name-scratch/fixture-handwritten: Permission denied
 exit=1
 ```
 

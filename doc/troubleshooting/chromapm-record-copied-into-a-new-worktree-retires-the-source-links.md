@@ -71,7 +71,7 @@ as link path to link target:
 ```json
 {
   "links": {
-    "/var/home/user/Monochromatic/.cache/mpm-shadow-bin/mpm": "/var/home/user/Monochromatic/.cache/toolchain-launchers/mpm-shadow"
+    "~/Monochromatic/.cache/mpm-shadow-bin/mpm": "~/Monochromatic/.cache/toolchain-launchers/mpm-shadow"
   }
 }
 ```

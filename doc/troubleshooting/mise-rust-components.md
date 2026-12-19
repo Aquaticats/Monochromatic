@@ -178,7 +178,7 @@ as observed this session before remediation:
 $ rustup component list --toolchain 1.96.0 | grep rust-src
 rust-src                                          # note: no "(installed)"
 
-$ ls /home/user/.rustup/toolchains/1.96.0-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std
+$ ls ~/.rustup/toolchains/1.96.0-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std
 ls: cannot access '.../lib/rustlib/src/rust/library/std': No such file or directory
 
 $ mise current | grep '^rust '
@@ -227,7 +227,7 @@ that is already present.
     ```console
     $ rustup component add rust-src --toolchain 1.96.0
     info: downloading component rust-src
-    $ ls -d /home/user/.rustup/toolchains/1.96.0-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std
+    $ ls -d ~/.rustup/toolchains/1.96.0-x86_64-unknown-linux-gnu/lib/rustlib/src/rust/library/std
     .../lib/rustlib/src/rust/library/std
     $ rustup component list --toolchain 1.96.0 | grep rust-src
     rust-src (installed)

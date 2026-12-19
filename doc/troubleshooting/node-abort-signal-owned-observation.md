@@ -171,9 +171,9 @@ The scripts live under private agent scratch:
 
 ```sh
 # Run from the translation-repair worktree with the recorded Node 26.8.2 binary.
-node /var/home/user/temp/agent/probe-comparison-signal-error-origin-20260914.mts
-node /var/home/user/temp/agent/probe-node-abort-composition-20260914.mts
-node /var/home/user/temp/agent/probe-owned-comparison-signal-r2-20260914.mts
+node ~/temp/agent/probe-comparison-signal-error-origin-20260914.mts
+node ~/temp/agent/probe-node-abort-composition-20260914.mts
+node ~/temp/agent/probe-owned-comparison-signal-r2-20260914.mts
 ```
 
 The first probe uses frozen parent runtime `U8mJbo` as pre-fix evidence.

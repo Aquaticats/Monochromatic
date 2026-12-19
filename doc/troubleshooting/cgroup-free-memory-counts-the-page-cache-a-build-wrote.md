@@ -55,7 +55,7 @@ so a round runs its batches one item at a time.
 
 On 2026-11-27,
 in
-`/home/user/Monochromatic/.claude/worktrees/pi-issue-6567-side-by-side-work-item-controls-hold-threaded/package/git-policy/cli`,
+`~/Monochromatic/.claude/worktrees/pi-issue-6567-side-by-side-work-item-controls-hold-threaded/package/git-policy/cli`,
 each `cargo test --locked --offline --lib --features test-only-switches landing:: -- --skip guest --skip _arm_tests`
 run in its own
 `systemd-run --user --scope --slice=agent-work.slice -p MemoryMax=10G -p CPUQuota=700% -p TasksMax=8192 -p IOWeight=1`:

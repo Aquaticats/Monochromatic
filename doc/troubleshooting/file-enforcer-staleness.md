@@ -104,7 +104,7 @@ and the persisted manifest is never rewritten.
 
 Measured on 2026-09-16:
 
-- `/var/home/user/Monochromatic/node_modules/.cache/file-enforcer/staleness-manifest.json` had mtime `Jul 15 01:30`,
+- `~/Monochromatic/node_modules/.cache/file-enforcer/staleness-manifest.json` had mtime `Jul 15 01:30`,
   two months stale against a config last changed `Sep 14`.
 - `package/file-enforcer/core/node_modules/.cache/file-enforcer/staleness-manifest.json` had mtime `Sep 9 15:11`.
 - All 117 entries in the root manifest point at `/tmp/file-enforcer-integ-*`,

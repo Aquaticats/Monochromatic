@@ -36,8 +36,8 @@ so its three lines are copied here:
 
 ```text
 [warn] [2026-12-06T15:51:56.864Z] [pi-plugin-neuralwatt] [readStartCatalog] the live listing read did not answer at this start (failed): NeuralWatt listing GET https://api.neuralwatt.com/v1/models failed at the transport step: connection refused
-Warning: Detected unsettled top-level await at file:///home/user/Monochromatic/.claude/worktrees/lane-d-check-of-round-952-neuralwatt-qwen-merged-2026-12-06/package/pi-plugin/neuralwatt/src/registration.unit.test.ts:259
-Error: test files failed: /home/user/Monochromatic/.claude/worktrees/lane-d-check-of-round-952-neuralwatt-qwen-merged-2026-12-06/package/pi-plugin/neuralwatt/src/registration.unit.test.ts
+Warning: Detected unsettled top-level await at file:///~/Monochromatic/.claude/worktrees/lane-d-check-of-round-952-neuralwatt-qwen-merged-2026-12-06/package/pi-plugin/neuralwatt/src/registration.unit.test.ts:259
+Error: test files failed: ~/Monochromatic/.claude/worktrees/lane-d-check-of-round-952-neuralwatt-qwen-merged-2026-12-06/package/pi-plugin/neuralwatt/src/registration.unit.test.ts
 ```
 
 Those were line 27,
@@ -133,7 +133,7 @@ a null result from the first arm is a real one.
 Arm `unsettled` of the unsettled-await and active-timer probe is a top-level await nothing settles:
 
 ```text
-Warning: Detected unsettled top-level await at file:///home/user/temp/agent/pi-shared-subagent-driver-a-bounded-listing-read-holds-the-process-until-its-bound-fires-scratch/probes/unsettled-await-probe.ts:4
+Warning: Detected unsettled top-level await at file:///~/temp/agent/pi-shared-subagent-driver-a-bounded-listing-read-holds-the-process-until-its-bound-fires-scratch/probes/unsettled-await-probe.ts:4
   await new Promise(function neverSettles() {});
   ^
 ```
@@ -244,7 +244,7 @@ quoted whole from the log:
 [the bound arm of the bounded-read fixture] exit 13
 [its standard output]
 [its standard error]
-Warning: Detected unsettled top-level await at file:///home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-bounded-listing-read-holds-the-process-until-its-bound-fires/package/agent-harness-shared/neuralwatt-listing/src/a-bounded-read-with-nothing-else-pending.fixture.ts:245
+Warning: Detected unsettled top-level await at file:///~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-bounded-listing-read-holds-the-process-until-its-bound-fires/package/agent-harness-shared/neuralwatt-listing/src/a-bounded-read-with-nothing-else-pending.fixture.ts:245
   const listing = await fetchNeuralWattListing({
                   ^
 

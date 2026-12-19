@@ -89,11 +89,11 @@ Run the owned disposable fixture,
 not the user's named session:
 
 ```bash
-# /home/user/temp/agent/promises-revision/mise.toml
-cd -- /home/user/temp/agent/promises-revision && mise run probe:browser-version-reset
+# ~/temp/agent/promises-revision/mise.toml
+cd -- ~/temp/agent/promises-revision && mise run probe:browser-version-reset
 ```
 
-`probe-agent-browser-version.mjs` creates a private socket directory under `/home/user/temp/agent`,
+`probe-agent-browser-version.mjs` creates a private socket directory under `~/temp/agent`,
 opens a data-URL sentinel,
 verifies same-version tab-list reuses it,
 then changes only that disposable session's `.version` file to `0.0.0`.

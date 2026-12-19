@@ -40,7 +40,7 @@ Checked with the same expression in the nightly image against four paths:
 
 - the real nightly `OUT_DIR` gave `target/release`;
 - the older layout `target/release/build/ide-0123456789abcdef/out` gave `target/release`;
-- a path with a `build` directory above the target (`/home/runner/build/work/target/debug/build/ide/0123/out`) gave `target/debug`;
+- a CI runner path with a `build` directory above the target (`~/build/work/target/debug/build/ide/0123/out`) gave `target/debug`;
 - a path with no `build` ancestor gave nothing,
   which reaches the panic that names the path.
 

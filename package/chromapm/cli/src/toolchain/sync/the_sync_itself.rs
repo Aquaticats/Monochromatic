@@ -78,7 +78,7 @@ use super::super::published_archive::{
     first_bin_of_tool,
     is_published_archive,
     program_that_finishes_the_install,
-    remove_older_archives,
+    remove_older_archives_with_kept,
 };
 /// Imports the preparation of the new `.cache` folders before any state record is read or written.
 use super::super::the_old_folder_names_become_links::prepare_the_new_folders;
@@ -272,13 +272,16 @@ fn settle_the_newest_only_rule(
     // reachedTheInstantBetweenTheTwoSteps(ctx.scope);
     // ```
     reached_the_instant_between_the_two_steps(ctx.scope);
-    match remove_older_archives(
+    match remove_older_archives_with_kept(
         &ctx.scope.toolchain_root,
         &tool.declaration.id,
         first_bin_of_tool(tool),
     ) {
-        Ok(removed) if removed.is_empty() => {}
-        Ok(removed) => {
+        Ok((removed, kept)) if removed.is_empty() => {
+            report.warnings.extend(kept);
+        }
+        Ok((removed, kept)) => {
+            report.warnings.extend(kept);
             // What: `.iter().map(...)` asks each removed directory for its version name, since the report names versions
             //  and the removal answers paths (TS: `removed.forEach((directory) => ...)`).
             // Why: the sentence a person reads names the version, not the directory it sat in.
@@ -475,7 +478,8 @@ pub fn sync_tools(
             continue;
         }
         match install_tool(ctx, tool) {
-            Ok(()) => {
+            Ok(warnings) => {
+                report.warnings.extend(warnings);
                 report.installed.push(tool.declaration.id.clone());
                 // What: the record of what this run installed through a manager, written while the install is known
                 //  to have happened, before any later step can fail.

@@ -130,7 +130,7 @@ externally-timed transient.
 Reproduction command (the exact original condition):
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/dependency-catalog/cli-tighten.matrix:test:matrix
 ```
 

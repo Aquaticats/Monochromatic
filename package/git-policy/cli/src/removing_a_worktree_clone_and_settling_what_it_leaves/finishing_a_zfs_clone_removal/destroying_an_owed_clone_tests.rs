@@ -1,0 +1,231 @@
+//! What:
+//!  Controls for destroying a clone whose destruction a plan marks owed:
+//!  the clone's live own snapshots are destroyed,
+//!  inherited history is left alone,
+//!  and the head goes after them.
+//! Why:
+//!  Hourly snapshots rotate while an owed clone waits for its last holder,
+//!  so a plan's recorded names can all be gone while new own snapshots stand.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! expect(destroyAnOwedCloneWith(device, probe, plan)).toEqual(undefined);
+//! expect(destroyedSnaps).toEqual(['tank/wt/fix-flaky-test@autosnap-after', 'tank/wt/fix-flaky-test@autosnap-later']);
+//! ```
+
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::{
+    OwedCloneDevice,
+    OwedDestruction,
+    destroy_an_owed_clone_with,
+};
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::DestructionPlan;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_words::HeadWord;
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::{
+    CLONE,
+    CLONE_CREATETXG,
+    CLONE_GUID,
+    RemovalFixture,
+    the_stats,
+};
+use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::sweep_dataset_reader::{
+    DatasetReader,
+    ListedChild,
+    ReadFailure,
+};
+use monochromatic_zfs_request_to_openzfs_kernel_device::{
+    DatasetIdentity,
+    DeviceError,
+    NvList,
+};
+use std::cell::{
+    Cell,
+    RefCell,
+};
+use std::rc::Rc;
+
+/// The fake device writes every snapshot request's names and the head destroy to this log.
+struct FakeDevice {
+    /// Every snapshot name and creation transaction group the clone lists.
+    listed: Vec<(String, u64)>,
+    /// The snapshot destroy requests,
+    /// in order.
+    destroyed_snaps: RefCell<Vec<Vec<String>>>,
+    /// The order of snapshot and head requests for one arm.
+    events: RefCell<Vec<String>>,
+    /// Whether the head destroy was sent.
+    head_destroyed: Rc<Cell<bool>>,
+}
+
+impl OwedCloneDevice for FakeDevice {
+    fn listed_snapshots(
+        &self,
+        _clone: &str,
+    ) -> Result<Vec<(String, u64)>, DeviceError> {
+        return Ok(self.listed.clone());
+    }
+
+    fn destroy_snaps(
+        &self,
+        _pool: &str,
+        names: &[&str],
+    ) -> Result<(), DeviceError> {
+        self.destroyed_snaps.borrow_mut().push(
+            names
+                .iter()
+                .map(|name| return String::from(*name))
+                .collect(),
+        );
+        self.events.borrow_mut().push(String::from("snapshots"));
+        return Ok(());
+    }
+
+    fn destroy(
+        &self,
+        _name: &str,
+        _defer: bool,
+    ) -> Result<(), DeviceError> {
+        self.head_destroyed.set(true);
+        self.events.borrow_mut().push(String::from("head"));
+        return Ok(());
+    }
+}
+
+/// A probe that answers the clone's recorded identity until the head is destroyed,
+/// and then proves its absence from an empty parent.
+struct FakeProbe {
+    /// Whether the head has been destroyed.
+    head_destroyed: Rc<Cell<bool>>,
+}
+
+impl DatasetReader for FakeProbe {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == CLONE && !self.head_destroyed.get() {
+            return Ok(DatasetIdentity {
+                stats: the_stats(CLONE_GUID, false, CLONE_CREATETXG, 0, ""),
+                properties: NvList::new(),
+            });
+        }
+        return Err(ReadFailure {
+            said: String::from("no such dataset"),
+            errno: Some(libc::ENOENT),
+        });
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+#[test]
+fn an_owed_clone_destroys_its_current_own_snapshots_not_the_plans_rotated_names() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-live-snapshots");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let inherited: String = format!("{CLONE}@inherited-before-the-clone");
+    let after: String = format!("{CLONE}@autosnap-after-the-plan");
+    let later: String = format!("{CLONE}@autosnap-later");
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let device: FakeDevice = FakeDevice {
+        listed: vec![
+            (inherited, CLONE_CREATETXG - 1),
+            (later.clone(), CLONE_CREATETXG + 2),
+            (after.clone(), CLONE_CREATETXG + 1),
+        ],
+        destroyed_snaps: RefCell::new(Vec::new()),
+        events: RefCell::new(Vec::new()),
+        head_destroyed: Rc::clone(&head_destroyed),
+    };
+    let probe: FakeProbe = FakeProbe {
+        head_destroyed: Rc::clone(&head_destroyed),
+    };
+    let outcome = destroy_an_owed_clone_with(&device, &probe, &plan);
+    assert!(
+        outcome.is_ok(),
+        "the clone is destroyed: {:?}",
+        outcome.err().map(|refusal| match refusal {
+            OwedDestruction::Refused {
+                said,
+            } => return said,
+            _ => return String::from("another refusal"),
+        })
+    );
+    assert_eq!(
+        device.destroyed_snaps.borrow().as_slice(),
+        &[vec![after, later]],
+        "only the current live own snapshots are destroyed, in name order"
+    );
+    assert!(head_destroyed.get(), "the head destroy is sent");
+    assert_eq!(
+        device.events.borrow().as_slice(),
+        &[String::from("snapshots"), String::from("head")],
+        "the snapshots go before the head"
+    );
+}
+
+/// A probe whose every identity read refuses with one reason.
+struct RefusingProbe {
+    /// What the pool answered.
+    said: String,
+}
+
+impl DatasetReader for RefusingProbe {
+    fn identity(
+        &self,
+        _dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        return Err(ReadFailure {
+            said: self.said.clone(),
+            errno: Some(libc::EIO),
+        });
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        _cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return Ok(None);
+    }
+}
+
+#[test]
+fn a_refused_absence_proof_reports_the_pools_own_reason() {
+    let fixture: RemovalFixture = RemovalFixture::healthy("destroying-owed-clone-refusal-reason");
+    let plan: DestructionPlan = a_plan_for(&fixture, HeadWord::Owed);
+    let head_destroyed: Rc<Cell<bool>> = Rc::new(Cell::new(false));
+    let device: FakeDevice = FakeDevice {
+        listed: Vec::new(),
+        destroyed_snaps: RefCell::new(Vec::new()),
+        events: RefCell::new(Vec::new()),
+        head_destroyed: Rc::clone(&head_destroyed),
+    };
+    let probe: RefusingProbe = RefusingProbe {
+        said: String::from("the pool refused the read"),
+    };
+    let outcome = destroy_an_owed_clone_with(&device, &probe, &plan);
+    let said: String = match outcome {
+        Err(OwedDestruction::Refused {
+            said,
+        }) => said,
+        _ => panic!("the refused absence proof returns a refusal"),
+    };
+    assert!(
+        said.contains("the pool refused the read"),
+        "the refusal keeps the pool's own words: {said}"
+    );
+    assert!(
+        said.contains("the clone's identity could not be proved before its destroy"),
+        "the refusal says which proof failed: {said}"
+    );
+    assert!(
+        !head_destroyed.get(),
+        "no destroy is sent on a refused proof"
+    );
+}

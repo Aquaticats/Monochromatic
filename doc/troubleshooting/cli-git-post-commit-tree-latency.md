@@ -38,7 +38,7 @@ The reproducer used:
 - the enabled-by-default `final-newline` policy;
 - a landed tree comparable in size to this repository.
 
-The fixture lived at `/var/home/user/temp/agent/hk-latency-20260711`.
+The fixture lived at `~/temp/agent/hk-latency-20260711`.
 
 ## Reproduction
 
@@ -46,7 +46,7 @@ The slow command was:
 
 ```console
 /usr/bin/time --format='elapsed=%e user=%U system=%S' \
-  /var/home/user/Monochromatic/node_modules/.bin/git \
+  ~/Monochromatic/node_modules/.bin/git \
   commit --message='fixture c' -- README.md
 ```
 

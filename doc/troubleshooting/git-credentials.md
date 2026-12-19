@@ -39,7 +39,7 @@ into `~/.gitconfig`:
 ```ini
 [credential "https://github.com"]
     helper =
-    helper = !/var/home/user/.local/share/mise/installs/gh/2.89.0/gh_2.89.0_linux_amd64/bin/gh auth git-credential
+    helper = !~/.local/share/mise/installs/gh/2.89.0/gh_2.89.0_linux_amd64/bin/gh auth git-credential
 ```
 
 Source citations from [cli/cli](https://github.com/cli/cli):
@@ -118,10 +118,10 @@ both required.
 ```ini
 [credential "https://github.com"]
     helper =
-    helper = !/var/home/user/.local/share/mise/shims/gh auth git-credential
+    helper = !~/.local/share/mise/shims/gh auth git-credential
 [credential "https://gist.github.com"]
     helper =
-    helper = !/var/home/user/.local/share/mise/shims/gh auth git-credential
+    helper = !~/.local/share/mise/shims/gh auth git-credential
 ```
 
 The shim is a symlink to the mise binary,
@@ -142,7 +142,7 @@ In `~/.config/mise/config.toml`:
 # path into ~/.gitconfig. Without this, mise upgrades break the
 # credential helper. See:
 # https://github.com/cli/cli/blob/trunk/pkg/cmdutil/factory.go
-GH_PATH = "/var/home/user/.local/share/mise/shims/gh"
+GH_PATH = "~/.local/share/mise/shims/gh"
 ```
 
 `factory.go:43-46` checks `GH_PATH` before calling `os.Executable()`.

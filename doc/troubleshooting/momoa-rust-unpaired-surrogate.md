@@ -24,7 +24,7 @@ This document does not claim a particular runtime manifestation.
 
 ## Root cause
 
-The source inspected was a private upstream clone at `/var/home/user/temp/agent/momoa-2026-09-24` (commit `8dfb563`).
+The source inspected was a private upstream clone at `~/temp/agent/momoa-2026-09-24` (commit `8dfb563`).
 The clone's Rust manifest says `version = "3.2.6"` at `rust/Cargo.toml:3`:
 
 ```toml

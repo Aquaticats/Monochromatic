@@ -252,9 +252,9 @@ on the host GPU:
 ```bash
 systemd-run --user --unit=agent-fold-headful --collect --property=MemoryMax=12G \
   --setenv=DISPLAY=:0 --setenv=WAYLAND_DISPLAY=wayland-0 --setenv=XDG_RUNTIME_DIR=/run/user/1000 \
-  --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus --setenv=ANDROID_HOME=/home/user/Android/Sdk \
+  --setenv=DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/1000/bus --setenv=ANDROID_HOME=~/Android/Sdk \
   --setenv=ANDROID_EMULATOR_WAIT_TIME_BEFORE_KILL=90 \
-  /home/user/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5582,5583 \
+  ~/Android/Sdk/emulator/emulator -avd Pixel9ProFold_Fresh_5FXdOc -ports 5582,5583 \
   -no-snapshot -no-audio -no-boot-anim -gpu host -camera-back none -camera-front none -memory 4096 -cores 4 -no-metrics
 ```
 

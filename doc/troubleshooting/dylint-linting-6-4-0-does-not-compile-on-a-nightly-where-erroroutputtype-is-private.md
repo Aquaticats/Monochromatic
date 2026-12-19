@@ -40,13 +40,13 @@ verbatim from the arm recorded under "Verification" (paths printed here as that 
 
 ```text
 error[E0603]: enum `ErrorOutputType` is private
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
+   --> ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.4.0/src/lib.rs:794:66
     |
 794 |         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
     |                                                                  ^^^^^^^^^^^^^^^ private enum
     |
 note: the enum `ErrorOutputType` is defined here
-   --> /home/user/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_session/src/config.rs:44:21
+   --> ~/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_session/src/config.rs:44:21
     |
  44 | use crate::output::{ErrorOutputType, OutputType, OutputTypes, ResolveDocLinks};
     |                     ^^^^^^^^^^^^^^^
@@ -389,7 +389,7 @@ both measured here:
   so that arm ran another compiler than the one it named.
   Every catalogue entry in section `The harness` was re-run with `RUSTC` set.
 - The build has to be kept out of `~/.cargo/build`.
-  This host's `~/.cargo/config.toml` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`,
+  This host's `~/.cargo/config.toml` sets `build-dir = "~/.cargo/build/{workspace-path-hash}"`,
   so a plain build writes the artifacts there and leaves the target directory holding locks only.
   `--config build.build-dir=…` sends them to the arm's own folder;
   measured,

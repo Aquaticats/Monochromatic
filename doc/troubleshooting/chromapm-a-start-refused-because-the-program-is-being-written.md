@@ -30,10 +30,10 @@ with another process holding the real `mpm` open for writing:
 ```text
 mpm-shadow: the real `mpm` could not be started, so `mpm refresh x` did not run.
   command you ran: mpm refresh x
-  program it tried to start: /home/user/.local/bin/mpm (the first `mpm` on PATH that is not this shadow)
+  program it tried to start: ~/.local/bin/mpm (the first `mpm` on PATH that is not this shadow)
   stage: starting the real `mpm` to run that command
   cause: the operating system could not start the program (Text file busy (os error 26))
-  what to do: run `/home/user/.local/bin/mpm --version` by hand to see the same error outside the shadow, fix what it reports, then run the command again
+  what to do: run `~/.local/bin/mpm --version` by hand to see the same error outside the shadow, fix what it reports, then run the command again
   exit status: mpm-shadow exits with 126, ...
   what completed: nothing of `mpm refresh x` ran, ...; post-run cleanup did not run either, because no mpm command finished
 ```
@@ -165,9 +165,9 @@ probed the same way,
 also counted no refusal and 15 and 27 absent starts.
 
 The shape of the real `mpm` on this machine is the same one:
-`ls -l ~/.local/bin/mpm` prints `mpm -> /home/user/.local/share/uv/tools/meta-package-manager/bin/mpm`,
+`ls -l ~/.local/bin/mpm` prints `mpm -> ~/.local/share/uv/tools/meta-package-manager/bin/mpm`,
 and that file is a script whose first line names the tool environment's `python`.
-So a start of `/home/user/.local/bin/mpm` resolves to `~/.local/share/uv/tools/meta-package-manager/bin/mpm`,
+So a start of `~/.local/bin/mpm` resolves to `~/.local/share/uv/tools/meta-package-manager/bin/mpm`,
 which is the file uv stages and renames.
 
 ### `go install`
@@ -591,7 +591,7 @@ so a reader of the version's name finds either the copy that was there or the fi
 Measured on 2026-11-27,
 with the released `0.2.7-alpha.14` binary
 (sha256 `b60ba895f3392bad1cdb0396695a127a6b348a47f166dcffc22f82ad66cbb250`,
-the bytes of `/home/user/Monochromatic/.cache/toolchain-bin/mpm-shadow` too),
+the bytes of `~/Monochromatic/.cache/toolchain-bin/mpm-shadow` too),
 in a fixture toolchain root of its own,
 over an unfinished copy at the version's name (a program with no completion marker),
 three publishes on this host's home file system (ZFS) and three on tmpfs,

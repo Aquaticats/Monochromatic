@@ -6,7 +6,7 @@ Any non-root task whose logger resolves the file sink inside a workspace prints 
 on stderr while the task runs:
 
 ```text
-logger internal error: log retention could not stamp "/var/home/user/Monochromatic/package/wg/cli-quicker/node_modules/.monochromatic": EACCES: permission denied, open '/var/home/user/Monochromatic/package/wg/cli-quicker/node_modules/.monochromatic/.logger-retention-sweep'
+logger internal error: log retention could not stamp "~/Monochromatic/package/wg/cli-quicker/node_modules/.monochromatic": EACCES: permission denied, open '~/Monochromatic/package/wg/cli-quicker/node_modules/.monochromatic/.logger-retention-sweep'
 ```
 
 Observed on 2026-10-31 in `mise run //package/wg/cli-quicker:lint:oxlint` output.

@@ -61,7 +61,7 @@ The published Gradle module metadata turns that project test-fixture dependency 
 The local Gradle cache copy for the published artifact has `requestedCapabilities` at this path:
 
 ```text
-/var/home/user/.gradle/caches/modules-2/files-2.1/dev.detekt/detekt-test/2.0.0-alpha.5/b4f812abc7d59a9436e83ff31f078d3ef6c49ea6/detekt-test-2.0.0-alpha.5.module:88
+~/.gradle/caches/modules-2/files-2.1/dev.detekt/detekt-test/2.0.0-alpha.5/b4f812abc7d59a9436e83ff31f078d3ef6c49ea6/detekt-test-2.0.0-alpha.5.module:88
 ```
 
 ```json
@@ -115,7 +115,7 @@ not a runtime jar variant.
 The local Gradle cache copy has `testFixturesSourcesElements` at this path:
 
 ```text
-/var/home/user/.gradle/caches/modules-2/files-2.1/dev.detekt/detekt-api/2.0.0-alpha.5/f4593fef8766b89930c4f73d60cbbbdc80446281/detekt-api-2.0.0-alpha.5.module:130
+~/.gradle/caches/modules-2/files-2.1/dev.detekt/detekt-api/2.0.0-alpha.5/f4593fef8766b89930c4f73d60cbbbdc80446281/detekt-api-2.0.0-alpha.5.module:130
 ```
 
 The fixture capability is at line `148`,
@@ -148,7 +148,7 @@ Working catalog:
 - `mise run //package/linter/kotlin:test` passed after the workaround:
 
 ```text
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 BUILD SUCCESSFUL in 5s
 5 actionable tasks: 1 executed, 4 up-to-date
 ```
@@ -156,7 +156,7 @@ BUILD SUCCESSFUL in 5s
 - `mise run //package/linter/kotlin:lint` passed:
 
 ```text
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 BUILD SUCCESSFUL in 3s
 4 actionable tasks: 4 up-to-date
 ```
@@ -165,7 +165,7 @@ BUILD SUCCESSFUL in 3s
   exercising the detekt 2 CLI with the custom plugin jar:
 
 ```text
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 BUILD SUCCESSFUL in 6s
 4 actionable tasks: 1 executed, 3 up-to-date
 ```
@@ -228,7 +228,7 @@ tasks.register("resolveTestRuntime") {
 Command:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 GRADLE_USER_HOME=/tmp/agent/detekt-gradle-home \
   /tmp/agent/detekt-alpha5-prototype-KQgY5o/gradlew \
   --project-dir /tmp/agent/detekt-consumer-before-P7uAER \
@@ -254,7 +254,7 @@ that version edit is not part of the upstream fix diff in section `Upstream prot
 Command:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 env -i \
   HOME=/tmp/agent/detekt-proto-home \
   PATH="$PATH" \
@@ -289,7 +289,7 @@ from `/tmp/agent/detekt-proto-m2` ahead of Maven Central.
 Command:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 GRADLE_USER_HOME=/tmp/agent/detekt-gradle-home \
   /tmp/agent/detekt-alpha5-prototype-KQgY5o/gradlew \
   --project-dir /tmp/agent/detekt-consumer-after-KnWsL1 \

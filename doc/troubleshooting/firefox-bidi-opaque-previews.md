@@ -12,7 +12,7 @@ not evidence that Firefox was absent.
 `~/.local/share/applications/firefox-esr.desktop:7` identified the installed executable:
 
 ```text
-Exec=/home/user/.local/opt/firefox-esr/firefox %u
+Exec=~/.local/opt/firefox-esr/firefox %u
 ```
 
 Invoking that executable with `--version` reported `Mozilla Firefox 140.15.0esr`.
@@ -38,7 +38,7 @@ not a new capability granted to page scripts.
 ### Source trace
 
 Read-only clone:
-`/var/home/user/temp/agent/promises-revision/firefox-esr140-source`.
+`~/temp/agent/promises-revision/firefox-esr140-source`.
 The `esr140` checkout identifies commit `82076abb4c58a40cbd5e772b2c41887444aa9510`.
 It was retrieved with `gh repo clone`,
 `--depth 1`,
@@ -95,7 +95,7 @@ The iframe's browser security properties are unchanged.
 ## Reproduction and verification
 
 Scratch authoring directory:
-`/var/home/user/temp/agent/promises-revision`.
+`~/temp/agent/promises-revision`.
 Run its `ui:firefox-review` mise task as a managed background process.
 Wait for `FIREFOX_REVIEW_READY`,
 then run its `test:firefox-review` task.

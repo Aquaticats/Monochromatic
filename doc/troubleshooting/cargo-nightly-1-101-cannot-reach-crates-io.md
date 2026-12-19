@@ -133,17 +133,17 @@ The full names have the shape
 The daemon log `/var/log/opensnitchd.log` records the creation of the three recent ones:
 
 ```text
-[2026-10-18 08:04:25] IMP Saved new rule: reject if process.path is '/var/home/user/.rustup/toolchains/nightly-2026-10-17-x86_64-unknown-linux-gnu/bin/cargo'
-[2026-10-18 15:41:28] IMP Saved new rule: reject if process.path is '/var/home/user/.rustup/toolchains/nightly-2026-10-18-x86_64-unknown-linux-gnu/bin/cargo'
-[2026-10-18 15:43:39] IMP Saved new rule: reject if process.path is '/var/home/user/.rustup/toolchains/nightly-2026-10-13-x86_64-unknown-linux-gnu/bin/cargo'
+[2026-10-18 08:04:25] IMP Saved new rule: reject if process.path is '~/.rustup/toolchains/nightly-2026-10-17-x86_64-unknown-linux-gnu/bin/cargo'
+[2026-10-18 15:41:28] IMP Saved new rule: reject if process.path is '~/.rustup/toolchains/nightly-2026-10-18-x86_64-unknown-linux-gnu/bin/cargo'
+[2026-10-18 15:43:39] IMP Saved new rule: reject if process.path is '~/.rustup/toolchains/nightly-2026-10-13-x86_64-unknown-linux-gnu/bin/cargo'
 ```
 
 The log is in UTC,
 hence four hours ahead of the file times above.
-The rule matches `/var/home/user/...`,
+The rule matches `~/...` resolved under `/var/home`,
 the resolved path,
-not the `/home/user/...` spelling (`/home` is a symlink to `var/home`,
-and `strace` shows cargo launched as `/home/user/.rustup/...`).
+not the `~/...` spelling through the `/home` symlink (`/home` is a symlink to `var/home`,
+and `strace` shows cargo launched as `~/.rustup/...`).
 
 ### Why a reject rule exists for each new toolchain
 
@@ -307,7 +307,7 @@ The owner asked for it and the coordinating session applied it with `sudo`:
   not a deletion).
   The same fetch worked again afterwards and `opensnitch.service` stayed active.
 - Left alone:
-  the `reject` rules for `rustup` (`/var/home/user/.cargo/bin/rustup`) and `cargo-semver-checks`.
+  the `reject` rules for `rustup` (`~/.cargo/bin/rustup`) and `cargo-semver-checks`.
 - Not changed:
   the pop-up preference below,
   so a program path outside every rule still gets a permanent reject
@@ -349,7 +349,7 @@ with the wider path pattern:
     "type": "regexp",
     "operand": "process.path",
     "sensitive": false,
-    "data": "^/var/home/user/\\.rustup/toolchains/[^/]+/bin/cargo$"
+    "data": "^~/\\.rustup/toolchains/[^/]+/bin/cargo$"
   }
 }
 ```

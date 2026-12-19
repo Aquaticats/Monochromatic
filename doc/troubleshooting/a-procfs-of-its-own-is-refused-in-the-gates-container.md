@@ -27,7 +27,7 @@ and both are the kernel's refusal of the same mount:
 unshare: mount /proc failed: Operation not permitted
 mount-proc exit=1
 == a full procfs at a directory of the process own
-mount: /home/tester/proc: fsmount() failed: VFS: Mount too revealing.
+mount: ~/proc: fsmount() failed: VFS: Mount too revealing.
        dmesg(1) may have more information after failed mount system call.
 proc exit=32
 ```
@@ -113,7 +113,7 @@ and a full procfs stays refused after the attempt:
 ```text
 == the overmounts taken down, then a full procfs
 umount: /proc/sys: not mounted.
-mount: /home/tester/full: fsmount() failed: VFS: Mount too revealing.
+mount: ~/full: fsmount() failed: VFS: Mount too revealing.
        dmesg(1) may have more information after failed mount system call.
 unmount-then-full exit=32
 ```
@@ -174,11 +174,11 @@ unshare --user --map-root-user --pid --fork --mount-proc /bin/true; echo "mount-
 
 echo '== a tmpfs in a user and mount namespace of the process own'
 unshare --user --map-root-user --mount --propagation private \
-  sh -c 'mkdir -p /home/tester/tmpfs && mount -t tmpfs none /home/tester/tmpfs && echo TMPFS_MOUNTED'; echo "tmpfs exit=$?"
+  sh -c 'mkdir -p ~/tmpfs && mount -t tmpfs none ~/tmpfs && echo TMPFS_MOUNTED'; echo "tmpfs exit=$?"
 
 echo '== a full procfs at a directory of the process own'
 unshare --user --map-root-user --pid --fork --mount --propagation private \
-  sh -c 'mkdir -p /home/tester/proc && mount -t proc proc /home/tester/proc && echo PROC_MOUNTED'; echo "proc exit=$?"
+  sh -c 'mkdir -p ~/proc && mount -t proc proc ~/proc && echo PROC_MOUNTED'; echo "proc exit=$?"
 
 echo '== the restricted procfs at /proc'
 unshare --user --map-root-user --pid --fork --mount --propagation private \
@@ -186,16 +186,16 @@ unshare --user --map-root-user --pid --fork --mount --propagation private \
 
 echo '== binding the container procfs into a namespace of the process own'
 unshare --user --map-root-user --pid --fork --mount --propagation private \
-  sh -c 'mkdir -p /home/tester/bind && mount --bind /proc /home/tester/bind && echo PROC_BOUND'; echo "bind exit=$?"
+  sh -c 'mkdir -p ~/bind && mount --bind /proc ~/bind && echo PROC_BOUND'; echo "bind exit=$?"
 
 echo '== the overmounts taken down, then a full procfs'
 unshare --user --map-root-user --pid --fork --mount --propagation private \
-  sh -c 'umount /proc/sys; mkdir -p /home/tester/full && mount -t proc proc /home/tester/full'; echo "unmount-then-full exit=$?"
+  sh -c 'umount /proc/sys; mkdir -p ~/full && mount -t proc proc ~/full'; echo "unmount-then-full exit=$?"
 
 echo '== the two calls one unshare --mount-proc makes, and what each answered'
-strace -f -e trace=mount,unshare,clone,clone3 -o /home/tester/trace.txt \
+strace -f -e trace=mount,unshare,clone,clone3 -o ~/trace.txt \
   unshare --user --map-root-user --pid --fork --mount-proc /bin/true 2>/dev/null
-cat /home/tester/trace.txt
+cat ~/trace.txt
 ```
 
 ### Patterns that work
@@ -232,7 +232,7 @@ Binding the container's `/proc` into a namespace of the process's own:
 
 ```text
 == binding the container procfs into a namespace of the process own
-mount: /home/tester/bind: wrong fs type, bad option, bad superblock on /proc, missing codepage or helper program, or other error.
+mount: ~/bind: wrong fs type, bad option, bad superblock on /proc, missing codepage or helper program, or other error.
        dmesg(1) may have more information after failed mount system call.
 bind exit=32
 ```

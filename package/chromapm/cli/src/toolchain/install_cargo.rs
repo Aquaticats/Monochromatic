@@ -42,7 +42,7 @@ use super::cargo_git::{
 use super::cargo_installs::{
     is_repository_published,
     point_current_at_newest,
-    remove_older_than_newest,
+    remove_older_than_newest_with_kept,
     version_directory,
 };
 /// Imports `Context` from `super::context`.
@@ -104,7 +104,7 @@ use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 pub fn install_cargo_binstall(
     ctx: &Context,
     tool: &LockedTool,
-) -> Result<(), ToolchainError> {
+) -> Result<Vec<String>, ToolchainError> {
     let crate_name: String = package_name(tool);
     let root: PathBuf = version_directory(&ctx.scope.toolchain_root, &crate_name, &tool.version);
     if let Err(error) = fs::create_dir_all(&root) {
@@ -182,11 +182,14 @@ pub fn install_cargo_binstall(
             &outcome,
         ));
     }
+    let mut warnings: Vec<String> = Vec::new();
     if repository_crate {
         point_current_at_newest(&ctx.scope.toolchain_root, &crate_name)?;
-        remove_older_than_newest(&ctx.scope.toolchain_root, &crate_name)?;
+        let (_removed, kept) =
+            remove_older_than_newest_with_kept(&ctx.scope.toolchain_root, &crate_name)?;
+        warnings.extend(kept);
     }
-    return Ok(());
+    return Ok(warnings);
 }
 
 /// What:
@@ -210,7 +213,7 @@ pub fn install_cargo_binstall(
 pub fn install_cargo_git(
     ctx: &Context,
     tool: &LockedTool,
-) -> Result<(), ToolchainError> {
+) -> Result<Vec<String>, ToolchainError> {
     let Origin::Git(url) = tool.declaration.request.origin() else {
         return Err(ToolchainError::failure(format!(
             "toolchain plan entry {} installs from git but its request is not git:<url>@<revision>",
@@ -253,7 +256,8 @@ pub fn install_cargo_git(
             &install_dir,
             &tool.declaration.id,
             &tool.version,
-        );
+        )
+        .map(|()| return Vec::new());
     }
     let staging: PathBuf = staging_dir_of(&install_dir);
     // A leftover of a killed run that had this process id would be built into.
@@ -295,5 +299,5 @@ pub fn install_cargo_git(
         discard_path(&staging);
         return Err(no_install_from_this_build(tool, &staging, &missing));
     }
-    return publish_the_finished_build(tool, &staging, &install_dir);
+    return publish_the_finished_build(tool, &staging, &install_dir).map(|()| return Vec::new());
 }

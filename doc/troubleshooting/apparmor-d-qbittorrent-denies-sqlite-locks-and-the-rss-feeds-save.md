@@ -384,7 +384,7 @@ the `O_TMPFILE` link into `rss/` under the stock profile:
   `exit=1`,
   one `link` denial with `target=".../rss/#<number>"`.
 - Both reproduction runs:
-  `link failed: [Errno 13] Permission denied: '/proc/self/fd/3' -> '/home/runner/.config/qBittorrent/rss/feeds.json'`,
+  `link failed: [Errno 13] Permission denied: '/proc/self/fd/3' -> '~/.config/qBittorrent/rss/feeds.json'`,
   exit code 1.
 - qBittorrent itself:
   the `Couldn't save RSS session configuration` line in "Symptom".

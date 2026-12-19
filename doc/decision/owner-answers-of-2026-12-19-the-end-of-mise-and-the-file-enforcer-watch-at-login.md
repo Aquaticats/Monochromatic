@@ -552,6 +552,52 @@ read from Neuralwatt's quota API,
 then falls back to its order;
 whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
 
+## The virtual model spends the allowance that expires first
+
+At about 18:40 the owner asked "My synthetic has no burn recently.
+Why?".
+The writer and reviewer ask their members in a fixed order,
+Qwen's token plan,
+Synthetic,
+OpenCode Go,
+Neuralwatt flex,
+and move on only when one refuses.
+The Pi session files showed Qwen answering ten writer calls from 2026-12-07 to 2026-12-17 while Synthetic carried the work,
+then answering every call from 11:00 on 2026-12-18 with no refusal,
+so Synthetic had one call on 2026-12-19.
+Synthetic's `GET /v2/quotas` answered at 18:41 with `planWeeklyLimit.percentRemaining` 99.98 and `nextRegenPercent` 2,
+and its pricing page says its credits "regenerate over the week",
+so each regeneration tick while the balance is full is lost,
+about USD 10 a day of the USD 300 plan.
+
+Asked how the virtual model should order its members,
+the owner answered "Spend what expires first (Recommended)",
+whose option read:
+"The router reads each plan's quota API (Neuralwatt's daily free energy,
+Synthetic's regenerating credits,
+Qwen's
+monthly credits,
+OpenCode Go's usage) and asks first the member whose unused allowance is lost soonest,
+then the rest
+in today's order."
+The owner added:
+"Make the virtual model prefer Synthetic while its quota is sitting at full,
+because it uses continuous refill model."
+and "And if only changing the virtual model isn't enough,
+then we have bigger problems.":
+the change is made in the virtual model alone,
+and a need to change anything else is reported as a problem of its own.
+This takes in the Neuralwatt free-energy answer recorded under "What a run costs,
+and Neuralwatt's free daily energy
+first",
+and the agent building that answer carries both.
+
+Asked whether Synthetic's Infinite mode (`infinite:small:vision`,
+DeepSeek V4.1 Flash 1214,
+never counted against the plan's limits,
+"much slower") should become the writer's member before Neuralwatt's paid energy,
+the owner answered "Don't add".
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

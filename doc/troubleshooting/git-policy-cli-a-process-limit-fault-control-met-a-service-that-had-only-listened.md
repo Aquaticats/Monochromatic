@@ -112,7 +112,7 @@ so the requirement is the whole difference and it needed a control.
 Version under test:
 this worktree's build of release `0.6.1-alpha.58`,
 the package's `native_binary` test binary at
-`/home/user/.cargo/build/toolchain/nightly-2026-11-30/13/3350922af26178/debug/build/monochromatic-git-policy-cli/39464679e0cc3db2/out/native_binary-39464679e0cc3db2`.
+`~/.cargo/build/toolchain/nightly-2026-11-30/13/3350922af26178/debug/build/monochromatic-git-policy-cli/39464679e0cc3db2/out/native_binary-39464679e0cc3db2`.
 
 Every run in section `Verification` is one process of that binary in its own scope,
 whose values are stated with each catalog:

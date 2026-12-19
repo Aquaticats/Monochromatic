@@ -66,7 +66,7 @@ Versions and target:
 - Foundation Layout Android `1.11.2`.
 - Pixel 6 device `1C171FDF600KWW`.
 
-The user screenshot `/var/home/user/Downloads/Screenshot_20260813-164633.png`
+The user screenshot `~/Downloads/Screenshot_20260813-164633.png`
 reproduces the failure with multiple wrapped artist names.
 
 Note 2026-12-15T17:54:59-05:00:

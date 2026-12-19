@@ -123,7 +123,7 @@ Observed:
   vision false
 
 The 2026-09-01 focused refresh ran at `2026-09-01T03:05:23.716Z`.
-Its private canonical-row artifact is `/var/home/user/temp/agent/hyper-glm53-transition-live-20260901.json`,
+Its private canonical-row artifact is `~/temp/agent/hyper-glm53-transition-live-20260901.json`,
 SHA-256 `577e3d7e2d668afba04132f86b7815ac1e427ac027037fb4ca2e24f79e996bc4`.
 The file is mode `0600`.
 The refresh command was:

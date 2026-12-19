@@ -98,7 +98,7 @@ mise watch -w src/server --no-meta -J @src/server/content-changed.jaq -r -- star
 Debug output shows the actual command:
 
 ```toml
-DEBUG $ watchexec --restart --watch src/server -- /home/user/.local/bin/mise run start:server
+DEBUG $ watchexec --restart --watch src/server -- ~/.local/bin/mise run start:server
 ```
 
 `--no-meta` and `-J @src/server/content-changed.jaq` are both missing.

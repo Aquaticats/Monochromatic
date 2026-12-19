@@ -345,8 +345,8 @@ runs above are in `keep/windows.txt` in case a record of those minutes is wanted
 - `-P` given the canonical path of a file reached through a symbolic link.
 `strace` resolves its own `-P` argument,
   and the tracee's own spelling is what matches:
-`-P /var/mnt/encrypted/…/c` traced nothing while the tracee unlinked `/home/user/…/c`,
-and `-P /home/user/…/c` matched.
+`-P /var/mnt/encrypted/…/c` traced nothing while the tracee unlinked `~/…/c`,
+and `-P ~/…/c` matched.
 The fixture root is canonicalized,
   so the control passes the same spelling on both sides.
 - Trusting the stop to kill the tracee.

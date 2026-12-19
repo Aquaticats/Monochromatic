@@ -18,7 +18,7 @@ The retained kernel audit identifies the exact payload and receiving thread:
 
 ```text
 apparmor="DENIED" operation="open" class="file" profile="helium"
-name="/home/user/Plain/Text/low/君とふたり永遠の花園で_完全版.md"
+name="~/Plain/Text/low/君とふたり永遠の花園で_完全版.md"
 comm="ThreadPoolForeg" requested_mask="r" denied_mask="r"
 ```
 
@@ -76,7 +76,7 @@ Source:
 [KCoreAddons `kurlmimedata.cpp`, portal transfer offer](https://github.com/KDE/kcoreaddons/blob/19b95cd96ca7d81e392661b463dbf55b3c7a9e79/src/lib/io/kurlmimedata.cpp#L282-L390).
 
 That portal offer does not remove the original URL list.
-The measured Helium worker opened the original `/home/user/Plain/...` path,
+The measured Helium worker opened the original `~/Plain/...` path,
 and AppArmor denied that open.
 The Chromium abstraction's `user-read-strict` rules cover configured XDG and sync directories,
 but this installation defines `XDG_SYNC_DIR` as `Sync`,
@@ -100,7 +100,7 @@ The following command exercises the exact payload read under the real enforcing 
 
 ```sh
 aa-exec --profile helium -- /usr/bin/sha256sum \
-  '/home/user/Plain/Text/low/君とふたり永遠の花園で_完全版.md'
+  '~/Plain/Text/low/君とふたり永遠の花園で_完全版.md'
 ```
 
 ### Patterns that fail
@@ -111,7 +111,7 @@ Repeated real Dolphin drag attempts emitted matching `DENIED` records.
 An unrelated hidden-file control also returned `Permission denied`:
 
 ```sh
-aa-exec --profile helium -- /usr/bin/sha256sum /home/user/.bash_profile
+aa-exec --profile helium -- /usr/bin/sha256sum ~/.bash_profile
 ```
 
 ### Patterns that work
@@ -120,7 +120,7 @@ After adding the rule and replacing only Helium's profile,
 the exact payload command exited 0 and returned:
 
 ```text
-cd3141a5da1fbed3568b7937c7701ebe78186f0cf60cdfadee64bfd17c24510c  /home/user/Plain/Text/low/君とふたり永遠の花園で_完全版.md
+cd3141a5da1fbed3568b7937c7701ebe78186f0cf60cdfadee64bfd17c24510c  ~/Plain/Text/low/君とふたり永遠の花園で_完全版.md
 ```
 
 This matches the independent unconfined hash.
@@ -131,7 +131,7 @@ no browser automation or new windows were used.
 
 The owner then retried the real Dolphin-to-Helium drag and reported,
 "Working well now."
-No new Helium denial for `/home/user/Plain` appeared after the rule change.
+No new Helium denial for `~/Plain` appeared after the rule change.
 This user-boundary result is separate from the confined file-read evidence.
 
 `verified-selected-dolphin-plain-drag-fix-2026-11-25T17-30-36-0500.json` records all 809 expected cache artifacts,
@@ -173,7 +173,7 @@ or broader-home permission.
 Files outside `Plain` retain their existing policy.
 
 The pre-change local policy is retained privately at
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/helium-local.before-dolphin-plain-drag-read`
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/helium-local.before-dolphin-plain-drag-read`
 (scratch,
 deleted on 2026-11-27;
 not kept).
@@ -183,7 +183,7 @@ not kept).
 - Treating this as a generic Wayland drag failure:
   the exact receiving thread and file open are in the AVC,
   and the same path fails under `aa-exec` without any GUI action.
-- Granting all of `/home/user`:
+- Granting all of `~`:
   unnecessary for the owner-selected synced tree and contrary to the existing confinement boundary.
 - Adding write,
   lock,

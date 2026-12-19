@@ -19,7 +19,7 @@ Hmm, there was a problem backing up.
 Try again in a few minutes.
 ```
 
-The configured location was `/home/user/Documents/Restore Firefox`.
+The configured location was `~/Documents/Restore Firefox`.
 Regular Firefox showed the same failure.
 This was separate from the earlier profile-root incident:
 the restored profiles were in use,
@@ -29,11 +29,11 @@ The ESR audit showed the exact failing operations:
 
 ```text
 apparmor="DENIED" operation="rename_dest" class="file" profile="firefox"
-name="/home/user/Documents/Restore Firefox/FirefoxBackup_default-esr_2c4356f2_20261126-020155.537.html"
+name="~/Documents/Restore Firefox/FirefoxBackup_default-esr_2c4356f2_20261126-020155.537.html"
 requested_mask="wc" denied_mask="wc"
 
 apparmor="DENIED" operation="unlink" class="file" profile="firefox"
-name="/home/user/Documents/Restore Firefox/FirefoxBackup_default-esr_2c4356f2_20261118-120635.216.html"
+name="~/Documents/Restore Firefox/FirefoxBackup_default-esr_2c4356f2_20261118-120635.216.html"
 requested_mask="d" denied_mask="d"
 ```
 
@@ -96,15 +96,15 @@ a confined rename between two new probe files in the configured backup folder fa
 
 ```text
 Error: EACCES: permission denied, rename
-'/home/user/Documents/Restore Firefox/FirefoxBackup_apparmor-policy-probe-source.html'
--> '/home/user/Documents/Restore Firefox/FirefoxBackup_apparmor-policy-probe-renamed.html'
+'~/Documents/Restore Firefox/FirefoxBackup_apparmor-policy-probe-source.html'
+-> '~/Documents/Restore Firefox/FirefoxBackup_apparmor-policy-probe-renamed.html'
 ```
 
 An unrelated filename in the same directory also remained denied after the repair:
 
 ```text
 Error: EACCES: permission denied, open
-'/home/user/Documents/Restore Firefox/Unrelated_apparmor-negative-control'
+'~/Documents/Restore Firefox/Unrelated_apparmor-negative-control'
 ```
 
 ### Patterns that work
@@ -170,7 +170,7 @@ broad home,
 or unrelated-directory grant is added.
 
 The pre-change local policy is retained privately at
-`/home/user/temp/agent/apparmor-full-system-cachyos-2026-11-17/firefox-local.before-backup-archive-replace`
+`~/temp/agent/apparmor-full-system-cachyos-2026-11-17/firefox-local.before-backup-archive-replace`
 (scratch,
 deleted on 2026-11-27;
 not kept).

@@ -13,7 +13,7 @@ Both command results and a final application-completed marker reached stdout.
 The parent then terminated the child after 10,013.920 milliseconds with:
 
 ```text
-spawnSync /var/home/user/.local/share/mise/installs/node/26.12.0/bin/node ETIMEDOUT
+spawnSync ~/.local/share/mise/installs/node/26.12.0/bin/node ETIMEDOUT
 ```
 
 The same two-command probe later exited normally in 1,305.656 milliseconds.
