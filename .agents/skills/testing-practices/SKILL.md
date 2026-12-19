@@ -30,7 +30,8 @@ and sinon integration.
 - Browser and e2e tests use Playwright,
    executed inside a podman container
 - All tests run through a task:
-  a package's own by `task-run //package/<path>:<task>`,
+  a package's own by `pants --no-pantsd export-codegen //package/<path>:<target>`
+  (a mise task `a:b` is Pants target `a.b`),
   the root's by `mise run`;
    never invoke `bun test` or `playwright` directly
 - Each test file is self-contained with top-level `await describe(...)`;
