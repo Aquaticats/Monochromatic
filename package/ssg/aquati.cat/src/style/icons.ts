@@ -20,7 +20,7 @@
  in the name.
  
  To add an icon: call `icon('home')` inside a component, then run
- `mise run format:fonts` to re-subset. The source scan picks up
+ `pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.fonts` to re-subset. The source scan picks up
  the literal name. An unknown name throws at `format:fonts` time.
  
  The full font in `fonts-source/materialSymbols.woff2` was fetched

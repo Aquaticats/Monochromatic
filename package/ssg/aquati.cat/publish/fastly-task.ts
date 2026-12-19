@@ -16,7 +16,7 @@
  `--fastly-api-token`, which would put it in `ps` (VETTING, condition 6).
 
  Run through
-`mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> [--service <id>] [--local]`.
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.fastly -- --build <id> [--service <id>] [--local]`.
  */
 
 import {
@@ -304,7 +304,7 @@ async function readManifestFile({
   }
   catch (error) {
     throw new Error(
-      `publish:fastly could not read ${manifestPath} for build ${build}. Run the manifest task over a build first: mise run //package/ssg/aquati.cat:publish:manifest -- --build ${build}. Nothing was published.`,
+      `publish:fastly could not read ${manifestPath} for build ${build}. Run the manifest task over a build first: pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.manifest -- --build ${build}. Nothing was published.`,
       { cause: error, },
     );
   }
@@ -375,7 +375,7 @@ async function runStep({
   }
   catch (error) {
     throw new Error(
-      `publish:fastly step '${String(stepName,)}' did not finish: ${String(error,)}. Nothing after it ran, so live still serves the previous collection unless the step that failed was the clean; a step that could not start at all usually means the app's dependencies are missing, which \`mise run prepare:pnpm\` installs.`,
+      `publish:fastly step '${String(stepName,)}' did not finish: ${String(error,)}. Nothing after it ran, so live still serves the previous collection unless the step that failed was the clean; a step that could not start at all usually means the app's dependencies are missing, which \`pants --no-pantsd export-codegen //package/ssg/aquati.cat:prepare.pnpm\` installs.`,
       { cause: error, },
     );
   }

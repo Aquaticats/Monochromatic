@@ -1,10 +1,10 @@
 /**
  The words one rented machine's action is run by, and the guest script around them.
 
- Four actions exist, and each one repeats a task of this package's `mise.toml` word for word: `check` is
+ Four actions exist, and each one repeats a task of this package's `BUILD` word for word: `check` is
  `native:check`, `clippy` is `native:clippy`, `test` is `native:test:host`, and `test-binary` is
  `native:test:binary:host`, each plus the filter words a round gives. The repetition is held to that file by
- `native-rented-machine-command.unit.test.ts`, which reads the four action tasks out of `mise.toml` and compares them with
+ `native-rented-machine-command.unit.test.ts`, which reads the four action tasks out of `BUILD` and compares them with
  {@link RENTED_ACTION_WORDS}: a round that runs an action on a rented machine runs what the local task runs, with the
  same features and the same flags, and a task that moves fails that control instead of drifting apart from the machine
  in silence. The one word a call may swap is the fail mode: a test run's line holds the task's own `--no-fail-fast`

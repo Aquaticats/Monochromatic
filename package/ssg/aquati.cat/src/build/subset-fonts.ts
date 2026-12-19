@@ -6,7 +6,7 @@
  plus a printable-ASCII safety floor, subsets each font, and writes the
  result to `public/` where `build:site` picks it up as a static asset.
  
- Not part of `build`. Run via `mise run format:fonts` whenever:
+ Not part of `build`. Run via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.fonts` whenever:
  
  - you add an `icon('...')` call for a new Material Symbols icon
  - you add non-ASCII characters (e.g. CJK glyphs) to MDX content or i18n
@@ -20,7 +20,7 @@
  Variable font axes are preserved (no `variationAxes` option) so the
  CSS `font-weight: 100 900` / `100 700` declarations keep working.
  
- Run via `mise run format:fonts` or `node src/build/subset-fonts.ts`.
+ Run via `pants --no-pantsd export-codegen //package/ssg/aquati.cat:format.fonts` or `node src/build/subset-fonts.ts`.
  */
 import {
   readFile,

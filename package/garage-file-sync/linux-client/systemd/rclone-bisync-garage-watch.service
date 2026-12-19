@@ -20,7 +20,7 @@ Type=simple
 WorkingDirectory=%h
 # Named by absolute path: the login shell (which `|@` would use) and the user manager's
 # PATH do not include the repository toolchain's bin/ folder. directory-watcher 3.2.1
-# is installed there by `mise run chromapm:install`.
+# is installed there by `pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:chromapm.install`.
 ExecStart=%h/.local/share/monochromatic-dev/toolchain/bin/directory-watcher --config-path %h/.config/directory-watcher/garage-plain.yml
 # Start again after a crash; a clean exit (a stop signal) is not restarted.
 Restart=on-failure

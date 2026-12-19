@@ -7,7 +7,7 @@
  overlay uses `mix-blend-mode: multiply` so white fills in user-uploaded
  SVGs become transparent.
  
- Requires `mise run build:js:client` to have run first so
+ Requires `pants --no-pantsd export-codegen //package/doodle-widget/app:build.js.client` to have run first so
  `dist/client/main.js` exists.
  */
 import {

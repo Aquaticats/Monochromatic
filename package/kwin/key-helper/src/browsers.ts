@@ -5,7 +5,7 @@
  The KWin script runs inside Plasma's JavaScript runtime and cannot import
  TypeScript, so the package build writes the keys of this table into the
  script's `BROWSERS` array. Add a browser resource class here and run
- `mise run //package/kwin/key-helper:build` to update both the Meta+N launch
+ `pants --no-pantsd export-codegen //package/kwin/key-helper:build` to update both the Meta+N launch
  override and the Ctrl+F4 remap.
 
  @module

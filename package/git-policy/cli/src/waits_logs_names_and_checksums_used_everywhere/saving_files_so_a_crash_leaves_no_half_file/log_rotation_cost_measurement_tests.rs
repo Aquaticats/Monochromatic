@@ -6,7 +6,7 @@
 //! "The audit and timing logs' history",
 //! cite the result.
 //!  Run:
-//! `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture rotation_cost_measurement`.
+//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture rotation_cost_measurement`.
 //!
 //! Measured on 2026-11-10 on this host,
 //! 32 MiB of audit generations in a fixture on the repository's own disk:

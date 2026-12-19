@@ -24,7 +24,7 @@ import {
   AGE_IDENTITY_FILE_NAME,
   CURATED_CHILD_ENV_NAMES,
   CURATED_EDITOR_ENV_NAMES,
-  LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+  LEGACY_CONFIG_DIRECTORY_NAME,
   MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME,
 } from './constants.ts';
 import { isNonBlank, } from './environment.ts';
@@ -243,7 +243,7 @@ export function defaultAgeIdentityLocations({
       legacy: {
         path: join(
           xdg,
-          LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+          LEGACY_CONFIG_DIRECTORY_NAME,
           AGE_IDENTITY_FILE_NAME,
         ),
         source: 'legacy-mise-xdg-config-home',
@@ -269,7 +269,7 @@ export function defaultAgeIdentityLocations({
     legacy: {
       path: join(
         configRoot,
-        LEGACY_MISE_CONFIG_DIRECTORY_NAME,
+        LEGACY_CONFIG_DIRECTORY_NAME,
         AGE_IDENTITY_FILE_NAME,
       ),
       source: 'legacy-mise-home-config',

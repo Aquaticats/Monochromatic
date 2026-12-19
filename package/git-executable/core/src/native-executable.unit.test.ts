@@ -70,7 +70,7 @@ const NATIVE_HEADER_CASES: readonly {
  */
 async function createWrapperLink(root: string, programName: string,): Promise<string> {
   /**
-   Directory standing in for the mise install `bin` directory.
+   Directory standing in for the tool installer's `bin` directory.
    */
   const installBin = join(root, 'install-bin',);
   /**

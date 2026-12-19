@@ -46,16 +46,16 @@ class IdeKotlinCompilerVersionTest {
 
     /**
      * Walks up from the Gradle test working directory to the folder holding both
-     * `mise.toml` and `gradle.properties`.
+     * `BUILD` and `gradle.properties`.
      */
     private fun packageRoot(): File {
         val start = File(System.getProperty("user.dir")).absoluteFile
         val found = generateSequence(start) { directory -> directory.parentFile }
             .firstOrNull { directory ->
-                File(directory, "mise.toml").isFile && File(directory, "gradle.properties").isFile
+                File(directory, "BUILD").isFile && File(directory, "gradle.properties").isFile
             }
         if (found == null) {
-            error("no package folder with mise.toml and gradle.properties above ${start.path}")
+            error("no package folder with BUILD and gradle.properties above ${start.path}")
         }
         return found
     }

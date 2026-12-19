@@ -3,8 +3,8 @@
  lock file and the two downloads the repository records elsewhere.
 
  The versions and digests come from `chromapm.lock.json`, which owns the
- repository's tool pins, except the pinned `mise` and static `podman`
- releases that `package/git-policy/cli/bin/native-rented-machine-prepare.ts`
+ repository's tool pins, except the static `podman` release that
+ `package/git-policy/cli/bin/native-rented-machine-preparation-downloaded-releases.ts`
  already installs on its rented machines. Nothing here invents a version or
  a digest.
 
@@ -91,25 +91,6 @@ export const RUSTUP_INIT_URL: string =
  */
 export const RUSTUP_INIT_SHA256 =
   'b1c8cb14e30889e7e2999e6b69e62d9e9b9ffc0f4df8180564d306d9680e6c55';
-
-/**
- The pinned `mise` release, the same release
- `package/git-policy/cli/bin/native-rented-machine-preparation-downloaded-releases.ts`
- installs and checks.
- */
-export const MISE_RELEASE = '2026.12.10';
-
-/**
- The address of that `mise` release's Linux tarball.
- */
-export const MISE_TARBALL_URL: string =
-  `https://github.com/jdx/mise/releases/download/v${MISE_RELEASE}/mise-v${MISE_RELEASE}-linux-x64.tar.gz`;
-
-/**
- The sha256 of that tarball, as the git-policy preparation records it.
- */
-export const MISE_TARBALL_SHA256 =
-  '05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119';
 
 /**
  The static podman release the git-policy preparation installs.
@@ -329,11 +310,6 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
       lock,
       row: LINTER_ROW,
     },),
-    mise: {
-      release: MISE_RELEASE,
-      sha256: MISE_TARBALL_SHA256,
-      url: MISE_TARBALL_URL,
-    },
     nextest: {
       release: nextestRelease,
       url: `https://get.nexte.st/${nextestRelease}/linux`,
@@ -368,7 +344,6 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
   const digest = createHash('sha256',)
     .update(lockText,)
     .update(JSON.stringify({
-      mise: pins.mise,
       pants: pins.pants,
       podman: pins.podman,
     },),)

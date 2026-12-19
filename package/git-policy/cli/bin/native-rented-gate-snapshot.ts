@@ -5,7 +5,7 @@
 
  A gate is not one crate, so the four everyday actions' crate list (`bin/native-wrapper-snapshot.ts`) is too small here:
  the gate's own image build reads the wrapper and its path crates, the harness that resolves the CachyOS image, the two
- Containerfiles and the browserslist lock, and the TypeScript checks run the whole workspace's tasks from `mise.toml`.
+ Containerfiles and the browserslist lock, and the TypeScript checks run the whole workspace's tasks from `BUILD`.
  The answer is the worktree itself, as plain `git ls-files` lists it: a gate gates a commit, and a file no commit holds is
  no part of what it tests.
 

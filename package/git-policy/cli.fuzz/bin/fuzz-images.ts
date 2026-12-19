@@ -33,7 +33,7 @@ export const maxInputBytes = 4_096;
  Memory the containers that compile the targets take, in Podman's `--memory` form.
 
  cargo-fuzz passes `-Ccodegen-units=1`, so the whole wrapper library is one code generator, and the default 2 GiB bound
- is not enough for it: `mise run //package/git-policy/cli.fuzz:build` had the kernel kill the compiler of
+ is not enough for it: `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:build` had the kernel kill the compiler of
  `monochromatic-git-policy-cli` at that bound (the retained container state held `OOMKilled: true`) while the same
  build fitted 8 GiB and its container cgroup reported `memory.peak` 5,059,244,032 bytes (4.71 GiB) for the whole
  AddressSanitizer build of every target (`git-policy-cli-fuzz-build:pi-fuzz-sidecar-smoke-20261110`, 2 CPUs,

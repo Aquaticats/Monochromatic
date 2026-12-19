@@ -8,7 +8,7 @@
 //! and the repository's rule is that every registry version lives in
 //! `rust-catalog.toml` (<https://pnpm.io/catalogs> is the model:
 //! `catalog:` references instead of ranges).
-//! `mise run sync:files` adopts the literal into the catalog,
+//! `pants --no-pantsd export-codegen //:sync.files` adopts the literal into the catalog,
 //! so the warning names that command.
 //! pnpm-shadow warns the same way about specifiers
 //! that are not `catalog:`;
@@ -159,7 +159,7 @@ pub fn warn_about_manifest(
     };
     for literal in literal_dependencies(&text) {
         let line: String = format!(
-            "{WARNING_LEAD}{}: [{}] {} does not use the workspace catalog; run `mise run sync:files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
+            "{WARNING_LEAD}{}: [{}] {} does not use the workspace catalog; run `pants --no-pantsd export-codegen //:sync.files` to move its version into rust-catalog.toml and write `{} = {{ workspace = true }}`\n",
             manifest.display(),
             literal.table,
             literal.name,

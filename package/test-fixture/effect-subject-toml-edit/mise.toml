@@ -1,4 +1,0 @@
-# lint omitted -- source-only subject read as text by the prefer-readonly-parameter-type plugin test, never linted or built.
-
-[tasks."test:unit"]
-extends = "test:unit"

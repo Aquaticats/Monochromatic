@@ -1,5 +1,5 @@
 # cargo-about configuration for the third-party license notices of the desktop binaries.
-# The `notices` task (mise.toml) runs `cargo-about generate --format json --frozen --fail` with this file and turns the
+# The `notices` target (BUILD) runs `cargo-about generate --format json --frozen --fail` with this file and turns the
 # result into target/THIRD-PARTY-LICENSES.txt, which the release workflow embeds into every desktop binary (printed by
 # `music-player --licenses`) and ships beside it. Decision: ../../../doc/decision/music-player-third-party-licenses.md.
 

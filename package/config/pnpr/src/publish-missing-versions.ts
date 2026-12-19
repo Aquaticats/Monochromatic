@@ -205,7 +205,7 @@ async function publishMissingVersions(): Promise<void> {
      */
       const entry = workspace.get(name,);
       if (entry === undefined)
-        throw new Error(`config.yaml lists ${name}, which is not a workspace package; run mise run sync:files`,);
+        throw new Error(`config.yaml lists ${name}, which is not a workspace package; run pants --no-pantsd export-codegen //:sync.files`,);
     /**
      Versions already published.
      */

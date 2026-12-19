@@ -187,7 +187,7 @@ function baseImage(given: string | undefined): string {
   if (given !== undefined && given !== '' && given !== tag)
     throw new Error(
       `--base names ${given}, and the wrapper's resolver prints ${tag} ` +
-        `(mise run //package/git-policy/cli:test:git-image); drop --base or pass the tag it prints`,
+        `(pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image); drop --base or pass the tag it prints`,
     );
   return tag;
 }

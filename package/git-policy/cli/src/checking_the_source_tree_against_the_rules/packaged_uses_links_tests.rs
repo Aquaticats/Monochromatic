@@ -276,7 +276,7 @@ fn a_planted_development_folder_is_not_a_source_of_the_package() {
         "bin/native-rented-machine.ts",
         "doc/how-to-write-this-packages-code-and-tests.md",
         "e2e/README.md",
-        "mise.toml",
+        "BUILD",
         "LICENSES/by-a-subfolder/GPL-3.0-or-later.txt",
     ];
     for &path in development {

@@ -46,7 +46,7 @@ export function isAbsolute(filePath: string,): boolean {
  @example
  ```ts
  splitSegments('/repo//pkg/'); // ['repo', 'pkg']
- splitSegments('/repo/pkg/../mise.toml'); // ['repo', 'pkg', '..', 'mise.toml']
+ splitSegments('/repo/pkg/../BUILD'); // ['repo', 'pkg', '..', 'BUILD']
  ```
  */
 export function splitSegments(filePath: string,): readonly string[] {

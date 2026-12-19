@@ -23,14 +23,14 @@ export const defaultUnitCpuQuota = '500%';
  Task limit, as a systemd `TasksMax` value (a whole number), of one campaign unit.
  A control group counts threads as well as processes, so the limit bounds both together.
 
- One unit is one file's campaign and holds only the host side of it: the shell, the slot limiter, `mise`, the task's
- Node process and its container client (`podman build` for the image, then `podman run`). The container's own processes
+ One unit is one file's campaign and holds only the host side of it: the shell, the slot limiter, the task runner,
+ the task's Node process and its container client (`podman build` for the image, then `podman run`). The container's own processes
  sit in a `libpod-<id>.scope` outside the unit and carry the container's `--pids-limit`, so neither the slot count nor
  the container's process count multiplies into this value.
 
  No earlier campaign record carries a process count, so the value is derived from a measurement made on 2026-11-07
  without starting a campaign. `pids.peak` of a `systemd-run --user --scope` that ran
- `sh -c 'mise run <package>:campaign:gate-slot -- mise run //package/mutation-test/cli:run -- --help'` was 39 in
+ A gate-slot command that ran the campaign task through the runner and a Pants target measured 39 in
  three runs, and 40 with a `podman run --rm` of a local image added after it. A bare `sh` that ran `podman run --rm`
  alone peaked at 18 or 19, and one that ran `podman build` at 21. The widest host side is the chain (40) with one more
  container client beside it (about 20), so about 60. The value, 256, is a power of two over three times that, because

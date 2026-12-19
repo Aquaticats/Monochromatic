@@ -215,7 +215,7 @@ await describe({
          */
         await using disposableRepoRoot = await createIdentityFixture();
         const repoRoot = disposableRepoRoot;
-        await writeFile(join(repoRoot.root, 'mise.toml',), '[monorepo]\n',);
+        await writeFile(join(repoRoot.root, 'BUILD',), '[monorepo]\n',);
         await writeEncryptedStore({
           root: repoRoot.root,
           identityPath: repoRoot.identityPath,

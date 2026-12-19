@@ -60,7 +60,7 @@ pub(crate) struct BuiltFileEntry {
     /// Gitignore-syntax pattern relative to the repository top level.
     pub(crate) pattern: String,
     /// The task that writes every file the pattern names,
-    /// as `mise run` takes it.
+    /// as a Pants target address spells it.
     pub(crate) task: String,
 }
 

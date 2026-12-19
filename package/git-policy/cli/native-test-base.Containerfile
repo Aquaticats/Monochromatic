@@ -1,4 +1,4 @@
-# What:  base image of the native wrapper gate (`mise run //package/git-policy/cli:native:test:container`) and of the
+# What:  base image of the native wrapper gate (`pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container`) and of the
 #        mutation campaigns that start from the gate image: CachyOS with the Rust toolchain `chromapm.lock.json` names,
 #        the build tools, and every tool the tests start (Git, Git LFS, Node, pnpm, strace, cargo-nextest), plus the
 #        pinned npm data tarballs that `file-enforcer check` resolves a `.browserslistrc` against.
@@ -10,7 +10,7 @@
 #        is already using git latest.", "We don't need to pin Node too.", and, asked where the tools chromapm.lock.json
 #        locks should come from in test images, "Pacman for everything it has" (an exception to AGENTS.md rule CM7 for
 #        these images). So Git is whatever pacman's current `git` is, and Node, pnpm, strace, Git LFS and
-#        cargo-nextest are pacman's current packages too; `mise run //package/git-policy/cli:test:git-image` prints the
+#        cargo-nextest are pacman's current packages too; `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints the
 #        release of each the image got, and the compiler's own version line. The wrapper's MINIMUM_GIT_VERSION
 #        (src/running_the_real_git_program/the_word_a_typed_line_names_and_running_git_for_it/git_version.rs) follows the Git release here.
 #        Rust is the one tool the distribution has no dated name for (`pacman --sync --info rust` names
@@ -55,11 +55,10 @@ ARG RUST_TOOLCHAIN
 # and checked nothing, so the gate counted the tracking-ref and command-scope uploads as passes without an upload ever
 # running (doc/troubleshooting/git-policy-cli-gate-skips-the-real-git-lfs-controls.md). The image's `CMD` sets
 # CLI_GIT_REQUIRE_REAL_GIT_LFS, so an image built without this package fails those controls instead of passing them.
-# `mise` runs the task that builds a conflicted built file again: four controls of that merge start the real program.
 RUN --mount=type=cache,target=/var/cache/pacman/pkg,sharing=locked \
     ["pacman", "--disable-sandbox", "--sync", "--refresh", "--sysupgrade", "--noconfirm", "--needed", \
      "base-devel", "rustup", "git", "git-lfs", "cargo-nextest", "nodejs", "pnpm", "strace", "man-db", "perl", "python", "openssh", \
-     "procps-ng", "mise"]
+     "procps-ng"]
 
 # What:  the Rust toolchain the lock names, installed into an absolute RUSTUP_HOME so every stage and every user of this
 #        image finds the one copy: the test image runs as uid 1000 with its own HOME, and the end-to-end image compiles

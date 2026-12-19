@@ -4,7 +4,7 @@
 //! makes each listed crate root's `Cargo.lock` satisfy its manifests,
 //! moving as little as the manifests force.
 //! Why:
-//! `mise run sync:files` renders catalog floors and path-crate versions into the manifests and never touches a lockfile,
+//! `pants --no-pantsd export-codegen //:sync.files` renders catalog floors and path-crate versions into the manifests and never touches a lockfile,
 //! so a crate whose lockfile held an older release is left with a lockfile its own manifest refuses;
 //! any plain cargo run then rewrites it through cargo's own resolver,
 //! past the trust policy.

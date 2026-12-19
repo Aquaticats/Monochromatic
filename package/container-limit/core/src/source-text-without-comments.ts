@@ -1,7 +1,7 @@
 /**
  A file's text with every comment replaced by blank space, so a command named in a comment is not read as one.
 
- Each language the repository writes its container commands in has its own comment syntax, and a `mise.toml` holds an
+ Each language the repository writes its container commands in has its own comment syntax, and a `BUILD` holds an
  inline `node` script inside a `"""` string, whose `//` comments follow JavaScript's syntax rather than TOML's.
  Rust's comments nest and its literals hold quotes a JavaScript string never does, so a Rust source is blanked by
  `rust-comments-in-source-text.ts`, which this module hands it to.

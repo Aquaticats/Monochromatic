@@ -8,7 +8,7 @@
 //! that its standard error says where the size came from,
 //! and that the other `du` commands keep their old output.
 //! The mount-based nested-root case and the small-file-system measurement run in a container
-//! (`mise run //package/search-shadow/cli:test:container`),
+//! (`pants --no-pantsd export-codegen //package/search-shadow/cli:test.container`),
 //! because a test on this host cannot mount its own file
 //! system without privilege.
 //!

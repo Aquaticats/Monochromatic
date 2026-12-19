@@ -21,7 +21,7 @@ import {
 
 /**
  Repository path of the resolver command that prints which CachyOS image this host's CPU runs, and the build argument a
- Containerfile reads it from; `package/terminal/app/mise.toml` asks it the same way.
+ Containerfile reads it from; `package/terminal/app/BUILD` asks it the same way.
  */
 const resolverPath: string = resolve(
   import.meta.dirname,

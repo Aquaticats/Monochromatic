@@ -94,7 +94,6 @@ const ANDROID_TOOL_WORDS: readonly string[] = [
  Words that select a repository task.
  */
 const TASK_RUNNER_WORDS: readonly string[] = [
-  'mise',
   'pants',
 ];
 

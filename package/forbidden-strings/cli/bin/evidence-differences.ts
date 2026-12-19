@@ -43,7 +43,7 @@ export function differencesOf({
     if (source.path
       .includes('/bin/')) return false;
     return !source.path
-      .endsWith('/mise.toml');
+      .endsWith('/BUILD');
   });
   /**
    The current digest of each input path.

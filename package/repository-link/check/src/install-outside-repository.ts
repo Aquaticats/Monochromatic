@@ -1,7 +1,7 @@
 /**
  Copies the built bins to a folder outside the repository, so the check never dangles when the repository is away:
  `<data home>/monochromatic-dev/repository-link/` gets every built `.mjs` file (the bins and the chunks they import)
- and a link named like each bin. Run `mise run //package/repository-link/check:build` first. The data home is
+ and a link named like each bin. Run `pants --no-pantsd export-codegen //package/repository-link/check:build` first. The data home is
  `XDG_DATA_HOME`, or `~/.local/share`, or the folder after `--data-home=`. It deletes nothing.
 
  @module

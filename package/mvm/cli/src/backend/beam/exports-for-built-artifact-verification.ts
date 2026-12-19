@@ -161,7 +161,6 @@ export {
 export { lockRootOf, } from './run-commit-work-needs.ts';
 export { runCommitNeedsOf, } from './run-commit-work-needs.ts';
 export {
-  MISE_RELEASE,
   PODMAN_RELEASE,
   readToolchainPins,
   TOOLCHAIN_LOCK_FILE_NAME,

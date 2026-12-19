@@ -219,7 +219,7 @@ mod ui_search_ingest_tests;
 #[path = "test_scratch.rs"]
 pub(crate) mod test_scratch;
 
-/// Tests that read this package's `mise.toml` task definitions:
+/// Tests that read this package's `BUILD` target definitions:
 /// the package environment and the mcp and screenshot task arguments.
 #[cfg(test)]
 #[path = "task_definition_tests.rs"]

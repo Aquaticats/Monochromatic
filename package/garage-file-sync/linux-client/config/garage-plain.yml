@@ -5,7 +5,7 @@
 # docs/guide/configuration.md at v3.2.1). A target's hooks run inside its path, so every
 # hook here names its programs by absolute path.
 # Installed as ~/.config/directory-watcher/garage-plain.yml by
-# `mise run //package/garage-file-sync/linux-client:install`;
+# `pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:install`;
 # this file is the single source of the installed copy.
 # Hooks run through `sh -c`, so $HOME is the home folder and `||` chains commands.
 watchTargets:

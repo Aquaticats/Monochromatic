@@ -62,7 +62,7 @@ export global Theme {
     // Previews, screenshots and tests set it (the Rust side derives the roles from it).
     in property <color> accent-override: transparent;
     // The theme root: the override when set, else the system accent that Slint reports (SlintInternal needs the
-    // experimental-features switch the package already sets in `mise.toml`). Alpha 0 means no accent is available and
+    // experimental-features switch the package already sets in `BUILD`). Alpha 0 means no accent is available and
     // the Rust side then uses the baseline root.
     out property <color> accent-source: root.accent-override.alpha > 0 ? root.accent-override : SlintInternal.accent-color;
 

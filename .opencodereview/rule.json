@@ -16,11 +16,11 @@
     },
     {
       "path": "**/package.json",
-      "rule": "1. tasks are managed by Mise"
+      "rule": "1. tasks are managed by Pants"
     },
     {
-      "path": "**/mise.toml",
-      "rule": "1. everyone knows this is a mise monorepo and extends extends task templates defined in root mise.toml"
+      "path": "**/BUILD",
+      "rule": "1. tasks are committed Pants target definitions; follow the repository docs when editing them"
     },
     {
       "path": "**/*.*",

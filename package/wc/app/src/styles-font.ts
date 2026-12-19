@@ -2,7 +2,7 @@
  Inter `@font-face` for the wc text-stats tool.
  
  The subsetted variable woff2 (`public/inter.woff2`, produced by
- `src/subset-fonts.ts` via `mise run format:fonts`) is inlined as a
+ `src/subset-fonts.ts` via `pants --no-pantsd export-codegen //package/wc/app:format.fonts`) is inlined as a
  base64 data URI so the final HTML stays a single self-contained file
  with zero network requests. Variable axes are preserved, so one rule
  covers weights 100 through 900.

@@ -570,7 +570,7 @@ fn generated_arguments_reach_every_frontier_ending() {
 ///   `src/seeds.rs` holds the answers and the arguments of each seed and the one encoding of them,
 ///  so a file here must hold exactly `Seed::bytes` of its entry,
 ///  and the frontier view of the target must read it back as that entry's arguments in both of its views.
-///  `mise run //package/git-policy/cli.fuzz:seed:write` writes the files from that table,
+///  `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:seed.write` writes the files from that table,
 ///  and `Seed::bytes` lays the answers out in the mode's own width,
 ///  so widening the mode again re-spells every seed instead of leaving a byte count to a person.
 ///  Run with `--nocapture` to read the list of what each seed spells in both frontier views:

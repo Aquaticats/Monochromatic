@@ -5,8 +5,8 @@
  backend the browser lacks reports itself skipped, never failed.
 
  Local podman run only until a browser CI job exists:
- `mise run //package/logger/core.fuzz:bundle:browser-properties`, then
- `mise run test:browser:chromium -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.
+ `pants --no-pantsd export-codegen //package/logger/core.fuzz:bundle.browser-properties`, then
+ `pants --no-pantsd export-codegen //package/logger/core.fuzz:test.browser.chromium -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.
 
  @module
  */

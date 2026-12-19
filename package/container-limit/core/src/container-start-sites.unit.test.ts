@@ -5,7 +5,7 @@
  A new file that starts a container fails the first test until it is listed here, and a listed file fails the second
  until it carries the limits (the shared helpers or, in a shell string or a workflow, the literal options).
  The third check reads each start the file writes, because a file that imports a helper and never calls it in a start's
- own argument list used to pass on the helper's name alone (`package/terminal/app/mise.toml` before `bbadfac560`).
+ own argument list used to pass on the helper's name alone (`package/terminal/app/BUILD` before `bbadfac560`).
  `doc/handover/container-limits-everywhere.md` is the inventory this ledger enforces.
 
  @module
@@ -209,15 +209,15 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   { path: 'package/monorepo-task/core-exec/src/music-player-alpine-action-smoke.ts', role: 'starts' as const, },
   // Task files and scripts that start containers with the limits spelled in the file or taken from a helper.
   ...[
-    'mise.toml',
+    'BUILD',
     'package/browserslist/core-rust/bin/regenerate-conformance.ts',
-    'package/config/opensnitch-ebpf-module-rebuild/mise.toml',
+    'package/config/opensnitch-ebpf-module-rebuild/BUILD',
     'package/config/pnpr/src/container-arguments.ts',
     'package/container-limit/core/src/index.ts',
     'package/forbidden-strings/cli/bin/evidence-guard-comparison.ts',
     'package/forbidden-strings/cli/bin/observe-guards-container.ts',
     'package/forbidden-strings/cli/bin/snapshot-constants.ts',
-    'package/firewall/ivpn-ipv6-rule-repair/mise.toml',
+    'package/firewall/ivpn-ipv6-rule-repair/BUILD',
     'package/git-policy/cli/bin/build-git-test-image.ts',
     'package/git-policy/cli/bin/e2e-native-container.ts',
     'package/git-policy/cli/bin/native-planted-controls-only.ts',
@@ -249,23 +249,23 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/ide/app/bin/run-bounded.ts',
     'package/ide/app/bin/stress-native.containers.ts',
     'package/ide/app/bin/stress-native.ts',
-    'package/ide/app/mise.toml',
+    'package/ide/app/BUILD',
     'package/linter/monochromatic-lint.fuzz/bin/fuzz-constants.ts',
     'package/linter/monochromatic-lint/bin/clippy-container.ts',
     'package/linter/monochromatic-lint/bin/test-container.ts',
-    'package/linter/monochromatic-lint/mise.toml',
-    'package/music-player/desktop-app/mise.toml',
+    'package/linter/monochromatic-lint/BUILD',
+    'package/music-player/desktop-app/BUILD',
     'package/mutation-test/cli-cargo-mutants/src/container-limits.ts',
     'package/mutation-test/cli/src/host/podman.ts',
-    'package/nested-wayland-session/cli/mise.toml',
+    'package/nested-wayland-session/cli/BUILD',
     'package/repository-move/cli/src/guided-cutover-stages.data.ts',
-    'package/search-shadow/cli/mise.toml',
-    'package/terminal/app/mise.toml',
+    'package/search-shadow/cli/BUILD',
+    'package/terminal/app/BUILD',
     'package/test-harness/core-matrix/src/container.ts',
-    'package/test-harness/core/mise.toml',
-    'package/upstream-fork/conf/mise.toml',
-    'package/upstream-fork/deepmerge-ts.fuzz/mise.toml',
-    'package/vm-builder/cli/mise.toml',
+    'package/test-harness/core/BUILD',
+    'package/upstream-fork/conf/BUILD',
+    'package/upstream-fork/deepmerge-ts.fuzz/BUILD',
+    'package/vm-builder/cli/BUILD',
     'package/vm-builder/cli/src/container-arguments.ts',
     'package/zfs/request-to-openzfs-kernel-device/e2e/the-gate-image-serves-an-offline-check.check.ts',
     'package/zfs/request-to-openzfs-kernel-device.fuzz/bin/container.ts',
@@ -273,7 +273,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
   // Files whose container commands are image builds, which have no weight option, and, in the rented gate's images
   // module, the pull and the inspect of the store those builds read.
   ...[
-    'package/forbidden-strings/core/mise.toml',
+    'package/forbidden-strings/core/BUILD',
     'package/git-policy/cli.fuzz/bin/container.ts',
     // The rented gate's two builds and the store reads around them: the derived base is `native-test-base.ts`'s, the
     // test image is `podman build` under `buildLimitArguments`, and `pullTheBase` runs `podman pull` and
@@ -364,7 +364,7 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-image-retention.ts',
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
-    'package/config/pnpr/mise.toml',
+    'package/config/pnpr/BUILD',
     'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
     'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
     'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
@@ -489,10 +489,10 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
 const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly markers: readonly string[]; }[] = [
   // The IDE's task file hands the path to `bin/run-bounded.ts`, which mounts it read-only at `/clippy-conf/clippy.toml`
   // and names it in the container's environment; each file is where the path is resolved, so that is its word.
-  { path: 'package/ide/app/mise.toml', markers: ['../../../clippy.toml',], },
-  { path: 'package/music-player/desktop-app/mise.toml', markers: ['../../../clippy.toml',], },
-  { path: 'package/nested-wayland-session/cli/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
-  { path: 'package/terminal/app/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/ide/app/BUILD', markers: ['../../../clippy.toml',], },
+  { path: 'package/music-player/desktop-app/BUILD', markers: ['../../../clippy.toml',], },
+  { path: 'package/nested-wayland-session/cli/BUILD', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
+  { path: 'package/terminal/app/BUILD', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
 ];
 
 /**
@@ -510,7 +510,7 @@ const IMAGE_STAGED_LINT_CONFIG_SITES: readonly {
   readonly marker: string;
 }[] = [
   {
-    path: 'package/linter/monochromatic-lint/mise.toml',
+    path: 'package/linter/monochromatic-lint/BUILD',
     stager: 'package/linter/monochromatic-lint/bin/test-container.ts',
     image: 'package/linter/monochromatic-lint/test.Containerfile',
     marker: 'COPY clippy.toml /work/clippy.toml',
@@ -647,7 +647,7 @@ const definitionsRead = new Map<string, ReadonlyMap<string, string>>();
 
  @example
  ```ts
- const definitions = definitionsOf({ path: 'mise.toml' });
+ const definitions = definitionsOf({ path: 'BUILD' });
  ```
  */
 function definitionsOf({ path, }: {
@@ -686,7 +686,7 @@ function definitionsOf({ path, }: {
 
  @example
  ```ts
- const text = textOf('mise.toml');
+ const text = textOf('BUILD');
  ```
  */
 function textOf(path: string,): string {
@@ -780,7 +780,7 @@ type UncoveredStart = {
 
  @example
  ```ts
- const extension = extensionOf('mise.toml');
+ const extension = extensionOf('BUILD');
  ```
  */
 function extensionOf(path: string,): string {
@@ -945,15 +945,11 @@ function describeUncoveredStart({ path, line, argvText, }: UncoveredStart,): str
 function packageTaskFilesRunningAContainerLint(): readonly string[] {
   return ledger
     .map((entry,) => entry.path,)
-    .filter((path,) => path.endsWith('/mise.toml',))
-    .filter((path,) => {
-      /**
-       Text of the entry's file.
-       */
-      const text = textOf(path,);
-      return namesProgram(text,)
-        && CLIPPY_ARGUMENT_WORDS.some((word,) => text.includes(word,),);
-    },);
+    .filter((path,) => path.endsWith('/BUILD',))
+    .filter((path,) => textOf(path,)
+      .split('\n',)
+      .some((line,) => namesProgram(line,)
+        && CLIPPY_ARGUMENT_WORDS.some((word,) => line.includes(word,),)),);
 }
 
 await describe({

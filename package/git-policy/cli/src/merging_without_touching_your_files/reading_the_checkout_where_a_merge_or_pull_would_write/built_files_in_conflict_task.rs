@@ -10,7 +10,7 @@
 //!  or takes the machine's memory or process table,
 //!  must end as a conflict instead.
 //!  The bounds rest on the measurement in
-//!  `keep/measurement-one-plugin-build-bash-output-filter.json` of one plugin bundle built through mise on 2026-12-16:
+//!  `keep/measurement-one-plugin-build-bash-output-filter.json` of one plugin bundle built through the package task on 2026-12-16:
 //!  22,486 ms of wall time,
 //!  6 processes in its tree at the widest,
 //!  and 905,332 KiB of summed resident memory at the highest,
@@ -20,7 +20,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // await runTask('mise', ['run', task], folder, bounds); // { ok: true } | { ok: false, reason }
+//! // await runTask('pants', ['--no-pantsd', 'export-codegen', task], folder, bounds); // { ok: true } | { ok: false, reason }
 //! ```
 
 /// The watchdog that adopts a child,
@@ -88,7 +88,7 @@ pub(crate) struct TaskBounds {
 /// The shipped bounds of one built-file task.
 ///
 /// Measured on 2026-12-16:
-/// one plugin build through mise took 22,486 ms of wall time,
+/// one plugin build through the package task took 22,486 ms of wall time,
 /// held 6 processes at most and 905,332 KiB of summed resident memory at most
 /// (`keep/measurement-one-plugin-build-bash-output-filter.json`),
 /// and the brief records all nine bundles taking 110 seconds together on a busy machine.
@@ -177,7 +177,7 @@ fn resident_kib_of_status(text: &str) -> Option<u64> {
 /// Why:
 ///  The memory and process bounds are checked against the task's whole tree,
 ///  not only its leader,
-///  because mise starts node and node may start a helper.
+///  because Pants starts node and node may start a helper.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -249,28 +249,17 @@ fn task_failure_text(
     return format!("the task ended with {status}: {stderr}");
 }
 
-/// Build the command that runs one mise task in one folder,
-/// keeping mise's state and its trusted-config links for that folder in the build's scratch state folder.
+/// Build the command that runs one Pants target in one folder.
 pub(crate) fn task_command(
     task: &str,
     folder: &Path,
-    state: &Path,
 ) -> Result<Command, String> {
-    let Some(folder_text) = folder.to_str() else {
-        return Err(String::from("the build folder's path is not UTF-8 text"));
-    };
-    let mut command: Command = Command::new("mise");
+    let mut command: Command = Command::new("pants");
     command
-        .arg("run")
+        .arg("--no-pantsd")
+        .arg("export-codegen")
         .arg(task)
-        .current_dir(folder)
-        .env_remove("MISE_MONOREPO_ROOT")
-        .env_remove("MISE_CONFIG_ROOT")
-        .env_remove("MISE_TASK_NAME")
-        .env_remove("MISE_PROJECT_ROOT")
-        .env_remove("MISE_ORIGINAL_CWD")
-        .env("MISE_TRUSTED_CONFIG_PATHS", folder_text)
-        .env("MISE_STATE_DIR", state);
+        .current_dir(folder);
     #[cfg(unix)]
     command.process_group(0);
     return Ok(command);

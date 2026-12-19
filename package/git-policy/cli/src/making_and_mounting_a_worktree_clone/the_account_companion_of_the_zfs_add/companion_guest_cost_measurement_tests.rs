@@ -30,7 +30,7 @@
 //! Run,
 //!  in a guest that holds the crate's build folder,
 //!  the whole library's test targets already built there:
-//! `mise run //package/git-policy/cli:native:rented:test -- <machine> --run-ignored only --no-capture companion_guest_cost_measurement`
+//! `pants --no-pantsd export-codegen //package/git-policy/cli:native.rented.test -- <machine> --run-ignored only --no-capture companion_guest_cost_measurement`
 //! and,
 //!  first,
 //!  the spread on unchanged input before any ratio

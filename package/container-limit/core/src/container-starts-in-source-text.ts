@@ -4,7 +4,7 @@
  The ledger in `container-start-sites.unit.test.ts` needs each start separately: a file that imports
  `containerLimitArguments` and never calls it in a start's own argument list used to read as covered, because the scan
  looked for the helper's name anywhere in the file (`doc/handover/container-limits-everywhere.md`,
- `package/terminal/app/mise.toml` before `bbadfac560`).
+ `package/terminal/app/BUILD` before `bbadfac560`).
  Reading the start itself closes that gap.
 
  A mention whose first argument is not one of the verbs is not a start: `podman image exists` inspects an image, and

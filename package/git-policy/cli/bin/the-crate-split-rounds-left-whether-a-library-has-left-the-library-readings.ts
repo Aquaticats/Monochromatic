@@ -106,9 +106,9 @@ export type LiftedLibraryReading = {
    */
   readonly readmeStands: boolean;
   /**
-   Whether a `mise.toml` stands beside the library's manifest, which step 10 asks for like a sibling package's.
+   Whether a `BUILD` stands beside the library's manifest, which step 10 asks for like a sibling package's.
    */
-  readonly miseStands: boolean;
+  readonly buildStands: boolean;
   /**
    The library crates its own files write by crate name whose manifest entry is no path dependency pinned to one version,
    named as the line names them, and none when every one of them is one.
@@ -505,7 +505,7 @@ export async function liftedLibraryReadingsOf({
       programFilesNaming,
       manifestNames,
       readmeStands: packageFacts.readmeStands,
-      miseStands: packageFacts.miseStands,
+      buildStands: packageFacts.buildStands,
       unpinnedDependencies: packageFacts.unpinnedDependencies,
       programDependencies: packageFacts.programDependencies,
       programPaths: packageFacts.programPaths,

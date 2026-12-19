@@ -52,7 +52,7 @@ const RULES: &str = r#"[
 ]"#;
 
 /// A workflow with one clean step.
-const CLEAN: &str = "name: ci\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: mise run lint\n      - uses: actions/checkout@v4\n";
+const CLEAN: &str = "name: ci\njobs:\n  a:\n    runs-on: ubuntu-latest\n    steps:\n      - run: pants --no-pantsd export-codegen //:lint\n      - uses: actions/checkout@v4\n";
 
 /// Run the command over a tree under the test deadline,
 ///  so a run that stops advancing fails the test instead of hanging the run.

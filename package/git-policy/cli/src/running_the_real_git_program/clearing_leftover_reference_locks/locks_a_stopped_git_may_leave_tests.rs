@@ -605,7 +605,7 @@ fn a_lock_whose_pid_file_went_first_stays_and_is_named() {
 ///  (`doc/planning/cli-git-source-layout-target-tree.md`,
 ///  "Tests that name a higher crate").
 ///  Run it with:
-///  `mise run //package/git-policy/cli:native:test:host -- --run-ignored only --no-capture measure_how_long_a_lock_sweep_takes`.
+///  `pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host -- --run-ignored only --no-capture measure_how_long_a_lock_sweep_takes`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

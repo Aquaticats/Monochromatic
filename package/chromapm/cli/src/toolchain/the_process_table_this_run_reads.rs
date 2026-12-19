@@ -19,7 +19,7 @@
 //! every read below is compiled out of a build without the `test-seams` feature,
 //! the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches,
 //! and the tests' own task builds with the feature on
-//! (`package/chromapm/cli/mise.toml`,
+//! (`package/chromapm/cli/BUILD`,
 //! the `test` task).
 //! The feature decides what is compiled,
 //! never a check after the read.

@@ -36,7 +36,7 @@ plugins {
 
 // detekt 2.0.x is the active upgrade target for the repo's custom Kotlin rule set.
 // The version lives in gradle.properties, which the Maven Central verification task in
-// mise.toml reads too, so compile, test, detektCheck, and that check never disagree.
+// BUILD reads too, so compile, test, detektCheck, and that check never disagree.
 val detektVersion = providers.gradleProperty("detektVersion").orNull
     ?: error("gradle.properties must declare detektVersion")
 
@@ -208,7 +208,7 @@ tasks.withType<Test>().configureEach {
     useJUnitPlatform()
     // DetektVersionSingleOwnerTest reads these files rather than the classpath, so a version
     // bump must re-run it instead of leaving the test task up to date.
-    inputs.files("gradle.properties", "mise.toml", "build.gradle.kts")
+    inputs.files("gradle.properties", "BUILD", "build.gradle.kts")
         .withPropertyName("detektVersionSources")
         .withPathSensitivity(PathSensitivity.RELATIVE)
 }

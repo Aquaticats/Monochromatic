@@ -32,7 +32,7 @@ export const MONOCHROMATIC_DEV_CONFIG_DIRECTORY_NAME = 'monochromatic-dev';
  Legacy directory under the XDG configuration root that holds the older mise
  age identity, read as a fallback when the new identity file is missing.
  */
-export const LEGACY_MISE_CONFIG_DIRECTORY_NAME = 'mise';
+export const LEGACY_CONFIG_DIRECTORY_NAME = 'mise';
 
 /**
  Key groups that prove a parsed store carries sops metadata for a supported

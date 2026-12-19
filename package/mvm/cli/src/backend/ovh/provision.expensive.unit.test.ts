@@ -8,7 +8,7 @@
  example:
 
  ```sh
- mise run //package/mvm/cli:test:ovh
+ pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
  ```
 
  What it calls, in order, so a reader can see the whole bill before running it:

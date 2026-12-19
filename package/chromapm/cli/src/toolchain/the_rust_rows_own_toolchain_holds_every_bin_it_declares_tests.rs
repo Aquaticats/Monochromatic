@@ -225,7 +225,7 @@ const THE_FIXTURE_HOST_TRIPLE: &str = "x86_64-unknown-linux-gnu";
 // What:
 // `const THE_COMPONENT_THIS_ISSUE_DECLARES: &str = "rustfmt"` is the rustup component whose two
 // programs, `cargo-fmt` and `rustfmt`, the repository's own tasks run
-// (`package/linter/monochromatic-lint/mise.toml` runs a bare `rustfmt`,
+// (`package/linter/monochromatic-lint/BUILD` runs a bare `rustfmt`,
 // and `cargo fmt` runs `cargo-fmt`).
 // Why:
 // The controls below have to name the one component the row gains,

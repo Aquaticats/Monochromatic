@@ -5,7 +5,7 @@
  1. Side-effect import of `./lib/db.ts` opens the SQLite database and runs migrations
  2. Start h3 HTTP server with page routes and API routes
  
- Client JS bundles are built separately via `mise run build:js:client` (tsdown).
+ Client JS bundles are built separately via `pants --no-pantsd export-codegen //package/done/app:build.js.client` (tsdown).
  Global CSS and component styles are generated at runtime via h-css (inlined in JS bundles).
  
  Request lifecycle (page):

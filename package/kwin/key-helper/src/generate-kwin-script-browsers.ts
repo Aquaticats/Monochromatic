@@ -2,7 +2,7 @@
  Build step that rewrites the generated `BROWSERS` block in the KWin script
  from {@link BROWSER_LAUNCH_COMMANDS}.
 
- Run by `mise run //package/kwin/key-helper:build:generate`, which this package's
+ Run by `pants --no-pantsd export-codegen //package/kwin/key-helper:build.generate`, which this package's
  `build` task runs before bundling. The script runs in Plasma's JavaScript
  runtime and cannot import TypeScript, so this makes the one table in
  `src/browsers.ts` reach the script's Ctrl+F4 remap as well as the daemon's
