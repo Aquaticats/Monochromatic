@@ -195,7 +195,7 @@ no run dispatched a workflow,
 called AWS,
 Fastly or the server,
 or wrote a release.
-A task this design writes as `mise run //package/ssg/aquati.cat:<task>` is a package task,
+A task this design writes as `mise run //package/ssg/aquati.cat:<task>` is a `task.ts` task,
 which CI starts with `task-run //package/ssg/aquati.cat:<task>`:
 the decision `doc/decision/mise-free-ci.md` took mise out of every workflow on 2026-10-25,
 and a local `mise run` still reaches the same body through `mise.toml`.
@@ -221,7 +221,7 @@ Where each correction lives:
 - the sweep's report is uploaded from `package/ssg/aquati.cat/sweep-report`,
   which is where `test:sweep` writes it when `--dist` names a tree inside the package (Part 2 step 10,
   Part 3);
-- every task the workflow calls is declared in the package's task file,
+- every task the workflow calls is declared in `package/ssg/aquati.cat/task.ts`,
   because `task-run` loads a package's tasks from that file and from no `mise.toml`
   (`doc/decision/mise-free-ci.md`),
   which is what every one of this design's `mise run` examples has to read as (Part 2 step 10,
