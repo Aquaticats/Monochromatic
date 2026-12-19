@@ -92,7 +92,8 @@ dir = "{{config_root}}"
 run = "mise run //:page:weight -- package/ssg/aquati.cat/dist"
 
 [tasks.lint]
-extends = "lint"
+description = "Lint this package: type check, then Oxlint"
+run = ["mise run lint:types", "mise run lint:oxlint"]
 
 [tasks."lint:types"]
 extends = "lint:types"
