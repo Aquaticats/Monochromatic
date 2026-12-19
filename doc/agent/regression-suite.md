@@ -187,8 +187,7 @@ unknown options are ignored.
 
 2026-05-14:
 local-only visible terminal smoke passed after explicit user authorization for visible terminals.
-Command shape was
-`terminal-exec --title="Codex regression local smoke" --dir=~/Monochromatic --hold -- bash -lc ...`;
+Command shape was `terminal-exec --title="Codex regression local smoke" --dir=~/Monochromatic --hold -- bash -lc ...`;
 the terminal wrote `VISIBLE_TERMINAL_SMOKE_OK` to `/tmp/codex-regression-visible-terminal.out`.
 
 2026-05-14:
