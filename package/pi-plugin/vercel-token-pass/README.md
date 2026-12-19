@@ -3,14 +3,16 @@
 Pi extension that registers the Vercel Token Pass route as its own provider
 beside Pi's built-in Vercel AI Gateway provider.
 
-Status: unapproved and non-final.
+Status:
+unapproved and non-final.
 This page records what the package does,
 what was checked,
 and what stays open.
 
 ## What it does
 
-- Registers provider `vercel-token-pass`, shown as "Vercel Token Pass",
+- Registers provider `vercel-token-pass`,
+  shown as "Vercel Token Pass",
  with provider base URL `https://ai-gateway.vercel.sh` and API
  `anthropic-messages`,
  the same base URL and API as Pi's built-in `vercel-ai-gateway` provider
@@ -19,8 +21,12 @@ and what stays open.
  built-in `vercel-ai-gateway` catalog through its declared
  `./providers/vercel-ai-gateway.models` export,
  changing only `provider` to `vercel-token-pass`.
- Context window, output limit, prices, reasoning, input modalities, compat and
- image limits therefore always come from the installed Pi release,
+ Context window,
+  output limit,
+  prices,
+  reasoning,
+  input modalities,
+  compat and image limits therefore always come from the installed Pi release,
  never from a typed copy here.
 - Warns loudly at load for every featured id Pi's installed catalog lacks,
  naming the id and the catalog it is absent from,
@@ -34,7 +40,9 @@ and what stays open.
  per the owner's answer "Under both" of 2026-12-19
  ([owner answers](../../../doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md),
  "Vercel AI Gateway and Vercel Token Pass are two providers in Pi").
-- Registers no event handlers, commands, tools or writes to Pi model stores.
+- Registers no event handlers,
+  commands,
+  tools or writes to Pi model stores.
 
 ## Featured model source
 
@@ -43,7 +51,8 @@ The gateway's public `GET /v1/models` carries no Token Pass marker,
 `GET /v1/models/{creator}/{model}/endpoints` lists a serving provider such as
 Wafer but no Token Pass scope,
 and the Vercel CLI setup embeds its list in its own source
-(`vercel-labs/fx` commit `cba4c4d`, `token_pass.zig`) rather than reading an API.
+(`vercel-labs/fx` commit `cba4c4d`,
+`token_pass.zig`) rather than reading an API.
 The list therefore lives in one data file,
 [`src/featured-models.data.ts`](src/featured-models.data.ts),
 which cites both documentation pages and their last-updated date,
@@ -87,7 +96,8 @@ In an interactive Pi session:
 2. Paste the Vercel Token Pass-scoped API key at the secret prompt.
 3. Pi saves `{"vercel-token-pass": {"type": "api_key", "key": "..."}}` itself.
 
-From a terminal, without entering Pi:
+From a terminal,
+without entering Pi:
 
 ```sh
 # run on the owner machine; paste the key at the prompt
@@ -95,7 +105,8 @@ pi auth login vercel-token-pass --api-key
 ```
 
 The owner may instead export `VERCEL_TOKEN_PASS_API_KEY` in the shell Pi starts
-from, or hand-edit the `vercel-token-pass` entry in `auth.json` without printing
+from,
+or hand-edit the `vercel-token-pass` entry in `auth.json` without printing
 the value.
 
 ## Refusals
