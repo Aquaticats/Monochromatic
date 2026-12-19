@@ -341,7 +341,8 @@ type StandIns = {
 };
 
 /**
- The words one target of this package's committed `BUILD` runs: its runnable and its arguments.
+ The words one target of this package's committed `BUILD` runs: an `adhoc_tool`'s runnable and arguments, or a
+ `run_shell_command`'s command without its leading `exec` and trailing `"$@"`.
  The target name is the task name with dots in place of later colons.
 
  @param task - the task's own name, such as `native:check`
@@ -368,23 +369,41 @@ function taskRunWordsOf({ task, }: { readonly task: string; },): readonly string
   const runnableLine = block.find(function hasRunnable(line: string,): boolean {
     return line.trim().startsWith('runnable=');
   });
-  if (runnableLine === undefined)
-    throw new Error(`the ${target} target has no runnable`);
-  const runnable = runnableLine.split('"')[1] ?? '';
-  const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
-  const argsLine = block.find(function hasArgs(line: string,): boolean {
-    return line.trim().startsWith('args=');
+  if (runnableLine !== undefined) {
+    const runnable = runnableLine.split('"')[1] ?? '';
+    const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
+    const argsLine = block.find(function hasArgs(line: string,): boolean {
+      return line.trim().startsWith('args=');
+    });
+    if (argsLine === undefined)
+      throw new Error(`the ${target} target has no args`);
+    const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
+    const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
+    const args: unknown = JSON.parse(argsText);
+    if (!Array.isArray(args))
+      throw new Error(`the ${target} target's args is not a list`);
+    if ((runnable === '//:sh') && (args[0] === '-c') && ((typeof args[1]) === 'string'))
+      return (args[1] as string).split(' ');
+    return [program, ...(args as string[])];
+  }
+  const commandLine = block.find(function hasCommand(line: string,): boolean {
+    return line.trim().startsWith('command=');
   });
-  if (argsLine === undefined)
-    throw new Error(`the ${target} target has no args`);
-  const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
-  const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
-  const args: unknown = JSON.parse(argsText);
-  if (!Array.isArray(args))
-    throw new Error(`the ${target} target's args is not a list`);
-  if ((runnable === '//:sh') && (args[0] === '-c') && ((typeof args[1]) === 'string'))
-    return (args[1] as string).split(' ');
-  return [program, ...(args as string[])];
+  if (commandLine === undefined)
+    throw new Error(`the ${target} target has no runnable or command`);
+  const rawCommand = commandLine.slice(commandLine.indexOf('command=') + 'command='.length).trim();
+  const commandText = rawCommand.endsWith(',') ? rawCommand.slice(0, -1) : rawCommand;
+  const command: unknown = JSON.parse(commandText);
+  if ((typeof command) !== 'string')
+    throw new Error(`the ${target} target's command is not a string`);
+  let words = command.split(' ').filter(function isNotEmpty(word: string,): boolean {
+    return word !== '';
+  });
+  if (words[0] === 'exec')
+    words = words.slice(1);
+  if (words.at(-1,) === '"$@"')
+    words = words.slice(0, -1);
+  return words;
 }
 
 /**
