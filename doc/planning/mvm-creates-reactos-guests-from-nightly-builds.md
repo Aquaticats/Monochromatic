@@ -54,6 +54,36 @@ Only the owner declares the design accepted.
     Fedora's archived agent 7.6.2,
     its fingerprint checked on download.
 
+- Third round,
+  answered 2026-12-18 in the question tool,
+  after the trial showed that 64-bit ReactOS refuses 32-bit programs:
+  "64-bit only".
+  One image,
+  named `reactos`.
+
+## What follows from those answers
+
+These were not asked,
+because an answer or an existing rule of mvm leaves one choice.
+Each is open to the owner's veto.
+
+- The create flag is `--screen on` or `--screen off`,
+  spelled like the existing `--network user` and `--network none`,
+  on `mvm create` and `mvm run`.
+- The new command is `mvm screenshot <name> <file>`,
+  and the MCP server offers it too.
+  It refuses a guest made without a screen and every rented machine,
+  with the reason.
+- Only builds whose commit is on ReactOS's `master` are installed.
+- `mvm update` rebuilds the ReactOS template with the others.
+- A shared folder is not offered,
+  because the file-sharing program mvm uses on Windows does not run on this system.
+  `mvm push` and `mvm pull` go through the agent.
+- `--image reactos` is refused on every rented backend,
+  as `windows` is.
+- A command line is written to a command file in the guest and run from there,
+  because the agent breaks double quotes otherwise.
+
 ## Facts the design rests on
 
 ### Where nightly builds come from
@@ -187,5 +217,6 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- Whether mvm offers a 32-bit image beside the 64-bit one,
-  since 64-bit ReactOS runs no 32-bit program.
+- None for the owner until the design review is read.
+- To measure:
+  whether the guest runs with the processors and memory mvm gives by default.
