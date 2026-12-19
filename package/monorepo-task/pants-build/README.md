@@ -979,6 +979,20 @@ checking reads the missing `dist/final/node/index.mjs`;
 and `test:sweep` exits 1 without `--dist` while `test:sweep:control` exits 1 on
 its own sweep assertions.
 
+`package/monorepo-task/pants-build` is committed too,
+with its comparison code kept for the second half of the cut-over:
+its normal comparison read 13 compared,
+1 skipped manual (`compare:runners`),
+0 unsupported and 0 mismatched,
+with `--timeout 60`,
+and probing the manual `compare:runners` target read 1 probed and 0 mismatched.
+The package manifest declares `compare:runners` manual and gives it the four
+repository Mise environment names (`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and
+`SLINT_ENABLE_EXPERIMENTAL_FEATURES`),
+so ordinary comparisons skip it and its probe matches the task-run arm.
+
 The package cut over by the second defined-environment probe run is committed
 too:
 `package/pi-shared/subagent-driver`.
@@ -1451,7 +1465,8 @@ the Android normal-comparison round of 2026-12-19,
 the comparison termination signal round of 2026-12-19,
 the probe shell and mise handover round of 2026-12-19,
 the Done packages probe-again round of 2026-12-19,
-the aquati.cat cut-over round of 2026-12-19
+the aquati.cat cut-over round of 2026-12-19,
+the generator package cut-over round of 2026-12-19
 and the task-run PATH revert round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
