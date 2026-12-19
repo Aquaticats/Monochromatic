@@ -538,6 +538,8 @@ files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/work
 
 files(name="external_inputs_package_vm-builder_cli", sources=["package/config/dotfiles/kdeglobals", "package/config/dotfiles/odytty/**", "package/config/dotfiles/xdg-terminals.list"])
 
+files(name="external_inputs_package_wg_cli-quicker", sources=["chromapm.lock.json", "chromapm.plan.jsonc", "package/agent-harness-shared/neuralwatt-listing/src/constants.ts", "package/chromapm/cli/src/toolchain/**", "package/file-enforcer/core-rust/src/**", "package/search-fetch/core/src/deepseek-client.ts", "package/wg/cli-quicker-exempt/src/**"])
+
 system_binary(name="adb", binary_name="adb", fingerprint_args=["--version"])
 system_binary(name="age", binary_name="age", fingerprint_args=["--version"])
 system_binary(name="age-keygen", binary_name="age-keygen", fingerprint_args=["--version"])
@@ -581,6 +583,9 @@ system_binary(name="gio", binary_name="gio", fingerprint_args=["--version"])
 system_binary(name="git", binary_name="git", fingerprint_args=["--version"])
 system_binary(name="git-lfs", binary_name="git-lfs", fingerprint_args=["--version"])
 system_binary(name="hyperfine", binary_name="hyperfine", fingerprint_args=["--version"])
+system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])
+system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])
+system_binary(name="iptables", binary_name="iptables", fingerprint_args=["--version"])
 system_binary(name="kstart", binary_name="kstart", fingerprint_args=["--version"])
 system_binary(name="kwriteconfig6", binary_name="kwriteconfig6", fingerprint_args=["--version"])
 system_binary(name="ldd", binary_name="ldd", fingerprint_args=["--version"])

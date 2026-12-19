@@ -23,15 +23,16 @@ import type {
 } from './types.ts';
 
 /**
- Version argument Pants passes to probe one system binary, for tools whose
- flag is shorter than the common `--version`.
+ Version arguments for host programs whose version flag differs from `--version`.
  */
 const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
   ffplay: ['-version',],
+  ip: ['-Version',],
 };
 
 /**
- Next value for the surrounding operation.
+ Version argument Pants passes to probe one system binary, for tools whose
+ flag is shorter than the common `--version`.
 
  @param binary - executable name
 

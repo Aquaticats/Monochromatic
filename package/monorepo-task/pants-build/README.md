@@ -132,10 +132,21 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version` fingerprint probe is answered without recording.
+a `--version` or `-Version` fingerprint probe is answered without recording.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
+Only the environment names the target declares are compared:
+`PATH`,
+`HOME`,
+`CARGO_HOME`,
+`RUSTUP_HOME`,
+its env table and the names it copies;
+Pants' shim directory and the copy's own `.cache` tool folders are removed
+from `PATH` and relative path values are resolved against the command's
+working directory before comparing.
+When a captured command matches one of the task's own planned commands,
+commands run only by its dependency tasks or by a runner wrapper are ignored.
 The report prints a `probed <spec>` line and one `probe difference:` line for
 each difference in the command arguments or differing environment variable names,
 never printing environment values;
@@ -265,7 +276,9 @@ and a stopped run names the last task it started.
   (one day) by default,
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
-- Every `system_binary` target probes its candidate with `--version`,
+- Every `system_binary` target probes its candidate with `--version`
+  (except `ip`,
+  which takes `-Version`),
   except `ffplay`,
   which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
@@ -374,7 +387,9 @@ and a stopped run names the last task it started.
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
 - A package manifest may declare repository inputs and per-task placement in a
-  `pants` table.
+  `pants` table;
+  a package without a `package.json` puts the same `inputs` and `tasks` fields
+  in a `pants-tasks.json` sidecar at its root.
   `pants.inputs` lists repository-relative files or directories its tasks read
   outside the package;
   existing files become `:external_inputs_<package>`
