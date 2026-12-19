@@ -59,7 +59,10 @@ pub fn dispatch(
     name: &str,
     matches: &ArgMatches,
 ) -> Option<i32> {
-    let env: EnvMap = EnvMap::from_process();
+    let mut env: EnvMap = EnvMap::from_process();
+    if let Some(home) = crate::privileges::dropped_sudo_caller_home() {
+        env = env.with("HOME", &home);
+    }
     let global: bool = matches.get_flag("global");
     let scope: Scope = match resolve_scope(global, &start_directory(), &env) {
         Ok(found) => found,

@@ -22,7 +22,7 @@ export const launcherUsage: string = [
   'Starts one capped systemd user unit per file; each runs the campaign task through the gate-slot limiter.',
   '',
   'Required:',
-  '  --task <task>             task target that runs one file campaign, e.g. //package/x/cli:native:mutation:scoped',
+  '  --task <task>             task target that runs one file campaign, e.g. //package/x/cli:native.mutation.scoped',
   '  --tag-env <name>          environment variable through which the task reads its image tag',
   '  --image-repository <repo> repository of the image each unit runs; a unit runs <repo>:<its tag>, which must exist at launch',
   'Campaign:',

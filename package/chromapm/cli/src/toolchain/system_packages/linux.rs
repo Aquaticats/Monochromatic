@@ -2,7 +2,9 @@
 //!
 //! A package version includes a distribution revision and sometimes an epoch.
 //! Both select a packaging build.
-//! Only the upstream part can satisfy a locked upstream version.
+//! Only the upstream part can satisfy a locked upstream version,
+//! except for a row that declares `options.systemPackage`,
+//! which takes that distribution package at any version.
 
 /// A package override in the plan must also apply to a system installation.
 use super::super::observe::package_name;
@@ -38,6 +40,79 @@ mod package_lists;
 
 /// Maps a declared command to its owning package and upstream version.
 type Owners = BTreeMap<String, (String, String)>;
+
+/// The distribution package manager whose installed records this host holds.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(super) enum PackageManager {
+    /// pacman's ALPM local database.
+    Arch,
+    /// dpkg's installed status and file lists.
+    Debian,
+    /// apk's installed database.
+    Alpine,
+}
+
+/// The commands each package manager uses to install one package.
+impl PackageManager {
+    /// The program this manager installs with.
+    pub(super) fn program(self) -> &'static str {
+        return match self {
+            PackageManager::Arch => "pacman",
+            PackageManager::Debian => "apt-get",
+            PackageManager::Alpine => "apk",
+        };
+    }
+
+    /// The arguments that install `package` without asking a question.
+    pub(super) fn install_args(
+        self,
+        package: &str,
+    ) -> Vec<String> {
+        let mut args: Vec<String> = match self {
+            PackageManager::Arch => vec![
+                "--sync".to_string(),
+                "--needed".to_string(),
+                "--noconfirm".to_string(),
+            ],
+            PackageManager::Debian => vec!["install".to_string(), "--yes".to_string()],
+            PackageManager::Alpine => vec!["add".to_string(), "--no-cache".to_string()],
+        };
+        args.push(package.to_string());
+        return args;
+    }
+}
+
+/// Whether a distribution keeps its package files on one writable system tree.
+/// Read-only image roots and OSTree deployments keep the managed installers.
+pub(super) fn mutable_root(root: &Path) -> bool {
+    if root.join("run/ostree-booted").try_exists().unwrap_or(false)
+        || root.join("sysroot/ostree").try_exists().unwrap_or(false)
+    {
+        return false;
+    }
+    let usr: PathBuf = root.join("usr");
+    return match statvfs(&usr) {
+        Ok(status) => !status.f_flag.contains(StatVfsMountFlags::RDONLY),
+        Err(_) => false,
+    };
+}
+
+/// The package manager whose installed records and program this root holds.
+pub(super) fn package_manager(root: &Path) -> Option<PackageManager> {
+    let usr: PathBuf = root.join("usr");
+    let bin: PathBuf = usr.join("bin");
+    let owner: u32 = root.metadata().ok()?.uid();
+    if system_program(&bin.join("pacman"), &usr, owner) {
+        return Some(PackageManager::Arch);
+    }
+    if system_program(&bin.join("dpkg-query"), &usr, owner) {
+        return Some(PackageManager::Debian);
+    }
+    if system_program(&root.join("sbin/apk"), root, owner) {
+        return Some(PackageManager::Alpine);
+    }
+    return None;
+}
 
 /// A competing owner makes the evidence ambiguous.
 fn insert_owner(
@@ -138,7 +213,8 @@ fn arch_upstream<'a>(
     };
 }
 
-/// Read only file lists for names whose version could satisfy a request.
+/// Read only file lists for names whose version could satisfy a request,
+/// or whose package is declared through `options.systemPackage`.
 /// The directory name is a prefilter.
 /// The description and ownership list,
 /// together,
@@ -146,6 +222,7 @@ fn arch_upstream<'a>(
 fn from_arch(
     db: &Path,
     versions: &BTreeSet<&str>,
+    any_versions: &BTreeSet<&str>,
     commands: &BTreeSet<&str>,
     owner: u32,
 ) -> Option<Owners> {
@@ -173,7 +250,11 @@ fn from_arch(
         let Some(upstream) = arch_upstream(version, revision) else {
             continue;
         };
-        if !versions.contains(upstream) || !item.file_type().ok()?.is_dir() {
+        let declared_any: bool = any_versions.contains(package);
+        if !declared_any && !versions.contains(upstream) {
+            continue;
+        }
+        if !item.file_type().ok()?.is_dir() {
             continue;
         }
         let dir = item.path();
@@ -202,6 +283,9 @@ fn same_package(
     tool: &LockedTool,
     owner: &str,
 ) -> bool {
+    if let Some(declared) = &tool.declaration.options.system_package {
+        return declared == owner;
+    }
     let requested = package_name(tool);
     return requested == owner
         || matches!(
@@ -218,19 +302,13 @@ pub(super) fn installed(
 ) -> Option<BTreeMap<String, PathBuf>> {
     let usr = root.join("usr");
     let bin = usr.join("bin");
-    if rows.is_empty()
-        || root.join("run/ostree-booted").try_exists().ok()?
-        || root.join("sysroot/ostree").try_exists().ok()?
-        || statvfs(&usr)
-            .ok()?
-            .f_flag
-            .contains(StatVfsMountFlags::RDONLY)
-    {
+    if rows.is_empty() || !mutable_root(root) {
         return None;
     }
     let owner = root.metadata().ok()?.uid();
     let mut commands = BTreeSet::new();
     let mut versions = BTreeSet::new();
+    let mut any_versions = BTreeSet::new();
     let mut available = Vec::new();
     for tool in rows {
         let names: Vec<&str> = tool
@@ -243,7 +321,11 @@ pub(super) fn installed(
             .iter()
             .all(|name| return !name.contains('/') && system_program(&bin.join(name), &usr, owner))
         {
-            versions.insert(tool.version.as_str());
+            if let Some(declared) = tool.declaration.options.system_package.as_deref() {
+                any_versions.insert(declared);
+            } else {
+                versions.insert(tool.version.as_str());
+            }
             commands.extend(names.iter().copied());
             available.push((tool, names));
         }
@@ -251,31 +333,44 @@ pub(super) fn installed(
     if available.is_empty() {
         return None;
     }
-    let owners = if system_program(&bin.join("pacman"), &usr, owner) {
-        from_arch(&root.join("var/lib/pacman"), &versions, &commands, owner)?
-    } else if system_program(&bin.join("dpkg-query"), &usr, owner) {
-        package_lists::debian(&root.join("var/lib/dpkg"), &versions, &commands, owner)?
-    } else if system_program(&root.join("sbin/apk"), root, owner) {
-        package_lists::alpine(
-            &root.join("lib/apk/db/installed"),
+    let manager: PackageManager = package_manager(root)?;
+    let owners = match manager {
+        PackageManager::Arch => from_arch(
+            &root.join("var/lib/pacman"),
             &versions,
+            &any_versions,
             &commands,
             owner,
-        )?
-    } else {
-        return None;
+        )?,
+        PackageManager::Debian => package_lists::debian(
+            &root.join("var/lib/dpkg"),
+            &versions,
+            &any_versions,
+            &commands,
+            owner,
+        )?,
+        PackageManager::Alpine => package_lists::alpine(
+            &root.join("lib/apk/db/installed"),
+            &versions,
+            &any_versions,
+            &commands,
+            owner,
+        )?,
     };
     let mut selected = BTreeMap::new();
     for (tool, names) in available {
         let Some(package) = names.first().and_then(|name| return owners.get(*name)) else {
             continue;
         };
-        if package.1 == tool.version
-            && same_package(tool, &package.0)
-            && names
-                .iter()
-                .all(|name| return owners.get(*name) == Some(package))
-        {
+        let same_owner: bool = names
+            .iter()
+            .all(|name| return owners.get(*name) == Some(package));
+        if !same_owner || !same_package(tool, &package.0) {
+            continue;
+        }
+        let version_matches: bool =
+            tool.declaration.options.system_package.is_some() || package.1 == tool.version;
+        if version_matches {
             selected.insert(tool.declaration.id.clone(), bin.clone());
         }
     }
