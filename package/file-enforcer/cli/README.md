@@ -84,10 +84,10 @@ whose checks are `committed-file-drift` and `local-file-drift`.
 
 ```sh
 # the order .github/workflows/advisory-core.yml runs
-file-enforcer check --outputs committed   # exit 0: every committed output matches the checked-in files
-task-run prepare:pnpm                     # writes the local outputs
-file-enforcer check --outputs local       # exit 0
-file-enforcer check                       # exit 0: nothing anywhere
+file-enforcer check --outputs committed                     # exit 0: every committed output matches the checked-in files
+pants --no-pantsd export-codegen //:prepare.pnpm           # writes the local outputs
+file-enforcer check --outputs local                         # exit 0
+file-enforcer check                                         # exit 0: nothing anywhere
 ```
 
 ## Rule kinds linked here
