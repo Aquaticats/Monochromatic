@@ -685,6 +685,84 @@ fn a_clone_is_absent_only_by_its_guid_and_no_child_of_its_parent() {
     assert_eq!(gone, CloneAbsence::Gone);
 }
 
+/// A clone proved gone or renamed by the identity the listing itself carried,
+/// though a fresh read of that sibling's name is refused.
+/// Why:
+///  The listing step already returns the child's statistics,
+///  so asking the pool for the same child's identity again adds a refusal
+///  the proof never needed,
+///  and one sibling that answers it badly would otherwise leave every
+///  absence proof over the same parent unproved.
+#[test]
+fn a_sibling_the_listing_already_identified_is_not_read_again() {
+    let clone_guid: DatasetGuid =
+        DatasetGuid::parse(CLONE_GUID.to_string().as_str()).expect("a GUID");
+    let other: SiblingCarried = SiblingCarried {
+        carried_guid: 99,
+    };
+    assert_eq!(
+        the_clone_absence(&other, CLONE, clone_guid).expect("the read answers"),
+        CloneAbsence::Gone,
+        "a sibling carrying another GUID by its listed identity proves the clone gone"
+    );
+    let renamed: SiblingCarried = SiblingCarried {
+        carried_guid: CLONE_GUID,
+    };
+    assert_eq!(
+        the_clone_absence(&renamed, CLONE, clone_guid).expect("the read answers"),
+        CloneAbsence::There {
+            name: String::from("tank/wt/sibling"),
+            guid: clone_guid,
+        },
+        "a sibling carrying the recorded GUID by its listed identity is the renamed clone"
+    );
+}
+
+/// A pool whose only child the listing identifies,
+/// and whose name a fresh identity read refuses.
+struct SiblingCarried {
+    /// The GUID the listing step carried for the sibling.
+    carried_guid: u64,
+}
+
+impl DatasetReader for SiblingCarried {
+    fn identity(
+        &self,
+        dataset: &str,
+    ) -> Result<DatasetIdentity, ReadFailure> {
+        if dataset == CLONE {
+            return Err(ReadFailure {
+                said: String::from("no such dataset"),
+                errno: Some(libc::ENOENT),
+            });
+        }
+        return Err(ReadFailure {
+            said: String::from("the pool refused the re-read"),
+            errno: Some(libc::EIO),
+        });
+    }
+
+    fn next_child(
+        &self,
+        _parent: &str,
+        cursor: u64,
+    ) -> Result<Option<ListedChild>, String> {
+        return match cursor {
+            0 => Ok(Some(ListedChild {
+                name: String::from("tank/wt/sibling"),
+                cursor: 1,
+                identity: Some(DatasetIdentity {
+                    stats: crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::removal_fixtures::the_stats(
+                        self.carried_guid, false, 1, 0, "",
+                    ),
+                    properties: monochromatic_zfs_request_to_openzfs_kernel_device::NvList::new(),
+                }),
+            })),
+            _ => Ok(None),
+        };
+    }
+}
+
 /// A probe whose clone name answers another GUID and whose parent holds one child carrying the recorded one.
 struct ChildCarrier;
 
