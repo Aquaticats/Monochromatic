@@ -8238,13 +8238,19 @@ A landing:
    A merge that still fails aborts (and takes back a merge the wrapper parked) and prints `NOT merged`.
 4. Removes the branch's worktree with plain `git worktree remove` and never `--force`,
    reporting `worktree gone` or `WORKTREE KEPT: ...`.
-5. Makes a fresh detached worktree of the merged commit under `<checkout>/.claude/worktrees/landing-checks-...`
+5. Makes a fresh detached worktree of the merged commit under `<checkout>/.claude/worktrees/landing-checks-...`,
+   waits for the relink record the Git wrapper handed to the commit service to settle there,
+   or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
+   `node_modules` and no relink record,
    and runs each check the settings name there,
    adding a package's `build` task before its first check when that worktree's `mise.toml` declares one,
    and always runs the root `//:check:files` task;
-   the worktree is removed once the checks end,
+   before removing the worktree, it asks the per-worktree file-enforcer server a check left running to shut down over its own
+   socket,
+   then removes the worktree once the checks end,
    whether they passed or failed,
-   so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read.
+   so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read,
+   and a cleanup failure is reported without turning a landed branch into `DID NOT LAND`.
    Package tasks run through `task-run` and root tasks through `mise run`;
    each line says its exit and elapsed seconds,
    and its output is kept in `land-<task>.log` in the state folder.
@@ -8285,6 +8291,8 @@ the real Git creates the merge and the worktree,
 and the tests cover a clean merge,
 a conflict,
 a red check,
+a check importing a workspace dependency after its package links are relinked,
+an ended file-enforcer server and a red merge still reported as `LANDED, RED`,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
 

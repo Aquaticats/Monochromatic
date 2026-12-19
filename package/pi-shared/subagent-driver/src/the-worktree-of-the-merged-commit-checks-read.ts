@@ -1,12 +1,14 @@
 /**
  The fresh detached worktree a landing's after-merge checks run in: a worktree at the merged commit, made under the checkout's
  `.claude/worktrees/` place and removed once the checks end, so another writer's uncommitted files in the main checkout decide
- none of their verdicts.
+ none of their verdicts. Before removal the disposer ends the file-enforcer server a check may have left holding the worktree.
 
  @module
  */
 
-import { randomUUID, } from 'node:crypto';
+import {
+  randomUUID,
+} from 'node:crypto';
 import {
   mkdir,
   rm,
@@ -15,7 +17,14 @@ import {
   dirname,
   join,
 } from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import {
+  type Report,
+  timedLineOf,
+} from './landing-report.ts';
 import { quietWindowsOf, } from './quiet-windows-of-the-git-wrapper.ts';
+import type { RunCommand, } from './run-command.ts';
+import { shutdownFileEnforcerServerOf, } from './the-file-enforcer-server-of-a-checks-worktree.ts';
 import {
   type GitRunner,
   WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
@@ -53,6 +62,11 @@ export type ChecksWorktree = {
   readonly folder: string;
 
   /**
+   What the wrapper printed for the worktree add, which names any relink record it queued.
+   */
+  readonly addedOutput: string;
+
+  /**
    Removes the worktree and its registration, whether the checks passed, failed or threw.
    */
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -66,24 +80,32 @@ export type ChecksWorktree = {
  @param checkoutFolder - one of the fields the request names.
  
  @param commit - one of the fields the request names.
+ 
+ @param run - how a command is run, for ending a server before removal
+ 
+ @param report - where a cleanup that could not finish is named
 
- @returns the worktree and its disposer
+ @returns the worktree, what the add printed, and its disposer
 
  @throws ChecksWorktreeError when git could not make the detached worktree
 
  @example
  ```ts
- await using worktree = await makeChecksWorktreeOfTheMergedCommit({ git, checkoutFolder: '/repo', commit: 'abc123', });
+ await using worktree = await makeChecksWorktreeOfTheMergedCommit({ git, checkoutFolder: '/repo', commit: 'abc123', run, report, });
  ```
  */
 export async function makeChecksWorktreeOfTheMergedCommit({
   git,
   checkoutFolder,
   commit,
+  run,
+  report,
 }: {
   readonly git: GitRunner;
   readonly checkoutFolder: string;
   readonly commit: string;
+  readonly run: RunCommand;
+  readonly report: Report;
 },): Promise<ChecksWorktree> {
   /**
    The unique worktree folder this call owns.
@@ -119,7 +141,17 @@ export async function makeChecksWorktreeOfTheMergedCommit({
   }
   return {
     folder: worktree,
+    addedOutput: `${added.stdout}${added.stderr}`,
     async [Symbol.asyncDispose](): Promise<void> {
+      try {
+        await shutdownFileEnforcerServerOf({
+          worktree,
+          run,
+        },);
+      }
+      catch (error) {
+        report(`${timedLineOf({ line: `checks worktree server could not be ended: ${caughtValueText(error,)}`, },)}\n`,);
+      }
       /**
        What `git worktree remove --force` answered.
        */
@@ -133,7 +165,10 @@ export async function makeChecksWorktreeOfTheMergedCommit({
         ],
         timeoutMilliseconds: WORKTREE_CLEAR_TIMEOUT_MILLISECONDS,
       },);
-      if (removed.status !== 0) {
+      if (removed.status === 0) {
+        return;
+      }
+      try {
         // The checks may leave ignored or untracked build output in this worktree of our own; removing its folder and pruning
         // the registration keeps a later worktree add or list from seeing the folder this run made.
         await rm(
@@ -150,6 +185,9 @@ export async function makeChecksWorktreeOfTheMergedCommit({
             'prune',
           ],
         },);
+      }
+      catch (error) {
+        report(`${timedLineOf({ line: `checks worktree could not be removed: ${caughtValueText(error,)}`, },)}\n`,);
       }
     },
   };

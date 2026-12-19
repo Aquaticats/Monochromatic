@@ -22,6 +22,7 @@ import type {
   CommandOutput,
   RunCommand,
 } from './run-command.ts';
+import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
@@ -438,6 +439,16 @@ export async function runChecksOfALanding({
     git,
     checkoutFolder,
     commit,
+    run,
+    report,
+  },);
+  await ensurePackageLinksOfChecksWorktree({
+    worktree: worktree.folder,
+    addedOutput: worktree.addedOutput,
+    checkoutFolder,
+    git,
+    run,
+    timeoutMilliseconds,
   },);
   /**
    The checks that were run, in order.
