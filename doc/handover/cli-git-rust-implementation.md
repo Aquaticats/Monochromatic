@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T17:47:39-05:00)
+### The coordinating session's open work (2026-12-18T23:09:08-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -201,8 +201,11 @@ the older sections are history this page has not yet been cut down from.
   which says 24 agents at once.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
-  and its deadline is 2026-12-18 at 22:33:18,
-  so a later session starts it again with the same settings.
+  and its deadline is 2026-12-18 at 22:33:18.
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
+  and a deadline 43200 seconds later;
+  a session after that starts it again the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -213,27 +216,260 @@ the older sections are history this page has not yet been cut down from.
 
 Each is landed when it ends:
 
-- `route-the-application-container-batch-through-pants`,
-- `route-the-upstream-fork-mutation-batch-through-pants`,
-- `route-the-privileged-network-and-guest-batch-through-pants-again`
-  (step 16 after the generator's gaps landed),
-- `move-the-fork-site-and-gallery-packages-to-pants`
-  (`upstream-fork/conf`,
-  `ssg/aquati.cat`,
-  `music-player/readme-gallery`),
-- `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
-- `git-survives-a-refused-or-reset-connection-to-github`,
-  sent back for the regression the gate of alpha.116 found
-  (open item 1).
-- `the-generator-ignores-tool-names-in-comments`:
-  the generator's scan for known host programs reads comments
-  (the loop over `KNOWN_HOST_TOOL_NAMES` in `src/plan.ts`),
-  so `nested-wayland-session/cli` requires `cargo-mutants`,
-  which no lock provides.
+- `the-generator-runs-tasks-that-write-tracked-files-in-the-workspace`,
+  started at about 22:17:
+  `music-player/design`'s `build:*` tasks and `kwin/key-helper`'s `build` rewrite tracked files in the workspace,
+  and `kwin/key-helper`'s `sea` and `binary` leave an undeclared `key-helper-service` in the package;
+  it routes them as the plan's step 1 and step 4 say
+  and cuts both packages over.
+- Landed at 22:45:20 as `6335257ec1c`,
+  no longer running,
+  `ci-setup-puts-pants-on-path-beside-task-run`:
+  the first half of the plan's step 22,
+  the locked Pants (checked against its sha256) and `node_modules/.bin` on `PATH` in `.github/actions/task-cli-setup/action.yml`,
+  with the task-run shims kept.
+  `node_modules/.bin` is on `PATH` on this machine too,
+  and a generated target in the `workspace` environment spawns bare workspace tools such as `tsrs`.
+  Push run 50439367405,
+  at `6335257ec1c`,
+  ended in success:
+  its job log shows `Resolve the pinned Pants archive`,
+  the `sha256sum --check --strict` line and `2.33.2` from `pants --version`.
+- Landed at 23:08:36,
+  no longer running,
+  `release-workflows-call-pants-for-packages-already-on-it`:
+  steps 24 and 25 for `npm-release.yml`,
+  `ide-release.yml` and the preparation line of `music-player-release.yml`,
+  each running a generated task with `pants --no-pantsd export-codegen <address>`,
+  since `pants run` does not run an `adhoc_tool`.
+  `package/ide/app`,
+  which has no `package.json`,
+  declares its release variables in `pants-tasks.json`.
+  `npm-publish.yml` and `pnpr-publish.yml` wait for `config/pnpr`,
+  `site-publish.yml` for `ssg/aquati.cat`,
+  `kotlin-linter-publish.yml` for `linter/kotlin`,
+  and the music-player release's step programs in `package/monorepo-task/core-exec` for step 23.
+  `ide-release.yml` and `music-player-release.yml` run only on a version bump or by hand,
+  so their rewritten lines are untried until their next release.
+  The `npm-release.yml` run on the landing commit,
+  50441527577,
+  succeeded but skipped "Open or update the version pull request",
+  the step holding the rewritten line,
+  since its "Select mode" step found no pending version change,
+  so that line is untried too until the next changeset;
+  the run had no publish job.
+- Landed at 23:05:10,
+  `doc/planning/the-end-of-mise.md`:
+  thirteen ordered steps for removing the rest of Mise after task-run,
+  ending in the gate that releases the hold on the old issues;
+  its eight open questions wait in `doc/handover/questions-for-the-owner.md` until Pants is done.
+- Landed at 22:58:01,
+  no longer running,
+  `landing-lets-the-wrapper-rebuild-built-file-conflicts`:
+  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` refused on its own conflict check
+  before the wrapper's merge could rebuild built files,
+  so at 22:44:01 the privileged batch's landing printed `NOT merged: conflicts`
+  with only the root `BUILD` and `sandbox-deps.json` conflicted.
+  The check now only reports,
+  and the wrapper's merge decides:
+  in a throwaway repository with the installed wrapper a built-file-only conflict landed rebuilt,
+  and another conflict still printed `NOT merged: conflicts` and left `main` unchanged.
+- Landed at 22:55:58,
+  no longer running,
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`:
+  the release lookup sends `GH_TOKEN` or `GITHUB_TOKEN` when set,
+  and the push-checks step passes `github.token`;
+  the job token exists only in the workflow environment,
+  so passing it by name is the written exception to reading credentials through `env-local-json-core`.
+- Steps 23 and later wait for the last package to be cut over:
+  the push checks run every package's tasks through task-run,
+  so moving them early would stop checking the packages still on it.
+  Every package without a `BUILD` at 22:17 has an agent,
+  a probe follow-up,
+  or this pair.
+- Landed at 22:49:04,
+  no longer running,
+  `route-the-privileged-network-and-guest-batch-through-pants-again`:
+  `firewall/ivpn-ipv6-rule-repair`,
+  `wg/cli-quicker`,
+  `wg/cli-quicker-exempt` and `zfs/request-to-openzfs-kernel-device`,
+  each at 0 mismatched on its normal tasks.
+  It also carried two `compare.ts` commits,
+  `557c4b61f44` and `639d7cc19d7`;
+  the probe fix,
+  told at 22:50,
+  resolves `compare.ts` in favour of its own design when it merges `main`,
+- `the-probe-compares-the-environment-a-task-is-defined-with`,
+  started at about 20:51 without waiting for the runner comparison to land,
+  since the hold prevented only a merge conflict in `src/compare.ts`.
+  It fixes the probe and probes `crate-release/cli` and the five host service packages again.
+  When it lands,
+  run `queue-probe-again-after-the-probe-fix-lands.py` in the state folder:
+  nine agents then probe again,
+  in parallel,
+  the other packages whose normal tasks read 0 mismatched
+  (`test-harness/core`,
+  `toml-edit/core`,
+  `jsonc-edit/core-ts`;
+  `config/tofu` and the Qwen listing,
+  whose probe also differs in its command sequence;
+  `linter/kotlin` and `music-player/android-app`;
+  `mutation-test/cli-cargo-mutants`;
+  `done/app`,
+  `done/variant-postcss` and `pi-shared/subagent-driver`;
+  `pi-plugin/openai-fast`,
+  already cut over,
+  whose `verify:installed` probe also shows a shell and nested-Mise wrapper;
+  `ssg/aquati.cat`;
+  `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli`).
+  Both briefs carry the owner's rule of 2026-12-18
+  (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
+  section "A task's environment may be fixed in the program").
+- Landed at 21:03,
+  no longer running,
+  `the-watch-reports-every-end-of-a-reused-name`:
+  `route-the-upstream-fork-mutation-batch-through-pants` ended its first run at 11:28:14,
+  which wrote its key to `handled.txt`,
+  so the end of its second run at about 20:10 was never reported,
+  and its finished branch waited about forty minutes until a check of the slots found it.
+  A handled entry now names its run folder;
+  entries written before 21:03 are bare keys and keep the old rule,
+  so a new agent is still named so its first 40 characters differ from every earlier run's.
+- Landed at 21:47:47,
+  no longer running,
+  `merges-rebuild-the-root-pants-files`:
+  the Android,
+  development-server and container fuzz branches each failed to land only on the generated root `BUILD` and `sandbox-deps.json`;
+  the generator now has `--write --root-only` and `--write --root-build-only`,
+  and `builtFiles` entries in `monochromatic-git-policy-cli.config.jsonc` let the wrapper rebuild the two files in such a merge
+  (`package/git-policy/cli/README.md`,
+  around line 8305).
+- Landed at 21:18,
+  no longer running,
+  `landing-checks-read-only-the-merged-commit`:
+  a landing's checks run in a fresh worktree of the merged commit,
+  so another writer's uncommitted files in the main checkout no longer decide the verdict.
+  Its first version,
+  landed at 20:25:51,
+  failed every check on unresolved package links,
+  printed `DID NOT LAND` for merged branches
+  and left its worktree held by a `file-enforcer serve`;
+  the version landed at 21:18 waits for the wrapper's relink,
+  runs the checks with `FILE_ENFORCER_IDLE_SECONDS=1`,
+  the setting `package/file-enforcer/cli/README.md` documents,
+  and waits for the server's PID before removing the worktree.
+  The first landing on it,
+  at 21:30,
+  ran `pi-shared/subagent-driver:build`,
+  `:lint:types` and `//:check:files` in the worktree,
+  all exit 0,
+  read `LANDED`
+  and left no worktree.
+- `move-nested-wayland-session-to-pants`,
+  started once the generator stopped reading tool names in comments.
+- The retries of the packages earlier steps left on task-run,
+  queued at 18:48,
+  each brief naming the report that left its packages:
+  `move-the-configuration-packages-to-pants` is the last still running.
+  Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+  The test harness and file-edit libraries retry landed its declarations at 20:03,
+  and the Android retry at 20:14:13;
+  neither moved a package.
+  The mutation,
+  hardware watcher and KWin retry landed at 20:51,
+  cutting over `hardware-error/watch` and `mutation-test/cli`;
+  `kwin/key-helper`'s `test:unit` walks up to the repository's `.git`,
+  which the Pants sandbox lacks.
+- Landed tonight,
+  no longer running:
+  the seven `upstream-fork` mutation packages,
+  cut over at 20:48;
+  the runner comparison,
+  at 20:50,
+  which prints each task,
+  compares one frozen source copy
+  and mends the `qwen-token-plan-individual` and `ask-user-question` regressions
+  (the Qwen plugin's `lint` exits 1 under both runners);
+  `upstream-fork/conf` and `music-player/readme-gallery`,
+  cut over at 21:30
+  (`ssg/aquati.cat` differs only in its publish probes and is in the probe follow-ups);
+  `runtime-error/bun`,
+  `codex-plugin/bash-limit`,
+  `rgffplay/cli` and `pi-plugin/openai-fast`,
+  cut over at 21:33;
+  the declarations of `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli`,
+  at 21:39;
+  the declarations of `done/app`,
+  `done/variant-postcss` and `pi-shared/subagent-driver`,
+  at 21:44:18,
+  whose new driver declarations also regenerate the `forbidden-strings`,
+  `git-policy` and Qwen plugin `BUILD` files;
+  `music-player/paired-text`,
+  cut over at 21:44:49
+  (`music-player/design` stays on task-run:
+  its `build:*` tasks write tracked files in the workspace,
+  which the generator cannot express yet);
+  `upstream-fork/deepmerge-ts.fuzz` and `zfs/request-to-openzfs-kernel-device.fuzz`,
+  cut over at 21:49:18,
+  the zfs package proven with a C++ compiler in the Beam guest so its cargo lint tasks ran to their end;
+  `terminal/app`,
+  `search-shadow/cli`,
+  `music-player/desktop-app` and `ide/app`,
+  cut over at 22:14:48,
+  which also took the root `task-run` system binary out since no Pants task calls task-run any more;
+  and the music player's Rust lint fix,
+  at 20:43.
+  The first push run holding that fix,
+  50429120432,
+  still read `"lint-outcome": "failure"` on nine errors elsewhere:
+  six in `ui_deck_labels.rs`,
+  `ui_deck_heading_render_tests.rs` and the paired-text `README.md`,
+  fixed in `7283b8a4f38`,
+  and three over-long shell steps the filesystem identity commit `991d71eaf89` added to `push-checks.yml`,
+  now one program,
+  `package/fs-id/core/bin/run-host-evidence.ts`,
+  in `7dc200030fa`.
+  Push run 50433952095,
+  at `1878b441f76`,
+  no longer showed those nine,
+  but still read `"lint-outcome": "failure"` on two missing line breaks in `doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`,
+  which that page's writer added at 22:15:32 in `10cee2369e6`.
+  Push run 50436827002,
+  at `3c9a73ebcf7`,
+  printed "The lint printed 321 finding(s),
+  none of them an error finding outside the exemptions,
+  so this check passes",
+  which closed task 1148.
+  That run was red on `"toml-edit-fuzz-outcome": "failure"` instead:
+  every task of the step passed except the conformance runner's release lookup,
+  which GitHub's release API refused with 403
+  (`package/toml-edit/core.conformance/src/runner-release.ts:329`,
+  a request with no credential);
+  the run before passed the same step.
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`,
+  landed at 22:55:58,
+  fixes it.
+- Landed at 20:34:44 as `f9ac5647af8`,
+  no longer running,
+  `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen listing read their credentials through `env-local-json-core` in their task programs,
+  and the generator accepts `pants.tasks.<task>.env` for a name a program cannot read itself.
+  Both packages stay on task-run until the probe fix.
+- Landed at 19:41:45,
+  no longer running,
+  `a-beam-create-waits-for-room-under-the-processor-quota`:
+  with sixteen agents on Beam,
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
+  a create now waits for room up to a deadline the caller gives.
+
+What stays on task-run with no agent:
+`crate-release/cli` (open item 2),
+and the task runner's own `monorepo-task/cli`,
+`monorepo-task/core-exec` and `monorepo-task/pants-build`,
+which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Units that stand
 
@@ -246,21 +482,12 @@ Each is landed when it ends:
 
 #### Open, in the order to take them
 
-1.  The wrapper's 0.6.1-alpha.116,
-    which carries the connection retry,
-    is published and installed for the account and root,
-    but its gate after release failed one test of 14414,
-    `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
-    which passed in the gates of alpha.113 to alpha.115
-    (log `~/temp/agent/small-code-repairs-2026-12-15/rented-gate-116.log`).
-    When the sent-back agent's fix lands,
-    release alpha.117 with `release-wrapper-116.py` in the state folder as the pattern,
-    install it,
-    gate it,
-    and close the retry's work only on a green gate.
-2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
-    and `music-player/design` once nobody else is editing it.
-    `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+1.  The connection retry is finished:
+    the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
+    is installed for the account and root since 2026-12-18 at 18:21:55,
+    and its gate after release passed 14416 of 14416.
+    The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
+2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
     Mise keeps the job of giving shells their search path until after Pants
@@ -11594,7 +11821,14 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   the same night:
   "Sorry,
   changed my mind - the old issues must not be started before mise is completely removed.",
-  which replaced the answer "Start them after Pants wave 2");
+  which replaced the answer "Start them after Pants wave 2").
+  That hold covers every old review issue,
+  not only the numbered ones:
+  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues may fill free agent slots before Mise is removed
+  (for example 1618,
+  1649 and 1762),
+  the owner chose "Hold all old issues (Recommended)",
+  so free slots go to the Pants and Mise work;
   and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);

@@ -13,12 +13,15 @@ import type { DestroyReading, } from './backend/types.ts';
 import {
   createCmd,
   execCmd,
-  listCmd,
-  lsCmd,
   runCmd,
   shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  listCmd,
+  lsCmd,
+  screenshotCmd,
+} from './index-parsers-list-and-screenshot.ts';
 import {
   destroyCmd,
   rmCmd,
@@ -33,6 +36,7 @@ import {
   pushCmd,
 } from './index-parsers-transfer.ts';
 import type { NetworkMode, } from './network-mode.ts';
+import type { ScreenMode, } from './screen-mode.ts';
 
 //region Result types: discriminated union for subcommand dispatch
 
@@ -49,6 +53,8 @@ export type MvmArgs =
     network?: NetworkMode;
     serverType?: string;
     location?: string;
+    quotaWaitSeconds?: number;
+    screen?: ScreenMode;
     vcpus?: number;
   }
     | {
@@ -86,8 +92,11 @@ export type MvmArgs =
     | {
       cmd: 'run';
       from?: string;
+      image?: string;
       memoryGiB?: number;
       network?: NetworkMode;
+      quotaWaitSeconds?: number;
+      screen?: ScreenMode;
       vcpus?: number;
       /**
        Words the caller gave after `--`, read exactly as `exec` reads its own.
@@ -98,6 +107,7 @@ export type MvmArgs =
       cmd: 'runCommit';
       name?: string;
       prefix?: string;
+      quotaWaitSeconds?: number;
       vcpus?: number;
       memoryGiB?: number;
       /**
@@ -122,6 +132,11 @@ export type MvmArgs =
       name: string;
       hostPath: string;
       guestPath: string;
+    }
+    | {
+      cmd: 'screenshot';
+      name: string;
+      file: string;
     }
     | {
       cmd: 'pull';
@@ -171,5 +186,6 @@ export const parser: Parser<'sync', MvmArgs, any> = or(
   sizesCmd,
   pushCmd,
   pullCmd,
+  screenshotCmd,
 );
 /* oxlint-enable typescript-eslint/no-explicit-any */

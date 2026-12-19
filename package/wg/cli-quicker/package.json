@@ -36,12 +36,72 @@
     "@monochromatic-dev/scratch-parent": "workspace:*",
     "string-dedent": "catalog:"
   },
-  "version": "0.0.52",
+  "version": "0.0.58",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
     "directory": "package/wg/cli-quicker"
   },
   "sideEffects": true,
+  "pants": {
+    "inputs": [
+      "package/wg/cli-quicker-exempt/src",
+      "package/chromapm/cli/src/toolchain",
+      "package/file-enforcer/core-rust/src",
+      "chromapm.plan.jsonc",
+      "chromapm.lock.json",
+      "package/agent-harness-shared/neuralwatt-listing/src/constants.ts",
+      "package/search-fetch/core/src/deepseek-client.ts"
+    ],
+    "tasks": {
+      "run": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:bypass": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:block": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:route": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:lifecycle": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:watcher-readiness": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip", "bash"]
+      },
+      "test:integration:shell-quote": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["bash"]
+      },
+      "test:integration:teardown-manual": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["bash"]
+      },
+      "test:integration:link-delete": {
+        "workspace": true,
+        "session": true,
+        "binaries": ["ip"]
+      }
+    }
+  },
   "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/wg/cli-quicker"
 }

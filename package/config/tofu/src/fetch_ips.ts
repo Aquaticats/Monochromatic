@@ -1,5 +1,8 @@
 import { json, } from 'node:stream/consumers';
 
+import {
+  readEnvLocalJson,
+} from '@monochromatic-dev/env-local-json-core/ts';
 import { lookupAsnNetworks, } from '@monochromatic-dev/wg-core-allowedips/ts/asn-networks.ts';
 
 /**
@@ -89,9 +92,33 @@ const rawInput: unknown = await json(process.stdin,);
 const input = parseExternalAsnQuery(rawInput,);
 
 /**
- Token inherited from OpenTofu execution environment, or empty when only cache fallback is available.
+ Credential name the IPinfo Lite client uses for network lookups.
  */
-const { IPINFO_TOKEN = '', } = process.env;
+const IPINFO_TOKEN_NAME = 'IPINFO_TOKEN';
+
+/**
+ Fill-in credential values read from the repository's encrypted store.
+ */
+const { values: storeValues, } = await readEnvLocalJson({
+  keys: [IPINFO_TOKEN_NAME,],
+  cwd: import.meta.dirname,
+  env: process.env,
+},);
+
+/**
+ Environment with the encrypted store fill-ins merged after the process
+ environment so existing values keep precedence.
+ */
+const resolvedEnvironment = {
+  ...process.env,
+  ...storeValues,
+};
+
+/**
+ Token from the OpenTofu environment, or from the encrypted store when the
+ environment does not carry it, or empty when only cache fallback is available.
+ */
+const IPINFO_TOKEN = resolvedEnvironment[IPINFO_TOKEN_NAME] ?? '';
 
 /**
  Networks resolved through shared IPinfo Lite cache and streaming implementation.

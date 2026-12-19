@@ -452,6 +452,30 @@ const HOST_SESSION_ENV_NAMES = [
 ];
 
 /**
+ Host display terminal programs whose declared use needs the host session
+ variables, even when the task body names none of them.
+ */
+const HOST_DISPLAY_TERMINAL_PROGRAMS = new Set([
+  'odytty',
+]);
+
+/**
+ Whether declared host programs include a display terminal.
+
+ @param commands - declared host program names
+
+ @returns true when one is a known display terminal
+ */
+function declaresDisplayTerminal(commands: ReadonlySet<string>,): boolean {
+  for (const command of commands) {
+    if (HOST_DISPLAY_TERMINAL_PROGRAMS.has(command,)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  User home configuration folders copied into a target that reads or writes them.
  */
 const HOST_HOME_ENV_NAMES = [
@@ -1195,7 +1219,8 @@ function hostSignalsOf({
    */
   const isWayland = nameLower.includes('wayland',)
     || allText.includes('WAYLAND_DISPLAY',)
-    || allText.includes('XDG_SESSION_TYPE',);
+    || allText.includes('XDG_SESSION_TYPE',)
+    || declaresDisplayTerminal(declared,);
   /**
    Whether the task is an Android or Java Gradle task.
    */
@@ -1640,7 +1665,10 @@ export function planTask({
       !== undefined,
     watch: watchTask,
     outputs: [] as string[],
-    extraEnvNames: hostSignals.extraEnvNames,
+    extraEnvNames: [...new Set([
+      ...hostSignals.extraEnvNames,
+      ...(declaredPlacement?.env ?? []),
+    ],)].toSorted(),
     session: hostSignals.session || (declaredPlacement?.session === true),
     ...(workspaceReason === undefined ? {} : { workspaceReason, }),
     extraBinaries: hostSignals.extraBinaries,
@@ -2027,19 +2055,79 @@ export function planTask({
    MiseWords value computed for this task.
    */
   const miseWords = simpleArgv(trimmed,);
-  if ((miseWords !== null) && (miseWords[0] === 'mise')
-    && (miseWords[1] === 'run')) {
+  /**
+   Environment assignments written before the task invocation.
+   */
+  const leadingAssignments: Record<string, string> = {};
+  /**
+   Words left after the leading environment assignments.
+   */
+  let invocationWords: string[] | null = miseWords;
+  if (miseWords !== null) {
+    /**
+     Index of the first word that is not an assignment.
+     */
+    let index = 0;
+    while (index < miseWords.length) {
+      /**
+       Current argument word.
+       */
+      const word = miseWords[index];
+      if (word === undefined) {
+        break;
+      }
+      /**
+       Leading `NAME=VALUE` assignment.
+       */
+      const assignment = /^(?<name>[A-Za-z_][A-Za-z0-9_]*)=(?<value>.*)$/su.exec(word,);
+      if (assignment === null) {
+        break;
+      }
+      /**
+       Named groups of the assignment match.
+       */
+      const groups = assignment.groups;
+      /**
+       Name of the assigned variable.
+       */
+      const name = groups?.name;
+      /**
+       Value assigned to the variable.
+       */
+      const value = groups?.value;
+      if ((name !== undefined) && (value !== undefined)) {
+        leadingAssignments[name] = value;
+      }
+      index += 1;
+    }
+    if (index > 0) {
+      invocationWords = miseWords.slice(index,);
+    }
+  }
+  /**
+   Whether the command assigns environment variables before invoking a task.
+   */
+  /**
+   Names of the leading environment assignments.
+   */
+  const leadingAssignmentNames = Object.keys(leadingAssignments,);
+  /**
+   Whether the command assigns environment variables before invoking a task.
+   */
+  const hasLeadingAssignments = leadingAssignmentNames.length > 0;
+  if ((invocationWords !== null) && (invocationWords[0] === 'mise')
+    && (invocationWords[1] === 'run')) {
     /**
      Target value computed for this task.
      */
-    const target = miseWords[2];
+    const target = invocationWords[2];
     if (target === undefined) {
       return unsupported('mise run names no task',);
     }
     /**
      Position of the `--` separator before forwarded arguments.
      */
-    const separator = miseWords.indexOf(
+    const separator = invocationWords.indexOf(
       '--',
       3,
     );
@@ -2047,13 +2135,13 @@ export function planTask({
      Arguments forwarded after the target task name.
      */
     const forwardedWords = separator === (-1)
-      ? miseWords.slice(3,)
+      ? invocationWords.slice(3,)
       : [
-        ...miseWords.slice(
+        ...invocationWords.slice(
           3,
           separator,
         ),
-        ...miseWords.slice(separator + 1,),
+        ...invocationWords.slice(separator + 1,),
       ];
     if (forwardedWords.length > 0) {
       /**
@@ -2069,7 +2157,15 @@ export function planTask({
       if ((typeof planned) === 'string') {
         return unsupported(planned,);
       }
-      return planned;
+      return hasLeadingAssignments
+        ? {
+          ...planned,
+          extraEnv: {
+            ...planned.extraEnv,
+            ...leadingAssignments,
+          },
+        }
+        : planned;
     }
     /**
      Address value computed for this task.
@@ -2081,6 +2177,34 @@ export function planTask({
     },);
     if (address === null) {
       return unsupported(`mise run names missing task ${target}`,);
+    }
+    if (hasLeadingAssignments) {
+      /**
+       Whether the address names a task of this package.
+       */
+      const localAddress = address.startsWith(':',)
+        || address.startsWith(`//${task.packagePath}:`,);
+      /**
+       Referenced task's own plan, when it is one inline target.
+       */
+      const targetPlan = localAddress
+        ? planForAddress(address,)
+        : undefined;
+      if ((targetPlan !== undefined)
+        && ((targetPlan.kind === 'argv') || (targetPlan.kind === 'node-inline'))) {
+        return {
+          ...targetPlan,
+          extraEnv: {
+            ...targetPlan.extraEnv,
+            ...leadingAssignments,
+          },
+          tags: [...new Set([
+            ...(targetPlan.tags ?? []),
+            ...planTags,
+          ],)],
+        };
+      }
+      return unsupported('an environment assignment before another task cannot pass through a Pants dependency',);
     }
     return sequencePlan([{
       kind: 'task',

@@ -322,13 +322,13 @@ jobs:
       - name: record forbidden-strings ci-push-checks-changed-tree-v1 ${{ steps.plan.outputs.check-forbidden-strings-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-forbidden-strings-carry != '' }}
         run: echo forbidden-strings carried forward its last pass at this commit
-      - name: record fs-id-linux ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
+      - name: record fs-id-linux ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-linux-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-linux-carry != '' }}
         run: echo fs-id-linux carried forward its last pass at this commit
-      - name: record fs-id-macos ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
+      - name: record fs-id-macos ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-macos-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-macos-carry != '' }}
         run: echo fs-id-macos carried forward its last pass at this commit
-      - name: record fs-id-windows ci-push-checks-fs-id-v1 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
+      - name: record fs-id-windows ci-push-checks-fs-id-v2 ${{ steps.plan.outputs.check-fs-id-windows-carry }}
         if: ${{ !cancelled() && steps.plan.outputs.check-fs-id-windows-carry != '' }}
         run: echo fs-id-windows carried forward its last pass at this commit
       - name: record git-policy-cli-fuzz ci-push-checks-git-policy-fuzz-v1 ${{ steps.plan.outputs.check-git-policy-cli-fuzz-carry }}
@@ -709,6 +709,10 @@ jobs:
             //package/toml-edit/core.fuzz:fuzz -- --budget 3000
             //package/toml-edit/core.conformance:test:conformance
             //package/toml-edit/core.fuzz:fuzz:coverage
+          # Workflow-provided job token: the public release lookup reads it to stay above GitHub's unauthenticated IP
+          # rate limit. The token exists only in this workflow environment, never in .env.local.json, and the program
+          # never prints it.
+          GH_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
       - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-record == 'on-success' && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' && steps.toml-edit-fuzz.outcome == 'success' }}
@@ -841,8 +845,10 @@ jobs:
         id: fs-id-linux
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-runs == 'true' }}
         continue-on-error: true
-        run: node package/fs-id/core/src/host-evidence.ts
-      - name: record fs-id-linux ci-push-checks-fs-id-v1
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-linux ci-push-checks-fs-id-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-linux-record == 'on-success' && needs.quick.outputs.check-fs-id-linux-runs == 'true' && steps.fs-id-linux.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on linux at this commit
       - name: run the env-local-json reader tests against real sops and age
@@ -953,8 +959,10 @@ jobs:
       - name: run the filesystem identity host evidence on macos
         id: fs-id-macos
         continue-on-error: true
-        run: node package/fs-id/core/src/host-evidence.ts
-      - name: record fs-id-macos ci-push-checks-fs-id-v1
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-macos ci-push-checks-fs-id-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-macos-record == 'on-success' && needs.quick.outputs.check-fs-id-macos-runs == 'true' && steps.fs-id-macos.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on macos at this commit
   fs-id-windows:
@@ -978,8 +986,10 @@ jobs:
       - name: run the filesystem identity host evidence on windows
         id: fs-id-windows
         continue-on-error: true
-        run: node package/fs-id/core/src/host-evidence.ts
-      - name: record fs-id-windows ci-push-checks-fs-id-v1
+        # `bash` on every system: it stops at the first command that fails, which PowerShell does not.
+        shell: bash
+        run: node package/fs-id/core/bin/run-host-evidence.ts
+      - name: record fs-id-windows ci-push-checks-fs-id-v2
         if: ${{ !cancelled() && needs.quick.outputs.check-fs-id-windows-record == 'on-success' && needs.quick.outputs.check-fs-id-windows-runs == 'true' && steps.fs-id-windows.outcome == 'success' }}
         run: echo The filesystem identity host evidence passed on windows at this commit
   status:

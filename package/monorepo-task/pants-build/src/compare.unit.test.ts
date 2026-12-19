@@ -172,6 +172,7 @@ run = "node release.js"
 run = "node publish.js"
 
 [tasks."publish:differ"]
+env = { PROBE_DIFFERENCE = "same" }
 run = "node publish.js"
 
 [tasks.masked]
@@ -179,6 +180,12 @@ run = "node masked.js"
 
 [tasks.maskedreal]
 run = "node masked.js"
+
+[tasks.commitwrite]
+run = "node commitwrite.js"
+
+[tasks.seesold]
+run = "node seesold.js"
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   const publishOutput = join(runner.path, 'published.txt',);
@@ -190,6 +197,9 @@ import { spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 const ARM = ${JSON.stringify(arm,)}
+const SOURCE_ROOT = ${JSON.stringify(root,)}
+const GIT_PROGRAM = ${JSON.stringify(standingGitProgram,)}
+const GIT_ENV = ${JSON.stringify(fixtureGitEnvironment(),)}
 const spec = process.argv.at(-1) ?? ''
 if (ARM === 'task-run' && spec.startsWith('//:')) {
   console.error('root task-run spec must be a bare task name')
@@ -208,7 +218,7 @@ if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.t
 if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
   if (task === 'publish:match' || task === 'publish:differ') {
     const region = task === 'publish:differ' && ARM === 'pants' ? 'eu' : 'us'
-    const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)} }
+    const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)}, UNDECLARED_HOST_VARIABLE: ARM }
     if (task === 'publish:differ') {
       childEnv.PROBE_DIFFERENCE = ARM
     }
@@ -216,7 +226,20 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
     process.exit(0)
   }
 }
-if (task === 'orphan') {
+if (task === 'commitwrite') {
+  if (ARM === 'task-run') {
+    writeFileSync(join(SOURCE_ROOT, 'source-change.txt'), 'new\\n')
+    const added = spawnSync(GIT_PROGRAM, ['-C', SOURCE_ROOT, 'add', '--', 'source-change.txt'], { cwd: SOURCE_ROOT, env: GIT_ENV, stdio: 'ignore' })
+    const committed = spawnSync(GIT_PROGRAM, ['-C', SOURCE_ROOT, '-c', 'user.name=Fixture', '-c', 'user.email=fixture@example.invalid', 'commit', '--quiet', '-m', 'source change', '--', 'source-change.txt'], { cwd: SOURCE_ROOT, env: GIT_ENV, stdio: 'ignore' })
+    if (added.status !== 0 || committed.status !== 0) {
+      process.exit(11)
+    }
+  }
+} else if (task === 'seesold') {
+  if (existsSync(join(cwd, 'source-change.txt'))) {
+    process.exit(12)
+  }
+} else if (task === 'orphan') {
   if (ARM === 'pants') {
     const { spawn } = await import('node:child_process')
     const source = 'const fs = require(\\'node:fs\\'); fs.writeFileSync(' + JSON.stringify(${JSON.stringify(orphanMarker)})
@@ -1115,6 +1138,53 @@ await describe({
               fixture.pantsCommand,
             ],);
             expect(status,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'compares every task against one source snapshot when another commit lands meanwhile',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['commitwrite', 'seesold',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            const byName = new Map(result.tasks.map((task) => [task.taskName, task,],),);
+            expect(byName.get('commitwrite',)?.taskRunExit,).toBe(0,);
+            expect(byName.get('commitwrite',)?.pantsExit,).toBe(0,);
+            expect(byName.get('seesold',)?.taskRunExit,).toBe(0,);
+            expect(byName.get('seesold',)?.pantsExit,).toBe(0,);
+          },
+        },),
+        it({
+          name: 'reports one progress line when each task starts and ends before the final report',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const progress: string[] = [];
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['same', 'stamponly',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              reportProgress: function collect(line: string,): void {
+                progress.push(line,);
+              },
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(progress,).toEqual([
+              'progress package/demo/ts: starting //package/demo/ts:same',
+              'progress package/demo/ts: task //package/demo/ts:same: task-run exit 0, pants exit 0, 0 differing files',
+              'progress package/demo/ts: starting //package/demo/ts:stamponly',
+              'progress package/demo/ts: task //package/demo/ts:stamponly: task-run exit 0, pants exit 0, 1 differing files',
+            ],);
           },
         },),
       ],

@@ -1,0 +1,31 @@
+{
+  "license": "LGPL-3.0-or-later",
+  "name": "@monochromatic-dev/zfs-request-to-openzfs-kernel-device.fuzz",
+  "description": "libFuzzer sidecar for the adapted ZFS nvlist codec; builds and runs the instrumented target in a bounded podman container.",
+  "version": "0.0.0",
+  "private": true,
+  "pants": {
+    "tasks": {
+      "build": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "podman"
+        ]
+      },
+      "smoke": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Aquaticats/Monochromatic.git",
+    "directory": "package/zfs/request-to-openzfs-kernel-device.fuzz"
+  },
+  "homepage": "https://github.com/Aquaticats/Monochromatic/tree/main/package/zfs/request-to-openzfs-kernel-device.fuzz"
+}

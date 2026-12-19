@@ -32,6 +32,7 @@ extends = "test:unit"
 # checkout; only the failure directory is writable.
 [tasks.fuzz]
 description = "Unbounded fast-check campaign in a 2 GiB / 2 CPU podman container; stops at the first counterexample and writes its seed and path under dist/fuzz-failure/"
+timeout = "24h"
 usage = '''
 flag "--round-runs <runs>" help="fast-check runs per property per round (default 10000)"
 '''
@@ -187,6 +188,8 @@ const { join, resolve } = await import('node:path')
 const packageRoot = process.cwd()
 const repoRoot = resolve(packageRoot, '../../..')
 const out = join(packageRoot, 'dist', 'declared-type')
+const seed = (process.env.usage_seed ?? '').trim()
+if (seed === '') throw new Error('fuzz:declared-types needs --seed <seed>')
 mkdirSync(out, { recursive: true })
 const nodeMajor = process.versions.node.split('.')[0]
 const noUnions = (process.env.usage_no_unions === 'true') ? ['no-unions'] : []
@@ -199,7 +202,7 @@ const child = spawn('podman', [
   '--workdir', packageRoot,
   `docker.io/library/node:${nodeMajor}-slim`,
   'node', 'src/declared-type-campaign.ts', 'campaign',
-  (process.env.usage_seed ?? '').trim(), (process.env.usage_size ?? '1500').trim(), ...noUnions,
+  seed, (process.env.usage_size ?? '1500').trim(), ...noUnions,
 ], { stdio: 'inherit' })
 const [code] = await once(child, 'exit')
 if (code !== 0) throw new Error(`declared-type campaign container exited with ${String(code)}`)
@@ -515,9 +518,10 @@ const { join, resolve } = await import('node:path')
 const packageRoot = process.cwd()
 const repoRoot = resolve(packageRoot, '../../..')
 const out = join(packageRoot, 'dist', 'recall', 'packaging')
+const versions = (process.env.usage_versions ?? '').split(' ').filter((version) => version !== '')
+if (versions.length === 0) throw new Error('recall:packaging needs at least one npm version argument')
 mkdirSync(out, { recursive: true })
 const npmDir = resolve((process.env.usage_npm ?? '') === '' ? join(homedir(), 'temp', 'agent', 'deepmerge-ts-recall-npm') : (process.env.usage_npm ?? ''))
-const versions = (process.env.usage_versions ?? '').split(' ').filter((version) => version !== '')
 const child = spawn('podman', [
   'run', ...containerLimitArguments(nodeContainerBound), '--rm', '--init',
   '--security-opt', 'label=disable',

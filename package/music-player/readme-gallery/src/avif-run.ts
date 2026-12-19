@@ -30,6 +30,11 @@ import {
 import { pathExists, } from '@monochromatic-dev/music-player-desktop-e2e/ts/files.ts';
 
 import { ANDROID_PNG_DIRECTORY, } from './android/paths.ts';
+import {
+  createConcurrencyGate,
+  hostAvifConcurrency,
+  sortByPixelAreaDesc,
+} from './avif-concurrency-limit.ts';
 import { searchSettings, } from './avif-search.ts';
 import {
   avifFileName,
@@ -41,9 +46,9 @@ import { renderCaptureList, } from './capture-list.ts';
 import { writeCapturesDocument, } from './captures-document.ts';
 import { PNG_DIRECTORY, } from './capture-run.ts';
 import { galleryPaths, } from './gallery-paths.ts';
+import { carriedAvifRecord, } from './avif-record-merge.ts';
 import {
   AVIF_WORK_DIRECTORY,
-  type AvifRecord,
 } from './records.ts';
 import {
   readAndroidCapturesRecord,
@@ -51,73 +56,18 @@ import {
   readCapturesRecord,
 } from './records-readers.ts';
 
-/**
- The AVIF record a run writes: for each image of the two captures, in their order, what this run measured, or else what
- an earlier run's record holds for it, so a run narrowed to one image keeps every other image's measurements.
+import { selectedGalleryNames, } from './selected-gallery-names.ts';
 
- An image that neither run measured has no entry, and an entry of the earlier record whose image no capture holds any
- more is dropped, so the record never names a file the captures do not.
-
- @param names - every image of both captures, in the order the run walks them
-
- @param previous - the record an earlier run wrote, with no images when none did
-
- @param searched - what this run measured, which replaces the earlier run's entry for the same image
-
- @returns the record to write
-
- @example
- ```ts
- carriedAvifRecord({ names: ['a', 'b',], previous: { images: [a1, b1,], }, searched: [a2,], },); // { images: [a2, b1,] }
- ```
- */
-export function carriedAvifRecord(
-  {
-    names,
-    previous,
-    searched,
-  }: {
-    readonly names: readonly string[];
-    readonly previous: AvifRecord;
-    readonly searched: AvifRecord['images'];
-  },
-): AvifRecord {
-  /**
-   The earlier run's entries by image name.
-   */
-  const earlier = new Map(previous.images
-    .map(function byName(image,) {
-      return [
-        image.name,
-        image,
-      ] as const;
-    },),);
-  /**
-   This run's entries by image name.
-   */
-  const fresh = new Map(searched.map(function byName(image,) {
-    return [
-      image.name,
-      image,
-    ] as const;
-  },),);
-  return {
-    images: names.flatMap(function entryOf(name,) {
-      /**
-       The entry this image keeps: this run's, else the earlier run's, else none.
-       */
-      const kept = fresh.get(name,) ?? earlier.get(name,);
-      return kept === undefined ? [] : [kept,];
-    },),
-  };
-}
+export { carriedAvifRecord, } from './avif-record-merge.ts';
 
 /**
  Searches the AVIF settings of every captured PNG of both halves, writes the AVIFs into the gallery's asset folder,
  records every candidate measured, and writes the list of captures.
 
- @param only - image name to search alone, or the empty string; the other images keep what the earlier run's record
- holds for them, in the record and in the list of captures
+  @param concurrency - optional override for the shared candidate slot cap; defaults to the host's CPU count and
+ available memory budget (1 GiB per slot)
+
+ @param only - comma-separated names to refresh together or an empty string to search the whole gallery
 
  @throws CheckFailureError when a capture's PNG is missing, the earlier record is unreadable, or no candidate reaches the
  threshold
@@ -127,7 +77,15 @@ export function carriedAvifRecord(
  await runAvif({ only: '', },);
  ```
  */
-export async function runAvif({ only, }: { readonly only: string },): Promise<void> {
+export async function runAvif(
+  {
+    concurrency,
+    only,
+  }: {
+    readonly concurrency?: number;
+    readonly only: string;
+  },
+): Promise<void> {
   /**
    Tagged logger naming the command.
    */
@@ -188,11 +146,13 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
     avifSettings: string;
   }>();
   /**
-   Every image of both captures, in the order of the two captures, with the PNG each comes from.
+   Every image of both captures, in the order of the two captures, with the PNG each comes from and its dimensions.
    */
   const entries: readonly {
     readonly input: string;
-    readonly name: string
+    readonly name: string;
+    readonly pixelHeight: number;
+    readonly pixelWidth: number;
   }[] = [
     ...(desktop?.images ?? []).map(function desktopEntry(image,) {
       return {
@@ -202,6 +162,8 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
           `${image.name}.png`,
         ),
         name: image.name,
+        pixelHeight: image.pixelHeight,
+        pixelWidth: image.pixelWidth,
       };
     },),
     ...(android?.images ?? []).map(function androidEntry(image,) {
@@ -212,6 +174,8 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
           `${image.name}.png`,
         ),
         name: image.name,
+        pixelHeight: image.pixelHeight,
+        pixelWidth: image.pixelWidth,
       };
     },),
   ];
@@ -219,45 +183,77 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
    What an earlier run measured, which a run narrowed by `only` keeps for every image it does not search again.
    */
   const previous = await readAvifRecordOrNone(paths.avifRecord,);
-  for (const entry of entries) {
-    if ((only !== '') && (entry.name !== only))
-      continue;
+  /**
+   Entries requested by this run. Use the same ordering for the final record.
+   */
+  const names = entries.map(function nameOf(entry,) {
+    return entry.name;
+  },);
+  /**
+   Capture names selected for measurement.
+   */
+  const selected = new Set(selectedGalleryNames({
+    names,
+    only,
+  },),);
+  /**
+   Each input has a different output and owns a private candidate directory.
+   Largest images start first so none finishes alone at the tail of the run.
+   */
+  const inputs = sortByPixelAreaDesc(entries.filter(function wanted(entry,) {
+    return selected.has(entry.name,);
+  },),);
+  /**
+   Shared slot cap across all images and their concurrent widening candidates.
+   */
+  const limit = concurrency ?? await hostAvifConcurrency();
+  /**
+   Shared gate with no batch barrier: as soon as any candidate ends, the next waiting candidate starts.
+   */
+  const runLimited = createConcurrencyGate(limit,);
+  rl.info(`searching ${String(inputs.length,)} images with up to ${String(limit,)} concurrent candidates`,);
+  /**
+   One measurement per file. Only this function writes the shared record.
+   */
+  const results = await Promise.allSettled(inputs.map(async function measure(entry,) {
     /**
      Whether the capture's PNG is there.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture's search at a time holds one capped job
     const present = await pathExists(entry.input,);
     expect({
       condition: present,
-      message: `${entry.input} is not there; the capture that writes it must run first`,
+      message: `${entry.input} is missing. Run the capture that writes it first.`,
     },);
     /**
      What the search measured and kept.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture at a time holds one capped job
     const report = await searchSettings({
       input: entry.input,
       output: join(
         paths.assetDirectory,
         avifFileName(entry.name,),
       ),
+      runLimited,
       workRoot,
     },);
     rl.info(`${entry.name}: ${describeMeasurement(report.chosen,)}`,);
-    searched.push({
+    return {
       chosen: report.chosen,
       measurements: report.measurements,
       name: entry.name,
-    },);
+    };
+  },),);
+  for (const result of results) {
+    if (result.status === 'rejected')
+      throw result.reason;
+    searched.push(result.value,);
   }
 
   /**
    The record of every candidate measured, this run's and, for the images it did not search, the earlier run's.
    */
   const record = carriedAvifRecord({
-    names: entries.map(function nameOf(entry,) {
-      return entry.name;
-    },),
+    names,
     previous,
     searched,
   },);
@@ -328,19 +324,6 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
   },);
   rl.info(`searched ${String(searched.length,)} images and wrote ${paths.capturesDocument}`,);
 }
-
-/**
- Captures the Android gallery and writes the record the AVIF command reads.
-
- @param only - session label to run alone, or the empty string
-
- @throws CheckFailureError when the APK or a library is missing, or a view is not what the table promises
-
- @example
- ```ts
- await runAndroidCapture({ only: '', },);
- ```
- */
 
 /**
  Writes the list of captures from whichever capture records exist: the desktop half, the Android half, or both.

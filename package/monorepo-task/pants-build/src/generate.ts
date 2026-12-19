@@ -12,6 +12,8 @@
 
  Usage:
    node package/monorepo-task/pants-build/src/generate.ts --write --all
+   node package/monorepo-task/pants-build/src/generate.ts --write --root-only
+   node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
    node package/monorepo-task/pants-build/src/generate.ts --check --all
    node package/monorepo-task/pants-build/src/generate.ts --report
    node package/monorepo-task/pants-build/src/generate.ts compare --package package/logger/core

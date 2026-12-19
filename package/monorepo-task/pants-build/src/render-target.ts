@@ -415,6 +415,70 @@ function planDependsOnBuild(plan: TaskPlan,): boolean {
 }
 
 /**
+ Check whether a task depends on a build task in its own package.
+
+ @param task - owning mise task
+
+ @returns true when one depends entry names a local build task
+ */
+function taskDependsOnLocalBuild(task: TaskDefinition,): boolean {
+  /**
+   Merged task definition.
+   */
+  const {merged} = task;
+  /**
+   Depends entries of the task.
+   */
+  const depends = Array.isArray(merged.depends,) ? merged.depends : [];
+  return depends.some(function isLocalBuild(dep: unknown,): boolean {
+    return ((typeof dep) === 'string')
+      && (!dep.startsWith('//',))
+      && isBuildTaskName(dep,);
+  },);
+}
+
+/**
+ Check whether a package has a build task that depends on another package's
+ build task, whose generated or built files stay in the checkout.
+
+ @param packagePath - repository-relative package path
+
+ @param repo - repository task index
+
+ @returns true when one local build task names another package's build task
+ */
+function packageBuildDependsOnAnotherPackageBuild({
+  packagePath,
+  repo,
+}: {
+  readonly packagePath: string;
+  readonly repo: RepositoryTasks;
+},): boolean {
+  /**
+   Task names declared in the package.
+   */
+  const names = repo.namesByPackage
+    .get(packagePath,)
+    ?? new Set<string>();
+  for (const name of names) {
+    if (!isBuildTaskName(name,)) {
+      continue;
+    }
+    /**
+     Resolved task, when the repository index can resolve it.
+     */
+    const lookup = repo.taskFor?.({
+      packagePath,
+      taskName: name,
+    },);
+    if ((lookup?.found === true) && taskDependsOnAnotherPackageBuild(lookup.task,)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  Check whether a task declares a dependency on another package's build task,
  whose built files stay in the checkout rather than a sandbox copy.
 
@@ -530,7 +594,12 @@ function workspaceReasonFor({
   if (planRunsOxlint(plan,)) {
     return 'builds the shared Oxlint config into the checkout';
   }
-  if (taskDependsOnAnotherPackageBuild(task,)) {
+  if (taskDependsOnAnotherPackageBuild(task,)
+    || (taskDependsOnLocalBuild(task,)
+      && packageBuildDependsOnAnotherPackageBuild({
+        packagePath,
+        repo,
+      },))) {
     return 'runs after another package build task whose outputs stay in the checkout';
   }
   if (planDependsOnBuild(plan,)) {

@@ -94,7 +94,8 @@ A software-rendered check uses [visible initial digits](../../../doc/troubleshoo
 so a machine without a Japanese font can check the same margins.
 The application captures use the original first letters.
 These are pre-publication checks.
-No owner review of the installed change is recorded at this stage.
+The [installed results](../../../doc/troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md)
+cover the public Linux and Pixel 6 builds.
 
 ## Word boundaries and the gaps beside the slash (2026-12-18T15:59:53-05:00)
 

@@ -10,7 +10,6 @@
 import {
   binaryTargetName,
   hasSystemBinaryTarget,
-  systemBinaryFingerprintArgs,
 } from './words.ts';
 import {
   externalInputsTargetName,
@@ -23,6 +22,27 @@ import type {
   TaskDefinition,
   TaskPlan,
 } from './types.ts';
+
+/**
+ Version arguments for host programs whose version flag differs from `--version`.
+ */
+const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
+  ffplay: ['-version',],
+  ip: ['-Version',],
+  sh: ['-c', 'true',],
+};
+
+/**
+ Version argument Pants passes to probe one system binary, for tools whose
+ flag is shorter than the common `--version`.
+
+ @param binary - executable name
+
+ @returns version argument words for the binary target
+ */
+function fingerprintArgsOf(binary: string,): readonly string[] {
+  return SYSTEM_BINARY_FINGERPRINT_ARGS[binary] ?? ['--version',];
+}
 
 /**
  Add every executable a task plan names to the binary set.
@@ -356,7 +376,7 @@ export function renderRootBuild({
     if (!hasSystemBinaryTarget(binary,)) {
       continue;
     }
-    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(systemBinaryFingerprintArgs(binary,),)})`,);
+    lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(fingerprintArgsOf(binary,),)})`,);
   }
   /**
    Resolved root tasks by name, for resolving a sequence step's dependencies.

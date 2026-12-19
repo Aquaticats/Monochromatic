@@ -50,7 +50,7 @@ const { mkdirSync, copyFileSync } = await import('node:fs')
 const { join } = await import('node:path')
 const home = process.env.HOME ?? ''
 runCargo(['build', '--release'])
-execFileSync('task-run', ['//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
 const stagedLibDir = 'target/lib/monochromatic-terminal'
 let bin
 if (home !== '') {

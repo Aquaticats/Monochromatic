@@ -135,6 +135,59 @@ The slash occupied x = 549 to 566 with 18 and 23 px beside it.
 See [the implementation measurements](../../package/music-player/design/HANDOFF.md)
 for the comparisons against the approved renders.
 
+## Installed verification (2026-12-18T18:33:30-05:00)
+
+Codex installed the public [0.1.20 release](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.20)
+and checked the running Linux executable and the installed Pixel APK against the downloads.
+The owner approved the design.
+No separate review of these installed results is recorded.
+
+### Linux at 3×
+
+The reported folder now kept its entire final volume name.
+Its outside margins changed from 245 and 246 px to 129 and 130 px.
+The 41 and 18 px gaps around the slash became 18 and 18 px.
+The same gap held across all 14 cases,
+including the 13 examples from the study.
+Six wrapped.
+The 3 and 0 of `vol.3 / 05` both spanned y = 59 to 94.
+All six pairs captured on both releases had identical pixels beneath the title after bottom alignment.
+A wrapped heading added 72 physical pixels above those controls.
+
+With 25 disposable tracks and track 12 selected,
+a click on either line of the wrapped folder revealed the first row.
+Either line of the title brought track 12 to the top.
+Selection,
+the paused position and mode did not change.
+Check the painted list because the last logged scroll offset can predate a programmatic reveal.
+
+The installed player exited normally and saved Repeat mode and 63.213514739229026 seconds.
+The launcher initially placed the window on another output.
+The settled window was back at its original 1280 by 672 logical pixels and position.
+The initial play-state log showed zero before the layout report showed the exact saved position.
+The session file matched the shutdown save byte for byte.
+During playback,
+the visible wrapped heading had 260 px on each outside edge and 18 px on each side of the slash.
+
+### Pixel 6 at 150%
+
+On the same song,
+the settings still showed 356 dpi and 150% text.
+The first frame after startup lacked a title.
+Codex waited for the saved library to return and checked matching populated frames.
+With the minimum of the RGB channels greater than 129,
+`超` and `P` began at x = 37 and 36 instead of 99 and 154.
+This leaves one physical pixel between the starts,
+within the one-pixel allowance in `DeckHeadingWiringTest.kt`.
+The partially covered preceding columns peaked at 122 and 118 respectively.
+Both folder lines ended at x = 480.
+The slash occupied 500 through 517.
+Both title lines extended from 537 through 1043,
+so the gaps on either side of the slash were both 19 px.
+The final dot and the closing parenthesis met the rightmost mode outline pixel.
+The pixels from y = 1706 to the bottom matched the 0.1.19 capture exactly.
+The phone captures stay private.
+
 ## Verified workarounds
 
 The owner requested design rounds first.

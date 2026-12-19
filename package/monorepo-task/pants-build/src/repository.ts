@@ -874,9 +874,19 @@ function declaredInputsOf({
 
  @param manifest - parsed package manifest
 
+ @param packagePath - repository-relative package path, for error messages
+
  @returns placements keyed by mise task name
+
+ @throws When a declared environment entry is not a valid environment variable name
  */
-function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<string, TaskPlacement> {
+function taskPlacementsOf({
+  manifest,
+  packagePath,
+}: {
+  readonly manifest: { readonly pants?: unknown; };
+  readonly packagePath: string;
+},): Record<string, TaskPlacement> {
   /**
    Decoded `pants` table, when the manifest carries one.
    */
@@ -935,22 +945,101 @@ function taskPlacementsOf(manifest: { readonly pants?: unknown; },): Record<stri
       }
     }
     /**
+     Environment variable names the task declares for passthrough.
+     */
+    const env: string[] = [];
+    if (entry.env !== undefined) {
+      if (!Array.isArray(entry.env,)) {
+        throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env must be a list of environment variable names`,);
+      }
+      for (const item of entry.env) {
+        if ((typeof item) !== 'string') {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env has a non-string entry ${String(item)}`,);
+        }
+        if (!/^[A-Za-z_][A-Za-z0-9_]*$/u.test(item,)) {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.env names invalid environment variable ${JSON.stringify(item)}`,);
+        }
+        if (!env.includes(item,)) {
+          env.push(item,);
+        }
+      }
+    }
+    /**
      Whether the declaration sets any field the generator reads.
      */
     const hasDeclaredField = workspace
       || session
       || manual
-      || (binaries.length > 0);
+      || (binaries.length > 0)
+      || (env.length > 0);
     if (hasDeclaredField) {
       out[taskName] = {
         workspace,
         session,
         manual,
         binaries,
+        env,
       };
     }
   }
   return out;
+}
+
+/**
+ Read a package's Pants declarations from its `package.json` `pants` table or,
+ for a package without a `package.json`, from a `pants-tasks.json` sidecar.
+
+ @param repoRoot - repository root
+
+ @param packagePath - repository-relative package path
+
+ @param manifest - parsed package.json, when present
+
+ @returns object carrying the `pants` table, empty when neither file declares one
+ */
+function declarationManifestOf({
+  repoRoot,
+  packagePath,
+  manifest,
+}: {
+  readonly repoRoot: string;
+  readonly packagePath: string;
+  readonly manifest?: { readonly pants?: unknown; };
+},): { readonly pants?: unknown } {
+  if (manifest !== undefined) {
+    return manifest;
+  }
+  /**
+   Sidecar declaration file of a package without a package.json.
+   */
+  const sidecarPath = join(
+    repoRoot,
+    packagePath,
+    'pants-tasks.json',
+  );
+  if (!existsSync(sidecarPath,)) {
+    return {};
+  }
+  /**
+   Parsed sidecar value.
+   */
+  let parsed: unknown = undefined;
+  try {
+    parsed = JSON.parse(readFileSync(
+      sidecarPath,
+      'utf8',
+    ),);
+  }
+  catch (error) {
+    throw new Error(
+      `${sidecarPath} is not valid JSON: ${String(error,)}`,
+      { cause: error, },
+    );
+  }
+  if (((typeof parsed) !== 'object') || (parsed === null)) {
+    throw new Error(`${sidecarPath} must hold a JSON object`,);
+  }
+  return { pants: parsed, };
 }
 
 /**
@@ -1116,15 +1205,21 @@ function packageInfosOf({
      */
     const manifest = manifests.get(packagePath,);
     /**
+     Pants declarations from the package manifest or its sidecar.
+     */
+    const declarationManifest = declarationManifestOf({
+      repoRoot,
+      packagePath,
+      ...(manifest === undefined ? {} : { manifest, }),
+    },);
+    /**
      Repository inputs the package manifest declares.
      */
-    const declaredInputs = manifest === undefined
-      ? []
-      : declaredInputsOf({
-        repoRoot,
-        manifest,
-        packagePath,
-      },);
+    const declaredInputs = declaredInputsOf({
+      repoRoot,
+      manifest: declarationManifest,
+      packagePath,
+    },);
     infos.set(
       packagePath,
       {
@@ -1151,7 +1246,10 @@ function packageInfosOf({
         ],)].toSorted(),
         scriptCommands: scanned.scriptCommands,
         envNames: scanned.envNames,
-        taskPlacements: manifest === undefined ? {} : taskPlacementsOf(manifest,),
+        taskPlacements: taskPlacementsOf({
+          manifest: declarationManifest,
+          packagePath,
+        },),
       }
     );
   }

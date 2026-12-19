@@ -12,6 +12,7 @@ import {
   type NetworkMode,
 } from './network-mode.ts';
 import type { OsFamily, } from './registry.ts';
+import type { ScreenMode, } from './screen-mode.ts';
 
 //region Hyper-V enlightenments
 
@@ -105,36 +106,59 @@ export function clockElement(osFamily: OsFamily,): string {
 //region CDROM devices
 
 /**
+ IDE device names, two to a channel: the master and the slave of the primary
+ channel, then of the secondary one.
+ */
+const IDE_DEVICE_NAMES: readonly string[] = [
+  'hda',
+  'hdb',
+  'hdc',
+  'hdd',
+];
+
+/**
+ Devices on one IDE channel: its master and its slave.
+ */
+const IDE_DEVICES_PER_CHANNEL = 2;
+
+/**
  Generates IDE CDROM device elements for the given ISO paths.
- Assigns sequential IDE device names (hda, hdb, hdc, hdd).
- 
+ Assigns sequential IDE device names (hda, hdb, hdc, hdd), starting on the
+ secondary channel when the guest's disk is on the primary one.
+
  @param cdroms - Array of objects with ISO paths
- 
+
+ @param diskOnIde - whether the guest's disk takes the primary IDE channel's master;
+ the ReactOS install puts it there and its CDs on the secondary channel, the layout
+ its unattended setup was tried on
+
  @returns Array of XML strings for disk elements
- 
+
+ @throws Error when there are more CDROMs than free IDE devices
+
  @example
  ```ts
- ideCdromDevices([{ path: '/tmp/win.iso' }]); // => ['<disk type="file" device="cdrom">...']
+ ideCdromDevices({ cdroms: [{ path: '/tmp/win.iso' }], diskOnIde: false }); // => ['<disk type="file" device="cdrom">...hda...']
  ```
  */
-export function ideCdromDevices(
-  cdroms: readonly { readonly path: string; }[],
-): readonly string[] {
+export function ideCdromDevices({
+  cdroms,
+  diskOnIde,
+}: {
+  readonly cdroms: readonly { readonly path: string; }[];
+  readonly diskOnIde: boolean;
+},): readonly string[] {
   /**
-   IDE device name sequence: hda through hdd.
+   IDE device names the CDROMs may take: all four, or the secondary channel's two
+   when the disk holds the primary channel.
    */
-  const ideDevNames = [
-    'hda',
-    'hdb',
-    'hdc',
-    'hdd',
-  ];
+  const ideDevNames = IDE_DEVICE_NAMES.slice(diskOnIde ? IDE_DEVICES_PER_CHANNEL : 0,);
   return cdroms.map(function buildCdromElement(
     cdrom,
     index,
   ) {
     /**
-     Sequential IDE slot for this CDROM, undefined past the bus's four-slot limit.
+     Sequential IDE slot for this CDROM, undefined past the free slots.
      */
     const devName = ideDevNames[index];
     if (devName === undefined) {
@@ -211,50 +235,55 @@ export function memoryBalloon(): string {
 /**
  Generates common VM device elements shared across all domain configurations:
  the guest's network device when it is given one, the QEMU guest agent channel,
- the serial console, the reporting memory balloon, and Windows-specific VGA/tablet
- devices.
- 
+ the serial console, the reporting memory balloon, and the screen devices when the
+ guest has a screen.
+
  The agent channel, the console and the balloon stay whatever the network mode is:
  none of them uses the guest's network, so a guest with no network device still
  runs commands, shows a console and gives memory back.
- 
- @param osFamily - Guest OS family for platform-specific devices
- 
+
+ @param memoryBalloon - whether the reporting balloon is defined; only the ReactOS
+ install machine leaves it out
+
  @param network - the guest's network device, or `none` for a guest with no network
  at all; a create that names no mode gets the user-mode interface every guest got
  before the switch existed
- 
+
+ @param osFamily - Guest OS family, which decides the screen devices a screen brings
+
+ @param screen - whether the guest gets a video card
+
+ @param serialConsole - whether the serial port and console are defined; only the
+ ReactOS install machine leaves them out
+
  @returns Array of XML strings for common device elements
- 
+
  @example
  ```ts
- commonDevices({ osFamily: 'linux', }); // => [network, channel, serial, console, memballoon]
- commonDevices({ network: 'none', osFamily: 'linux', }); // => [channel, serial, console, memballoon]
- commonDevices({ osFamily: 'windows', }); // => [network, channel, serial, console, memballoon, video, tablet]
+ commonDevices({ osFamily: 'linux', screen: 'off' }); // => [network, channel, serial, console, memballoon]
+ commonDevices({ network: 'none', osFamily: 'linux', screen: 'off' }); // => [channel, serial, console, memballoon]
+ commonDevices({ osFamily: 'windows', screen: 'on' }); // => [network, channel, serial, console, memballoon, video, tablet]
  ```
  */
 export function commonDevices(
   {
+    memoryBalloon: withBalloon = true,
     network = DEFAULT_NETWORK_MODE,
     osFamily,
+    screen,
+    serialConsole = true,
   }: {
+    readonly memoryBalloon?: boolean;
     readonly network?: NetworkMode;
     readonly osFamily: OsFamily;
+    readonly screen: ScreenMode;
+    readonly serialConsole?: boolean;
   },
 ): readonly string[] {
-  /**
-   Mutable buffer because the network device is conditional and Windows appends VGA
-   and tablet on top of the base list.
-   */
-  const devices: string[] = [];
-
-  // SLIRP user-mode networking for outbound internet without bridge setup, or
-  // nothing at all for a guest the create asked to keep off the network
-  if (network !== 'none') {
-    devices.push(userModeInterface(),);
-  }
-
-  devices.push(
+  return [
+    // SLIRP user-mode networking for outbound internet without bridge setup, or
+    // nothing at all for a guest the create asked to keep off the network
+    ...((network === 'none') ? [] : [userModeInterface(),]),
     // Guest agent channel for command execution via `virsh qemu-agent-command`
     h({
       tag: 'channel',
@@ -270,6 +299,25 @@ export function commonDevices(
       ],
     },),
     // Serial console for interactive shell via `virsh console` (primarily for Linux)
+    ...(serialConsole ? serialConsoleDevices() : []),
+    // The host holds a guest's freed pages until the guest reports them
+    ...(withBalloon ? [memoryBalloon(),] : [noMemoryBalloon(),]),
+    ...((screen === 'on') ? screenDevices(osFamily,) : []),
+  ];
+}
+
+/**
+ Generates the serial port and the console on it that `mvm shell` attaches to.
+
+ @returns Array of XML strings for the `<serial>` and `<console>` elements
+
+ @example
+ ```ts
+ serialConsoleDevices(); // => ['<serial type="pty">...', '<console type="pty">...']
+ ```
+ */
+function serialConsoleDevices(): readonly string[] {
+  return [
     h({
       tag: 'serial',
       attrs: { type: 'pty', },
@@ -293,25 +341,33 @@ export function commonDevices(
         },),
       ],
     },),
-    // The host holds a guest's freed pages until the guest reports them
-    memoryBalloon(),
-  );
+  ];
+}
 
-  // Windows requires a VGA device for the WinPE installer and OOBE, and a tablet
-  // input device so the mouse pointer is not offset
-  if (osFamily === 'windows') {
-    devices.push(...windowsDevices(),);
-  }
+/**
+ Generates the element that keeps libvirt from adding the balloon it adds to every
+ domain that names none.
 
-  return devices;
+ @returns XML string for `<memballoon model="none">`
+
+ @example
+ ```ts
+ noMemoryBalloon(); // => '<memballoon model="none" />'
+ ```
+ */
+function noMemoryBalloon(): string {
+  return h({
+    tag: 'memballoon',
+    attrs: { model: 'none', },
+  },);
 }
 
 /**
  Generates the QEMU user-mode network interface (SLIRP) that gives a guest
  outbound access without a bridge on the host.
- 
+
  @returns XML string for the `<interface>` element
- 
+
  @example
  ```ts
  userModeInterface(); // => '<interface type="user"><model type="virtio" /></interface>'
@@ -331,31 +387,44 @@ function userModeInterface(): string {
 }
 
 /**
- Generates the devices a Windows guest needs: a VGA model for the WinPE installer
- and OOBE, which is also useful for debugging via `virsh screenshot`, and a tablet
- input device so the mouse pointer is not offset.
- 
- @returns Array of XML strings for the Windows-only devices
- 
+ Generates the devices a screen brings: a VGA card, which the Windows installer
+ and OOBE need and `virsh screenshot` reads, and a USB tablet so the mouse
+ pointer is not offset.
+
+ A ReactOS guest gets no tablet: with mvm's default 8 GiB, ReactOS hands the USB
+ controller buffers above 4 GiB, so every USB device reads as
+ `USB\Vid_0000&Pid_0000` and asks for a driver on the screen; a 3 GiB guest
+ recognised the tablet (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
+
+ @param osFamily - the guest's family
+
+ @returns Array of XML strings for the screen devices
+
  @example
  ```ts
- windowsDevices(); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
+ screenDevices('windows'); // => ['<video><model type="vga" vram="16384" /></video>', '<input type="tablet" bus="usb" />']
  ```
  */
-function windowsDevices(): readonly string[] {
+function screenDevices(osFamily: OsFamily,): readonly string[] {
+  /**
+   The VGA card every screen has.
+   */
+  const video = h({
+    tag: 'video',
+    children: [
+      h({
+        tag: 'model',
+        attrs: {
+          type: 'vga',
+          vram: '16384',
+        },
+      },),
+    ],
+  },);
+  if (osFamily === 'reactos')
+    return [video,];
   return [
-    h({
-      tag: 'video',
-      children: [
-        h({
-          tag: 'model',
-          attrs: {
-            type: 'vga',
-            vram: '16384',
-          },
-        },),
-      ],
-    },),
+    video,
     h({
       tag: 'input',
       attrs: {

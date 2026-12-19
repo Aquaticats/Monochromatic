@@ -315,6 +315,7 @@ await describe({
           'update_templates',
           'push_to_vm',
           'pull_from_vm',
+          'screenshot_vm',
           'list_sizes',
         ],);
       },

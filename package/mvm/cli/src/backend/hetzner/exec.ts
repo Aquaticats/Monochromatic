@@ -210,12 +210,14 @@ export async function hetznerPull(
 export function hetznerRun(
   {
     from,
+    image,
     memoryGiB,
     network,
     vcpus,
     words,
   }: {
     readonly from?: string;
+    readonly image?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
     readonly vcpus?: number;
@@ -230,6 +232,7 @@ export function hetznerRun(
   },);
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
+    ...((image === undefined) ? {} : { image, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),

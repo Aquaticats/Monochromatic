@@ -13,5 +13,9 @@ export default {
   },
   "build:js:node": {
     "extends": "build:js:node"
+  },
+  "build:native": {
+    "description": "Build the Rust library this package opens, for this operating system and processor",
+    "run": "node bin/build-rust-library.ts"
   }
 } as const;

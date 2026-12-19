@@ -1,0 +1,5 @@
+{
+  "maskPaths": [
+    "package/ssg/aquati.cat/dist/pagefind/**"
+  ]
+}

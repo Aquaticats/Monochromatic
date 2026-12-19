@@ -1620,7 +1620,7 @@ await describe({
              What the refused run-commit printed and returned.
              */
             const result = await runCli({
-              args: ['run-commit', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
               backendWords: ['--backend', 'beam',],
               env: cliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
@@ -1655,6 +1655,59 @@ await describe({
           },
         },),
         it({
+          name: 'passes --quota-wait-seconds through to a Beam create that waits for room',
+          fn: async () => {
+            await using sandbox = await createSandbox({},);
+            /**
+             State directory whose first create answers the quota refusal and
+             whose next has room.
+             */
+            const state = await prepareBeamWorld({
+              machines: {},
+              sandbox,
+              scenario: {
+                execReply: {
+                  exit_code: 0,
+                  stderr: '',
+                  stdout: '',
+                },
+                quotaRefusalsBeforeRoom: 1,
+              },
+            },);
+            /**
+             Fixture whose commit is pushed.
+             */
+            const fixture = await gitFixture({ sandbox, },);
+            /**
+             What the waiting run-commit printed.
+             */
+            const result = await runCli({
+              args: ['run-commit', '--quota-wait-seconds', '3', '--', 'true',],
+              backendWords: ['--backend', 'beam',],
+              env: cliEnv({ sandbox, state, },),
+              sandbox: { ...sandbox, },
+              cwd: fixture.work,
+            },);
+            expect(result.exitCode,).toBe(0,);
+            expect(result.stderr,).toContain('waiting for room on Beam',);
+            expect(result.stderr,).toContain('Beam accepted mvm-',);
+            /**
+             Creates tried: the refusal then the retry that got room.
+             */
+            const calls = await beamCalls({ state, },);
+            expect(calls.filter(function isNew(call,) {
+              return subcommandOf(call,)[0] === 'new';
+            },),).toHaveLength(2,);
+            /**
+             World after the run: the machine was destroyed and no error-state
+             machine remains.
+             */
+            const world = await readBeamWorld({ state, },);
+            expect(Object.keys(world.machines,),).toEqual([],);
+          },
+          timeout: 10_000,
+        },),
+        it({
           name: 'names the destroy command when a refused run-commit create cannot remove its error-state machine',
           fn: async () => {
             await using sandbox = await createSandbox({},);
@@ -1678,7 +1731,7 @@ await describe({
              What the refused run-commit printed and returned.
              */
             const result = await runCli({
-              args: ['run-commit', '--', 'true',],
+              args: ['run-commit', '--quota-wait-seconds', '0', '--', 'true',],
               backendWords: ['--backend', 'beam',],
               env: cliEnv({ sandbox, state, },),
               sandbox: { ...sandbox, },
