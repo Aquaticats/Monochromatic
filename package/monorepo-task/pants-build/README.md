@@ -262,7 +262,8 @@ and a stopped run names the last task it started.
   because watch tasks run through `pants run` and must not
   be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`
-  (except `ip`, which takes `-Version`),
+  (except `ip`,
+  which takes `-Version`),
   except `ffplay`,
   which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
