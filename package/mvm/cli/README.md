@@ -2321,6 +2321,12 @@ image and bakes the new template beside the cached ones and renames each into
 place only when whole,
 so an update that fails or is interrupted leaves the cached images and
 templates that were there working.
+A template a guest's disk is an overlay on is kept,
+because replacing it would change the data under that guest:
+`mvm update` renews everything else,
+then ends with an error naming each kept template and its guests,
+and the next `mvm update` after those guests are destroyed renews it.
+A disk under the machines folder that cannot be read keeps every template the same way.
 A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without
