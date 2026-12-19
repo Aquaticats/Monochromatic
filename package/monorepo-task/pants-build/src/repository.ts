@@ -226,9 +226,11 @@ function packageIgnoresGeneratedSources({
 function invalidationEntries({
   repoRoot,
   packagePath,
+  excludedOutputs = [],
 }: {
   readonly repoRoot: string;
   readonly packagePath: string;
+  readonly excludedOutputs?: readonly string[];
 },): string[] {
   /**
    Value of packageRoot.
@@ -246,7 +248,8 @@ function invalidationEntries({
   const out: string[] = [];
   for (const name of readdirSync(packageRoot)
     .toSorted()) {
-    if (IGNORED_PACKAGE_ENTRIES.has(name) || name.startsWith('.')) {
+    if (IGNORED_PACKAGE_ENTRIES.has(name) || name.startsWith('.')
+      || excludedOutputs.includes(name)) {
       continue;
     }
     /**
@@ -965,13 +968,62 @@ function taskPlacementsOf({
       }
     }
     /**
+     Package-relative paths or globs the task writes in the checkout.
+     */
+    const outputs: string[] = [];
+    if (entry.outputs !== undefined) {
+      if (!Array.isArray(entry.outputs,)) {
+        throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs must be a list of package-relative paths`,);
+      }
+      for (const item of entry.outputs) {
+        if ((typeof item) !== 'string') {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs has a non-string entry ${String(item)}`,);
+        }
+        /**
+         Trimmed output path with a leading `./` removed.
+         */
+        let candidate = item.trim();
+        if (candidate.startsWith('./',)) {
+          candidate = candidate.slice(2,);
+        }
+        /**
+         Whether the candidate is an empty path.
+         */
+        const isEmpty = candidate === '';
+        /**
+         Whether the candidate is an absolute path.
+         */
+        const isAbsolute = candidate.startsWith('/',);
+        /**
+         Path segments of the candidate.
+         */
+        const segments = candidate.split('/',);
+        /**
+         Whether the candidate ascends out of the package.
+         */
+        const hasParentSegment = segments.includes('..',);
+        if (isEmpty
+          || isAbsolute
+          || hasParentSegment) {
+          throw new Error(`package ${packagePath}: pants.tasks.${taskName}.outputs names invalid path ${JSON.stringify(item)}`,);
+        }
+        if (candidate.endsWith('/',)) {
+          candidate = `${candidate}**`;
+        }
+        if (!outputs.includes(candidate,)) {
+          outputs.push(candidate,);
+        }
+      }
+    }
+    /**
      Whether the declaration sets any field the generator reads.
      */
     const hasDeclaredField = workspace
       || session
       || manual
       || (binaries.length > 0)
-      || (env.length > 0);
+      || (env.length > 0)
+      || (outputs.length > 0);
     if (hasDeclaredField) {
       out[taskName] = {
         workspace,
@@ -979,6 +1031,7 @@ function taskPlacementsOf({
         manual,
         binaries,
         env,
+        outputs,
       };
     }
   }
@@ -1130,11 +1183,30 @@ function packageInfosOf({
       queue.push(...(direct.get(current) ?? []));
     }
     /**
+     Package manifest, when the package has one.
+     */
+    const manifest = manifests.get(packagePath,);
+    /**
+     Task placements declared by this package's manifest.
+     */
+    const taskPlacements = manifest === undefined ? {} : taskPlacementsOf({
+      manifest,
+      packagePath,
+    },);
+    /**
+     Outputs every task of this package declares.
+     */
+    const taskOutputs = [...new Set(Object.values(taskPlacements,)
+      .flatMap(function outputsOf(placement: TaskPlacement,) {
+        return placement.outputs;
+      },),)].toSorted();
+    /**
      Top-level package entries as workspace-invalidation globs.
      */
     const entries = invalidationEntries({
       repoRoot,
-      packagePath
+      packagePath,
+      excludedOutputs: taskOutputs,
     });
     /**
      External inputs and literal host commands scanned from this package's sources.
@@ -1143,10 +1215,6 @@ function packageInfosOf({
       repoRoot,
       packagePath,
     },);
-    /**
-     Package manifest, when the package has one.
-     */
-    const manifest = manifests.get(packagePath,);
     /**
      Repository inputs the package manifest declares.
      */
@@ -1183,10 +1251,8 @@ function packageInfosOf({
         ],)].toSorted(),
         scriptCommands: scanned.scriptCommands,
         envNames: scanned.envNames,
-        taskPlacements: manifest === undefined ? {} : taskPlacementsOf({
-          manifest,
-          packagePath,
-        },),
+        taskPlacements,
+        taskOutputs,
       }
     );
   }

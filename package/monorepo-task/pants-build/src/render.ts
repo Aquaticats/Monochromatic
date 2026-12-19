@@ -164,13 +164,17 @@ export function renderPackageBuild({
   /**
    Source patterns for the package, omitting a tracked bundle and generated sources.
    */
-  const sourcePatterns = [
+  const sourcePatterns = [...new Set([
     '**/*',
     '!dist/**',
     '!target/**',
     ...(packageInfo?.hasBundle === true ? ['!bundle/**'] : []),
     ...(excludesGeneratedSources ? ['!src/generated/**'] : []),
-  ];
+    ...(packageInfo?.taskOutputs ?? [])
+      .map(function excludeTaskOutput(output: string,): string {
+        return `!${output}`;
+      },),
+  ],)];
   /**
    Source patterns quoted for the files target sources list.
    */
