@@ -563,9 +563,9 @@ The scan reads `package/*/*/Cargo.toml` directly without a Git file listing or a
 about 4 ms at the root,
 far below the 160.8 ms the design proposal measured for a search without an index.
 
-### Async call cost against main
+### What awaiting async calls costs
 
-Measured on 2026-12-19 on this machine in one session with the release binary of this branch against a release binary built from `main`.
+Measured on 2026-12-19 on this machine in one session with the release binary that awaits async calls against one built from the commit before that support.
 Both binaries called the same plain function `value() -> String` on three fixture crates:
 a crate without Tokio,
 a crate with a direct normal Tokio dependency (features `rt` and `time`),

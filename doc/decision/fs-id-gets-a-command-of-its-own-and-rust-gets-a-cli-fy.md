@@ -208,7 +208,9 @@ and merged into `main` as `d88f1281ac5` after its tests,
 `clippy` and real calls passed on the merged tree.
 
 The repository-wide name search (`a5528eb3fcc`),
-`--list` (`f96a8ac9cc1`) and `--expr` (`81cc7a4f1bd`) were each built by a fresh Pi writer,
+`--list` (`f96a8ac9cc1`),
+`--expr` (`81cc7a4f1bd`) and async calls (merged as `6e49aff1967`,
+after four gate reviews and five fix rounds) were each built by a fresh Pi writer,
 held by a gate review on Claude Sonnet,
 fixed by the same writer,
 and merged after their tests,

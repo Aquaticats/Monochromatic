@@ -17,16 +17,13 @@ in pieces (the decision record,
 - The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
 - `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
 - `--expr` is merged into `main` (`81cc7a4f1bd`) after two gate reviews and three fix rounds.
-- Async calls (owner's answer 5) are built on `feat/fy-cli-rust-async-calls`
-  (worktree `.claude/worktrees/pi-rust-cli-fy-async`):
-  Tokio is found in the crate's own normal dependency tree on this host (`cargo tree --package`),
+- Async calls (owner's answer 5) are merged into `main` (`6e49aff1967`) after four gate reviews and five fix rounds:
+  Tokio is found in the crate's own normal dependency tree on this host,
   the runtime gets only features that change no lock entry,
   a standard-library executor serves every other crate,
   and plain values run outside any runtime.
-  Four gate reviews each found real cases where a call that works on `main` failed;
-  the same writer answers the fourth as `pi-rust-cli-fy-async-review-fixes-4`.
-  Repeat calls cost what they cost on `main`;
-  a first call of a crate without Tokio costs about 1.24 times.
+  Repeat calls cost what they cost before;
+  a first call of a crate without Tokio costs about 1.22 times.
   The reading of "among its dependencies" is recorded in the decision record as Claude Code's,
   for the owner to overrule.
 - Async calls (answer 5) start once `--expr` is merged,
