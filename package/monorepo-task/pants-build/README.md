@@ -683,6 +683,22 @@ and variant-qt `test` times out on one QML probe in both arms under host load.
 The two file-manager GTK `run` tasks now read `WAYLAND_DISPLAY` so the generator
 passes the host session variables to their Pants targets.
 
+The two container fuzz sidecars are committed too.
+`package/upstream-fork/deepmerge-ts.fuzz` compared 24 tasks with
+0 mismatched and 1 skipped manual task (`surface:install`):
+`recall:report` runs in the workspace with session scope,
+`fuzz` gets a one-day timeout for its unbounded campaign and timed out at the
+comparison deadline in both arms,
+and `fuzz:declared-types` and `recall:packaging` now refuse their missing
+required arguments in the task body as mise already did.
+The two declared-type corpus tasks differed only by copy paths.
+`package/zfs/request-to-openzfs-kernel-device.fuzz` compared its 7 tasks with
+0 mismatched after the guest installed `g++` and `cargo-fuzz`:
+all seven tasks exit 0 in both arms,
+and its new package manifest declares podman for `build` and `smoke` with
+workspace and session scope.
+Neither package needed a comparison mask.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -1088,12 +1104,6 @@ These fuzz and conformance sidecars stay on `task-run`:
   containers.
 - `package/linter/monochromatic-lint.fuzz`:
   `build` and `smoke` start podman containers.
-- `package/zfs/request-to-openzfs-kernel-device.fuzz`:
-  `build` and `smoke` start podman containers.
-- `package/upstream-fork/deepmerge-ts.fuzz`:
-  its fuzz,
-  mutation,
-  recall and surface tasks start podman containers.
 - `package/forbidden-strings/core.bench`:
   its comparison did not complete in the sized container;
   the `run` benchmark task finished in the `task-run` arm and exceeded the
@@ -1371,6 +1381,7 @@ the browser batch round of 2026-12-18,
 the host service install packages round of 2026-12-18,
 the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
+the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19
 and the rented-machine batch round of 2026-12-19;
 no other-vendor review has read it,
