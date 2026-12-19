@@ -544,7 +544,9 @@ lines in `base/applications/findstr/findstr.c`,
 ### Patched cmd.exe prototype (2026-12-19)
 
 A minimal patch was built from ReactOS source at `a9f9b6b` with RosBE-Unix 2.2.1
-(GCC 8.4.0 amd64, CMake Debug), building only the `cmd` target and its dependencies.
+(GCC 8.4.0 amd64,
+CMake Debug),
+building only the `cmd` target and its dependencies.
 The diff is [the patch beside this record](reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.patch);
 `git apply --check` accepted it on a clean checkout at `a9f9b6b`:
 
@@ -581,16 +583,24 @@ the guest was created and destroyed by this run.
 
 Statuses before and after the patch:
 
-- Stock nightly `cmd.exe /d /c ... direct-exit-b.cmd`: **0** (expected 7);
-  `... direct-exit.cmd`: **5**;
-  `... direct-fail.cmd`: **1**;
-  `... direct-ok.cmd`: **0**;
-  `... direct-exit-b.cmd` through `call`: **0** (expected 7).
-- Unpatched GCC build under `C:\rcv2\orig\cmd.exe`: same statuses as stock,
+- Stock nightly `cmd.exe /d /c ... direct-exit-b.cmd`:
+  **0** (expected 7);
+  `... direct-exit.cmd`:
+  **5**;
+  `... direct-fail.cmd`:
+  **1**;
+  `... direct-ok.cmd`:
+  **0**;
+  `... direct-exit-b.cmd` through `call`:
+  **0** (expected 7).
+- Unpatched GCC build under `C:\rcv2\orig\cmd.exe`:
+  same statuses as stock,
   **0** for direct and `call` `exit /b 7`.
 - Patched GCC build under `C:\rcv2\patched\cmd.exe`:
   **7** for direct `exit /b 7` and `call`,
-  **5** for `exit 5`, **1** for the missing command, **0** for the echo file.
+  **5** for `exit 5`,
+  **1** for the missing command,
+  **0** for the echo file.
 
 Inputs changed by the patch and comparison with Windows and Wine:
 [Windows's `exit` documentation][windows-exit] says that with `/b` the `ERRORLEVEL` environment variable is set to that number and the batch script exits;
@@ -600,7 +610,8 @@ The patch changes only explicit `exit /b <number>` inside a batch context:
 it returns `nErrorLevel` instead of 0.
 An argumentless `exit /b` follows the unchanged branch and still returns 0;
 Wine's `wcstol` of an empty parameter likewise gives 0.
-Plain `exit 5`, a missing command and echo are unchanged.
+Plain `exit 5`,
+a missing command and echo are unchanged.
 
 ## Verified workarounds
 
@@ -813,7 +824,8 @@ Searches run on 2026-12-18:
    Yes.
    The one-line patch in [the patch beside this record](reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.patch)
    was built from `a9f9b6b` as a GCC amd64 `cmd.exe` and tested in a guest of the nightly build on 2026-12-19:
-   patched `cmd.exe` returned 7 for direct and `call` `exit /b 7`, 5 for `exit 5`,
+   patched `cmd.exe` returned 7 for direct and `call` `exit /b 7`,
+   5 for `exit 5`,
    1 for a missing command and 0 for an echo file (section `Patched cmd.exe prototype (2026-12-19)`).
    `git apply --check` accepted the patch on a clean checkout at `a9f9b6b`.
 
@@ -856,10 +868,13 @@ Searches run on 2026-12-18:
 
 The fenced text below is ready for the owner to post on ReactOS Jira after the checks listed outside it.
 The short message at the start of `Description` is left as a marked placeholder:
-the owner writes it in their own words, and the facts it must carry are listed below the fence.
+the owner writes it in their own words,
+and the facts it must carry are listed below the fence.
 Everything else in the description is AI-written and sits inside one `<details>` block whose summary labels it AI-generated,
 as [CONTRIBUTING.md][policy-ai] requires.
-The summary names only machine checks (CI run links, guest run of the compiled prototype, source trace);
+The summary names only machine checks (CI run links,
+guest run of the compiled prototype,
+source trace);
 it does not claim the poster verified them.
 
 ~~~md
@@ -971,16 +986,23 @@ are resolved and cover different command errorlevel paths.
 ~~~
 
 Checks the owner should do before posting:
-- Read the public reproduction repository, its README and its AI disclosure,
+- Read the public reproduction repository,
+  its README and its AI disclosure,
   and check the two red runs on the step `Assert: cmd.exe /d /c file.cmd returns exit /b 7`.
-- Review the source trace, the patch beside this record, and the guest statuses in section
-  `Patched cmd.exe prototype (2026-12-19)`; optionally re-run the reproduction workflow.
+- Review the source trace,
+  the patch beside this record,
+  and the guest statuses in section `Patched cmd.exe prototype (2026-12-19)`;
+  optionally re-run the reproduction workflow.
 - Fill the `[OWNER MESSAGE PLACEHOLDER]` with their own short message carrying the facts named there,
-  keep the AI-written text inside the `<details>` block, and check Jira's Project, Issue type,
+  keep the AI-written text inside the `<details>` block,
+  and check Jira's Project,
+  Issue type,
   Component/s and Module fields (Labels none).
-- Check ReactOS's live CONTRIBUTING.md on the day of posting, and write any pull request
-  description and commit messages themselves; CONTRIBUTING.md:84 forbids AI-written PR descriptions
-  and commit messages, and CONTRIBUTING.md:66-67 requires the author's full legal name on code commits.
+- Check ReactOS's live CONTRIBUTING.md on the day of posting,
+  and write any pull request description and commit messages themselves;
+  CONTRIBUTING.md:84 forbids AI-written PR descriptions
+  and commit messages,
+  and CONTRIBUTING.md:66-67 requires the author's full legal name on code commits.
   No PR description or commit message is drafted here.
 
 ### Draft additive comment on CORE-15767 for the findstr defect: do not file as-is
