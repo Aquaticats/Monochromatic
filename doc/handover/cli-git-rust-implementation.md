@@ -698,9 +698,26 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Issue 1658 and the branches held "until Pants" stay held:
     the owner's later "Hold all old issues" covers them,
     and on 2026-12-19 the owner chose to hold old issues until Mise is gone from the Mac too.
-    No push-checks run holding the runner fixes has finished yet:
-    each push to `main` cancels the run before it,
-    and a wait for a finished run started at 09:23.
+    The first push-checks run holding the runner fixes to finish (50496832081,
+    commit `170e0f65e9d`) passed 30 checks and failed only `oxlint-packages`:
+    `monorepo-task/core-exec` (`max-lines` in `src/import-specifiers-in-source.ts`,
+    one `no-nullish-union`),
+    `monorepo-task/pants-build` (two `require-tsdoc` in `src/plan.ts`)
+    and `ssg/aquati.cat` (one `no-nullish-union`),
+    all still red on `main` at 09:43;
+    agent `push-checks-oxlint-green-in-three-packages` fixes them.
+    Two of them came in through landings of this session whose specs named `test:unit` and `lint:types` only,
+    so every landing spec of a TypeScript package now names `lint:oxlint` too.
+    The same run showed `rate-limit-fallback:build.js.node` starting before `:generate.pi-fallback-limits` had written its file
+    (the target depends only on `:sources`);
+    agent `build-waits-for-the-file-its-generate-step-writes` fixes the generator.
+    `file-enforcer-watch.service` is installed and enabled from the branch `feat/file-enforcer-watch-runs-at-login`,
+    not yet landed:
+    its `MemoryMax=32M` came from the trial's 4,084 kB,
+    which measured only the parent process,
+    while the watcher child holds about 36 MB,
+    so the cgroup hit its cap 1,369 times in its first five and a half minutes;
+    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,
