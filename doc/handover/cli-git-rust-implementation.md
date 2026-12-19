@@ -250,8 +250,14 @@ Each is landed when it ends:
   `kotlin-linter-publish.yml` for `linter/kotlin`,
   and the music-player release's step programs in `package/monorepo-task/core-exec` for step 23.
   `ide-release.yml` and `music-player-release.yml` run only on a version bump or by hand,
-  so their rewritten lines are untried until their next release;
-  the `npm-release.yml` run on the landing commit tries its line.
+  so their rewritten lines are untried until their next release.
+  The `npm-release.yml` run on the landing commit,
+  50441527577,
+  succeeded but skipped "Open or update the version pull request",
+  the step holding the rewritten line,
+  since its "Select mode" step found no pending version change,
+  so that line is untried too until the next changeset;
+  the run had no publish job.
 - Landed at 23:05:10,
   `doc/planning/the-end-of-mise.md`:
   thirteen ordered steps for removing the rest of Mise after task-run,
