@@ -305,7 +305,7 @@ EOT
 ```
 
 `PNPM_SHADOW_GUARD` is written by the start itself (`guard.rs`,
-set at both starts of `shim.rs`,
+set at both starts (`src/shim.rs` and `src/shim/running_as_a_child.rs`),
 the exec and the waiting child),
 one field per line:
 

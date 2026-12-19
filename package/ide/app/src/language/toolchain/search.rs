@@ -5,6 +5,7 @@
 //!  then the application's own `PATH`.
 //!  A program must be a regular file with an execute bit.
 
+/// Imports `is_executable` and `resolve_executable` from `crate::language::launch`.
 use crate::language::launch::{
     is_executable,
     resolve_executable,
