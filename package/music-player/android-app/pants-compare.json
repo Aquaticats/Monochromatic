@@ -1,0 +1,12 @@
+{
+  "maskPaths": [
+    "package/music-player/android-app/.gradle/**",
+    "package/music-player/android-app/build/**",
+    "package/music-player/android-app/app/build/**",
+    "package/music-player/android-app/app/src/main/jniLibs/**",
+    "package/linter/kotlin/.gradle/**",
+    "package/linter/kotlin/build/kotlin/**",
+    "package/linter/kotlin/build/reports/**",
+    "package/linter/kotlin/build/test-results/**"
+  ]
+}

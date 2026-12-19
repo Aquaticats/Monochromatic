@@ -135,6 +135,7 @@ export type Generation = {
  */
 const IGNORED_PACKAGE_ENTRIES = new Set([
   'BUILD',
+  'build',
   'bundle',
   'node_modules',
   'dist',
@@ -1479,6 +1480,16 @@ function packageInfosOf({
           relativePath: `${packagePath}/Cargo.toml`,
           trackedPaths,
         },) === 'file',
+        hasGradle: existsSync(join(
+          repoRoot,
+          packagePath,
+          'build.gradle.kts'
+        ),)
+          || existsSync(join(
+            repoRoot,
+            packagePath,
+            'build.gradle'
+          ),),
         hasOpenTofu: entries.some(function isOpenTofuConfig(entry: string,): boolean {
           return entry.endsWith('.tf',);
         },),

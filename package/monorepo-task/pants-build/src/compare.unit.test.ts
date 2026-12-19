@@ -80,6 +80,7 @@ async function makeFixture(): Promise<{
   const work = await mkdtempDisposable(join(scratchRoot(), 'pants-compare-work-',),);
   const root = fixture.path;
   await writeFixtureFile(root, 'pants.toml', '[GLOBAL]\npants_version = "2.33.2"\n',);
+  await writeFixtureFile(root, 'BUILD', 'system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["-version"])\n',);
   await mkdir(join(root, 'node_modules',), { recursive: true, },);
   await writeFixtureFile(root, 'pnpm-lock.yaml', "lockfileVersion: '9.0'\nimporters:\n  .:\n",);
   await writeFixtureFile(root, 'package/monorepo-task/pants-build/src/sandbox-setup.ts', '// fixture setup\n',);
@@ -114,6 +115,9 @@ run = "FOO=1 node x.js"
         'probe:path': { env: ['TASK_DEFINED_ONLY'], },
         'probe:ambient': { env: ['TASK_DEFINED_ONLY'], },
         'probe:own': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:wrapped': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:nodeinline': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:sequence': { env: ['TASK_DEFINED_ONLY'], binaries: ['ffmpeg'], },
         'probe:bash': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
@@ -223,6 +227,15 @@ run = "node publish.js"
 [tasks."probe:own"]
 run = "node publish.js"
 
+[tasks."probe:wrapped"]
+run = "node publish.js --target site"
+
+[tasks."probe:nodeinline"]
+run = "node --input-type=module-typescript -e 'const x = 1'"
+
+[tasks."probe:sequence"]
+depends = ["probe:nodeinline"]
+
 [tasks."probe:bash"]
 run = "node publish.js"
 `,);
@@ -295,6 +308,33 @@ if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
     const packageDir = join(cwd, 'package/demo/ts')
     spawnSync('node', ['publish.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
     spawnSync('node', ['dependency-' + ARM + '.js'], { cwd: packageDir, env: process.env, stdio: 'inherit' })
+    process.exit(0)
+  }
+  if (task === 'probe:wrapped') {
+    if (ARM === 'task-run') {
+      spawnSync('bash', ['-c', 'node publish.js --target site', 'task-run'], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    else {
+      spawnSync('node', ['publish.js', '--target', 'site'], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    process.exit(0)
+  }
+  if (task === 'probe:nodeinline') {
+    if (ARM === 'task-run') {
+      const script = ['', "const { execFileSync, spawn } = await import('node:child_process')", '{', 'const x = 1', '', '}', ''].join(String.fromCharCode(10))
+      spawnSync('node', ['--input-type=module-typescript', '-e', script], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    else {
+      spawnSync('node', ['--input-type=module-typescript', '-e', 'const x = 1'], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    process.exit(0)
+  }
+  if (task === 'probe:sequence') {
+    if (ARM === 'pants') {
+      spawnSync('sh', ['-c', 'true'], { cwd, env: process.env, stdio: 'inherit' })
+      spawnSync('ffmpeg', ['-version'], { cwd, env: process.env, stdio: 'inherit' })
+    }
+    spawnSync('node', ['publish.js', '--target', 'site'], { cwd, env: process.env, stdio: 'inherit' })
     process.exit(0)
   }
   if (task === 'probe:bash') {
@@ -1275,6 +1315,54 @@ await describe({
               rootDir: fixture.root,
               packagePath: 'package/demo/ts',
               only: ['probe:own',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'compares the shell and Node wrapper commands task-run adds as the work they start',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const wrapped = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:wrapped',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(wrapped.mismatched,).toBe(false,);
+            expect(wrapped.tasks[0]?.probeDifferences,).toEqual([],);
+            const nodeInline = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:nodeinline',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(nodeInline.mismatched,).toBe(false,);
+            expect(nodeInline.tasks[0]?.probeDifferences,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'ignores the sh and ffmpeg fingerprint probes Pants runs beside a sequence task command',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:sequence',],
               workDir: fixture.workDir,
               taskRunCommand: fixture.taskRunCommand,
               pantsCommand: fixture.pantsCommand,

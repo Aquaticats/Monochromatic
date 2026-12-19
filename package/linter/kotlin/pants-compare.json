@@ -1,0 +1,8 @@
+{
+  "maskPaths": [
+    "package/linter/kotlin/.gradle/**",
+    "package/linter/kotlin/build/kotlin/**",
+    "package/linter/kotlin/build/reports/**",
+    "package/linter/kotlin/build/test-results/**"
+  ]
+}
