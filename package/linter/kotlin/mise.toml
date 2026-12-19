@@ -30,9 +30,9 @@ run = '''
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs')
-const { join } = await import('node:path')
+const { join, resolve } = await import('node:path')
 const { pathToFileURL } = await import('node:url')
-const packageRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
+const packageRoot = resolve(process.env.MISE_CONFIG_ROOT ?? process.cwd())
 const properties = readFileSync(join(packageRoot, 'gradle.properties'), 'utf8')
 const versionLine = properties.split('\n').find((line) => line.startsWith('version='))
 if (versionLine === undefined) { throw new Error('gradle.properties has no version entry') }
@@ -93,8 +93,8 @@ run = '''
 {{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync } = await import('node:child_process')
 const { mkdirSync, readFileSync, rmSync, writeFileSync } = await import('node:fs')
-const { join } = await import('node:path')
-const packageRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
+const { join, resolve } = await import('node:path')
+const packageRoot = resolve(process.env.MISE_CONFIG_ROOT ?? process.cwd())
 const properties = readFileSync(join(packageRoot, 'gradle.properties'), 'utf8')
 const versionLine = properties.split('\n').find((line) => line.startsWith('version='))
 if (versionLine === undefined) { throw new Error('gradle.properties has no version entry') }
