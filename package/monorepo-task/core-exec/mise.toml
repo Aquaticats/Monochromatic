@@ -61,7 +61,7 @@ const { createRequire } = await import('node:module');
 const { extname, join, resolve } = await import('node:path');
 const { pathToFileURL } = await import('node:url');
 
-const repoRoot = process.env.MISE_MONOREPO_ROOT ?? execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim();
+const repoRoot = resolve(process.env.MISE_MONOREPO_ROOT ?? execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim());
 const NODE_CHECK_EXTENSIONS = new Set(['.js', '.mjs', '.cjs']);
 const TYPESCRIPT_EXTENSIONS = new Set(['.ts', '.mts', '.cts', '.tsx', '.jsx']);
 

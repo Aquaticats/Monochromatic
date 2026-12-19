@@ -65,7 +65,7 @@ export function heldToolMarker({ id, }: { readonly id: string; },): string {
 
  @example
  ```ts
- const issue = renderHeldToolIssue({ tool, groupName: 'repository toolchain', commandLabel: 'mise run chromapm:update', updateCommit: 'abc123', },);
+ const issue = renderHeldToolIssue({ tool, groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.update', updateCommit: 'abc123', },);
  ```
  */
 export function renderHeldToolIssue({

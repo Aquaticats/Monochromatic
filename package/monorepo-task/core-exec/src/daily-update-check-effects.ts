@@ -21,9 +21,9 @@ import {
 import {
   CARGO_BUILD_JOBS_PER_CHECK,
   GH_CALL_TIMEOUT_MS,
-  TASK_LISTING_TIMEOUT_MS,
 } from './daily-update-check-bounds.ts';
 import { runCheckBounded, } from './daily-update-check-command.ts';
+import { listPantsTasks, } from './daily-update-pants-tasks.ts';
 import {
   LEGACY_PENDING_ISSUES_PATH,
   PENDING_ISSUES_PATH,
@@ -47,6 +47,8 @@ import {
  */
 export { PENDING_ISSUES_PATH, } from './cache-folder-paths.ts';
 
+export { taskCommandOf, } from './daily-update-pants-tasks.ts';
+
 /**
  Environment every check runs with: no colors, so the first error is plain text, and a bound on Cargo's own compile
  fan-out so checks that run side by side do not each start a compiler per core.
@@ -69,99 +71,23 @@ export const GH_ENVIRONMENT: Readonly<Record<string, string>> = {
 };
 
 /**
- Whether a value is an object with a task name.
-
- @param task - a value from the parsed task list
-
- @returns true when it has a string `name`
-
- @example
- ```ts
- hasTaskName({ name: '//package/a/b:build', },); // true
- ```
- */
-export function hasTaskName(task: unknown,): task is { readonly name: string; } {
-  return ((typeof task) === 'object') && (task !== null)
-    && ('name' in task)
-    && ((typeof task.name) === 'string');
-}
-
-/**
- What a task runs, as one text: the shell it runs with and every line of its `run`, joined by newlines.
-
- @param task - a value from the parsed task list
-
- @returns the commands, empty for a task that names none
-
- @example
- ```ts
- taskCommandOf({ run: ['cargo check',], },); // 'cargo check'
- ```
- */
-export function taskCommandOf(task: unknown,): string {
-  if (((typeof task) !== 'object') || (task === null))
-    return '';
-  /**
-   The commands, in the order they are read.
-   */
-  const commands: string[] = [];
-  if (('shell' in task) && ((typeof task.shell) === 'string'))
-    commands.push(task.shell,);
-  if (('run' in task) && Array.isArray(task.run,)) {
-    for (const line of task.run) {
-      if ((typeof line) === 'string')
-        commands.push(line,);
-    }
-  }
-  return commands.join('\n',);
-}
-
-/**
- Every task of every package, with what it runs.
+ Every check, build and test target of every package, with what it runs.
 
  @param repository - absolute repository path
 
- @returns task names such as `//package/a/b:lint:clippy`, each with its command
+ @returns task names such as `//package/a/b:lint:clippy`, each with its command and task dependencies
 
- @throws SubprocessError when `mise tasks ls` fails or runs past its bound
+ @throws SubprocessError when `pants list` or `pants peek` fails or runs past its bound
 
- @throws Error when its output is not a JSON list
+ @throws Error when Pants prints something other than a JSON list
 
  @example
  ```ts
  const tasks = await listTasks('/var/home/user/Monochromatic',);
  ```
  */
-export async function listTasks(repository: string,): Promise<readonly ListedTask[]> {
-  /**
-   What `mise tasks ls --all --json` printed.
-   */
-  const { stdout, } = await spawn(
-    'mise',
-    [
-      'tasks',
-      'ls',
-      '--all',
-      '--json',
-    ],
-    {
-      cwd: repository,
-      timeout: TASK_LISTING_TIMEOUT_MS,
-    },
-  );
-  /**
-   The parsed list.
-   */
-  const tasks: unknown = JSON.parse(stdout,);
-  if (!Array.isArray(tasks,))
-    throw new Error('mise tasks ls --all --json printed something other than a JSON list',);
-  return tasks.filter(hasTaskName,)
-    .map(function listed(task,) {
-      return {
-        name: task.name,
-        command: taskCommandOf(task,),
-      };
-    },);
+export function listTasks(repository: string,): Promise<readonly ListedTask[]> {
+  return listPantsTasks(repository,);
 }
 
 /**

@@ -1,6 +1,6 @@
 /**
  Guards that every package declaring `lint:detekt` reaches that task from its own `lint` task, which is how the root
- `mise run lint` aggregate enforces the monorepo KDoc rule: the root lint fans out to each package's `lint` and does
+ `lint` aggregate enforces the monorepo KDoc rule: the root lint fans out to each package's `lint` and does
  not list `lint:detekt` itself, so a package whose `lint` skips detekt lets undocumented Kotlin pass the aggregate.
  */
 
@@ -19,7 +19,7 @@ import { resolveMise, } from './build-and-test-fixture.ts';
 //region Fixtures
 
 /**
- One task declared by `mise tasks --json`.
+ One task declared by the task listing.
  */
 type DeclaredTask = {
   readonly depends?: readonly string[];
@@ -55,9 +55,9 @@ const LINT_TASK_SUFFIX = ':lint';
 const MILLISECONDS_PER_SECOND = 1_000;
 
 /**
- Seconds `mise tasks --json` may take; it answers the whole graph in about a second warm.
+ Seconds the task listing may take; it answers the whole graph in about a second warm.
  */
-const MISE_ANSWER_SECONDS = 120;
+const TASK_LISTING_SECONDS = 120;
 
 /**
  `execFile` with a promise result, typed through Node's own adapter contract.
@@ -143,7 +143,7 @@ function reaches({
  Reads the full mise task listing and indexes it by task name.
  */
 async function miseTasksByName(): Promise<ReadonlyMap<string, DeclaredTask>> {
-  /** The mise executable on PATH, as the repository's task tests resolve it. */
+  /** The task-runner executable on PATH, as the repository's task tests resolve it. */
   const mise = await resolveMise();
   /** The listing's JSON output. */
   const ended = await execFileAsync(mise, [
@@ -156,7 +156,7 @@ async function miseTasksByName(): Promise<ReadonlyMap<string, DeclaredTask>> {
     encoding: 'utf8',
     killSignal: 'SIGKILL',
     maxBuffer: 64 * 1_024 * 1_024,
-    timeout: MISE_ANSWER_SECONDS * MILLISECONDS_PER_SECOND,
+    timeout: TASK_LISTING_SECONDS * MILLISECONDS_PER_SECOND,
   },);
   const listing = JSON.parse(ended.stdout,) as readonly (DeclaredTask & { readonly name: string })[];
   return new Map(listing.map((task,) => [task.name, task,]),);
@@ -170,7 +170,7 @@ async function miseTasksByName(): Promise<ReadonlyMap<string, DeclaredTask>> {
 const tasksByName = await miseTasksByName();
 
 /**
- Repository-relative paths of every package declaring `lint:detekt` in its mise tasks.
+ Repository-relative paths of every package declaring `lint:detekt` in its task listing.
  */
 const kotlinPackages: readonly KotlinPackage[] = [...tasksByName.keys(),]
   .filter((name,) => name.startsWith('//package/',) && name.endsWith(DETEKT_TASK_SUFFIX,),)

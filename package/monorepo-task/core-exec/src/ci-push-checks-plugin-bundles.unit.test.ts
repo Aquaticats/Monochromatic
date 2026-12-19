@@ -509,7 +509,7 @@ await describe({
           fn: async () => {
             expect(pluginNameOf({ plugin: GUARDRAIL, },),).toBe('guardrail',);
             expect(pluginBuildTaskOf({ plugin: GUARDRAIL, },),).toBe(`//${GUARDRAIL}:build`,);
-            expect(pluginBuildCommandOf({ plugin: GUARDRAIL, },),).toBe(`mise run //${GUARDRAIL}:build`,);
+            expect(pluginBuildCommandOf({ plugin: GUARDRAIL, },),).toBe(`pants --no-pantsd export-codegen //${GUARDRAIL}:build`,);
           },
         },),
       ],
@@ -670,7 +670,7 @@ await describe({
             /**
              The command the red lines must name.
              */
-            const command = `mise run //${GUARDRAIL}:build`;
+            const command = `pants --no-pantsd export-codegen //${GUARDRAIL}:build`;
             expect(result.errors.length,).toBe(3,);
             expect(result.errors[0],).toContain(`plugin guardrail (${GUARDRAIL})`,);
             expect(result.errors[0],).toContain(GUARDRAIL_FILE,);
@@ -701,7 +701,7 @@ await describe({
             expect(errors,).toContain('build error line',);
             expect(errors,).toContain(`plugin guardrail (${GUARDRAIL})`,);
             expect(errors,).toContain('exit status 1',);
-            expect(errors,).toContain(`mise run //${GUARDRAIL}:build`,);
+            expect(errors,).toContain(`pants --no-pantsd export-codegen //${GUARDRAIL}:build`,);
             expect(result.gitRequests.filter(function isStatus(request,) {
               return request.args[0] === 'status';
             },).map(function folderOf(request,) {
@@ -793,7 +793,7 @@ await describe({
             },);
             expect(statusFailed.status,).toBe(FAILED_STATUS,);
             expect(statusFailed.errors.join('\n',),).toContain(`plugin guardrail (${GUARDRAIL})`,);
-            expect(statusFailed.errors.join('\n',),).toContain(`mise run //${GUARDRAIL}:build`,);
+            expect(statusFailed.errors.join('\n',),).toContain(`pants --no-pantsd export-codegen //${GUARDRAIL}:build`,);
           },
         },),
       ],
@@ -853,7 +853,7 @@ await describe({
             const red = await runProgramWith({ replacement: 'export const value = 2;\n', },);
             expect(red.status,).toBe(FAILED_STATUS,);
             expect(red.stderr,).toContain('index.mjs',);
-            expect(red.stderr,).toContain(`mise run //${GUARDRAIL}:build`,);
+            expect(red.stderr,).toContain(`pants --no-pantsd export-codegen //${GUARDRAIL}:build`,);
             expect(red.stderr,).toContain('plugin guardrail',);
           },
         },),

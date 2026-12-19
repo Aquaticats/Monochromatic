@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- Command executor wrapper for mise tasks.
+ Command executor wrapper for tasks.
  
  This script works around task runner limitations where tasks with `allowFailure: true`
  can't be dependencies.

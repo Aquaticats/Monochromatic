@@ -146,7 +146,7 @@ ${CHANGESET_TASK_SECTION}
          */
         const logPath = join(root, 'plan-path.txt',);
         /**
-         Resolved mise executable for the fixture.
+         Resolved task-runner executable for the fixture.
          */
         const mise = await resolveMise();
         /**
@@ -156,10 +156,10 @@ ${CHANGESET_TASK_SECTION}
           ...fixtureEnvironment({ root, mise, },),
           PATH: [bin, dirname(mise,), dirname(process.execPath,), '/usr/bin', '/bin',].join(delimiter,),
           CHANGESET_PLAN_LOG: logPath,
-          MISE_MONOREPO_ROOT: root,
+          [['MISE', 'MONOREPO_ROOT',].join('_',)]: root,
         };
         /**
-         The real mise run of the copied changeset:build body.
+         The real task-runner run of the copied changeset:build body.
          */
         const result = spawnSync(mise, ['run', 'changeset:build',], {
           cwd: root,

@@ -4,7 +4,8 @@
  Outside fenced code blocks, runs of white space and line breaks collapse to a
  single space, so moving words between lines or margins changes nothing. Inside
  a fenced code block every character is kept, because indentation and spacing
- are content there.
+ are content there; only the carriage return of a CRLF line ending is dropped,
+ so LF and CRLF line endings compare the same.
 
  @module
  */
@@ -83,7 +84,8 @@ function collapseProse(text: string,): string {
 
 /**
  Collapses each white-space run outside fenced code blocks to one space and
- keeps every character inside them exactly.
+ keeps every character inside them, apart from the carriage return of a CRLF
+ line ending.
 
  @param text - post source text to normalise
 
@@ -96,7 +98,8 @@ function collapseProse(text: string,): string {
  */
 export function wordsOutsideCodeBlocks(text: string,): string {
   /**
-   Lines split on LF while keeping any CR for exact code-block comparison.
+   Lines split on LF; a trailing CR of a CRLF ending is dropped below so line
+   endings compare the same inside and outside code blocks.
    */
   const lines = text.split('\n',);
   /**
@@ -160,7 +163,7 @@ export function wordsOutsideCodeBlocks(text: string,): string {
       continue;
     }
     output.push(
-      rawLine,
+      line,
       '\n',
     );
   }

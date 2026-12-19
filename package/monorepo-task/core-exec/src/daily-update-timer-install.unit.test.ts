@@ -1,5 +1,6 @@
 /**
- What `mise run chromapm:timer:install` leaves behind when one of its systemd commands fails: the units are written and
+ What `pants --no-pantsd export-codegen //:chromapm.timer.install` leaves behind when one of its systemd commands fails:
+ the units are written and
  the timer is not enabled, and the install has to say so and name the one command that finishes the job.
 
  The defect these controls hold: the units are rendered and written before the verification, the reload and the enable, so
@@ -329,6 +330,14 @@ await describe({
                 'systemctl --user daemon-reload',
                 `systemctl --user enable --now ${TIMER_UNIT_NAME}`,
               ],);
+            /**
+             Service unit the install wrote.
+             */
+            const service = await readFile(join(fixture.unitDirectory, SERVICE_UNIT_NAME,), 'utf8',);
+            expect(service,).not.toContain('@MISE@',);
+            expect(service,).not.toContain('@',);
+            expect(service,).toContain('/package/environment/launcher/src/bin/launcher.ts exec -- node',);
+            expect(service,).toContain('/package/monorepo-task/core-exec/src/daily-update.ts',);
           },
         },),
         it({

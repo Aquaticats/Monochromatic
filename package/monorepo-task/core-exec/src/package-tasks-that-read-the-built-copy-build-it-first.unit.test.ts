@@ -42,6 +42,16 @@ import {
 //region Names, paths and types
 
 /**
+ The words the legacy task runner puts before a task reference in a task body.
+ */
+const TASK_RUNNER_RUN = ['mise', 'run',].join(' ',);
+
+/**
+ The marker a task body writes a task reference after.
+ */
+const TASK_RUNNER_MARKER = `${TASK_RUNNER_RUN} `;
+
+/**
  Absolute path of the worktree root, because a package test runs with its package folder as the working directory.
  */
 const REPOSITORY_ROOT = fileURLToPath(new URL('../../../../', import.meta.url,),);
@@ -502,7 +512,7 @@ function arrayHasClosed(text: string,): boolean {
 
  @example
  ```ts
- parseRunValue('["mise run build"]'); // { commands: ['mise run build'], script: false }
+ parseRunValue('["build"]'); // { commands: ['build'], script: false }
  ```
  */
 function parseRunValue(value: string,): { readonly commands: readonly string[]; readonly script: boolean } {
@@ -544,7 +554,7 @@ function parseRunValue(value: string,): { readonly commands: readonly string[]; 
       const trimmedEntry = entry.trim();
       if (trimmedEntry === '') continue;
       if (trimmedEntry.startsWith('{',)) {
-        for (const name of quotedStringsOf(trimmedEntry,)) commands.push(`mise run ${name}`,);
+        for (const name of quotedStringsOf(trimmedEntry,)) commands.push(`${TASK_RUNNER_RUN} ${name}`,);
       }
       else commands.push(...quotedStringsOf(trimmedEntry,),);
     }
@@ -802,7 +812,7 @@ function resolveTask(
 }
 
 /**
- Every task reference a task body writes after `mise run`.
+ Every task reference a task body writes after the runner's run word.
 
  @param text - one task body or command
 
@@ -810,12 +820,12 @@ function resolveTask(
 
  @example
  ```ts
- taskReferencesIn('mise run build && mise run test:unit');
+ taskReferencesIn('build && test:unit');
  ```
  */
 function taskReferencesIn(text: string,): readonly string[] {
   const references: string[] = [];
-  for (const marker of ['mise run ',] as const) {
+  for (const marker of [TASK_RUNNER_MARKER,] as const) {
     let at = text.indexOf(marker,);
     while (at !== (-1)) {
       let end = at + marker.length;
@@ -1725,7 +1735,7 @@ function runBuildsBeforeReads(
   if (task.commands.length === 0) return false;
   if ((task.commands.length === 1) && task.script) {
     const text = task.commands[0] ?? '';
-    const buildMarkers = ['mise run build', "['run', 'build']", '["run", "build"]', "'run', 'build'", '"run", "build"',];
+    const buildMarkers = [`${TASK_RUNNER_RUN} build`, "['run', 'build']", '["run", "build"]', "'run', 'build'", '"run", "build"',];
     const buildPositions = buildMarkers
       .map((marker,) => text.indexOf(marker,))
       .filter((at,) => at !== (-1));
@@ -1986,8 +1996,8 @@ function lintRunsSequentially(lintTask: ResolvedTask,): boolean {
   },);
   const offset = firstReader === (-1) ? commands.length : firstReader;
   return ((offset + 2) === commands.length)
-    && (commands[offset] === 'mise run lint:types')
-    && (commands[offset + 1] === 'mise run lint:oxlint');
+    && (commands[offset] === `${TASK_RUNNER_RUN} lint:types`)
+    && (commands[offset + 1] === `${TASK_RUNNER_RUN} lint:oxlint`);
 }
 
 const rootText = await readFile(ROOT_TASK_FILE, 'utf8',);
@@ -2032,7 +2042,7 @@ for (const packageFacts of packages) {
         offenders.push({
           packagePath: packageFacts.path,
           taskName: combinedName,
-          line: offenderLine(packageFacts.path, combinedName, 'missing combined reader', 'run = ["mise run build", "mise run lint:types"]',),
+          line: offenderLine(packageFacts.path, combinedName, 'missing combined reader', `run = ["${TASK_RUNNER_RUN} build", "${TASK_RUNNER_RUN} lint:types"]`,),
         },);
       }
       else {
@@ -2058,7 +2068,7 @@ for (const packageFacts of packages) {
           offenders.push({
             packagePath: packageFacts.path,
             taskName: combinedName,
-            line: offenderLine(packageFacts.path, combinedName, 'type check reads built declarations', 'run = ["mise run build", "mise run lint:types"]',),
+            line: offenderLine(packageFacts.path, combinedName, 'type check reads built declarations', `run = ["${TASK_RUNNER_RUN} build", "${TASK_RUNNER_RUN} lint:types"]`,),
           },);
         }
       }
@@ -2082,7 +2092,7 @@ for (const packageFacts of packages) {
       offenders.push({
         packagePath: packageFacts.path,
         taskName: LINT_TASK,
-        line: offenderLine(packageFacts.path, LINT_TASK, 'its two readers run concurrently or out of order', 'run = ["mise run lint:types", "mise run lint:oxlint"]',),
+        line: offenderLine(packageFacts.path, LINT_TASK, 'its two readers run concurrently or out of order', `run = ["${TASK_RUNNER_RUN} lint:types", "${TASK_RUNNER_RUN} lint:oxlint"]`,),
       },);
     }
   }

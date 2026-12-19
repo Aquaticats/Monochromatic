@@ -5,7 +5,7 @@
 
  @example
  ```bash
- mise run lint:agents-rules
+ pants --no-pantsd export-codegen //:lint.agents-rules
  ```
  */
 
@@ -63,9 +63,7 @@ export async function runLintAgentsRules({ root, }: { readonly root: string; },)
 /**
  The checkout root this run checks.
  */
-const root = process.env
-  .MISE_MONOREPO_ROOT
-  ?? process.cwd();
+const root = process.cwd();
 
 if (import.meta.main) {
   process.exitCode = await runLintAgentsRules({ root, },);

@@ -33,19 +33,20 @@ import {
 import {
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
-  miseExec,
-  miseTask,
+  launcherExec,
+  pantsTask,
   type PathSelector,
   RESOLVE_TIMEOUT_MS,
   type UpdateGroup,
 } from './daily-update-plan-shapes.ts';
 
 export {
+  ENVIRONMENT_LAUNCHER_SCRIPT,
   INSTALL_AGAIN_FROM_THE_RESTORED_LOCK,
   INSTALL_TIMEOUT_MS,
   MILLISECONDS_PER_SECOND,
-  miseExec,
-  miseTask,
+  launcherExec,
+  pantsTask,
   type PathSelector,
   type PeerHold,
   RESOLVE_TIMEOUT_MS,
@@ -127,7 +128,7 @@ export function dailyUpdateGroups({
           name: 'update and install the repository toolchain',
           commands: [
             {
-              ...miseTask({
+              ...pantsTask({
                 task: 'chromapm:update',
                 timeoutMs: RESOLVE_TIMEOUT_MS,
               },),
@@ -136,7 +137,7 @@ export function dailyUpdateGroups({
               holdsTools: true,
             },
             {
-              ...miseTask({
+              ...pantsTask({
                 task: 'chromapm:install',
                 timeoutMs: INSTALL_TIMEOUT_MS,
               },),
@@ -148,7 +149,7 @@ export function dailyUpdateGroups({
             // The Dylint library `rust/avoidable-closure` reads its compiler from a generated toolchain file, so a lock
             // move and the file that follows it are one commit; a run that skipped this would leave the file naming
             // last night's nightly, which the file's own control refuses.
-            miseTask({
+            pantsTask({
               task: 'chromapm:rust-toolchain-file',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
@@ -158,7 +159,7 @@ export function dailyUpdateGroups({
             // section "The owner's answers on `playwright.Dockerfile`"). The `FROM` line's Playwright version follows
             // `pnpm-lock.yaml` in the dependency group below. The file is in `touches`, so a step that fails puts it
             // back with the lock.
-            miseTask({
+            pantsTask({
               task: 'chromapm:playwright-dockerfile-bun-pin',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
@@ -182,14 +183,14 @@ export function dailyUpdateGroups({
           name: 'update and install the machine-global toolchain',
           commands: [
             {
-              ...miseTask({
+              ...pantsTask({
                 task: 'chromapm:update:global',
                 timeoutMs: RESOLVE_TIMEOUT_MS,
               },),
               holdsTools: true,
             },
             {
-              ...miseTask({
+              ...pantsTask({
                 task: 'chromapm:install:global',
                 timeoutMs: INSTALL_TIMEOUT_MS,
               },),
@@ -210,7 +211,7 @@ export function dailyUpdateGroups({
         declarations: WORKSPACE_FILE,
         lock: PNPM_LOCK_FILE,
         record: DEPENDENCY_HOLDS_FILE,
-        refresh: miseExec({
+        refresh: launcherExec({
           words: [
             'pnpm',
             'install',
@@ -222,7 +223,7 @@ export function dailyUpdateGroups({
         {
           name: 'update the pnpm lock',
           commands: [{
-            ...miseTask({
+            ...pantsTask({
               task: 'deps:update',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
@@ -235,7 +236,7 @@ export function dailyUpdateGroups({
         },
         {
           name: 'update the Cargo locks',
-          commands: [miseExec({
+          commands: [launcherExec({
             words: [
               'cargo-shadow',
               'update',
@@ -248,16 +249,16 @@ export function dailyUpdateGroups({
         {
           name: 'tighten the catalogs, render the manifests, make every lock satisfy them',
           commands: [
-            miseTask({
+            pantsTask({
               task: 'catalog:tighten',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
-            miseTask({
+            pantsTask({
               task: 'sync:files',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             {
-              ...miseExec({
+              ...launcherExec({
                 words: [
                   'pnpm',
                   'install',
@@ -272,7 +273,7 @@ export function dailyUpdateGroups({
             // install the release workflows run, so a lock left out of step fails here and the tail lands nothing
             // instead of failing a release days later (doc/troubleshooting/pnpm-frozen-install-validation-drift.md).
             {
-              ...miseExec({
+              ...launcherExec({
                 words: [
                   'pnpm',
                   'install',
@@ -283,7 +284,7 @@ export function dailyUpdateGroups({
               // It lays the tree down from the lock it finds before it refuses a lock that does not match the catalog.
               installsDependencies: true,
             },
-            miseExec({
+            launcherExec({
               words: [
                 'cargo-shadow',
                 'install',
@@ -299,7 +300,7 @@ export function dailyUpdateGroups({
             // rule in `file-enforcer.config.jsonc` covers a `Cargo.lock`, so `check:files` cannot see one.
             // The plain install already refuses and restores a stale lock, so this gate adds no verdict it could not
             // reach; what it adds is the verdict before the push, from the same command the gate would run after it.
-            miseExec({
+            launcherExec({
               words: [
                 'cargo-shadow',
                 'install',
@@ -307,14 +308,14 @@ export function dailyUpdateGroups({
               ],
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
-            miseTask({
+            pantsTask({
               task: 'check:files',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
             // The Pants sandbox manifest records the store entries of the installed dependencies, so it follows the
             // lock and node_modules the step above just left final; it is in `DEPENDENCY_FILES`, so a later failure
             // restores it with the lock and the commit lands both together.
-            miseTask({
+            pantsTask({
               task: '//package/monorepo-task/pants-build:write:sandbox-deps',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
@@ -341,7 +342,7 @@ export function dailyUpdateGroups({
             // verification a cache entry of its own, since no record written before it holds one, so the gate runs and
             // fetches instead of answering from the verdict those two installs recorded
             // (pnpm/crates/resolving-npm-resolver/src/create_npm_resolution_verifier.rs:438-497).
-            miseExec({
+            launcherExec({
               words: [
                 'pnpm',
                 'install',
@@ -359,7 +360,7 @@ export function dailyUpdateGroups({
             // proof that stays the group's last word; when the registry has no image yet or does not answer, it says so,
             // leaves the line alone and succeeds so the night goes on. The file is in `touches`, so a step that fails
             // puts it back with the lock.
-            miseTask({
+            pantsTask({
               task: 'chromapm:playwright-dockerfile-image-pin',
               timeoutMs: INSTALL_TIMEOUT_MS,
             },),
@@ -372,7 +373,7 @@ export function dailyUpdateGroups({
             // `--reporter=ndjson` is what puts the gate's own answer in the journal: the default reporter prints the same
             // "passes supply-chain policies" line for a run that verified and for one that answered from a record, while
             // ndjson prints `"status":"done"` with the entry count or `"status":"cached"` with the record's instant.
-            miseExec({
+            launcherExec({
               words: [
                 'pnpm',
                 'install',

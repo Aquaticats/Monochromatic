@@ -80,8 +80,8 @@ export async function runHoldingTools({
   /**
    What its status and its `held` lines say.
 
-   The report is read from the command's standard output alone: `mise` writes the lines it says about the task around it
-   to standard error, and those are no lines of the report.
+   The report is read from the command's recovered standard output alone: the task runner writes its lifecycle lines
+   around it to standard error, and those are no lines of the report.
    */
   const reading = readUpdateReport({
     exitCode: outcome.exitCode,
