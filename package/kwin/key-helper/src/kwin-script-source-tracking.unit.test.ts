@@ -103,14 +103,14 @@ const filesTheBlanketPatternsMatch = ['contents/code/main.js', 'metadata.json',]
 
  @param cwd - disposable repository holding the root `.gitignore`
 
- @returns the pattern Git reports for the path or undefined when Git reports none
+ @returns the pattern Git reports for the path
 
  @example
  ```ts
  expect(reportedPattern('package/kwin/key-helper/kwin-script/metadata.json', cwd)).toBe('!/package/kwin/key-helper/kwin-script/metadata.json');
  ```
  */
-function reportedPattern(repositoryPath: string, cwd: string,): string | undefined {
+function reportedPattern(repositoryPath: string, cwd: string,): string {
   const [verdict,] = execFileSync(
     'git',
     ['check-ignore', '--no-index', '--verbose', '--', repositoryPath,],
