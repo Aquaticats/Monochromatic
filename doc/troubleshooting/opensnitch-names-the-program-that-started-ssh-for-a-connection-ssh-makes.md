@@ -43,7 +43,7 @@ which ended later and were read from GitHub itself,
 and it changed the places that spoke of the repository as a plan:
 the readiness check's item 7,
 the draft's "To Reproduce",
-and what the draft's do-not-file mark rests on.
+and what the draft's readiness rested on.
 That round filed nothing,
 touched the public repository nowhere,
 and left filing where the record puts it,
@@ -111,6 +111,18 @@ and left that commit unpushed for the coordinating session.
 It built and installed no kernel program here,
 changed no firewall rule,
 and filed nothing upstream.
+A ninth Pi round on 2026-12-19T18:06:26-05:00 prepared the filing the owner asked for:
+it forked `evilsocket/opensnitch` into `Aquaticat/opensnitch`,
+branched `fix/ebpf-exec-table-key-and-exit` from upstream `master` at `a1353848`,
+applied the record's patch,
+built it against Linux 6.0 and kernel 7.3.9 headers,
+and committed it as `Aquaticat` with commit `53505518a66c08b0527774286e9411380c216cf2`;
+it pushed the branch to the fork only,
+re-ran the duplicate,
+work-in-progress and trust searches on 2026-12-19,
+and wrote the filing texts beside this record.
+It opened no issue and no pull request,
+and changed no firewall rule.
 
 The first session measured the prompts,
 traced which process connects,
@@ -126,8 +138,11 @@ and wrote the steps an install on the workstation would take.
 
 The earlier two-change patch was installed on the workstation on 2026-11-30,
 and the mended patch replaced it there on 2026-12-19;
-nothing was filed upstream.
-Filing is the owner's decision.
+nothing was filed upstream by the earlier rounds.
+The owner answered "File issue and pull request" on 2026-12-19,
+and the ninth round prepared both texts beside this record
+in the fork branch named in "Filing prepared on 2026-12-19";
+nothing was opened on the upstream tracker.
 
 Files beside this record:
 
@@ -141,6 +156,13 @@ Files beside this record:
   and removing and reporting an exit only at a program's last thread;
   the same mended change for `v1.8.0` and `v1.7.2` is in the mended folder's `patches/on-v1.8.0.patch`,
   built across upstream's build matrix and measured on rented machines.
+- [the issue to file](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md),
+  the upstream bug form's sections in order,
+  with both mended runs and the AI-assistance disclosure.
+- [the pull request to file](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md),
+  the change,
+  its measurements and limits,
+  and the AI-assistance disclosure.
 - [the probe](opensnitch-program-table-probe/README.md),
   the five programs,
   the arm runner,
@@ -1011,11 +1033,10 @@ earlier changes to it were made in that folder first and then copied there,
 while the mended patches and README of 2026-12-19 were prepared in its clone and copied back into that folder,
 and the runs of its workflow are counted in "Readiness check",
 item 7.
-Its public head is `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
-pushed on 2026-12-19T21:53Z,
-which run 50544995474 ran;
-the clone's README-only commit `ea06b7894c2a3ad3f2482644507b7b8d697ce240`
-is not pushed and the coordinating session publishes it.
+Its public head is `ea06b7894c2a3ad3f2482644507b7b8d697ce240`,
+whose only change from `6cacdc920e6e92b7a29708117e7ef614cc2d436f` is the README:
+run 50544995474 ran `6cacdc9`,
+and run 50549518546 ran `ea06b78`.
 One file in it named a path of this repository:
 its `README.md` linked this repository's record,
 under an account name that is not the poster's,
@@ -1881,7 +1902,13 @@ and its first run with it,
 ended as designed:
 the stock `v1.8.0` job judged the child as something else on 10 of 10 full-table tries at 1024 entries
 and failed on the step "Assert that the child is judged as itself",
-and the patched `v1.8.0` job judged it on 0 of 10 and passed it.
+and the patched `v1.8.0` job judged it on 0 of 10 and passed it at 793 entries.
+Its second run with the mended patch,
+[run 50549518546](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/50549518546),
+at commit `ea06b7894c2a3ad3f2482644507b7b8d697ce240`,
+ended the same way:
+the stock job failed on the asserting step at 10 of 10 full-table tries at 1024 entries,
+and the patched job passed at 0 of 10 with 618 entries in its `lru_hash` table.
 
 ## Installed on the workstation: 2026-11-30T15:36:12-05:00
 
@@ -2041,16 +2068,6 @@ the watch would then be started again from its script.
 
 - Whether the workstation's own stale entries are the entries of programs that exec from a thread,
   which needs one look at its table's keys as root.
-- The second run of the mended patches.
-  Run 50544995474,
-  on `v1.8.0`,
-  is the first,
-  with the stock job failing on the asserting step at 10 of 10 full-table tries at 1024 entries
-  and the patched job passing at 0 of 10;
-  the push of the public README fix commit `ea06b7894c2a3ad3f2482644507b7b8d697ce240`
-  is the second and belongs to the coordinating session.
-  The public repository's pushed head `6cacdc920e6e92b7a29708117e7ef614cc2d436f` carries the two mended patches,
-  and the staging folder matches the clone's README-only commit `ea06b78`.
 - The task-side form of `ends_thread_group` on a kernel before `6.16` was compiled in the matrix's `6.0` cells and never loaded;
   no kernel before `6.16` was booted.
 - A test in the repository for the key's two halves.
@@ -2090,14 +2107,18 @@ the watch would then be started again from its script.
 
 Nothing was filed,
 commented or opened as a pull request,
-in either round.
-Filing is the owner's decision.
+by the earlier rounds of this record.
+On 2026-12-19 the owner answered "File issue and pull request",
+and the ninth round prepared the issue and pull request texts beside this record
+and a branch in the fork `Aquaticat/opensnitch`,
+without opening either on the upstream tracker;
+section `Filing prepared on 2026-12-19` records what was prepared and checked.
 
 This section walks each item the troubleshooting skill asks for,
-as it stood on 2026-11-30 after the second round,
-and the readiness list in section `Upstream filing decision` says which items ran and which did not.
-No recommendation to file is made,
-and the paragraph on the risk to the poster is the one any filer should read first.
+and the readiness list says which items ran and which did not.
+The paragraph on the risk to the poster stands,
+and filing is the owner's decision,
+which the owner made on 2026-12-19.
 
 ### `.out-of-scope/` and the duplicate search
 
@@ -2182,12 +2203,9 @@ and what it holds,
 and why it is a near match whose direction is not shown,
 is under "The threads a second pass found,
 and this round read".
-Which way a report on it goes is not decided:
-whether anything about this fault is posted as a comment on #1526,
-or as a new issue of its own,
-is the owner's choice,
-no recommendation either way is made,
-and no comment draft is written out for the same reason.
+The owner chose a new issue with a pull request beside it on 2026-12-19;
+the duplicate search is above,
+and the new issue names #1526 as a related open thread.
 
 What no thread holds:
 the table's key being the thread group's id and the thread's id together,
@@ -2367,6 +2385,83 @@ The trust search on 2026-12-19 again finds no `CONTRIBUTING`,
 `ISSUE_TEMPLATE` and `workflows`,
 and `gh search code --repo evilsocket/opensnitch vouch` answers nothing;
 no AI-assistance policy was found.
+
+#### Re-read before filing on 2026-12-19
+
+After the owner's answer and before writing the filing texts,
+the same four searches were run again on 2026-12-19
+against `evilsocket/opensnitch` at `a1353848`,
+with `gh search issues` and `gh search prs`,
+open and closed,
+`--limit 100`:
+`execMap`,
+`execMap full`,
+`max_entries 1024`,
+`wrong process path fork exec`,
+`parent process path instead of child`,
+`sched_process_exit execMap`,
+`scp ssh process path`,
+`git-remote-https`,
+`execve`,
+`process path`,
+`full table`,
+`table full`,
+`opensnitch-procs`,
+`ebpf_prog`,
+`map`,
+`QueueEventsSize`,
+`incorrect process`,
+`child process`,
+`thread`,
+`LRU`,
+`pid_tgid`,
+`thread group`,
+`group_dead`,
+`exit tracepoint` and
+`forked child`.
+The counts match the re-read earlier on 2026-12-19:
+`execMap` issues open 1 (#1481) and closed 1 (#1315);
+`git-remote-https` issues 2 and 2 and pull requests 0 and 1 (#383);
+`execve` issues 2 and 7 and pull requests 0 and 1 (#188);
+`process path` issues 8 and 34 and pull requests open 1 (#1606);
+`child process` issues 1 and 5 and pull requests open 1 (#1708);
+`thread` issues 9 and 41 and pull requests 3 (#1707,
+#1708 and #1019) and 6;
+`opensnitch-procs` pull requests 0 and 2 (#1422 and #1498);
+`ebpf_prog` pull requests 0 and 6;
+`map` pull requests 2 (#1711 and #1699) and 5;
+`max_entries 1024` pull requests 0 and 1 (#1024);
+`LRU` issues closed 3 (#680,
+#46 and #297) and pull requests 0 and 0;
+`QueueEventsSize` issues 2 and 2;
+`incorrect process` issues 1 and 0;
+`full table`,
+`table full`,
+`pid_tgid`,
+`thread group`,
+`group_dead`,
+`exit tracepoint` and
+`forked child` answer 0 in both states on issues and pull requests;
+no answer names the table's key or its exit tracepoint.
+No issue or pull request was created or updated since 2026-12-19T00:00Z;
+the newest updated pull request is #1724 of 2026-12-11.
+The work-in-progress check found 47 open pull requests,
+and the files of every one name none of
+`ebpf_prog/opensnitch-procs.c`,
+`ebpf_prog/common.h`,
+`daemon/procmon/ebpf/events.go`,
+`daemon/procmon/ebpf/find.go`
+or `daemon/procmon/cache_events.go`.
+`master` is still `a1353848` of 2026-07-26,
+the last commit touching `ebpf_prog/opensnitch-procs.c` is still `41525b83` of 2026-02-17,
+no upstream branch differs on that file,
+and the only new fork is `Aquaticat/opensnitch`,
+created for this filing;
+the earlier forks `Manoj7ar/opensnitch` and `franzos/opensnitch` carry no change of this kind.
+The trust check again finds no `CONTRIBUTING`,
+`VOUCHED`,
+pull-request template or trust workflow in the repository,
+and `gh search code --repo evilsocket/opensnitch vouch` answers nothing.
 
 ### Prior art read in full, on the day
 
@@ -2610,6 +2705,20 @@ recorded in section `Trust and blocklist search`,
 and it is a contributor's opinion and not a policy.
 Absence of a policy is not a welcome.
 Check the live repository again on the day of any posting.
+Re-checked on 2026-12-19 before the filing texts were written,
+against `a1353848`:
+the root tree holds no `CONTRIBUTING`,
+`VOUCHED` or similar file;
+`.github` holds `FUNDING.yml`,
+`ISSUE_TEMPLATE` and `workflows`,
+with no pull-request template,
+nothing at `CONTRIBUTING.md`,
+`CODE_OF_CONDUCT.md`,
+`CODEOWNERS` or `dependabot.yml`,
+no changeset rule and no disclosure footer;
+the three issue templates are unchanged;
+`gh search code --repo evilsocket/opensnitch vouch` answered nothing;
+and no AI-assistance policy was found.
 
 ### The six constraints
 
@@ -3294,14 +3403,12 @@ an item that did not run says so.
       their step printed no ruleset,
       so their own logs cannot show the rules were there.
 8.  Verdict.
-    No recommendation to file.
-    Filing is the owner's decision,
+    The owner answered "File issue and pull request" on 2026-12-19,
     and any post carries a person's name to strangers,
     with the risk set out in "Risk to the poster".
-    What the public runs remove of the reasons the draft is marked do not file as-is,
+    What the public runs remove of the reasons the draft was not ready to file,
     and what still stands,
-    is written in "Draft issue:
-    do not file as-is".
+    is written in "Draft issue".
 
 #### Re-walked on 2026-12-19
 
@@ -3343,7 +3450,8 @@ marked with what holds on 2026-12-19.
 4.  What automation does to a new filing.
     2026-12-19:
     stands as read on 2026-11-30 from the three workflow files;
-    no new workflow was read and no filing is made.
+    no new workflow was read,
+    and the filing texts were written later that day.
 5.  The duplicate search,
     the work-in-progress check and the trust search,
     again on the day.
@@ -3355,7 +3463,7 @@ marked with what holds on 2026-12-19.
     no upstream branch or fork carries a matching change,
     and the trust search again finds no policy or trust list.
     The cited code still exists on the default branch at `a1353848`,
-    and no filing is made;
+    and the filing texts were written from these results;
     a poster re-runs these on the day they post.
 6.  The draft's reproduction run exactly as written.
     2026-12-19:
@@ -3377,19 +3485,62 @@ marked with what holds on 2026-12-19.
     its changed files,
     commit message and author line were read and hold none of the forbidden content.
     Run 50544995474,
-    on `v1.8.0`,
+    on `v1.8.0` at commit `6cacdc9`,
     is the first mended run:
     the stock job failed on the asserting step at 10 of 10 full-table tries at 1024 entries,
-    and the patched job passed at 0 of 10.
-    The second mended run is owed on the push of the clone's README-only commit `ea06b78`,
-    which is not pushed because publication belongs to the coordinating session;
-    the staging folder matches `ea06b78` file for file.
+    and the patched job passed at 0 of 10 at 793 entries.
+    Run 50549518546,
+    on `v1.8.0` at commit `ea06b78`,
+    whose only change from `6cacdc9` is the README,
+    is the second mended run:
+    the stock job failed on the asserting step at 10 of 10 full-table tries at 1024 entries,
+    and the patched job passed at 0 of 10 at 618 entries.
+    The staging folder matches `ea06b78` file for file.
 8.  Verdict.
     2026-12-19:
-    no recommendation to file;
-    filing is the owner's decision,
-    with the risk in "Risk to the poster" beside it.
-    The draft stays marked do not file as-is.
+    the owner answered "File issue and pull request",
+    and the filing texts and fork branch were prepared without opening either;
+    the risk in "Risk to the poster" stands beside the filing.
+    The draft is ready to file.
+
+#### Filing prepared on 2026-12-19
+
+The owner answered "File issue and pull request" on 2026-12-19
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "The IVPN and OpenSnitch reports are filed"),
+and a ninth Pi round on 2026-12-19 prepared the filing without opening it.
+
+- Fork: `Aquaticat/opensnitch`, created on 2026-12-19.
+- Branch: `fix/ebpf-exec-table-key-and-exit`,
+  from upstream `master` at `a1353848ba1b660320e90cefea782c3fba272c00`.
+- Commit: `53505518a66c08b0527774286e9411380c216cf2`,
+  author and committer `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`,
+  the record's patch applied to `ebpf_prog/opensnitch-procs.c`,
+  70 insertions and 5 deletions.
+- Push: the branch to the fork only;
+  the upstream remote's push URL is disabled.
+- Issue and pull request: texts written beside this record,
+  [the filing issue](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md) and
+  [the filing pull request](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md);
+  neither was opened.
+
+Builds run on 2026-12-19:
+- `ebpf_prog/opensnitch-procs.c` with the patch built in an Ubuntu 26.04 container
+  against Linux 6.0 headers, compiling the pre-6.16 `signal->live` form, exit 0.
+  Upstream's `utils/packaging/build_modules.sh 6.0` first failed on its GitHub download
+  with `ERROR 429: Too Many Requests`,
+  so the Linux 6.0 source came from kernel.org and the same steps ran by hand.
+- The patched file built with the local kernel 7.3.9 headers,
+  LLVM 22 and `-DCC_USING_FENTRY`, exit 0;
+  the stock file built in the same configuration, exit 0.
+- No kernel program was loaded and no firewall rule changed.
+- All 36 links in the two filing texts were opened in `agent-browser` on 2026-12-19:
+  every upstream and Linux selection landed on the lines quoted and matched the file at its commit,
+  every public selection landed on its text,
+  and the issue comments and run pages loaded.
+
+The duplicate, work-in-progress and trust searches were run again before writing the texts
+and are recorded under "Re-read before filing on 2026-12-19".
 
 ### Risk to the poster
 
@@ -3406,11 +3557,11 @@ contributor's closing of his own pull request (#1396).
 The maintainer's own answers on #1422 and #1498 read as judgements of the change,
 not of the assistance.
 That is not a welcome either.
-So no recommendation to file is made,
-and anyone who posts does it with their own name on it,
-after reading "Readiness check" item 7 and the risk above.
+The owner made the decision to file on 2026-12-19,
+and anyone who posts does it from the account with the risk above,
+after reading "Readiness check" item 7.
 
-### Draft issue: do not file as-is
+### Draft issue
 
 The form's own fields are answered in the draft from the runs and the machines that made them:
 OpenSnitch `v1.8.0`,
@@ -3421,12 +3572,15 @@ no window manager,
 because there is no graphical session,
 and each machine's own kernel line,
 with the hosted runner's host name left out.
-So no field of the finding is left for the poster to answer;
-what is theirs is the day's re-check of the tracker and the choice to post.
+So no field of the finding is left for the poster to answer.
 This draft reports the finding,
 which a poster can state without an incident of their own.
-It is marked do not file as-is,
-and the public repository's runs and this round change which reasons for that mark stand.
+The owner answered "File issue and pull request" on 2026-12-19;
+the final issue text is [the filing issue](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md),
+which adds runs 31 and 32 and the AI-assistance disclosure to the draft below,
+and the pull request text is [the filing pull request](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md).
+The fenced draft below is kept as the text the last gate read checked,
+with its semantic line breaks and its run 31 count.
 
 What the public runs remove:
 
@@ -3451,10 +3605,10 @@ What the public runs remove:
   28 and 29);
   run 3 is red on that step as well and counts nothing,
   its step stopping with exit code 2.
-  Run 31,
-  the first with the mended patches,
-  is red on its stock asserting step at 10 of 10 tries
-  and green on its patched job at 0 of 10.
+  Runs 31 and 32,
+  the two with the mended patches,
+  are red on their stock asserting step at 10 of 10 tries
+  and green on their patched jobs at 0 of 10.
   So a maintainer can see the fault and the mend without building anything
   ("Readiness check",
   item 7).
@@ -3513,20 +3667,20 @@ What stands:
   Whether every file it published had been read before that switch is not recorded here.
 - The output of `opensnitchd -check-requirements` is now in the draft's "Post error logs" section,
   from the clean rented machine's run kept in the mended folder's `outputs/the-machine/check-requirements-plain.txt`.
-- Whether the posted text says that an AI agent wrote it and ran the measurements is not decided.
-  No file of OpenSnitch's asks for such a line either way,
-  the public repository's README already says it,
-  and the choice is the owner's.
-- Whether a report goes to the open thread #1526 or stands alone as a new issue is not decided.
-  The duplicate search is written in "Upstream filing decision",
-  the thread is named there and in the draft as related,
-  and no recommendation either way is made.
-- The draft carries no sentence about a pull request.
-  The offer the earlier text ended with is deleted,
-  and whether an issue goes up with a pull request beside it is the owner's choice,
-  so the draft states neither.
-- Filing is the owner's decision,
-  and any post carries a person's name to strangers,
+- The posted text discloses AI assistance:
+  the owner's answer of 2026-12-19 asks for the disclosure,
+  and both filing files name the AI rounds,
+  the second AI gate read and what the owner authorized.
+- The filing stands alone as a new issue and names #1526 as a related open thread;
+  the owner chose an issue and a pull request,
+  and the duplicate search is in "Upstream filing decision".
+- The owner chose an issue and a pull request together on 2026-12-19;
+  the pull request text is [the filing pull request](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-pull-request.md),
+  and the issue names the patch in its Additional context.
+- Filing is the owner's decision;
+  the owner answered "File issue and pull request" on 2026-12-19,
+  and the ninth round prepared the fork branch and both filing texts without opening them;
+  any post carries a person's name to strangers,
   with the risk set out in "Risk to the poster".
 
 #### The text as it would be posted
@@ -3558,9 +3712,8 @@ and its body keeps the `###` headings of upstream's `bug_report.md`.
 That jump from one `#` to `###` is what `markdown_headings.rs` flags;
 the owner ruled on 2026-12-19 to keep the template's headings because the template is the target's intake,
 and no lint run is claimed for the draft.
-What is not this record's to supply is the day's re-check of the tracker against the day of posting,
-and the choice to post.
-No recommendation to file is made.
+The owner answered "File issue and pull request" on 2026-12-19,
+and the final text to post is [the filing issue](opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.filing-issue.md).
 
 ~~~md
 # [Bug Report] eBPF exec table full: the daemon names a forked child as the program that forked it
