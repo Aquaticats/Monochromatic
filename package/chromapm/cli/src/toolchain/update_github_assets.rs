@@ -341,9 +341,7 @@ fn score(
     } else if !says_linux(&lower) {
         return None;
     }
-    let Some(cpu_points) = says_cpu(&lower, platform) else {
-        return None;
-    };
+    let cpu_points = says_cpu(&lower, platform)?;
     // What:     `says_musl` holds whether the lowercased name mentions `musl` at all;
     //           `is_musl(platform) && !says_musl` is true only for a platform whose id ends `-musl`
     //           when the name says the other C library or names no C library.

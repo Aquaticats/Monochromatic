@@ -567,11 +567,11 @@ fn a_lock_artifact_row_for_macos_arm64_is_accepted_and_macos_x64_is_refused() {
             .any(|(platform, _)| return platform == "macos-arm64")),
         "the decoded lock keeps the macOS arm64 row"
     );
-    let artifacts = value["tools"]["node"]["artifacts"]
+    let edited_artifacts = value["tools"]["node"]["artifacts"]
         .as_object_mut()
         .expect("artifact rows");
-    artifacts.remove("macos-arm64");
-    artifacts.insert("macos-x64".to_string(), row);
+    edited_artifacts.remove("macos-arm64");
+    edited_artifacts.insert("macos-x64".to_string(), row);
     let error = parse_lock(ScopeKind::Repo, &value.to_string(), "chromapm.lock.json")
         .expect_err("macos-x64 is not a platform id");
     assert!(error.text().contains("macos-x64"), "{error}");
