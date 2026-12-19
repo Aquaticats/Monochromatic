@@ -5,21 +5,52 @@ or prints shell assignments that carry the same environment.
 
 Status:
 unapproved and non-final.
-Written on branch `feat/environment-launcher-and-neutral-declarations` on 2026-12-19.
+Written on branch `feat/environment-launcher-and-neutral-declarations` on 2026-12-19;
+updated for the checkout command on branch `fix/environment-launcher-command-starts-without-mise`.
 Checked:
 its unit suite,
-its lint tasks and one `exec -- node --version` run in a clean
-fixture without Mise.
+its lint tasks,
+a clean clone without Mise runs `./node_modules/.bin/launcher exec -- node --version` and
+`./node_modules/.bin/launcher exec -- pants --version`,
+and the repository command guard passes.
 Open:
-the callers and the Mise configuration stay in place until their own steps of
+the callers named in
 [`doc/planning/the-end-of-mise.md`](../../../doc/planning/the-end-of-mise.md)
-remove them.
+keep their own steps.
 
 ## Use
 
+From the checkout root,
+a person runs the environment launcher through the pnpm shim the documented install writes:
+
 ```sh
+./node_modules/.bin/launcher exec -- node --version
+```
+
+That shim exists because the root `package.json` depends on this package.
+This package's `bin` names the TypeScript source `src/bin/launcher.ts`.
+The package build also writes `dist/final/node/bin.mjs` as a launcher for that source beside the build,
+and `dist/final/node/bin.published.mjs` as the bundled program a packed archive carries through `publishConfig.bin`.
+
+A shell with `node_modules/.bin` and `.cache/chromapm-bin` on `PATH` runs the same command as:
+
+```sh
+export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 launcher exec -- node --version
 ```
+
+A systemd user unit uses absolute paths and needs no shell `PATH` or `node_modules/.bin` entry:
+set `WorkingDirectory` to the checkout and start the checkout's locked Node on the source entry.
+
+```ini
+[Service]
+WorkingDirectory=/path/to/Monochromatic
+ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+```
+
+`launcher exec -- node --version` from a shell in the checkout root works when `node_modules/.bin` is on `PATH`;
+from any other directory,
+name the checkout's absolute shim or source entry.
 
 The command requires `--` after `exec` and then one program name followed by its
 arguments.
@@ -35,8 +66,8 @@ and `126` for another start failure.
 Print shell assignments for the current shell instead:
 
 ```sh
-eval "$(launcher shell --shell bash)"
-launcher shell --shell fish | source
+eval "$(./node_modules/.bin/launcher shell --shell bash)"
+./node_modules/.bin/launcher shell --shell fish | source
 ```
 
 The owner chose an explicit command only,
@@ -48,7 +79,7 @@ Run the Slint language server through the launcher so it receives the repository
 including from an editor plugin that configures only a program and its arguments:
 
 ```sh
-launcher exec -- slint-lsp
+./node_modules/.bin/launcher exec -- slint-lsp
 ```
 
 ## What it reads

@@ -544,6 +544,9 @@ importers:
       '@monochromatic-dev/css-cli':
         specifier: workspace:*
         version: link:package/css/cli
+      '@monochromatic-dev/environment-launcher':
+        specifier: workspace:*
+        version: link:package/environment/launcher
       '@monochromatic-dev/git-clone-size-cli':
         specifier: workspace:*
         version: link:package/git-clone-size/cli

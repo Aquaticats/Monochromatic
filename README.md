@@ -207,9 +207,7 @@ The initial install provides Node,
 `file-enforcer`,
 Pants and the managed `chromapm` executable.
 Its checkout link lives in `.cache/chromapm-bin`.
-Put that folder on `PATH` for the checkout's tools,
-or run one program through the environment launcher,
-`launcher exec -- <program>`.
+Put that folder on `PATH` for the checkout's tools.
 In an existing checkout,
 run the following command to install the locked versions.
 
@@ -222,11 +220,33 @@ If it needs a download,
 it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
-Then install dependencies and build all packages:
+Then install dependencies and build all packages in two steps,
+because the build starts package tools from `node_modules/.bin`:
 
 ```sh
+pants --no-pantsd export-codegen //:prepare.pnpm
+export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
 pants --no-pantsd export-codegen //:prepareAndBuild
 ```
+
+That install writes the environment launcher's pnpm shim at `node_modules/.bin/launcher`.
+From the checkout root,
+run one program with the checkout's computed `PATH` and variables through it:
+
+```sh
+./node_modules/.bin/launcher exec -- node --version
+```
+
+A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
+A systemd user unit uses absolute paths and names the checkout in `WorkingDirectory`:
+
+```ini
+[Service]
+WorkingDirectory=/path/to/Monochromatic
+ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+```
+
+[The launcher README](package/environment/launcher/README.md) explains each form.
 
 ### Tool inventory and drift
 
@@ -257,8 +277,11 @@ installation routes and cleanup previews.
 ## Essential commands
 
 All builds and tasks use Pants over the committed `BUILD` files.
-Run one program with the checkout's computed `PATH` and variables through the environment launcher:
-`launcher exec -- <program>`.
+From the checkout root,
+run one program with the checkout's computed `PATH` and variables through the environment launcher:
+`./node_modules/.bin/launcher exec -- <program>`.
+A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher source,
+as shown in the [launcher README](package/environment/launcher/README.md).
 Never invoke raw tools (`tsc`,
 `tsdown`,
 `bun test`,
