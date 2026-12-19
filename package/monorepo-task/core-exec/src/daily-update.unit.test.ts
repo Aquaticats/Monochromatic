@@ -24,7 +24,7 @@ import {
   type DailyUpdateEffects,
   FILE_NOT_THERE,
   INSTALL_TIMEOUT_MS,
-  miseExec,
+  launcherExec,
   isAlive,
   renderUnit,
   selects,
@@ -249,7 +249,7 @@ function fakeWorld({
 
 /**
  Whether a command installs the dependency tree from the lock on disk, as pnpm's `install` forms do and as the update's
- own task does: `mise run deps:update` is `pnpm update --recursive --no-save`
+ own task does: `pants --no-pantsd export-codegen //:deps.update` is `pnpm update --recursive --no-save`
  (`package/deps-update/cli/src/update.ts:51-55`), which installed what it resolved before it failed on 2026-11-30
  (`doc/troubleshooting/pnpm-frozen-install-validation-drift.md:262-302`). `--lockfile-only` writes the lock alone and
  installs nothing (`doc/handover/config-oxlint-stale-plugin-bundle-issue-570.md:317`).
@@ -263,7 +263,7 @@ function installsDependencies(command: UpdateCommand,): boolean {
     return false;
   if (command.argv.includes('pnpm',) && command.argv.includes('install',))
     return true;
-  return command.argv.join(' ',) === ['mise', 'run', 'deps:update',].join(' ',);
+  return command.argv.includes('//:deps.update',);
 }
 
 /**
@@ -326,25 +326,25 @@ const PLAN_COMMANDS: readonly UpdateCommand[] = GROUPS.flatMap(function commands
  `main` before this branch, kept here so a change to them is a deliberate edit of this list.
  */
 const EVERY_COMMAND: readonly string[] = [
-  'mise run chromapm:update',
-  'mise run chromapm:install',
-  'mise run chromapm:rust-toolchain-file',
-  'mise run chromapm:playwright-dockerfile-bun-pin',
-  'mise run chromapm:update:global',
-  'mise run chromapm:install:global',
-  'mise run deps:update',
-  'mise exec -- cargo-shadow update',
-  'mise run catalog:tighten',
-  'mise run sync:files',
-  'mise exec -- pnpm install',
-  'mise exec -- pnpm install --frozen-lockfile',
-  'mise exec -- cargo-shadow install',
-  'mise exec -- cargo-shadow install --frozen-lockfile',
-  'mise run check:files',
-  'mise run //package/monorepo-task/pants-build:write:sandbox-deps',
-  'mise exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
-  'mise run chromapm:playwright-dockerfile-image-pin',
-  'mise exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=',
+  'pants --no-pantsd export-codegen //:chromapm.update',
+  'pants --no-pantsd export-codegen //:chromapm.install',
+  'pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',
+  'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',
+  'pants --no-pantsd export-codegen //:chromapm.update.global',
+  'pants --no-pantsd export-codegen //:chromapm.install.global',
+  'pants --no-pantsd export-codegen //:deps.update',
+  'launcher exec -- cargo-shadow update',
+  'pants --no-pantsd export-codegen //:catalog.tighten',
+  'pants --no-pantsd export-codegen //:sync.files',
+  'launcher exec -- pnpm install',
+  'launcher exec -- pnpm install --frozen-lockfile',
+  'launcher exec -- cargo-shadow install',
+  'launcher exec -- cargo-shadow install --frozen-lockfile',
+  'pants --no-pantsd export-codegen //:check.files',
+  'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps',
+  'launcher exec -- pnpm install --lockfile-only --config.optimisticRepeatInstall=false --config.referenceTime=',
+  'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin',
+  'launcher exec -- pnpm install --lockfile-only --offline --config.optimisticRepeatInstall=false --config.referenceTime=',
 ];
 
 /**
@@ -401,18 +401,18 @@ await describe({
              Position of a command in the run.
              */
             const at = (label: string,): number => world.ran.indexOf(label,);
-            expect(at('mise run catalog:tighten',),).toBeGreaterThan(at('mise exec -- cargo-shadow update',),);
-            expect(at('mise run catalog:tighten',),).toBeGreaterThan(at('mise run deps:update',),);
-            expect(at('mise run sync:files',),).toBeGreaterThan(at('mise run catalog:tighten',),);
-            expect(at('mise exec -- cargo-shadow install',),).toBeGreaterThan(at('mise run sync:files',),);
-            expect(at('mise exec -- cargo-shadow install --frozen-lockfile',),).toBeGreaterThan(
-              at('mise exec -- cargo-shadow install',),
+            expect(at('pants --no-pantsd export-codegen //:catalog.tighten',),).toBeGreaterThan(at('launcher exec -- cargo-shadow update',),);
+            expect(at('pants --no-pantsd export-codegen //:catalog.tighten',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:deps.update',),);
+            expect(at('pants --no-pantsd export-codegen //:sync.files',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:catalog.tighten',),);
+            expect(at('launcher exec -- cargo-shadow install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('launcher exec -- cargo-shadow install --frozen-lockfile',),).toBeGreaterThan(
+              at('launcher exec -- cargo-shadow install',),
             );
-            expect(at('mise exec -- pnpm install',),).toBeGreaterThan(at('mise run sync:files',),);
-            expect(at('mise exec -- pnpm install --frozen-lockfile',),).toBeGreaterThan(
-              at('mise exec -- pnpm install',),
+            expect(at('launcher exec -- pnpm install',),).toBeGreaterThan(at('pants --no-pantsd export-codegen //:sync.files',),);
+            expect(at('launcher exec -- pnpm install --frozen-lockfile',),).toBeGreaterThan(
+              at('launcher exec -- pnpm install',),
             );
-            expect(at('mise run check:files',),).toBeGreaterThan(at('mise exec -- cargo-shadow install --frozen-lockfile',),);
+            expect(at('pants --no-pantsd export-codegen //:check.files',),).toBeGreaterThan(at('launcher exec -- cargo-shadow install --frozen-lockfile',),);
           },
         },),
         it({
@@ -421,8 +421,8 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
-                'mise run //package/monorepo-task/pants-build:write:sandbox-deps': {
+                'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps': {
                   'sandbox-deps.json': 'sandbox-deps-after',
                 },
               },
@@ -431,12 +431,12 @@ await describe({
             /**
              Label of the manifest writer command.
              */
-            const generator = 'mise run //package/monorepo-task/pants-build:write:sandbox-deps';
+            const generator = 'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps';
             expect(world.ran,).toContain(generator,);
             expect(world.ran.indexOf(generator,),).toBeGreaterThan(
-              world.ran.indexOf('mise exec -- pnpm install --frozen-lockfile',),
+              world.ran.indexOf('launcher exec -- pnpm install --frozen-lockfile',),
             );
-            expect(world.ran.indexOf(generator,),).toBeGreaterThan(world.ran.indexOf('mise run check:files',),);
+            expect(world.ran.indexOf(generator,),).toBeGreaterThan(world.ran.indexOf('pants --no-pantsd export-codegen //:check.files',),);
             /**
              Dependency group that owns both the lock and the manifest.
              */
@@ -465,12 +465,12 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
-                'mise run //package/monorepo-task/pants-build:write:sandbox-deps': {
+                'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps': {
                   'sandbox-deps.json': 'sandbox-deps-half',
                 },
               },
-              failing: ['mise run //package/monorepo-task/pants-build:write:sandbox-deps',],
+              failing: ['pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.files.get(`${REPOSITORY}/sandbox-deps.json`,),).toBe('sandbox-deps-before',);
@@ -482,9 +482,9 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({ tracked: TRACKED, },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(world.ran.indexOf('mise run chromapm:update',),).toBeLessThan(world.ran.indexOf('mise run chromapm:install',),);
-            expect(world.ran.indexOf('mise run chromapm:update:global',),).toBeLessThan(
-              world.ran.indexOf('mise run chromapm:install:global',),
+            expect(world.ran.indexOf('pants --no-pantsd export-codegen //:chromapm.update',),).toBeLessThan(world.ran.indexOf('pants --no-pantsd export-codegen //:chromapm.install',),);
+            expect(world.ran.indexOf('pants --no-pantsd export-codegen //:chromapm.update.global',),).toBeLessThan(
+              world.ran.indexOf('pants --no-pantsd export-codegen //:chromapm.install.global',),
             );
           },
         },),
@@ -506,8 +506,8 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
-              failing: ['mise run deps:update', 'mise run catalog:tighten',],
+              edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+              failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd export-codegen //:catalog.tighten',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             /**
@@ -515,11 +515,11 @@ await describe({
              */
             const repair = world.installs
               .find(function followsTheStep(install,) {
-                return install.command.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+                return install.command.label === world.ran[world.ran.indexOf('pants --no-pantsd export-codegen //:deps.update',) + 1];
               },);
-            // Built as the plan builds its own installs: inside the repository's mise environment, which is what supplies
-            // `PNPM_CONFIG_STORE_DIR` (`mise.toml:1530-1541`), with the same words and under the install bound.
-            expect(repair?.command,).toEqual(miseExec({
+            // Built as the plan builds its own installs: through the environment launcher, which supplies the repository
+            // environment and its pnpm shadow, with the same words and under the install bound.
+            expect(repair?.command,).toEqual(launcherExec({
               words: [
                 'pnpm',
                 'install',
@@ -555,9 +555,9 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', },
-                'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-after', },
-                'mise exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
+                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': 'lock-after', },
+                'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': 'pnpm-lock-after', },
+                'launcher exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
               },
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
@@ -574,14 +574,14 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', }, },
-              failing: ['mise run chromapm:install',],
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': 'lock-after', }, },
+              failing: ['pants --no-pantsd export-codegen //:chromapm.install',],
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.files.get(`${REPOSITORY}/chromapm.lock.json`,),).toBe('lock-before',);
             expect(world.commits,).toEqual([],);
             expect(reports[0]?.outcome,).toBe('failed',);
-            expect(world.ran,).toContain('mise run deps:update',);
+            expect(world.ran,).toContain('pants --no-pantsd export-codegen //:deps.update',);
             expect(world.notifications.length,).toBe(1,);
             expect(world.notifications[0]?.body,).toContain('nothing from this group was landed',);
             expect(world.notifications[0]?.body,).toContain('the last output line',);
@@ -592,8 +592,8 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run chromapm:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
-              failing: ['mise run chromapm:install:global',],
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update.global': { [GLOBAL_LOCK]: 'global-after', }, },
+              failing: ['pants --no-pantsd export-codegen //:chromapm.install.global',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.files.get(GLOBAL_LOCK,),).toBe('global-before',);
@@ -605,8 +605,8 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run chromapm:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
-              failing: ['mise run chromapm:install:global',],
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update.global': { [GLOBAL_LOCK]: 'global-after', }, },
+              failing: ['pants --no-pantsd export-codegen //:chromapm.install.global',],
             },);
             world.files.delete(GLOBAL_LOCK,);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
@@ -622,9 +622,9 @@ await describe({
             const { effects, world, } = fakeWorld({ tracked: TRACKED, },);
             world.files.delete(GLOBAL_PLAN,);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
-            expect(world.ran,).not.toContain('mise run chromapm:update:global',);
-            expect(world.ran,).not.toContain('mise run chromapm:install:global',);
-            expect(world.ran,).toContain('mise run deps:update',);
+            expect(world.ran,).not.toContain('pants --no-pantsd export-codegen //:chromapm.update.global',);
+            expect(world.ran,).not.toContain('pants --no-pantsd export-codegen //:chromapm.install.global',);
+            expect(world.ran,).toContain('pants --no-pantsd export-codegen //:deps.update',);
             expect(reports.map(function outcome(report,) {
               return report.outcome;
             },),).toEqual([
@@ -650,14 +650,14 @@ await describe({
               fn: async () => {
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
-                  edits: { 'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', }, },
-                  throwing: ['mise run chromapm:install',],
+                  edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': 'lock-after', }, },
+                  throwing: ['pants --no-pantsd export-codegen //:chromapm.install',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(reports[0]?.outcome,).toBe('failed',);
                 expect(world.files.get(`${REPOSITORY}/chromapm.lock.json`,),).toBe('lock-before',);
                 expect(world.commits,).toEqual([],);
-                expect(world.ran,).toContain('mise run deps:update',);
+                expect(world.ran,).toContain('pants --no-pantsd export-codegen //:deps.update',);
                 expect(world.notifications[0]?.body,).toContain('repository toolchain',);
                 expect(world.notifications[0]?.body,).toContain('threw',);
               },
@@ -667,14 +667,14 @@ await describe({
               fn: async () => {
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
-                  edits: { 'mise run chromapm:update:global': { [GLOBAL_LOCK]: 'global-after', }, },
-                  throwing: ['mise run chromapm:install:global',],
+                  edits: { 'pants --no-pantsd export-codegen //:chromapm.update.global': { [GLOBAL_LOCK]: 'global-after', }, },
+                  throwing: ['pants --no-pantsd export-codegen //:chromapm.install.global',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(reports[1]?.outcome,).toBe('failed',);
                 expect(world.files.get(GLOBAL_LOCK,),).toBe('global-before',);
                 expect(world.commits,).toEqual([],);
-                expect(world.ran,).toContain('mise run deps:update',);
+                expect(world.ran,).toContain('pants --no-pantsd export-codegen //:deps.update',);
                 expect(world.notifications[0]?.body,).toContain('machine-global toolchain',);
                 expect(world.notifications[0]?.body,).toContain('threw',);
               },
@@ -684,11 +684,11 @@ await describe({
               fn: async () => {
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
-                  edits: { 'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-after', }, },
+                  edits: { 'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': 'pnpm-lock-after', }, },
                   // A throw this round's stand-in models: a command that ends by throwing rather than answering. The drift
                   // the night keeps is the one the earlier pnpm update installed from, because the throw path puts the
                   // group's files back and no install follows that restore.
-                  throwing: ['mise exec -- cargo-shadow update',],
+                  throwing: ['launcher exec -- cargo-shadow update',],
                 },);
                 const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(reports[2]?.outcome,).toBe('failed',);
@@ -711,10 +711,10 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run deps:update': { 'pnpm-lock.yaml': 'pnpm-lock-half-written', },
-                'mise exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
+                'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': 'pnpm-lock-half-written', },
+                'launcher exec -- cargo-shadow update': { 'package/a/Cargo.lock': 'cargo-lock-after', },
               },
-              failing: ['mise run deps:update',],
+              failing: ['pants --no-pantsd export-codegen //:deps.update',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.files.get(`${REPOSITORY}/pnpm-lock.yaml`,),).toBe('pnpm-lock-before',);
@@ -730,11 +730,11 @@ await describe({
               fn: async () => {
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
-                  edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+                  edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
                   // The night the issue measured on 2026-11-30 had two failures: the pnpm update installed what it
                   // resolved and then failed, and the tail never got as far as an install of its own. Only then does
                   // the install the pnpm step left stand at the end of the night.
-                  failing: ['mise run deps:update', 'mise run catalog:tighten',],
+                  failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd export-codegen //:catalog.tighten',],
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 /**
@@ -742,7 +742,7 @@ await describe({
                  */
                 const nextInstall = world.installs
                   .find(function followsTheStep(install,) {
-                    return install.command.label === world.ran[world.ran.indexOf('mise run deps:update',) + 1];
+                    return install.command.label === world.ran[world.ran.indexOf('pants --no-pantsd export-codegen //:deps.update',) + 1];
                   },);
                 // The tree is laid down again before the rest of the group goes on, and from the text the lock was put
                 // back to rather than from the half-resolved text the failed step left.
@@ -771,13 +771,13 @@ await describe({
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
                   edits: {
-                    'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
-                    'mise run catalog:tighten': { 'rust-catalog.toml': 'catalog-after', },
-                    'mise run sync:files': { 'package/a/Cargo.toml': 'manifest-after', },
+                    'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', },
+                    'pants --no-pantsd export-codegen //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
+                    'pants --no-pantsd export-codegen //:sync.files': { 'package/a/Cargo.toml': 'manifest-after', },
                   },
                   // The tail's own install, which pnpm lays the tree down from before it fails; the install from the
                   // restored lock is the second run of that command and it goes through.
-                  failingFirst: ['mise exec -- pnpm install',],
+                  failingFirst: ['launcher exec -- pnpm install',],
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 // Every file the group owns goes back, the lock among them, and the tree is installed from the lock it
@@ -792,8 +792,8 @@ await describe({
               fn: async () => {
                 const { effects, world, } = fakeWorld({
                   tracked: TRACKED,
-                  edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', }, },
-                  failing: ['mise exec -- pnpm install --frozen-lockfile',],
+                  edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-after', }, },
+                  failing: ['launcher exec -- pnpm install --frozen-lockfile',],
                 },);
                 await runDailyUpdate({ effects, groups: GROUPS, },);
                 expect(lockAndInstall(world,),).toEqual({ installed: 'pnpm-lock-before', lock: 'pnpm-lock-before', },);
@@ -807,8 +807,8 @@ await describe({
                   fn: async () => {
                     const { effects, world, } = fakeWorld({
                       tracked: TRACKED,
-                      edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
-                      failing: ['mise run deps:update', 'mise run catalog:tighten', 'mise exec -- pnpm install',],
+                      edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+                      failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd export-codegen //:catalog.tighten', 'launcher exec -- pnpm install',],
                     },);
                     await runDailyUpdate({ effects, groups: GROUPS, },);
                     /**
@@ -831,11 +831,11 @@ await describe({
                   fn: async () => {
                     const { effects, world, } = fakeWorld({
                       tracked: TRACKED,
-                      edits: { 'mise run deps:update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
-                      failing: ['mise run deps:update', 'mise run catalog:tighten',],
+                      edits: { 'pants --no-pantsd export-codegen //:deps.update': { [PNPM_LOCK_PATH]: 'pnpm-lock-half-resolved', }, },
+                      failing: ['pants --no-pantsd export-codegen //:deps.update', 'pants --no-pantsd export-codegen //:catalog.tighten',],
                       // The repair's own pnpm refuses before it reads the lock, as a peer or configuration refusal does,
                       // so nothing is written and the tree still holds what the failed step installed from.
-                      failingBeforeInstalling: ['mise exec -- pnpm install',],
+                      failingBeforeInstalling: ['launcher exec -- pnpm install',],
                     },);
                     await runDailyUpdate({ effects, groups: GROUPS, },);
                     /**
@@ -891,7 +891,7 @@ await describe({
             expect(night.world.installs.map(function labelOf(install,) {
               return install.command.label;
             },),).toEqual(PLAN_INSTALLS,);
-            const failed = fakeWorld({ tracked: TRACKED, failing: ['mise run chromapm:install',], },);
+            const failed = fakeWorld({ tracked: TRACKED, failing: ['pants --no-pantsd export-codegen //:chromapm.install',], },);
             await runDailyUpdate({ effects: failed.effects, groups: GROUPS, },);
             // The toolchain group installs nothing of pnpm's, so putting its files back lays nothing down: the night
             // installs exactly what the night that goes through installs.
@@ -908,8 +908,8 @@ await describe({
             // is the repair the branch pays on every failing dependency night.
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              failing: ['mise run deps:update',],
-              failingBeforeInstalling: ['mise run deps:update',],
+              failing: ['pants --no-pantsd export-codegen //:deps.update',],
+              failingBeforeInstalling: ['pants --no-pantsd export-codegen //:deps.update',],
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             /**
@@ -919,9 +919,9 @@ await describe({
               return install.command.label;
             },);
             expect(laidDown,).toEqual([
-              'mise exec -- pnpm install',
-              'mise exec -- pnpm install',
-              'mise exec -- pnpm install --frozen-lockfile',
+              'launcher exec -- pnpm install',
+              'launcher exec -- pnpm install',
+              'launcher exec -- pnpm install --frozen-lockfile',
             ],);
             // The positive control: the night that goes through lays the plan's installs down, so a list that stayed
             // empty would make the comparison above say nothing.
@@ -940,11 +940,11 @@ await describe({
               edits: {
                 // The floor moves, `file-enforcer write` renders it into the manifest, and the plain install leaves the
                 // lock as it was while reporting success, which is the pair the frozen install has to refuse.
-                'mise run catalog:tighten': { 'rust-catalog.toml': 'catalog-after', },
-                'mise run sync:files': { 'package/a/Cargo.toml': 'manifest-after', },
-                'mise exec -- cargo-shadow install': { 'package/a/Cargo.lock': 'cargo-lock-before', },
+                'pants --no-pantsd export-codegen //:catalog.tighten': { 'rust-catalog.toml': 'catalog-after', },
+                'pants --no-pantsd export-codegen //:sync.files': { 'package/a/Cargo.toml': 'manifest-after', },
+                'launcher exec -- cargo-shadow install': { 'package/a/Cargo.lock': 'cargo-lock-before', },
               },
-              failing: ['mise exec -- cargo-shadow install --frozen-lockfile',],
+              failing: ['launcher exec -- cargo-shadow install --frozen-lockfile',],
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             const dependency = reports.at(-1,);
@@ -960,7 +960,7 @@ await describe({
         it({
           name: 'reports a command that ran past its time bound as stopped, not as an exit status',
           fn: async () => {
-            const { effects, world, } = fakeWorld({ tracked: TRACKED, timedOut: ['mise run chromapm:update',], },);
+            const { effects, world, } = fakeWorld({ tracked: TRACKED, timedOut: ['pants --no-pantsd export-codegen //:chromapm.update',], },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(world.notifications[0]?.body,).toContain('ran past its time bound',);
           },
@@ -971,7 +971,7 @@ await describe({
             const { effects, world, } = fakeWorld({ tracked: TRACKED, dirty: ['package/a/Cargo.toml',], },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);
             expect(reports.map((report,) => report.outcome,),).toEqual(['unchanged', 'unchanged', 'skipped',],);
-            expect(world.ran,).not.toContain('mise run deps:update',);
+            expect(world.ran,).not.toContain('pants --no-pantsd export-codegen //:deps.update',);
             expect(world.notifications[0]?.body,).toContain('package/a/Cargo.toml',);
           },
         },),
@@ -981,8 +981,8 @@ await describe({
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
               edits: {
-                'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', },
-                'mise run chromapm:install': { 'README.md': 'readme-changed', },
+                'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': 'lock-after', },
+                'pants --no-pantsd export-codegen //:chromapm.install': { 'README.md': 'readme-changed', },
               },
             },);
             await runDailyUpdate({ effects, groups: GROUPS, },);
@@ -995,7 +995,7 @@ await describe({
           fn: async () => {
             const { effects, world, } = fakeWorld({
               tracked: TRACKED,
-              edits: { 'mise run chromapm:update': { 'chromapm.lock.json': 'lock-after', }, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': { 'chromapm.lock.json': 'lock-after', }, },
               commitFails: true,
             },);
             const reports = await runDailyUpdate({ effects, groups: GROUPS, },);

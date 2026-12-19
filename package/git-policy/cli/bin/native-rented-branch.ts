@@ -14,7 +14,7 @@
 
  ```sh
  # package/git-policy/cli: one settings file, in the shape the scratch script read
- mise run //package/git-policy/cli:native:rented:branch -- /path/to/settings.json
+ pants --no-pantsd run //package/git-policy/cli:native.rented.branch -- /path/to/settings.json
  ```
 
  Unapproved and non-final: the owner declares completion.

@@ -87,16 +87,16 @@ monorepo_root = "{{config_root}}"
 mise_tasks_json_max_buffer = """
 const MISE_TASKS_JSON_MAX_BUFFER = 16 * 1024 * 1024
 """
-# The processors this process may use come from the one reader beside the task runner, which reads the cgroup v2
-# `cpu.max` quota of this process and every cgroup above it and falls back to the affinity mask. Interpolated into
+# The processors this process may use come from the reader in package/monorepo-task/core-exec, which reads the cgroup
+# v2 `cpu.max` quota of this process and every cgroup above it and falls back to the affinity mask. Interpolated into
 # the fanout vars and the test-file runner.
 processor_allowance = """
 const { existsSync: allowancePathExists } = await import('node:fs')
 const { join: joinAllowancePath, resolve: resolveAllowancePath } = await import('node:path')
 const allowanceConfigRoot = process.env.MISE_CONFIG_ROOT ?? process.cwd()
 const allowanceMonorepoRoot = process.env.MISE_MONOREPO_ROOT ?? (allowancePathExists(joinAllowancePath(allowanceConfigRoot, 'chromapm.plan.jsonc')) ? allowanceConfigRoot : resolveAllowancePath(allowanceConfigRoot, '..', '..', '..'))
-const allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'cli', 'src', 'processor-allowance.ts')
-// A disposable mise fixture copies this var without the task package, and keeps the affinity mask's answer there.
+const allowanceModulePath = joinAllowancePath(allowanceMonorepoRoot, 'package', 'monorepo-task', 'core-exec', 'src', 'processor-allowance.ts')
+// A disposable mise fixture copies this var without the core-exec package, and keeps the affinity mask's answer there.
 const availableProcessors = allowancePathExists(allowanceModulePath) ? (await import(process.getBuiltinModule('node:url').pathToFileURL(allowanceModulePath).href)).availableProcessors : async () => (await import('node:os')).availableParallelism()
 """
 # node -e fanout script: discovers direct child tasks (one `:` level deeper) and
@@ -1772,7 +1772,6 @@ const LEGACY_NAME_CARRIERS = new Set([
   'package/chromapm/cli/src/toolchain/the_folder_names.rs',
   'package/fix-packages-after-copying-a-folder/core-rust/src/repairing_installed_packages/package_repair_toolchain_names_and_bounds.rs',
   'package/monorepo-task/core-exec/src/cache-folder-paths.ts',
-  'package/monorepo-task/cli/src/install-task-run.ts',
   'package/pi-shared/subagent-driver/src/fixing-and-committing-the-markdown-of-a-run.ts',
   'package/pi-shared/subagent-driver/src/briefs/linter-command-in-a-brief.ts',
   'package/wg/cli-quicker/src/opensnitch-toolchain-rule-patterns.ts',
@@ -1940,9 +1939,8 @@ run = "pnpm install"
 # pnpm 12 writes each `link:` override as a relative symlink whose climb out of the
 # shared global virtual store is counted from the store path as spelled. pnpm spells it
 # through ${HOME}, and this host's /home is a symlink to /var/home, so every install
-# that does not run under this repository's mise environment (the one that supplies
-# PNPM_CONFIG_STORE_DIR with the canonical home spelling) leaves a link that climbs one
-# directory too few and dangles. pnpm's own reuse check then calls that link current, so
+# that does not run through pnpm-shadow (which supplies PNPM_CONFIG_STORE_DIR with the
+# canonical home spelling) leaves a link that climbs one directory too few and dangles. pnpm's own reuse check then calls that link current, so
 # a later correct install reports `Already up to date` and never rewrites it:
 # `mise run //package/pi-plugin/guardrail:verify:pi-runtime` then dies importing
 # `proper-lockfile` inside the Pi package. This task finds those links and has pnpm

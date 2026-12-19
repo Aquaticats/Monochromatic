@@ -1,4 +1,4 @@
-// Controls of the pure rules in ghostty-offline-inputs.ts, run by `mise run //package/terminal/app:test:bin`.
+// Controls of the pure rules in ghostty-offline-inputs.ts, run by `pants --no-pantsd export-codegen //package/terminal/app:test.bin`.
 
 /* oxlint-disable test-import/require-eventual-artifact -- package/terminal/app builds Rust binaries and runs its bin TypeScript as source under Node, so no JavaScript artifact exists to import; see doc/planning/oxlint-test-import-eventual-artifact.md, section "Packages that ship source". */
 

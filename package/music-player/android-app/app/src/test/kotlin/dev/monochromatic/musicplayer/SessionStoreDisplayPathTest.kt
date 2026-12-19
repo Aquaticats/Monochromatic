@@ -98,18 +98,30 @@ class SessionStoreDisplayPathTest {
     /** The saved session keeps the display path beside the track's URI. */
     @Test
     fun theSavedDisplayPathRoundTrips() {
-        SessionStore.save(
-            context,
-            Session(
-                selected = "content://invented/beta/3",
-                selectedDisplay = "Beta/Three.mp3",
-                positionSecs = 5.461,
-            ),
-        )
-        /** The session read back from the store. */
-        val loaded: Session = SessionStore.load(context)
-        assertEquals("content://invented/beta/3", loaded.selected)
-        assertEquals("Beta/Three.mp3", loaded.selectedDisplay)
+        val prevSeal = SessionStore.sealBytes
+        val prevOpen = SessionStore.openBytes
+        SessionStore.sealBytes = { _, plain -> plain.reversedArray() }
+        SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
+        try {
+            SessionStore.save(
+                context,
+                Session(
+                    selected = "content://invented/beta/3",
+                    selectedDisplay = "Beta/Three.mp3",
+                    positionSecs = 5.461,
+                ),
+            )
+            /** The session read back from the store. */
+            val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+            assertEquals(null, prefs.getString("selected", null))
+            assertEquals(null, prefs.getString("selected_display", null))
+            val loaded: Session = SessionStore.load(context)
+            assertEquals("content://invented/beta/3", loaded.selected)
+            assertEquals("Beta/Three.mp3", loaded.selectedDisplay)
+        } finally {
+            SessionStore.sealBytes = prevSeal
+            SessionStore.openBytes = prevOpen
+        }
     }
 
     /** A store written before the field existed loads that field as null, so the URI is all the resume has. */

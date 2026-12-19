@@ -32,7 +32,7 @@ import {
 //region The words a suite's name is read between
 
 /**
- The name every unit test file of this repository ends with, which a package's `test:unit` task discovers
+ The name every unit test file of this repository ends with, which a package's `test.unit` task discovers
  (`package/git-policy/cli/bin/native-check-ran-what-it-says.ts`).
  */
 export const UNIT_TEST_FILE_END = '.unit.test.ts';

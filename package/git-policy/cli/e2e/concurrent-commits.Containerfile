@@ -1,5 +1,5 @@
 # What:  base image for the cli-git concurrent-commit end-to-end workload replay suite
-#        (`mise run //package/git-policy/cli:test:e2e:concurrent:native`, which links the native executable into it).
+#        (`pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native`, which links the native executable into it).
 # Why:   concurrent mutation of shared Git state is only verified against real repositories
 #        (doc/decision/cli-git-concurrent-commits.md, "Container end-to-end verification").
 # Tools: all from pacman, current, with no pins. Owner decisions of 2026-11-04: "We don't need to pin git because my

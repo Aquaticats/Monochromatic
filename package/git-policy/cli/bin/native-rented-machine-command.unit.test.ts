@@ -72,19 +72,19 @@ import type { RentedStep, } from './native-rented-machine.ts';
 //region Fixtures
 
 /**
- This package's own `mise.toml`, which the three local tasks and their rented twins live in.
+ This package's own committed Pants `BUILD` file, which holds the local and rented targets.
  */
-const miseTomlPath = join(
+const buildPath = join(
   import.meta.dirname,
   '..',
-  'mise.toml',
+  'BUILD',
 );
 
 /**
  The file's text, one read for every case of this file.
  */
-const miseToml = await readFile(
-  miseTomlPath,
+const buildText = await readFile(
+  buildPath,
   'utf8',
 );
 
@@ -341,18 +341,12 @@ type StandIns = {
 };
 
 /**
- The `run` line of one task in `mise.toml`, unquoted into the words the task runs.
+ The words one target of this package's committed `BUILD` runs: its runnable and its arguments.
+ The target name is the task name with dots in place of later colons.
 
- The file is read as text rather than parsed as TOML, because one task's `run` is what this file is about. A basic
- string's verdict on `\"` and `\\` is JSON's, which is what the unquoting is for; a task that ever writes another escape
- fails here rather than passing.
+ @param task - the task's own name, such as `native:check`
 
- @param task - the task's own name, without `tasks.`
-
- @returns the words the task's `run` line holds
-
- @throws Error when the file holds no such task, when its `run` is not a single-line basic string, or when the string
- escapes something JSON does not
+ @returns the words the target runs
 
  @example
  ```ts
@@ -360,53 +354,37 @@ type StandIns = {
  ```
  */
 function taskRunWordsOf({ task, }: { readonly task: string; },): readonly string[] {
-  /**
-   The header of the task's own table.
-   */
-  const header = `[tasks."${task}"]`;
-  /**
-   Where the task's table starts, which is no place at all for a task the file does not hold.
-   */
-  const start = miseToml.indexOf(header,);
-  if (start === (-1))
-    throw new Error(`mise.toml holds no ${header} table`,);
-  /**
-   The text after the header, cut at the next task table.
-   */
-  const rest = miseToml.slice(start + header.length,);
-  /**
-   Where the next task table begins, which is the end of this task's block.
-   */
-  const next = rest.indexOf('\n[tasks.',);
-  /**
-   This task's own block.
-   */
-  const block = (next === (-1)) ? rest : rest.slice(
-    0,
-    next,
-  );
-  /**
-   The task's `run` line, which every task of this file writes as one basic string.
-   */
-  const runLine = block.split('\n',)
-    .find(function isTheRunLine(line: string,): boolean {
-      return line.startsWith('run = ',);
-    },);
-  if (runLine === undefined)
-    throw new Error(`the ${task} task holds no run = line`,);
-  /**
-   What the line holds, which this reader takes to be one double-quoted basic string.
-   */
-  const written = runLine.slice('run = '.length,);
-  if (!(written.startsWith('"',) && written.endsWith('"',)))
-    throw new Error(`the ${task} task's run is not one double-quoted string: ${written}`);
-  /**
-   The string's own text, which JSON reads the way TOML reads the same escapes.
-   */
-  const unquoted: unknown = JSON.parse(written,);
-  if ((typeof unquoted) !== 'string')
-    throw new Error(`the ${task} task's run did not read as one string: ${written}`);
-  return unquoted.split(' ',);
+  const target = task.replaceAll(':', '.');
+  const lines = buildText.split('\n');
+  const at = lines.findIndex(function names(line: string,): boolean {
+    return line.trim() === `name="${target}",`;
+  });
+  if (at === (-1))
+    throw new Error(`BUILD holds no target named ${target}`);
+  const close = lines.findIndex(function ends(line: string, index: number,): boolean {
+    return (index > at) && (line === ')');
+  });
+  const block = lines.slice(at, (close === (-1)) ? lines.length : close);
+  const runnableLine = block.find(function hasRunnable(line: string,): boolean {
+    return line.trim().startsWith('runnable=');
+  });
+  if (runnableLine === undefined)
+    throw new Error(`the ${target} target has no runnable`);
+  const runnable = runnableLine.split('"')[1] ?? '';
+  const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
+  const argsLine = block.find(function hasArgs(line: string,): boolean {
+    return line.trim().startsWith('args=');
+  });
+  if (argsLine === undefined)
+    throw new Error(`the ${target} target has no args`);
+  const rawArgs = argsLine.slice(argsLine.indexOf('args=') + 'args='.length).trim();
+  const argsText = rawArgs.endsWith(',') ? rawArgs.slice(0, -1) : rawArgs;
+  const args: unknown = JSON.parse(argsText);
+  if (!Array.isArray(args))
+    throw new Error(`the ${target} target's args is not a list`);
+  if ((runnable === '//:sh') && (args[0] === '-c') && ((typeof args[1]) === 'string'))
+    return (args[1] as string).split(' ');
+  return [program, ...(args as string[])];
 }
 
 /**

@@ -4,9 +4,9 @@
 
  A `checks` call's status used to be its script's read-back and nothing else (`bin/native-rented-gate.ts`, its `main`),
  which is the shape of the defect this round mended one step up: a script that answered zero while a mark the call read was
- red would have printed `check lint:types: exit 1, so this gate is not green` and returned zero. So the call counts the
+ red would have printed `check lint.types: exit 1, so this gate is not green` and returned zero. So the call counts the
  three marks it reads as it counts its script's answer, and this case holds that: the fixture's script ends with `DONE=0`
- and its checks' log holds no mark for `lint:types` at all.
+ and its checks' log holds no mark for `lint.types` at all.
 
  The call is `main`, driven against the package's stand-in `mvm` (`bin/stand-in-mvm-gate-call-for-tests.ts`). One whole
  call costs this host the worktree's snapshot, about twenty seconds, which is why this rule has a file of its own: the
@@ -36,7 +36,7 @@ await describe({
   name: '',
   children: [
     describe({
-      name: 'a checks call whose script answered zero and whose checks\' log holds no answer for lint:types',
+      name: 'a checks call whose script answered zero and whose checks\' log holds no answer for lint.types',
       children: [
         it({
           name: 'ends one and names the check that left no answer',
@@ -51,10 +51,10 @@ await describe({
               ], },),
             },);
             expect(call.status,).toBe(1,);
-            expect(call.stdout,).toContain('check lint:types: left no answer in the checks\' log, so this gate is not green',);
+            expect(call.stdout,).toContain('check lint.types: left no answer in the checks\' log, so this gate is not green',);
             // The two checks that answered zero are printed as they answered, so the one that did not is the reason.
-            expect(call.stdout,).toContain('check test:unit: exit 0',);
-            expect(call.stdout,).toContain('check lint:oxlint: exit 0',);
+            expect(call.stdout,).toContain('check test.unit: exit 0',);
+            expect(call.stdout,).toContain('check lint.oxlint: exit 0',);
           },
           // One call and this host's snapshot: a minute bounds a case the sweep control also bounds.
           timeout: 90_000,

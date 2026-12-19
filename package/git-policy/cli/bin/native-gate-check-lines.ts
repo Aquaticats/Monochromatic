@@ -73,7 +73,7 @@ async function runsChecksUnit(unit: string): Promise<boolean> {
 
  @example
  ```ts
- missingLineOf({ check: '//package/a:test:unit', unit: 'gpc-gate-a-ts-checks', running: true, end: { kind: 'running' } });
+ missingLineOf({ check: '//package/a:test.unit', unit: 'gpc-gate-a-ts-checks', running: true, end: { kind: 'running' } });
  ```
  */
 function missingLineOf({

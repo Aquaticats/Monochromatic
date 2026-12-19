@@ -205,7 +205,7 @@ export async function captureDesktopGallery(request: CaptureRequest,): Promise<r
   expect({
     condition: await pathExists(config.releaseBinary,),
     message: `the release binary ${config.releaseBinary} does not exist; build it with `
-      + '"mise run //package/music-player/desktop-app:build" before capturing',
+      + '"pants --no-pantsd export-codegen //package/music-player/desktop-app:build" before capturing',
   },);
 
   /**
@@ -280,7 +280,7 @@ async function requireFirstFile(
       file,
     ),),
     message: `the library ${directory} holds no ${file}; write it with `
-      + '"mise run //package/music-player/readme-gallery:library" before capturing',
+      + '"pants --no-pantsd export-codegen //package/music-player/readme-gallery:library" before capturing',
   },);
 }
 

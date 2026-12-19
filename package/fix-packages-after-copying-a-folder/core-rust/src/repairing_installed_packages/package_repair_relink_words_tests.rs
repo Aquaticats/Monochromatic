@@ -76,18 +76,18 @@ fn the_words_name_the_worktree_what_failed_and_every_command() {
 }
 
 /// What:
-///  The toolchain command a notice names is the task the worktree it names actually has:
-///  `mise run chromapm:install`.
+///  The toolchain command a notice names is the root Pants target the worktree it names actually has:
+///  `pants --no-pantsd export-codegen //:chromapm.install`.
 /// Why:
-///  A person told to run a task their checkout does not have is handed no remedy,
-///  so the notice prints the one task a checkout of this release keeps.
+///  A person told to run a target their checkout does not have is handed no remedy,
+///  so the notice prints the one root target a checkout of this release keeps.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// writeFile('chromapm.lock.json', '{}'); expect(wordsFor(worktree, ['toolchain'])).toContain('mise run chromapm:install');
+/// writeFile('chromapm.lock.json', '{}'); expect(wordsFor(worktree, ['toolchain'])).toContain('pants --no-pantsd export-codegen //:chromapm.install');
 /// ```
 #[test]
-fn the_toolchain_command_is_the_task_the_named_worktree_has() {
+fn the_toolchain_command_is_the_root_target_the_named_worktree_has() {
     let root: PathBuf = fixture("relink-notice-toolchain-command");
     let worktree: PathBuf = root.join("worktree");
     std::fs::create_dir_all(worktree.as_path()).expect("the checkout");
@@ -99,8 +99,8 @@ fn the_toolchain_command_is_the_task_the_named_worktree_has() {
         Some("exit status 1"),
     );
     assert!(
-        words.contains("mise run chromapm:install"),
-        "a checkout is told to run the task it has: {words}"
+        words.contains("pants --no-pantsd export-codegen //:chromapm.install"),
+        "a checkout is told to run the target it has: {words}"
     );
     remove(root.as_path());
 }

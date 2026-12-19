@@ -1,4 +1,5 @@
 {
+  "inputs": ["rustfmt.toml"],
   "tasks": {
     "release": {
       "env": [

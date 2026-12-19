@@ -55,7 +55,7 @@ pub fn policy_notice(
     return [
         "wg-quicker-exempt: POLICY NOTICE. By the repository's policy, and without any switch, this traffic leaves outside the tunnel".to_string(),
         "wherever wg-quicker installed its bypass rules (with Table = off it installs none, and the socket marks then decide nothing):".to_string(),
-        "  - Update entry points: mise toolchain tasks that fetch, chromapm add, install, update and outdated,".to_string(),
+        "  - Update entry points: Pants toolchain targets that fetch, chromapm add, install, update and outdated,".to_string(),
         "    and the TypeScript chromapm launcher, together with the processes they start.".to_string(),
         "  - Every program the toolchain installed, not only its updates: any process whose executable is under the toolchain".to_string(),
         "    install roots, toolchain and toolchain-global in the monochromatic-dev data directory, together with the processes it starts.".to_string(),
@@ -68,7 +68,7 @@ pub fn policy_notice(
         "  - Applications whose own cgroup carries the socket mark: Ghostty, Steam, Helium, Pale Moon, Firefox release,".to_string(),
         "    Firefox Nightly, ChatGPT, Interpreter, Qure and OdyTTY, matched by the file name of their executables anywhere,".to_string(),
         "    which marks the whole cgroup, so every other process in it leaves the tunnel too until the cgroup disappears.".to_string(),
-        "  - How a process is recognized, and what can imitate it: the executable's file name (mise, chromapm, node)".to_string(),
+        "  - How a process is recognized, and what can imitate it: the executable's file name (pants, chromapm, node)".to_string(),
         "    together with its command-line words, the tail of a toolchain script path,".to_string(),
         "    and any executable under the install roots, which are inside a home directory the user can write.".to_string(),
         "    Any program the user can run from such a path, or under such a name, leaves outside the tunnel too.".to_string(),

@@ -198,7 +198,7 @@ pub(super) fn command() -> Command {
     // ```
     quota = quota.value_parser(
         RangedU64ValueParser::<u32>::new()
-            .range(u64::from(CPU_QUOTA_MIN_PERCENT)..=u64::from(CPU_QUOTA_MAX_PERCENT))
+            .range(u64::from(CPU_QUOTA_MIN_PERCENT)..=u64::from(CPU_QUOTA_MAX_PERCENT)),
     );
     quota = quota.help("App CPU cap under --isolate, as percent of one core (1 to 21474836)");
     command = command.arg(quota);
@@ -215,7 +215,7 @@ pub(super) fn command() -> Command {
     // ```
     weight = weight.value_parser(
         RangedU64ValueParser::<u32>::new()
-            .range(u64::from(CPU_WEIGHT_MIN)..=u64::from(CPU_WEIGHT_MAX))
+            .range(u64::from(CPU_WEIGHT_MIN)..=u64::from(CPU_WEIGHT_MAX)),
     );
     weight = weight.help("Relative systemd CPU weight (1 to 10000) for the isolated app");
     command = command.arg(weight);

@@ -1,12 +1,7 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
-  "compilerOptions": {
-    // The task CLI's shared type file sits in the sibling package, so the project root has to contain both packages.
-    "rootDir": "../..",
-  },
   "include": [
     "src/**/*.ts",
     "bin/**/*.ts",
-    "../../monorepo-task/cli/src/types.ts",
   ],
 }

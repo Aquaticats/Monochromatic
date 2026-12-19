@@ -4,20 +4,20 @@
  Writes `playwright.Dockerfile`'s `FROM` line from the Playwright version `pnpm-lock.yaml` resolves and the digest the
  image registry answers for that release's tag.
 
- The daily update runs this as the root task `chromapm:playwright-dockerfile-image-pin`, in the same commit as the
- dependency lock move, in the group that lands the lock
+ The daily update runs this through the root target `//:chromapm.playwright-dockerfile-image-pin`, in the same commit as
+ the dependency lock move, in the group that lands the lock
  (`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
  section "The daily update moves the Playwright image"). When the registry has no image for the moved version yet, or
  does not answer, it says so on standard output, leaves the line alone and ends with the success status so the night
  goes on; the next night tries again. The version control is
  `playwright-image-version.unit.test.ts`, and this writer's own cases are `playwright-dockerfile-image-pin.unit.test.ts`.
 
- Reads `MISE_MONOREPO_ROOT` (default: the current directory) and `PLAYWRIGHT_IMAGE_REGISTRY_URL` (default:
+ Reads the current directory as the repository root and `PLAYWRIGHT_IMAGE_REGISTRY_URL` (default:
  `https://mcr.microsoft.com`; tests point it at a local server and no test asks the real registry).
 
  @example
  ```bash
- mise run chromapm:playwright-dockerfile-image-pin
+ pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin
  ```
  */
 
@@ -29,11 +29,9 @@ import {
 } from './playwright-image-registry-digest.ts';
 
 /**
- The repository root: mise names the monorepo root of the checkout it runs in.
+ The repository root: the working directory the target runs in.
  */
-const repository = process.env
-  .MISE_MONOREPO_ROOT
-  ?? process.cwd();
+const repository = process.cwd();
 
 /**
  Registry origin to ask: the public Microsoft registry unless a test points it at a local server.

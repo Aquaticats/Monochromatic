@@ -139,7 +139,7 @@ export async function main(args: readonly string[],): Promise<void> {
     ...visible ? { visible: true, } : {},
   };
   /**
-   The search path the run started with, which `mise run` gives the toolchain's links folder.
+   The search path the run started with, which the repository environment gives the toolchain's links folder.
    */
   const { PATH: searchPath = '', } = process.env;
   /**

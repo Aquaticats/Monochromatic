@@ -68,6 +68,18 @@ import {
 //region Helpers
 
 /**
+ Milliseconds a create that must time out gives the stand-in command to record
+ its machine first.
+
+ Measured under a whole suite on 2026-11-29 (doc/troubleshooting/testing.md,
+ "Cause 6"): spawning a small Node child cost 121 to 707 ms while all test files
+ ran at once, so the former 200 ms ended this create before the stand-in had
+ written the machine the case is about. 2,000 ms is 2.8 times that measured
+ maximum.
+ */
+const DEADLINE_LEAVING_TIME_TO_RECORD_MS = 2_000;
+
+/**
  Sets one environment variable for the duration of a `using` scope, restoring it
  after.
 
@@ -455,7 +467,7 @@ await describe({
          What the timed-out create threw.
          */
         const said = await thrownBy(() => beamCreate({
-          createTimeoutMs: 200,
+          createTimeoutMs: DEADLINE_LEAVING_TIME_TO_RECORD_MS,
           name: 'dev-timeout',
         },),);
         expect(said,).toContain('creating dev-timeout failed',);

@@ -45,7 +45,7 @@ export const TOOLCHAIN_UPDATE_SUBJECT = 'chore(toolchain): daily update of the r
 /**
  The repository task that writes the units and enables the timer, run from the main checkout.
  */
-export const INSTALL_COMMAND = 'mise run chromapm:timer:install';
+export const INSTALL_COMMAND = 'pants --no-pantsd export-codegen //:chromapm.timer.install';
 
 /**
  Longest any one read may take. A session start waits for this, and nothing may wait forever.

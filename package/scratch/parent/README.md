@@ -28,8 +28,24 @@ where the user cache is an absolute `XDG_CACHE_HOME`,
 else `.cache` in the home directory.
 An empty or relative `XDG_CACHE_HOME` is ignored,
 as the XDG Base Directory Specification requires.
+The same user cache is used when the project's nearest `node_modules` lies inside
+the system temporary directory,
+for example a Pants sandbox rooted under `/tmp`.
 The directory is created on demand and its absolute path is returned,
-and no path ever lies under the system temporary directory.
+so scratch for a project under the system temporary directory stays outside it.
+
+## Why this package names the system temporary directory
+
+`no-restricted-syntax/no-system-tmpdir`
+(`package/oxlint-plugin/no-restricted-syntax/src/rule/no-system-tmpdir.ts`)
+bans `os.tmpdir()` because writes there can fill a shared tmpfs.
+This package reads it only to keep the scratch parent outside it.
+Its import carries one justified disable comment.
+The lint config's `systemTmpdirComparisonOverride`
+(`package/config/oxlint/src/overrides.ts`) covers only tests that compare against
+the directory;
+adding this production source there would loosen the rule,
+so the targeted disable is needed.
 
 `@monochromatic-dev/test-harness-core/scratch-root` keeps its own root:
 fixtures must stay outside every checkout and follow `MONOCHROMATIC_TEST_SCRATCH`,

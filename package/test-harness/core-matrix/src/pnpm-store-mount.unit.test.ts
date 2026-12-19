@@ -6,12 +6,17 @@
  */
 
 import { readFileSync, } from 'node:fs';
+import {
+  mkdir,
+  symlink,
+} from 'node:fs/promises';
 import { homedir, } from 'node:os';
 import {
   join,
   posix,
 } from 'node:path';
 
+import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -23,7 +28,6 @@ import {
   pnpmStoreMountArguments,
   STORE_DIRECTORY_BELOW_CONTAINER_ROOT,
   STORE_DIRECTORY_FROM_HOME,
-  STORE_DIRECTORY_VARIABLE,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -184,7 +188,7 @@ await describe({
       name: 'reads the mount below the container root from the physical spelling, where the host gave one',
       fn: async () => {
         /**
-         Physical store spelling, as mise supplies it on a host whose home is a symbolic link.
+         Physical store spelling on a host whose home is a symbolic link.
          */
         const physical = '/var/home/fixture/.local/share/pnpm/store';
         expect(
@@ -199,7 +203,7 @@ await describe({
       name: 'also mounts the physical spelling when the home directory is reached through a symbolic link',
       fn: async () => {
         /**
-         Physical store spelling, as mise supplies it on a host whose home is a symbolic link.
+         Physical store spelling on a host whose home is a symbolic link.
          */
         const physical = '/var/home/fixture/.local/share/pnpm/store';
         expect(
@@ -211,25 +215,34 @@ await describe({
       },
     },),
     it({
-      name: 'reads the physical spelling from the environment when a caller names none',
+      name: 'canonicalizes a home directory reached through a symbolic link when a caller names no physical spelling',
       fn: async () => {
         /**
-         Physical store spelling the task environment carries.
+         Disposable directory holding both spellings of one home directory.
          */
-        const physical = (process.env[STORE_DIRECTORY_VARIABLE] ?? '').trim();
+        await using parent = await usingTempDirectory({ prefix: 'pnpm-store-mount-', },);
         /**
-         Mounts built without a physical directory argument.
+         Physical home directory the logical link resolves to.
          */
-        const mounts = mountsOf(pnpmStoreMountArguments({ home: HOME, },),);
+        const physicalHome = join(parent.path, 'physical-home',);
         /**
-         Spelling the container reads below its root, which is the physical one whenever the environment names one.
+         Logical home path that is a symbolic link to the physical directory.
          */
-        const readable = physical === '' ? STORE : physical;
-        expect(mounts,).toContain(`${STORE}:${STORE}:ro`,);
-        expect(mounts,).toContain(`${readable}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,);
-        if (physical !== '') {
-          expect(mounts,).toContain(`${physical}:${physical}:ro`,);
-        }
+        const logicalHome = join(parent.path, 'home-link',);
+        await mkdir(physicalHome,);
+        await symlink(physicalHome, logicalHome,);
+        /**
+         Store path in the physical spelling the mount must carry.
+         */
+        const physicalStore = join(physicalHome, STORE_DIRECTORY_FROM_HOME,);
+        /**
+         Store path in the logical spelling, which a link made outside pnpm-shadow can still name.
+         */
+        const logicalStore = join(logicalHome, STORE_DIRECTORY_FROM_HOME,);
+        const mounts = mountsOf(pnpmStoreMountArguments({ home: logicalHome, },),);
+        expect(mounts,).toContain(`${logicalStore}:${logicalStore}:ro`,);
+        expect(mounts,).toContain(`${physicalStore}:${physicalStore}:ro`,);
+        expect(mounts,).toContain(`${physicalStore}:${STORE_DIRECTORY_BELOW_CONTAINER_ROOT}:ro`,);
       },
     },),
     it({

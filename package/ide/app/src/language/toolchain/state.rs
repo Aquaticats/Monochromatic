@@ -1,10 +1,10 @@
 //! The outcome of asking the repository toolchain about a project,
 //!  and what it means for the lookup and for the reader.
 
-/// The lookup and the install task the reader is told to run.
+/// The lookup and the install command the reader is told to run.
 use super::{
     COMMAND_LINE,
-    INSTALL_TASK,
+    INSTALL_COMMAND,
 };
 /// `Path` and `PathBuf` are borrowed and owned filesystem paths.
 use std::path::{
@@ -110,7 +110,6 @@ pub enum ToolchainState {
 impl ToolchainState {
     /// Whether a toolchain applies to the project,
     ///  working or not.
-    ///  Then a leftover shim of a retired tool manager is never taken for a server.
     pub fn serves_project(&self) -> bool {
         return matches!(self, Self::Provided(_) | Self::Failed(_));
     }
@@ -176,8 +175,8 @@ impl ToolchainState {
                 root.display()
             ),
             format!(
-                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `mise run {}` first), then display a file again.",
-                COMMAND_LINE, INSTALL_TASK
+                "Fix what the lookup reports (run `{}` at the worktree root in a terminal to see it yourself; a worktree whose toolchain is not installed needs `{}` first), then display a file again.",
+                COMMAND_LINE, INSTALL_COMMAND
             ),
             format!("the toolchain lookup said: {}", failed.message),
         ];

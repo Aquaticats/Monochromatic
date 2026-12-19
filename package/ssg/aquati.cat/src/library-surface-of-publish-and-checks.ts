@@ -263,6 +263,16 @@ export {
 export { runBrowserCommand, } from '../sweep/browse-with-agent-browser.ts';
 
 /**
+ The sweep's report renderer, for the test that holds the commands it names.
+
+ @internal
+ */
+export {
+  renderReport,
+  type SweepSummary,
+} from '../sweep/summarize-the-sweep.ts';
+
+/**
  Date rendering: the bare `<time>` element and the unbreakable run around it.
 
  @internal

@@ -130,7 +130,7 @@ export async function readCapturesRecord(path: string,): Promise<CapturesRecord>
   if (!await pathExists(path,))
     throw new CheckFailureError(
       `${path} is not there; capture the gallery first with `
-        + '"mise run //package/music-player/readme-gallery:capture:desktop"',
+        + '"pants --no-pantsd export-codegen //package/music-player/readme-gallery:capture.desktop"',
     );
   /**
    The record as parsed JSON, whose shape the fields are read against by `isCapturesRecord`.
@@ -170,7 +170,7 @@ export async function readAndroidCapturesRecord(path: string,): Promise<AndroidC
   if (!await pathExists(path,))
     throw new CheckFailureError(
       `${path} is not there; capture the Android gallery first with `
-        + '"mise run //package/music-player/readme-gallery:capture:android"',
+        + '"pants --no-pantsd export-codegen //package/music-player/readme-gallery:capture.android"',
     );
   /**
    The record as parsed JSON, whose shape the fields are read against by `isCapturesRecord`.

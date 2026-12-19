@@ -244,11 +244,10 @@ jobs:
         persist-credentials: false
         filter: blob:none
         # Only what this job reads (the owner, 2026-12-06: "Check out only what it reads (Recommended)"): the pinned Node
-        # setup action, the task CLI folder that action puts on PATH, and chromapm.lock.json, which cone mode keeps with
-        # every file at the root. publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
+        # setup action and chromapm.lock.json, which cone mode keeps with every file at the root.
+        # publish/site-publish-sparse-checkout.unit.test.ts holds this job to that list.
         sparse-checkout: |
           .github/actions/task-cli-setup
-          package/monorepo-task/cli
 
     - name: Set up the pinned Node
       uses: ./.github/actions/task-cli-setup
@@ -381,7 +380,6 @@ jobs:
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
-          package/monorepo-task/cli
           package/monorepo-task/core-exec
           package/null-record/core
           package/numeric-format/core
@@ -488,7 +486,6 @@ jobs:
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
-          package/monorepo-task/cli
           package/monorepo-task/core-exec
           package/null-record/core
           package/numeric-format/core
@@ -563,7 +560,6 @@ jobs:
           package/hyperscript/core
           package/i18n-compose/core
           package/logger/core
-          package/monorepo-task/cli
           package/monorepo-task/core-exec
           package/null-record/core
           package/numeric-format/core

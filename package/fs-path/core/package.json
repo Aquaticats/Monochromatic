@@ -1,10 +1,10 @@
 {
   "license": "LGPL-3.0-or-later",
   "name": "@monochromatic-dev/fs-path-core",
-  "description": "POSIX path operations and upward root discovery (findRoot with marker values: mise monorepo, Git repository, pnpm workspace, named package, file, or directory) for Node, Bun, and browsers over the origin private file system, with an in-memory filesystem for tests, plus Node-only directory and file helpers behind the ./node entry. No dynamic imports in either build.",
+  "description": "POSIX path operations and upward root discovery (findRoot with marker values: Git repository, pnpm workspace, named package, file, or directory) for Node, Bun, and browsers over the origin private file system, with an in-memory filesystem for tests, plus Node-only directory and file helpers behind the ./node entry. No dynamic imports in either build.",
   "type": "module",
   "sideEffects": false,
-  "version": "0.2.60",
+  "version": "0.2.63",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {

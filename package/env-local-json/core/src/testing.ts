@@ -10,10 +10,12 @@
  */
 
 export {
+  EnvLocalJsonAgeIdentityMigrationError,
   EnvLocalJsonDecryptError,
   EnvLocalJsonWriteError,
 } from './errors.ts';
 export type {
+  EnvLocalJsonAgeIdentityMigrationFailureReason,
   EnvLocalJsonWriteFailureReason,
 } from './errors.ts';
 export {
@@ -27,14 +29,24 @@ export type {
 } from './sops-stdout-capture.ts';
 export {
   buildSopsChildEnv,
+  defaultAgeIdentityLocations,
   resolveSopsIdentity,
 } from './identity.ts';
 export type {
+  AgeIdentityLocation,
+  AgeIdentityLocations,
   BuildSopsChildEnvOptions,
   ResolveSopsIdentityOptions,
   SopsIdentity,
   SopsIdentitySource,
 } from './identity.ts';
+export {
+  migrateAgeIdentity,
+} from './migrate-age-identity.ts';
+export type {
+  AgeIdentityMigrationOutcome,
+  MigrateAgeIdentityOptions,
+} from './migrate-age-identity.ts';
 export {
   assertSopsEnvelope,
   parseDecryptedValues,
@@ -47,3 +59,12 @@ export {
 export type {
   WriteEnvLocalJsonValuesOptions,
 } from './write.ts';
+export {
+  createStreamingRedactor,
+  maskedSecretMarker,
+  redactText,
+} from './redaction.ts';
+export type {
+  SecretToRedact,
+  StreamingRedactor,
+} from './redaction.ts';

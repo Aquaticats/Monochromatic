@@ -14,7 +14,7 @@ import { NEURALWATT_API_KEY_ENV, } from '@monochromatic-dev/agent-harness-shared
 /**
  Pi's default context window for a model that declares none, and its default
  output cap beside it: both are read from the installed Pi at build by
- `mise run //package/pi-plugin/neuralwatt:generate:pi-default-limits`, through
+ `pants --no-pantsd export-codegen //package/pi-plugin/neuralwatt:generate.pi-default-limits`, through
  Pi's public `ModelRuntime`, so this repository types neither number. The owner's
  answer of 2026-11-30 ("Generate at build",
  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`)

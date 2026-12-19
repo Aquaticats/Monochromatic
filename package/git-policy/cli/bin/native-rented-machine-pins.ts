@@ -1,12 +1,12 @@
 /**
- The four tool releases a rented machine installs, read from the file that already owns them.
+ The tool releases a rented machine installs, read from the file that already owns them.
 
  A rented machine compiles this crate for a round, so it has to carry the compiler and the test runner this repository
  pins rather than whatever its distribution ships: the round's `check`, `clippy` and tests must mean the same thing on
  the machine as they mean here. Every release is a row of `chromapm.lock.json` (`tools.rust`,
- `tools.cargo:cargo-nextest`, `tools.pnpm`, `tools.node` and `tools.cargo:monochromatic-lint`), and mise hands this host
- exactly those, so the lock is read here and no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone
- else owns is read from its owner).
+ `tools.cargo:cargo-nextest`, `tools.pnpm`, `tools.node`, `tools.cargo:monochromatic-lint` and `tools.pants`), so the
+ lock is read here and no version is typed into a script (`AGENTS.md` rule `OLR`: a version someone else owns is read
+ from its owner).
 
  Unapproved and non-final: the owner declares completion.
  */
@@ -19,10 +19,9 @@ import {
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 
 /**
- The lockfile that names the Rust toolchain and `cargo-nextest` this repository pins.
+ The lockfile that names the Rust toolchain and the other rented-machine tools this repository pins.
 
- `bin`, the package, `git-policy` and then `package`: the lock sits in the checkout's root, beside the root
- `mise.toml`.
+ `bin`, the package, `git-policy` and then `package`: the lock sits in the checkout's root.
  */
 export const TOOLCHAIN_LOCK_PATH: string = resolve(
   import.meta.dirname,
@@ -70,11 +69,23 @@ export type RentedMachinePins = {
    them.
 
    `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
-   workstation resolves through the gitignored `.cache/chromapm-bin` its mise environment puts first on the search path.
+   workstation resolves through the gitignored `.cache/chromapm-bin` folder on the repository search path.
    A rented machine carries neither that folder nor a distribution package of the program, so a gate installs the release
    this repository publishes rather than compiling one (`AGENTS.md` rule `CM7`).
    */
   readonly lint: {
+    readonly release: string;
+    readonly tarballUrl: string;
+    readonly tarballSha256: string;
+  };
+  /**
+   The locked Pants release, its Linux executable and that executable's own digest, as the lock's `linux-x64` row names
+   them.
+
+   A rented gate starts the package's checks through Pants, which owns the tasks since the end of Mise, so the machine
+   carries the release `pants.toml` names and no version is typed here.
+   */
+  readonly pants: {
     readonly release: string;
     readonly tarballUrl: string;
     readonly tarballSha256: string;
@@ -100,6 +111,11 @@ const NODE_ROW = 'node';
  The row of `chromapm.lock.json` that names the repository linter.
  */
 const LINT_ROW = 'cargo:monochromatic-lint';
+
+/**
+ The row of `chromapm.lock.json` that names Pants.
+ */
+const PANTS_ROW = 'pants';
 
 /**
  The artifact row of `pnpm` a rented machine installs, which is the platform a `c3-16-flex` machine is.
@@ -382,6 +398,25 @@ export async function rentedMachinePins({
         lock,
         lockPath,
         row: `tools.${LINT_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'sha256',
+      },),
+    },
+    pants: {
+      release: releaseOf({
+        lock,
+        lockPath,
+        row: `tools.${PANTS_ROW}`,
+      },),
+      tarballUrl: textOf({
+        lock,
+        lockPath,
+        row: `tools.${PANTS_ROW}.artifacts.${PNPM_PLATFORM}`,
+        field: 'url',
+      },),
+      tarballSha256: textOf({
+        lock,
+        lockPath,
+        row: `tools.${PANTS_ROW}.artifacts.${PNPM_PLATFORM}`,
         field: 'sha256',
       },),
     },

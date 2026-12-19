@@ -201,7 +201,7 @@ await describe({
         const message = outcome.ok ? '' : outcome.message;
         expect(message,).toContain('/usr/bin/wg-quicker-exempt',);
         expect(message,).toContain('The caller\'s own PATH is never searched',);
-        expect(message,).toContain('mise run //package/wg/cli-quicker-exempt:build',);
+        expect(message,).toContain('pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build',);
         expect(outcome.ok ? [] : outcome.searched,).toEqual([
           '/repo/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt',
           '/usr/bin/wg-quicker-exempt',
@@ -267,7 +267,7 @@ await describe({
         expect(Error.isError(error,),).toBe(true,);
         expect((error as Error).name,).toBe('WatcherMissingError',);
         expect((error as Error).message,).toContain('/repo/package/wg/cli-quicker-exempt/target/release/wg-quicker-exempt, /usr/bin/wg-quicker-exempt',);
-        expect((error as Error).message,).toContain('mise run //package/wg/cli-quicker-exempt:build',);
+        expect((error as Error).message,).toContain('pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build',);
         expect((error as Error).message,).toContain('rolled back',);
       },
     },),

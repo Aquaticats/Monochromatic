@@ -228,10 +228,9 @@ await describe({
       name: buildTaskNameOf.name,
       children: [
         it({
-          name: 'reports a needed build as unavailable when the package has no Pants BUILD file',
+          name: 'reports a needed build as unavailable when the package has no build target in its BUILD file',
           fn: async () => {
             await using fixture = await createFixture();
-            await fixture.write('package/a/nobuild/mise.toml', '[tasks.build]\nextends = "build"\n',);
             await fixture.write('package/a/nobuild/src/index.ts', "import { one, } from '../dist/final/node/index.mjs';\n",);
             expect(await runBuildTask({
               folder: 'package/a/nobuild',
@@ -239,7 +238,7 @@ await describe({
             },),).toStrictEqual({
               status: 1,
               stdout: '',
-              unavailable: 'it needs a build and has no Pants BUILD file',
+              unavailable: 'it needs a build and declares no build or build:js task to run on this machine',
             },);
           },
         },),
@@ -247,16 +246,19 @@ await describe({
           name: 'picks build for imported generated source, build:js when JavaScript output is imported, build for a plain build, and nothing for a Cargo or buildless package',
           fn: async () => {
             await using fixture = await createFixture();
-            await fixture.write('package/a/generated/mise.toml', '[tasks.build]\nextends = "build"\n[tasks."build:js"]\nextends = "build:js"\n',);
+            const buildFile = (...names: readonly string[]): string => names
+              .map((name) => `adhoc_tool(\n    name="${name}",\n)\n`,)
+              .join('',);
+            await fixture.write('package/a/generated/BUILD', buildFile('build', 'build.js',),);
             await fixture.write('package/a/generated/src/index.ts', "import { facts, } from './facts.generated.ts';\n",);
-            await fixture.write('package/a/js/mise.toml', '[tasks.build]\nextends = "build"\n[tasks."build:js"]\nextends = "build:js"\n',);
+            await fixture.write('package/a/js/BUILD', buildFile('build', 'build.js',),);
             await fixture.write('package/a/js/src/index.ts', "import { one, } from '../dist/final/node/index.mjs';\n",);
-            await fixture.write('package/a/plain/mise.toml', '[tasks.build]\nextends = "build"\n',);
+            await fixture.write('package/a/plain/BUILD', buildFile('build',),);
             await fixture.write('package/a/plain/src/index.ts', "import { one, } from '../dist/final/node/index.mjs';\n",);
-            await fixture.write('package/a/cargo/mise.toml', '[tasks.build]\nextends = "build"\n',);
+            await fixture.write('package/a/cargo/BUILD', buildFile('build',),);
             await fixture.write('package/a/cargo/Cargo.toml', '[package]\nname = "a-cargo"\n',);
             await fixture.write('package/a/cargo/src/index.ts', "import { one, } from '../dist/final/node/index.mjs';\n",);
-            await fixture.write('package/a/none/mise.toml', '[tasks.lint:oxlint]\nextends = "lint:oxlint"\n',);
+            await fixture.write('package/a/none/BUILD', buildFile('lint.oxlint',),);
             await fixture.write('package/a/none/src/index.ts', 'export const none = 1;\n',);
 
             expect(await buildTaskNameOf({

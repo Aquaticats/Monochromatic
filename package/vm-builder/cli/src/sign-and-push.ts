@@ -4,17 +4,17 @@
  Separate from `build-and-import.ts` because cosign signatures are OCI artifacts
  that must be pushed to a registry; they cannot exist in local podman storage alone.
  
- Run: mise run //package/vm-builder/cli:push
+ Run: pants --no-pantsd export-codegen //package/vm-builder/cli:push
  
  Prerequisites:
- - Image already built via `mise run //package/vm-builder/cli:run`
+ - Image already built via `pants --no-pantsd export-codegen //package/vm-builder/cli:run`
  - `cosign` installed
  - `podman login ghcr.io` completed
  - Cosign key pair at `package/config/cosign/`
  */
 import {
   findRootCached,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 
 import { DEV_VM_REGISTRY_IMAGE_TAG, } from './dev-vm.ts';
@@ -24,9 +24,9 @@ import {
 } from './image-signing.ts';
 
 /**
- Absolute path to the monorepo root, which holds the cosign key pair.
+ Absolute path to the workspace root, which holds the cosign key pair.
  */
-const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+const MONOREPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 await pushAndSignImage({ keyPath: cosignKeyPath({ monorepoRoot: MONOREPO_ROOT, },), },);
 

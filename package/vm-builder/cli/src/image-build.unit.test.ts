@@ -2,7 +2,7 @@
  Checks that the program behind the `image:build` task starts podman with the limits, the tag and the order of
  `imageBuildArguments`, from a staged build folder, using stand-ins for `sudo` and `podman`.
 
- It starts the program itself and not the task: a machine without `mise`, such as GitHub's runners, checks it as well.
+ It starts the program itself and not the task: a machine without the repository's task runner, such as GitHub's runners, checks it as well.
  That the task refuses forwarded words is held by the check over the shared shapes of all task bodies
  (`package/monorepo-task/core-exec/src/root-task-shared-shapes.unit.test.ts`).
  */

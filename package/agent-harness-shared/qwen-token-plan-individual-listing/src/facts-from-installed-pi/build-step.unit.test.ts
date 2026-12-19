@@ -543,7 +543,9 @@ await describe({
           qwenTokenPlanIndividualFactsFrom({ catalogFacts: {}, },);
         },);
         expect(caught,).toBeInstanceOf(Error,);
-        expect((caught as Error).message,).toContain('build:generate',);
+        expect((caught as Error).message,).toContain(
+          'pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate',
+        );
       },
     },),
   ],

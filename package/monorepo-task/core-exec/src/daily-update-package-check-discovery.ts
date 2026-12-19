@@ -1,9 +1,9 @@
 /**
  Which checks the daily update runs for which packages, and what kind each one is.
 
- A check's kind decides the time bound it gets and which pool it shares. The kind comes from what the check's task
- runs: a task that compiles Rust anywhere in its command, including in a task it runs through `mise run`, is a Rust
- check, whatever the task is called. The package's files cannot decide it, and the task's name cannot either
+ A check's kind decides the time bound it gets and which pool it shares. The kind comes from what the check's target
+ runs: a target that compiles Rust anywhere in its command, including in a target it depends on, is a Rust check,
+ whatever the target is called. The package's files cannot decide it, and the task's name cannot either
  (`doc/troubleshooting/daily-update-times-out-a-rust-check-named-lint-types.md`).
 
  Rationale: `doc/planning/toolchain-always-latest.md` ("Checking every package after the update").
@@ -25,24 +25,25 @@ import type {
   ListedTask,
   PackageCheck,
 } from './daily-update-package-check-types.ts';
+import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 
 /**
- The `mise` task that compiles a Rust crate and runs Clippy over it.
+ The task that compiles a Rust crate and runs Clippy over it.
  */
 export const RUST_CHECK_TASK = 'lint:clippy';
 
 /**
- The `mise` task that type-checks a TypeScript package.
+ The task that type-checks a TypeScript package.
  */
 export const TYPESCRIPT_CHECK_TASK = 'lint:types';
 
 /**
- The `mise` task that runs a package's unit tests, which the fuzz packages whose original moved run after the update.
+ The task that runs a package's unit tests, which the fuzz packages whose original moved run after the update.
  */
 export const UNIT_TEST_TASK = 'test:unit';
 
 /**
- The `mise` task that runs Oxlint over a package, which every package runs after an update that moved the linter.
+ The task that runs Oxlint over a package, which every package runs after an update that moved the linter.
  */
 export const OXLINT_TASK = 'lint:oxlint';
 
@@ -85,12 +86,6 @@ const RUST_TOOLCHAIN_IN_COMMAND = /\b(?:cargo|clippy|nextest|rustc|rustup)\b/iu;
  */
 // oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and a fixed alternation of two compiler names; a string scan would not carry the word boundary.
 const TYPESCRIPT_COMPILER_IN_COMMAND = /\b(?:tsc|tsrs)\b/iu;
-
-/**
- A task a command runs through `mise run`, with its name as the words after the verb.
- */
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- one bounded task-command text, no nested quantifier, and a fixed `mise run` prefix; the pattern reads the task word after it with a bounded negated class.
-const MISE_RUN_REFERENCE = /\bmise\s+run\s+(?<task>[^\s'"]+)/gu;
 
 /**
  Every package task name starts with this: two slashes and the `package` folder.
@@ -161,27 +156,27 @@ function kindFromCommand(command: string,): Absence<CheckKind> {
 }
 
 /**
- Everything a task runs, including the tasks its own command runs through `mise run`, to the end of that chain.
+ Everything a task runs, including the tasks its own target depends on, to the end of that chain.
 
- @param commands - what each task runs, by task name
+ @param tasks - every listed target by task name
 
  @param taskName - the task to read
 
- @param read - the tasks read so far, so a task that runs itself ends the walk
+ @param read - the tasks read so far, so a task that depends on itself ends the walk
 
  @returns the commands, joined by newlines
 
  @example
  ```ts
- const command = commandChainOf({ commands, taskName: '//package/a/b:lint:types', read: new Set(), },);
+ const command = commandChainOf({ tasks, taskName: '//package/a/b:lint:types', read: new Set(), },);
  ```
  */
 function commandChainOf({
-  commands,
+  tasks,
   taskName,
   read,
 }: {
-  readonly commands: ReadonlyMap<string, string>;
+  readonly tasks: ReadonlyMap<string, ListedTask>;
   readonly taskName: string;
   readonly read: Set<string>;
 },): string {
@@ -191,32 +186,17 @@ function commandChainOf({
   /**
    What this task runs.
    */
-  const command = commands.get(taskName,) ?? '';
+  const task = tasks.get(taskName,);
   /**
-   Position of the colon that ends the package a task belongs to.
+   This task's command and every task it depends on.
    */
-  const separator = taskName.indexOf(TASK_SEPARATOR,);
-  /**
-   The package a bare task name in this command belongs to.
-   */
-  const packagePrefix = separator === (-1) ? taskName : taskName.slice(
-    0,
-    separator,
-  );
-  /**
-   This task's command and every task it runs.
-   */
-  const parts: string[] = [command,];
-  for (const match of command.matchAll(MISE_RUN_REFERENCE,)) {
-    /**
-     The task the command names.
-     */
-    const { task: reference, } = match.groups ?? {};
-    if (reference === undefined)
+  const parts: string[] = [task?.command ?? '',];
+  for (const dependency of task?.dependencies ?? []) {
+    if (!tasks.has(dependency,))
       continue;
     parts.push(commandChainOf({
-      commands,
-      taskName: reference.startsWith('//',) ? reference : `${packagePrefix}:${reference}`,
+      tasks,
+      taskName: dependency,
       read,
     },),);
   }
@@ -227,9 +207,9 @@ function commandChainOf({
 }
 
 /**
- Picks the checks out of the tasks `mise tasks ls --all --json` lists.
+ Picks the checks out of the listed Pants targets.
 
- @param tasks - every task with what it runs; root tasks and tasks that are no check are ignored
+ @param tasks - every listed target; root targets and targets that are no check are ignored
 
  @returns one check per package and check task, ordered by package and then task
 
@@ -244,12 +224,12 @@ export function checksFromTasks({
   readonly tasks: readonly ListedTask[];
 },): readonly PackageCheck[] {
   /**
-   What each task runs, by task name, which a check's own command is read through.
+   Every listed target by task name, which a check's own command is read through.
    */
-  const commands = new Map(tasks.map(function commandOf(task,) {
+  const byName = new Map(tasks.map(function named(task,) {
     return [
       task.name,
-      task.command,
+      task,
     ] as const;
   },),);
   /**
@@ -287,7 +267,7 @@ export function checksFromTasks({
        What the check compiles, which its command decides and its name answers for a command that names neither tool.
        */
       const commandKind = kindFromCommand(commandChainOf({
-        commands,
+        tasks: byName,
         taskName,
         read: new Set(),
       },),);
@@ -314,7 +294,7 @@ export function checksFromTasks({
 /**
  The packages whose task listing declares one task, in package order.
 
- @param tasks - every task of every package, as `mise tasks ls --all --json` lists them
+ @param tasks - every listed target of every package
 
  @param task - the task name after the package separator, for example `test:unit`
 
@@ -369,72 +349,169 @@ export function packageDirectoriesWithTask({
 
  @example
  ```ts
- reproduceCommand({ package: 'package/a/b', kind: 'rust', task: 'lint:clippy', timeoutMs: 1, },); // 'mise run //package/a/b:lint:clippy'
+ reproduceCommand({ package: 'package/a/b', kind: 'rust', task: 'lint:clippy', timeoutMs: 1, },);
+ // 'pants --no-pantsd export-codegen //package/a/b:lint.clippy'
  ```
  */
 export function reproduceCommand(check: PackageCheck,): string {
-  return `mise run //${check.package}:${check.task}`;
+  return pantsCommandLineOf({ task: `//${check.package}:${check.task}`, },);
+}
+
+/**
+ Tasks a listed target depends on, followed transitively, including the start.
+
+ @param tasks - every listed target by task name
+
+ @param start - task to follow from
+
+ @returns every task reached, in the order reached
+
+ @example
+ ```ts
+ const reached = dependencyClosure({ tasks, start: '//package/a/b:test', });
+ ```
+ */
+function dependencyClosure({
+  tasks,
+  start,
+}: {
+  readonly tasks: ReadonlyMap<string, ListedTask>;
+  readonly start: string;
+},): readonly string[] {
+  /**
+   Tasks reached so far.
+   */
+  const reached: string[] = [];
+  /**
+   Tasks waiting to be read.
+   */
+  const pending: string[] = [start,];
+  /**
+   Names already queued.
+   */
+  const seen = new Set<string>();
+  while (pending.length > 0) {
+    /**
+     Next task to read.
+     */
+    const name = pending.shift();
+    if ((name === undefined) || seen.has(name,))
+      continue;
+    seen.add(name,);
+    reached.push(name,);
+    /**
+     Task reached, absent when the listing does not hold it.
+     */
+    const task = tasks.get(name,);
+    /**
+     Tasks this one depends on.
+     */
+    const dependencies = task?.dependencies ?? [];
+    for (const dependency of dependencies) {
+      if (!seen.has(dependency,))
+        pending.push(dependency,);
+    }
+  }
+  return reached;
 }
 
 /**
  The task whose build writes what a package's own check reads.
 
- The package's own `test` task says it when it runs a build task first, as `package/intellij-plugin/islands-black` does
- (`run = ["mise run build:js", "mise run test:unit"]`, whose `build` writes the plugin jar and no bundle): a check that
- reads the bundle its tests read needs the build its tests run. Otherwise the package's `build` task is the one.
+ The package's own `test` target says it when it depends on a build target or its steps carry that build's command, as
+ `package/intellij-plugin/islands-black` does (whose `test` runs `build:js` first, writing the bundle): a check that reads
+ the bundle its tests read needs the build its tests run. Otherwise the package's `build` target is the one.
 
  @param package - repository-relative package directory
 
- @param commands - what each task runs, by task name
+ @param tasks - every listed target by task name
 
  @returns the task name, or {@link NO_BUILD_TASK} when the package has no build task
 
  @example
  ```ts
- buildTaskOf({ package: 'package/a/b', commands, },); // 'build'
+ buildTaskOf({ package: 'package/a/b', tasks, },); // 'build'
  ```
  */
 export function buildTaskOf({
   package: directory,
-  commands,
+  tasks,
 }: {
   readonly package: string;
-  readonly commands: ReadonlyMap<string, string>;
+  readonly tasks: ReadonlyMap<string, ListedTask>;
 },): string {
   /**
    Task name prefix of this package.
    */
   const prefix = `//${directory}`;
   /**
-   What the package's test task runs, which names the build its tests need when it names one.
+   Task part of a full task name in this package, or empty for another package.
+
+   @param taskName - full task name to read
+
+   @returns task part after the package separator, or the empty string for another package
    */
-  const testCommand = commands.get(`${prefix}:${TEST_TASK}`,) ?? '';
-  for (const match of testCommand.matchAll(MISE_RUN_REFERENCE,)) {
-    /**
-     The task the test command runs.
-     */
-    const { task: reference, } = match.groups ?? {};
-    if (reference === undefined)
-      continue;
-    /**
-     Its full name, which is the reference itself when it names a package.
-     */
-    const taskName = reference.startsWith('//',) ? reference : `${prefix}:${reference}`;
-    if (!taskName.startsWith(`${prefix}:`,))
-      continue;
-    /**
-     The task name without its package.
-     */
-    const task = taskName.slice(taskName.indexOf(TASK_SEPARATOR,) + 1,);
-    /**
-     Whether this task is a build task the listing holds.
-     */
-    const isABuildTask = task.startsWith(BUILD_TASK_PREFIX,) && commands.has(taskName,);
-    if (!isABuildTask)
-      continue;
-    return task;
+  function localTaskName(taskName: string,): string {
+    return taskName.startsWith(`${prefix}:`,) ? taskName.slice(prefix.length + 1,) : '';
   }
-  return commands.has(`${prefix}:${BUILD_TASK}`,) ? BUILD_TASK : NO_BUILD_TASK;
+  /**
+   Build tasks the listing holds for this package.
+   */
+  const buildTaskNames = [...tasks.keys(),]
+    .filter(function isLocalBuild(taskName,) {
+      /**
+       Task part of this package's name.
+       */
+      const localName = localTaskName(taskName,);
+      return localName.startsWith(BUILD_TASK_PREFIX,);
+    },);
+  /**
+   What the package's test target is, absent when the package declares none.
+   */
+  const testTask = tasks.get(`${prefix}:${TEST_TASK}`,);
+  if (testTask !== undefined) {
+    /**
+     Every task the test target reaches.
+     */
+    const reached = dependencyClosure({
+      tasks,
+      start: testTask.name,
+    },);
+    for (const taskName of reached) {
+      /**
+       Task part of a local build task reached directly or through a test step.
+       */
+      const task = localTaskName(taskName,);
+      if (task.startsWith(BUILD_TASK_PREFIX,) && tasks.has(taskName,))
+        return task;
+    }
+    /**
+     Commands the test target and its step targets carry.
+     */
+    const testCommands = new Set(reached.map(function commandOf(name,) {
+      /**
+       Task reached, absent when the listing does not hold it.
+       */
+      const reachedTask = tasks.get(name,);
+      return reachedTask === undefined ? '' : reachedTask.command;
+    },)
+      .filter(function hasText(command,) {
+        return command !== '';
+      },),);
+    for (const taskName of buildTaskNames) {
+      /**
+       Task of this build target.
+       */
+      const buildTask = tasks.get(taskName,);
+      /**
+       Command of this build target.
+       */
+      const command = buildTask === undefined ? '' : buildTask.command;
+      if ((command !== '') && testCommands.has(command,))
+        return localTaskName(taskName,);
+    }
+  }
+  return tasks.has(`${prefix}:${BUILD_TASK}`,) ? BUILD_TASK : NO_BUILD_TASK;
 }
 
 /**
@@ -447,7 +524,7 @@ export function buildTaskOf({
  @example
  ```ts
  reproduceBuildCommand({ package: 'package/a/b', kind: 'typescript', task: 'lint:types', timeoutMs: 1, build: { task: 'build', reason: 'r', }, },);
- // 'mise run //package/a/b:build'
+ // 'pants --no-pantsd export-codegen //package/a/b:build'
  ```
  */
 export function reproduceBuildCommand(check: PackageCheck,): string {
@@ -463,7 +540,7 @@ export function reproduceBuildCommand(check: PackageCheck,): string {
    The package's directory.
    */
   const directory = check.package;
-  return `mise run //${directory}:${task}`;
+  return pantsCommandLineOf({ task: `//${directory}:${task}`, },);
 }
 
 /**
@@ -481,7 +558,7 @@ export function reproduceBuildCommand(check: PackageCheck,): string {
  @example
  ```ts
  reproduceCombinedCommand({ package: 'package/a/b', kind: 'typescript', task: 'lint:types', timeoutMs: 1, build: { task: 'build', reason: 'r', combinedTask: 'buildAndLint:types', }, },);
- // 'mise run //package/a/b:buildAndLint:types'
+ // 'pants --no-pantsd export-codegen //package/a/b:buildAndLint.types'
  ```
  */
 export function reproduceCombinedCommand(check: PackageCheck,): string {
@@ -495,7 +572,7 @@ export function reproduceCombinedCommand(check: PackageCheck,): string {
   const task = build?.combinedTask;
   if (task === undefined)
     throw new Error(`${check.package} declares no ${BUILD_AND_LINT_TYPES_TASK} task, so nothing runs its build and its check as one command`,);
-  return `mise run //${check.package}:${task}`;
+  return pantsCommandLineOf({ task: `//${check.package}:${task}`, },);
 }
 
 /**
@@ -513,7 +590,8 @@ export function reproduceCombinedCommand(check: PackageCheck,): string {
 
  @example
  ```ts
- reproduceCommands({ check, buildFailed: false, },); // ['mise run //package/a/b:lint:types']
+ reproduceCommands({ check, buildFailed: false, },);
+ // ['pants --no-pantsd export-codegen //package/a/b:lint.types']
  ```
  */
 export function reproduceCommands({

@@ -117,7 +117,7 @@ export function renderGeneratedModule({
  
  Written by \`src/generate-pi-fallback-limits.ts\`, which asked ${piPackage} ${piVersion} through
  the public \`ModelRuntime\` that release exports. Git ignores this file: the task
- \`mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits\` writes it before the
+ \`pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:generate.pi-fallback-limits\` writes it before the
  build, the type check and the tests read it, and a Pi that cannot answer fails that task with one
  line instead of leaving a stand-in here.
  

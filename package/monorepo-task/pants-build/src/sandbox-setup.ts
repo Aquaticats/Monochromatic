@@ -12,6 +12,7 @@
 /* oxlint-disable no-restricted-syntax/no-sync -- scoped suppression justified in README.md */
 /* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
+/* oxlint-disable stylistic/argument-per-line -- single-pass manifest helper: the rule and its justification are in README.md, section Lint suppressions. */
 
 import {
   chmodSync,
@@ -58,14 +59,35 @@ type Manifest = {
 };
 
 /**
+ Find the repository root that holds `sandbox-deps.json` above a starting
+ directory.
+
+ @param start - absolute directory inside the repository
+
+ @returns absolute repository root
+ */
+function findMonorepoRoot(start: string,): string {
+  /**
+   Value used by this step.
+   */
+  let current = resolve(start,);
+  while (!existsSync(join(current, 'sandbox-deps.json',))) {
+    /**
+     Value used by this step.
+     */
+    const parent = resolve(current, '..',);
+    if (parent === current) {
+      return resolve(start,);
+    }
+    current = parent;
+  }
+  return current;
+}
+
+/**
  Repository root resolved from the process working directory.
  */
-const monorepoRoot = resolve(
-  process.cwd(),
-  process.env
-    .MISE_MONOREPO_ROOT
-    ?? '../../..',
-);
+const monorepoRoot = findMonorepoRoot(process.cwd(),);
 
 /**
  Absolute path of the manifest copied into every sandbox.
@@ -703,12 +725,7 @@ async function runWrapped({
   /**
    Value of configRoot.
    */
-  const configRoot = resolve(
-    process.cwd(),
-    process.env
-      .MISE_CONFIG_ROOT
-      ?? '.',
-  );
+  const configRoot = process.cwd();
   /**
    Value of binDirs.
    */

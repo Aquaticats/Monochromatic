@@ -193,7 +193,7 @@ await describe({
          What a check that exited 0 having printed nothing earns.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({ lines: ['ok 2 tests',], }),
           worktree: scratch.path,
         });
@@ -220,7 +220,7 @@ await describe({
          What a check earns that reported one suite where its package holds two files.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({ lines: [suiteLine({ name: 'first', }),], }),
           worktree: scratch.path,
         });
@@ -248,7 +248,7 @@ await describe({
          What a check earns for a package with nothing to run.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({ lines: [], }),
           worktree: scratch.path,
         });
@@ -268,7 +268,7 @@ await describe({
          What a check earns that reported a suite for each file and one more inside the second.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({
             lines: [
               suiteLine({ name: 'first', }),
@@ -279,7 +279,7 @@ await describe({
           worktree: scratch.path,
         });
         expect(ran.refused,).toBe(false,);
-        expect(ran.lines,).toEqual(['//package/a:test:unit: 2 unit test files, and 3 suites reported [PASS]',],);
+        expect(ran.lines,).toEqual(['//package/a:test.unit: 2 unit test files, and 3 suites reported [PASS]',],);
       },
     }),
     it({
@@ -294,7 +294,7 @@ await describe({
          What the check earns when `mise` gave it the package's own folder as its working directory.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({
             lines: [
               suiteLine({ name: 'first', }),
@@ -307,7 +307,7 @@ await describe({
           ),
         });
         expect(ran.refused,).toBe(false,);
-        expect(ran.lines,).toEqual(['//package/a:test:unit: 2 unit test files, and 2 suites reported [PASS]',],);
+        expect(ran.lines,).toEqual(['//package/a:test.unit: 2 unit test files, and 2 suites reported [PASS]',],);
       },
     }),
     it({
@@ -318,7 +318,7 @@ await describe({
          What a check earns when the task names a path no folder at or above the run's own holds.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/absent:test:unit',
+          task: '//package/absent:test.unit',
           output: outputOf({ lines: [suiteLine({ name: 'a', }),], }),
           worktree: scratch.path,
         });
@@ -349,7 +349,7 @@ await describe({
          What a check earns for a package that lies outside the checkout it ran in.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:test:unit',
+          task: '//package/a:test.unit',
           output: outputOf({ lines: [suiteLine({ name: 'a', }),], }),
           worktree: join(
             scratch.path,
@@ -361,28 +361,28 @@ await describe({
       },
     }),
     it({
-      name: 'counts the suites of a test:unit task that names no package, and derives no file count',
+      name: 'counts the suites of a test.unit task that names no package, and derives no file count',
       fn: async () => {
         /**
          What the repository's own unit run earns, whose file count this command cannot derive.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//:test:unit',
+          task: '//:test.unit',
           output: outputOf({ lines: [suiteLine({ name: 'a', }),], }),
           worktree: import.meta.dirname,
         });
         expect(ran.refused,).toBe(false,);
-        expect(ran.lines,).toEqual(['//:test:unit: 1 suite reported [PASS], and no count of unit test files is derived for a task that names no package',],);
+        expect(ran.lines,).toEqual(['//:test.unit: 1 suite reported [PASS], and no count of unit test files is derived for a task that names no package',],);
       },
     }),
     it({
-      name: 'refuses a test:unit task that names no package and reported no suite',
+      name: 'refuses a test.unit task that names no package and reported no suite',
       fn: async () => {
         /**
          What the repository's own unit run earns when its output holds no suite line.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//:test:unit',
+          task: '//:test.unit',
           output: '',
           worktree: import.meta.dirname,
         });
@@ -397,7 +397,7 @@ await describe({
          What a passing type check earns.
          */
         const ran = await ranWhatItSaysOf({
-          task: '//package/a:lint:types',
+          task: '//package/a:lint.types',
           output: '',
           worktree: import.meta.dirname,
         });
@@ -413,7 +413,7 @@ await describe({
          What a bare task name earns, which is the same statement.
          */
         const bare = await ranWhatItSaysOf({
-          task: 'lint:types',
+          task: 'lint.types',
           output: '',
           worktree: import.meta.dirname,
         });

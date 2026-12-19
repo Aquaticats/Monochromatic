@@ -1,7 +1,0 @@
-{
-  "tasks": {
-    "test": {
-      "env": ["RUSTUP_TOOLCHAIN"]
-    }
-  }
-}

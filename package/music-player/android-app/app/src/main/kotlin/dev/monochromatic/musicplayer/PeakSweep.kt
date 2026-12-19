@@ -252,7 +252,8 @@ suspend fun measureAndCache(
      * Defines key value for this music-player component; the TypeScript-oriented notes above explain its source
      * and use.
      */
-    val fingerprint: Long = TrackFingerprint.of(context, uri) ?: return SweepOutcome.UNFINGERPRINTABLE
+    val meta: TrackFingerprint.CacheMeta = TrackFingerprint.metaOf(context, uri)
+        ?: return SweepOutcome.UNFINGERPRINTABLE
     // What:     There is no Kotlin-side cache check anymore. The native `nativeWarmTrack` checks the
     //           shared decision cache itself and SKIPS a track that already carries an exact decision
     //           (returning its gain without decoding), so a re-sweep of a warm library stays cheap
@@ -301,7 +302,7 @@ suspend fun measureAndCache(
         // ```ts
         //   await warmTrack(context, uri, fingerprint, dispatcher);
         // ```
-        warmTrack(context, uri, fingerprint, dispatcher)
+        warmTrack(context, uri, meta, dispatcher)
     } catch (cancellation: CancellationException) {
         // What:     `throw cancellation` re-throws the caught cancellation
         //           exception unchanged. `cancellation` is the value bound by
@@ -367,7 +368,15 @@ suspend fun measureAndCache(
     // ```
     /** The peak now cached for the track, or null when the decode left none. */
     val cached: MeasurePeakReading? =
-        measurePeakFromReply(NativeBridge.nativePeekPeak(TruePeakGain.handle(context), fingerprint))
+        measurePeakFromReply(
+            NativeBridge.nativePeekPeak(
+                TruePeakGain.handle(context),
+                meta.folder,
+                meta.name,
+                meta.size,
+                meta.mtimeNs,
+            ),
+        )
     if (cached?.exact != true) {
         Log.w(SWEEP_TAG, "true-peak measure left no exact peak for $uri; the file could not be decoded")
         return SweepOutcome.FAILED

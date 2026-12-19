@@ -62,9 +62,8 @@ the tool shows Cargo's error and stops;
 repository search runs only when Cargo ran and found no package of that name,
 or when no `Cargo.toml` stands at or above the current folder.
 
-Repository search walks up from the current folder to the nearest ancestor holding a `mise.toml`
-with a `[monorepo]` table header,
-the same marker the TypeScript `MISE_MONOREPO` root discovery and the sibling `cli-fy` use,
+Repository search walks up from the current folder to the nearest ancestor holding a `pnpm-workspace.yaml` file,
+the same marker the TypeScript `PNPM_WORKSPACE` root discovery and the sibling `cli-fy` use,
 then reads each manifest exactly two folders below its `package/` folder.
 It matches the manifest's `[package] name` exactly.
 Symbolic links to package folders are skipped.

@@ -227,6 +227,10 @@ and it wrote the file and finished.
 
 The last six are the refusals above,
 each driven through a stand-in package the suite writes.
+The suite makes its fixture folders and stand-in modules under the test harness scratch root
+(`@monochromatic-dev/test-harness-core/ts/scratch-root.ts`),
+which exists in every checkout and in a Pants sandbox,
+so no case depends on a package `.cache` folder that a fresh sandbox does not carry.
 They are the package that cannot be loaded,
 the root entry with no `ModelRuntime`,
 one whose class states no static `create()`,

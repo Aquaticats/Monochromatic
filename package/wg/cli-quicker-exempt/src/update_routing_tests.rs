@@ -284,12 +284,17 @@ fn write_members(
     std::fs::write(directory.join("cgroup.procs"), text).expect("write the member list");
 }
 
-/// A matching mise process in an adoptable scope.
-fn mise(pid: i32) -> Fake<'static> {
+/// A matching Pants process in an adoptable scope.
+fn pants(pid: i32) -> Fake<'static> {
     return Fake {
         pid,
-        exe: "/usr/bin/mise",
-        args: &["mise", "run", "chromapm:install"],
+        exe: "/usr/bin/pants",
+        args: &[
+            "pants",
+            "--no-pantsd",
+            "export-codegen",
+            "//:chromapm.install",
+        ],
         uid: UID,
         cgroup: SCOPE,
         parent: 1,
@@ -308,7 +313,7 @@ fn other(
         parent,
         exe: "/usr/bin/sh",
         args: &["sh"],
-        ..mise(pid)
+        ..pants(pid)
     };
 }
 
@@ -352,14 +357,14 @@ fn only_scopes_in_the_user_manager_subtree_are_adoptable() {
 #[test]
 fn a_matching_process_is_adopted_once_and_others_are_left_alone() {
     let mut fixture = fixture("adopt", vec![]);
-    make_process(&fixture.proc_root, &mise(10));
+    make_process(&fixture.proc_root, &pants(10));
     make_process(
         &fixture.proc_root,
         &Fake {
             pid: 11,
             exe: "/usr/bin/vim",
             args: &["vim"],
-            ..mise(11)
+            ..pants(11)
         },
     );
     make_process(
@@ -367,14 +372,14 @@ fn a_matching_process_is_adopted_once_and_others_are_left_alone() {
         &Fake {
             pid: 12,
             uid: 2000,
-            ..mise(12)
+            ..pants(12)
         },
     );
     assert_eq!(
         fixture.routing.consider(10),
         Outcome::Adopted {
             pid: 10,
-            reason: MatchReason::MiseTask,
+            reason: MatchReason::PantsTask,
             count: 1,
             left_behind: 0
         }
@@ -398,7 +403,7 @@ fn an_executable_under_the_install_roots_is_adopted() {
             pid: 20,
             exe: node,
             args: &["node", "x.js"],
-            ..mise(20)
+            ..pants(20)
         },
     );
     make_process(
@@ -407,7 +412,7 @@ fn an_executable_under_the_install_roots_is_adopted() {
             pid: 21,
             exe: "/usr/bin/node",
             args: &["node", "x.js"],
-            ..mise(21)
+            ..pants(21)
         },
     );
     assert!(matches!(
@@ -436,14 +441,14 @@ fn a_unit_named_after_the_slice_is_still_moved() {
         &fixture.proc_root,
         &Fake {
             cgroup: &lookalike,
-            ..mise(40)
+            ..pants(40)
         },
     );
     make_process(
         &fixture.proc_root,
         &Fake {
             cgroup: &deeper,
-            ..mise(41)
+            ..pants(41)
         },
     );
     assert!(matches!(
@@ -462,14 +467,14 @@ fn a_unit_named_after_the_slice_is_still_moved() {
 #[test]
 fn the_origin_and_the_method_reach_the_adoption() {
     let mut fixture = fixture("origin-recorded", vec![]);
-    make_process(&fixture.proc_root, &mise(45));
+    make_process(&fixture.proc_root, &pants(45));
     assert!(matches!(
         fixture.routing.consider(45),
         Outcome::Adopted { .. }
     ));
     let recorded = fixture.requests.borrow();
     assert_eq!(recorded[0].origin, SCOPE);
-    assert_eq!(recorded[0].reason, MatchReason::MiseTask);
+    assert_eq!(recorded[0].reason, MatchReason::PantsTask);
 }
 
 /// A forged first word does not get a process moved.
@@ -482,7 +487,7 @@ fn a_process_that_only_claims_the_name_is_not_moved() {
             pid: 25,
             exe: "/usr/bin/curl",
             args: &["chromapm", "https://example.org"],
-            ..mise(25)
+            ..pants(25)
         },
     );
     make_process(
@@ -490,8 +495,13 @@ fn a_process_that_only_claims_the_name_is_not_moved() {
         &Fake {
             pid: 26,
             exe: "/usr/bin/curl",
-            args: &["mise", "run", "chromapm:install"],
-            ..mise(26)
+            args: &[
+                "pants",
+                "--no-pantsd",
+                "export-codegen",
+                "//:chromapm.install",
+            ],
+            ..pants(26)
         },
     );
     assert_eq!(fixture.routing.consider(25), Outcome::Ignored);
@@ -511,14 +521,14 @@ fn processes_already_in_the_slice_or_outside_the_subtree_are_not_moved() {
         &fixture.proc_root,
         &Fake {
             cgroup: &inside,
-            ..mise(30)
+            ..pants(30)
         },
     );
     make_process(
         &fixture.proc_root,
         &Fake {
             cgroup: "/user.slice/user-1000.slice/session-3.scope",
-            ..mise(31)
+            ..pants(31)
         },
     );
     assert_eq!(fixture.routing.consider(30), Outcome::AlreadyInSlice);
@@ -563,17 +573,17 @@ fn a_process_in_another_pid_namespace_is_reported_and_not_moved() {
         &fixture.proc_root,
         &Fake {
             namespace: Some("pid:[4026533586]"),
-            ..mise(40)
+            ..pants(40)
         },
     );
     make_process(
         &fixture.proc_root,
         &Fake {
             namespace: Some("pid:[4026531836]"),
-            ..mise(41)
+            ..pants(41)
         },
     );
-    make_process(&fixture.proc_root, &mise(42));
+    make_process(&fixture.proc_root, &pants(42));
     let sandboxed = routing.consider(40);
     assert!(
         matches!(&sandboxed, Outcome::Skipped { pid: 40, why } if why.contains("another pid namespace")),
@@ -599,7 +609,7 @@ fn a_watcher_without_its_own_namespace_link_says_so_and_moves_processes_as_befor
         &fixture.proc_root,
         &Fake {
             namespace: Some("pid:[4026533586]"),
-            ..mise(40)
+            ..pants(40)
         },
     );
     assert!(matches!(
@@ -619,7 +629,7 @@ fn a_failed_adoption_is_reported_and_retried_after_a_backoff() {
         ));
     };
     let mut fixture = fixture("retry", vec![refusal(), refusal()]);
-    make_process(&fixture.proc_root, &mise(40));
+    make_process(&fixture.proc_root, &pants(40));
     let start = Instant::now();
     let first = fixture.routing.consider_at(40, start);
     assert!(
@@ -716,7 +726,7 @@ fn the_retry_wait_doubles_up_to_a_cap() {
 #[test]
 fn a_vanished_process_is_not_reported() {
     let mut fixture = fixture("vanish", vec![Err(AdoptError::Vanished)]);
-    make_process(&fixture.proc_root, &mise(40));
+    make_process(&fixture.proc_root, &pants(40));
     assert_eq!(fixture.routing.consider(40), Outcome::Ignored);
 }
 
@@ -729,7 +739,7 @@ fn a_run_of_member_vanishes_is_reported_after_the_limit() {
         .map(|_attempt| return Err(AdoptError::MemberVanished))
         .collect();
     let mut fixture = fixture("member-vanish", script);
-    make_process(&fixture.proc_root, &mise(40));
+    make_process(&fixture.proc_root, &pants(40));
     let start = Instant::now();
     for attempt in 1..MEMBER_VANISH_LIMIT {
         assert_eq!(
@@ -764,7 +774,7 @@ fn a_vanish_of_the_process_resets_the_member_vanish_count() {
     script.extend((1..MEMBER_VANISH_LIMIT).map(|_attempt| return Err(AdoptError::MemberVanished)));
     let total = script.len();
     let mut fixture = fixture("member-reset", script);
-    make_process(&fixture.proc_root, &mise(40));
+    make_process(&fixture.proc_root, &pants(40));
     let start = Instant::now();
     for attempt in 0..total {
         assert_eq!(
@@ -785,7 +795,7 @@ fn one_pass_spends_only_a_few_failed_moves() {
     let mut fixture = fixture("budget", script);
     let start = Instant::now();
     for pid in 40..45 {
-        make_process(&fixture.proc_root, &mise(pid));
+        make_process(&fixture.proc_root, &pants(pid));
     }
     let outcomes: Vec<Outcome> = (40..45)
         .map(|pid| return fixture.routing.consider_at(pid, start))
@@ -838,8 +848,8 @@ fn a_timeout_blocks_further_moves_for_a_while() {
             "busctl did not finish".to_string(),
         ))],
     );
-    make_process(&fixture.proc_root, &mise(40));
-    make_process(&fixture.proc_root, &mise(41));
+    make_process(&fixture.proc_root, &pants(40));
+    make_process(&fixture.proc_root, &pants(41));
     let start = Instant::now();
     let hit = fixture.routing.consider_at(40, start);
     assert!(
@@ -873,8 +883,8 @@ fn a_timeout_blocks_further_moves_for_a_while() {
 #[test]
 fn a_pass_postpones_moves_after_its_time_budget() {
     let mut fixture = fixture("time-budget", vec![]);
-    make_process(&fixture.proc_root, &mise(40));
-    make_process(&fixture.proc_root, &mise(41));
+    make_process(&fixture.proc_root, &pants(40));
+    make_process(&fixture.proc_root, &pants(41));
     let start = Instant::now();
     fixture.routing.begin_pass_at(start);
     assert!(matches!(
@@ -925,7 +935,7 @@ impl StopCheck for StopAfter {
 fn a_rescan_stops_between_processes_when_asked_to() {
     let mut fixture = fixture("stop", vec![]);
     for pid in 40..46 {
-        make_process(&fixture.proc_root, &mise(pid));
+        make_process(&fixture.proc_root, &pants(pid));
     }
     let outcomes = fixture.routing.rescan_with(
         &SystemClock,
@@ -956,7 +966,7 @@ fn a_rescan_stops_between_processes_when_asked_to() {
 #[test]
 fn processes_from_one_origin_share_one_scope() {
     let mut fixture = fixture("one-scope", vec![]);
-    make_process(&fixture.proc_root, &mise(50));
+    make_process(&fixture.proc_root, &pants(50));
     assert!(matches!(
         fixture.routing.consider(50),
         Outcome::Adopted { .. }
@@ -965,14 +975,14 @@ fn processes_from_one_origin_share_one_scope() {
         &fixture.proc_root,
         &Fake {
             start: 777,
-            ..mise(50)
+            ..pants(50)
         },
     );
     assert!(matches!(
         fixture.routing.consider(50),
         Outcome::Adopted { .. }
     ));
-    make_process(&fixture.proc_root, &mise(51));
+    make_process(&fixture.proc_root, &pants(51));
     assert!(matches!(
         fixture.routing.consider(51),
         Outcome::Adopted { .. }
@@ -999,12 +1009,12 @@ fn different_origins_get_different_scopes() {
     let mut fixture = fixture("two-scopes", vec![]);
     let other_origin =
         "/user.slice/user-1000.slice/user@1000.service/app.slice/app-cli\x2dgit.slice/build";
-    make_process(&fixture.proc_root, &mise(50));
+    make_process(&fixture.proc_root, &pants(50));
     make_process(
         &fixture.proc_root,
         &Fake {
             cgroup: other_origin,
-            ..mise(51)
+            ..pants(51)
         },
     );
     assert!(matches!(
@@ -1036,7 +1046,7 @@ fn different_origins_get_different_scopes() {
 #[test]
 fn a_scope_follows_its_origin_at_the_next_rescan() {
     let mut fixture = fixture("follow", vec![]);
-    make_process(&fixture.proc_root, &mise(80));
+    make_process(&fixture.proc_root, &pants(80));
     let origin = fixture.cgroup_root.join(SCOPE.trim_start_matches('/'));
     std::fs::create_dir_all(&origin).expect("make the origin cgroup");
     std::fs::write(origin.join("cpu.max"), "800000 100000\n").expect("write cpu.max");
@@ -1086,7 +1096,7 @@ fn a_scope_follows_its_origin_at_the_next_rescan() {
 #[test]
 fn a_scope_joined_by_attaching_is_given_the_limits() {
     let mut fixture = fixture("attached", vec![Ok(Joined::Attached)]);
-    make_process(&fixture.proc_root, &mise(80));
+    make_process(&fixture.proc_root, &pants(80));
     let origin = fixture.cgroup_root.join(SCOPE.trim_start_matches('/'));
     std::fs::create_dir_all(&origin).expect("make the origin cgroup");
     std::fs::write(origin.join("cpu.max"), "800000 100000\n").expect("write cpu.max");
@@ -1113,7 +1123,7 @@ fn a_scope_joined_by_attaching_is_given_the_limits() {
 #[test]
 fn descendants_in_the_same_cgroup_move_with_the_matched_process() {
     let mut fixture = fixture("descendants", vec![]);
-    make_process(&fixture.proc_root, &mise(50));
+    make_process(&fixture.proc_root, &pants(50));
     make_process(&fixture.proc_root, &other(51, 50));
     make_process(
         &fixture.proc_root,
@@ -1158,7 +1168,7 @@ fn descendants_in_the_same_cgroup_move_with_the_matched_process() {
 #[test]
 fn a_reused_pid_is_not_moved() {
     let mut fixture = fixture("reuse", vec![]);
-    make_process(&fixture.proc_root, &mise(50));
+    make_process(&fixture.proc_root, &pants(50));
     make_process(&fixture.proc_root, &other(51, 50));
     make_process(&fixture.proc_root, &other(52, 50));
     let proc_root = fixture.proc_root.clone();
@@ -1186,13 +1196,13 @@ fn a_reused_pid_is_not_moved() {
         "{outcome:?}"
     );
     assert_eq!(fixture.requests.borrow()[0].pids, vec![50, 52]);
-    make_process(&fixture.proc_root, &mise(60));
+    make_process(&fixture.proc_root, &pants(60));
     let mut swap_root = || {
         make_process(
             &proc_root,
             &Fake {
                 start: 555,
-                ..mise(60)
+                ..pants(60)
             },
         )
     };
@@ -1214,7 +1224,7 @@ fn a_reused_pid_is_not_moved() {
 #[test]
 fn an_unreadable_process_is_reported_once() {
     let mut fixture = fixture("unreadable", vec![]);
-    make_process(&fixture.proc_root, &mise(70));
+    make_process(&fixture.proc_root, &pants(70));
     std::fs::remove_file(fixture.proc_root.join("70/exe")).expect("remove the link");
     std::fs::write(fixture.proc_root.join("70/exe"), b"not a link").expect("replace it by a file");
     let first = fixture.routing.consider(70);
@@ -1249,13 +1259,13 @@ fn a_rescan_that_cannot_list_processes_reports_it() {
 #[test]
 fn a_rescan_finds_missed_processes_and_forgets_exited_ones() {
     let mut fixture = fixture("rescan", vec![]);
-    make_process(&fixture.proc_root, &mise(60));
+    make_process(&fixture.proc_root, &pants(60));
     make_process(
         &fixture.proc_root,
         &Fake {
             exe: "/usr/bin/vim",
             args: &["vim"],
-            ..mise(61)
+            ..pants(61)
         },
     );
     let outcomes = fixture.routing.rescan();
@@ -1273,7 +1283,7 @@ fn a_rescan_finds_missed_processes_and_forgets_exited_ones() {
         &fixture.proc_root,
         &Fake {
             start: 200,
-            ..mise(60)
+            ..pants(60)
         },
     );
     assert!(matches!(
@@ -1288,7 +1298,7 @@ fn a_rescan_finds_missed_processes_and_forgets_exited_ones() {
 #[test]
 fn the_moved_scope_carries_the_origin_limits() {
     let mut fixture = fixture("limits", vec![]);
-    make_process(&fixture.proc_root, &mise(80));
+    make_process(&fixture.proc_root, &pants(80));
     let origin = fixture.cgroup_root.join(SCOPE.trim_start_matches('/'));
     std::fs::create_dir_all(&origin).expect("make the origin cgroup");
     std::fs::write(origin.join("cpu.max"), "800000 100000\n").expect("write cpu.max");
@@ -1300,7 +1310,7 @@ fn the_moved_scope_carries_the_origin_limits() {
     let limits = fixture.requests.borrow()[0].limits.clone();
     assert_eq!(limits.cpu_quota_per_sec_usec, Some(8_000_000));
     assert_eq!(limits.memory_max, Some(2_147_483_648));
-    make_process(&fixture.proc_root, &mise(81));
+    make_process(&fixture.proc_root, &pants(81));
     std::fs::write(origin.join("memory.high"), "plenty\n").expect("garble a limit");
     let refused = fixture.routing.consider(81);
     assert!(
@@ -1321,7 +1331,7 @@ fn the_moved_scope_carries_the_origin_limits() {
 #[test]
 fn the_group_is_collected_from_the_member_list_of_the_cgroup() {
     let mut listed = fixture("members", vec![]);
-    make_process(&listed.proc_root, &mise(10));
+    make_process(&listed.proc_root, &pants(10));
     make_process(&listed.proc_root, &other(11, 10));
     make_process(&listed.proc_root, &other(12, 11));
     make_process(&listed.proc_root, &other(13, 10));
@@ -1336,7 +1346,7 @@ fn the_group_is_collected_from_the_member_list_of_the_cgroup() {
         outcome,
         Outcome::Adopted {
             pid: 10,
-            reason: MatchReason::MiseTask,
+            reason: MatchReason::PantsTask,
             count: 3,
             left_behind: 0
         },
@@ -1348,7 +1358,7 @@ fn the_group_is_collected_from_the_member_list_of_the_cgroup() {
         "a process missing from the member list is not collected"
     );
     let mut scanned = fixture("members-fallback", vec![]);
-    make_process(&scanned.proc_root, &mise(10));
+    make_process(&scanned.proc_root, &pants(10));
     make_process(&scanned.proc_root, &other(11, 10));
     for decoy in 100..200 {
         std::fs::create_dir_all(scanned.proc_root.join(decoy.to_string()).join("status"))
@@ -1365,7 +1375,7 @@ fn the_group_is_collected_from_the_member_list_of_the_cgroup() {
 #[test]
 fn members_of_another_user_or_gone_are_not_collected() {
     let mut fixture = fixture("members-foreign", vec![]);
-    make_process(&fixture.proc_root, &mise(10));
+    make_process(&fixture.proc_root, &pants(10));
     make_process(
         &fixture.proc_root,
         &Fake {
@@ -1405,7 +1415,7 @@ impl crate::routing_support::Clock for FixedClock {
 #[test]
 fn a_hung_manager_during_the_follow_up_pauses_the_moves_and_the_follow_up() {
     let mut fixture = fixture("hung-follow", vec![]);
-    make_process(&fixture.proc_root, &mise(80));
+    make_process(&fixture.proc_root, &pants(80));
     let origin = fixture.cgroup_root.join(SCOPE.trim_start_matches('/'));
     std::fs::create_dir_all(&origin).expect("make the origin cgroup");
     std::fs::write(origin.join("cpu.max"), "800000 100000\n").expect("write cpu.max");
@@ -1440,7 +1450,7 @@ fn a_hung_manager_during_the_follow_up_pauses_the_moves_and_the_follow_up() {
         &fixture.proc_root,
         &Fake {
             start: 101,
-            ..mise(81)
+            ..pants(81)
         },
     );
     fixture.routing.begin_pass_at(clock.now.get());
@@ -1474,7 +1484,7 @@ fn a_hung_manager_during_the_follow_up_pauses_the_moves_and_the_follow_up() {
 #[test]
 fn a_hung_manager_when_a_scope_is_joined_pauses_the_moves() {
     let mut fixture = fixture("hung-join", vec![Ok(Joined::Attached)]);
-    make_process(&fixture.proc_root, &mise(80));
+    make_process(&fixture.proc_root, &pants(80));
     fixture
         .apply_script
         .borrow_mut()
@@ -1490,7 +1500,7 @@ fn a_hung_manager_when_a_scope_is_joined_pauses_the_moves() {
         &fixture.proc_root,
         &Fake {
             start: 101,
-            ..mise(81)
+            ..pants(81)
         },
     );
     fixture.routing.begin_pass_at(now);
@@ -1525,7 +1535,7 @@ fn a_process_in_a_pi_unit_is_covered_by_the_mark_attached_to_its_own_cgroup() {
             exe: TOOLCHAIN_NODE,
             args: &["pi"],
             cgroup: PI_UNIT,
-            ..mise(40)
+            ..pants(40)
         },
     );
     make_process(
@@ -1535,7 +1545,7 @@ fn a_process_in_a_pi_unit_is_covered_by_the_mark_attached_to_its_own_cgroup() {
             exe: TOOLCHAIN_NODE,
             args: &["node", "drive-pi-subagent.ts"],
             cgroup: PI_UNIT,
-            ..mise(41)
+            ..pants(41)
         },
     );
     assert_eq!(
@@ -1574,7 +1584,7 @@ fn a_process_in_an_unmarked_service_is_still_reported_as_not_moved() {
             exe: TOOLCHAIN_NODE,
             args: &["node", "x.js"],
             cgroup: other,
-            ..mise(42)
+            ..pants(42)
         },
     );
     let skipped = fixture.routing.consider(42);
@@ -1603,7 +1613,7 @@ fn a_pi_process_outside_a_marked_unit_is_moved() {
             pid: 43,
             exe: TOOLCHAIN_NODE,
             args: &["pi"],
-            ..mise(43)
+            ..pants(43)
         },
     );
     make_process(
@@ -1612,7 +1622,7 @@ fn a_pi_process_outside_a_marked_unit_is_moved() {
             pid: 44,
             exe: "/usr/bin/node",
             args: &["pi"],
-            ..mise(44)
+            ..pants(44)
         },
     );
     assert_eq!(

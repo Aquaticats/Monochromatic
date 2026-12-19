@@ -12,7 +12,7 @@ import {
 
 import {
   findRootCached,
-  MISE_MONOREPO,
+  GIT_REPOSITORY,
 } from '@monochromatic-dev/fs-path-core/ts';
 import {
   logger,
@@ -99,7 +99,7 @@ function parentShaOf(parent: unknown,): string | typeof NO_PARENT_SHA {
  
  @param filePath - absolute or cwd-relative path to the file
  
- @param repoDir - repository root, absent for the cached workspace root
+ @param repoDir - repository root, absent for the cached repository root
  
  @returns path relative to the repository root using forward slashes
  
@@ -122,7 +122,7 @@ export async function getRepoRelativePath(
    Repository root the path is made relative to.
    */
   const root = repoDir
-    ?? await findRootCached({ marker: MISE_MONOREPO, },);
+    ?? await findRootCached({ marker: GIT_REPOSITORY, },);
   /**
    Absolute path normalised before making it repository-relative.
    */

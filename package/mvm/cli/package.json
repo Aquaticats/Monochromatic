@@ -24,7 +24,8 @@
   ],
   "pants": {
     "inputs": [
-      "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md"
+      "doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md",
+      "package/monorepo-task/core-exec/src/processor-allowance.ts"
     ],
     "tasks": {
       "test:hetzner": {
@@ -84,7 +85,7 @@
     "@optique/run": "catalog:",
     "type-fest": "catalog:"
   },
-  "version": "0.0.88",
+  "version": "0.0.110",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

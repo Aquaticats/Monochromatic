@@ -29,7 +29,7 @@ export const STALE_BUILT_COPY_MARKER = 'monochromatic:the-command-names-a-stale-
 
  @example
  ```ts
- const guard = guardCodeFor({ specifiers: ['../../../src/cli.ts'], digest, rebuildCommand: 'mise run //package/x/cli:build' });
+ const guard = guardCodeFor({ specifiers: ['../../../src/cli.ts'], digest, rebuildCommand: 'pants --no-pantsd export-codegen //package/x/cli:build' });
  ```
  */
 export function guardCodeFor({

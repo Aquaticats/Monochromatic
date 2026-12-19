@@ -1,0 +1,625 @@
+#!/usr/bin/env node
+
+/**
+ Discovers and runs the repository's TypeScript unit test files for the root
+ and for one package, reading `BUILD` files rather than task configuration
+ files.
+
+ Run from the repository root, it leaves files to package targets that have a
+ `test` or `test.unit` target and runs the remaining unit tests. Run from a
+ package directory, it runs every active unit test file under that package.
+
+ Assignment of a file to a package uses the nearest ancestor folder holding a
+ `BUILD` file, so package scope is read from the committed task definitions.
+ Exemptions come from `unit_test_exempt_packages.json` at the repository root.
+
+ @module
+ */
+
+/* oxlint-disable eslint/init-declarations -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable eslint/max-lines -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable eslint/no-await-in-loop -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable eslint/no-magic-numbers -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable eslint/prefer-destructuring -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable no-restricted-syntax/no-function-root-let -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable no-restricted-syntax/no-regex -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable no-restricted-syntax/no-sync -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable stylistic/argument-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable stylistic/chain-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable stylistic/no-mixed-operators -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable stylistic/object-property-per-line -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable typescript/no-unsafe-assignment -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable typescript/no-unsafe-type-assertion -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+/* oxlint-disable unicorn/prefer-code-point -- test and build helper script: sync file checks and one-pass parsing keep this runtime program direct. */
+
+import {
+  spawn,
+} from 'node:child_process';
+import {
+  once,
+} from 'node:events';
+import {
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+} from 'node:fs';
+import {
+  glob,
+} from 'node:fs/promises';
+import {
+  homedir,
+} from 'node:os';
+import {
+  dirname,
+  join,
+  relative,
+  resolve,
+  sep,
+} from 'node:path';
+
+import {
+  availableProcessors,
+} from './processor-allowance.ts';
+
+/**
+ File whose presence marks a repository root.
+ */
+const ROOT_MARKER = 'pants.toml';
+
+/**
+ File whose presence marks a package root for a test file's working directory.
+ */
+const PACKAGE_MARKER = 'BUILD';
+
+/**
+ Exemption declaration for packages that truly hold no unit test file.
+ */
+const EXEMPTION_LIST = 'unit_test_exempt_packages.json';
+
+/**
+ Share of a process limit a test-file worker plan may use.
+ */
+const PLANNED_SHARE = 0.8;
+
+/**
+ Find the repository root above a starting directory.
+
+ @param start - absolute directory inside the repository
+
+ @returns absolute repository root, or the starting directory when no marker is above it
+ */
+function findRepositoryRoot(start: string,): string {
+  /**
+   Value used by this step.
+   */
+  let current = resolve(start,);
+  while (!existsSync(join(current, ROOT_MARKER,))) {
+    /**
+     Value used by this step.
+     */
+    const parent = dirname(current,);
+    if (parent === current) {
+      return resolve(start,);
+    }
+    current = parent;
+  }
+  return current;
+}
+
+/**
+ Find the nearest package root above a test file.
+
+ @param file - test file path
+
+ @param fallback - directory to answer when no `BUILD` marker is above the file
+
+ @returns absolute directory holding the package `BUILD`
+ */
+function nearestPackageRoot({
+  file,
+  fallback,
+}: {
+  readonly file: string;
+  readonly fallback: string;
+},): string {
+  /**
+   Value used by this step.
+   */
+  let current = dirname(resolve(file,),);
+  while (current !== dirname(current,)) {
+    if (existsSync(join(current, PACKAGE_MARKER,))) {
+      return current;
+    }
+    /**
+     Value used by this step.
+     */
+    const parent = dirname(current,);
+    if (parent === current) {
+      return fallback;
+    }
+    current = parent;
+  }
+  return existsSync(join(current, PACKAGE_MARKER,)) ? current : fallback;
+}
+
+/**
+ Tell whether a relative file path sits in the paused or deprecated trees.
+
+ @param file - path relative to the search root, with forward slashes
+
+ @returns true when the file is inactive history
+ */
+function isInactiveTest(file: string,): boolean {
+  return file.includes('/deprecated/',)
+    || file.startsWith('package-deprecated/',)
+    || file.includes('/package-deprecated/',)
+    || file.startsWith('package-paused/',)
+    || file.includes('/package-paused/',);
+}
+
+/**
+ Tell whether a glob exclusion matches a node_modules directory name.
+
+ @param name - directory name offered to the exclusion predicate
+
+ @returns true when the name names node_modules
+ */
+function isNodeModules(name: string,): boolean {
+  return name.includes('node_modules',);
+}
+
+/**
+ Read one package `BUILD` file to tell whether Pants already owns its unit tests.
+
+ @param packageRoot - absolute package directory
+
+ @returns true when the package declares a `test` or `test.unit` target
+ */
+function packageOwnsTests(packageRoot: string,): boolean {
+  /**
+   Value used by this step.
+   */
+  const buildPath = join(packageRoot, PACKAGE_MARKER,);
+  if (!existsSync(buildPath,)) {
+    return false;
+  }
+  /**
+   Value used by this step.
+   */
+  const text = readFileSync(buildPath, 'utf8',);
+  return /^\s*name="(?:test|test\.unit)",$/mu.test(text,);
+}
+
+/**
+ Build the environment for test-file children, giving each run a log folder
+ under the user's agent scratch unless the caller already chose one.
+
+ @returns child environment
+ */
+function testRunEnv(): NodeJS.ProcessEnv {
+  /**
+   Value used by this step.
+   */
+  const env = { ...process.env, };
+  if (env.MONOCHROMATIC_LOG_DIRECTORY !== undefined) {
+    return env;
+  }
+  /**
+   Value used by this step.
+   */
+  const agentScratch = join(homedir(), 'temp', 'agent',);
+  mkdirSync(agentScratch, { recursive: true, mode: 0o700, },);
+  chmodSync(agentScratch, 0o700,);
+  /**
+   Value used by this step.
+   */
+  const stamp = new Date().toISOString()
+    .replaceAll(':', '-',);
+  /**
+   Value used by this step.
+   */
+  const runLogDirectory = join(agentScratch, 'module-test-logs', `${stamp}-${String(process.pid,)}`,);
+  mkdirSync(runLogDirectory, { recursive: true, mode: 0o700, },);
+  env.MONOCHROMATIC_LOG_DIRECTORY = runLogDirectory;
+  return env;
+}
+
+/**
+ Read this process's cgroup v2 membership path.
+
+ @returns absolute cgroup directory, or undefined when it cannot be read
+ */
+function ownCgroupDirectory(): string | undefined {
+  try {
+    /**
+     Value used by this step.
+     */
+    const line = readFileSync('/proc/self/cgroup', 'utf8',)
+      .split(String.fromCharCode(10,),)
+      .find(function isCgroupV2Line(entry: string,): boolean {
+        return entry.startsWith('0::',);
+      },);
+    return line === undefined ? undefined : `/sys/fs/cgroup${line.slice(3,)}`;
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.error(`Cannot read /proc/self/cgroup: ${String(error,)}`,);
+    }
+    return undefined;
+  }
+}
+
+/**
+ Read the nearest positive process limit at or above one cgroup directory.
+
+ @param directory - cgroup directory
+
+ @returns limit, or undefined when no finite limit is set
+ */
+function nearestPidsLimit(directory: string,): number | undefined {
+  if (!directory.startsWith('/sys/fs/cgroup',)) {
+    return undefined;
+  }
+  /**
+   Value used by this step.
+   */
+  let limit = Number.NaN;
+  try {
+    limit = Number(readFileSync(`${directory}/pids.max`, 'utf8',)
+      .trim(),);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      console.error(`Cannot read ${directory}/pids.max: ${String(error,)}`,);
+    }
+  }
+  if (Number.isInteger(limit,) && limit > 0) {
+    return limit;
+  }
+  return directory === '/sys/fs/cgroup' ? undefined : nearestPidsLimit(dirname(directory,),);
+}
+
+/**
+ Read this process's nearest finite process limit.
+
+ @returns limit, or undefined when no finite limit is set
+ */
+function ownPidsLimit(): number | undefined {
+  /**
+   Value used by this step.
+   */
+  const directory = ownCgroupDirectory();
+  return directory === undefined ? undefined : nearestPidsLimit(directory,);
+}
+
+/**
+ Plan how many test files may run together.
+
+ @param fileCount - number of selected test files
+
+ @returns worker count and optional task budget
+ */
+async function fileWorkerPlan(fileCount: number,): Promise<{
+  readonly workers: number;
+  readonly budget?: number;
+}> {
+  /**
+   Value used by this step.
+   */
+  const processors = Math.max(1, Math.min(await availableProcessors(), fileCount,),);
+  /**
+   Value used by this step.
+   */
+  const fileTasks = Number(process.env.MONOCHROMATIC_TEST_FILE_TASKS,);
+  /**
+   Value used by this step.
+   */
+  const limit = ownPidsLimit();
+  if (!(fileTasks > 0) || limit === undefined) {
+    return { workers: processors, };
+  }
+  /**
+   Value used by this step.
+   */
+  const budget = Math.floor(limit * PLANNED_SHARE,);
+  return {
+    workers: Math.max(1, Math.min(processors, Math.floor(budget / fileTasks,),),),
+    budget,
+  };
+}
+
+/**
+ Run the selected test files in a bounded worker pool.
+
+ @param files - absolute test file paths
+
+ @param fallback - directory to answer when a file has no package `BUILD` above it
+ */
+async function runTestFiles({
+  files,
+  fallback,
+}: {
+  readonly files: readonly string[];
+  readonly fallback: string;
+},): Promise<void> {
+  if (files.length === 0) {
+    throw new Error('test files failed: no test files to run',);
+  }
+  /**
+   Value used by this step.
+   */
+  const env = testRunEnv();
+  /**
+   Value used by this step.
+   */
+  const plan = await fileWorkerPlan(files.length,);
+  /**
+   Value used by this step.
+   */
+  const limit = plan.workers;
+  if (plan.budget !== undefined) {
+    env.MONOCHROMATIC_TEST_FILE_WORKERS = String(limit,);
+    env.MONOCHROMATIC_TEST_TASK_BUDGET = String(plan.budget,);
+  }
+  /**
+   Value used by this step.
+   */
+  const failures: string[] = [];
+  /**
+   Value used by this step.
+   */
+  const running = new Set<ReturnType<typeof spawn>>();
+  /**
+   End every running test child process.
+   */
+  function endAll(): void {
+    for (const proc of running) {
+      proc.kill('SIGKILL',);
+    }
+  }
+  process.on('exit', endAll,);
+  for (const signal of [
+    'SIGINT',
+    'SIGTERM',
+    'SIGHUP',
+  ] as const) {
+    process.once(signal, function endOnSignal(): void {
+      endAll();
+      process.kill(process.pid, signal,);
+    },);
+  }
+  /**
+   Value used by this step.
+   */
+  let next = 0;
+  /**
+   Run selected test files until none remain.
+   */
+  async function worker(): Promise<void> {
+    while (next < files.length) {
+      /**
+       Value used by this step.
+       */
+      const file = files[next];
+      next += 1;
+      if (file === undefined) {
+        continue;
+      }
+      /**
+       Value used by this step.
+       */
+      const proc = spawn(
+        'node',
+        [
+          resolve(file,),
+        ],
+        {
+          cwd: nearestPackageRoot({ file, fallback, },),
+          stdio: 'inherit',
+          env,
+        },
+      );
+      running.add(proc,);
+      /**
+       Value used by this step.
+       */
+      const [code,] = await once(proc, 'exit',);
+      running.delete(proc,);
+      if (code !== 0) {
+        failures.push(file,);
+      }
+    }
+  }
+  await Promise.all(Array.from({ length: limit, }, worker,),);
+  if (failures.length > 0) {
+    throw new Error(`test files failed: ${failures.join(', ',)}`,);
+  }
+}
+
+/**
+ Discover the files this run should execute.
+
+ @param root - repository root
+
+ @param packageRoot - package directory for package scope, or root for root scope
+
+ @param all - whether expensive files are included
+
+ @returns selected absolute test files and count found before filters
+ */
+async function discoverFiles({
+  root,
+  packageRoot,
+  all,
+}: {
+  readonly root: string;
+  readonly packageRoot: string;
+  readonly all: boolean;
+},): Promise<{
+  readonly files: string[];
+  readonly discovered: number;
+}> {
+  /**
+   Value used by this step.
+   */
+  const files: string[] = [];
+  /**
+   Value used by this step.
+   */
+  let discovered = 0;
+  /**
+   Value used by this step.
+   */
+  const rootScope = resolve(packageRoot,) === resolve(root,);
+  /**
+   Value used by this step.
+   */
+  const searchRoot = rootScope ? root : packageRoot;
+  for await (const file of glob('**/*.unit.test.ts', {
+    cwd: searchRoot,
+    exclude: isNodeModules,
+  },)) {
+    /**
+     Value used by this step.
+     */
+    const relativeFile = file.split(sep,)
+      .join('/',);
+    if (isInactiveTest(relativeFile,)) {
+      continue;
+    }
+    /**
+     Value used by this step.
+     */
+    const absolute = resolve(searchRoot, file,);
+    if (!rootScope) {
+      discovered += 1;
+      if (all || !relativeFile.includes('.expensive.',)) {
+        files.push(absolute,);
+      }
+      continue;
+    }
+    /**
+     Value used by this step.
+     */
+    const filePackageRoot = nearestPackageRoot({ file: absolute, fallback: root, },);
+    if (filePackageRoot !== resolve(root,)
+      && packageOwnsTests(filePackageRoot,)) {
+      continue;
+    }
+    discovered += 1;
+    if (all || !relativeFile.includes('.expensive.',)) {
+      files.push(absolute,);
+    }
+  }
+  return {
+    files: files.toSorted(),
+    discovered,
+  };
+}
+
+/**
+ Run the selected scope's unit tests.
+
+ */
+async function main(): Promise<void> {
+  /**
+   Value used by this step.
+   */
+  const cwd = resolve(process.cwd(),);
+  /**
+   Value used by this step.
+   */
+  const root = findRepositoryRoot(cwd,);
+  /**
+   Value used by this step.
+   */
+  const packageRoot = cwd;
+  /**
+   Value used by this step.
+   */
+  const rootScope = packageRoot === root;
+  /**
+   Value used by this step.
+   */
+  const packagePath = relative(root, packageRoot,)
+    .split(sep,)
+    .join('/',);
+  /**
+   Value used by this step.
+   */
+  const taskLabel = rootScope ? '//:test:unit' : `//${packagePath}:test:unit`;
+  /**
+   Value used by this step.
+   */
+  const all = (process.env.usage_all ?? '')
+    .trim()
+    === 'true';
+  /**
+   Value used by this step.
+   */
+  const passedArgs = process.argv.slice(2,);
+  if (all && passedArgs.length > 0) {
+    throw new Error('--all cannot be combined with file paths',);
+  }
+  /**
+   Value used by this step.
+   */
+  let files: string[];
+  if (passedArgs.length > 0) {
+    files = passedArgs.map(function resolveArgument(file: string,): string {
+      return existsSync(file,)
+        ? resolve(file,)
+        : resolve(root, file,);
+    },);
+  }
+  else {
+    /**
+     Value used by this step.
+     */
+    const discovered = await discoverFiles({
+      root,
+      packageRoot,
+      all,
+    },);
+    files = discovered.files;
+    /**
+     Value used by this step.
+     */
+    const exemptionListPath = join(root, EXEMPTION_LIST,);
+    /**
+     Value used by this step.
+     */
+    const unitTestExemptPackages = new Map(Object.entries(
+      JSON.parse(readFileSync(exemptionListPath, 'utf8',),) as Record<string, string>,
+    ),);
+    /**
+     Value used by this step.
+     */
+    const exemptReason = unitTestExemptPackages.get(packagePath,);
+    if (discovered.discovered === 0) {
+      if (exemptReason === undefined) {
+        throw new Error(
+          `${taskLabel}: found no *.unit.test.ts file under ${packagePath === '' ? 'the monorepo root' : packagePath}, so it would report success without running a test; add a *.unit.test.ts file to the package, or, when the package truly has none, add its path and the reason to ${EXEMPTION_LIST} in the repository root (an entry whose package gains a file fails and says to remove the entry).`,
+        );
+      }
+      console.error(`${taskLabel} runs no file: ${packagePath} is exempt in ${EXEMPTION_LIST} because ${exemptReason}`,);
+    }
+    else if (exemptReason !== undefined) {
+      throw new Error(
+        `${taskLabel} found ${String(discovered.discovered,)} *.unit.test.ts file(s) under ${packagePath}, so its ${EXEMPTION_LIST} entry no longer applies: remove the entry so those files run.`,
+      );
+    }
+    else if (files.length === 0) {
+      console.error(`${taskLabel} runs no file: ${String(discovered.discovered,)} *.unit.test.ts file(s) exist here, and none is selected`,);
+    }
+  }
+  if (files.length > 0) {
+    await runTestFiles({ files, fallback: packageRoot, },);
+  }
+}
+
+if (import.meta.main) {
+  await main();
+}

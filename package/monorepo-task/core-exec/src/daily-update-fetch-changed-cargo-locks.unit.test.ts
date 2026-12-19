@@ -14,6 +14,7 @@ import {
 
 import {
   dailyUpdateGroups,
+  FETCH_RUST_DEPENDENCIES_PROGRAM,
   runUpdateWithChecks,
 } from '../dist/final/node/testing.mjs';
 import {
@@ -41,9 +42,9 @@ const unchanged = 'package/cargo-shadow/cli';
  */
 const typesOnly = 'package/a/types';
 /**
- The command the root task is expected to run, up to its directory arguments.
+ The command the update is expected to run, up to its directory arguments: the launcher running the direct Node entry.
  */
-const acquire = ['mise', 'run', 'fetch:rust-dependencies', '--',] as const;
+const acquire = ['node', FETCH_RUST_DEPENDENCIES_PROGRAM,] as const;
 /**
  Only the fixture reads these texts. The two versions reproduce the change reported in issue #6939.
  */
@@ -88,7 +89,7 @@ async function exercise({
       [`//${typesOnly}:lint:types`]: 'tsrs --noEmit',
     },
     edits: {
-      'mise exec -- cargo-shadow update': {
+      'launcher exec -- cargo-shadow update': {
         [`${wrapper}/Cargo.lock`]: moveRust ? changed : existing,
         [`${fuzz}/Cargo.lock`]: moveRust ? changed : existing,
         [`${typesOnly}/Cargo.lock`]: changed,
@@ -106,12 +107,16 @@ async function exercise({
         order.push('committed',);
       },
       runCommand: async command => {
-        if (!command.argv.includes('fetch:rust-dependencies',))
+        if (!command.argv.includes(FETCH_RUST_DEPENDENCIES_PROGRAM,))
           return await effects.runCommand(command,);
-        downloads.push(command.argv,);
+        /**
+         Command words from the Node entry onward, which carry the package directory arguments.
+         */
+        const words = command.argv.slice(command.argv.indexOf('node',),);
+        downloads.push(words,);
         order.push('fetch',);
         if (failure === 'throw')
-          throw new Error('mise failed to start',);
+          throw new Error('launcher failed to start',);
         const ran = await effects.runCommand(command,);
         order.push('fetched',);
         if (failure === 'none')
@@ -174,9 +179,9 @@ await describe({
         const before = world.checksRun.filter(check => check.pass === 'before',);
         expect(after.map(check => check.key,).toSorted(),).toEqual(before.map(check => check.key,).toSorted(),);
         const notice = world.notifications.map(note => note.body,).join('\n',);
-        expect(notice,).toContain('fetch:rust-dependencies',);
+        expect(notice,).toContain('fetch-rust-dependencies-that-are-missing.ts',);
         expect(notice,).toContain(fuzz,);
-        expect(notice,).toContain(failure === 'throw' ? 'mise failed to start' : 'archive unavailable',);
+        expect(notice,).toContain(failure === 'throw' ? 'launcher failed to start' : 'archive unavailable',);
         if (failure === 'timeout')
           expect(notice,).toContain('timed out',);
       },

@@ -33,11 +33,6 @@ import { maskMachineText, } from './native-rented-branch-mask.ts';
 import { RentedMachineError, } from './native-rented-machine-error.ts';
 
 /**
- The repository task that lands one finished branch, which the check runs when the repository holds no direct source file.
- */
-export const LANDING_TASK = '//package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time';
-
-/**
  The candidate source files of the landing command, under the repository root, in the order the check looks for them.
  */
 const LANDING_SOURCE_CANDIDATES: readonly string[] = [
@@ -63,8 +58,8 @@ export type LandingCommandRunner = (request: {
 /**
  The words that start the landing command in one repository.
 
- A TypeScript source at one of the candidate paths runs under this Node; otherwise the package task runs through mise,
- with `--` before the landing settings file the check appends.
+ A TypeScript source at one of the candidate paths runs under this Node; otherwise the first candidate path is named
+ directly, so the command is always a direct Node program and never a task runner.
 
  @param repositoryRoot - the main checkout whose landing command is chosen
 
@@ -98,10 +93,11 @@ export async function landingCommandWordsOf({
   }
   /* oxlint-enable eslint/no-await-in-loop */
   return [
-    'mise',
-    'run',
-    LANDING_TASK,
-    '--',
+    process.execPath,
+    resolve(
+      repositoryRoot,
+      LANDING_SOURCE_CANDIDATES[0] ?? '',
+    ),
   ];
 }
 
@@ -189,7 +185,7 @@ async function runLandingCommand({
 
  @example
  ```ts
- const statuses = await runLandingCalls({ landEntries: ['land.json',], settingsDirectory: '/tmp', repositoryRoot: '/repo', landingCommand: ['mise', 'run', LANDING_TASK, '--',], environment: process.env, letters: 'ab', testLetters: 'cd', print: console.log, });
+ const statuses = await runLandingCalls({ landEntries: ['land.json',], settingsDirectory: '/tmp', repositoryRoot: '/repo', landingCommand: [process.execPath, '/repo/package/pi-shared/subagent-driver/src/land-a-finished-branch-onto-main-one-at-a-time.ts',], environment: process.env, letters: 'ab', testLetters: 'cd', print: console.log, });
  ```
  */
 export async function runLandingCalls({
