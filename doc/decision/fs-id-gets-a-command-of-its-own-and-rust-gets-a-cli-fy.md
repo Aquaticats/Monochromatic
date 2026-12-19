@@ -118,9 +118,15 @@ the owner answered the questions of
     not only its direct dependencies:
     a gate review showed that a crate whose Tokio comes through a library panicked with "no reactor running" on the standard executor
     while already paying Tokio's build cost.
-    That reading is Claude Code's,
-    not the owner's;
-    the owner may overrule it.
+    Asked in the question tool on 2026-12-19 whether to keep that reading or read direct dependencies only,
+    the owner chose "Whole tree (Recommended)",
+    whose text read:
+    "What's merged now.
+    Pros:
+    crates that get Tokio through a library work.
+    Cons:
+    a call's first run reads the dependency graph once (about 1.22x a plain first call;
+    repeat calls cost the same as before)."
     Measured on 2026-12-19 against `main`:
     a repeat call costs the same (0.98 to 1.02 times),
     a first call of a crate without Tokio costs about 1.23 to 1.29 times,
@@ -233,6 +239,20 @@ so a failure the cache key does not cover (a package missing from an offline reg
 the same writer fixed it (`a5a48129e76`,
 merged as `d9cacbf24d2`),
 with a test that fails without the fix.
+
+## Continuous integration runs the suites
+
+The push checks ran neither the `rust-cli-fy` suite nor the `cargo-shadow` suite.
+Asked in the question tool on 2026-12-19,
+the owner chose "Add to push checks (Recommended)",
+whose text read:
+"Pros:
+a change to either package gets its tests on every push that touches it.
+Cons:
+more CI time on those pushes,
+and the rust-cli-fy suite needs some adapting first (reviewers found it assumes no CARGO_TARGET_DIR,
+a stable toolchain,
+and the ps command)."
 
 ## The gate review reports
 
