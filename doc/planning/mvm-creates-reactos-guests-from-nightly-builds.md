@@ -593,8 +593,11 @@ which ReactOS Jira renders in place of Markdown:
   with a public reproduction and a patched `setupapi.dll` tested as the system copy in a guest.
 - The IDE crash and the missing USB tablet above 4 GiB,
   as a comment on the existing issue CORE-20869:
-  drafted with a public reproduction;
-  a run attempting the HAL fix prototype is going.
+  drafted with a public reproduction,
+  but not ready:
+  the HAL patch passed one CI run of three,
+  and the other two stopped at a separate `ntoskrnl.exe` assertion that also stops some unpatched boots;
+  a run identifying that assertion is going.
 - `cmd` `exit /b 7` returning 0:
   ready for the owner to review,
   with a one-line `cmd.exe` fix tested in a guest
