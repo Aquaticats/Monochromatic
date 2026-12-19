@@ -78,7 +78,7 @@ impl BytesAfterAFailedMerge<'_> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type WhyTheMergeIsSaved = { kind: 'the-wait-ended'; waited: Duration } | { kind: 'not-the-commands-to-clear' } | { kind: 'another-program-holds-it'; holder: string } | { kind: 'another-program-took-it' };
+/// type WhyTheMergeIsSaved = { kind: 'the-wait-ended'; waited: Duration } | { kind: 'not-the-commands-to-clear' } | { kind: 'another-program-holds-it'; holder: string } | { kind: 'another-program-took-it' } | { kind: 'the-daily-update-holds-its-run-lock'; pid: number } | { kind: 'the-lock-stopped-the-settle' };
 /// ```
 #[derive(Clone, Debug)]
 pub(crate) enum WhyTheMergeIsSaved {
@@ -96,6 +96,10 @@ pub(crate) enum WhyTheMergeIsSaved {
     /// Another program took the lock after this merge looked,
     /// and it stopped both Git's own update of the checkout and the putting back of the person's own bytes.
     TheLockStoppedTheSettle,
+    /// The daily update holds its run lock in this checkout,
+    /// with this live process number,
+    /// and the merge did not wait for it.
+    TheDailyUpdateHoldsItsRunLock(u64),
 }
 
 impl WhyTheMergeIsSaved {
@@ -125,6 +129,10 @@ impl WhyTheMergeIsSaved {
             WhyTheMergeIsSaved::TheLockStoppedTheSettle => String::from(
                 "was taken by another program after this merge looked, and it stopped both Git's own update of the checkout and the putting back of your own bytes",
             ),
+            // This variant's line is `a_deferred_save_behind_the_daily_update`, which names the run lock and its holder itself.
+            WhyTheMergeIsSaved::TheDailyUpdateHoldsItsRunLock(_pid) => {
+                String::from("is held by the daily update and this merge does not wait for it")
+            }
         };
     }
 }
@@ -156,6 +164,38 @@ pub(crate) fn a_deferred_save_finding(
          {where} The next git command in this worktree finishes the checkout once that lock is free. If no program is using this \
          repository, the lock was left by a program that was killed, and removing it lets a command run.\n",
         blocked = why.blocked(),
+        where = bytes.where_your_bytes_are(),
+        lock = lock.display()
+    );
+}
+
+/// What:
+///  The line for a merge that is saved on a side ref because the daily update holds its run lock.
+/// Why:
+///   The command exits 0 and the branch has not moved,
+///  so the person must be told that the update, not the index lock, held the checkout,
+///  where the merge is,
+///  what finishes it once the update releases the lock,
+///  what the checkout holds meanwhile,
+///  and how a stale update lock is cleared.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// `monochromatic-git-policy-cli: git merge ${reference}: the daily update holds this repository's run lock ...`
+/// ```
+pub(crate) fn a_deferred_save_behind_the_daily_update(
+    reference: &str,
+    lock: &Path,
+    side_ref: &str,
+    pid: u64,
+    bytes: &BytesAfterAFailedMerge<'_>,
+) -> String {
+    return format!(
+        "monochromatic-git-policy-cli: git merge {reference}: the daily update holds this repository's run lock ({lock}, process {pid}), and \
+         this merge does not wait for it, so the merge is saved on {side_ref} and this command exits 0. The branch has not moved and \
+         nothing of the merge is in the checkout. {where} The next git command in this worktree finishes the checkout once the daily \
+         update has released that lock; a saved merge is not installed while that lock lives. The daily update removes its lock when \
+         its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run.\n",
         where = bytes.where_your_bytes_are(),
         lock = lock.display()
     );
@@ -206,37 +246,61 @@ pub(crate) fn a_merge_behind_an_install_that_could_not_be_saved(
 }
 
 /// What:
-///  The clause a line opens with,
-///  naming what stood in this checkout:
-///  a lock another program holds,
-///  or the merge another command left open.
+///  What stood in this checkout against a merge's write:
+///  another program's index lock,
+///  the daily update's run lock,
+///  or a merge another command left open.
 /// Why:
-///   The two are different things to end,
-///  and a line that named the index lock for both sent a person to remove a lock that is not there.
+///  A line naming what held the checkout must name the right file and the right way to end it;
+///  the index lock's removal is not the daily update's, and an open merge is neither lock.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whatStoodInTheWay = (lock, open) => open === undefined ? `another program holds this repository's index (${lock})` : `${theMergeThatIsOpen(open)} has not concluded`;
+/// type WhatStoodInTheCheckout = { kind: 'index-lock'; lock: string } | { kind: 'daily-update-run-lock'; lock: string; pid: number } | { kind: 'open-merge'; open: AnOpenMerge };
 /// ```
-fn what_stood_in_the_way(
-    lock: &Path,
-    open: Option<&AnOpenMerge>,
-) -> String {
-    // What: `let ... else` binds the value inside an `Option` and returns from the other arm when there is none;
-    //       `None` here is the state a lock holds, which is what these lines named before an open merge could hold them too.
-    // Why:  one clause is built in one place, so the two lines that need it cannot drift apart.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const merge = open; if (merge === undefined) return `another program holds this repository's index (${lock})`;
-    // ```
-    let Some(merge) = open else {
-        return format!(
+pub(crate) enum WhatStoodInTheCheckout<'a> {
+    /// Another program holds Git's index lock at this path.
+    TheIndexLock(&'a Path),
+    /// The daily update holds its run lock at this path,
+    /// naming this live process number.
+    TheDailyUpdateRunLock {
+        /// The path of the daily update's run lock.
+        lock: &'a Path,
+        /// The live process number the lock names.
+        pid: u64,
+    },
+    /// A merge another command left open in this checkout has not concluded.
+    AnOpenMerge(&'a AnOpenMerge),
+}
+
+/// What:
+///  The clause a line opens with,
+///  naming what stood in this checkout.
+/// Why:
+///  The three are different things to end,
+///  and a line that named the index lock for each sent a person to remove a lock that is not there.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const whatStoodInTheWay = (held) => held.kind === 'open-merge' ? `${theMergeThatIsOpen(held.open)} has not concluded` : held.kind === 'daily-update-run-lock' ? `the daily update holds this repository's run lock (${held.lock}, process ${held.pid})` : `another program holds this repository's index (${held.lock})`;
+/// ```
+fn what_stood_in_the_way(held: &WhatStoodInTheCheckout<'_>) -> String {
+    return match held {
+        WhatStoodInTheCheckout::TheIndexLock(lock) => format!(
             "another program holds this repository's index ({})",
             lock.display()
-        );
+        ),
+        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
+            lock,
+            pid,
+        } => format!(
+            "the daily update holds this repository's run lock ({}, process {pid})",
+            lock.display()
+        ),
+        WhatStoodInTheCheckout::AnOpenMerge(merge) => {
+            format!("{} has not concluded", the_merge_that_is_open(merge))
+        }
     };
-    return format!("{} has not concluded", the_merge_that_is_open(merge));
 }
 
 /// What:
@@ -244,17 +308,21 @@ fn what_stood_in_the_way(
 /// Why:
 ///  The bytes wait for whatever stood in the checkout:
 ///  the lock's release,
+///  the daily update's lock release,
 ///  or the open merge's end.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const whenTheBytesComeBack = (open) => open === undefined ? 'once that lock is free' : 'once that merge has ended';
+/// const whenTheBytesComeBack = (held) => held.kind === 'open-merge' ? 'once that merge has ended' : held.kind === 'daily-update-run-lock' ? 'once the daily update releases its lock' : 'once that lock is free';
 /// ```
-fn when_the_bytes_come_back(open: Option<&AnOpenMerge>) -> &'static str {
-    if open.is_some() {
-        return "once that merge has ended";
-    }
-    return "once that lock is free";
+fn when_the_bytes_come_back(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
+    return match held {
+        WhatStoodInTheCheckout::TheIndexLock(_) => "once that lock is free",
+        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
+            ..
+        } => "once the daily update releases its lock",
+        WhatStoodInTheCheckout::AnOpenMerge(_) => "once that merge has ended",
+    };
 }
 
 /// What:
@@ -265,13 +333,22 @@ fn when_the_bytes_come_back(open: Option<&AnOpenMerge>) -> &'static str {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const howAPersonEndsIt = (open) => open === undefined ? 'If no program is using this repository, removing that lock lets a command run.' : 'Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.';
+/// const howAPersonEndsIt = (held) => held.kind === 'open-merge' ? 'Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.' : held.kind === 'daily-update-run-lock' ? 'The daily update removes its lock when its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run.' : 'If no program is using this repository, removing that lock lets a command run.';
 /// ```
-fn how_a_person_ends_it(open: Option<&AnOpenMerge>) -> &'static str {
-    if open.is_some() {
-        return "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`.";
-    }
-    return "If no program is using this repository, removing that lock lets a command run.";
+fn how_a_person_ends_it(held: &WhatStoodInTheCheckout<'_>) -> &'static str {
+    return match held {
+        WhatStoodInTheCheckout::TheIndexLock(_) => {
+            "If no program is using this repository, removing that lock lets a command run."
+        }
+        WhatStoodInTheCheckout::TheDailyUpdateRunLock {
+            ..
+        } => {
+            "The daily update removes its lock when its run ends; if no daily update process is running, its lock was left behind and removing it lets a command run."
+        }
+        WhatStoodInTheCheckout::AnOpenMerge(_) => {
+            "Finish that merge with `git merge --continue` or `git commit`, or drop it with `git merge --abort`."
+        }
+    };
 }
 
 /// What:
@@ -338,8 +415,7 @@ pub(crate) fn a_save_behind_an_open_merge(
 /// ```
 pub(crate) fn a_merge_that_could_not_be_kept(
     reference: &str,
-    lock: &Path,
-    open: Option<&AnOpenMerge>,
+    held: &WhatStoodInTheCheckout<'_>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> String {
     return format!(
@@ -347,10 +423,10 @@ pub(crate) fn a_merge_that_could_not_be_kept(
          reference keeps its commit and no record finishes it later. The branch has not moved and nothing of the merge is in the \
          checkout. {where} The next git command in this worktree puts your own bytes back {waits_for}, and the merge is yours to \
          run again then: `git merge {operand_reference}`. {ending}\n",
-        stood = what_stood_in_the_way(lock, open),
+        stood = what_stood_in_the_way(held),
         where = bytes.where_your_bytes_are(),
-        waits_for = when_the_bytes_come_back(open),
-        ending = how_a_person_ends_it(open),
+        waits_for = when_the_bytes_come_back(held),
+        ending = how_a_person_ends_it(held),
         operand_reference = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(reference.as_bytes())
     );
 }
@@ -372,10 +448,9 @@ pub(crate) fn a_merge_that_could_not_be_kept(
 /// ```
 pub(crate) fn a_merge_whose_save_could_not_be_recorded(
     reference: &str,
-    lock: &Path,
+    held: &WhatStoodInTheCheckout<'_>,
     side_ref: &str,
     merge_oid: &str,
-    open: Option<&AnOpenMerge>,
     bytes: &BytesAfterAFailedMerge<'_>,
 ) -> String {
     return format!(
@@ -384,10 +459,10 @@ pub(crate) fn a_merge_whose_save_could_not_be_recorded(
          {where} Its commit is kept on {side_ref}, which nothing removes: `git merge {merge_oid}` lands it {waits_for}, or \
          `git update-ref -d {operand_side_ref}` drops it once you have decided. The next git command in this worktree puts your own bytes back. \
          {ending}\n",
-        stood = what_stood_in_the_way(lock, open),
+        stood = what_stood_in_the_way(held),
         where = bytes.where_your_bytes_are(),
-        waits_for = when_the_bytes_come_back(open),
-        ending = how_a_person_ends_it(open),
+        waits_for = when_the_bytes_come_back(held),
+        ending = how_a_person_ends_it(held),
         operand_side_ref = monochromatic_fix_packages_after_copying_a_folder::repairing_installed_packages::quoting_bytes_for_a_shell_command::operand_after_the_end_of_options(side_ref.as_bytes())
     );
 }

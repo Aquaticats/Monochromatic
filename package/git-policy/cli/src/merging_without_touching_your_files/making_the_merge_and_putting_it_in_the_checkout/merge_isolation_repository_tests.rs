@@ -28,6 +28,9 @@ use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_
 use crate::merging_without_touching_your_files::keeping_every_byte_of_the_persons_own_work_while_the_merge_lands::merge_isolation_git_reads::unsaved_paths;
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_isolation_journal::{
     MergeIntent,
+    encode_merge_intent,
+    list_merge_intents,
+    parse_merge_intent,
     write_merge_intent,
 };
 /// The history that stops a merge on one word-resolvable conflict,
@@ -2363,18 +2366,31 @@ fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() 
         common_dir: git_dir.clone(),
         git_dir: git_dir.clone(),
     };
+    // The merge command's process ended: its records name another birth identity, so recovery settles them as a later command
+    // does after the merge command exited.
+    for record in list_merge_intents(git_dir.as_path()).expect("the merge records are listed") {
+        let bytes: Vec<u8> = std::fs::read(record.as_path()).expect("a merge record");
+        let mut intent: MergeIntent =
+            parse_merge_intent(bytes.as_slice()).expect("a parseable merge record");
+        intent.owner.owner_identity = String::from("linux:1");
+        std::fs::write(record.as_path(), encode_merge_intent(&intent).as_bytes())
+            .expect("the record names a dead owner");
+    }
     let mut said: Vec<u8> = Vec::new();
     let held: Vec<MergeRecoveryOutcome> =
         recover_interrupted_merges(&place, git_dir.as_path(), &mut said)
             .expect("recovery while the lock lives");
-    assert_eq!(
-        held[0].action,
-        MergeRecoveryAction::IndexHeld(IndexHeldAt {
-            the_merges_entries_in_the_checkout: false,
-            landed: false,
-            branch_moved: false,
-        }),
-        "the saved merge waits while the daily update holds its lock"
+    assert!(
+        !held.is_empty()
+            && held.iter().all(|outcome| matches!(
+                outcome.action,
+                MergeRecoveryAction::IndexHeld(IndexHeldAt {
+                    the_merges_entries_in_the_checkout: false,
+                    landed: false,
+                    branch_moved: false,
+                })
+            )),
+        "the saved merge waits while the daily update holds its lock: {held:?}"
     );
     assert_eq!(
         git_text(repo.as_path(), &["rev-parse", "HEAD"]),
@@ -2388,10 +2404,11 @@ fn a_merge_while_the_daily_update_holds_its_run_lock_keeps_the_catalogs_entry() 
     let finished: Vec<MergeRecoveryOutcome> =
         recover_interrupted_merges(&place, git_dir.as_path(), &mut later)
             .expect("recovery after the lock");
-    assert_eq!(
-        finished[0].action,
-        MergeRecoveryAction::Completed,
-        "the merge finishes once the daily update released its lock"
+    assert!(
+        finished
+            .iter()
+            .any(|outcome| outcome.action == MergeRecoveryAction::Completed),
+        "the merge finishes once the daily update released its lock: {finished:?}"
     );
     let written: Vec<u8> = std::fs::read(catalog.as_path()).expect("the catalog after the merge");
     assert_eq!(

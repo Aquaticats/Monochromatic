@@ -51,6 +51,17 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
     TheEvidence,
     the_evidence_of_an_install_awaiting,
 };
+/// What:
+///  Whether the daily update's run lock has a live holder under the checkout's root.
+/// Why:
+///  A saved merge waits while that lock lives, exactly as a merge waits for a held index lock, so no later command lands it in the
+///  checkout the update is writing from its earlier read.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dailyUpdateHolds = (root: string) => liveHolderOf(join(root, '.cache/chromapm-daily-update.lock'));
+/// ```
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::daily_update_holds_the_checkout;
 /// The synchronous faces this file keeps,
 /// so the controls of the folder reach the names they had.
 #[cfg(test)]
@@ -199,6 +210,21 @@ pub async fn settle_failed_merge_awaiting<W: std::io::Write + ?Sized>(
     //       moves under a merge in progress makes that merge's own commit silently carry this one. Nothing of this merge is in
     //       the checkout, so the record stays and the next command after that merge is concluded finishes it.
     if !any_in_index && !any_in_worktree && a_merge_is_open_in(&place.git_dir) {
+        return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
+            the_merges_entries_in_the_checkout: false,
+            landed: false,
+            branch_moved: false,
+        }));
+    }
+    // What: a live daily update holder holds a merge that has installed nothing in the checkout, as another merge does.
+    // Why:  the update reads the checkout once and may write its earlier read back, so a saved merge waits for the lock to go;
+    //       its record stays and the next command after the lock is free finishes it.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // if (!anyInIndex && !anyInWorktree && dailyUpdateHolds(root) !== undefined) return IndexHeld;
+    // ```
+    if !any_in_index && !any_in_worktree && daily_update_holds_the_checkout(root).is_some() {
         return Ok(MergeRecoveryAction::IndexHeld(IndexHeldAt {
             the_merges_entries_in_the_checkout: false,
             landed: false,

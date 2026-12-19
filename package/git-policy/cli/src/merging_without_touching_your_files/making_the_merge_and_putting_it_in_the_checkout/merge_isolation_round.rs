@@ -64,6 +64,27 @@ use crate::merging_without_touching_your_files::finishing_or_saving_a_merge_anot
 use crate::combining_two_versions_of_the_same_file::the_record_and_the_words_of_a_merge_in_isolation::merge_install_guard_waiting::wait_for_an_install_before_the_round;
 /// What one round writes of its merge once its paths are judged.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_writes::write_the_rounds_merge;
+/// What:
+///  The writing half of an isolated merge, for a fast-forward saved while the daily update runs.
+/// Why:
+///  A fast-forward is normally native Git's, but while the daily update holds its run lock the merge is saved on a side ref and
+///  the next command finishes it once the lock is gone.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const saved = apply({ input, session, plan });
+/// ```
+use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_apply::apply;
+/// What:
+///  Whether the daily update's run lock has a live holder under `root`.
+/// Why:
+///  A fast-forward that finds that holder is saved on a side ref instead of forwarded to native Git.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const dailyUpdateHolds = dailyUpdateHoldsTheCheckout(root);
+/// ```
+use crate::merging_without_touching_your_files::reading_the_checkout_where_a_merge_or_pull_would_write::merge_isolation_apply_record::daily_update_holds_the_checkout;
 /// The checks that follow the merge tree and its version rises.
 use crate::merging_without_touching_your_files::making_the_merge_and_putting_it_in_the_checkout::merge_isolation_round_tree_checks_after_the_rises::{
     TheTreeChecks,
@@ -79,6 +100,7 @@ use crate::running_the_real_git_program::the_merge_command_line_its_values_and_t
     IsolatedMerge,
     IsolatedMergeInput,
     MergeConfig,
+    Plan,
     TAG,
     refused,
 };
@@ -321,6 +343,36 @@ pub(crate) fn attempt_round(
         return Err(Bail::Forward(None));
     }
     if fast_forwardable && !merge_commit_wanted {
+        // What: whether the daily update holds its run lock in this checkout, so this fast-forward is saved on a side ref.
+        // Why:  the update may write back a catalog it read before the merge, so nothing lands in the checkout while its lock
+        //       lives; native Git's own fast-forward would write it without asking, so the merge is applied through the isolated
+        //       path whose look at the daily update lock saves it for the next command.
+        //
+        // In TS you'd write (pseudocode):
+        // ```ts
+        // const dailyUpdateHolds = dailyUpdateHoldsTheCheckout(root);
+        // ```
+        if daily_update_holds_the_checkout(root).is_some() {
+            // What: the plan of this fast-forward, whose new commit is the target commit itself and which carries no commit made here.
+            // Why:  the merge is saved on a side ref by `apply` and recovered onto the branch when the daily update's lock is gone.
+            //
+            // In TS you'd write (pseudocode):
+            // ```ts
+            // return apply({ input, session, plan: { shape, config, git_dir, root, old_oid: head, new_oid: target, fast_forward: true, carried: undefined, an_open_merge } });
+            // ```
+            let plan: Plan<'_> = Plan {
+                shape: &shape,
+                config: &config,
+                git_dir,
+                root,
+                old_oid: head,
+                new_oid: target,
+                fast_forward: true,
+                carried: None,
+                an_open_merge: open_merge.as_ref(),
+            };
+            return apply(input, &session, &plan);
+        }
         return Err(Bail::Forward(None));
     }
     let description: Option<String> = if shape.message.is_some() {
