@@ -176,7 +176,7 @@ const FILE_ENFORCER_SECONDS: u64 = 300;
 
 /// The real sync:
 /// `file-enforcer write`,
-/// the task `sync:files` runs.
+/// the `//:sync.files` task runs.
 pub struct FileEnforcer;
 
 /// What:
@@ -223,7 +223,7 @@ impl Syncer for FileEnforcer {
     /// What:
     /// `fn sync(&self, root)` runs `file-enforcer write` in the repository root and returns a one-line result.
     /// Why:
-    /// That command is the `sync:files` task,
+    /// That command is the `//:sync.files` task,
     /// the one place manifests are rendered from the catalog;
     /// a missing program becomes a message that names the manual step.
     ///

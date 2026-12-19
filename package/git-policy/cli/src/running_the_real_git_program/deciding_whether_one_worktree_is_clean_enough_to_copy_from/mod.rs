@@ -40,6 +40,9 @@
 //!   the tracked-file proof:
 //!   every tracked file unchanged by its stat data or by its content,
 //!   and the first entry a reset cannot undo.
+//! - `worktree_clean_tree_without_index.rs`:
+//!   whether a worktree whose registration holds no index is the clean checkout of `HEAD`,
+//!   and the extra non-ignored files of that state.
 //! - `worktree_clean.rs`:
 //!   whether a worktree is clean enough to copy from or to remove without asking Git,
 //!   proven in process.
@@ -65,6 +68,11 @@ pub mod worktree_clean_state;
 /// and the first entry a reset cannot undo.
 #[cfg(target_os = "linux")]
 pub mod worktree_clean_tracked_proof;
+
+/// Whether a worktree whose registration holds no index is the clean checkout of `HEAD`,
+/// and the extra non-ignored files of that state.
+#[cfg(target_os = "linux")]
+pub mod worktree_clean_tree_without_index;
 
 /// What a clean check says about one tracked file:
 /// refusals,

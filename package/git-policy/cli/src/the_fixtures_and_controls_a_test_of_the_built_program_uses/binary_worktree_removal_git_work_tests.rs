@@ -1536,6 +1536,84 @@ fn a_rebase_recorded_in_a_cut_off_adds_registration_keeps_the_worktree() {
 }
 
 /// What:
+///  An indexless worktree whose checked-out files equal `HEAD` is removed by an unforced typed removal,
+///  and a modified or untracked file still keeps it and is named.
+/// Why:
+///  A managed clone's add cut off before its index was published leaves the checked-out files and no index (issue 7002);
+///  the earlier cut-off handling refused that shape because the folder held more than its `.git` file.
+#[test]
+fn an_indexless_worktree_whose_files_match_head_is_removed_and_a_change_keeps_it() {
+    let made: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-indexless-checkout");
+    std::fs::write(made.slot.join("tracked.txt").as_path(), b"tracked\n")
+        .expect("the committed file is checked out");
+    let removed: Observed = run_wrapped(
+        &made.fixture,
+        made.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    assert_eq!(
+        removed.code,
+        Some(0),
+        "an indexless worktree whose files match HEAD is removed: {}",
+        stderr_of(&removed)
+    );
+    assert!(!made.slot.exists(), "the worktree folder is gone");
+    assert!(!made.admin.exists(), "its registration is gone too");
+    remove(&made.fixture);
+
+    let changed: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-indexless-changed");
+    std::fs::write(changed.slot.join("tracked.txt").as_path(), b"changed\n")
+        .expect("the tracked file is checked out and edited");
+    let refused: Observed = run_wrapped(
+        &changed.fixture,
+        changed.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said: String = stderr_of(&refused);
+    assert_eq!(
+        refused.code,
+        Some(1),
+        "a modified file without an index keeps the worktree: {said}"
+    );
+    assert!(said.contains("tracked.txt"), "{said}");
+    assert!(
+        changed.slot.join("tracked.txt").is_file(),
+        "the edited file is kept"
+    );
+    assert!(
+        changed.admin.exists(),
+        "the registration still stands after the refusal"
+    );
+    remove(&changed.fixture);
+
+    let extra: ACutOffAddOfARepoWithACommittedFile =
+        a_cut_off_add_of_a_repo_with_a_committed_file("binary-removal-of-indexless-untracked");
+    std::fs::write(extra.slot.join("tracked.txt").as_path(), b"tracked\n")
+        .expect("the committed file is checked out");
+    std::fs::write(extra.slot.join("notes.txt").as_path(), b"a note\n")
+        .expect("an untracked file stands beside it");
+    let refused_extra: Observed = run_wrapped(
+        &extra.fixture,
+        extra.repo.as_path(),
+        &["worktree", "remove", "../slot"],
+    );
+    let said_extra: String = stderr_of(&refused_extra);
+    assert_eq!(
+        refused_extra.code,
+        Some(1),
+        "an untracked file without an index keeps the worktree: {said_extra}"
+    );
+    assert!(said_extra.contains("notes.txt"), "{said_extra}");
+    assert!(
+        extra.slot.join("notes.txt").is_file(),
+        "the untracked file is kept"
+    );
+    remove(&extra.fixture);
+}
+
+/// What:
 ///  A commit that only this cut-off worktree's records name keeps the worktree,
 ///  and the refusal names that commit.
 /// Why:
