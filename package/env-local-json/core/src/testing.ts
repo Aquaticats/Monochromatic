@@ -59,3 +59,12 @@ export {
 export type {
   WriteEnvLocalJsonValuesOptions,
 } from './write.ts';
+export {
+  createStreamingRedactor,
+  maskedSecretMarker,
+  redactText,
+} from './redaction.ts';
+export type {
+  SecretToRedact,
+  StreamingRedactor,
+} from './redaction.ts';

@@ -381,15 +381,35 @@ class RustEngine(context: Context) : AudioEngine {
         report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
     )
 
+    /** In-memory track metadata keyed by version token so NormalizationGainResolver stays unchanged. */
+    private val gainMetaByToken: java.util.concurrent.ConcurrentHashMap<Long, TrackFingerprint.CacheMeta> =
+        java.util.concurrent.ConcurrentHashMap()
+
     /** Resolves normalization gains through the same time-limited descriptor open, off the Default compute pool. */
     private val normalizationGainResolver: NormalizationGainResolver<ParcelFileDescriptor> =
         NormalizationGainResolver(
             dispatcher = Dispatchers.IO,
             timeoutMs = OPEN_TIMEOUT_MS,
-            fingerprintOf = { uri -> TrackFingerprint.of(appContext, Uri.parse(uri)) },
+            fingerprintOf = { uri ->
+                val parsed = Uri.parse(uri)
+                val meta = TrackFingerprint.metaOf(appContext, parsed) ?: return@NormalizationGainResolver null
+                val token = NativeBridge.nativeFingerprint(uri, meta.size, meta.mtimeNs)
+                gainMetaByToken[token] = meta
+                token
+            },
             openDescriptor = { uri -> openDescriptor(uri) },
-            resolveGain = { descriptor, fingerprint ->
-                NativeBridge.nativeResolveGain(TruePeakGain.handle(appContext), descriptor.fd, fingerprint)
+            resolveGain = { descriptor, token ->
+                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver 0.8912509f
+                val gain = NativeBridge.nativeResolveGain(
+                    TruePeakGain.handle(appContext),
+                    descriptor.fd,
+                    meta.folder,
+                    meta.name,
+                    meta.size,
+                    meta.mtimeNs,
+                )
+                TruePeakGain.maybeReseal(appContext)
+                gain
             },
             report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
         )

@@ -162,6 +162,12 @@ pub enum Command {
     },
     /// Keep the generated files current and warn when one is edited by hand.
     Watch,
+    /// Install the systemd user service that runs `watch` over this checkout at login.
+    #[command(subcommand)]
+    WatchService(
+        /// The wrapped value.
+        WatchServiceCommand,
+    ),
     /// Say which rules read or write a path.
     Explain {
         /// Path to explain,
@@ -191,6 +197,34 @@ pub enum Command {
         /// Serve the per-user config instead of a worktree.
         #[arg(long)]
         user: bool,
+    },
+}
+
+/// What:
+///  The `watch-service` subcommands.
+/// Why:
+///  The service is installed by a command of this package so it can be installed again the same way.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type WatchServiceCommand = 'install';
+/// ```
+#[derive(Debug, Subcommand)]
+pub enum WatchServiceCommand {
+    /// Write the user unit,
+    /// link it into `default.target.wants` without a reload,
+    /// and start it.
+    Install {
+        /// Write the unit without enabling or starting it.
+        #[arg(long)]
+        no_enable: bool,
+        /// Write the unit here instead of `~/.config/systemd/user`.
+        #[arg(long, value_name = "DIR")]
+        unit_directory: Option<PathBuf>,
+        /// The executable the unit runs;
+        /// the default is `<repository>/.cache/chromapm-bin/file-enforcer`.
+        #[arg(long, value_name = "PATH")]
+        binary: Option<PathBuf>,
     },
 }
 

@@ -504,6 +504,31 @@ await describe({
       },
       name: 'copies through the built CLI and prints paths without the identity text',
     },),
+    it({
+      fn: async () => {
+        /**
+         Built CLI run with an extra migrate argument.
+         */
+        const run = spawnSync(
+          process.execPath,
+          [BUILT_BIN, 'migrate-age-identity', 'unexpected',],
+          {
+            encoding: 'utf8',
+            env: {
+              HOME: temp.root,
+              PATH: process.env.PATH
+                ?? '',
+            },
+          },
+        );
+        expect(run.status,).toBe(2,);
+        expect(run.stdout,).toBe('',);
+        expect(run.stderr,).toContain('usage: env-local-json edit <file>',);
+        expect(run.stderr,).toContain('env-local-json exec --keys <names> -- <program>',);
+        expect(run.stderr,).toContain('env-local-json migrate-age-identity',);
+      },
+      name: 'rejects extra migrate arguments with one usage naming edit, exec and migrate',
+    },),
   ],
   name: migrateAgeIdentity.name,
 },);

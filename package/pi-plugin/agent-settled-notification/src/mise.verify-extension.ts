@@ -163,7 +163,7 @@ async function assertsNothingLodgedInBundle(): Promise<void> {
   if (lodged.length > 0) {
     throw new Error(
       `the built bundle ${BUILT_EXTENSION_FILE} asks for ${lodged.join(', ')} at run time, so Pi loads it only where that package `
-        + 'is beside it. A workspace package belongs inside the bundle: run `mise exec -- pnpm install --offline --frozen-lockfile` '
+        + 'is beside it. A workspace package belongs inside the bundle: run `pnpm install --offline --frozen-lockfile` '
         + 'in the checkout, then build again.',
     );
   }

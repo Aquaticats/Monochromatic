@@ -417,34 +417,6 @@ await describe({
           },
         },),
         it({
-          name: 'strips the sandbox mise cache-write warning',
-          fn: async () => {
-            expect(
-              shouldStripLine('mise WARN failed to write cache file: /cache/x: Read-only file system',),
-            ).toBe(true,);
-          },
-        },),
-        it({
-          name: 'strips a mise bootstrap command echo',
-          fn: async () => {
-            expect(shouldStripLine('[//:bootstrap] $ mise install',),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'strips a mise no-op tool summary',
-          fn: async () => {
-            expect(shouldStripLine('mise All tools are up to date',),).toBe(true,);
-          },
-        },),
-        it({
-          name: 'strips a mise minimum-release-age warning',
-          fn: async () => {
-            expect(
-              shouldStripLine('mise WARN  newer pnpm release 11.12.0 ignored by minimum_release_age (24h)',),
-            ).toBe(true,);
-          },
-        },),
-        it({
           name: 'keeps a line no predicate claims',
           fn: async () => {
             expect(shouldStripLine('hello world',),).toBe(false,);
