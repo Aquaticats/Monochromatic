@@ -1,11 +1,10 @@
 //! What:
-//!  Decode the nine rule kinds this crate implements itself whose fields fit beside one reader each:
+//!  Decode the eight rule kinds this crate implements itself whose fields fit beside one reader each:
 //! `concat`,
 //! `mode-only`,
 //! `mirror`,
 //! `toml-keys`,
 //! `json-keys`,
-//! `mise-path-list`,
 //! `directory-path-list`,
 //! `split-lines`
 //! and `publish-exports`.
@@ -25,7 +24,6 @@
 //! function decodeMirror(...): RuleConfig
 //! function decodeTomlKeys(...): RuleConfig
 //! function decodeJsonKeys(...): RuleConfig
-//! function decodeMisePathList(...): RuleConfig
 //! function decodeDirectoryPathList(...): RuleConfig
 //! ```
 
@@ -39,12 +37,8 @@ use crate::config_decode_rules_path_and_mode_readers::{
     mode_text,
     repo_path,
 };
-/// Imports `TomlBlock`,
-/// `ValueExpr` from `crate::config_parts`.
-use crate::config_parts::{
-    TomlBlock,
-    ValueExpr,
-};
+/// Imports `TomlBlock` from `crate::config_parts`.
+use crate::config_parts::TomlBlock;
 /// Imports `Reader` from `crate::config_reader`.
 use crate::config_reader::Reader;
 /// Imports `RuleConfig` from `crate::config_types`.
@@ -206,33 +200,6 @@ pub(crate) fn decode_publish_exports(
     return RuleConfig::PublishExports {
         id,
         manifests,
-    };
-}
-
-/// Decodes the fields of a `mise-path-list` rule into a `RuleConfig`,
-/// recording every problem in the reader.
-pub(crate) fn decode_mise_path_list(
-    reader: &mut Reader,
-    object: &Map<String, Value>,
-    pointer: &str,
-    id: String,
-) -> RuleConfig {
-    reader.reject_unknown(
-        object,
-        pointer,
-        &["kind", "id", "output", "directories", "header"],
-    );
-    let output = repo_path(reader, object, "output", pointer);
-    let directories = reader.text_list(object, "directories", pointer);
-    let header: Option<ValueExpr> = match object.get("header") {
-        None | Some(Value::Null) => None,
-        Some(raw) => Some(reader.value_expr(raw, &format!("{pointer}/header"))),
-    };
-    return RuleConfig::MisePathList {
-        id,
-        output,
-        directories,
-        header,
     };
 }
 
