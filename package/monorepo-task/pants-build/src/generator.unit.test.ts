@@ -1141,7 +1141,7 @@ run = "podman ps"
             expect(inlinePlan?.extraBinaries,).toEqual(['ffmpeg'],);
             expect(shellPlan?.extraBinaries,).toEqual(['podman'],);
             const rootBuild = generation.files.get('BUILD',) ?? '';
-            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["-version"])',);
             expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
           },
         },),
