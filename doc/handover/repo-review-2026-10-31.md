@@ -4086,7 +4086,7 @@ split-ledger recovery and six new slices):
   I merged both into the scratch ledgers,
   archived the originals under `findings-imported-2026-11-01/`,
   and removed the repo-local directory.
-  Every future brief uses the absolute `/home/user/temp/agent/repo-review-2026-10-31/findings/<file>` path and says
+  Every future brief uses the absolute `~/temp/agent/repo-review-2026-10-31/findings/<file>` path and says
   never to create `findings/` in the repo.
 - Structural repair:
   28 `w4-docs-decision` and 21 `w5-cc-plugin` file refs were bare paths;
@@ -5148,7 +5148,7 @@ pre-reboot seal):
   about 237 entries.
   Batch 4 remains zero percent filed.
 - Pre-reboot seal:
-  findings are at /home/user/temp/agent/repo-review-2026-10-31;
+  findings are at ~/temp/agent/repo-review-2026-10-31;
   this handover is committed and pushed;
   no review writes are pending in the repo;
   no live agents;

@@ -19,7 +19,7 @@
 > `@monochromatic-dev/module-logger` is now `@monochromatic-dev/logger-core`.
 
 Live progress for the refactor described in the approved plan at
-`/home/user/.claude/plans/make-all-imports-between-keen-piglet.md`.
+`~/.claude/plans/make-all-imports-between-keen-piglet.md`.
 Read that plan first;
 this doc tracks what is done,
 what is next,

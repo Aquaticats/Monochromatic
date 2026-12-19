@@ -62,10 +62,10 @@ so the skill's "commit after each phase" rule is unmet.
    (schema version 1,
   RFC 8785 canonical JSON of 1516 UTF-8 bytes,
   SHA-256).
-   The script is `/var/home/user/temp/agent/toml-vet-2026-10-29/fingerprint.ts`;
+   The script is `~/temp/agent/toml-vet-2026-10-29/fingerprint.ts`;
    it sorts keys recursively and has no numbers beyond the schema version,
   so `JSON.stringify` over sorted keys is the canonical form.
-   The canonical input is stored in `/var/home/user/temp/agent/toml-vet-2026-10-29/fingerprint.out`.
+   The canonical input is stored in `~/temp/agent/toml-vet-2026-10-29/fingerprint.out`.
    The "Hard constraints (the fingerprint input)" list is the fingerprint input;
   changing it changes the fingerprint.
 - Prior compatible report:
@@ -223,7 +223,7 @@ Provider notes:
 crates.io searches were run with `https://crates.io/api/v1/crates?q=<q>&per_page=100&page=<n>&sort=relevance`,
 a generic user agent,
 and 1100 ms spacing.
-The script `/var/home/user/temp/agent/toml-vet-2026-10-29/discover-crates.ts` stopped a query after two consecutive pages
+The script `~/temp/agent/toml-vet-2026-10-29/discover-crates.ts` stopped a query after two consecutive pages
 added no new "filter hit" or when a page returned fewer than 100 rows.
 A filter hit means a crate whose name plus description matches `toml` and one of
 `comment|preserv|lossless|format|edit|round.?trip|cst|syntax tree|mutat|modif|patch|rowan|document|dom|ast`.
@@ -485,7 +485,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `serde_core`,
   `serde_spanned`.
 - Source:
-   shallow clone `/var/home/user/temp/agent/toml-rs-toml-2026-10-29` at tag `v0.25.17`,
+   shallow clone `~/temp/agent/toml-rs-toml-2026-10-29` at tag `v0.25.17`,
    commit `ceac6e4412420d5a5c19e4f7293ad005cf1a31b2` (the tag `toml-v1.1.8` points at the same commit).
    The workspace has `LICENSE-MIT` and `LICENSE-APACHE`,
   `deny.toml`,
@@ -527,7 +527,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   dependencies `chrono ^0.4`,
   `indexmap ^2`.
 - Source:
-   clone `/var/home/user/temp/agent/toml_dom-2026-10-29`,
+   clone `~/temp/agent/toml_dom-2026-10-29`,
   default-branch commit `5dec5fac98860e2fa39bacc2250323bd40bfd365` (not the 0.6.0 tag;
   re-clone at the tag before validation).
 - README claims (read,
@@ -558,7 +558,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   single owner `mcunha`;
    zero normal dependencies.
 - Source:
-   clone `/var/home/user/temp/agent/tomlini-2026-10-29`,
+   clone `~/temp/agent/tomlini-2026-10-29`,
   default-branch commit `837e73b93759d689eda63a7c70116323568cd300`.
 - README claims (read,
   not verified):
@@ -587,7 +587,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   single owner `adammharris`;
    `fig-core` depends on `fig-kit` only.
 - Source:
-   clone `/var/home/user/temp/agent/fig-2026-10-29`,
+   clone `~/temp/agent/fig-2026-10-29`,
   default-branch commit `56dbf65e0b3d8bba09cf124ccff7320f6359be40`.
 - README claims (read,
   not verified):
@@ -618,7 +618,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   depends on `edikt-core ^0.6.1`,
   `thiserror ^2` and `toml_edit ^0.22` (an older `toml_edit` line than the current 0.25).
 - Source:
-   workspace clone `/var/home/user/temp/agent/edikt-2026-10-29`,
+   workspace clone `~/temp/agent/edikt-2026-10-29`,
   commit `c66c62c2de9e45c4ae324f952054ea4245b1a0d3`.
 - Screening result:
    pending;
@@ -646,7 +646,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `similar`,
   `schemars`).
 - Source:
-   clone `/var/home/user/temp/agent/patchloom-2026-10-29`,
+   clone `~/temp/agent/patchloom-2026-10-29`,
   commit `2d9e1bed5c1f4b7852f507085e6e2e79938a1417`;
    `Cargo.toml` shows a `[[bin]]` at line 148 and no `[lib]` section.
 - Screening result:
@@ -671,7 +671,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `zmij`,
   `toml-spanner-macros`.
 - Source:
-   clone `/var/home/user/temp/agent/toml-spanner-2026-10-29`,
+   clone `~/temp/agent/toml-spanner-2026-10-29`,
   commit `c2d94d98744d7dcde8a28fbe927bc92ec212ecc4`.
 - README claims (read,
   not verified):
@@ -729,7 +729,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `logos ^0.12`,
   `time`.
 - Source:
-   clone `/var/home/user/temp/agent/taplo-2026-10-29`,
+   clone `~/temp/agent/taplo-2026-10-29`,
   commit `08f343be02ce1b20296470396a42f0fa47820449`.
 - Screening result:
    pending hard-constraint exit.
@@ -771,7 +771,7 @@ All crates.io facts were fetched 2026-10-29 from `https://crates.io/api/v1/crate
   `tombi-lexer`,
   ...) exist in the clone.
 - Source:
-   clone `/var/home/user/temp/agent/tombi-2026-10-29`,
+   clone `~/temp/agent/tombi-2026-10-29`,
   default-branch commit `3c49ebcffee605c14f77a53f57bc7e96230bdbae`.
 - Screening result:
    a git dependency is allowed by `doc/decision/rust-dependency-catalog.md` (git entries carry `git` and `rev`),
@@ -908,7 +908,7 @@ every record is access date 2026-10-29.
 - Claim:
    the `toml_edit` clone is the published release.
    Command:
-  `gh repo clone toml-rs/toml /var/home/user/temp/agent/toml-rs-toml-2026-10-29 -- --depth 1 --branch v0.25.17`;
+  `gh repo clone toml-rs/toml ~/temp/agent/toml-rs-toml-2026-10-29 -- --depth 1 --branch v0.25.17`;
    `git describe --tags` printed `toml-v1.1.8`;
   `git rev-parse HEAD` printed `ceac6e4412420d5a5c19e4f7293ad005cf1a31b2`.
    The crate's published checksum was not compared with a source build;
@@ -1067,7 +1067,7 @@ No candidate has been scored.
 ## Scratch paths, clones and processes
 
 - Scratch directory (mode 700):
-  `/var/home/user/temp/agent/toml-vet-2026-10-29/` containing `discover-crates.ts`,
+  `~/temp/agent/toml-vet-2026-10-29/` containing `discover-crates.ts`,
   `discover-gh.ts`,
   `crate-meta.ts`,
   `clone-all.ts`,
@@ -1086,7 +1086,7 @@ No candidate has been scored.
   the earlier run was overwritten,
   its facts are in this report).
 - Clones,
-  all shallow (`gh repo clone <repo> <dir> -- --depth 1`) under `/var/home/user/temp/agent/`:
+  all shallow (`gh repo clone <repo> <dir> -- --depth 1`) under `~/temp/agent/`:
   - `toml-rs-toml-2026-10-29` at tag `v0.25.17`,
     commit `ceac6e4412420d5a5c19e4f7293ad005cf1a31b2`.
   - Default-branch HEADs (re-clone at release tags before validation):
@@ -1106,8 +1106,8 @@ No candidate has been scored.
 - No container,
   `systemd-run` unit or background process was started by this session.
   `ps` showed `podman` processes from other sessions (for example a node container for
-  `/var/home/user/temp/agent/fe-rust/gates/p3`);
+  `~/temp/agent/fe-rust/gates/p3`);
   they are not this session's and were left running.
 - The vet lock directory
-  `/var/home/user/temp/agent/technology-vet-locks/var-home-user-Monochromatic-doc-audit-tech-file-enforcer-toml-editor-vet-2026-10-29.md.lock`
+  `~/temp/agent/technology-vet-locks/var-home-user-Monochromatic-doc-audit-tech-file-enforcer-toml-editor-vet-2026-10-29.md.lock`
   was created at the start and removed at the halt after this report was written.

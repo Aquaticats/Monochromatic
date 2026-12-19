@@ -55,7 +55,7 @@ That is the whole of the conflict this page records.
 
 ## What the two rules say
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --rules` lists both:
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --rules` lists both:
 
 ```text
 {"id":"markdown/semantic-line-breaks","fixable":true,"fixClass":"whitespace",...,"suppressible":true}

@@ -41,10 +41,10 @@ Common context for every record:
   x86_64,
   2 CPUs.
 - Working directory:
-  `/home/user/Monochromatic`,
+  `~/Monochromatic`,
   branch `main`.
 - Clone path:
-  `/home/user/temp/agent/directory-watcher-source-for-garage-watcher-vet-2026-11-25`.
+  `~/temp/agent/directory-watcher-source-for-garage-watcher-vet-2026-11-25`.
 - Source paths in this file are relative to that clone root unless they start with `doc/` or `package/`,
   in which case they belong to this repository.
 - Files of the fsnotify dependency (`README.md`,
@@ -65,7 +65,7 @@ The clone command was the one this run's instructions fix:
 
 ```shell
 gh repo clone seungyeop-lee/directory-watcher \
-  "/home/user/temp/agent/directory-watcher-source-for-garage-watcher-vet-2026-11-25" \
+  "~/temp/agent/directory-watcher-source-for-garage-watcher-vet-2026-11-25" \
   -- --depth 1 --branch v3.2.1
 ```
 

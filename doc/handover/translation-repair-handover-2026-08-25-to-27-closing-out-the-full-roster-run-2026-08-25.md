@@ -151,7 +151,7 @@ node ~/temp/agent/standing-from-log.mjs \
 
 # 3. Land the parked work. 16 new files, 17 modified, 0 identical.
 tar --extract --file ~/temp/agent/spend-telemetry-210.tar.gz \
-  --directory /var/home/user/worktrees/translation-repair
+  --directory ~/worktrees/translation-repair
 
 # 4. Build BEFORE any test: the suite imports from `dist/`, so a test run
 #    against a stale bundle measures the old code and passes.

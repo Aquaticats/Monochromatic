@@ -74,7 +74,7 @@ This eliminates false positives from:
 ## Related context
 
 - Workspace:
-   `/var/home/user/Monochromatic`
+   `~/Monochromatic`
 - OS:
    Fedora Atomic (ostree-based,
    `/home` is a symlink to `/var/home`)

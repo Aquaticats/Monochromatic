@@ -7,7 +7,7 @@ and changes no code.
 Checked against `main` in this round's worktree on 2026-11-30.
 The crate is unchanged since the release commit:
 `git diff 92d5099fb9 HEAD -- package/search-shadow/cli` is empty.
-The review is the one at `/home/user/temp/agent/search-shadow-alpha-2-release-read-2026-11-30/keep/review.md`
+The review is the one at `~/temp/agent/search-shadow-alpha-2-release-read-2026-11-30/keep/review.md`
 (505 lines,
 a reader on Claude Sonnet,
 so a second pass and not an independent review).

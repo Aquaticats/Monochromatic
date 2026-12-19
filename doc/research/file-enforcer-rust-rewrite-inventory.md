@@ -22,7 +22,7 @@ file reads and source citations only,
 nothing was executed.
 
 Repo-relative paths,
-rooted at `/var/home/user/Monochromatic`.
+rooted at `~/Monochromatic`.
 Read-only research;
 nothing was run or edited.
 Framing per the user's correction:

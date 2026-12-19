@@ -4,11 +4,11 @@ I did not execute `tests/private_cargo_namespace.rs`, `task-run` or lint. I repl
 
 ## Disclosure: I touched the real build cache by mistake
 
-`/home/user/.cargo/config.toml` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`. My scratch workspaces sit under `/home/user`, so they read that file as an ancestor config. My `cargo build` probes therefore wrote build intermediates into the real `~/.cargo/build` mount. I deleted nothing there. The directories are:
-- `/home/user/.cargo/build/a9/5ada34bf08d292`, 1.6M
-- `/home/user/.cargo/build/2f/f3d331c8ecb351`, 1.6M
-- `/home/user/.cargo/build/02/711fc92465f7b1`, 1.2M
-- `/home/user/.cargo/build/5f/adfc6f7c772445`, 267K
+`~/.cargo/config.toml` sets `build-dir = "~/.cargo/build/{workspace-path-hash}"`. My scratch workspaces sit under `~`, so they read that file as an ancestor config. My `cargo build` probes therefore wrote build intermediates into the real `~/.cargo/build` mount. I deleted nothing there. The directories are:
+- `~/.cargo/build/a9/5ada34bf08d292`, 1.6M
+- `~/.cargo/build/2f/f3d331c8ecb351`, 1.6M
+- `~/.cargo/build/02/711fc92465f7b1`, 1.2M
+- `~/.cargo/build/5f/adfc6f7c772445`, 267K
 
 I also grepped `~/.cargo/config.toml` and listed the top level of `~/.cargo/build`. After I found this I overrode the build directory for the probes that still ran.
 

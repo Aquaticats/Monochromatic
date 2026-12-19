@@ -56,11 +56,11 @@ with `zfs list -r -o name,mountpoint,mounted zpcachyos/nosnap`:
 ```console
 NAME                             MOUNTPOINT                  MOUNTED
 zpcachyos/nosnap                 none                        no
-zpcachyos/nosnap/cargo-build     /home/user/.cargo/build     yes
-zpcachyos/nosnap/cargo-registry  /home/user/.cargo/registry  yes
+zpcachyos/nosnap/cargo-build     ~/.cargo/build     yes
+zpcachyos/nosnap/cargo-registry  ~/.cargo/registry  yes
 zpcachyos/nosnap/libvirt-images  /var/lib/libvirt/images     yes
-zpcachyos/nosnap/npm             /home/user/.npm             yes
-zpcachyos/nosnap/user-cache      /home/user/.cache           yes
+zpcachyos/nosnap/npm             ~/.npm             yes
+zpcachyos/nosnap/user-cache      ~/.cache           yes
 ```
 
 Six datasets stand here:

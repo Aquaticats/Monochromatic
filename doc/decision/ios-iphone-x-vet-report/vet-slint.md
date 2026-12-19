@@ -252,7 +252,7 @@ Source:
 target_os="tvos")) coreaudio deps) and `Cargo.toml`:
 234 (aarch64-apple-ios listed target);
 reuse path:
-/var/home/user/Monochromatic/package/music-player/desktop-app/src/`output_cpal.rs` + `Cargo.toml`:
+~/Monochromatic/package/music-player/desktop-app/src/`output_cpal.rs` + `Cargo.toml`:
 111
 
 ## Gate probe and toolchain
@@ -373,7 +373,7 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
   234 (aarch64-apple-ios)
 - music-player already targets CoreAudio via cpal 0.18 on non-Linux and pins Slint winit;
    femtovg+software renderers (femtovg unused on iOS):
-   /var/home/user/Monochromatic/package/music-player/desktop-app/`Cargo.toml`:
+   ~/Monochromatic/package/music-player/desktop-app/`Cargo.toml`:
   75 (slint git pin,
    renderer-femtovg+software),
    :
@@ -484,11 +484,11 @@ and (for the gate) gomobile if linking kopia's Go c-archive.
    ios_and_friends-gated at 698);
    /tmp/agent/slint-audit-20260612/internal/interpreter/ (no JIT/cranelift/PROT_EXEC;
    tree-walking `eval.rs`);
-   /var/home/user/Monochromatic/package/music-player/desktop-app/`Cargo.toml` (line 143 slint-build git pin confirmed;
+   ~/Monochromatic/package/music-player/desktop-app/`Cargo.toml` (line 143 slint-build git pin confirmed;
    line 75 slint git pin;
    no interpreter/jit deps);
-   /var/home/user/Monochromatic/package/music-player/desktop-app/`build.rs` (line 5 slint_build::compile);
-   /var/home/user/Monochromatic/package/music-player/desktop-app/src/`main.rs` (line 19 include_modules!
+   ~/Monochromatic/package/music-player/desktop-app/`build.rs` (line 5 slint_build::compile);
+   ~/Monochromatic/package/music-player/desktop-app/src/`main.rs` (line 19 include_modules!
   ;
    line 1181 fn main;
    line 2004 app.run()) (Note 2026-12-15T18:02:19-05:00:
