@@ -858,8 +858,7 @@ Its printed and bundled notices matched the published desktop notices.
 Codex upgraded the emulator from the public 0.1.17 APK through the public x86_64 APK.
 At 130%,
 150% and 200%,
-the visible centers of Shuffle and 花譜 differed by at most half a pixel
-with and without the check.
+the visible centers of Shuffle and 花譜 differed by at most half a pixel with and without the check.
 At 150% the folder and separator centers were 1 px apart and at 200% they were 2 px apart.
 Short and long titles kept the controls in place.
 The [reporter confirmed the heading fix][heading-confirmation] after publication.
@@ -903,8 +902,7 @@ sought in both directions,
 paused and returned to the start.
 No FFmpeg child remained at exit.
 The original file and the owner's restored session were unchanged.
-The [warning check](../troubleshooting/music-player-repeated-unplayable-notification.md)
-recorded one warning,
+The [warning check](../troubleshooting/music-player-repeated-unplayable-notification.md) recorded one warning,
 none on restart,
 none on recovery,
 one on failure again and none on another restart.
@@ -947,8 +945,7 @@ with "Approved.
 Go implement."
 The owner also asked for the text layout to live in a library
 and authorized releases and interruptions for this session.
-Codex merged [the shared layout](../../package/music-player/paired-text/README.md)
-and the apps in `5a97a25c1ae`.
+Codex merged [the shared layout](../../package/music-player/paired-text/README.md) and the apps in `5a97a25c1ae`.
 The Git wrapper raised the patch version in 102 workspace manifests when the task package changed.
 Codex compared the merge with the proposed tree.
 Only those manifest versions differed.
@@ -992,8 +989,7 @@ The Linux executable printed `0.1.20` and its embedded and packaged notices matc
 
 Codex updated the Linux installation and the connected Pixel 6 from the public downloads.
 The running desktop executable and the installed APK matched those files byte for byte.
-The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md)
-cover the visible gap,
+The [measurements](../troubleshooting/music-player-deck-heading-cuts-a-folder-with-room-left.md) cover the visible gap,
 wrapping,
 tap targets and the one-pixel difference between the first strokes on the phone.
 No owner assessment of the installed 0.1.20 change is recorded.

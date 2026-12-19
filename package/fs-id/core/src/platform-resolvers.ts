@@ -124,11 +124,49 @@ function requiredPayload({
 }
 
 /**
- Resolves Linux filesystem UUID or degraded `f_fsid`.
+ Requires device number that can tell volumes apart.
+ 
+ @param output - Captured device number
+ 
+ @param source - Mechanism named in error
+ 
+ @returns Safe nonzero device number
+ 
+ @throws when output is no number or is zero, which many volumes share
+ 
+ @example
+ ```ts
+ requiredDeviceNumber({ output: '82', source: 'runtime device number' });
+ ```
+ */
+function requiredDeviceNumber({
+  output,
+  source,
+}: {
+  readonly output: string;
+  readonly source: string;
+},): string {
+  /**
+   Validated device number before zero check.
+   */
+  const payload = requiredPayload({
+    output,
+    source,
+  },);
+  if (payload === '0')
+    throw new FsIdResolutionError(`${source} is zero and cannot distinguish volumes`,);
+  return payload;
+}
+
+/**
+ Resolves Linux filesystem UUID, degraded `f_fsid`, or degraded device number.
+ 
+ Linux reports `f_fsid` zero for every FUSE mount, so a zero is replaced by the
+ device number, which differs between mounts.
  
  @param path - Canonical target path
  
- @param adapters - Subprocess and warning effects
+ @param adapters - Subprocess, device and warning effects
  
  @returns Stable or degraded identity
  
@@ -189,19 +227,37 @@ export async function resolveLinuxFsId({
           path,
         ],
       },);
+      /**
+       Validated `f_fsid`, zero where filesystem reports none.
+       */
+      const payload = requiredPayload({
+        output,
+        source: 'stat f_fsid',
+      },);
+      /**
+       Why stable mechanism failed.
+       */
+      const reason = `filesystem UUID unavailable: ${caughtMessage(preferredError,)}`;
+      if (payload !== '0') {
+        return degradedResolution({
+          source: 'f-fsid',
+          payload,
+          reason,
+        },);
+      }
       return degradedResolution({
-        source: 'f-fsid',
-        payload: requiredPayload({
-          output,
-          source: 'stat f_fsid',
+        source: 'device-number',
+        payload: requiredDeviceNumber({
+          output: await adapters.deviceNumber({ path, },),
+          source: 'runtime device number',
         },),
-        reason: `filesystem UUID unavailable: ${caughtMessage(preferredError,)}`,
+        reason,
       },);
     }
     catch (fallbackError) {
       adapters.reportError?.({
         tag: resolveLinuxFsId.name,
-        message: `stat f_fsid failed for ${path}`,
+        message: `f_fsid and device number failed for ${path}`,
         error: fallbackError,
       },);
       throw new FsIdResolutionError(
@@ -293,7 +349,7 @@ export async function resolveDarwinFsId({
       },);
       return degradedResolution({
         source: 'device-number',
-        payload: requiredPayload({
+        payload: requiredDeviceNumber({
           output,
           source: 'stat device number',
         },),
@@ -388,12 +444,10 @@ export async function resolveWindowsFsId({
       /**
        Validated nonzero runtime device identity.
        */
-      const payload = requiredPayload({
+      const payload = requiredDeviceNumber({
         output: deviceNumber,
         source: 'runtime device number',
       },);
-      if (payload === '0')
-        throw new FsIdResolutionError('runtime device number is zero and cannot distinguish volumes',);
       return degradedResolution({
         source: 'device-number',
         payload,

@@ -36,12 +36,15 @@ See [which file to install](#install) or [build from source](#build-from-source)
   or the other way around.
 - Nearly every action has a [keyboard shortcut](#track-menu-and-keyboard),
   and the desktop draws the key on each control it triggers.
-- One behaviour on two platforms:
-  a [desktop application](#the-desktop-app) for Linux,
-  macOS and Windows,
-  and an Android app whose panes follow the window from a phone to an open foldable.
+- Use a single list on a phone or a narrow desktop window.
+  Widen the window or unfold the phone to see folders and tracks side by side.
 
 ## Gallery
+
+Jump to [desktop](#the-desktop-app),
+[Android](#the-android-app),
+[playback](#the-playing-folder-and-track),
+[settings](#settings) or [installation](#install).
 
 These screenshots show Music Player on Linux and on Android emulators.
 The music library uses generated audio and invented names,
@@ -70,9 +73,9 @@ and the folder list carries a rail that jumps by letter.
 The playing track carries bold text,
 a soft fill and a bar on its leading edge,
 so it does not rely on colour alone.
-Every row shows its title,
-its length and its true peak,
-and a folder's subfolders appear as headings with their track counts.
+Each row shows the title and duration.
+The true peak appears when analysis finishes.
+Subfolder headings include track counts.
 The line under the deck's title comes from the Playing track template,
 and the mode control sits under the seek bar.
 
@@ -226,11 +229,10 @@ where it hugs its content.
 
 #### A portrait monitor
 
-At 1440 by 2560 the window is tall,
-each pane keeps half its width,
-and the folder list shows many letters at once.
-The deck is narrow enough that the mode control falls back to a two by two block,
-where a folder name wider than its cell is shortened with an ellipsis in its middle.
+At 1440 by 2560 each pane keeps half the window's width.
+Many letter groups fit on screen at once.
+The playback buttons and mode control fit side by side,
+with the middle of a long Shuffle label shortened to make room.
 
 ![The player on a portrait monitor in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/e856d25b32fbaa54e8e111df5522ae16640aefcabbfdf5f697bf1f27aedae592/package/music-player/asset/readme/desktop-player-portrait-light.avif)
 
@@ -380,13 +382,10 @@ and a device whose music permission is refused says so and offers to open a fold
 
 #### The media card
 
-The playback session is what the platform draws its media card from:
-the notification shade holds the card above the other notifications,
-and the lock screen shows it on its own.
-Both captures keep only the card,
-which the platform reports as one node of its own,
-and the platform draws it in its own container colour,
-so the light and dark files of the card are the same picture.
+Android uses the playback session to show a media card in the notification shade and on the lock screen.
+These pictures include only the card.
+Android chooses its background colour,
+so it can stay dark in both themes.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/1e7d4b88972c04551026a830dea641cb7e22272f1b62c5f20a22e31dd042d74d/package/music-player/asset/readme/android-notification-fold-cover-light.avif" width="334" alt="The media card in the notification shade"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/2280d1b2854ae521eda10c19494869d04f53e99036e1b3f3f941bc2c5d8390a6/package/music-player/asset/readme/android-lock-screen-fold-cover-light.avif" width="334" alt="The media card on the lock screen">
 
@@ -398,7 +397,8 @@ and the right pane holds the selected folder's tracks under their subfolder head
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/1a1477db6f2343c7a40f6c98a74f3b2ec11515e56ebb593c933e008baa96e8fc/package/music-player/asset/readme/android-player-fold-inner-light.avif" width="500" alt="The Fold's inner display in light appearance, with a track playing"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/dbd5460b5474cd254b4ff20496081ec02505fb96d9da76be20f35da016a935be/package/music-player/asset/readme/android-player-fold-inner-dark.avif" width="500" alt="The Fold's inner display in dark appearance, with a track playing">
 
-Search opens as its own page here too.
+Search replaces the track list on the right.
+The folder list and the playing track stay visible on the left.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/f2a387b12b3717247006315d7c327057877a5eefcb3e4c4bac533041c1cee133/package/music-player/asset/readme/android-search-fold-inner-light.avif" width="500" alt="Search on the Fold's inner display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/de2c66099a4fa2b5d2f300930c9502378d113692c0005032c1ffc5238dfc963c/package/music-player/asset/readme/android-search-fold-inner-dark.avif" width="500" alt="Search on the Fold's inner display in dark appearance">
 
@@ -573,39 +573,27 @@ Android reserves the second line so the controls stay in place as tracks change.
 
 ### Playback
 
-Both applications provide selection,
-play and pause,
-previous and next,
-seeking,
-and light and dark appearance.
-Neither has a volume control in the app:
-the operating system's mixer sets the level.
-The transport deck shows the playing track with its folder,
-the seek bar,
-and the playback mode.
+Use the deck to play,
+pause,
+skip tracks or seek within a track.
+Use the system mixer for volume.
 
-On both platforms,
-clicking or tapping a track row that is not the current track selects it and leaves it paused,
-and any track that was playing stops (D124),
-when the Auto-play on select setting is off;
-the setting is on by default,
-and with it on the click also starts the track at once.
-Clicking or tapping the current row toggles play and pause,
-which also starts a track restored from the last session.
-A track that failed to open stays selected on both platforms and the next click or tap tries it again (D128);
-Next,
-Previous and the end of a track still skip unreadable files and report them.
-`Enter` on the focused row does the same.
-A Search result for a track follows the same rule (D127):
-the first activation selects the track and leaves it paused,
-and the second toggles play and pause,
-or,
-with Auto-play on select on,
-the first activation also starts it.
-The Play item of the track menu starts a track at once with the setting on or off.
+**Auto-play on select** is on by default.
+Click or tap a new track,
+or press `Enter` on its row,
+to start it.
+Turn the setting off to load a new track paused and stop the previous one.
+The same choice applies to Search results.
+Selecting the current track toggles playback,
+including after a restart.
+**Play** in the track menu always starts playback.
 
-One playback mode of four applies on both platforms,
-and the app saves it:
+If a file fails to open,
+the row stays selected so you can try again.
+Previous,
+Next and automatic advance skip unreadable files.
+
+The player remembers your playback mode.
 
 - Repeat replays the current track.
 - In order plays the selected folder in name order and stops at its end,
@@ -615,26 +603,19 @@ and the app saves it:
 
 A manual Next at the last track still wraps to the first.
 
-The mode control is one connected segmented control of outlined radio segments,
-in a single row when its four labels fit,
-else a two by two block,
-else one mode per row.
-Its labels read Repeat,
-In order,
-Shuffle followed by the folder's name,
-and Shuffle all.
-Where the control has a row of its own,
-its outer edges line up with the elapsed time and the total time labels,
-and the Shuffle segment takes the width the other three leave,
-so it shows a folder name whole when it fits and shortens a longer one with an ellipsis in its middle.
-Where it shares a line with the transport buttons it hugs its content.
-Every segment keeps room for the check mark,
-so a label keeps its width whichever mode is selected.
-The selected button centers its check and label together.
-The others center their labels alone.
-When the mode changes,
-the two affected labels slide as their checks fade.
-Button edges and the cut in a long name stay put.
+The mode buttons share a row with the playback controls when space permits.
+As the window narrows,
+they move to their own row,
+then a two-by-two grid and finally a single column.
+When the mode buttons have a row of their own,
+the outer edges line up with the clocks.
+The folder's Shuffle button uses the remaining space and shortens the middle of the name if necessary.
+
+The selected button centres its check mark and label together.
+The others centre their labels alone.
+When you change modes,
+the two affected labels slide as their check marks fade.
+The button edges stay put and the same amount of the folder name stays visible.
 
 The deck shows a play control while the track is paused,
 and the playing row stays selected.
@@ -697,55 +678,42 @@ The tables of keys are in [`desktop-app/README.md`](desktop-app/README.md#keyboa
 
 ### Settings
 
-Settings lists two templates,
-Track rows and Playing track,
-which shape the supporting line of a track row and the line under the playing track's title.
-The template language has fields and formatting functions,
-and a preview shows the result for the tracks of the open library.
-The preview and the field list use the first two tracks of the library that sit in a folder,
-so a library whose files all lie loose at its root still shows every field with a value,
-and a field whose value the example track does not have reads None for this track.
-A window that is wide enough for two panes (the player's width test) shows the list on one side and the selected
-template's editor on the other,
-so selecting a row never navigates.
-A narrower window shows the list,
-and a row opens that template's editor page.
-Under the templates,
-a Playback group holds one switch row,
-Auto-play on select,
-which is on by default.
-With it on,
-a click,
-tap or `Enter` on a track that is not the current track,
-and a Search result for one,
-selects the track and starts it at once.
-The row toggles in place by click,
-tap,
-`Space` or `Enter`,
-opens no editor and leaves the selected template as it is;
-in a narrow list pane the switch sits under the supporting line.
-Under Appearance,
-Invert theme switches between following the system and using the opposite theme.
-On desktop,
-expand Text size to see the size controls.
-Under About,
-select Licenses to read the notices.
-In a wide window the list stays on the left and the notices appear on the right.
-In a narrow window Back returns from the notices to the list.
-The page is drawn on the one canvas colour,
-pure white in light and pure black in dark.
+- In **Templates**,
+  choose **Track rows** or **Playing track** to edit the extra line shown under the title.
+  Pick a field or formatting function and check its effect in the live preview.
+  The preview favours tracks inside folders.
+  If all files sit at the library root,
+  the Folder field reads **None for this track**.
+- **Playback** controls [whether choosing a track starts it](#playback).
+- **Appearance** holds **Invert theme** on both platforms.
+  On desktop,
+  expand **Text size** to change pane titles,
+  group heading letters,
+  folder names and track titles independently.
+  **Reset text sizes** restores their defaults.
+  Android follows the device's font size.
+- **About** holds **Licenses**,
+  including the Slint attribution on desktop.
+
+In wide windows the template editor or license notices appear beside the list.
+Select a different template to switch back to editing.
+On a narrow screen,
+use **Back** to return to the list.
+The switches take effect immediately and leave the selected template in place.
 
 ### Appearance
 
-Both apps follow the operating system's light or dark setting by default.
-With Invert theme on,
-a system change to light turns the player dark and vice versa.
-The preference survives a restart.
-The Settings icons use fixed colors by category.
-The player derives its palette from the system accent in OKLCH (D108),
-and every text role is fitted to WCAG AA contrast on the surfaces it is drawn on.
-Without an accent the root is the baseline `#4E5E8B`.
-Dark uses a pure black canvas and light a pure white one.
+Music Player follows the system theme by default.
+Turn on **Invert theme** for the opposite setting.
+If the system switches to light,
+the player switches to dark and vice versa.
+The player remembers this choice after a restart.
+
+The dark deck is a little lighter than the black library background.
+The light theme uses a white background.
+The player derives its palette from the system accent in OKLCH,
+falling back to `#4E5E8B`.
+Settings uses fixed icon colours so you can recognise the groups across themes.
 
 ### Audio safety
 
@@ -962,9 +930,11 @@ The APK is signed with the project's release key,
 and an update installs over it only if it carries the same key.
 The certificate's SHA-256 fingerprint is `9de6e9a475f182c36f2513179fd4b14763b0e00fe068c9b8f3e6f08103616926`;
 compare it with `apksigner verify --print-certs <file>.apk`.
-A debug build made from source uses a different key,
-so Android refuses to update one into the other:
-uninstall first.
+To update a release installation,
+open the newer signed APK on the same device.
+A locally signed debug build uses a different key.
+Follow the [Android build instructions](android-app/README.md#build-install-and-run) to install it alongside the release
+and keep the release app's data.
 
 ### Verify a download
 
@@ -1003,7 +973,7 @@ The white outline has a transparent center and surround.
 Android adaptive icons use a black background under the same outline,
 and themed launchers can tint the monochrome layer.
 
-Run `mise run //package/music-player/desktop-app:gen:icons` after changing the vector.
+Run `task-run //package/music-player/desktop-app:gen:icons` after changing the vector.
 Commit the regenerated macOS and Windows icons and the legacy Android launcher PNGs.
 Keep the matching path in [the Android vector](android-app/app/src/main/res/drawable/ic_stat_analysis.xml)
 in sync for notifications and the adaptive foreground.
@@ -1012,13 +982,13 @@ in sync for notifications and the adaptive foreground.
 
 ```bash
 # Build a release binary.
-mise run //package/music-player/desktop-app:build
+task-run //package/music-player/desktop-app:build
 
 # Run against a folder, which becomes the source root.
-mise run //package/music-player/desktop-app:run -- path/to/music-folder
+task-run //package/music-player/desktop-app:run -- path/to/music-folder
 
 # Run desktop unit and UI-binding tests.
-mise run //package/music-player/desktop-app:test
+task-run //package/music-player/desktop-app:test
 ```
 
 Linux builds use host development libraries when available and otherwise use the package's CachyOS container,
@@ -1042,11 +1012,11 @@ and signing work.
 mise install
 mise run prepare:android
 
-# Assemble and install the debug app on a connected device or emulator.
-mise run //package/music-player/android-app:install
+# Install a separate debug copy on a development device or emulator.
+ORG_GRADLE_PROJECT_debugApplicationIdSuffix=.duck task-run //package/music-player/android-app:install
 
 # Run pure Kotlin unit tests.
-mise run //package/music-player/android-app:test:unit
+task-run //package/music-player/android-app:test:unit
 ```
 
 The Android build produces `arm64-v8a` and `x86_64` native libraries.
@@ -1062,8 +1032,8 @@ lint commands and control-sizing guidance.
 ### The shared true-peak core
 
 ```bash
-mise run //package/music-player/truepeak-core:test
-mise run //package/music-player/truepeak-core:lint:clippy
+task-run //package/music-player/truepeak-core:test
+task-run //package/music-player/truepeak-core:lint:clippy
 ```
 
 [`truepeak-core/README.md`](truepeak-core/README.md) explains its policy identity,
@@ -1115,8 +1085,9 @@ ensuring foreground playback and background peak work see the same library ident
 ### Shared heading layout
 
 [`paired-text`](paired-text) chooses where to wrap or shorten the two names and where to draw them.
-The [Slint desktop app](desktop-app/README.md) and [Compose Android app](android-app/README.md)
-measure the visible letters in their own fonts and keep each name independently selectable.
+Each app measures the visible letters in its own fonts and keeps each name independently selectable.
+See the [desktop measurements](desktop-app/README.md#how-the-heading-fits)
+and the [Android measurements](android-app/README.md#how-the-heading-fits).
 
 ### Shared true-peak core
 
@@ -1246,8 +1217,8 @@ Dependencies are checked against allow-lists:
 cargo-about with `desktop-app/about.toml` and `android-app/rust/about.toml` for the Rust crates,
 and licensee in `android-app/app/build.gradle.kts` for the Android libraries.
 A dependency under any other license fails the `notices` tasks and the release.
-Write the notices locally with `mise run //package/music-player/desktop-app:notices` or
-`mise run //package/music-player/android-app:notices`.
+Write the notices locally with `task-run //package/music-player/desktop-app:notices` or
+`task-run //package/music-player/android-app:notices`.
 Decision,
 allow-lists and open questions:
 [`doc/decision/music-player-third-party-licenses.md`](../../doc/decision/music-player-third-party-licenses.md).
