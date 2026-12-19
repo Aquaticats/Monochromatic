@@ -176,12 +176,21 @@ impl OwedCloneDestroyer for TheLiveOwedCloneDestroyer {
                 }
             }
             Ok(CloneAbsence::Reused {
-                ..
-            })
-            | Err(_) => {
+                guid,
+            }) => {
                 return OwedDestruction::Refused {
-                    said: String::from(
-                        "the clone's identity could not be proved before its destroy",
+                    said: format!(
+                        "the clone's identity could not be proved before its destroy (its recorded name now answers GUID {} and no child of its parent carries the recorded GUID {})",
+                        guid.file_name(),
+                        plan.facts.clone_guid.file_name(),
+                    ),
+                };
+            }
+            Err(stop) => {
+                return OwedDestruction::Refused {
+                    said: format!(
+                        "the clone's identity could not be proved before its destroy ({})",
+                        stop.message(),
                     ),
                 };
             }
