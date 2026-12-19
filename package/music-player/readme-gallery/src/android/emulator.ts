@@ -176,65 +176,6 @@ export async function startEmulator(
     );
 
   /**
-   What `systemd-run` printed and how it ended.
-   */
-  const started = await runCommand({
-    command: 'systemd-run',
-    args: [
-      '--user',
-      `--unit=${unitName}`,
-      '--collect',
-      '--slice=agent-work.slice',
-      '--property=MemoryMax=12G',
-      '--expand-environment=no',
-      `--setenv=DISPLAY=${display ?? ''}`,
-      `--setenv=WAYLAND_DISPLAY=${waylandDisplay ?? ''}`,
-      `--setenv=XDG_RUNTIME_DIR=${process.env
-        .XDG_RUNTIME_DIR
-        ?? ''}`,
-      `--setenv=DBUS_SESSION_BUS_ADDRESS=${process.env
-        .DBUS_SESSION_BUS_ADDRESS
-        ?? ''}`,
-      `--setenv=HOME=${home}`,
-      `--setenv=ANDROID_USER_HOME=${join(
-        home,
-        '.android',
-      )}`,
-      `--setenv=ANDROID_AVD_HOME=${avdHome}`,
-      `--setenv=ANDROID_ADB_SERVER_PORT=${String(serverPort,)}`,
-      `--setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE=${crashDatabase}`,
-      `--setenv=ANDROID_HOME=${sdk}`,
-      `--setenv=ANDROID_SDK_ROOT=${sdk}`,
-      join(
-        sdk,
-        'emulator',
-        'emulator',
-      ),
-      '-avd',
-      avdName,
-      '-ports',
-      `${String(consolePort,)},${String(consolePort + 1,)}`,
-      '-no-snapshot',
-      '-no-audio',
-      '-no-boot-anim',
-      '-gpu',
-      'host',
-      '-camera-back',
-      'none',
-      '-camera-front',
-      'none',
-      '-memory',
-      '4096',
-      '-cores',
-      '4',
-      '-no-metrics',
-    ],
-    timeoutMs: 60_000,
-  },);
-  if (started.status !== 0)
-    throw new CheckFailureError(`systemd-run could not start ${unitName}: ${started.stderr}`,);
-
-  /**
    The adb target that reaches this emulator and no other: the private server port, and the private `HOME` its console
    token lives in.
    */
@@ -244,7 +185,86 @@ export async function startEmulator(
     serial,
     serverPort,
   };
-  rl.info(`${unitName} started: ${avdName} on ports ${String(consolePort,)},${String(consolePort + 1,)}`,);
+  /**
+   Restrict the private server before the emulator can start one that claims an attached phone.
+   */
+  const serverStarted = await adbRun({
+    target: adb,
+    args: [
+      '--one-device',
+      serial,
+      'start-server',
+    ],
+    timeoutMs: ADB_TIMEOUT_MS,
+  },);
+  if (serverStarted.status !== 0)
+    throw new CheckFailureError(`adb --one-device ${serial} start-server failed: ${serverStarted.stderr}`,);
+
+  /**
+   Launch the host GPU emulator only after the private server has claimed its port.
+   */
+  async function launch(): Promise<void> {
+    /**
+     What `systemd-run` printed and how it ended.
+     */
+    const started = await runCommand({
+      command: 'systemd-run',
+      args: [
+        '--user',
+        `--unit=${unitName}`,
+        '--collect',
+        '--slice=agent-work.slice',
+        '--property=MemoryMax=12G',
+        '--expand-environment=no',
+        `--setenv=DISPLAY=${display ?? ''}`,
+        `--setenv=WAYLAND_DISPLAY=${waylandDisplay ?? ''}`,
+        `--setenv=XDG_RUNTIME_DIR=${process.env
+          .XDG_RUNTIME_DIR
+          ?? ''}`,
+        `--setenv=DBUS_SESSION_BUS_ADDRESS=${process.env
+          .DBUS_SESSION_BUS_ADDRESS
+          ?? ''}`,
+        `--setenv=HOME=${home}`,
+        `--setenv=ANDROID_USER_HOME=${join(
+          home,
+          '.android',
+        )}`,
+        `--setenv=ANDROID_AVD_HOME=${avdHome}`,
+        `--setenv=ANDROID_ADB_SERVER_PORT=${String(serverPort,)}`,
+        `--setenv=ANDROID_EMU_CRASH_REPORTING_DATABASE=${crashDatabase}`,
+        `--setenv=ANDROID_HOME=${sdk}`,
+        `--setenv=ANDROID_SDK_ROOT=${sdk}`,
+        join(
+          sdk,
+          'emulator',
+          'emulator',
+        ),
+        '-avd',
+        avdName,
+        '-ports',
+        `${String(consolePort,)},${String(consolePort + 1,)}`,
+        '-no-snapshot',
+        '-no-audio',
+        '-no-boot-anim',
+        '-gpu',
+        'host',
+        '-camera-back',
+        'none',
+        '-camera-front',
+        'none',
+        '-memory',
+        '4096',
+        '-cores',
+        '4',
+        '-no-metrics',
+      ],
+      timeoutMs: 60_000,
+    },);
+    if (started.status !== 0)
+      throw new CheckFailureError(`systemd-run could not start ${unitName}: ${started.stderr}`,);
+
+    rl.info(`${unitName} started: ${avdName} on ports ${String(consolePort,)},${String(consolePort + 1,)}`,);
+  }
 
   /**
    The serials this run's own adb server lists.
@@ -285,31 +305,9 @@ export async function startEmulator(
   }
 
   /**
-   Starts this run's own adb server with the emulator as the one device it may own, then waits until the server lists
-   it.
-
-   `--one-device` is the skill's rule EM1: a server started without it owns every USB device on the machine, and a round
-   of 2026-12-03 took the owner's Pixel 6 away from every other server that way. The emulator is not a USB device, so
-   it still connects. The list is waited for rather than read once, because the emulator opens its adb port a moment
-   after the unit starts.
-
-   @throws CheckFailureError when the server refuses to start, or never lists exactly this emulator
+   Wait for the private server to list only the emulator. The guest opens its adb port after the unit starts.
    */
-  async function startPrivateServer(): Promise<void> {
-    /**
-     Whether the server was started.
-     */
-    const serverStarted = await adbRun({
-      target: adb,
-      args: [
-        '--one-device',
-        serial,
-        'start-server',
-      ],
-      timeoutMs: 60_000,
-    },);
-    if (serverStarted.status !== 0)
-      throw new CheckFailureError(`adb --one-device ${serial} start-server failed: ${serverStarted.stderr}`,);
+  async function waitForEmulator(): Promise<void> {
     /**
      Whether the server came to hold exactly this emulator inside the bound.
      */
@@ -360,7 +358,19 @@ export async function startEmulator(
   }
 
   try {
-    await startPrivateServer();
+    await launch();
+  }
+  catch (error: unknown) {
+    await adbRun({
+      target: adb,
+      args: ['kill-server',],
+      timeoutMs: ADB_TIMEOUT_MS,
+    },);
+    throw error;
+  }
+
+  try {
+    await waitForEmulator();
     /**
      Whether the guest finished booting inside the bound.
      */

@@ -7,8 +7,9 @@
 
  Every machine this backend makes is asked for on Beam's spot tier first, then
  shared, then performance; Beam's refusal of the size on shared is what moves a
- create to performance, while the account's processor quota refusal names its
- running machine counts and asks for no other tier.
+ create to performance, while the account's processor quota refusal waits for
+ room and retries the same request on the same tier until Beam accepts it or the
+ caller's deadline passes, asking for no other tier.
 
  @module
  */

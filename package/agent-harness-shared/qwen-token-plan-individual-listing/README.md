@@ -183,7 +183,10 @@ and prints the drift it would change
 (new ids without facts rows,
 retired ids,
 facts the models.dev slice contradicts).
-It reads the API key from `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` in the environment.
+It reads `QWEN_TOKEN_PLAN_INDIVIDUAL_API_KEY` from the environment when set,
+otherwise from the repository's SOPS-encrypted `.env.local.json` through
+`@monochromatic-dev/env-local-json-core`,
+without adding the key to the task's process environment.
 
 ## Test fixtures
 

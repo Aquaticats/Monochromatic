@@ -33,6 +33,7 @@
  */
 export const ANDROID_VIEWS = [
   'library',
+  'wrapped',
   'menu',
   'folders',
   'search',
@@ -69,6 +70,10 @@ export type LabelMatchKind = 'contains' | 'exact' | 'prefix';
  One named control of the app, as the accessibility tree spells it.
  */
 export type LabelMatch = {
+  /**
+   Limit title matching to results under the search field when the deck is also on screen.
+   */
+  readonly inSearchResults?: boolean;
   readonly kind: LabelKind;
   readonly match: LabelMatchKind;
   readonly value: string;
@@ -494,6 +499,13 @@ export function playSteps(
     readonly track?: string;
   } = {},
 ): readonly AndroidStep[] {
+  /**
+   The deck can expose the exact same title as the result on a two-pane display.
+   */
+  const result = {
+    ...text(track,),
+    inSearchResults: true,
+  };
   return [
     {
       does: 'tap',
@@ -516,12 +528,17 @@ export function playSteps(
     },
     {
       does: 'waitFor',
-      label: text(track,),
+      label: result,
       timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'tap',
-      label: text(track,),
+      label: result,
+    },
+    {
+      does: 'waitFor',
+      label: description('Settings',),
+      timeoutMs: LABEL_WAIT_MS,
     },
     {
       does: 'ensurePlaying',

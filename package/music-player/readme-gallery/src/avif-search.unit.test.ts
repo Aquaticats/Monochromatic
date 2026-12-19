@@ -26,13 +26,11 @@ import {
   chooseSettings,
   describeMeasurement,
   LOSSLESS,
-  OTHER_CHROMA,
-  OTHER_SPEEDS,
-  OTHER_TUNINGS,
   QUALITY_LADDER,
   REFERENCE_CELL,
   settingsName,
   SSIMULACRA2_THRESHOLD,
+  WIDENING_CELLS,
   type AvifSettings,
 } from './avif-settings.ts';
 import { writeStandInTools, } from './fixtures/stand-in-tools.ts';
@@ -242,14 +240,15 @@ await describe({
       name: secondPhaseCandidates.name,
       children: [
         it({
-          name: 'gives every speed, subsampling and tuning less the reference cell',
+          name: 'gives only the surviving winning cells at the requested quality, never the reference cell',
           fn: async () => {
             const cells = secondPhaseCandidates(70,);
-            expect(cells.length,)
-              .toBe(((1 + OTHER_SPEEDS.length) * (1 + OTHER_CHROMA.length) * (1 + OTHER_TUNINGS.length)) - 1,);
-            expect(cells.every(function isLossy(cell,) {
-              return (cell.kind === 'lossy') && (cell.quality === 70);
-            },),).toBe(true,);
+            expect(cells,).toEqual([
+              { chroma: '422', kind: 'lossy', quality: 70, speed: 6, tuning: 'ssim', },
+              { chroma: '420', kind: 'lossy', quality: 70, speed: 6, tuning: 'ssim', },
+              { chroma: '420', kind: 'lossy', quality: 70, speed: 6, tuning: 'iq', },
+            ],);
+            expect(cells.length,).toBe(WIDENING_CELLS.length,);
             expect(cells.some(function isReference(cell,) {
               return (cell.kind === 'lossy')
                 && (cell.speed === REFERENCE_CELL.speed)
@@ -259,13 +258,18 @@ await describe({
           },
         },),
         it({
-          name: 'reaches 4:2:0 and the other tunings, which are the axes that shrink a file',
+          name: 'permanently excludes speed 10, psnr, s6 422 iq and s6 444 iq',
           fn: async () => {
             const cells = secondPhaseCandidates(70,);
-            const chroma = new Set(cells.map(function of(cell,) {
-              return cell.kind === 'lossy' ? cell.chroma : '';
-            },),);
-            expect([...chroma,].toSorted(),).toEqual(['420', '422', '444',],);
+            for (const cell of cells) {
+              expect(cell.kind,).toBe('lossy',);
+              if (cell.kind !== 'lossy')
+                continue;
+              expect(cell.speed,).toBe(6,);
+              expect(cell.tuning,).not.toBe('psnr',);
+              if (cell.tuning === 'iq')
+                expect(cell.chroma,).toBe('420',);
+            }
           },
         },),
       ],
@@ -382,6 +386,35 @@ await describe({
               workRoot: scratch.path,
             },);
             expect(report.chosen.settings,).toEqual(LOSSLESS,);
+          },
+        },),
+        it({
+          name: 'runs the widening cells concurrently through the caller\'s concurrency runner',
+          fn: async () => {
+            await using scratch = await mkdtempDisposable(join(scratchRoot(), 'avif-parallel-',),);
+            const tools = await writeStandInTools({ directory: join(scratch.path, 'tools',), },);
+            const input = join(scratch.path, 'capture.png',);
+            await writeFakePng(input,);
+            let active = 0;
+            let peak = 0;
+            const report = await searchSettings({
+              input,
+              output: join(scratch.path, 'result.avif',),
+              runLimited: async function tracked(task,) {
+                active += 1;
+                peak = Math.max(peak, active,);
+                using _slot = {
+                  [Symbol.dispose](): void {
+                    active -= 1;
+                  },
+                };
+                return await task();
+              },
+              tools,
+              workRoot: scratch.path,
+            },);
+            expect(report.chosen.settings.kind,).toBe('lossy',);
+            expect(peak,).toBe(WIDENING_CELLS.length,);
           },
         },),
       ],
