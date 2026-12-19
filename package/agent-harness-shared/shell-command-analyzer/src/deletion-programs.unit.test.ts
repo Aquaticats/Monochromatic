@@ -110,13 +110,13 @@ await describe({
           fn: async function testFlagsDropped() {
             expect(
               deletionTargetsOf({
-                words: targetsOf(['-rf', '/home/user/temp/agent/x',],),
+                words: targetsOf(['-rf', '/fixture/homedir/temp/agent/x',],),
                 optionsWithValue: new Set(),
               },)
                 .map(function valueOf(target,): string {
                   return target.value;
                 },),
-            ).toEqual(['/home/user/temp/agent/x',],);
+            ).toEqual(['/fixture/homedir/temp/agent/x',],);
           },
         },),
         it({
@@ -124,13 +124,13 @@ await describe({
           fn: async function testOptionValueDropped() {
             expect(
               deletionTargetsOf({
-                words: targetsOf(['-n', '3', '-s', '10', '/home/user/temp/agent/x',],),
+                words: targetsOf(['-n', '3', '-s', '10', '/fixture/homedir/temp/agent/x',],),
                 optionsWithValue: new Set(['-n', '-s',],),
               },)
                 .map(function valueOf(target,): string {
                   return target.value;
                 },),
-            ).toEqual(['/home/user/temp/agent/x',],);
+            ).toEqual(['/fixture/homedir/temp/agent/x',],);
           },
         },),
         it({
@@ -192,7 +192,7 @@ await describe({
           name: 'reads a find that deletes what it matched',
           fn: async function testFindDelete() {
             expect(
-              findDeletesThePathsItFound(['find', '/home/user/temp/agent/x', FIND_DELETE_ACTION,],),
+              findDeletesThePathsItFound(['find', '/fixture/homedir/temp/agent/x', FIND_DELETE_ACTION,],),
             ).toBe(true,);
           },
         },),

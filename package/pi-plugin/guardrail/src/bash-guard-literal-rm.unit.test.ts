@@ -49,26 +49,26 @@ const REFUSED_COMMANDS: readonly { readonly command: string; readonly word: stri
   { command: 'rmdir "$d"', word: '(word `"$d"`;', },
   { command: 'unlink "$f"', word: '(word `"$f"`;', },
   { command: 'shred -u "$f"', word: '(word `"$f"`;', },
-  { command: 'find /home/user/temp/agent/x -delete', word: '(word `-delete`;', },
+  { command: 'find /fixture/homedir/temp/agent/x -delete', word: '(word `-delete`;', },
   { command: 'rm -rf /', word: '(word `/`; the target collapses to a broader path than it looks like: the filesystem root', },
   { command: 'rm -rf /home', word: '(word `/home`; the target collapses to a broader path than it looks like: a top-level folder', },
   { command: 'rmdir -p /home', word: '(word `/home`; the target collapses to a broader path than it looks like: a top-level folder', },
-  { command: 'rm -rf //home/user/x', word: '(word `//home/user/x`; the target collapses to a broader path than it looks like: a doubled separator', },
-  { command: 'rm -rf /home/user/undefined/x', word: '(word `/home/user/undefined/x`; the target collapses to a broader path than it looks like: a segment named undefined or null', },
+  { command: 'rm -rf //fixture/homedir/x', word: '(word `//fixture/homedir/x`; the target collapses to a broader path than it looks like: a doubled separator', },
+  { command: 'rm -rf /fixture/homedir/undefined/x', word: '(word `/fixture/homedir/undefined/x`; the target collapses to a broader path than it looks like: a segment named undefined or null', },
 ];
 
 /**
  Commands whose deletion writes every path out, which stay allowed.
  */
 const ALLOWED_COMMANDS: readonly string[] = [
-  'rm --recursive /home/user/temp/agent/scratch',
+  'rm --recursive /fixture/homedir/temp/agent/scratch',
   'rm -rf \'$d\'',
   'rm -rf ~/temp/agent/scratch',
   'git rm --cached "$file"',
-  'rmdir /home/user/temp/agent/x',
-  'unlink /home/user/temp/agent/x/f',
-  'shred -u /home/user/temp/agent/x/f',
-  'find /home/user/temp/agent/x -name \'*.log\' -print',
+  'rmdir /fixture/homedir/temp/agent/x',
+  'unlink /fixture/homedir/temp/agent/x/f',
+  'shred -u /fixture/homedir/temp/agent/x/f',
+  'find /fixture/homedir/temp/agent/x -name \'*.log\' -print',
 ];
 
 //endregion Fixtures
@@ -119,7 +119,7 @@ await describe({
               cwd: fixtureCwd,
             },),);
             expect(reason,).toContain(fixture.word,);
-            expect(reason,).toContain('`rm --recursive /home/user/temp/agent/<folder>/scratch`',);
+            expect(reason,).toContain('`rm --recursive ~/temp/agent/<folder>/scratch`',);
           },
         },);
       },),

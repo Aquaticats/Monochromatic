@@ -224,7 +224,7 @@ export async function nameProblemIn({
 
  @example
  ```ts
- const answer = scratchFolderProblemIn({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ const answer = scratchFolderProblemIn({ agentScratchFolder: '~/temp/agent', runName: 'copy-route', },);
  ```
  */
 export function scratchFolderProblemIn({
@@ -402,7 +402,7 @@ export function answersIn(answers: readonly PiStartAnswer[],): StartChecks {
 
  @example
  ```ts
- const { refusals, warnings } = await startRefusalsIn({ promptFile: '/runs/a-prompt.md', git, checkoutFolder: '/repo', base: 'main', run, runName: 'a', runFolder: '/runs/a-1', agentScratchFolder: '/home/a/temp/agent', sessionPath: '/bin', home: '/home/a', runsFolder: '/runs', },);
+ const { refusals, warnings } = await startRefusalsIn({ promptFile: '/runs/a-prompt.md', git, checkoutFolder: '/repo', base: 'main', run, runName: 'a', runFolder: '/runs/a-1', agentScratchFolder: '~/temp/agent', sessionPath: '/bin', home: '~', runsFolder: '/runs', },);
  ```
  */
 export async function startRefusalsIn({

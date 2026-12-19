@@ -546,7 +546,7 @@ await describe({
               ownComponent: 'a',
             },),).toBe(true,);
             expect(isOwnFolder({
-              folder: '/home/user/temp/agent/kimi-reviews/a-round-8',
+              folder: '/fixture/homedir/temp/agent/kimi-reviews/a-round-8',
               ownFolders: ['/repo/.claude/worktrees/pi-kimi-review-a-round-8',],
               ownComponent: 'a-round-8',
             },),).toBe(true,);
@@ -565,12 +565,12 @@ await describe({
               ownComponent: 'kimi-findings-merge-asides-never-lose-a-save',
             },),).toBe(false,);
             expect(isOwnFolder({
-              folder: '/home/user/temp/agent/kimi-reviews/a',
+              folder: '/fixture/homedir/temp/agent/kimi-reviews/a',
               ownFolders: [],
               ownComponent: 'a',
             },),).toBe(true,);
             expect(isOwnFolder({
-              folder: '/home/user/temp/agent/kimi-reviews/a-round-208',
+              folder: '/fixture/homedir/temp/agent/kimi-reviews/a-round-208',
               ownFolders: [],
               ownComponent: 'a',
             },),).toBe(false,);
@@ -801,7 +801,7 @@ await describe({
               },
               {
                 pid: 15,
-                folder: '/home/user/temp/agent/kimi-reviews/a-round-208',
+                folder: '/fixture/homedir/temp/agent/kimi-reviews/a-round-208',
                 command: 'node',
               },
             ];
@@ -831,12 +831,12 @@ await describe({
             const processes: readonly ProcessAtAFolder[] = [
               {
                 pid: 21,
-                folder: '/home/user/temp/agent/change-reviews/a-round-208/run/home',
+                folder: '/fixture/homedir/temp/agent/change-reviews/a-round-208/run/home',
                 command: 'cargo',
               },
               {
                 pid: 22,
-                folder: '/home/user/temp/agent/change-reviews/b-round-208/run/home',
+                folder: '/fixture/homedir/temp/agent/change-reviews/b-round-208/run/home',
                 command: 'cargo',
               },
             ];

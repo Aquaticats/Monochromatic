@@ -188,7 +188,7 @@ export function batchOutputFileOf({ batchFile, }: { readonly batchFile: string }
 
  @example
  ```ts
- const command = batchUnitCommandOf({ batchFile: '/runs/b.json', deadlineSeconds: 7_200, outputFile: '/runs/b.out', pathOfSession: '/bin', home: '/home/a', node: '/bin/node', batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts', checkoutFolder: '/repo', },);
+ const command = batchUnitCommandOf({ batchFile: '/runs/b.json', deadlineSeconds: 7_200, outputFile: '/runs/b.out', pathOfSession: '/bin', home: '~', node: '/bin/node', batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts', checkoutFolder: '/repo', },);
  ```
  */
 export function batchUnitCommandOf(request: BatchUnitRequest,): {

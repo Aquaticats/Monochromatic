@@ -108,7 +108,7 @@ async function namespaceTheUnitSaw({
       '--collect',
       '--quiet',
       '--setenv=PATH=/usr/bin:/bin',
-      '--setenv=HOME=/home/a-check',
+      '--setenv=HOME=/fixture/check-homedir',
       ...properties,
       READLINK,
       MOUNT_NAMESPACE_PATH,
@@ -135,7 +135,7 @@ await describe({
          */
         const inside = await namespaceTheUnitSaw({
           folder: folder.path,
-          properties: ['--property=ReadOnlyPaths=/home/a-check',],
+          properties: ['--property=ReadOnlyPaths=/fixture/check-homedir',],
         },);
 
         expect(inside,).not.toBe(await readlink(MOUNT_NAMESPACE_PATH,),);
@@ -169,7 +169,7 @@ await describe({
          */
         const inside = await namespaceTheUnitSaw({
           folder: folder.path,
-          properties: ['--property=ReadWritePaths=/home/a-check',],
+          properties: ['--property=ReadWritePaths=/fixture/check-homedir',],
         },);
 
         expect(inside,).not.toBe(await readlink(MOUNT_NAMESPACE_PATH,),);

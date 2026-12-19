@@ -191,7 +191,7 @@ function sandboxRootPaths(
  
  @example
  ```ts
- await cleanDistArtifacts('/var/home/user/Monochromatic');
+ await cleanDistArtifacts('~/Monochromatic');
  ```
  */
 async function cleanDistArtifacts(workspaceRoot: string,): Promise<void> {
@@ -263,7 +263,7 @@ async function cleanRootSentinelArtifact(artifactPath: string,): Promise<void> {
  
  @example
  ```ts
- await cleanRootSentinelArtifacts('/var/home/user/Monochromatic');
+ await cleanRootSentinelArtifacts('~/Monochromatic');
  ```
  */
 async function cleanRootSentinelArtifacts(workspaceRoot: string,): Promise<void> {
@@ -282,7 +282,7 @@ async function cleanRootSentinelArtifacts(workspaceRoot: string,): Promise<void>
  
  @example
  ```ts
- await removeMcpJson('/var/home/user/Monochromatic');
+ await removeMcpJson('~/Monochromatic');
  ```
  */
 async function removeMcpJson(workspaceRoot: string,): Promise<void> {

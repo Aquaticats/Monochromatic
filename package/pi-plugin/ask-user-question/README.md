@@ -22,7 +22,7 @@ then add its repository path to global Pi settings at `~/.pi/agent/settings.json
 ```json
 {
   "packages": [
-    "/var/home/user/Monochromatic/package/pi-plugin/ask-user-question"
+    "~/Monochromatic/package/pi-plugin/ask-user-question"
   ]
 }
 ```

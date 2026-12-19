@@ -49,7 +49,7 @@ const SERVICE_UNIT = 'container-of-copy-route-12345678';
 /**
  The environment a hand-over is given unless a test changes it.
  */
-const DEFAULT_ENVIRONMENT: Readonly<NodeJS.ProcessEnv> = { HOME: '/home/a', };
+const DEFAULT_ENVIRONMENT: Readonly<NodeJS.ProcessEnv> = { HOME: '/fixture/homedir', };
 
 /**
  Builds one request to hand a command over, with every field a test does not name given a sensible value.
@@ -277,16 +277,16 @@ await describe({
             const handOver = handOverOf(requestOf({
               words: ['version',],
               environment: {
-                HOME: '/home/a',
+                HOME: '/fixture/homedir',
                 PATH: '/usr/bin:/bin',
-                TMPDIR: '/home/a/tmp',
+                TMPDIR: '/fixture/homedir/tmp',
                 XDG_RUNTIME_DIR: '/run/user/1000',
                 EXTRA: 'not handed on',
               },
             },),);
-            expect(handOver.words,).toContain('--setenv=HOME=/home/a',);
+            expect(handOver.words,).toContain('--setenv=HOME=/fixture/homedir',);
             expect(handOver.words,).toContain('--setenv=PATH=/usr/bin:/bin',);
-            expect(handOver.words,).toContain('--setenv=TMPDIR=/home/a/tmp',);
+            expect(handOver.words,).toContain('--setenv=TMPDIR=/fixture/homedir/tmp',);
             expect(handOver.words,).toContain('--setenv=XDG_RUNTIME_DIR=/run/user/1000',);
             expect(handOver.words,).not.toContain('--setenv=EXTRA=not handed on',);
             expect(handOver.words,).toContain(`--working-directory=${WORKING_FOLDER}`,);

@@ -46,12 +46,12 @@ const REPOSITORY = withoutTrailingSlash({ path: fileURLToPath(new URL('../../../
 /**
  The account's home the fixtures name.
  */
-const HOME = '/home/someone';
+const HOME = '/fixture/homedir';
 
 /**
  The interpreter the fixtures name.
  */
-const NODE = '/home/someone/Monochromatic/.cache/chromapm-bin/node';
+const NODE = '/fixture/homedir/Monochromatic/.cache/chromapm-bin/node';
 
 /**
  The reflog the fixtures watch.
@@ -144,14 +144,14 @@ await describe({
         it({
           name: 'derives the folder from the home it is given',
           fn: async () => {
-            expect(unitFolderOf({ home: '/home/someone', },),).toBe('/home/someone/.config/systemd/user',);
+            expect(unitFolderOf({ home: '/fixture/homedir', },),).toBe('/fixture/homedir/.config/systemd/user',);
           },
         },),
         it({
           name: 'takes the folder it is given over the home',
           fn: async () => {
             expect(
-              unitFolderOf({ home: '/home/someone', unitDirectory: '/tmp/units', },),
+              unitFolderOf({ home: '/fixture/homedir', unitDirectory: '/tmp/units', },),
             ).toBe('/tmp/units',);
           },
         },),

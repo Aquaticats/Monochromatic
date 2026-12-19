@@ -64,7 +64,7 @@ type ClaudeDiscoveryOptions = {
  
  @example
  ```ts
- claudeDiscoveryOptions({ HOME: '/home/me' });
+ claudeDiscoveryOptions({ HOME: '~' });
  ```
  */
 function claudeDiscoveryOptions(env: Environment = process.env,): ClaudeDiscoveryOptions {

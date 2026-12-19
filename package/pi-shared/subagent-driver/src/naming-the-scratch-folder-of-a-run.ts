@@ -54,7 +54,7 @@ export const MISSING_PATH_CODE = 'ENOENT';
 
  @example
  ```ts
- const named = scratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ const named = scratchFolderOfARun({ agentScratchFolder: '~/temp/agent', runName: 'copy-route', },);
  ```
  */
 export function scratchFolderOfARun({
@@ -128,7 +128,7 @@ export class ScratchFolderNotNamedError extends Error {
 
  @example
  ```ts
- const folder = namedScratchFolderOfARun({ agentScratchFolder: '/home/a/temp/agent', runName: 'copy-route', },);
+ const folder = namedScratchFolderOfARun({ agentScratchFolder: '~/temp/agent', runName: 'copy-route', },);
  ```
  */
 export function namedScratchFolderOfARun({

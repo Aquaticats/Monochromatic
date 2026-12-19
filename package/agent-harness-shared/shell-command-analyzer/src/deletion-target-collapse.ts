@@ -81,7 +81,7 @@ type CollapsedTargetReason =
  
  @example
  ```ts
- withoutTrailingSeparators('/home/user/'); // '/home/user'
+ withoutTrailingSeparators('~/'); // '~'
  ```
  */
 function withoutTrailingSeparators(value: string,): string {
@@ -108,7 +108,7 @@ function withoutTrailingSeparators(value: string,): string {
  @example
  ```ts
  isTopLevelFolder('/home'); // true
- isTopLevelFolder('/home/user'); // false
+ isTopLevelFolder('~'); // false
  ```
  */
 function isTopLevelFolder(value: string,): boolean {
@@ -157,8 +157,8 @@ function isEmptySegmentName(segment: string,): boolean {
  
  @example
  ```ts
- collapsedTargetReason({ value: '/', homeFolder: '/home/user' }); // 'the filesystem root'
- collapsedTargetReason({ value: '/home/user/temp/agent/x', homeFolder: '/home/user' }); // NOT_COLLAPSED
+ collapsedTargetReason({ value: '/', homeFolder: '~' }); // 'the filesystem root'
+ collapsedTargetReason({ value: '~/temp/agent/x', homeFolder: '~' }); // NOT_COLLAPSED
  ```
  */
 function collapsedTargetReason({

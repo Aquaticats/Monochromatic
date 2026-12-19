@@ -29,7 +29,7 @@ const ASK_USER_QUESTION_CONFIG_FILENAME = 'pi-ask-user-question.json';
  
  @example
  ```ts
- askUserQuestionConfigPath({ home: '/home/user' });
+ askUserQuestionConfigPath({ home: '~' });
  ```
  */
 export function askUserQuestionConfigPath(

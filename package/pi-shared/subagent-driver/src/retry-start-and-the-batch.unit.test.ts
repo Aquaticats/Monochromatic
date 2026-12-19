@@ -1100,7 +1100,7 @@ await describe({
             /**
              The runs folder every value of this test is read under, which is a folder no machine has.
              */
-            const runs = '/home/a/pi-runs';
+            const runs = '/fixture/homedir/pi-runs';
             /**
              The values that name the same run folder, written the ways a batch list and a command line may write it.
              */
@@ -1138,7 +1138,7 @@ await describe({
             expect(() => runFolderOfAnOptionValue({
               value: '../../elsewhere/copy-route-4',
               option: '--session-of=',
-              runsFolder: '/home/a/pi-runs',
+              runsFolder: '/fixture/homedir/pi-runs',
               errorOf: Error,
             },),).toThrow('names no run folder',);
           },
@@ -1149,7 +1149,7 @@ await describe({
             /**
              The runs folder every refused value is read under.
              */
-            const runs = '/home/a/pi-runs';
+            const runs = '/fixture/homedir/pi-runs';
             /**
              The values that name no run folder of the runs folder.
              */
@@ -1201,7 +1201,7 @@ await describe({
               runFolderOfAnOptionValue({
                 value: '',
                 option: '--session-of=',
-                runsFolder: '/home/a/pi-runs',
+                runsFolder: '/fixture/homedir/pi-runs',
                 errorOf: () => refused,
               },);
             }

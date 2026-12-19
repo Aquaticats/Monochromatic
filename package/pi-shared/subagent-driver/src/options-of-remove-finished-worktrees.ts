@@ -127,7 +127,7 @@ export type RemoveFinishedWorktreesOptions = {
 
  @example
  ```ts
- const options = await optionsOfRemoveFinishedWorktrees({ words: [], startedIn: '/repo/package/pi-shared/subagent-driver', home: '/home/a', environment: {}, },);
+ const options = await optionsOfRemoveFinishedWorktrees({ words: [], startedIn: '/repo/package/pi-shared/subagent-driver', home: '~', environment: {}, },);
  ```
  */
 export async function optionsOfRemoveFinishedWorktrees({

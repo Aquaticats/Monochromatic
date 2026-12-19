@@ -35,7 +35,7 @@ type Environment = Readonly<NodeJS.ProcessEnv>;
  
  @example
  ```ts
- userHomeDirectory({ HOME: '/home/me' });
+ userHomeDirectory({ HOME: '~' });
  ```
  */
 function userHomeDirectory(env: Environment = process.env,): string {
@@ -57,7 +57,7 @@ function userHomeDirectory(env: Environment = process.env,): string {
  
  @example
  ```ts
- spawnResultsDir({ HOME: '/home/me' });
+ spawnResultsDir({ HOME: '~' });
  ```
  */
 function spawnResultsDir(env: Environment = process.env,): string {
@@ -77,7 +77,7 @@ function spawnResultsDir(env: Environment = process.env,): string {
  
  @example
  ```ts
- byPidDir({ HOME: '/home/me' });
+ byPidDir({ HOME: '~' });
  ```
  */
 function byPidDir(env: Environment = process.env,): string {
@@ -96,7 +96,7 @@ function byPidDir(env: Environment = process.env,): string {
  
  @example
  ```ts
- spawnsDir({ HOME: '/home/me' });
+ spawnsDir({ HOME: '~' });
  ```
  */
 function spawnsDir(env: Environment = process.env,): string {
