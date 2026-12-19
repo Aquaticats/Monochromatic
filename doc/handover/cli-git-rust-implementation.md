@@ -204,36 +204,42 @@ its checks ran on `main` by hand at 15:24 and passed
 (586 cases across six packages,
 the rule and skill lints and `//:check.files`).
 What is left:
+the clean-checkout part of step 13's check,
+agent `step-13-clean-checkout-runs-without-mise` (queued 16:05).
+When it passes,
+the gate in "When the old issues may start" is met
+and task 1126 starts the held issues.
 
-1.  Step 13 on this workstation.
-    The `launcher` command is reachable since `1c0af3c5a70` (15:55),
-    and `start-a-batch.py` in the state folder starts agents with `node` directly since 15:57
-    (the first start through it,
-    `wrapper-rented-gate-finds-rolldown-without-mise`,
-    began at 15:58:08).
-    Account work left:
-    the two Mise lines in `~/.bashrc`;
-    `toolchain-daily-update.service` (`/usr/bin/mise run chromapm:update:daily`);
-    `xinyanchen-preview.service`,
-    whose `mise run preview` is only a `python3` server on 127.0.0.1:4173 with caching off,
-    so its `ExecStart` takes that same `python3` command;
-    the brief starter units' `MISE_PATH` and `MISE_BIN`;
-    Mise's folders (2.4 MiB) copied aside then removed;
-    then `sudo --non-interactive pacman --remove mise`
-    (the owner's "You remove it (Recommended)",
-    recorded in the decision record of 2026-12-19).
-2.  The Mac,
-    by the coordinating session over `ssh m1`.
-    It has a checkout at `/Volumes/MacData/Monochromatic` since 15:12
-    (LFS files are pointers;
-    the Mac has no `git-lfs` or `gh`).
-    Its Mise is Homebrew's,
-    activated by the first line of `~/.zshrc`,
-    and answers only `node` and `claude-code` at "latest" from its global configuration.
-    chromapm 0.3.0-alpha.7 reads macOS arm64 rows and is released;
-    whether its release carries a macOS binary is unchecked,
-    and the Mac built it from source before.
-    Claude Code moves to Homebrew's stable `claude-code` cask (the owner's answer).
+Done on 2026-12-19:
+
+- This workstation (16:03 to 16:05),
+  with no user-manager reload:
+  copies in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19`;
+  `~/.bashrc` lost its two Mise lines;
+  `toolchain-daily-update.service` was rendered by the installer's own `main` with the `systemctl` calls skipped,
+  and `xinyanchen-preview.service` runs the same `python3` server,
+  both written for the next login;
+  until then `toolchain-daily-update-until-next-login.timer`
+  and `xinyanchen-preview-until-next-login.service` stand in;
+  `sudo pacman --remove mise` (the owner's "You remove it (Recommended)");
+  Mise's three state folders removed.
+  `~/.config/mise/age.txt` stays as the legacy fallback of the owner's age answer.
+  `command -v mise` prints nothing in a fresh bash or fish.
+- The Mac (16:14),
+  over `ssh m1`:
+  chromapm 0.3.0-alpha.7 built from the checkout at `/Volumes/MacData/Monochromatic`
+  with the lock's Rust nightly
+  (it is not on crates.io and its release has no macOS binary yet;
+  `chromapm-releases-ship-a-macos-arm64-binary` is queued),
+  kept at `/Volumes/MacData/mise-removal-2026-12-19/chromapm-root/bin/chromapm`;
+  the locked tools installed;
+  Claude Code from Homebrew's stable cask;
+  `~/.zshrc`'s activation line became a guarded `PATH` entry for the checkout's tools;
+  `brew uninstall mise` and Mise's folders removed,
+  copies in that same folder.
+  A fresh login zsh finds no `mise`,
+  and `node`,
+  `pnpm` and `claude` run.
 
 #### Running and landing
 
