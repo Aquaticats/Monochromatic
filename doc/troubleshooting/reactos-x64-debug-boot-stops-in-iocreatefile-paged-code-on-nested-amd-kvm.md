@@ -159,8 +159,11 @@ Changing the QEMU accelerator to TCG removed the stop on both jobs of the subseq
 Only one of those TCG jobs ran on an AMD runner,
 an EPYC 9V74 rather than the EPYC 7763 that failed,
 and the Intel runners had also passed under KVM,
-so the TCG runs show the stop did not come back,
-not that the same runner stops under KVM and boots under TCG.
+so those runs alone show only that the stop did not come back.
+Later the `cmd` reproduction's x64 nightly job ran this build under TCG on an EPYC 7763 runner and reached its test
+([run 50499295123](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50499295123)),
+so TCG boots this build on the runner model that stopped under KVM;
+no run has put KVM and TCG on the same runner instance.
 The evidence therefore places the dependence on the runner's nested KVM setup,
 not on the guest CPU model alone and not on ReactOS build alone;
 which layer inside Hyper-V,
@@ -223,8 +226,9 @@ so the harness boot timeout was raised from 90 to 180 seconds and the serial cap
 each job in run 50493259632 took about eight minutes,
 within the workflow's 40-minute job timeout;
 the reproduction still detects the `pciidex.sys` bug on the 8 GiB boot;
-the TCG jobs recorded so far include one AMD runner and no EPYC 7763,
-so no run compared KVM and TCG on the runner model that failed.
+one TCG job on an EPYC 7763 runner,
+in the `cmd` reproduction's run 50499295123,
+is the only TCG run on the runner model that failed under KVM.
 
 ### Keep KVM on an Intel runner
 
