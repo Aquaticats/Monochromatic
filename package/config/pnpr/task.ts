@@ -4,7 +4,60 @@
  `@monochromatic-dev/monorepo-task-cli`.
  */
 
-import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
+import { spawn, } from 'node:child_process';
+import { once, } from 'node:events';
+
+import type { PackageTaskFile, TaskFunction, } from '../../monorepo-task/cli/src/types.ts';
+
+/**
+ Run a package script through the Node command on `PATH` without a shell wrapper,
+ so task-run and Pants start the same command for the probe.
+
+ @param script - Package-relative script path
+
+ @param args - Script arguments
+
+ @returns Task body starting that command
+ */
+function nodeScriptStep(script: string, args: readonly string[],): TaskFunction {
+  return async function runNodeScript({ cwd, env, },): Promise<void> {
+    const child = spawn(
+      'node',
+      [
+        script,
+        ...args,
+      ],
+      {
+        cwd,
+        env: { ...env, },
+        stdio: 'inherit',
+      },
+    );
+    const [code, signal,] = await once(
+      child,
+      'exit',
+    );
+    if (code !== 0) {
+      throw new Error(`${script} exited with ${sequenceText(code, signal,)}`,);
+    }
+  };
+}
+
+/**
+ Render how a child process ended for an error message.
+
+ @param code - Exit status, or null when a signal ended it
+
+ @param signal - Signal name, or null when it exited
+
+ @returns exit or signal text
+ */
+function sequenceText(code: number | null, signal: NodeJS.Signals | null,): string {
+  if (code !== null) {
+    return `status ${String(code,)}`;
+  }
+  return signal === null ? 'no status' : `signal ${signal}`;
+}
 
 export default {
   'build': { extends: 'build', },
@@ -48,37 +101,10 @@ export default {
   },
   'publish': {
     description: 'Publish missing pnpr versions',
-    run: 'node src/publish-missing-versions.ts',
+    run: nodeScriptStep('src/publish-missing-versions.ts', [],),
   },
   'publish:dry-run': {
     description: 'Show which pnpr versions a publish would send',
-    run: 'node src/publish-missing-versions.ts --dry-run',
-  },
-  'build:image': {
-    description: 'Build the pnpr container image with podman under bounded resources',
-    run: {
-      shell: 'node --input-type=module-typescript -e',
-      run: `
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprImageBuildArguments: imageBuildLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['build', ...imageBuildLimitArguments(), '--tag', 'localhost/config-pnpr:dev', '--file', 'Containerfile', '.'], { stdio: 'inherit' });
-`,
-    },
-  },
-  'start:image': {
-    description: 'Run the pnpr container image under bounded resources',
-    depends: ['build:image',],
-    run: {
-      shell: 'node --input-type=module-typescript -e',
-      run: `
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprContainerLimitArguments: containerLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['run', '--rm', '--init', '--name', 'config-pnpr', ...containerLimitArguments(), '--publish', '127.0.0.1:17677:7677', '--env', 'PNPR_SECRET=local-throwaway-secret-0123456789abcdef', '--env', 'PNPR_PUBLIC_URL=http://127.0.0.1:17677', 'localhost/config-pnpr:dev'], { stdio: 'inherit' });
-`,
-    },
+    run: nodeScriptStep('src/publish-missing-versions.ts', ['--dry-run',],),
   },
 } satisfies PackageTaskFile;

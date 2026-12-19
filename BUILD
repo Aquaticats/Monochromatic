@@ -490,7 +490,7 @@ files(name="external_inputs_package_codex-plugin_bash-limit", sources=[".agents/
 
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
 
-files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/test-fixture/**"])
+files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/claude-code-plugin/hook-type/**", "package/mvm/cli/doc/what-the-mvm-command-runs.md", "package/test-fixture/**"])
 
 files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
 
