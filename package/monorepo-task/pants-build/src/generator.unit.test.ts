@@ -899,6 +899,37 @@ run = "node test-unit.ts"
           },
         },),
         it({
+          name: 'inherits a fanout task declared dependency into its descendant targets',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/fanout/package.json', '{"name":"@demo/fanout"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/fanout/mise.toml', `
+[tasks.build]
+run = "{{vars.fanout}}"
+depends = ["generate:facts"]
+
+[tasks."build:js"]
+run = "{{vars.fanout}}"
+
+[tasks."build:js:node"]
+run = "node bundle.ts"
+
+[tasks."generate:facts"]
+run = "node generate-facts.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/fanout/BUILD',) ?? '';
+            const blocks = text.split('adhoc_tool(',);
+            const blockOf = new Map(blocks.map(function namedBlock(block: string,) {
+              const name = /name="([^"]*)"/u.exec(block,)?.[1] ?? '';
+              return [name, block,] as const;
+            },),);
+            expect(blockOf.get('build',),).toContain('":generate.facts"',);
+            expect(blockOf.get('build.js',),).toContain('":generate.facts"',);
+            expect(blockOf.get('build.js.node',),).toContain('":generate.facts"',);
+          },
+        },),
+        it({
           name: 'names repository inputs a package declares in its external input target and sandbox dependencies',
           fn: async () => {
             const fixture = await makeFixture();
