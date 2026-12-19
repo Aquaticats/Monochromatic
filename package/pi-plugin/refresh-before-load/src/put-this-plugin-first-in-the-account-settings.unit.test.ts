@@ -1,9 +1,9 @@
 /**
  Tests the Pants install target a person runs to put this plugin first in the account's Pi settings.
 
- Every case uses one disposable home with its own settings file, so the real account settings are neither read nor written. The target
- itself is run, not the entry script directly: a task that ran in the Pants sandbox used to compare the sandbox's path with the
- settings entry and refuse the checkout path the account settings name.
+ Every case uses one disposable home with its own settings file, so the real account settings are neither read nor written.
+ The target itself is run, not the entry script directly: a task that ran in the Pants sandbox compared the sandbox's path with the
+ settings entry and refused the checkout path the account settings name.
 
  @module
  */
@@ -11,9 +11,6 @@
 import {
   spawn,
 } from 'node:child_process';
-import {
-  once,
-} from 'node:events';
 import {
   mkdir,
   mkdtemp,
@@ -133,7 +130,11 @@ type TaskAnswer = {
  await writeSettings({ settings: { extensions: [PLUGIN_FOLDER], theme: 'dark' }, });
  ```
  */
-async function writeSettings({ settings, }: { readonly settings: Readonly<Record<string, unknown>>; },): Promise<void> {
+async function writeSettings({
+  settings,
+}: {
+  readonly settings: Readonly<Record<string, unknown>>;
+},): Promise<void> {
   await writeFile(
     SETTINGS_PATH,
     `${JSON.stringify(settings, null, SETTINGS_INDENT,)}\n`,
@@ -173,29 +174,32 @@ async function runTheInstallTask(): Promise<TaskAnswer> {
     },
   );
   /**
-   What the task printed on standard output.
+   The chunks the task printed on standard output.
    */
-  let stdout = '';
+  const stdoutChunks: string[] = [];
   /**
-   What the task printed on standard error.
+   The chunks the task printed on standard error.
    */
-  let stderr = '';
+  const stderrChunks: string[] = [];
+  /**
+   The status the process exits with, resolved when it ends.
+   */
+  const exit = Promise.withResolvers<number>();
   child.stdout.setEncoding('utf8',);
   child.stderr.setEncoding('utf8',);
   child.stdout.on('data', function appendStdout(chunk: string,): void {
-    stdout += chunk;
+    stdoutChunks.push(chunk,);
   },);
   child.stderr.on('data', function appendStderr(chunk: string,): void {
-    stderr += chunk;
+    stderrChunks.push(chunk,);
   },);
-  /**
-   The status and signal pair the process ended with.
-   */
-  const [code,] = await once(child, 'exit',) as readonly [number | null, NodeJS.Signals | null];
+  child.once('exit', function resolveExit(code,): void {
+    exit.resolve((typeof code) === 'number' ? code : NO_EXIT_STATUS,);
+  },);
   return {
-    status: code ?? NO_EXIT_STATUS,
-    stdout,
-    stderr,
+    status: await exit.promise,
+    stdout: stdoutChunks.join('',),
+    stderr: stderrChunks.join('',),
   };
 }
 
@@ -297,35 +301,37 @@ const INSTALL_CASES: readonly InstallCase[] = [
 await describe({
   name: 'put-this-plugin-first-in-the-account-settings',
   concurrency: 1,
-  children: [
-    ...INSTALL_CASES.map(function mapInstallCase(installCase: InstallCase,) {
-      return it({
-        name: installCase.name,
-        timeout: RUN_TIMEOUT_MS,
-        fn: async function runOneCase() {
-          await writeSettings({ settings: installCase.before, },);
-          /**
-           The settings text before the task runs.
-           */
-          const beforeText = await readFile(SETTINGS_PATH, { encoding: 'utf8', },);
+  children: INSTALL_CASES.map(function mapInstallCase(installCase: InstallCase,) {
+    return it({
+      name: installCase.name,
+      timeout: RUN_TIMEOUT_MS,
+      fn: async function runOneCase() {
+        await writeSettings({ settings: installCase.before, },);
+        /**
+         The settings text before the task runs.
+         */
+        const beforeText = await readFile(SETTINGS_PATH, { encoding: 'utf8', },);
 
-          /**
-           What the task answered.
-           */
-          const answer = await runTheInstallTask();
-          if (answer.status !== 0) {
-            throw new Error(
-              `the install target exited ${String(answer.status,)}\nstdout:\n${answer.stdout}\nstderr:\n${answer.stderr}`,
-            );
-          }
+        /**
+         What the task answered.
+         */
+        const answer = await runTheInstallTask();
+        if (answer.status !== 0) {
+          throw new Error([
+            `the install target exited ${String(answer.status,)}`,
+            'stdout:',
+            answer.stdout,
+            'stderr:',
+            answer.stderr,
+          ].join('\n',),);
+        }
 
-          expect(answer.status,).toBe(0,);
-          expect(await readSettings(),).toEqual(installCase.after,);
-          if (installCase.unchanged) {
-            expect(await readFile(SETTINGS_PATH, { encoding: 'utf8', },),).toBe(beforeText,);
-          }
-        },
-      },);
-    },),
-  ],
+        expect(answer.status,).toBe(0,);
+        expect(await readSettings(),).toEqual(installCase.after,);
+        if (installCase.unchanged) {
+          expect(await readFile(SETTINGS_PATH, { encoding: 'utf8', },),).toBe(beforeText,);
+        }
+      },
+    },);
+  },),
 },);
