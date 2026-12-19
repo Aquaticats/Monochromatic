@@ -84,7 +84,9 @@ the owner chose "Reword it (Recommended)".
 
 ## What is not decided
 
-The general Rust `cli-fy`'s option text names only its shape.
+The general Rust `cli-fy`'s option text names its shape and two ways to compile a call,
+"on top of Cargo scripts or rust-script",
+without choosing between them or ruling out others.
 How it compiles a call,
 where it learns a function's argument types,
 how it turns words into arguments and prints a result,
