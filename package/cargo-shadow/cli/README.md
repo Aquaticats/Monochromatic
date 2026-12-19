@@ -4252,7 +4252,7 @@ and each of the two long passes continues where it stopped:
 - The third record is `lean-mount-points` in the same directory,
   one mount point a line,
   holding the mount points a pass of this tool has seen a file system mounted at:
-  `mount /home/user/.cargo/build`.
+  `mount ~/.cargo/build`.
   It is written the same way,
   into a staging name the pass makes for itself and creates,
   and a pass adds the mount points it reads and drops none.
@@ -4551,7 +4551,7 @@ recorded in the log line of every removal:
   the account's home folder is mode `700`,
   so every build base below it denies another user the way in,
   whatever the base's own mode is
-  (measured 2026-11-27 with `/home/user` at `700` and `/home/user/.cargo/build` at `755`,
+  (measured 2026-11-27 with `~` at `700` and `~/.cargo/build` at `755`,
   issue 6551;
   the reading is `other_uids_can_reach` in `src/lean_proc_scan.rs`).
   The limit is therefore narrowed and named,

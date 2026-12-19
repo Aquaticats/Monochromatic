@@ -32,6 +32,7 @@ use super::{
     quoted_for_a_shell,
     shown_in_a_sentence,
 };
+use crate::test_scratch::scratch;
 
 /// What:
 /// The values a file name may hold that break a printed line,
@@ -106,7 +107,10 @@ fn words_from_bash(quoted: &str) -> Vec<Vec<u8>> {
 /// so the common command stays readable.
 #[test]
 fn a_plain_path_is_one_bare_word() {
-    let path: &Path = Path::new("/home/someone/.local/share/monochromatic-dev/toolchain-global");
+    let root = scratch();
+    let fixture_home = root.path().join("home");
+    let path_buf = fixture_home.join(".local/share/monochromatic-dev/toolchain-global");
+    let path: &Path = path_buf.as_path();
     assert_eq!(quoted_for_a_shell(path), path.to_string_lossy().to_string());
     assert_eq!(
         words_from_bash(&quoted_for_a_shell(path)),
