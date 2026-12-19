@@ -82,16 +82,81 @@ To "Should the reason say in plain words when findmnt printed no UUID,
 instead of `no fs-uuid: "" cannot name a filesystem`?"
 the owner chose "Reword it (Recommended)".
 
-## What is not decided
+## The owner's answers on the Rust cli-fy design
 
-The general Rust `cli-fy`'s option text names its shape and two ways to compile a call,
-"on top of Cargo scripts or rust-script",
-without choosing between them or ruling out others.
-How it compiles a call,
-where it learns a function's argument types,
-how it turns words into arguments and prints a result,
-and where it lives are open,
-and go to the owner as questions with the design proposal.
+On 2026-12-19,
+in the question tool,
+the owner answered the questions of
+[`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`054aaf77245`):
+
+1.  Compiling a call:
+    "Cargo script (Recommended)".
+2.  Arguments:
+    "Words + --expr (Recommended)",
+    plain words for simple calls and a Rust expression for the rest.
+3.  Output:
+    "Display,
+    else Debug (Recommended)".
+4.  A returned error:
+    "Stderr + nonzero (Recommended)".
+5.  Async functions:
+    the owner first asked "Why isn't "tokio only" option offered?
+    Am I misunderstanding Rust?"
+    The proposal had left "Tokio always" out.
+    Measured here,
+    a Tokio runtime made a tiny program's fresh build take 1.7 to 2.7 s against 90 to 128 ms without it,
+    three fresh builds each.
+    Asked again with that option and one Claude Code designed then,
+    the owner chose "Tokio if crate uses it (Recommended)":
+    a future is awaited on a Tokio runtime from the called crate's own locked Tokio when Tokio is among its dependencies,
+    and on a small standard-library executor otherwise;
+    a function that is not async is called outside any runtime.
+    That design is not prototyped yet.
+6.  A wrong function name:
+    "Compiler error + --list (Recommended)",
+    the list from rustdoc's JSON output on demand.
+7.  Finding the crate:
+    "Also search repo by name",
+    over the recommended path-only lookup,
+    so a bare package name is found across this repository.
+    The proposal measured that search at about 160.8 ms a call without an index.
+8.  Build profile:
+    "Debug,
+    --release opt-in (Recommended)".
+9.  Cache:
+    "Called crate's target",
+    over the recommended per-user cache folder.
+    A crate already built there lends its compiled dependencies to the first call;
+    the folder is the one `cargo metadata` names,
+    and `cargo clean` removes the tool's entries with it.
+10. Package:
+    "package/fy/cli-rust (Recommended)",
+    Cargo package `monochromatic-rust-cli-fy`.
+11. Command:
+    "rust-cli-fy (Recommended)".
+12. Command line:
+    "Positional + --expr (Recommended)",
+    `rust-cli-fy <crate> <function> [word]...`.
+13. Libraries:
+    "Add cargo_metadata + rustdoc-types",
+    over catalog crates only.
+    `rustdoc-types` has to match the format version of the nightly rustdoc it reads,
+    and both crates enter `rust-catalog.toml` through the repository's dependency vetting.
+
+## Building it
+
+Asked whether to start building with these answers,
+the owner chose "Build now (Recommended)",
+whose text read:
+"A Pi writer builds package/fy/cli-rust in its own worktree from the proposal plus your answers,
+prototyping the Tokio detection first and showing each test fails when its code is broken;
+it also brings the proposal in line with your answers.
+A Claude Sonnet reviewer reads it before I merge."
+It is built in pieces,
+each run short enough to finish:
+first the plain-word call end to end,
+then `--expr` and async functions,
+then `--list`.
 
 ## Who did what
 

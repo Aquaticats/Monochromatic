@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T23:38:55-05:00)
+### The coordinating session's open work (2026-12-18T23:54:32-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -376,12 +376,21 @@ Each is landed when it ends:
   all exit 0,
   read `LANDED`
   and left no worktree.
-- `move-nested-wayland-session-to-pants`,
-  started once the generator stopped reading tool names in comments.
+- Landed at 23:50:03,
+  no longer running,
+  `move-nested-wayland-session-to-pants`:
+  `nested-wayland-session/cli` at 0 mismatched on its core,
+  container and probe comparisons;
+  Beam run-commit guests now link the static podman archive's helpers under `usr/local/lib/podman`.
 - The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
-  `move-the-configuration-packages-to-pants` is the last still running.
+  `move-the-configuration-packages-to-pants` is the last,
+  landed at 23:54:20 after one send-back to merge `main` over a `package/monorepo-task/pants-build/README.md` conflict.
+  It cut over `config/opensnitch-ebpf-module-rebuild`,
+  `dependency-catalog/cli-tighten.matrix` and `env-local-json/core`;
+  `config/pnpr`'s four manual tasks were probed before the probe fix landed,
+  so `queue-probe-again-pnpr.py` in the state folder queued `probe-again-the-pnpr-registry-config` at 23:51.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
   The test harness and file-edit libraries retry landed its declarations at 20:03,
   and the Android retry at 20:14:13;
