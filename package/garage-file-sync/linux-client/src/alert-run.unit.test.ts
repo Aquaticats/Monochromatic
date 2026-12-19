@@ -257,7 +257,7 @@ await describe({
         /**
          The reason the state file could not be used.
          */
-        const reason = 'could not read /home/example/.local/state/rclone-bisync-garage-alert/rclone-bisync-garage.service.json: EACCES: permission denied';
+        const reason = `could not read ${join(scratchRoot(), 'garage-alert-home', '.local/state/rclone-bisync-garage-alert/rclone-bisync-garage.service.json',)}: EACCES: permission denied`;
         /**
          The run under test, whose streak file could not be used.
          */
