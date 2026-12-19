@@ -894,9 +894,12 @@ never `ydotool` from an agent command.
 
 CM3:
 Run package tasks with `pants --no-pantsd export-codegen <target>`,
-root: `mise run`;
-never `pnpm exec`, scripts or raw tools (`tsc`).
-None fits: add one to `mise.toml`.
+root:
+`mise run`;
+never `pnpm exec`,
+scripts or raw tools (`tsc`).
+None fits:
+add one to `mise.toml`.
 Tests may use `node <file>`.
 
 CM5:
