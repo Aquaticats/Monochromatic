@@ -15,6 +15,12 @@ import {
   resolve
 } from 'node:path';
 
+import {
+  findRootCached,
+  PNPM_WORKSPACE,
+} from '@monochromatic-dev/fs-path-core/ts';
+import { tagged, } from '@monochromatic-dev/logger-core/ts';
+
 import { DEFAULT_COMMAND_TIMEOUT_MILLISECONDS } from './browse-with-agent-browser.ts';
 import { DEFAULT_SETTLE_MILLISECONDS } from './sweep.ts';
 
@@ -66,6 +72,16 @@ const DEFAULT_SESSION_NAME = 'aquati-cat-sweep';
  The folder the report and the arm records go to when `--out` is absent, beside the swept tree.
  */
 const DEFAULT_OUTPUT_FOLDER_NAME = 'sweep-report';
+
+/**
+ Tagged logger for the command-line reader's root discovery.
+ */
+const commandLineLogger = tagged({ tag: 'readTheSweepCommandLine', },);
+
+/**
+ Sentinel returned when no pnpm workspace root stands above the cwd.
+ */
+const NO_WORKSPACE_ROOT: unique symbol = Symbol('no pnpm workspace root found',);
 
 /**
  Marks a command-line word the sweep was not given.
@@ -294,11 +310,31 @@ function schemesOr({ words }: { readonly words: readonly string[]; },): readonly
 }
 
 /**
+ Resolves the pnpm workspace root, or {@link NO_WORKSPACE_ROOT} when the sweep runs outside one.
+
+ @returns the workspace root, or {@link NO_WORKSPACE_ROOT} when no workspace marker stands above the cwd
+
+ @example
+ ```ts
+ const root = await findWorkspaceRoot();
+ ```
+ */
+async function findWorkspaceRoot(): Promise<string | typeof NO_WORKSPACE_ROOT> {
+  try {
+    return await findRootCached({ marker: PNPM_WORKSPACE, },);
+  }
+  catch (error: unknown) {
+    commandLineLogger.debug(`no pnpm workspace root found: ${String(error,)}`,);
+    return NO_WORKSPACE_ROOT;
+  }
+}
+
+/**
  Resolves the build tree the sweep was pointed at.
 
  Three folders a relative `--dist` may be meant against, most likely first: the folder `mise` runs
  the task in (the package, where `--dist dist` is right), the folder the caller's shell stood in
- (`MISE_ORIGINAL_CWD`), and the monorepo root. The first one that holds the path wins, so
+ (`MISE_ORIGINAL_CWD`), and the pnpm workspace root. The first one that holds the path wins, so
  `--dist dist` written for the task and `--dist package/ssg/aquati.cat/dist` written at the
  repository root both reach the same tree.
 
@@ -316,17 +352,24 @@ function schemesOr({ words }: { readonly words: readonly string[]; },): readonly
 async function buildTreeAt({ path }: { readonly path: string; }): Promise<string> {
   if (isAbsolute(path,)) return path;
   /**
+   Workspace root holding the package, absent outside a pnpm workspace.
+   */
+  const workspaceRoot = await findWorkspaceRoot();
+  /**
    The folders a relative path may be meant against, most likely first.
    */
-  const candidateFolders = [
-    process.cwd(),
-    process.env
-      .MISE_ORIGINAL_CWD,
-    process.env
-      .MISE_MONOREPO_ROOT,
-  ].filter(function isFolder(folder,) {
-    return folder !== undefined;
-  },);
+  const candidateFolders: string[] = [process.cwd(),];
+  /**
+   Folder the caller's shell stood in, when the task environment records one.
+   */
+  const originalCwd = process.env
+    .MISE_ORIGINAL_CWD;
+  if (originalCwd !== undefined) {
+    candidateFolders.push(originalCwd,);
+  }
+  if (workspaceRoot !== NO_WORKSPACE_ROOT) {
+    candidateFolders.push(workspaceRoot,);
+  }
   /**
    Why each candidate folder was rejected, which a failure's message carries.
    */

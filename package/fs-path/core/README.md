@@ -46,13 +46,6 @@ one walker driven by marker values:
    keyed by marker name and the absolute start directory resolved at call time.
    Concurrent first callers share one walk;
    a rejection stays memoised for its key.
-- `MISE_MONOREPO`:
-   nearest ancestor whose `mise.toml` has a `[monorepo]` table header on its own line
-   (CRLF endings,
-   trailing spaces,
-   spaces or tabs around the key inside the brackets,
-   and a trailing comment tolerated;
-   a header quoted inside a value refused).
 - `GIT_REPOSITORY`:
    nearest ancestor with a structurally usable `.git` directory or gitfile
    (HEAD,
@@ -121,17 +114,17 @@ import {
   findRootCached,
   GIT_REPOSITORY,
   join,
-  MISE_MONOREPO,
   packageNamed,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core';
 
-const repoRoot = await findRootCached({ marker: MISE_MONOREPO, },);
 const gitRoot = await findRoot({ cwd: import.meta.dirname, marker: GIT_REPOSITORY, },);
+const workspaceRoot = await findRootCached({ marker: PNPM_WORKSPACE, },);
 const packageRoot = await findRootCached({
   cwd: import.meta.dirname,
   marker: packageNamed('@scope/pkg',),
 },);
-const manifest = join([repoRoot, 'package.json',],);
+const manifest = join([workspaceRoot, 'package.json',],);
 ```
 
 A custom marker,
@@ -197,7 +190,7 @@ and a Playwright test drives the neutral build over OPFS in Chromium and Firefox
 
 In browsers,
 paths are absolute POSIX strings rooted at the OPFS root:
-`/repo/mise.toml` is the file `mise.toml` in the directory `repo` under `navigator.storage.getDirectory()`.
+`/repo/pnpm-workspace.yaml` is the file `pnpm-workspace.yaml` in the directory `repo` under `navigator.storage.getDirectory()`.
 Marker files must exist there to be found.
 
 A Node consumer whose bundler resolves the `default` condition gets the neutral build:

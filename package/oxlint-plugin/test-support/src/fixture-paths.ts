@@ -1,6 +1,6 @@
 import {
   findRoot,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import {
   isAbsolute,
@@ -14,7 +14,7 @@ import {
  */
 
 //region Workspace root
-// The monorepo root every fixture path is resolved from, found once at
+// The workspace root every fixture path is resolved from, found once at
 // import time from this shared test-support module.
 
 /**
@@ -27,7 +27,7 @@ import {
  */
 export const OXLINT_PLUGIN_TEST_ROOT: string = await findRoot({
   cwd: import.meta.dirname,
-  marker: MISE_MONOREPO,
+  marker: PNPM_WORKSPACE,
 },);
 
 //endregion Workspace root

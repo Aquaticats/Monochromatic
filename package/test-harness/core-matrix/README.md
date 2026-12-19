@@ -570,4 +570,4 @@ await matrix({
 - `nano-spawn`:
    process execution (podman and host runtimes)
 - `@monochromatic-dev/fs-path-core`:
-   monorepo root detection
+   Git checkout root detection

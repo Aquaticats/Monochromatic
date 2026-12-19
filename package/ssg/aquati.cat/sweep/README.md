@@ -50,8 +50,11 @@ pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.sweep.control
 
 `--dist` is the only required word.
 A relative `--dist` is tried against the folder the program is started in,
-so `--dist package/ssg/aquati.cat/dist` works from a shell at the repository root,
-and `--dist dist` works from `package/ssg/aquati.cat`.
+then the folder the caller's shell stood in,
+then the pnpm workspace root,
+and the first folder that holds it wins
+(`--dist package/ssg/aquati.cat/dist` works from a shell at the repository root,
+and `--dist dist` works from `package/ssg/aquati.cat`).
 The others,
 each with its default:
 

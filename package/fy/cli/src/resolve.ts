@@ -1,6 +1,6 @@
 import {
   findRootCached,
-  MISE_MONOREPO,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
 
@@ -26,29 +26,29 @@ const l = tagged({ tag: 'cli-fy', },);
 /**
  Wraps {@link findRootCached} to swallow discovery errors and emit a single
  diagnostic log instead. Returns the cached root or {@link NOT_FOUND} when the helper throws
- (i.e. when no `mise.toml` with `[monorepo]` exists above CWD).
+ (i.e. when no `pnpm-workspace.yaml` exists above CWD).
  
- @returns Cached monorepo root, or {@link NOT_FOUND} outside a monorepo
+ @returns Cached workspace root, or {@link NOT_FOUND} outside a pnpm workspace
  
  @example
  ```ts
- const root = await tryFindMiseMonorepoRoot();
+ const root = await tryFindPnpmWorkspaceRoot();
  // => '/home/user/Monochromatic' (or NOT_FOUND outside a workspace)
  ```
  */
-async function tryFindMiseMonorepoRoot(): Promise<string | typeof NOT_FOUND> {
+async function tryFindPnpmWorkspaceRoot(): Promise<string | typeof NOT_FOUND> {
   /**
-   Tagged logger scoped to this helper so the "no monorepo root" log identifies the call site.
+   Tagged logger scoped to this helper so the "no workspace root" log identifies the call site.
    */
   const rl = tagged({
-    tag: tryFindMiseMonorepoRoot.name,
+    tag: tryFindPnpmWorkspaceRoot.name,
     l,
   },);
   try {
-    return await findRootCached({ marker: MISE_MONOREPO, },);
+    return await findRootCached({ marker: PNPM_WORKSPACE, },);
   }
   catch (discoveryError: unknown) {
-    rl.info(`no monorepo root found: ${String(discoveryError,)}`,);
+    rl.info(`no workspace root found: ${String(discoveryError,)}`,);
     return NOT_FOUND;
   }
 }
@@ -97,27 +97,27 @@ export async function resolveSpecifier(
     return fromCwd;
   //endregion CWD resolution
 
-  //region Monorepo root resolution
+  //region Workspace root resolution
   /**
-   Cached monorepo root populated by {@link findRootCached}.
+   Cached workspace root populated by {@link findRootCached}.
    
-   Stays {@link NOT_FOUND} outside a monorepo or when discovery throws; reused below to
+   Stays {@link NOT_FOUND} outside a workspace or when discovery throws; reused below to
    render the diagnostic line for the not-found error.
    */
-  const monorepoRoot = await tryFindMiseMonorepoRoot();
-  if ((monorepoRoot !== NOT_FOUND) && (monorepoRoot !== cwd)) {
-    rl.info(`trying monorepo root: ${monorepoRoot}`,);
+  const workspaceRoot = await tryFindPnpmWorkspaceRoot();
+  if ((workspaceRoot !== NOT_FOUND) && (workspaceRoot !== cwd)) {
+    rl.info(`trying workspace root: ${workspaceRoot}`,);
     /**
-     Result of resolution anchored at the monorepo root; tried only when the root differs from CWD.
+     Result of resolution anchored at the workspace root; tried only when the root differs from CWD.
      */
-    const fromMonorepo = resolveFrom({
+    const fromWorkspace = resolveFrom({
       specifier,
-      baseDir: monorepoRoot,
+      baseDir: workspaceRoot,
     },);
-    if (fromMonorepo !== NOT_FOUND)
-      return fromMonorepo;
+    if (fromWorkspace !== NOT_FOUND)
+      return fromWorkspace;
   }
-  //endregion Monorepo root resolution
+  //endregion Workspace root resolution
 
   //region Global resolution
   /**
@@ -146,10 +146,10 @@ export async function resolveSpecifier(
   //endregion Global resolution
 
   /**
-   Diagnostic line included in the thrown error only when a monorepo root was discovered.
+   Diagnostic line included in the thrown error only when a workspace root was discovered.
    */
-  const monorepoLine = monorepoRoot !== NOT_FOUND
-    ? `  - Monorepo root: ${monorepoRoot}\n`
+  const workspaceLine = workspaceRoot !== NOT_FOUND
+    ? `  - Workspace root: ${workspaceRoot}\n`
     : '';
   /**
    Diagnostic lines included in the thrown error only for global locations that were detected.
@@ -160,6 +160,6 @@ export async function resolveSpecifier(
     },)
     .join('',);
   throw new Error(
-    `Cannot resolve "${specifier}" from any of:\n  - CWD: ${cwd}\n${monorepoLine}${globalLine}Install the package first (e.g. pnpm add <package>)`,
+    `Cannot resolve "${specifier}" from any of:\n  - CWD: ${cwd}\n${workspaceLine}${globalLine}Install the package first (e.g. pnpm add <package>)`,
   );
 }
