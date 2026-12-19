@@ -73,6 +73,7 @@ use support::{
     make_standalone_crate,
     make_standalone_crate_at,
     run_tool,
+    run_tool_with_environment,
 };
 
 /// What:
@@ -307,7 +308,11 @@ fn an_unsupported_parameter_explains_supported_types() {
         "pub fn any_path(item: impl AsRef<std::path::Path>) -> String {\n    return item.as_ref().display().to_string();\n}\n",
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    let output: Output = run_tool(folder.path(), &[path_text(&manifest), "any_path", "/"]);
+    let output: Output = run_tool_with_environment(
+        folder.path(),
+        &[path_text(&manifest), "any_path", "/"],
+        &[("CARGO_TERM_COLOR", "always")],
+    );
     assert_eq!(output.status.code(), Some(FAILURE_STATUS));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();

@@ -102,21 +102,29 @@ pub(crate) fn stale_lock_error(target: &CrateTarget) -> CliError {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function lockfileRefusal(target: CrateTarget, stderr: string): Error | undefined {
-///   if (!stderr.includes('--locked') && !stderr.includes('cannot update the lock file') && !stderr.includes('needs to be updated')) return;
-///   return staleLockError(target);
+///   for (const line of stderr.split('\n')) {
+///     if (!line.startsWith('error:')) continue;
+///     if (line.includes('--locked') || line.includes('cannot update the lock file') || line.includes('needs to be updated')) return staleLockError(target);
+///   }
 /// }
 /// ```
 pub(crate) fn lockfile_refusal(
     target: &CrateTarget,
     stderr: &str,
 ) -> Option<CliError> {
-    // Cargo's lock refusal mentions one of these phrases when `--locked` stops an update.
-    if stderr.contains("--locked")
-        || stderr.contains("cannot update the lock file")
-        || stderr.contains("needs to be updated")
-    {
-        // `Some` wraps the shared stale-lock message for the caller to return.
-        return Some(stale_lock_error(target));
+    for line in stderr.lines() {
+        // Only Cargo's own error lines may choose the stale-lock explanation.
+        if !(line == "error:" || line.starts_with("error: ")) {
+            continue;
+        }
+        // Cargo's lock refusal mentions one of these phrases when `--locked` stops an update.
+        if line.contains("--locked")
+            || line.contains("cannot update the lock file")
+            || line.contains("needs to be updated")
+        {
+            // `Some` wraps the shared stale-lock message for the caller to return.
+            return Some(stale_lock_error(target));
+        }
     }
     // `None` means Cargo failed for another reason.
     return None;

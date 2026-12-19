@@ -133,6 +133,92 @@ Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
 
+### The last-use database check
+
+Before a cargo command runs,
+the shadow checks Cargo's SQLite last-use database in its own process,
+`$CARGO_HOME/.global-cache` or `$HOME/.cargo/.global-cache`.
+This check runs before a Pi run enters its private Cargo namespace,
+and a process inside that namespace carries `CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE`
+and skips the check,
+so it never reads the private `.global-cache` inside the private tmpfs Cargo home.
+
+A missing database is left missing,
+without creating its lock file.
+An existing database is opened only when it is a regular file,
+without waiting,
+so a named pipe or device at `.global-cache` is left alone with a warning line.
+A journal beside the database is opened by SQLite only when it is absent or a regular file;
+a named pipe or link at `.global-cache-journal` is refused with a warning before SQLite can open it.
+The read-only SQLite open leaves a journal and database byte-for-byte untouched;
+a database SQLite will not read because its journal needs rolling back is left alone with no line,
+and Cargo's next open rolls it back.
+
+Otherwise the check compares the database's device,
+inode,
+size,
+modification time and change time with the record at `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+A match skips the SQLite read and takes no lock.
+On a mismatch it takes only Cargo's `.package-cache` lock,
+the `DownloadExclusive` lock Cargo's global cache tracker requires
+(`src/workspace/global_cache_tracker.rs:364` at `9b86efbd066fbc0df009f59a90147484d8bb00af`),
+without waiting,
+and checks again under that lock.
+A held lock is the normal state of a running Cargo and prints nothing.
+Unsupported locking,
+an NFS mount and a read-only Cargo home are treated as Cargo's own `src/util/flock.rs` and `src/util/cache_lock.rs`
+treat them:
+the check runs without taking the lock and prints no lock warning.
+When such a skipped lock meets a healthy database it prints nothing;
+when it meets a damaged database it leaves the database in place and prints one warning line,
+because deletion happens only under the held lock.
+
+The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
+SQLite errors are never turned into a read-write open.
+Only `SQLITE_CORRUPT`,
+`SQLITE_NOTADB`,
+or a `PRAGMA quick_check` row other than `ok` removes the database.
+When it is removed,
+the journal `.global-cache-journal` goes first and the database second,
+only while the lock is held and only when the path still names the assessed device and inode,
+so a replacement file is not deleted unseen and a stop between the removals leaves the damaged database
+for the next check.
+Neither a healthy,
+missing,
+locked,
+busy nor recovering database is deleted.
+A database that cannot be opened,
+a non-damage SQLite error and a failed journal removal leave the database in place.
+The check does not stop cargo and does not wait on a pipe,
+a device or a held lock.
+
+The check prints one line on standard error when it removes a database,
+beginning `cargo-shadow: removed damaged Cargo last-use database`,
+and one warning line when it refuses with a non-damage failure,
+a failed deletion or a damaged database without a lock,
+beginning `cargo-shadow: warning: left`,
+naming the database path and the condition or SQLite's words.
+A healthy or missing database,
+a held Cargo lock and a journal waiting for rollback print nothing,
+and SQLite's multi-line report is joined into that single line.
+A closed standard error is ignored so writing the line cannot abort the shadow.
+
+After a healthy check the shadow records the database's device,
+inode,
+size,
+modification time and change time in `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+The record is read only when it is a regular file,
+within the length of its identity line,
+and is written only to a regular file and never through a symbolic link.
+A later command whose database has the same identity skips the SQLite read and Cargo's lock.
+A write or replacement that changes any of those fields runs the check again;
+a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
+The record is removed with the database.
+A command that enters the private Cargo namespace neither writes nor removes this record,
+so it leaves the shared Cargo home unchanged.
+The measurement of what the check adds to a cargo command is in
+[the cost of the last-use database check](./doc/the-cost-of-the-cargo-last-use-database-check-2026-12-19.md).
+
 ### A private package-cache lock for a run's build commands
 
 When `CARGO_SHADOW_PRIVATE_CARGO_STATE` names a folder,

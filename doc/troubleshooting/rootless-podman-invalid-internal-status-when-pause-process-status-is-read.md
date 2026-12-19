@@ -188,6 +188,36 @@ because both control arms failed the same way.
 records another failure of the same pause-process machinery,
 where the running pause process had stale mount visibility and `podman system migrate` replaced it.
 
+### The inner error seen on 2026-12-19
+
+On 2026-12-19 from about 03:27 every rootless Podman command of the account failed with this inner error
+(container id masked):
+
+```text
+fatal error, invalid internal status, unable to create a new pause process: open /run/user/1000/containers/overlay-containers/<container id>/userdata/conmon.pid: no such file or directory
+```
+
+The rootless state directory held no `pause.pid`,
+so `TryJoinPauseProcess` returned without joining,
+and `system_linux.go` went on to the conmon PID files of the containers Podman's database marks running.
+Exactly one container was marked running,
+an agent's comparison container started at 03:04:43.
+Its `conmon` process was alive,
+and that process's own command line named
+`--conmon-pidfile /run/user/1000/containers/overlay-containers/<container id>/userdata/conmon.pid`,
+but that file no longer existed;
+the container's `userdata` folder had last changed at 03:07,
+and only the container's own `pidfile` was left beside the network files.
+The open error is not `ESRCH`,
+so the fallback to a new user namespace in the `system_linux.go` excerpt in the section "Root cause" did not run,
+and the wrapper reported it as fatal.
+What removed `conmon.pid` is not established:
+the account's journal holds no Podman event between 03:06 and 03:08,
+and the container's own unit logged only its create,
+init,
+start and attach at 03:04.
+Why no pause process existed at that time is not established either.
+
 ## Verification
 
 Version under test:
@@ -220,7 +250,63 @@ was kept only in the round's report and could not be retrieved on 2026-12-17.
 No state that reproduces the failure was available to run fresh,
 so this record marks the failing arms as not seen again rather than claiming a new run.
 
+Commands run on 2026-12-19,
+in the state the section "The inner error seen on 2026-12-19" describes:
+
+```sh
+podman ps --quiet
+# Error: fatal error, invalid internal status, unable to create a new pause process: open .../userdata/conmon.pid: no such file or directory
+
+task-run //package/config/pnpr:build
+# exit 1 with the same error from its podman build
+```
+
+After the conmon PID was written back as the workaround in the section "Write the running container's conmon PID back" says:
+
+```sh
+podman ps --format '{{.Names}}'
+# the one running container's name, exit 0
+
+task-run //package/config/pnpr:build
+# exit 0
+task-run //package/config/pnpr:test:unit
+# exit 0
+```
+
 ## Verified workarounds
+
+### Write the running container's conmon PID back
+
+What it changes:
+when the inner error names a running container's missing `userdata/conmon.pid`,
+check that the process Podman started for that container is still `conmon`
+and that its command line names that same file,
+then write its process number into the file with no trailing newline,
+the shape of the container's sibling `pidfile`:
+
+```sh
+# run as the account that owns the container; <id> is the container id from the error, <pid> its conmon process
+d=/run/user/1000/containers/overlay-containers/<id>/userdata
+cat /proc/<pid>/comm                                   # conmon
+tr '\0' ' ' < /proc/<pid>/cmdline | rg --fixed-strings -- "--conmon-pidfile $d/conmon.pid"
+printf '%s' <pid> > "$d/conmon.pid"
+podman ps
+```
+
+Find `<pid>` among the processes in the container's unit or by the `--conmon-pidfile` argument;
+Podman's database (`~/.local/share/containers/storage/db.sql`,
+table `ContainerState`) also records it as `conmonPid`.
+Verified on 2026-12-19:
+`podman ps` answered at once,
+and the builds that had failed passed.
+
+What it gives up:
+it stops nothing and is undone by deleting the file,
+but it restores state by hand rather than finding what removed the file,
+so the cause stays open.
+It only applies while that `conmon` is alive;
+if it has exited,
+`podman system migrate` or a reboot remain the recoveries.
 
 ### Replace the rootless pause process with `podman system migrate`
 
@@ -270,6 +356,12 @@ commit and push any work first.
   `TryJoinPauseProcess` locks and removes the file itself when joining a stale pause process fails,
   and a hand removal does not repair a failure in creating the new user namespace.
   It can also orphan running containers that rely on the existing pause process.
+- `podman system migrate` while a container runs:
+  on 2026-12-19 an agent's comparison container was running,
+  and migrate would have stopped it with the agent's work in it.
+- Stopping the container whose `conmon.pid` is missing (not tried):
+  Podman's database would still mark it running until a Podman command records the stop,
+  so by the code path in the section "Root cause" every Podman command would still fail first on the missing file.
 
 ## Upstream filing decision
 

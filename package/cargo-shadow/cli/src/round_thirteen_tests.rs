@@ -583,6 +583,7 @@ fn a_run_that_cannot_show_quiescence_stops_the_shim_before_the_users_command() {
             "--nocapture",
         ])
         .current_dir(&crate_root)
+        .env("CARGO_HOME", root.path().join("cargo-home"))
         .env(FIXTURE_ROOT, root.path())
         // The fake cargo comes first; the rest of `PATH` keeps `systemd-run` reachable, so the run is contained in a scope.
         .env(
