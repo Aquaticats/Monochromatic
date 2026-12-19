@@ -43,6 +43,19 @@ use crate::entry_files::EntryPaths;
 /// ```
 use crate::error::CliError;
 /// What:
+///     `Value` is `serde_json`'s dynamic JSON value type.
+///     Its sibling shape is a typed struct with `Deserialize`,
+///     which would need another derive for Cargo's many message reasons.
+/// Why:
+///     Compiler diagnostics arrive as JSON lines on standard output;
+///     reading each message keeps rustc's text out of Cargo's plain stderr classifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in: JSON.parse returns a plain object.
+/// ```
+use serde_json::Value;
+/// What:
 ///     `File` is the open entry-lock descriptor held until the program starts.
 /// Why:
 ///     Keeping the descriptor alive holds the advisory lock.
@@ -127,75 +140,37 @@ const SUPPORTED_WORD_TYPES: &str =
 /// What:
 ///     `is_cargo_error_line` recognizes a top-level `error:` line written by Cargo itself.
 /// Why:
-///     Caller text can appear in rustc's quoted source lines and diagnostics,
-///     so only Cargo's own error header may choose which explanation a build failure gets.
+///     Compiler diagnostics arrive as JSON on standard output,
+///     so Cargo's plain standard error can be classified by its own error lines only.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function isCargoErrorLine(lines: string[], index: number): boolean {
-///   const line = lines[index];
-///   if (!(line === 'error:' || line.startsWith('error: '))) return false;
-///   return !nextNonBlankStartsWithArrow(lines, index);
+/// function isCargoErrorLine(line: string): boolean {
+///   return line === 'error:' || line.startsWith('error: ');
 /// }
 /// ```
-fn is_cargo_error_line(
-    lines: &[&str],
-    index: usize,
-) -> bool {
-    let line: &str = lines[index];
-    if !(line == "error:" || line.starts_with("error: ")) {
-        return false;
-    }
-    // Rustc errors without an error code also start `error:` but place `-->` on the next non-blank line.
-    return !next_nonblank_line_starts_with_location(lines, index);
+fn is_cargo_error_line(line: &str) -> bool {
+    return line == "error:" || line.starts_with("error: ");
 }
 
 /// What:
-///     `next_nonblank_line_starts_with_location` says whether rustc's source-location arrow follows a line.
+///     `cargo_error_contains` checks only Cargo's own error lines for any listed phrase.
 /// Why:
-///     Rustc emits `error:` followed by `--> path:line:column`,
-///     while Cargo's own errors do not.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function nextNonBlankStartsWithArrow(lines: string[], index: number): boolean {
-///   for (let i = index + 1; i < lines.length; i++) {
-///     if (lines[i].trim() !== '') return lines[i].trimStart().startsWith('-->');
-///   }
-///   return false;
-/// }
-/// ```
-fn next_nonblank_line_starts_with_location(
-    lines: &[&str],
-    index: usize,
-) -> bool {
-    let mut cursor: usize = index + 1;
-    while cursor < lines.len() && lines[cursor].trim().is_empty() {
-        cursor += 1;
-    }
-    if cursor >= lines.len() {
-        return false;
-    }
-    return lines[cursor].trim_start().starts_with("-->");
-}
-
-/// What:
-///     `cargo_error_contains` checks only Cargo's own error headers for any listed phrase.
-/// Why:
-///     Caller strings in rustc source excerpts and error text must not trigger a Cargo explanation.
+///     Compiler diagnostics are JSON,
+///     so only plain Cargo error lines may choose a Cargo explanation.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function cargoErrorContains(lines: string[], phrases: string[]): boolean {
-///   return lines.some((line, i) => isCargoErrorLine(lines, i) && phrases.some(p => line.includes(p)));
+///   return lines.some(line => isCargoErrorLine(line) && phrases.some(p => line.includes(p)));
 /// }
 /// ```
 fn cargo_error_contains(
     lines: &[&str],
     phrases: &[&str],
 ) -> bool {
-    for (index, line) in lines.iter().enumerate() {
-        if !is_cargo_error_line(lines, index) {
+    for line in lines {
+        if !is_cargo_error_line(line) {
             continue;
         }
         for phrase in phrases {
@@ -208,75 +183,121 @@ fn cargo_error_contains(
 }
 
 /// What:
-///     `is_rustc_error_line` recognizes a compiler error header from rustc.
+///     One compiler diagnostic parsed from Cargo's JSON message stream.
 /// Why:
-///     The compiler's own error must be shown when present,
-///     and the word-converter explanation belongs only to a real compiler diagnostic.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isRustcErrorLine(lines: string[], index: number): boolean {
-///   const line = lines[index];
-///   if (line.startsWith('error[')) return true;
-///   return line.startsWith('error: ') && nextNonBlankStartsWithArrow(lines, index);
-/// }
-/// ```
-fn is_rustc_error_line(
-    lines: &[&str],
-    index: usize,
-) -> bool {
-    let line: &str = lines[index];
-    if line.starts_with("error[") {
-        return true;
-    }
-    if line.starts_with("error: ") {
-        return next_nonblank_line_starts_with_location(lines, index);
-    }
-    return false;
+///     The rendered text goes to the user,
+///     the level orders errors before warnings,
+///     and the headline carries the word-converter marker without source excerpts.
+struct CompilerDiagnostic {
+    /// Diagnostic level such as `error` or `warning`.
+    level: String,
+    /// Diagnostic headline without quoted source lines.
+    headline: String,
+    /// Rustc's rendered diagnostic text.
+    rendered: String,
 }
 
 /// What:
-///     `compiler_error_present` says whether rustc emitted any error header in the stderr text.
+///     `compiler_diagnostics` parses Cargo's JSON lines into compiler diagnostics.
 /// Why:
-///     A classified build failure still shows the compiler's error whenever one is there.
+///     Taking diagnostics in JSON keeps rustc text out of Cargo's plain stderr classifier.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compilerErrorPresent(lines: string[]): boolean {
-///   return lines.some((_, i) => isRustcErrorLine(lines, i));
+/// function compilerDiagnostics(stdout: string): CompilerDiagnostic[] {
+///   return stdout.split('\n').flatMap(line => {
+///     const value = JSON.parse(line);
+///     if (value.reason !== 'compiler-message') return [];
+///     return [{ level: value.message.level, headline: value.message.message, rendered: value.message.rendered.trimEnd() }];
+///   });
 /// }
 /// ```
-fn compiler_error_present(lines: &[&str]) -> bool {
-    for index in 0..lines.len() {
-        if is_rustc_error_line(lines, index) {
-            return true;
+fn compiler_diagnostics(stdout: &str) -> Vec<CompilerDiagnostic> {
+    // `diagnostics` collects each compiler-message entry in arrival order.
+    let mut diagnostics: Vec<CompilerDiagnostic> = Vec::new();
+    for line in stdout.lines() {
+        let trimmed: &str = line.trim();
+        // Cargo's JSON messages begin with `{`; other lines are not diagnostics.
+        if !trimmed.starts_with('{') {
+            continue;
         }
+        let value: Value = match serde_json::from_str(trimmed) {
+            Ok(value) => value,
+            Err(_) => continue,
+        };
+        if value.get("reason").and_then(Value::as_str) != Some("compiler-message") {
+            continue;
+        }
+        let message: &Value = match value.get("message") {
+            Some(message) => message,
+            None => continue,
+        };
+        let level: &str = message.get("level").and_then(Value::as_str).unwrap_or("");
+        let headline: &str = message.get("message").and_then(Value::as_str).unwrap_or("");
+        let rendered: &str = message
+            .get("rendered")
+            .and_then(Value::as_str)
+            .unwrap_or("");
+        if rendered.is_empty() && headline.is_empty() {
+            continue;
+        }
+        diagnostics.push(CompilerDiagnostic {
+            level: String::from(level),
+            headline: String::from(headline),
+            rendered: String::from(rendered.trim_end()),
+        });
     }
-    return false;
+    return diagnostics;
 }
 
 /// What:
-///     `compiler_error_mentions` checks rustc error headers only for a phrase.
+///     `ordered_diagnostics` renders errors first,
+///     then failure notes,
+///     then remaining diagnostics.
 /// Why:
-///     The word-converter note must follow the compiler's trait error,
-///     not a matching string quoted from the caller's source.
+///     A failed build shows the compiler's error before any warning.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function compilerErrorMentions(lines: string[], phrase: string): boolean {
-///   return lines.some((line, i) => isRustcErrorLine(lines, i) && line.includes(phrase));
+/// function orderedDiagnostics(diagnostics: CompilerDiagnostic[]): string {
+///   const rank = (d) => d.level === 'error' ? 0 : d.level === 'failure-note' ? 1 : 2;
+///   return [...diagnostics].sort((a, b) => rank(a) - rank(b)).map(d => d.rendered).filter(Boolean).join('\n');
 /// }
 /// ```
-fn compiler_error_mentions(
-    lines: &[&str],
-    phrase: &str,
-) -> bool {
-    for (index, line) in lines.iter().enumerate() {
-        if is_rustc_error_line(lines, index) && line.contains(phrase) {
-            return true;
+fn ordered_diagnostics(diagnostics: &[CompilerDiagnostic]) -> String {
+    // `ordered` lists the diagnostics in display order with stable ranks.
+    let mut ordered: Vec<&CompilerDiagnostic> = Vec::new();
+    for diagnostic in diagnostics {
+        if diagnostic.level == "error" {
+            ordered.push(diagnostic);
         }
     }
-    return false;
+    for diagnostic in diagnostics {
+        if diagnostic.level == "failure-note" {
+            ordered.push(diagnostic);
+        }
+    }
+    for diagnostic in diagnostics {
+        if diagnostic.level != "error" && diagnostic.level != "failure-note" {
+            ordered.push(diagnostic);
+        }
+    }
+    let mut text: String = String::new();
+    for diagnostic in ordered {
+        let body: &str = if diagnostic.rendered.is_empty() {
+            diagnostic.headline.as_str()
+        } else {
+            diagnostic.rendered.as_str()
+        };
+        if body.is_empty() {
+            continue;
+        }
+        if !text.is_empty() {
+            text.push('\n');
+        }
+        text.push_str(body);
+    }
+    return text;
 }
 
 /// What:
@@ -289,7 +310,7 @@ fn compiler_error_mentions(
 /// ```ts
 /// function nightlyRefusal(stderr: string): Error | undefined {
 ///   const lines = stderr.split('\n');
-///   if (!cargoErrorContains(lines, ['-Z flag is only accepted on nightly', 'requires `-Zscript`'])) return;
+///   if (!cargoErrorContains(lines, ['flag is only accepted on the nightly channel', 'requires `-Zscript`'])) return;
 ///   return new Error('... select a nightly toolchain ...');
 /// }
 /// ```
@@ -298,7 +319,7 @@ pub(crate) fn nightly_cargo_refusal(stderr: &str) -> Option<CliError> {
     if cargo_error_contains(
         &lines,
         &[
-            "-Z flag is only accepted on nightly",
+            "flag is only accepted on the nightly channel",
             "requires `-Zscript`",
             "requires -Zscript",
         ],
@@ -319,16 +340,19 @@ pub(crate) fn nightly_cargo_refusal(stderr: &str) -> Option<CliError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function buildFailure(target: CrateTarget, status: ExitStatus, stderr: string, isExpression: boolean): Error {
-///   if (stderr includes classified Cargo lock refusal) return new Error('update the called crate Cargo.lock ...');
+/// function buildFailure(target: CrateTarget, status: ExitStatus, stdout: string, stderr: string, isExpression: boolean): Error {
+///   const diagnostics = compilerDiagnostics(stdout);
+///   if (stderr includes classified Cargo lock refusal) return new Error('update the called crate Cargo.lock ...' + orderedDiagnostics(diagnostics));
 ///   if (stderr includes classified Cargo -Z refusal) return new Error('use nightly Cargo ...');
-///   if (!isExpression && compilerErrorMentions(stderr, 'FromCliArgument')) return new Error('supported types ...');
-///   return new Error(`cargo build failed ...\n${stderr}`);
+///   const rendered = orderedDiagnostics(diagnostics);
+///   const wordNote = !isExpression && diagnostics.some(d => d.level === 'error' && d.headline.includes('FromCliArgument'));
+///   return new Error(`cargo build failed ...\n${rendered}${wordNote ? supportedTypes : ''}${stderr}`);
 /// }
 /// ```
 pub(crate) fn build_failure_message(
     target: &CrateTarget,
     status: std::process::ExitStatus,
+    stdout: &str,
     stderr: &str,
     is_expression: bool,
 ) -> CliError {
@@ -336,6 +360,8 @@ pub(crate) fn build_failure_message(
         return error;
     }
     let lines: Vec<&str> = stderr.lines().collect();
+    let diagnostics: Vec<CompilerDiagnostic> = compiler_diagnostics(stdout);
+    let rendered: String = ordered_diagnostics(&diagnostics);
     if cargo_error_contains(
         &lines,
         &[
@@ -349,18 +375,29 @@ pub(crate) fn build_failure_message(
             target.workspace_lock_path.display(),
             target.crate_directory.display()
         );
-        if compiler_error_present(&lines) {
-            message.push_str(&format!("\n\n{stderr}"));
+        if !rendered.is_empty() {
+            message.push_str(&format!("\n\n{rendered}"));
         }
         return CliError::new(message);
     }
     let mut message: String = format!("cargo build failed for the generated call ({status})\n");
-    if !is_expression && compiler_error_mentions(&lines, "FromCliArgument") {
+    if !rendered.is_empty() {
+        message.push_str(&rendered);
+        message.push('\n');
+    }
+    let mut mentions_from_cli_argument: bool = false;
+    for diagnostic in &diagnostics {
+        if diagnostic.level == "error" && diagnostic.headline.contains("FromCliArgument") {
+            mentions_from_cli_argument = true;
+            break;
+        }
+    }
+    if !is_expression && mentions_from_cli_argument {
         message.push_str(&format!(
             "the plain-word form supports only function parameters of these types: {SUPPORTED_WORD_TYPES}. `FromCliArgument` in the compiler output is the generated call's word converter, which has no implementation for this parameter type; use a wrapper function with supported parameter types, then retry.\n\n"
         ));
     }
-    message.push_str(stderr);
+    message.push_str(stderr.trim());
     return CliError::new(message);
 }
 

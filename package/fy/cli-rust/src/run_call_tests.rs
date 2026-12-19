@@ -87,6 +87,31 @@ fn the_binary_path_follows_the_chosen_profile() {
 }
 
 /// What:
+///     Checks that both Cargo script commands force colour off.
+/// Why:
+///     Escape codes before `error:` would hide Cargo's plain error lines from the classifier.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(command.env.CARGO_TERM_COLOR).toBe('never');
+/// ```
+#[test]
+fn cargo_script_commands_turn_colour_off() {
+    let crate_target = target();
+    let paths = entry_paths(&crate_target);
+    let command: std::process::Command =
+        cargo_script_command(&crate_target, &paths).expect("the fixture paths are valid UTF-8");
+    let colour: Option<&std::ffi::OsStr> = command.get_envs().find_map(|(name, value)| {
+        return if name == "CARGO_TERM_COLOR" {
+            value
+        } else {
+            None
+        };
+    });
+    assert_eq!(colour, Some(std::ffi::OsStr::new("never")));
+}
+
+/// What:
 ///     Builds a parsed command line for direct input-selection checks.
 /// Why:
 ///     Clap prevents missing or combined inputs from normal parsing,
@@ -161,27 +186,30 @@ fn call_input_refuses_missing_or_combined_inputs() {
 }
 
 /// What:
-///     Checks that a lock explanation keeps a compiler error when both appear.
+///     Checks that a lock explanation keeps rendered JSON diagnostics beside it.
 /// Why:
-///     A classified build failure must still show the compiler's own error whenever it is there.
+///     Compiler diagnostics arrive as JSON on standard output,
+///     and a classified build failure must still show them whenever they are there.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const message = buildFailure(target, status, cargoLockLine + rustcErrorLine, false);
+/// const message = buildFailure(target, status, jsonDiagnostic, cargoLockLine, false);
 /// expect(message).toContain('does not match its Cargo.toml');
 /// expect(message).toContain('mismatched types');
 /// ```
 #[cfg(unix)]
 #[test]
 fn build_failure_message_keeps_a_compiler_error_beside_a_lock_explanation() {
-    // The stderr text is a stand-in shaped like Cargo's lock error line followed by a rustc error;
+    // The stdout and stderr lines are stand-ins shaped like Cargo's JSON diagnostic and plain lock error;
     // the real caller-text path is exercised in tests/expression_calls.rs.
-    let stderr: &str = "error: the lock file /crate/Cargo.lock needs to be updated but --locked was passed to prevent this\n\nerror[E0308]: mismatched types\n --> rust_cli_fy_call.rs:1:1\n";
+    let stderr: &str = "error: the lock file /crate/Cargo.lock needs to be updated but --locked was passed to prevent this\n";
+    let stdout: &str = r#"{"reason":"compiler-message","message":{"level":"error","message":"mismatched types","rendered":"error[E0308]: mismatched types\n --> rust_cli_fy_call.rs:1:1\n"}}"#;
     let status = std::process::Command::new("sh")
         .args(["-c", "exit 1"])
         .status()
         .expect("start the exit-status fixture");
-    let message: String = build_failure_message(&target(), status, stderr, false).to_string();
+    let message: String =
+        build_failure_message(&target(), status, stdout, stderr, false).to_string();
     assert!(
         message.contains("does not match its Cargo.toml"),
         "the lock explanation is present: {message}"
@@ -189,6 +217,71 @@ fn build_failure_message_keeps_a_compiler_error_beside_a_lock_explanation() {
     assert!(
         message.contains("error[E0308]: mismatched types"),
         "the compiler's own error stays beside it: {message}"
+    );
+}
+
+/// What:
+///     Checks that compiler errors precede warnings in the displayed diagnostics.
+/// Why:
+///     A failed build must lead with the compiler's error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = buildFailure(target, status, warningJson + errorJson, cargoSummary, false);
+/// expect(message.indexOf('error[E0308]')).toBeLessThan(message.indexOf('warning: unused variable'));
+/// ```
+#[cfg(unix)]
+#[test]
+fn build_failure_message_orders_compiler_errors_before_warnings() {
+    // The JSON snippets are stand-ins shaped like Cargo's compiler-message lines;
+    // the real ordering path is exercised in tests/expression_calls.rs.
+    let stdout: &str = concat!(
+        r#"{"reason":"compiler-message","message":{"level":"warning","message":"unused variable","rendered":"warning: unused variable: `x`\n"}}"#,
+        "\n",
+        r#"{"reason":"compiler-message","message":{"level":"error","message":"mismatched types","rendered":"error[E0308]: mismatched types\n"}}"#
+    );
+    let stderr: &str = "error: could not compile `rust_cli_fy_call`\n";
+    let status = std::process::Command::new("sh")
+        .args(["-c", "exit 1"])
+        .status()
+        .expect("start the exit-status fixture");
+    let message: String =
+        build_failure_message(&target(), status, stdout, stderr, false).to_string();
+    let error_at: usize = message
+        .find("error[E0308]")
+        .expect("the compiler error is present");
+    let warning_at: usize = message
+        .find("warning: unused variable")
+        .expect("the warning is present");
+    assert!(
+        error_at < warning_at,
+        "the compiler error appears before the warning: {message}"
+    );
+}
+
+/// What:
+///     Checks that a plain warning line cannot choose the lock explanation.
+/// Why:
+///     Only Cargo's own `error:` lines may pick an explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const message = buildFailure(target, status, '', 'warning: --locked\n', false);
+/// expect(message).not.toContain('does not match its Cargo.toml');
+/// ```
+#[cfg(unix)]
+#[test]
+fn build_failure_message_ignores_warning_lines_for_classification() {
+    // The warning line is a stand-in boundary input, not captured Cargo output.
+    let stderr: &str = "warning: --locked\n";
+    let status = std::process::Command::new("sh")
+        .args(["-c", "exit 1"])
+        .status()
+        .expect("start the exit-status fixture");
+    let message: String = build_failure_message(&target(), status, "", stderr, false).to_string();
+    assert!(
+        !message.contains("does not match its Cargo.toml"),
+        "a warning is not a Cargo error line: {message}"
     );
 }
 

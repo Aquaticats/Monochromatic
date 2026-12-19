@@ -156,6 +156,30 @@ fn an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments() {
 }
 
 /// What:
+///     Checks that an expression with block-body syntax is wrapped in braces.
+/// Why:
+///     Attributes,
+///     doc comments,
+///     items and statements parse in a block,
+///     while a simple expression stays direct for borrowed temporaries.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const source = renderGeneratedProgram({ input: { kind: 'expression', expression: 'let x = 5; x + 1' }, ... });
+/// expect(source).toContain('match (\n        {\nlet x = 5; x + 1\n}\n    ) {');
+/// ```
+#[test]
+fn an_expression_with_block_body_syntax_is_wrapped_in_a_block() {
+    let source: String = render_generated_program(&GeneratedCall {
+        package_name: "math",
+        library_name: "math",
+        crate_directory: "/tmp/math",
+        input: GeneratedInput::Expression("let x = 5; x + 1"),
+    });
+    assert!(source.contains("match (\n        {\nlet x = 5; x + 1\n}\n    ) {"));
+}
+
+/// What:
 ///     Checks that hostile expression text and template marker names are inserted literally.
 /// Why:
 ///     The expression is Rust source and must not be escaped,

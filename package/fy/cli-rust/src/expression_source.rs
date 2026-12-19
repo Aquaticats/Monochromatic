@@ -2,7 +2,8 @@
 //!     Checks caller-chosen Rust expression source before it enters generated Rust source.
 //! Why:
 //!     Empty or comment-only expressions would silently evaluate to `()`,
-//!     and an unterminated block comment would swallow the generated program's closing text.
+//!     an unterminated block comment would swallow the generated program's closing text,
+//!     and block-body syntax must be wrapped where a match scrutinee cannot parse it.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -21,6 +22,18 @@
 use crate::error::CliError;
 
 /// What:
+///     `ExpressionShape` records whether the expression needs a surrounding block.
+/// Why:
+///     Block-body syntax such as attributes,
+///     doc comments,
+///     items and statements only parses inside braces,
+///     while borrowed temporaries need a simple expression directly in the match scrutinee.
+struct ExpressionShape {
+    /// Whether rendering must wrap the expression in `{ ... }`.
+    wrap_in_block: bool,
+}
+
+/// What:
 ///     `validate_expression` accepts a non-empty Rust expression whose comments are terminated.
 /// Why:
 ///     The expression is inserted into generated Rust source,
@@ -29,26 +42,93 @@ use crate::error::CliError;
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function validateExpression(expression: string): void {
-///   const scanned = scanExpression(expression);
-///   if (scanned.unterminatedBlockComment) throw new CliError('...');
-///   if (!scanned.hasCode) throw new CliError('...');
+///   scanExpression(expression);
 /// }
 /// ```
 pub(crate) fn validate_expression(expression: &str) -> Result<(), CliError> {
+    scan_expression(expression)?;
+    return Ok(());
+}
+
+/// What:
+///     `expression_needs_block` says whether the renderer must wrap the expression in braces.
+/// Why:
+///     The renderer keeps simple expressions direct for borrowed temporaries
+///     and wraps block-body syntax the first build accepted.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function expressionNeedsBlock(expression: string): boolean {
+///   return scanExpression(expression).wrapInBlock;
+/// }
+/// ```
+pub(crate) fn expression_needs_block(expression: &str) -> bool {
+    return match scan_expression(expression) {
+        Ok(shape) => shape.wrap_in_block,
+        Err(_) => false,
+    };
+}
+
+/// What:
+///     `scan_expression` checks comments and finds whether the text needs a block wrapper.
+/// Why:
+///     One pass over the text handles comments,
+///     literals,
+///     Unicode whitespace and the leading syntax forms that need braces.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function scanExpression(expression: string): ExpressionShape {
+///   let hasCode = false;
+///   let wrapInBlock = false;
+///   // Walk comments, literals, whitespace and delimiters.
+///   if (!hasCode) throw new CliError('expression cannot be empty or contain only comments');
+///   return { wrapInBlock };
+/// }
+/// ```
+fn scan_expression(expression: &str) -> Result<ExpressionShape, CliError> {
     // `as_bytes` gives the ASCII delimiters and literal starts a byte view without changing UTF-8 text.
     let bytes: &[u8] = expression.as_bytes();
     // `index` is the current byte offset in the expression text.
     let mut index: usize = 0;
     // `has_code` becomes true at the first token that is not whitespace or a comment.
     let mut has_code: bool = false;
+    // `wrap_in_block` becomes true for block-body syntax the match scrutinee cannot parse directly.
+    let mut wrap_in_block: bool = false;
+    // `nesting` counts open braces,
+    // parentheses and brackets so only a top-level `;` marks a trailing semicolon.
+    let mut nesting: usize = 0;
+    // `ends_with_semicolon` is true while the last top-level token is a `;`.
+    let mut ends_with_semicolon: bool = false;
     while index < bytes.len() {
-        // Whitespace separates tokens and does not count as an expression.
-        if bytes[index].is_ascii_whitespace() {
+        let byte: u8 = bytes[index];
+        // Non-ASCII text is one Unicode scalar; every Rust whitespace scalar counts as separation.
+        if byte >= 128 {
+            // `character` is the scalar at this UTF-8 boundary.
+            let character: char = expression[index..]
+                .chars()
+                .next()
+                .expect("a byte offset inside a string has a character");
+            if character.is_whitespace() {
+                index += character.len_utf8();
+                continue;
+            }
+            has_code = true;
+            index += character.len_utf8();
+            continue;
+        }
+        // ASCII whitespace separates tokens and does not count as an expression.
+        if (byte as char).is_whitespace() {
             index += 1;
             continue;
         }
         // `//` starts a line comment that runs to the newline or the end of the text.
         if bytes[index..].starts_with(b"//") {
+            let is_doc_comment: bool =
+                bytes[index..].starts_with(b"///") || bytes[index..].starts_with(b"//!");
+            if !has_code && is_doc_comment {
+                wrap_in_block = true;
+            }
             index += 2;
             while index < bytes.len() && bytes[index] != b'\n' {
                 index += 1;
@@ -57,6 +137,12 @@ pub(crate) fn validate_expression(expression: &str) -> Result<(), CliError> {
         }
         // `/*` starts a block comment, and Rust block comments nest.
         if bytes[index..].starts_with(b"/*") {
+            let is_doc_comment: bool = (bytes[index..].starts_with(b"/**")
+                && !bytes[index..].starts_with(b"/**/"))
+                || bytes[index..].starts_with(b"/*!");
+            if !has_code && is_doc_comment {
+                wrap_in_block = true;
+            }
             let next: usize = match block_comment_end(bytes, index) {
                 Some(next) => next,
                 None => {
@@ -68,27 +154,47 @@ pub(crate) fn validate_expression(expression: &str) -> Result<(), CliError> {
             index = next;
             continue;
         }
+        // Leading attributes,
+        // doc comments and item keywords are block-body syntax.
+        if !has_code {
+            if byte == b'#' && matches!(bytes.get(index + 1), Some(b'[') | Some(b'!')) {
+                wrap_in_block = true;
+            }
+            if (byte.is_ascii_alphabetic() || byte == b'_') && leading_block_keyword(bytes, index) {
+                wrap_in_block = true;
+            }
+        }
         // A raw string literal is one token even when its text holds comment markers.
         if let Some(next) = raw_string_end(bytes, index) {
             has_code = true;
+            ends_with_semicolon = false;
             index = next;
             continue;
         }
         // A quoted string is one token, including escaped quotes and comment markers.
-        if bytes[index] == b'"' {
+        if byte == b'"' {
             has_code = true;
+            ends_with_semicolon = false;
             index = quoted_string_end(bytes, index);
             continue;
         }
         // A character literal may hold a quote or slash, so its contents must not start a string or comment.
-        if bytes[index] == b'\'' {
+        if byte == b'\'' {
             has_code = true;
+            ends_with_semicolon = false;
             index = match char_literal_end(bytes, index) {
                 Some(next) => next,
                 None => index + 1,
             };
             continue;
         }
+        // Track delimiters and whether the last top-level token is a semicolon.
+        match byte {
+            b'{' | b'(' | b'[' => nesting += 1,
+            b'}' | b')' | b']' => nesting = nesting.saturating_sub(1),
+            _ => {}
+        }
+        ends_with_semicolon = byte == b';' && nesting == 0;
         // Any other non-whitespace byte is part of a Rust token.
         has_code = true;
         index += 1;
@@ -98,7 +204,65 @@ pub(crate) fn validate_expression(expression: &str) -> Result<(), CliError> {
             "expression cannot be empty or contain only comments",
         ));
     }
-    return Ok(());
+    return Ok(ExpressionShape {
+        wrap_in_block: wrap_in_block || ends_with_semicolon,
+    });
+}
+
+/// What:
+///     `leading_block_keyword` recognizes a leading item or statement that needs a block.
+/// Why:
+///     Items such as `fn` or `struct` and `let` statements are block-body syntax rather than match scrutinee expressions.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function leadingBlockKeyword(bytes: Uint8Array, index: number): boolean {
+///   const word = asciiWordAt(bytes, index);
+///   return ['fn', 'struct', 'enum', 'union', 'trait', 'impl', 'mod', 'use', 'type', 'const', 'static', 'extern', 'pub', 'macro_rules', 'let'].includes(word);
+/// }
+/// ```
+fn leading_block_keyword(
+    bytes: &[u8],
+    index: usize,
+) -> bool {
+    let word: &str = ascii_word_at(bytes, index);
+    match word {
+        "fn" | "struct" | "enum" | "union" | "trait" | "impl" | "mod" | "use" | "type"
+        | "const" | "static" | "extern" | "pub" | "macro_rules" | "let" => return true,
+        "unsafe" | "async" => {
+            // `unsafe fn` and `async fn` start with a modifier before the item keyword.
+            let mut cursor: usize = index + word.len();
+            while cursor < bytes.len() && bytes[cursor].is_ascii_whitespace() {
+                cursor += 1;
+            }
+            return ascii_word_at(bytes, cursor) == "fn";
+        }
+        _ => return false,
+    }
+}
+
+/// What:
+///     `ascii_word_at` reads an ASCII identifier word starting at `index`.
+/// Why:
+///     Item keyword detection needs only the first word and never slices a non-ASCII scalar.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function asciiWordAt(bytes: Uint8Array, index: number): string {
+///   let end = index;
+///   while (end < bytes.length && isWordByte(bytes[end])) end++;
+///   return new TextDecoder().decode(bytes.subarray(index, end));
+/// }
+/// ```
+fn ascii_word_at(
+    bytes: &[u8],
+    index: usize,
+) -> &str {
+    let mut end: usize = index;
+    while end < bytes.len() && (bytes[end].is_ascii_alphanumeric() || bytes[end] == b'_') {
+        end += 1;
+    }
+    return std::str::from_utf8(&bytes[index..end]).unwrap_or_default();
 }
 
 /// What:
@@ -157,25 +321,15 @@ fn block_comment_end(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function rawStringEnd(bytes: Uint8Array, start: number): number | null {
-///   // Recognize r"..." , r#"..."# , br"..." , br#"..."# , cr"..." , cr#"..."# at a token boundary.
+///   // Recognize r"..." and r#"..."#; byte and C prefixes were consumed as ordinary token bytes.
 /// }
 /// ```
 fn raw_string_end(
     bytes: &[u8],
     start: usize,
 ) -> Option<usize> {
-    // A raw string prefix cannot continue an identifier that came before this offset.
-    if start > 0 && is_identifier_byte(bytes[start - 1]) {
-        return None;
-    }
-    // `cursor` walks the optional byte or C prefix and then the required `r`.
+    // `cursor` walks the required `r` and then the optional hashes.
     let mut cursor: usize = start;
-    if bytes.get(cursor) == Some(&b'b') || bytes.get(cursor) == Some(&b'c') {
-        if bytes.get(cursor + 1) != Some(&b'r') {
-            return None;
-        }
-        cursor += 1;
-    }
     if bytes.get(cursor) != Some(&b'r') {
         return None;
     }
@@ -306,19 +460,6 @@ fn char_literal_end(
         return Some(after_character + 1);
     }
     return None;
-}
-
-/// What:
-///     `is_identifier_byte` says whether a byte can appear inside a Rust identifier.
-/// Why:
-///     A raw string prefix cannot start in the middle of a name such as `foo_r"..."`.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function isIdentifierByte(byte: number): boolean { return byte === 95 || isAsciiAlnum(byte) || byte >= 128; }
-/// ```
-fn is_identifier_byte(byte: u8) -> bool {
-    return byte == b'_' || byte.is_ascii_alphanumeric() || byte >= 128;
 }
 
 /// The controls of this file,

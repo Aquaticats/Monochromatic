@@ -297,6 +297,7 @@ dependencies = [
  "cargo_metadata",
  "clap",
  "monochromatic-fs-id",
+ "serde_json",
  "sha2",
  "tempfile",
  "toml",

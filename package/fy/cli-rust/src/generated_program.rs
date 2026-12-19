@@ -11,6 +11,19 @@
 //! ```
 
 /// What:
+///     `expression_needs_block` reports whether expression syntax needs a surrounding block.
+/// Why:
+///     Attributes,
+///     doc comments,
+///     items and statements are block-body syntax,
+///     while a borrowed temporary needs the expression directly in the match scrutinee.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { expressionNeedsBlock } from './expression_source.ts';
+/// ```
+use crate::expression_source::expression_needs_block;
+/// What:
 ///     `escape_toml_string` turns a path into the body of a TOML basic string.
 /// Why:
 ///     The crate folder enters the generated manifest's dependency path.
@@ -220,14 +233,19 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
         // ```
         GeneratedInput::Expression(expression) => {
             let evaluation_open: String = format!(
-                "{{\n        use ::{}::*;\n        use crate::RustCliFyOutput;",
+                "{{\n        #[allow(unused_imports)]\n        use ::{}::*;\n        #[allow(unused_imports)]\n        use crate::RustCliFyOutput;",
                 call.library_name
             );
+            let call_expression: String = if expression_needs_block(expression) {
+                format!("{{\n{expression}\n}}")
+            } else {
+                String::from(expression)
+            };
             (
                 String::new(),
                 String::new(),
                 evaluation_open,
-                String::from(expression),
+                call_expression,
                 String::from("}"),
             )
         }

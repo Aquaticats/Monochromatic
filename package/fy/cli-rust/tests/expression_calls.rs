@@ -483,19 +483,159 @@ fn an_expression_that_fails_to_compile_shows_the_compiler_error() {
             !stderr.contains("plain-word form supports only"),
             "{expression} does not report a word-converter explanation: {stderr}"
         );
+        assert!(
+            !stderr.contains("warning:"),
+            "{expression} shows no warning about the generated program: {stderr}"
+        );
     }
-    let syntax_error: Output = run_expression(folder.path(), &manifest, "1;");
-    assert_eq!(syntax_error.status.code(), Some(FAILURE_STATUS));
-    assert_eq!(String::from_utf8_lossy(&syntax_error.stdout), "");
-    let syntax_stderr: String = String::from_utf8_lossy(&syntax_error.stderr).into_owned();
+    let compile_error_cases: [&str; 2] = [
+        "compile_error!(\"needs to be updated\\nx\")",
+        "compile_error!(\"FromCliArgument\")",
+    ];
+    for expression in compile_error_cases {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(output.status.code(), Some(FAILURE_STATUS), "{expression}");
+        assert_eq!(String::from_utf8_lossy(&output.stdout), "");
+        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+        assert!(
+            stderr.contains("compile_error")
+                || stderr.contains("needs to be updated")
+                || stderr.contains("FromCliArgument"),
+            "{expression} shows the compiler diagnostic: {stderr}"
+        );
+        assert!(
+            !stderr.contains("does not match its Cargo.toml"),
+            "{expression} does not report a lock mismatch: {stderr}"
+        );
+        assert!(
+            !stderr.contains("plain-word form supports only"),
+            "{expression} does not report a word-converter explanation: {stderr}"
+        );
+        assert!(
+            !stderr.contains("warning:"),
+            "{expression} shows no warning about the generated program: {stderr}"
+        );
+    }
+}
+
+/// What:
+///     Checks that failed word and expression builds lead with the compiler error and no generated warnings.
+/// Why:
+///     The template's own lints must not produce warnings before a failed build's real error.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const word = runTool(folder, [manifest, 'value', 'extra']);
+/// expect(word.stderr).toContain('error[');
+/// expect(word.stderr).not.toContain('warning:');
+/// const expression = runExpression(folder, manifest, '1 + "x"');
+/// expect(expression.stderr).toContain('error[');
+/// expect(expression.stderr).not.toContain('warning:');
+/// ```
+#[test]
+fn failed_builds_show_the_compiler_error_without_generated_warnings() {
+    let folder = make_standalone_crate(
+        "failed-build-warnings",
+        "failed-build-warnings",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let word_output: Output = run_tool(folder.path(), &[path_text(&manifest), "value", "extra"]);
+    assert_eq!(word_output.status.code(), Some(FAILURE_STATUS));
+    assert_eq!(String::from_utf8_lossy(&word_output.stdout), "");
+    let word_stderr: String = String::from_utf8_lossy(&word_output.stderr).into_owned();
     assert!(
-        syntax_stderr.contains("expected one of"),
-        "the syntax error shows the compiler message: {syntax_stderr}"
+        word_stderr.contains("error["),
+        "the word failure shows the compiler error: {word_stderr}"
     );
     assert!(
-        !syntax_stderr.contains("does not match its Cargo.toml"),
-        "the syntax error does not report a lock mismatch: {syntax_stderr}"
+        !word_stderr.contains("warning:"),
+        "the word failure has no generated warning: {word_stderr}"
     );
+    let expression_output: Output = run_expression(folder.path(), &manifest, "1 + \"x\"");
+    assert_eq!(expression_output.status.code(), Some(FAILURE_STATUS));
+    assert_eq!(String::from_utf8_lossy(&expression_output.stdout), "");
+    let expression_stderr: String = String::from_utf8_lossy(&expression_output.stderr).into_owned();
+    assert!(
+        expression_stderr.contains("error["),
+        "the expression failure shows the compiler error: {expression_stderr}"
+    );
+    assert!(
+        !expression_stderr.contains("warning:"),
+        "the expression failure has no generated warning: {expression_stderr}"
+    );
+}
+
+/// What:
+///     Checks that block-body syntax the first build accepted still works.
+/// Why:
+///     Attributes,
+///     doc comments,
+///     items and statements followed by a value need a generated block wrapper.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// for (const [expression, expected] of cases) expect(runExpression(folder, manifest, expression).stdout).toBe(expected);
+/// ```
+#[test]
+fn expressions_with_block_body_syntax_still_work() {
+    let folder = make_standalone_crate(
+        "expression-block-syntax",
+        "expression-block-syntax",
+        None,
+        "pub fn value() -> u32 {\n    return 1;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let cases: [(&str, &str); 7] = [
+        ("#[allow(unused)] 1", "1\n"),
+        ("/// doc\n1", "1\n"),
+        ("/** doc */ 1", "1\n"),
+        ("let x = 5; x + 1", "6\n"),
+        ("fn f() -> u32 { 1 } f()", "1\n"),
+        ("1;", "()\n"),
+        ("{ let x = 5; x }", "5\n"),
+    ];
+    for (expression, expected_stdout) in cases {
+        let output: Output = run_expression(folder.path(), &manifest, expression);
+        assert_eq!(
+            output.status.code(),
+            Some(SUCCESS_STATUS),
+            "{expression} failed: {}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
+        assert_eq!(String::from_utf8_lossy(&output.stderr), "");
+    }
+}
+
+/// What:
+///     Checks that crate constants named like the old template locals do not collide.
+/// Why:
+///     The template's match binding and wrapper names must be ones no crate item shadows.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(runExpression(folder, manifest, 'answer()').stdout).toBe('42\n');
+/// ```
+#[test]
+fn crate_constants_named_value_and_wrapped_do_not_collide() {
+    let folder = make_standalone_crate(
+        "expression-local-names",
+        "expression-local-names",
+        None,
+        "pub const value: u32 = 3;\npub static wrapped: u32 = 4;\npub fn answer() -> u32 {\n    return 42;\n}\n",
+    );
+    let manifest: PathBuf = folder.path().join("Cargo.toml");
+    let output: Output = run_expression(folder.path(), &manifest, "answer()");
+    assert_eq!(
+        output.status.code(),
+        Some(SUCCESS_STATUS),
+        "answer() failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "42\n");
+    assert_eq!(String::from_utf8_lossy(&output.stderr), "");
 }
 
 /// What:
@@ -746,7 +886,7 @@ fn an_empty_expression_is_refused_before_building() {
         "pub fn value() -> u32 {\n    return 1;\n}\n",
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    for expression in ["", " \t\n"] {
+    for expression in ["", " \t\n", "\u{000B}", "\u{0085}", "\u{2003}"] {
         let output: Output = run_expression(folder.path(), &manifest, expression);
         assert_eq!(output.status.code(), Some(FAILURE_STATUS));
         assert_eq!(String::from_utf8_lossy(&output.stdout), "");
@@ -820,7 +960,14 @@ fn an_unterminated_block_comment_is_refused_before_building() {
         "pub fn value() -> u32 {\n    return 1;\n}\n",
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    for expression in ["/* unterminated", "value() /* unterminated"] {
+    for expression in [
+        "/* unterminated",
+        "value() /* unterminated",
+        "value() // comment\n/* unterminated",
+        "value(\"x\") /* unterminated",
+        "{ let r#type = 5; r#type } /* unterminated",
+        r#"'\'';'"' /* unterminated"#,
+    ] {
         let output: Output = run_expression(folder.path(), &manifest, expression);
         assert_eq!(output.status.code(), Some(FAILURE_STATUS));
         assert_eq!(String::from_utf8_lossy(&output.stdout), "");

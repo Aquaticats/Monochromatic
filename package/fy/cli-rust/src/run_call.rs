@@ -553,7 +553,10 @@ fn build_generated_call(
     if release {
         command.arg("--release");
     }
-    command.arg("--manifest-path").arg(&paths.script_path);
+    command
+        .arg("--message-format=json")
+        .arg("--manifest-path")
+        .arg(&paths.script_path);
     // `output` captures Cargo's streams so a clean build stays silent and diagnostics are kept on failure.
     let output = match command.output() {
         Ok(output) => output,
@@ -564,10 +567,12 @@ fn build_generated_call(
         }
     };
     if !output.status.success() {
+        let stdout = String::from_utf8_lossy(&output.stdout);
         let stderr = String::from_utf8_lossy(&output.stderr);
         return Err(build_failure_message(
             target,
             output.status,
+            &stdout,
             stderr.trim(),
             is_expression,
         ));
@@ -608,6 +613,8 @@ fn cargo_script_command(
     let mut command: Command = Command::new("cargo");
     // `&target.crate_directory` lends the called crate folder so its Cargo config is read.
     command.current_dir(&target.crate_directory);
+    // Cargo diagnostics and errors keep their plain text so the classifier sees the same lines on every terminal.
+    command.env("CARGO_TERM_COLOR", "never");
     // The called crate's metadata target directory receives the built program and dependencies.
     command.env("CARGO_TARGET_DIR", &target.target_directory);
     // Metadata reports the build directory when the Cargo version knows that setting.

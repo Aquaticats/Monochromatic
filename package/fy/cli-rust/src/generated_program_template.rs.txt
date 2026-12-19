@@ -925,6 +925,7 @@ fn main() {
 ///   printValue(result);
 /// }
 /// ```
+#[allow(unused_parens, unused_variables, unreachable_code)]
 fn run() -> Result<(), String> {
     // `std::env::args` yields the program arguments; `skip(1)` drops the program's own name.
     // `collect` gathers the remaining words into a growable `Vec<String>`.
@@ -947,13 +948,13 @@ fn run() -> Result<(), String> {
     match (
         __RUST_CLI_FY_CALL__
     ) {
-        // `value` owns or borrows the single evaluated result for this arm.
-        value => {
+        // `rust_cli_fy_value` owns or borrows the single evaluated result for this arm.
+        rust_cli_fy_value => {
             // `Wrap` carries the value to the autoref printer without naming its type here.
-            let wrapped = crate::Wrap(value);
-            // `&&&&&&wrapped` supplies the six reference levels autoref specialization reads;
+            let rust_cli_fy_wrapped = crate::Wrap(rust_cli_fy_value);
+            // `&&&&&&rust_cli_fy_wrapped` supplies the six reference levels autoref specialization reads;
             // `rust_cli_fy_print` selects Display or Debug, or a Result stage, at compile time.
-            (&&&&&&wrapped).rust_cli_fy_print();
+            (&&&&&&rust_cli_fy_wrapped).rust_cli_fy_print();
         }
     }
     __RUST_CLI_FY_EVALUATION_CLOSE__

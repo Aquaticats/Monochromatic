@@ -148,7 +148,7 @@ the generated program compiles it as source and runs whatever it does,
 the same as writing a test or calling the crate directly.
 Shell quoting applies as usual when passing it on the command line.
 An expression with no Rust tokens,
-including one with only whitespace or comments,
+including one with only Rust whitespace or comments,
 is refused before building,
 and an unterminated block comment is refused with a message naming it.
 A trailing `//` comment after code is allowed because the generated program puts the expression on its own lines.
@@ -166,11 +166,15 @@ and a returned `Result::Err` prints on standard error and exits nonzero in the s
   `std::process::exit(3)` or a bare `return Ok(())` fails to compile with type inference E0282,
   because the generated value has no type to print;
   give it a printable result or call a function returning one.
-- The text must be one Rust expression;
-  a trailing `;` or a bare `let x = 5;` is not an expression.
-  Put statements in a braced block expression such as `{ let x = 5; x }`,
-  whose final value is printed;
-  a block ending in `;` such as `{ 1; }` prints `()`.
+- Attributes,
+  doc comments,
+  items and statements followed by a value work as in a block,
+  as does a trailing `;` such as `1;`,
+  which prints `()`.
+  A control-flow statement followed by a value without braces,
+  such as `if cond { ... } 5`,
+  is not a single expression;
+  wrap it in a braced block expression such as `{ if cond { ... } 5 }`.
 - The called crate's own dependencies are not nameable unless the crate re-exports them;
   the generated program depends only on the called crate and `std`.
 - The generated Cargo script uses Rust edition 2024.
@@ -196,10 +200,19 @@ and on Unix a signal death becomes 128 plus the signal number.
 
 A tool failure prints a message starting `rust-cli-fy:` on standard error and exits 1;
 a build failure can be several lines because it includes Cargo's compiler diagnostics.
-The tool bases a lockfile,
-nightly-Cargo or word-converter explanation only on Cargo's own `error:` lines,
-so caller text quoted by the compiler never chooses the explanation,
-and the compiler's own error stays in the output whenever it is there.
+Compiler diagnostics are read from Cargo's JSON message format and each rendered diagnostic is shown,
+with compiler errors first,
+then failure notes,
+then any remaining warnings.
+The generated program allows its own unused-parentheses,
+unused-import and unreachable-code lints,
+so failed word and expression builds show no warnings about the generated program,
+and both Cargo commands run with colour off.
+The lockfile and nightly-Cargo explanations are chosen only from Cargo's own plain `error:` lines on standard error;
+the word-converter explanation follows a compiler diagnostic whose headline mentions `FromCliArgument` for a word call only.
+Caller expression text,
+including text quoted or printed by the compiler,
+never chooses any explanation.
 A command-line usage error is reported by `clap` and exits 2.
 
 ### Builds and the crate's lockfile
@@ -397,7 +410,12 @@ empty,
 comment-only and unterminated-comment refusal,
 compiler errors whose caller text looks like a tool explanation,
 release builds,
-and switching expressions on one crate.
+switching expressions on one crate,
+forced Cargo colour,
+JSON compiler diagnostics,
+block-body expression syntax,
+Unicode whitespace,
+and the nightly-Cargo explanation against real stable Cargo.
 
 ## Status
 
@@ -407,7 +425,8 @@ revised after a Claude Sonnet gate review on 2026-12-19;
 revised by Pi on 2026-12-19 to add repository name search;
 revised by Pi on 2026-12-19 to answer the gate review of that search;
 the `--expr` form was added by Pi on 2026-12-19,
-and its gate review fixes were applied by Pi on 2026-12-19.
+revised by Pi on 2026-12-19 to answer its first gate review,
+and revised by Pi on 2026-12-19 to answer its second gate review.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

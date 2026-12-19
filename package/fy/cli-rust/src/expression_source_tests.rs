@@ -55,9 +55,12 @@ fn ordinary_expressions_are_accepted() {
 /// ```
 #[test]
 fn empty_and_comment_only_expressions_are_refused() {
-    let cases: [&str; 5] = [
+    let cases: [&str; 8] = [
         "",
         " \t\n",
+        "\u{000B}",
+        "\u{0085}",
+        "\u{2003}",
         "// only a comment",
         "/* only a comment */",
         "/* outer /* inner */ outer */",
@@ -84,10 +87,14 @@ fn empty_and_comment_only_expressions_are_refused() {
 /// ```
 #[test]
 fn unterminated_block_comments_are_refused() {
-    let cases: [&str; 3] = [
+    let cases: [&str; 7] = [
         "/* unterminated",
         "value() /* unterminated",
         "value() /* outer /* inner */",
+        "value() // comment\n/* unterminated",
+        "value(\"x\") /* unterminated",
+        "{ let r#type = 5; r#type } /* unterminated",
+        r#"'\'';'"' /* unterminated"#,
     ];
     for expression in cases {
         let error =
@@ -100,6 +107,10 @@ fn unterminated_block_comments_are_refused() {
     assert!(
         validate_expression("value() /* closed */").is_ok(),
         "a closed block comment is allowed"
+    );
+    assert!(
+        validate_expression("value() // comment\n1").is_ok(),
+        "a newline ends a line comment and code after it is scanned"
     );
 }
 
@@ -117,11 +128,12 @@ fn unterminated_block_comments_are_refused() {
 /// ```
 #[test]
 fn comment_markers_inside_literals_are_not_comments() {
-    let accepted: [&str; 13] = [
+    let accepted: [&str; 15] = [
         "String::from(\"// not a comment\")",
         "String::from(\"/* not a comment\")",
         "r#\"/* not a comment\"#",
         "br#\"// not a comment\"#",
+        "cr#\"quote \" inside /* not comment\"#",
         "b\"// not a comment\"",
         "\"quote \\\" // still text\"",
         r###"r#"quote " inside /* not comment"#"###,
@@ -129,6 +141,7 @@ fn comment_markers_inside_literals_are_not_comments() {
         r#"String::from("quote \" /* not comment")"#,
         r"'\n'",
         r"'\''",
+        "'é'",
         "{ let c = '\"'; 1 }",
         "{ let path: &'static str = \"//\"; path }",
     ];
@@ -147,4 +160,51 @@ fn comment_markers_inside_literals_are_not_comments() {
         error.to_string().contains("unterminated block comment"),
         "the quote character did not hide the open comment: {error}"
     );
+}
+
+/// What:
+///     Checks that block-body syntax is marked for wrapping and plain expressions are not.
+/// Why:
+///     Attributes,
+///     doc comments,
+///     items and statements parse in a block,
+///     while borrowed temporaries need the direct match scrutinee.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(expressionNeedsBlock('let x = 5; x + 1')).toBe(true);
+/// expect(expressionNeedsBlock('String::from("hello").as_str()')).toBe(false);
+/// ```
+#[test]
+fn block_body_syntax_needs_a_block_wrapper() {
+    let wrapped: [&str; 8] = [
+        "#[allow(unused)] 1",
+        "/// doc\n1",
+        "/** doc */ 1",
+        "let x = 5; x + 1",
+        "fn f() -> u32 { 1 } f()",
+        "unsafe fn f() -> u32 { 1 } f()",
+        "1;",
+        "struct S; S",
+    ];
+    for expression in wrapped {
+        assert!(
+            expression_needs_block(expression),
+            "block-body syntax needs a wrapper: {expression}"
+        );
+    }
+    let direct: [&str; 6] = [
+        "value()",
+        "String::from(\"hello\").as_str()",
+        "{ let x = 5; x }",
+        "vec![1; 2]",
+        "if true { 1 } else { 2 }",
+        "// plain comment\n1",
+    ];
+    for expression in direct {
+        assert!(
+            !expression_needs_block(expression),
+            "a direct expression is not wrapped: {expression}"
+        );
+    }
 }
