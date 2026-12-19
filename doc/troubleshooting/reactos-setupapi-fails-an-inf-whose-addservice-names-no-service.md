@@ -935,7 +935,19 @@ component Setup,
 affects versions 0.4.16 and 0.4.17;
 the owner writes the summary in their own words.
 The fence below has a marked placeholder for the owner's short message,
-followed by one `<details>` block containing all AI-written text.
+followed by one `{quote}` block,
+labelled on its first line,
+containing all AI-written text.
+The text is Jira wiki markup,
+because ReactOS Jira renders that and not Markdown:
+CORE-20869 and CORE-15767 use `{code}` and `{{...}}`,
+and CORE-10495 shows a single line break rendered as a forced break.
+So each paragraph is one line,
+code is `{{...}}`,
+and blocks are `{noformat}`.
+`pandoc` 3.11 converted the Markdown draft (`--from=gfm --to=jira --wrap=none`),
+and its Jira reader parsed the result back as one quote holding the code blocks;
+Jira's own renderer was not run.
 Outside the fence,
 the facts the owner's message should carry are:
 `SetupInstallServicesFromInfSectionExW` returns success for `AddService=,2` while
@@ -958,111 +970,49 @@ read the patch file at
 and optionally run `git apply --check` at `a9f9b6b`;
 verify the winetest and whole-system results;
 re-check CONTRIBUTING and duplicate searches on the day;
-keep the AI label.
+keep the AI-written text inside the `{quote}` block;
+switch Jira's editor to its preview to see the text rendered before posting.
 The owner writes any PR description and commit message themselves,
 without AI drafting,
 and uses their real legal name and email on any commit that changes code.
 
-~~~md
-[OWNER-WRITTEN SHORT MESSAGE IN YOUR OWN WORDS: state the tested builds, the
-AddService=,2 success-with-ERROR_INVALID_PARAMETER result, the AddService=,2, failure,
-the reproduction repository link, that no whole-device install failure is known,
-and that the patch is verified. This message must make sense without the block below.]
+~~~text
+\[OWNER-WRITTEN SHORT MESSAGE IN YOUR OWN WORDS: state the tested builds, the AddService=,2 success-with-ERROR_INVALID_PARAMETER result, the AddService=,2, failure, the reproduction repository link, that no whole-device install failure is known, and that the patch is verified. This message must make sense without the block below.\]
 
-<details>
-<summary>AI-generated technical details (written by an AI assistant; checked by CI runs 50461407050, 50461400527 and 50463793555, mvm guest runs and the compiled prototype; not checked by the poster)</summary>
+{quote}
+*AI-generated technical details* (written by an AI assistant; checked by CI runs 50461407050, 50461400527 and 50463793555, mvm guest runs and the compiled prototype; not checked by the poster)
 
-**Summary**
+*Summary*
 
-On ReactOS 0.4.17-dev-1443-ga9f9b6b x64 debug
-(commit a9f9b6b3564265852255ed984eca1db303a785bb)
-and release 0.4.16 i386,
-an INF `.Services` section containing the Windows NULL-driver line `AddService=,2`
-makes `SetupInstallServicesFromInfSectionExW` return success while leaving
-`GetLastError()` at `ERROR_INVALID_PARAMETER` (87). Windows documents `AddService = ,2`
-for devices with no function driver, and Wine's setupapi test expects success with
-`ERROR_SUCCESS`. An explicit empty third field, `AddService=,2,`, fails with
-`ERROR_BAD_SERVICE_INSTALLSECT` (0xE0000217).
+On ReactOS 0.4.17-dev-1443-ga9f9b6b x64 debug (commit a9f9b6b3564265852255ed984eca1db303a785bb) and release 0.4.16 i386, an INF {{.Services}} section containing the Windows NULL-driver line {{AddService=,2}} makes {{SetupInstallServicesFromInfSectionExW}} return success while leaving {{GetLastError()}} at {{ERROR_INVALID_PARAMETER}} (87). Windows documents {{AddService = ,2}} for devices with no function driver, and Wine's setupapi test expects success with {{ERROR_SUCCESS}}. An explicit empty third field, {{AddService=,2,}}, fails with {{ERROR_BAD_SERVICE_INSTALLSECT}} (0xE0000217).
 
-**Impact**
+*Impact*
 
-No whole-device installation failure is known. A probe calling
-`UpdateDriverForPlugAndPlayDevicesW` on three matched devices returned success with
-error 0 for all three forms: no `.Services`, `AddService=,2`, and `AddService=,2,`.
-ReactOS's copy of Wine's setupapi test does not contain the `AddService=,2` check;
-its published `setupapi:install` result on `a9f9b6b` has 13 unrelated failures,
-none at that check. The verified impact is API contract divergence from Windows and
-Wine.
+No whole-device installation failure is known. A probe calling {{UpdateDriverForPlugAndPlayDevicesW}} on three matched devices returned success with error 0 for all three forms: no {{.Services}}, {{AddService=,2}}, and {{AddService=,2,}}. ReactOS's copy of Wine's setupapi test does not contain the {{AddService=,2}} check; its published {{setupapi:install}} result on {{a9f9b6b}} has 13 unrelated failures, none at that check. The verified impact is API contract divergence from Windows and Wine.
 
-**Reproduction**
+*Reproduction*
 
-<https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction>
-pins both archives by SHA-256 and boots them under QEMU with KVM on a clean runner.
-Nightly run
-<https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461407050>
-and release 0.4.16 run
-<https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50463793555>
-fail the assertion step with `setupapi=C:\ReactOS\system32\setupapi.dll` and
-`install Test.Services=1 err=87` where `install Test.Services=1 err=0` is expected.
+[https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction] pins both archives by SHA-256 and boots them under QEMU with KVM on a clean runner. Nightly run [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461407050] and release 0.4.16 run [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50463793555] fail the assertion step with {{setupapi=C:\ReactOS\system32\setupapi.dll}} and {{install Test.Services=1 err=87}} where {{install Test.Services=1 err=0}} is expected.
 
-To reproduce manually, put this INF at `C:\mvm\t.inf` in an installed guest:
+To reproduce manually, put this INF at {{C:\mvm\t.inf}} in an installed guest:
 
-```inf
+{noformat}
 [Version]
 Signature="$Chicago$"
 [Test.Services]
 AddService=,2
-```
+{noformat}
+Run a PE program that calls {{SetupInstallServicesFromInfSectionExW(inf, L"Test.Services", 0, 0, 0, 0, 0)}} after {{SetLastError(0xdeadbeef)}}. Observed: returns 1, {{GetLastError()}} is 87. Expected: returns nonzero success and {{GetLastError()}} is {{ERROR_SUCCESS}}.
 
-Run a PE program that calls
-`SetupInstallServicesFromInfSectionExW(inf, L"Test.Services", 0, 0, 0, 0, 0)`
-after `SetLastError(0xdeadbeef)`. Observed: returns 1, `GetLastError()` is 87.
-Expected: returns nonzero success and `GetLastError()` is `ERROR_SUCCESS`.
+*Source trace*
 
-**Source trace**
+{{SetupDiInstallDevice}} appends {{.Services}} and calls {{SetupInstallServicesFromInfSectionExW}} ([devinst.c:5748-5754|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5748-L5754], [devinst.c:5885-5902|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902]). The parser splits {{AddService=,2}} into two value fields, empty and {{2}} ([parser.c:745-751|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L745-L751]). {{get_field}} returns NULL past {{nb_fields}} ([parser.c:262-276|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L262-L276]), and {{SetupGetStringFieldW}} sets {{ERROR_INVALID_PARAMETER}} for the missing third field ([parser.c:1909-1928|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L1909-L1928]). In {{install.c}}, the failed third-field read jumps to {{done}} while {{ret}} still holds {{SetupGetIntField}}'s {{TRUE}}, skipping the block that sets {{ERROR_SUCCESS}} ([install.c:2215-2232|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2215-L2232], [install.c:2251-2260|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2251-L2260]). An empty third field makes {{InstallOneService}} fail with {{ERROR_BAD_SERVICE_INSTALLSECT}} ([install.c:1844-1857|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L1844-L1857]). Windows documents the NULL driver and the fields at [inf-addservice-directive.md:24-36|https://github.com/MicrosoftDocs/windows-driver-docs/blob/6ca3c26f6649bd8af641457580d7f8c1baa79c54/windows-driver-docs-pr/install/inf-addservice-directive.md#L24-L36] and [inf-addservice-directive.md:46-50|https://github.com/MicrosoftDocs/windows-driver-docs/blob/6ca3c26f6649bd8af641457580d7f8c1baa79c54/windows-driver-docs-pr/install/inf-addservice-directive.md#L46-L50]; Wine's test expects success and {{ERROR_SUCCESS}} ([tests/install.c:618-630|https://github.com/wine-mirror/wine/blob/c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32/dlls/setupapi/tests/install.c#L618-L630]). ReactOS's copy of the test ends without that check ([install.c:350-357|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/modules/rostests/winetests/setupapi/install.c#L350-L357]), and published {{setupapi:install}} results report the same unrelated failures ([Testman result|https://reactos.org/testman/detail.php?id=94637324&prev=0]). {{media/doc/WINESYNC.txt:224}} and {{:422-425}} show {{setupapi}} forked at Wine-20050524 with {{install.c}} not synced, so the services code is ReactOS's own.
 
-`SetupDiInstallDevice` appends `.Services` and calls
-`SetupInstallServicesFromInfSectionExW`
-([devinst.c:5748-5754](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5748-L5754),
-[devinst.c:5885-5902](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902)).
-The parser splits `AddService=,2` into two value fields, empty and `2`
-([parser.c:745-751](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L745-L751)).
-`get_field` returns NULL past `nb_fields`
-([parser.c:262-276](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L262-L276)),
-and `SetupGetStringFieldW` sets `ERROR_INVALID_PARAMETER` for the missing third field
-([parser.c:1909-1928](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L1909-L1928)).
-In `install.c`, the failed third-field read jumps to `done` while `ret` still holds
-`SetupGetIntField`'s `TRUE`, skipping the block that sets `ERROR_SUCCESS`
-([install.c:2215-2232](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2215-L2232),
-[install.c:2251-2260](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2251-L2260)).
-An empty third field makes `InstallOneService` fail with `ERROR_BAD_SERVICE_INSTALLSECT`
-([install.c:1844-1857](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L1844-L1857)).
-Windows documents the NULL driver and the fields at
-[inf-addservice-directive.md:24-36](https://github.com/MicrosoftDocs/windows-driver-docs/blob/6ca3c26f6649bd8af641457580d7f8c1baa79c54/windows-driver-docs-pr/install/inf-addservice-directive.md#L24-L36)
-and
-[inf-addservice-directive.md:46-50](https://github.com/MicrosoftDocs/windows-driver-docs/blob/6ca3c26f6649bd8af641457580d7f8c1baa79c54/windows-driver-docs-pr/install/inf-addservice-directive.md#L46-L50);
-Wine's test expects success and `ERROR_SUCCESS`
-([tests/install.c:618-630](https://github.com/wine-mirror/wine/blob/c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32/dlls/setupapi/tests/install.c#L618-L630)).
-ReactOS's copy of the test ends without that check
-([install.c:350-357](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/modules/rostests/winetests/setupapi/install.c#L350-L357)),
-and published `setupapi:install` results report the same unrelated failures
-([Testman result](https://reactos.org/testman/detail.php?id=94637324&prev=0)).
-`media/doc/WINESYNC.txt:224` and `:422-425` show `setupapi` forked at Wine-20050524
-with `install.c` not synced, so the services code is ReactOS's own.
+*Suggested fix*
 
-**Suggested fix**
+Skip an empty {{ServiceName}} only when field 3 is missing, after reading flags, and let the normal exit set {{ERROR_SUCCESS}}. The patch was compiled with the ReactOS GCC amd64 tree and tested in an mvm guest, where the dynamic probe loaded it explicitly from {{C:\mvm\setupapi.dll}} with {{LoadLibraryW}}; a static probe using the patched DLL as {{C:\ReactOS\system32\setupapi.dll}} in a newly booted guest also reported {{1 err=0}} for {{Test.Services}}. {{Trailing.Services}} stays a failure, matching Windows's required service-install-section and Wine's {{add_service}} result; {{BadFlags.Services}} returns success with error 0, matching Wine's current implementation that ignores the flags parse failure and sets {{ERROR_SUCCESS}}.
 
-Skip an empty `ServiceName` only when field 3 is missing, after reading flags,
-and let the normal exit set `ERROR_SUCCESS`. The patch was compiled with the
-ReactOS GCC amd64 tree and tested in an mvm guest, where the dynamic probe loaded
-it explicitly from `C:\mvm\setupapi.dll` with `LoadLibraryW`; a static probe using the patched
-DLL as `C:\ReactOS\system32\setupapi.dll` in a newly booted guest also reported
-`1 err=0` for `Test.Services`. `Trailing.Services` stays a failure, matching
-Windows's required service-install-section and Wine's `add_service` result;
-`BadFlags.Services` returns success with error 0, matching Wine's current
-implementation that ignores the flags parse failure and sets `ERROR_SUCCESS`.
-
-```diff
+{noformat}
 --- a/dll/win32/setupapi/install.c
 +++ b/dll/win32/setupapi/install.c
 @@ -2229,7 +2229,16 @@ SetupInstallServicesFromInfSectionExW(
@@ -1082,15 +1032,9 @@ implementation that ignores the flags parse failure and sets `ERROR_SUCCESS`.
  
              ret = InstallOneService(list, InfHandle, ServiceSection, ServiceName, (ServiceFlags & ~SPSVCINST_ASSOCSERVICE) | Flags);
              if (!ret)
-```
+{noformat}
+*Workaround checks*
 
-**Workaround checks**
-
-Omitting the `.Services` section altogether was verified: an absent section returns
-`ERROR_SECTION_NOT_FOUND`, which `SetupDiInstallDevice` resets to `ERROR_SUCCESS`
-([devinst.c:5885-5902](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902)).
-Its tradeoff is that a direct caller of `SetupInstallServicesFromInfSectionExW`
-still receives a failure return and the INF omits the documented Windows association.
-
-</details>
+Omitting the {{.Services}} section altogether was verified: an absent section returns {{ERROR_SECTION_NOT_FOUND}}, which {{SetupDiInstallDevice}} resets to {{ERROR_SUCCESS}} ([devinst.c:5885-5902|https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902]). Its tradeoff is that a direct caller of {{SetupInstallServicesFromInfSectionExW}} still receives a failure return and the INF omits the documented Windows association.
+{quote}
 ~~~
