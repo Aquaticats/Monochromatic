@@ -65,13 +65,17 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 ```
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
-and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` and Cargo `target` build output folders from the source checkout,
+and copies the workspace and pnpm store `node_modules` links and the `dist`
+and Cargo `target` build output folders of the package being compared and the
+workspace packages its selected tasks depend on from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
+Regular files are copied with `COPYFILE_FICLONE`,
+so a filesystem that supports copy-on-write clones blocks
+and another filesystem falls back to a byte copy.
 The `node_modules` copy leaves the logger's log folder and its debris out:
 under any `node_modules/.monochromatic` it skips day directories matching
 `YYYY-MM-DD`,
