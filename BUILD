@@ -2224,6 +2224,36 @@ adhoc_tool(
     log_output=True,
 )
 
+# The changesets action reads every changed package's changelog, so its own script runs only changeset version.
+adhoc_tool(
+    name="changeset.version_changesets",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=["//:gitignore", ":_changeset.version_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# Runs on the version pull request's branch after the changesets action, which must not see packages without changelogs.
+adhoc_tool(
+    name="changeset.version_dependents",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=["//:gitignore", ":_changeset.version_step_1", ":_changeset.version_step_2"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
 # task //:changeset:build
 # Workspace: runs host programs or toolchains from the workspace
 adhoc_tool(
