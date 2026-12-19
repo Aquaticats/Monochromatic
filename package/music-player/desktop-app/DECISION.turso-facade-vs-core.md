@@ -12,7 +12,8 @@ so we leave it.
 Written so a future session does not re-run this investigation.
 Companion to the manifest-level audit at `doc/audit/turso-cargo-toml-0.6.1.md`.
 
-> Superseded on 2026-12-19: `package/music-player/truepeak-core` migrated off `turso`
+> Superseded on 2026-12-19:
+> `package/music-player/truepeak-core` migrated off `turso`
 > and `tokio` onto synchronous `rusqlite` (`bundled` SQLite 3) with `std::sync` actor queues,
 > following `doc/planning/music-player-rusqlite-option-b-check-2026-12-19.md`.
 > This record is kept for historical measurements.

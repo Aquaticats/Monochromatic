@@ -4,8 +4,8 @@
  The workflow (`.github/workflows/site-publish.yml`) and this package's publish tasks were written by two separate
  rounds against one design, and nothing compared them: the `aws` job ran `publish:aws -- --build <id>` while that
  task refuses to run without `--bucket` and `--release-assets`, every artifact carried the build from a folder the
- build never writes, the sweep's report was uploaded from a folder the sweep never writes, and `task-run` loads a
- package's tasks from a `task.ts` this package did not have. Each of those stops the first real publish, which is
+ build never writes, the sweep's report was uploaded from a folder the sweep never writes, and the package's task
+ list was not declared in a file the workflow's runner read. Each of those stops the first real publish, which is
  the owner's, so this suite makes the comparison instead: it reads the workflow and asserts, call by call, the
  options the called task requires, the task file the CLI loads, and the files each job hands the next.
 
@@ -14,8 +14,9 @@
  artifact and run against a complete call and against the same call with one flag removed, which is what proves the
  reading below finds exactly what that parser enforces.
 
- The package's task definitions are read from its own `task.ts`, which is the file `task-run` loads
- (`package/monorepo-task/cli/src/load.ts`, `loadPackageTasks`), so this suite reads the artifact CI runs.
+ The package's task definitions are read from its own `task.ts`, which mirrors the scripts the workflow runs and the
+ task names its Pants target addresses spell with dots, so this suite reads both the package's task list and the
+ workflow's invocations.
 
  Every assertion carries the sentence a failure should print, because the harness reports a thrown error's message
  and takes no second argument to `expect`. The readers use string scans rather than regular expressions: the
@@ -59,8 +60,8 @@ const REPOSITORY_FOLDER = fileURLToPath(new URL('../../../../', import.meta.url,
  The built tree every publish task reads, as the workflow spells it.
 
  Each publish task resolves `dist` against the package folder (`publish/manifest-task.ts` `DEFAULT_DIST_DIR`,
- `publish/aws-task.ts` `PACKAGE_ROOT`), and `task-run` runs a package task with the package as its working
- directory, so a tree one job hands another has the same path on both sides.
+ `publish/aws-task.ts` `PACKAGE_ROOT`), and a Pants package target or direct node program resolves its script from
+ that same package folder, so a tree one job hands another has the same path on both sides.
  */
 const SITE_TREE = join(
   'package',
@@ -98,9 +99,19 @@ const FLAG_WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz-';
 const KEY_WORD_CHARACTERS = 'abcdefghijklmnopqrstuvwxyz0123456789-';
 
 /**
- The word every call of this package's tasks starts with, as the workflow writes it.
+ The Pants invocation of a generated package target, as the workflow writes it.
  */
-const CALL_PREFIX = 'task-run //package/ssg/aquati.cat:';
+const EXPORT_CODEGEN_PREFIX = 'pants --no-pantsd export-codegen //package/ssg/aquati.cat:';
+
+/**
+ The Pants invocation of a node script with runtime arguments, as the workflow writes it.
+ */
+const RUN_NODE_PREFIX = 'pants --no-pantsd run //:node -- ';
+
+/**
+ The prefix the workflow spells a package script path with from the repository root.
+ */
+const PACKAGE_SCRIPT_PREFIX = 'package/ssg/aquati.cat/';
 
 /**
  The `with:` key of a step, at the depth dprint gives it.
@@ -975,7 +986,7 @@ function artifactMovesOf({ steps }: { readonly steps: readonly WorkflowStep[]; }
 }
 
 /**
- One call of this package's task CLI, as the workflow writes it.
+ One call of this package's tasks, as the workflow writes it.
  */
 type Invocation = {
   readonly job: string;
@@ -990,13 +1001,25 @@ type Invocation = {
 };
 
 /**
- Reads every `task-run //package/ssg/aquati.cat:<task> -- <words>` call in the workflow.
+ Reads every call of this package's tasks the workflow makes.
+
+ A generated target is called as `pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`, where the
+ target spells the task name with dots; a task that needs runtime arguments is called as
+ `pants --no-pantsd run //:node -- package/ssg/aquati.cat/<script> <words>`.
 
  @param steps - the workflow's steps
 
+ @param scriptTasks - the task each package-relative node script belongs to
+
  @returns each call, in file order
  */
-function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },): readonly Invocation[] {
+function invocationsOf({
+  steps,
+  scriptTasks,
+}: {
+  readonly steps: readonly WorkflowStep[];
+  readonly scriptTasks: ReadonlyMap<string, string>;
+},): readonly Invocation[] {
   /**
    Every call read so far.
    */
@@ -1004,40 +1027,51 @@ function invocationsOf({ steps }: { readonly steps: readonly WorkflowStep[]; },)
   for (const [stepIndex, step,] of steps.entries()) {
     for (const line of step.lines) {
       /**
-       Where this line calls the task CLI, or -1 when it does not.
+       Whether this line calls a generated package target.
        */
-      const at = line.indexOf(CALL_PREFIX,);
-      if (at === (-1)) continue;
+      const targetAt = line.indexOf(EXPORT_CODEGEN_PREFIX,);
+      if (targetAt !== (-1)) {
+        /**
+         The target name, with any trailing spaces removed.
+         */
+        const target = line.slice(targetAt + EXPORT_CODEGEN_PREFIX.length,)
+          .trim()
+          .split(' ',)[0] ?? '';
+        invocations.push({
+          job: step.job,
+          task: target.replaceAll('.', ':',),
+          words: [],
+          line: line.trim(),
+          stepIndex,
+        },);
+        continue;
+      }
       /**
-       Everything written after the task CLI's package prefix.
+       Where this line runs a node script through the runnable system-binary target.
        */
-      const after = line.slice(at + CALL_PREFIX.length,);
+      const runAt = line.indexOf(RUN_NODE_PREFIX,);
+      if (runAt === (-1)) continue;
       /**
-       Where the task name ends.
+       Every word written after `--`.
        */
-      const spaceAt = after.indexOf(' ',);
+      const words = wordsOf({ text: line.slice(runAt + RUN_NODE_PREFIX.length,).trim(), },)
+        .map(function withoutQuotes(word,) {
+          return unquoted(word,);
+        },);
       /**
-       The task name, which runs to the first space or to the line's end.
+       The script word, which runs to the first space.
        */
-      const task = spaceAt === (-1) ? after : after.slice(
-        0,
-        spaceAt,
-      );
+      const scriptWord = words[0] ?? '';
       /**
-       Everything written after the task name.
+       The package-relative script path the workflow names.
        */
-      const rest = spaceAt === (-1) ? '' : after.slice(spaceAt + 1,).trim();
-      /**
-       The words with the separating `--` removed.
-       */
-      const afterSeparator = rest.startsWith('--',) ? rest.slice(2,).trim() : rest;
+      const script = scriptWord.startsWith(PACKAGE_SCRIPT_PREFIX,)
+        ? scriptWord.slice(PACKAGE_SCRIPT_PREFIX.length,)
+        : scriptWord;
       invocations.push({
         job: step.job,
-        task,
-        words: afterSeparator === '' ? [] : wordsOf({ text: afterSeparator, },)
-          .map(function withoutQuotes(word,) {
-            return unquoted(word,);
-          },),
+        task: scriptTasks.get(script,) ?? script,
+        words: words.slice(1,),
         line: line.trim(),
         stepIndex,
       },);
@@ -1103,11 +1137,6 @@ function valueOf({
 const steps = stepsOf({ workflow: workflowText, },);
 
 /**
- Every call of this package's tasks the workflow makes.
- */
-const invocations = invocationsOf({ steps, },);
-
-/**
  Every artifact the workflow uploads or downloads.
  */
 const artifactMoves = artifactMovesOf({ steps, },);
@@ -1145,8 +1174,9 @@ const DEPENDENCY_DOTS = '...';
 /**
  The programs each task's own code starts, keyed by the task whose body runs it.
 
- `task-run` runs a task with the package as its working directory and puts no other program on `PATH`, so a job that
- calls one of these tasks must install the program first. A task whose body starts nothing is absent.
+ The workflow's Pants calls run each task's code with no program installed on `PATH` beyond what the job's setup
+ steps put there, so a job that calls one of these tasks must install the program first. A task whose body starts
+ nothing is absent.
  */
 const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
   [
@@ -1187,7 +1217,7 @@ const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
 ]);
 
 /**
- The package's own task file, which is the file `task-run` loads and the one artifact no build of this package holds.
+ The package's own task file, which holds the scripts and task names the workflow calls.
 
  Its declaration names no type: `task.ts` stands outside this package's TypeScript project, and the module a dynamic
  import of it answers is therefore untyped, so each reader states the shape it reads.
@@ -1197,20 +1227,45 @@ const taskFile: unknown = await import(
 );
 
 /**
- One task of the package, as its own `task.ts` declares it: only the order this suite reads.
+ One task of the package, as its own `task.ts` declares it: only the fields this suite reads.
  */
 type DeclaredTask = {
   readonly depends?: readonly string[];
+  readonly run?: string;
 };
 
 /**
- The tasks the package's `task.ts` declares, which is the file `task-run` loads.
+ The tasks the package's `task.ts` declares.
  */
 const declaredTasks: Readonly<Record<string, DeclaredTask>> =
   (taskFile as { readonly default: Readonly<Record<string, DeclaredTask>> }).default;
 
 /**
- Every task one call of the task CLI runs: the task itself, then every task its `depends` names, in order.
+ The task each package-relative node script belongs to, read from each task's own `run` text.
+ */
+const NODE_SCRIPT_PREFIX = 'node ';
+
+/**
+ The scripts tasks name under node, keyed by the package-relative path.
+ */
+const scriptTasks: ReadonlyMap<string, string> = new Map(Object.entries(declaredTasks,)
+  .flatMap(function scriptEntry([task, declaration,],) {
+    const run = declaration.run ?? '';
+    return run.startsWith(NODE_SCRIPT_PREFIX,)
+      ? [[run.slice(NODE_SCRIPT_PREFIX.length,), task,] as const,]
+      : [];
+  },),);
+
+/**
+ Every call of this package's tasks the workflow makes.
+ */
+const invocations = invocationsOf({
+  steps,
+  scriptTasks,
+},);
+
+/**
+ Every task one workflow call starts: the task itself, then every task its `depends` names, in order.
 
  A package task hands its work to other tasks through `depends` (`task.ts`, `build`), so a task whose own body starts no
  program can still need one that a task it depends on starts.
@@ -1241,7 +1296,7 @@ function tasksRunBy(task: string,): readonly string[] {
 }
 
 /**
- The programs one call of the task CLI needs, read from the tasks it runs.
+ The programs one workflow call needs, read from the tasks it runs.
 
  @param task - task name the workflow calls
 
@@ -1476,7 +1531,7 @@ await describe({
       name: 'the workflow calls this package\'s tasks',
       children: [
         it({
-          name: 'naming tasks the package declares, so task-run can start every one',
+          name: 'naming tasks the package declares, so Pants can start every one',
           fn: async () => {
             /**
              The task names that file declares.
@@ -1497,7 +1552,7 @@ await describe({
               requireIncludes({
                 list: declared,
                 item: task,
-                message: `the workflow calls ${task}, so package/ssg/aquati.cat/task.ts must declare it: task-run refuses a package whose task file does not hold the task`,
+                message: `the workflow calls ${task}, so package/ssg/aquati.cat/task.ts must declare it`,
               },);
             }
           },

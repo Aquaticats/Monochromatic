@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T05:01:44-05:00)
+### The coordinating session's open work (2026-12-19T05:57:23-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -599,6 +599,31 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Step 23 needs nothing from `aquati.cat`
     (the plan's section "Migration tooling itself" moves `core-exec` after the workflows switch),
     so the agent `push-checks-and-core-exec-run-through-pants` was queued at 05:03.
+    The music player's lint fix landed at 05:09:44 (`da2b8e2fd1b`);
+    a wait for the first finished push-check run holding it was started then.
+    `ssg/aquati.cat` was cut over at 05:36:02 (probe 33 and normal 25 at 0 mismatched),
+    after it was sent back once to revert a `task-run` PATH change:
+    `task-run` gets no work beyond keeping tasks starting,
+    and the comparison has ignored missing PATH folders since `d294a8ea8e6`.
+    Only the three `monorepo-task` packages are missing now,
+    which the plan's steps 23,
+    26 and 29 move or delete.
+    The agent `site-publish-workflow-calls-pants` was queued at 05:38 for `site-publish.yml`'s 11 lines;
+    it landed at 05:56:52
+    (`pants export-codegen` for target steps,
+    `pants run //:node --` on the publish scripts for steps with runtime words,
+    every rewritten line untried until the next real publish).
+    `task-run` is left in CI only in `push-checks.yml` (step 23,
+    agent running) and the setup action's shim (step 22).
+    Order from here:
+    steps 22 and 26 once step 23 lands,
+    then 27,
+    28 and 29 one after another,
+    since step 27 removes the `install-task-run` entry every agent still uses
+    and step 28 deletes the `task.ts` files `task-run` reads.
+    The push checks' lint was red again on 9 errors from pages other sessions committed;
+    `8d4e8e6261f` broke the two still red on `main` at semantic boundaries with no word changed,
+    and a wait for the first finished run holding it was started at 05:57.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.

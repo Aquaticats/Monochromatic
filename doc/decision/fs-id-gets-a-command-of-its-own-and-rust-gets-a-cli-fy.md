@@ -112,6 +112,19 @@ the owner answered the questions of
     and on a small standard-library executor otherwise;
     a function that is not async is called outside any runtime.
     That design is not prototyped yet.
+    Building it,
+    Claude Code read "among its dependencies" as the crate's resolved normal dependency graph on this host,
+    proc-macro dependencies left out,
+    not only its direct dependencies:
+    a gate review showed that a crate whose Tokio comes through a library panicked with "no reactor running" on the standard executor
+    while already paying Tokio's build cost.
+    That reading is Claude Code's,
+    not the owner's;
+    the owner may overrule it.
+    Measured on 2026-12-19 against `main`:
+    a repeat call costs the same (0.98 to 1.02 times),
+    a first call of a crate without Tokio costs about 1.23 to 1.29 times,
+    because the graph is read once and the decision is then kept with the call's entry.
 6.  A wrong function name:
     "Compiler error + --list (Recommended)",
     the list from rustdoc's JSON output on demand.
