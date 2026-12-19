@@ -230,6 +230,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "efb4c3c532fd974bd7332f148eea0dabd7ff2239b7bfc9d6d65d20740cfbb605"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-aarch64-apple-darwin.tar.gz",
+          "sha256": "e69d900b99db2af761f640e0a5dc5c4fa7c40e0c69846c76e95e40b5ac454800"
         }
       }
     },
@@ -1588,5 +1592,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:e5b04d221850b1749f2dd521bfea70e581b4b7ec03939577602e90ae6a789dc2"
+  "digest": "sha256:8b3b4e2e1da41e8b940425997cf1e377f40e7fb91b61b565faa80b92432e6a0b"
 }
