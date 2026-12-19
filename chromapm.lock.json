@@ -1193,6 +1193,10 @@
         "linux-x64": {
           "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
           "sha256": "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-aarch64-apple-darwin.tar.gz",
+          "sha256": "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011"
         }
       }
     },
@@ -1652,5 +1656,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:2f18c6f80f35970c3c9b5d16ae09bde1421955783a97cc2514af0dd674edb4f1"
+  "digest": "sha256:01898e2f5d91e0dc4d9e2a5f9dd958315f5ad37dc5d8897f00b029b53014bd3a"
 }
