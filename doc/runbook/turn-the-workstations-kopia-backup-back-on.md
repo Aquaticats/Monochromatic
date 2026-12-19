@@ -686,7 +686,9 @@ TODO | DONE
     ([why the line appears](../troubleshooting/systemctl-start-warns-that-a-unit-changed-on-disk-after-an-enable-set-needdaemonreload-manager-wide.md)).
     `findmnt --noheadings --output FSTYPE /mnt/pcloud` prints `fuse`.
     If nothing is mounted,
-    `/tmp/psync_err.log` holds the client's debug output
+    `/tmp/psync_err.log` holds the client's warnings and errors
+    (the fork writes no notices there;
+    [why](../troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md))
     and `journalctl --user --unit=pcloud.service --lines=100 --no-pager` shows the service's output.
     A line `userinfo returned error 2000 Log in failed.` in the first,
     or `Saved login token rejected by pCloud (BAD_LOGIN_TOKEN)` in the second,
