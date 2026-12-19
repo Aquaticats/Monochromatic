@@ -1,13 +1,18 @@
 //! Multi-generation wrapper handling broken or unavailable OS keystores (behind `service`).
 //!
 //! Improvements over the bundle's `reference/src/library.rs`:
-//! - Strict cap splitting: generation 0 gets `7/8` of `cap` and generation 1 gets `1/8` when two
+//! - Strict cap splitting:
+//!   generation 0 gets `7/8` of `cap` and generation 1 gets `1/8` when two
 //!   generations exist (so combined caches never exceed `cap`).
-//! - Exposes `try_folder_locks`, `clusters`, `preload`, `seal_session_selected`,
-//!   `open_session_selected`, and `opaque_ref`.
+//! - Exposes `try_folder_locks`,
+//!   `clusters`,
+//!   `preload`,
+//!   `seal_session_selected`,
+//!   `open_session_selected`,
+//!   and `opaque_ref`.
 //! - `lookup` accepts caller-provided `clusters` (and defaults to computing them via `lookup_page`).
-//! - Fall-through copying upgrades `ProbeEstimate` rows when the other generation holds an exact
-//!   decision, and avoids writing duplicate `Name` rows when `content` is already known.
+//! - Fall-through copying upgrades `ProbeEstimate` rows when the other generation holds an exact decision,
+//!   and avoids writing duplicate `Name` rows when `content` is already known.
 
 /// Import derivation helpers.
 use crate::cache_derive::{
@@ -54,9 +59,12 @@ pub enum Answer {
     Opened(Key),
     /// Keystore holds an item but waits on user authentication/unlock.
     NeedsYou,
-    /// Keystore daemon is absent, unreachable, or timed out.
+    /// Keystore daemon is absent,
+    /// unreachable,
+    /// or timed out.
     Unreachable,
-    /// Keystore answered, but our item is missing or cannot decrypt.
+    /// Keystore answered,
+    /// but our item is missing or cannot decrypt.
     Lost,
 }
 
@@ -94,7 +102,9 @@ fn generation_caps(
 /// Multi-generation peak cache root managing at most two generations.
 pub struct Library {
     root: PathBuf,
-    /// Newest first: index 0 is current, optional index 1 is previous.
+    /// Newest first:
+    /// index 0 is current,
+    /// optional index 1 is previous.
     gens: Vec<(u64, Cache)>,
     identity: CacheIdentity,
     cap: usize,
@@ -175,7 +185,10 @@ impl Library {
         return Ok(opened_any);
     }
 
-    /// Complete unlock across generations using time locks, the keystore answer, Opus locks, and `chain`.
+    /// Complete unlock across generations using time locks,
+    /// the keystore answer,
+    /// Opus locks,
+    /// and `chain`.
     pub fn unlock(
         &mut self,
         view: &[Listed],
@@ -239,7 +252,8 @@ impl Library {
         });
     }
 
-    /// Return the index of the generation accepting writes (0 when open, else 1).
+    /// Return the index of the generation accepting writes (0 when open,
+    /// else 1).
     fn working_index(&self) -> usize {
         if self.gens[0].1.is_open() || self.gens.len() < 2 {
             return 0;
@@ -329,7 +343,8 @@ impl Library {
         return self.cache_mut().preload();
     }
 
-    /// Look up one page using precomputed clusters, falling through to the other open generation.
+    /// Look up one page using precomputed clusters,
+    /// falling through to the other open generation.
     pub fn lookup(
         &mut self,
         view: &[Listed],

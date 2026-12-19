@@ -1,4 +1,6 @@
-//! Record encoding, clustering, and version selection for the encrypted peak cache (behind `service`).
+//! Record encoding,
+//! clustering,
+//! and version selection for the encrypted peak cache (behind `service`).
 //!
 //! Layout per record:
 //! `ID (8 bytes, big-endian) | version (2 bytes, u16 LE) | (value | 4 zero check bytes) XOR keystream`
@@ -8,7 +10,9 @@
 
 /// Import hashing helpers and cluster domain constants from `cache_derive`.
 /// What:
-///     `h`, `Key`, and the five record/cluster domain constants drive ID and keystream derivation.
+///     `h`,
+/// `Key`,
+/// and the five record/cluster domain constants drive ID and keystream derivation.
 /// Why:
 ///     Keeps all cryptographic derivation centralized in `cache_derive.rs`.
 ///
@@ -68,7 +72,8 @@ use std::hash::Hash;
 /// Number of encrypted zero check bytes that reject wrong keys on ID collisions.
 pub const CHECK_LEN: usize = 4;
 
-/// Header byte width: 8-byte big-endian ID plus 2-byte little-endian `u16` version.
+/// Header byte width:
+/// 8-byte big-endian ID plus 2-byte little-endian `u16` version.
 pub const HEADER_LEN: usize = 8 + 2;
 
 /// Serialized width of a `Decision` value (1 kind byte + f32 gain + f32 peak + f64 duration).
@@ -91,7 +96,9 @@ const EMPTY_DECISION_BYTE: u8 = 0xFF;
 
 /// The three record families stored in the cache.
 /// What:
-///     `pub enum Kind` selects `Stat`, `Name`, or `Measure` layout and domain tag.
+///     `pub enum Kind` selects `Stat`,
+/// `Name`,
+/// or `Measure` layout and domain tag.
 /// Why:
 ///     One codec handles all three record types cleanly.
 ///
@@ -168,7 +175,8 @@ pub fn derive(
 }
 
 /// Derive the XOR keystream for a specific record `version`.
-/// Version 0 reuses `d.o[8..64]`; every higher version hashes the `u16` LE version byte pair
+/// Version 0 reuses `d.o[8..64]`;
+/// every higher version hashes the `u16` LE version byte pair
 /// so rewritten records never reuse a keystream.
 fn keystream(
     kind: Kind,
@@ -341,7 +349,8 @@ impl StoredDecision {
         }
     }
 
-    /// Extract the playable `Decision`, returning `None` for `Forgotten`.
+    /// Extract the playable `Decision`,
+    /// returning `None` for `Forgotten`.
     pub fn decision(self) -> Option<Decision> {
         match self {
             StoredDecision::Present(decision) => return Some(decision),
@@ -372,7 +381,8 @@ impl StoredDecision {
         }
     }
 
-    /// Decode from the fixed 17-byte wire format; returns `None` on unknown kind byte.
+    /// Decode from the fixed 17-byte wire format;
+    /// returns `None` on unknown kind byte.
     pub fn from_bytes(bytes: &[u8]) -> Option<StoredDecision> {
         if bytes.len() != DECISION_LEN {
             return None;
@@ -400,7 +410,8 @@ impl StoredDecision {
     }
 }
 
-/// Encode a `Stat` record payload: 16-byte content ID plus 17-byte decision (or 17 `0xFF` bytes).
+/// Encode a `Stat` record payload:
+/// 16-byte content ID plus 17-byte decision (or 17 `0xFF` bytes).
 pub fn stat_value(
     content: u128,
     measured: Option<StoredDecision>,

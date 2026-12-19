@@ -1,14 +1,15 @@
 //! Encrypted immutable segment store with bounded chunk cache (behind `service`).
 //!
 //! Improvements over the bundle's `reference/src/store.rs`:
-//! - Each segment draws a 128-bit random ID and derives its own AES-256-GCM key via
-//!   `cache_derive::seg_key`, eliminating the 40-bit random segment ID nonce birthday bound.
+//! - Each segment draws a 128-bit random ID and derives its own AES-256-GCM key via `cache_derive::seg_key`,
+//!   eliminating the 40-bit random segment ID nonce birthday bound.
 //! - `prefetch_range` orders segments strictly largest-first (ignoring `last_hit`) so a tiny
 //!   newly saved segment cannot starve a whole page read.
-//! - `preload` reads files with `read_exact_at` instead of `read_to_end`, so repeated calls
+//! - `preload` reads files with `read_exact_at` instead of `read_to_end`,
+//!   so repeated calls
 //!   after eviction never read from EOF and panic.
-//! - Cross-platform `read_exact_at` (Unix `pread`, Windows `seek_read`) and `#[cfg(unix)]`
-//!   directory fsync.
+//! - Cross-platform `read_exact_at` (Unix `pread`,
+//!   Windows `seek_read`) and `#[cfg(unix)]` directory fsync.
 
 /// Import per-segment key derivation and hex formatting.
 use crate::cache_derive::{
@@ -54,7 +55,8 @@ use twox_hash::XxHash3_64;
 /// Plaintext target width of each sealed chunk.
 pub const CHUNK: usize = 4096;
 
-/// Byte width of one index entry: 8-byte big-endian ID plus 1 continuation flag byte.
+/// Byte width of one index entry:
+/// 8-byte big-endian ID plus 1 continuation flag byte.
 const ENTRY_LEN: usize = 9;
 
 /// Estimated per-chunk bookkeeping overhead counted toward `cache_bytes`.
@@ -92,7 +94,8 @@ pub fn read_exact_at(
     }
 }
 
-/// fsync a directory entry change on Unix; no-op on Windows where directory handles cannot be synced via `File::open`.
+/// fsync a directory entry change on Unix;
+/// no-op on Windows where directory handles cannot be synced via `File::open`.
 pub fn sync_dir(dir: &Path) -> io::Result<()> {
     #[cfg(unix)]
     {
@@ -232,7 +235,8 @@ fn new_seg_id() -> io::Result<u128> {
     return Ok(u128::from_be_bytes(raw));
 }
 
-/// Record an `InvalidData` error as a broken segment; pass other I/O errors straight through.
+/// Record an `InvalidData` error as a broken segment;
+/// pass other I/O errors straight through.
 fn wrap_broken(
     error: io::Error,
     seg_index: usize,
@@ -350,7 +354,8 @@ impl LevelWriter {
         });
     }
 
-    /// Append one sorted record, emitting an index entry when a new chunk begins.
+    /// Append one sorted record,
+    /// emitting an index entry when a new chunk begins.
     fn push(
         &mut self,
         record: &[u8],
@@ -419,7 +424,9 @@ impl LevelWriter {
         return Ok(());
     }
 
-    /// Flush, optionally fsync, and return per-level record counts and `(tmp, final)` rename pairs.
+    /// Flush,
+    /// optionally fsync,
+    /// and return per-level record counts and `(tmp, final)` rename pairs.
     fn finish(
         mut self,
         cipher: &Aes256Gcm,
@@ -458,7 +465,8 @@ pub struct Store {
 }
 
 impl Store {
-    /// Open or create the store at `dir`, cleaning up leftover temp files and unlisted segments.
+    /// Open or create the store at `dir`,
+    /// cleaning up leftover temp files and unlisted segments.
     pub fn open(
         dir: &Path,
         cfg: Config,
@@ -573,7 +581,8 @@ impl Store {
         return self.cfg.cache_bytes;
     }
 
-    /// Update the resident chunk cache budget, evicting oldest entries if needed.
+    /// Update the resident chunk cache budget,
+    /// evicting oldest entries if needed.
     pub fn set_cache_bytes(
         &mut self,
         bytes: usize,
@@ -821,7 +830,8 @@ impl Store {
         return Ok(Some(chunk_idx));
     }
 
-    /// Fetch one chunk through the LRU cache, reading and decrypting on a miss.
+    /// Fetch one chunk through the LRU cache,
+    /// reading and decrypting on a miss.
     fn load_chunk(
         &mut self,
         seg_index: usize,
@@ -875,7 +885,9 @@ impl Store {
         return self.get_until(array, id, out, &mut |_| return false);
     }
 
-    /// Look up records sharing `id`, probing `last_hit` then largest segments, stopping once `done` is true.
+    /// Look up records sharing `id`,
+    /// probing `last_hit` then largest segments,
+    /// stopping once `done` is true.
     pub fn get_until(
         &mut self,
         array: usize,
@@ -907,7 +919,8 @@ impl Store {
         return Ok(());
     }
 
-    /// Inner segment scan for `get_until`, surfacing GCM authentication failures as `Broken`.
+    /// Inner segment scan for `get_until`,
+    /// surfacing GCM authentication failures as `Broken`.
     fn get_inner(
         &mut self,
         array: usize,
@@ -1012,7 +1025,8 @@ impl Store {
         return Ok(Ok(()));
     }
 
-    /// Look up many `(id, tag)` pairs, sorting in memory or spilling into bucket files under budget.
+    /// Look up many `(id, tag)` pairs,
+    /// sorting in memory or spilling into bucket files under budget.
     pub fn batch_until(
         &mut self,
         array: usize,

@@ -1,4 +1,8 @@
-//! Folder-open flow tying derivation, records, locks, budget, and segment store together (behind `service`).
+//! Folder-open flow tying derivation,
+//! records,
+//! locks,
+//! budget,
+//! and segment store together (behind `service`).
 //!
 //! Improvements over the bundle's `reference/src/flow.rs`:
 //! - `try_folder_locks` verifies recovered keys against `check` via `self.accepts(&key)`.
@@ -8,7 +12,9 @@
 //!   stays strictly inside `cap`.
 //! - `lookup` checks `mv < u16::MAX` before rewriting `Stat` records so versions never saturate.
 //! - `relock` prunes orphaned `locks/<dir>/` folders not referenced by `self.units` after a full rebuild.
-//! - Provides `seal_session_selected`, `open_session_selected`, and `opaque_ref` helpers for platform code.
+//! - Provides `seal_session_selected`,
+//!   `open_session_selected`,
+//!   and `opaque_ref` helpers for platform code.
 
 /// Import budget splitting helpers.
 use crate::cache_budget;
@@ -45,7 +51,10 @@ use aes_gcm::{
     aead::Aead,
 };
 
-/// Import standard collections, filesystem, I/O, and path types.
+/// Import standard collections,
+/// filesystem,
+/// I/O,
+/// and path types.
 use std::collections::{
     BTreeMap,
     HashMap,
@@ -92,7 +101,10 @@ pub(crate) fn rand_u64() -> io::Result<u64> {
     return Ok(u64::from_le_bytes(raw));
 }
 
-/// Atomically write bytes to `path` via a sibling `.tmp` file, fsync, rename, and Unix directory sync.
+/// Atomically write bytes to `path` via a sibling `.tmp` file,
+/// fsync,
+/// rename,
+/// and Unix directory sync.
 pub(crate) fn atomic_write(
     path: &Path,
     bytes: &[u8],
@@ -153,7 +165,8 @@ pub fn opaque_ref(
     return cache_derive::playback_ref(lib, content);
 }
 
-/// One listed audio file passed to the cache (folder path stays in memory only, never stored).
+/// One listed audio file passed to the cache (folder path stays in memory only,
+/// never stored).
 #[derive(Clone, Debug)]
 pub struct Listed {
     /// Folder path components relative to the unit root.
@@ -164,7 +177,8 @@ pub struct Listed {
     pub size: u64,
     /// Modified timestamp in nanoseconds since the Unix epoch.
     pub mtime_ns: i128,
-    /// Creation (birth) timestamp in nanoseconds since the Unix epoch, if the OS reports it.
+    /// Creation (birth) timestamp in nanoseconds since the Unix epoch,
+    /// if the OS reports it.
     pub btime_ns: Option<i128>,
 }
 
@@ -181,7 +195,8 @@ pub enum Opened {
     New,
     /// Existing store could not open because the keystore waits on user unlock.
     Waiting,
-    /// Existing store could not open and the keystore is not waiting; `Library` starts a new generation.
+    /// Existing store could not open and the keystore is not waiting;
+    /// `Library` starts a new generation.
     Closed,
 }
 
@@ -190,7 +205,8 @@ pub enum Opened {
 pub struct Track {
     /// 128-bit content ID.
     pub content: u128,
-    /// Cached playable decision, or `None` if unmeasured or explicitly forgotten.
+    /// Cached playable decision,
+    /// or `None` if unmeasured or explicitly forgotten.
     pub measured: Option<Decision>,
 }
 
@@ -285,7 +301,11 @@ impl Cache {
         return out;
     }
 
-    /// Run unlock steps: time locks (root first, then subfolders), keystore, then Opus locks.
+    /// Run unlock steps:
+    /// time locks (root first,
+    /// then subfolders),
+    /// keystore,
+    /// then Opus locks.
     pub fn unlock(
         &mut self,
         view: &[Listed],
@@ -361,7 +381,10 @@ impl Cache {
         return Ok(false);
     }
 
-    /// Fallback unlock after time locks miss: keystore, then Opus locks, then Waiting/Closed/New.
+    /// Fallback unlock after time locks miss:
+    /// keystore,
+    /// then Opus locks,
+    /// then Waiting/Closed/New.
     pub fn fall_back(
         &mut self,
         view: &[Listed],
@@ -493,7 +516,8 @@ impl Cache {
         return &self.root;
     }
 
-    /// Current unlocked library secret, if open.
+    /// Current unlocked library secret,
+    /// if open.
     pub fn secret(&self) -> Option<Key> {
         return self.lib;
     }
@@ -628,7 +652,8 @@ impl Cache {
         return Ok(());
     }
 
-    /// Look up all rows in `view`, using `cluster` from [`Cache::clusters`].
+    /// Look up all rows in `view`,
+    /// using `cluster` from [`Cache::clusters`].
     pub fn lookup(
         &mut self,
         view: &[Listed],
@@ -962,7 +987,8 @@ impl Cache {
         return Ok(());
     }
 
-    /// Update locks for an **entire unit** (never pass a single page, or `last` count flips).
+    /// Update locks for an **entire unit** (never pass a single page,
+    /// or `last` count flips).
     /// Rebuilds whole once stored locks would pass twice a fresh build and prunes unreferenced lock dirs.
     pub fn relock(
         &mut self,
@@ -1070,7 +1096,8 @@ impl Cache {
     }
 }
 
-/// Content-derived unit key (smallest `Stat` ID in `view[0].folder` plus depth), never a path.
+/// Content-derived unit key (smallest `Stat` ID in `view[0].folder` plus depth),
+/// never a path.
 pub fn unit_key(
     lib: &Key,
     view: &[Listed],
@@ -1116,7 +1143,8 @@ pub fn pass_through(
     return out;
 }
 
-/// Group all file indices by every ancestor folder in the unit, sorted shallowest first.
+/// Group all file indices by every ancestor folder in the unit,
+/// sorted shallowest first.
 pub fn groups(view: &[Listed]) -> Vec<(Vec<String>, Vec<usize>)> {
     let mut map: BTreeMap<Vec<String>, Vec<usize>> = BTreeMap::new();
     for (idx, file) in view.iter().enumerate() {
