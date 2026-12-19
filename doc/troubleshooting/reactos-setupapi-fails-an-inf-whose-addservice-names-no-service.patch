@@ -1,0 +1,21 @@
+diff --git a/dll/win32/setupapi/install.c b/dll/win32/setupapi/install.c
+index 6305e1cf..c69045e2 100644
+--- a/dll/win32/setupapi/install.c
++++ b/dll/win32/setupapi/install.c
+@@ -2229,7 +2229,16 @@ SetupInstallServicesFromInfSectionExW(
+             }
+ 
+             if (!GetStringField(&ContextService, 3, &ServiceSection))
++            {
++                if (ServiceName && !*ServiceName)
++                {
++                    HeapFree(GetProcessHeap(), 0, ServiceName);
++                    ServiceName = NULL;
++                    ret = SetupFindNextMatchLineW(&ContextService, AddService, &ContextService);
++                    continue;
++                }
+                 goto done;
++            }
+ 
+             ret = InstallOneService(list, InfHandle, ServiceSection, ServiceName, (ServiceFlags & ~SPSVCINST_ASSOCSERVICE) | Flags);
+             if (!ret)

@@ -199,8 +199,11 @@ a failed deletion or a damaged database without a lock,
 beginning `cargo-shadow: warning: left`,
 naming the database path and the condition or SQLite's words.
 A healthy or missing database,
-a held Cargo lock and a journal waiting for rollback print nothing,
-and SQLite's multi-line report is joined into that single line.
+a held Cargo lock and a journal waiting for rollback print nothing.
+SQLite's `PRAGMA quick_check` report holds many rows in one value;
+every line that prints SQLite's words leaves SQLite's database heading out
+and names the first damage row SQLite printed and how many more damage rows followed.
+The removal line ends by saying that Cargo makes a fresh database on its next save.
 A closed standard error is ignored so writing the line cannot abort the shadow.
 
 After a healthy check the shadow records the database's device,
@@ -426,7 +429,13 @@ The check is on every cargo call,
 so it resolves nothing when nothing changed.
 After a pass,
 the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
-(members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+(members and path dependencies) in `.cache/cargo-shadow/stamps/`,
+in a file named from the crate directory after escaping `%` as `%25` then `/` as `%2F`,
+so every crate directory has its own stamp file (`package/a/b` is `package%2Fa%2Fb.json`,
+where the older naming made `package/a/b` and `package/a__b` both `package__a__b.json`).
+A stamp written under an older name is never read:
+a crate whose name changed takes the authoritative check once and writes a stamp under the new name,
+and an old file that no crate names any more is left in the directory unused.
 An in-place rewrite can retain the same timestamps,
 inode and size on ZFS.
 Reading the bytes catches that edit without starting Cargo.

@@ -99,6 +99,11 @@ After each arm ends the comparison kills any process whose working directory lie
 in that arm's copy or Pants sandbox directory,
 so a watch task ended at the deadline cannot keep writing into the copy while it
 is snapshotted or removed.
+When the comparison process itself receives `SIGTERM`,
+`SIGINT` or `SIGHUP`,
+it sends `SIGTERM` to every live arm's process group,
+sends `SIGKILL` to those groups after the same grace period as a deadline,
+and exits with the status a process ended by that signal reports.
 `--only <name-or-prefix*>` is repeatable;
 `--work-dir`,
 `--log-dir`,
@@ -135,15 +140,38 @@ Each shim records its command,
 arguments,
 working directory and environment as
 JSON and exits 0 without running the real program;
-a `--version` or `-Version` fingerprint probe is answered without recording.
+a `--version`,
+`-Version` or `-version` fingerprint probe and the `sh -c true`
+probe Pants runs for the shell binary are answered or ignored without recording.
+The `bash` and `sh` shims instead run their body through the host bash in
+restricted mode,
+with `PATH` holding only the directory of probe shims,
+so task-run's `bash -c <body> task-run` wrapper runs the task body and its
+inner commands hit their own stand-ins while a command without one cannot run.
+The handler records the caller's original `PATH` from the marker the shell shim
+sets.
+Because that bash is restricted,
+a body that changes directory,
+redirects output or names a command by path stops with an error instead of
+running.
+The `mise` shim runs a `mise run` task-run handover through the host mise with
+only the probe shims on `PATH` so the task body's own command reaches its
+stand-in,
+while any other mise invocation is recorded and stops before it runs.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
+shell wrappers (`bash -c <script> task-run`,
+`sh -c <script>` and mise's form)
+are compared by the command or script they start,
+the task-run Node prelude and block around an inline Node body are stripped
+before comparing its body,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
 When an arm captures the selected task's own planned command,
 only commands matching that plan are compared,
 so dependency runnables and a mise fanout script do not differ as commands;
 Pants' shim directory and the copy's own `.cache` tool folders are removed
 from `PATH`,
+missing absolute `PATH` folders are dropped,
 relative path values are resolved against the command's working directory,
 and each remaining `PATH` entry is compared after replacing its copy root,
 so an entry differing only by the copy's root is equal.
@@ -282,8 +310,10 @@ and a stopped run names the last task it started.
 - Every `system_binary` target probes its candidate with `--version`
   (except `ip`,
   which takes `-Version`),
-  except `ffplay`,
-  which takes `-version`,
+  except `ffmpeg` and `ffplay`,
+  which take `-version`,
+  and `sh`,
+  which takes `-c true` because dash refuses `--version` with exit 2,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero;
   `sh` is probed with `-c true`,
@@ -856,6 +886,29 @@ host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
 `task-run` from their task mirrors.
 
+The two Android packages are committed too:
+`package/linter/kotlin` and `package/music-player/android-app`.
+Both task mirrors now carry the expanded `mise.toml` bodies,
+both declare the repository environment names for every task,
+and their Gradle wrappers read the locked JDK from `chromapm.lock.json` when
+`JAVA_HOME` is unset or invalid.
+Their probe comparisons matched with 0 mismatched:
+`package/linter/kotlin` probed 8 tasks and
+`package/music-player/android-app` probed 16 tasks.
+Normal comparisons matched with 0 mismatched as well:
+`package/linter/kotlin` compared 4 tasks and skipped 4 manual targets,
+and `package/music-player/android-app` compared 11 tasks and skipped 5 manual
+targets.
+The Android package masks its Gradle caches and build outputs and the generated
+`jniLibs` binaries,
+whose bytes embed the fresh copy root,
+ignores the Gradle build folders and `jniLibs` in `pants.toml`,
+points its detekt input at `app/src` relative to the shared linter project,
+and purges the nested Cargo `opusic-sys` build-script CMake cache when a
+checkout moves.
+The Kotlin package masks its Gradle caches,
+build outputs and test reports.
+
 The package cut over by the second defined-environment probe run is committed
 too:
 `package/pi-shared/subagent-driver`.
@@ -886,6 +939,12 @@ workspace;
 with its path masked in `pants-compare.json`;
 the manual `run`,
 `run:dev` and `install` targets stay tagged manual.
+Its `--probe --only run:dev` probe records
+`mise watch -w src -r -- node src/index.ts` in both arms and differs in the
+environment names `FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+the root Mise variables the package manifest does not declare.
 
 The package cut over by the declared outputs mechanism for the design pages
 is committed too:
@@ -1228,73 +1287,6 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
-## The two Android packages still on `task-run`
-
-These packages have no committed `BUILD` file because their comparisons did not
-reach 0 mismatched.
-Their declarations are committed:
-`package/music-player/android-app/package.json` marks `test:instrumented` and
-`test:instrumented:device` manual alongside the generator's manual
-`install`,
-`build:release` and `run:release` targets.
-
-- `package/linter/kotlin`:
-  the generator emits its tasks and tags the Maven Central publish and
-  verification tasks manual.
-  Its `--probe` comparison had 8 probed and 8 mismatched.
-  Its normal comparison also mismatched after the locked Android SDK and JDK
-  were installed:
-  every shell task failed in the Pants arm before Gradle started,
-  because the root `system_binary` target for `sh` probes candidates with
-  `--version`,
-  which dash refuses with exit 2,
-  so Pants skipped `/usr/bin/sh` and `/bin/sh` and exited 1,
-  while the task-run arm exited 0 and wrote the Gradle build files.
-  Probe mode finds these command differences:
-  task-run runs a string body as `bash -c <body> task-run`,
-  while the generator emits `sh -c <body>`;
-  task-run wraps an inline Node body in its prelude and block,
-  which the Pants target omits;
-  the detekt argument reads `src/main/kotlin` in `task.ts` and
-  `./src/main/kotlin` from the expanded `{{config_root}}`;
-  and `verify:central`,
-  which has no `task.ts` entry,
-  hands over to `mise`,
-  so its command and environment carry mise's variables.
-  The environments also differ in every task:
-  the task-run arm inherits the process environment,
-  adds `TASK_REPO_ROOT`,
-  `TASK_PACKAGE_PATH`,
-  `TASK_AVAILABLE_PROCESSORS` and its node_modules `PATH`,
-  while the Pants target gets only its declared environment names plus
-  `MISE_CONFIG_ROOT`,
-  `MISE_MONOREPO_ROOT`,
-  `MISE_TASK_NAME`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and sometimes
-  `_PANTS_SHIM_ROOT`.
-- `package/music-player/android-app`:
-  the generator emits all its tasks in the workspace with session scope and the
-  Android environment.
-  Its `--probe` comparison had 16 probed and 16 mismatched,
-  and its normal comparison of `lint:detekt` failed the same shell startup in
-  the Pants arm.
-  The probe differences are the same `bash -c <body> task-run` against
-  `sh -c <body>` shell form,
-  the task-run wrapper around run-array and simple `node` commands,
-  the omitted Node prelude and block wrapper,
-  the expanded `{{config_root}}` text (`./app/src` against
-  `$TASK_REPO_ROOT/$TASK_PACKAGE_PATH/app/src`),
-  the `mise` handover of `test:heading` with its `MISE_*` variables and
-  `sh -o errexit -c` form,
-  and the same environment differences,
-  with `usage_class` on
-  `test:instrumented:device`.
-  A rerun needs a generator that matches task-run's shell argv,
-  Node prelude and `{{config_root}}` spelling,
-  a `sh` fingerprint dash accepts,
-  and either a comparison that ignores runner-scaffolding variables or a
-  generator that passes the environment task-run gives.
-
 ## The rented-machine packages cut over after the defined-environment probe
 
 The three packages below were left on `task-run` while the probe compared the
@@ -1360,17 +1352,10 @@ Its `BUILD` file is not committed.
   `package.json`,
   so the probe's defined environment agrees,
   and `pants-compare.json` masks `dist/pagefind/**`.
-  `compare --probe` on the five publish targets still reports 5 probed and
-  5 mismatched:
-  the task-run arm records no command while the Pants arm records
-  `node publish/<task>.ts`.
-  The probe shims intercept `bash` for the root `system_binary` target,
-  so task-run's `bash -c "node publish/..."` wrapper exits before the inner
-  `node` shim records,
-  and the comparison drops that wrapper as not one of the task's own planned
-  commands.
-  In a scratch-only probe that leaves the `bash` shim out,
-  the command matches and the one remaining difference is `PATH`:
+  `compare --probe --only 'publish:*'` on the five manual publish targets
+  records the same `node publish/<task>.ts` command in both arms and reports
+  5 probed and 5 mismatched,
+  each differing only in `PATH`:
   task-run adds the package's ancestor `node_modules/.bin` directories,
   including ones that do not exist.
 
@@ -1458,8 +1443,12 @@ the defined-environment probe round of 2026-12-19,
 the test harness and edit libraries probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19,
 the aquati.cat probe-again round of 2026-12-19,
-the rented-machine probe-again round of 2026-12-19
-and the ignored-file input round of 2026-12-19
-and the second defined-environment probe round of 2026-12-19;
+the rented-machine probe-again round of 2026-12-19,
+the ignored-file input round of 2026-12-19,
+the second defined-environment probe round of 2026-12-19,
+the two Android packages probe round of 2026-12-19,
+the Android normal-comparison round of 2026-12-19,
+the comparison termination signal round of 2026-12-19
+and the probe shell and mise handover round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

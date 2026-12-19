@@ -1,9 +1,9 @@
 //! What:
-//!     Calls a function of a local Rust library crate from the command line,
+//!     Calls a function or evaluates a Rust expression in a local Rust library crate from the command line,
 //!     or lists the crate's public free functions.
 //! Why:
 //!     It is the Rust counterpart of `cli-fy`:
-//!     a call compiles a small Cargo script that names the crate and function and runs it,
+//!     a call compiles a small Cargo script that names the crate and function or expression and runs it,
 //!     while `--list` builds rustdoc JSON on demand and prints callable function paths.
 //!
 //! Files in this folder,
@@ -15,6 +15,9 @@
 //!   the command line and clap's derive declaration.
 //! - `function_path.rs`:
 //!   checks function paths before they enter generated Rust source.
+//! - `expression_source.rs`:
+//!   refuses empty,
+//!   comment-only and unterminated-comment expressions before source generation.
 //! - `toml_string.rs`:
 //!   escapes paths for TOML strings in the manifest and Cargo config value.
 //! - `package_argument.rs`:
@@ -106,6 +109,16 @@ mod entry_files;
 /// import { CliError } from './error.ts';
 /// ```
 mod error;
+/// What:
+///     Refuses expressions that would print nothing or swallow generated closing braces.
+/// Why:
+///     Expression source is inserted into the generated program as Rust text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateExpression } from './expression_source.ts';
+/// ```
+mod expression_source;
 /// What:
 ///     Validates a function path as identifier segments joined by `::`.
 /// Why:

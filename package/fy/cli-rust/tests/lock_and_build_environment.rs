@@ -98,6 +98,7 @@ use support::{
     make_workspace_with_member,
     make_workspace_with_members,
     run_tool,
+    run_tool_with_environment,
 };
 
 /// What:
@@ -369,7 +370,11 @@ fn a_changed_manifest_without_an_updated_lock_names_the_fix() {
     let mut manifest: String = fs::read_to_string(&caller_manifest).expect("read caller manifest");
     manifest.push_str("extra-lib = { path = \"../extra-lib\" }\n");
     fs::write(&caller_manifest, manifest).expect("add extra dependency without updating the lock");
-    let output: Output = run_tool(root.path(), &[path_text(&caller_manifest), "value"]);
+    let output: Output = run_tool_with_environment(
+        root.path(),
+        &[path_text(&caller_manifest), "value"],
+        &[("CARGO_TERM_COLOR", "always")],
+    );
     assert_eq!(output.status.code(), Some(FAILURE_STATUS));
     assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();

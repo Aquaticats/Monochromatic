@@ -29,12 +29,13 @@ import {
   createHash,
 } from 'node:crypto';
 import {
-  constants,
+  constants as fsConstants,
   createReadStream,
   type Dirent,
   type Stats,
 } from 'node:fs';
 import {
+  access,
   chmod,
   copyFile,
   lstat,
@@ -46,10 +47,12 @@ import {
   readlink,
   realpath,
   rm,
+  stat,
   symlink,
   writeFile,
 } from 'node:fs/promises';
 import {
+  constants as osConstants,
   homedir,
 } from 'node:os';
 import {
@@ -80,6 +83,7 @@ import type {
   TomlTable,
 } from './types.ts';
 import {
+  simpleArgv,
   targetName,
 } from './words.ts';
 
@@ -142,7 +146,21 @@ export const DEFAULT_WATCH_TIMEOUT_SECONDS = 15;
 /**
  Grace period after a timeout signal before the process group is killed, in milliseconds.
  */
-const KILL_GRACE_MILLISECONDS = 2_000;
+export const KILL_GRACE_MILLISECONDS = 2_000;
+
+/**
+ Signals that end a comparison and the process groups of the arms it started.
+ */
+const ENDING_SIGNALS = [
+  'SIGTERM',
+  'SIGINT',
+  'SIGHUP',
+] as const;
+
+/**
+ Offset a shell adds to the signal number that ended a process.
+ */
+const SIGNAL_STATUS_OFFSET = 128;
 
 /**
  Largest file read for path and timestamp classification, in bytes.
@@ -169,6 +187,11 @@ const COMPARE_CONFIG_FILE_NAME = 'pants-compare.json';
  Environment variable telling a fake runner arm that it is probed.
  */
 const PROBE_CAPTURE_ENV = 'PANTS_BUILD_COMPARE_PROBE_CAPTURE';
+
+/**
+ Environment variable a shell shim uses to keep the original PATH for the handler.
+ */
+const PROBE_ORIGINAL_PATH_ENV = 'PANTS_BUILD_COMPARE_PROBE_ORIGINAL_PATH';
 
 /**
  Commands installed as probe shims in addition to the planned executables.
@@ -437,6 +460,25 @@ type ProbeInvocation = {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
 };
+
+/**
+ The executable work one probed command starts after removing runner wrappers.
+ */
+type ProbeComparableCommand =
+  | {
+    readonly kind: 'argv';
+    readonly command: string;
+    readonly args: readonly string[];
+  }
+    | {
+      readonly kind: 'script';
+      readonly script: string;
+    }
+    | {
+      readonly kind: 'node-inline';
+      readonly body: string;
+      readonly trailingArgs: readonly string[];
+    };
 
 /**
  Snapshot entry for one path after a run.
@@ -1190,6 +1232,127 @@ export function classifyTextDifference({
 //region Process execution
 
 /**
+ Processes of live comparison arms, so an ending signal can end their process groups.
+ */
+const liveArms = new Set<ReturnType<typeof spawn>>();
+
+/**
+ Signal that ended the running comparison, or null before one ends it.
+ */
+const comparisonEndingState: {
+  signal: NodeJS.Signals | null;
+} = {
+  signal: null,
+};
+
+/**
+ Raised when a termination signal ends a running comparison.
+ */
+class ComparisonEndedError extends Error {
+  /**
+   Signal that ended the comparison.
+   */
+  readonly signal: NodeJS.Signals;
+
+  /**
+   @param signal - signal that ended the comparison
+   */
+  constructor({ signal }: { readonly signal: NodeJS.Signals },) {
+    super(`comparison ended by ${signal}`,);
+    this.name = 'ComparisonEndedError';
+    this.signal = signal;
+  }
+}
+
+/**
+ Throw when a termination signal has ended the running comparison.
+
+ @returns nothing
+
+ @throws ComparisonEndedError when a termination signal has ended the comparison
+ */
+function throwIfComparisonEnded(): void {
+  /**
+   Signal that ended the comparison.
+   */
+  const { signal, } = comparisonEndingState;
+  if (signal !== null) {
+    throw new ComparisonEndedError({ signal, },);
+  }
+}
+
+/**
+ Install handlers that end every live arm's process group when a termination signal
+ reaches the comparison.
+
+ @returns guard removing the handlers when the comparison ends
+ */
+function installTerminationHandlers(): Disposable {
+  /**
+   Handlers installed by this comparison, so they can be removed again.
+   */
+  const installed = ENDING_SIGNALS.map(function install(signal,) {
+    /**
+     End every live arm's process group and mark the comparison as ended by this signal.
+
+     @returns nothing
+     */
+    function endComparison(): void {
+      if (comparisonEndingState.signal !== null) {
+        return;
+      }
+      comparisonEndingState.signal = signal;
+      /**
+       Live arm processes whose groups are ended by this signal.
+       */
+      const arms = [...liveArms,];
+      for (const child of arms) {
+        killChildGroup({
+          child,
+          signal: 'SIGTERM',
+        },);
+      }
+      if (arms.length === 0) {
+        return;
+      }
+      setTimeout(
+        function forceKillArms(): void {
+          for (const child of arms) {
+            killChildGroup({
+              child,
+              signal: 'SIGKILL',
+            },);
+          }
+        },
+        KILL_GRACE_MILLISECONDS,
+      );
+    }
+    process.on(
+      signal,
+      endComparison,
+    );
+    return {
+      signal,
+      handler: endComparison,
+    };
+  },);
+  return {
+    [Symbol.dispose](): void {
+      for (const {
+        signal,
+        handler,
+      } of installed) {
+        process.removeListener(
+          signal,
+          handler,
+        );
+      }
+      comparisonEndingState.signal = null;
+    },
+  };
+}
+
+/**
  Kill a child and its process group.
 
  @param child - started child process
@@ -1257,6 +1420,7 @@ async function runCommand({
   readonly logPath: string;
   readonly timeoutSeconds: number | null;
 },): Promise<CommandRun> {
+  throwIfComparisonEnded();
   await mkdir(
     dirname(logPath,),
     { recursive: true, },
@@ -1268,6 +1432,10 @@ async function runCommand({
     logPath,
     'w',
   );
+  if (comparisonEndingState.signal !== null) {
+    await log.close();
+    throwIfComparisonEnded();
+  }
   /**
    child value computed for this task.
    */
@@ -1285,6 +1453,7 @@ async function runCommand({
       ],
     },
   );
+  liveArms.add(child,);
   /**
    timedOut value computed for this task.
    */
@@ -1351,7 +1520,9 @@ async function runCommand({
   if (killTimer !== undefined) {
     clearTimeout(killTimer,);
   }
+  liveArms.delete(child,);
   await log.close();
+  throwIfComparisonEnded();
   return {
     exit: timedOut ? TIMED_OUT_STATUS : exit,
     timedOut,
@@ -1813,7 +1984,7 @@ async function copyRegularFile({
     ? copyFile(
       sourcePath,
       destPath,
-      constants.COPYFILE_FICLONE,
+      fsConstants.COPYFILE_FICLONE,
     )
     : writeFile(
       destPath,
@@ -3969,9 +4140,10 @@ function probeHandlerSource(): string {
 const capturePath = process.argv[2] ?? ''
 const command = process.argv[3] ?? ''
 const args = process.argv.slice(4)
-if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version'))) {
+if ((args.length === 1) && ((args[0] === '--version') || (args[0] === '-Version') || (args[0] === '-version'))) {
   process.exit(0)
 }
+const originalPathName = ${JSON.stringify(PROBE_ORIGINAL_PATH_ENV)}
 const env = {}
 for (const key of Object.keys(process.env).toSorted()) {
   const value = process.env[key]
@@ -3979,8 +4151,217 @@ for (const key of Object.keys(process.env).toSorted()) {
     env[key] = value
   }
 }
+const originalPath = env[originalPathName]
+if (originalPath !== undefined) {
+  env.PATH = originalPath
+  delete env[originalPathName]
+}
 appendFileSync(capturePath, JSON.stringify({ command, args, cwd: process.cwd(), env }) + '\\n')
 `;
+}
+
+/**
+ Find one host program on PATH, or in the standard system bins.
+
+ @param name - executable name
+
+ @returns absolute path of the program
+ */
+async function findProbeHostProgram({ name, }: {
+  readonly name: string;
+},): Promise<string> {
+  /**
+   PATH name in the host environment.
+   */
+  const pathKey = Object.keys(process.env,)
+    .find(function pathKey(key: string,): boolean {
+      return key.toLowerCase() === 'path';
+    },)
+    ?? 'PATH';
+  /**
+   Host PATH delimiter.
+   */
+  const delimiter = sep === '\\' ? ';' : ':';
+  /**
+   Host PATH directories followed by the standard system bins.
+   */
+  const directories = [
+    ...(process.env[pathKey] ?? '').split(delimiter,),
+    '/usr/bin',
+    '/bin',
+  ];
+  for (const directory of directories) {
+    if (directory === '') {
+      continue;
+    }
+    /**
+     Candidate program path.
+     */
+    const candidate = join(
+      directory,
+      name,
+    );
+    try {
+      /**
+       Candidate metadata, following a symlink.
+       */
+      const metadata = await stat(candidate,);
+      if (!metadata.isFile()) {
+        continue;
+      }
+      await access(
+        candidate,
+        fsConstants.X_OK,
+      );
+      return candidate;
+    }
+    catch (error) {
+      /**
+       Error code reported by the operating system.
+       */
+      const { code, } = error as NodeJS.ErrnoException;
+      if ((code === 'ENOENT')
+        || (code === 'EACCES')
+        || (code === 'ENOTDIR')) {
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error(`probe shims need an executable ${name} on PATH`,);
+}
+
+/**
+ Source of a shell probe shim that runs the body through a restricted host bash
+ with only the probe shims on PATH, so every inner command hits its stand-in.
+
+ @param binDirectory - directory holding every probe shim
+
+ @param shellPath - absolute path of the host bash
+
+ @returns shell script text
+ */
+function probeShellShimSource({
+  binDirectory,
+  shellPath,
+}: {
+  readonly binDirectory: string;
+  readonly shellPath: string;
+},): string {
+  return [
+    '#!/bin/sh',
+    `if [ "\${${PROBE_ORIGINAL_PATH_ENV}+set}" != set ]; then`,
+    `  ${PROBE_ORIGINAL_PATH_ENV}=$PATH`,
+    `  export ${PROBE_ORIGINAL_PATH_ENV}`,
+    'fi',
+    `PATH=${shellQuote(binDirectory,)}`,
+    'export PATH',
+    `exec ${shellQuote(shellPath,)} -r "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Source of a mise probe shim that lets a task-run `mise run` handover reach
+ the task body with only the probe shims on PATH while recording every other
+ mise invocation.
+
+ @param binDirectory - directory holding every probe shim
+
+ @param misePath - absolute path of the host mise
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeMiseShimSource({
+  binDirectory,
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly binDirectory: string;
+  readonly misePath: string;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  return [
+    '#!/bin/sh',
+    'if [ "$1" = "run" ]; then',
+    `  if [ "\${${PROBE_ORIGINAL_PATH_ENV}+set}" != set ]; then`,
+    `    ${PROBE_ORIGINAL_PATH_ENV}=$PATH`,
+    `    export ${PROBE_ORIGINAL_PATH_ENV}`,
+    '  fi',
+    `  PATH=${shellQuote(binDirectory,)}`,
+    '  export PATH',
+    `  exec ${shellQuote(misePath,)} "$@"`,
+    'fi',
+    `exec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote('mise',)} "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Source of one probe shim selecting its recording or wrapper-running form.
+
+ @param name - command name
+
+ @param binDirectory - directory holding every probe shim
+
+ @param shellPath - absolute path of the host bash
+
+ @param misePath - absolute path of the host mise, when a mise shim is needed
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeShimSource({
+  name,
+  binDirectory,
+  shellPath,
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly name: string;
+  readonly binDirectory: string;
+  readonly shellPath: string;
+  readonly misePath: string | undefined;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  if ((name === 'bash') || (name === 'sh')) {
+    return probeShellShimSource({
+      binDirectory,
+      shellPath,
+    },);
+  }
+  if (name === 'mise') {
+    if (misePath === undefined) {
+      throw new Error('probe mise shim needs a host mise path',);
+    }
+    return probeMiseShimSource({
+      binDirectory,
+      misePath,
+      nodePath,
+      handlerPath,
+      capturePath,
+    },);
+  }
+  return `#!/bin/sh\nexec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`;
 }
 
 /**
@@ -4167,6 +4548,16 @@ async function installProbeShims({
   }
   otherBins.delete(rootBin,);
   /**
+   Host bash that shell shims run task bodies with.
+   */
+  const shellPath = await findProbeHostProgram({ name: 'bash', },);
+  /**
+   Host mise that lets the task-run handover wrapper run its task body.
+   */
+  const misePath = commandNames.includes('mise',)
+    ? await findProbeHostProgram({ name: 'mise', },)
+    : undefined;
+  /**
    one node_modules bin directory's shadowing entries.
 
    @param binDir - bin directory path
@@ -4194,9 +4585,21 @@ async function installProbeShims({
         shimPath,
         { force: true, },
       );
+      /**
+       Shim script text.
+       */
+      const shimSource = probeShimSource({
+        name,
+        binDirectory: rootBin,
+        shellPath,
+        misePath,
+        nodePath: process.execPath,
+        handlerPath,
+        capturePath,
+      },);
       await writeFile(
         shimPath,
-        `#!/bin/sh\nexec ${shellQuote(process.execPath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`,
+        shimSource,
         { mode: 0o755, },
       );
       await chmod(
@@ -4297,6 +4700,12 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
     && ((args[1] ?? '') === '')) {
     return true;
   }
+  if (((command === 'sh') || (command === 'bash'))
+    && (argumentCount === 2)
+    && (args[0] === '-c')
+    && (args[1] === 'true')) {
+    return true;
+  }
   return args
     .some(function mentionsSandboxSetup(
       arg: string,
@@ -4375,6 +4784,137 @@ function probePlanCommands(plan: TaskPlan,): {
 }
 
 /**
+ Remove the task-run prelude and block wrapper from an inline Node script when present.
+
+ @param script - captured node `-e` script text
+
+ @returns script body without the task-run wrapper
+ */
+function stripTaskRunNodeWrapper(script: string,): string {
+  /**
+   Whether the script starts with the task-run prelude bindings.
+   */
+  const hasPrelude = script.startsWith("\nconst { execFileSync, spawn } = await import('node:child_process')",);
+  if (!hasPrelude) {
+    return script;
+  }
+  /**
+   Position where task-run opens its block around the task body.
+   */
+  const blockStart = script.indexOf('\n{\n',);
+  if ((blockStart === (-1)) || (!script.endsWith('\n\n}\n',))) {
+    return script;
+  }
+  return script.slice(
+    blockStart + 3,
+    -4,
+  );
+}
+
+/**
+ Turn one captured command into the executable work it starts, ignoring runner wrappers.
+
+ @param command - captured command name
+
+ @param args - captured argument words
+
+ @returns comparable command
+ */
+function comparableProbeCommand({
+  command,
+  args,
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+},): ProbeComparableCommand {
+  /**
+   Executable basename without any directory.
+   */
+  const base = basename(command,);
+  if ((base === 'bash') || (base === 'sh')) {
+    /**
+     Position of the shell `-c` option carrying the script text.
+     */
+    const scriptIndex = args.indexOf('-c',);
+    /**
+     Script word after `-c`.
+     */
+    const script = scriptIndex === (-1) ? undefined : args[scriptIndex + 1];
+    if (script !== undefined) {
+      /**
+       Trimmed script text.
+       */
+      const trimmed = script.trim();
+      /**
+       Simple argv words of the script, when the script needs no shell syntax.
+       */
+      const words = simpleArgv(trimmed,);
+      if ((words !== null) && (words[0] !== undefined)) {
+        return {
+          kind: 'argv',
+          command: words[0],
+          args: words.slice(1,),
+        };
+      }
+      return {
+        kind: 'script',
+        script: trimmed,
+      };
+    }
+  }
+  if ((base === 'node')
+    && (args[0] === '--input-type=module-typescript')
+    && (args[1] === '-e')
+    && (args[2] !== undefined)) {
+    return {
+      kind: 'node-inline',
+      body: stripTaskRunNodeWrapper(args[2],),
+      trailingArgs: args.slice(3,),
+    };
+  }
+  return {
+    kind: 'argv',
+    command,
+    args,
+  };
+}
+
+/**
+ Serialize a comparable command as a stable comparison key.
+
+ @param command - comparable command
+
+ @returns JSON key
+ */
+function comparableProbeCommandKey(command: ProbeComparableCommand,): string {
+  return JSON.stringify(command,);
+}
+
+/**
+ Whether one absolute PATH entry names a folder that exists.
+
+ @param entry - absolute PATH entry
+
+ @returns true when the entry exists or cannot be checked for a reason other than absence
+ */
+async function probePathEntryExists(entry: string,): Promise<boolean> {
+  try {
+    await access(entry,);
+    return true;
+  }
+  catch (error) {
+    /**
+     Error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'ENOENT') || (code === 'ENOTDIR')) {
+      return false;
+    }
+    return true;
+  }
+}
+
+/**
  Normalize one probed invocation against its copy root.
 
  @param invocation - raw captured invocation
@@ -4383,13 +4923,13 @@ function probePlanCommands(plan: TaskPlan,): {
 
  @returns normalized invocation
  */
-function normalizeProbeInvocation({
+async function normalizeProbeInvocation({
   invocation,
   copyRoot,
 }: {
   readonly invocation: ProbeInvocation;
   readonly copyRoot: string;
-},): ProbeInvocation {
+},): Promise<ProbeInvocation> {
   /**
    Pants shim directory prepended to PATH, which is runner scaffolding.
    */
@@ -4423,26 +4963,29 @@ function normalizeProbeInvocation({
        PATH delimiter of the host platform.
        */
       const delimiter = sep === '\\' ? ';' : ':';
-      env[key] = value
-        .split(delimiter,)
-        .filter(function notRunnerPath(entry: string,): boolean {
-          if ((pantsShimRoot !== undefined)
-            && ((entry === pantsShimRoot)
-              || entry.startsWith(`${pantsShimRoot}${sep}`,))) {
-            return false;
-          }
-          if (entry === copyCacheRoot) {
-            return false;
-          }
-          return !entry.startsWith(`${copyCacheRoot}${sep}`,);
-        },)
-        .map(function normalizePathEntry(entry: string,): string {
-          return replaceRoot({
-            text: entry,
-            root: copyRoot,
-          },);
-        },)
-        .join(delimiter,);
+      /**
+       Normalized PATH entries kept for comparison.
+       */
+      const keptEntries: string[] = [];
+      for (const entry of value.split(delimiter,)) {
+        if ((pantsShimRoot !== undefined)
+          && ((entry === pantsShimRoot)
+            || entry.startsWith(`${pantsShimRoot}${sep}`,))) {
+          continue;
+        }
+        if ((entry === copyCacheRoot)
+          || entry.startsWith(`${copyCacheRoot}${sep}`,)) {
+          continue;
+        }
+        if (isAbsolute(entry,) && (!(await probePathEntryExists(entry,)))) {
+          continue;
+        }
+        keptEntries.push(replaceRoot({
+          text: entry,
+          root: copyRoot,
+        },),);
+      }
+      env[key] = keptEntries.join(delimiter,);
       continue;
     }
     /**
@@ -4539,7 +5082,7 @@ function normalizedPathEntries(value: string,): string[] {
 
  @returns differences that fail the probe and ambient-only differences
  */
-function compareProbeInvocations({
+async function compareProbeInvocations({
   taskRunInvocations,
   taskRunRoot,
   pantsInvocations,
@@ -4553,10 +5096,10 @@ function compareProbeInvocations({
   readonly pantsRoot: string;
   readonly taskRunDefinedNames: ReadonlySet<string>;
   readonly plan: TaskPlan;
-},): {
+},): Promise<{
   readonly differences: readonly string[];
   readonly ambientDifferences: readonly string[];
-} {
+}> {
   /**
    Environment names the Pants target's extra_env_vars declares.
    */
@@ -4585,25 +5128,21 @@ function compareProbeInvocations({
     };
   },): boolean {
     /**
-     Arguments of the captured invocation.
+     Comparable work of the captured invocation.
      */
-    const { args: invocationArgs, } = invocation;
-    /**
-     Arguments of the planned command.
-     */
-    const { args: commandArgs, } = command;
-    if (invocation.command !== command.command) {
-      return false;
-    }
-    if (invocationArgs.length !== commandArgs.length) {
-      return false;
-    }
-    return invocationArgs.every(function sameArg(
-      arg: string,
-      index: number,
-    ): boolean {
-      return arg === commandArgs[index];
+    const invocationComparable = comparableProbeCommand({
+      command: invocation.command,
+      args: invocation.args,
     },);
+    /**
+     Comparable work of the planned command.
+     */
+    const plannedComparable = comparableProbeCommand({
+      command: command.command,
+      args: command.args,
+    },);
+    return comparableProbeCommandKey(invocationComparable,)
+      === comparableProbeCommandKey(plannedComparable,);
   }
   /**
    Whether any captured invocation matches one of the task's own planned commands.
@@ -4647,14 +5186,17 @@ function compareProbeInvocations({
 
    @returns normalized invocations in stable order
    */
-  function normalizedList({
+  async function normalizedList({
     invocations,
     root,
   }: {
     readonly invocations: readonly ProbeInvocation[];
     readonly root: string;
-  },): ProbeInvocation[] {
-    return invocations
+  },): Promise<ProbeInvocation[]> {
+    /**
+     Invocations kept before normalization.
+     */
+    const kept = invocations
       .filter(function notNoise(invocation: ProbeInvocation,): boolean {
         if (probeInvocationIsNoise(invocation,)) {
           return false;
@@ -4663,13 +5205,19 @@ function compareProbeInvocations({
           return true;
         }
         return commandIsOwn(invocation,);
-      },)
-      .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
-        return normalizeProbeInvocation({
-          invocation,
-          copyRoot: root,
-        },);
-      },)
+      },);
+    /**
+     Normalized invocations.
+     */
+    const normalized = await Promise.all(kept.map(async function normalize(
+      invocation: ProbeInvocation,
+    ): Promise<ProbeInvocation> {
+      return await normalizeProbeInvocation({
+        invocation,
+        copyRoot: root,
+      },);
+    },),);
+    return normalized
       .toSorted(function byInvocation(
         left: ProbeInvocation,
         right: ProbeInvocation,
@@ -4678,17 +5226,21 @@ function compareProbeInvocations({
          left sort key.
          */
         const leftKey = JSON.stringify([
-          left.command,
+          comparableProbeCommandKey(comparableProbeCommand({
+            command: left.command,
+            args: left.args,
+          },),),
           left.cwd,
-          left.args,
         ],);
         /**
          right sort key.
          */
         const rightKey = JSON.stringify([
-          right.command,
+          comparableProbeCommandKey(comparableProbeCommand({
+            command: right.command,
+            args: right.args,
+          },),),
           right.cwd,
-          right.args,
         ],);
         if (leftKey < rightKey) {
           return -1;
@@ -4699,14 +5251,14 @@ function compareProbeInvocations({
   /**
    normalized task-run invocations.
    */
-  const left = normalizedList({
+  const left = await normalizedList({
     invocations: taskRunInvocations,
     root: taskRunRoot,
   },);
   /**
    normalized Pants invocations.
    */
-  const right = normalizedList({
+  const right = await normalizedList({
     invocations: pantsInvocations,
     root: pantsRoot,
   },);
@@ -4748,31 +5300,25 @@ function compareProbeInvocations({
       continue;
     }
     /**
-     arguments of each invocation.
+     Comparable work of each invocation.
      */
-    const leftArgs = leftInvocation.args;
+    const leftComparable = comparableProbeCommand({
+      command: leftInvocation.command,
+      args: leftInvocation.args,
+    },);
     /**
-     arguments of the Pants invocation.
+     Comparable work of the Pants invocation.
      */
-    const rightArgs = rightInvocation.args;
-    /**
-     whether arguments differ position by position.
-     */
-    const argumentsDiffer = leftArgs.length === rightArgs.length
-      ? leftArgs
-        .some(function argDiffers(
-          arg: string,
-          argIndex: number,
-        ): boolean {
-          return arg !== rightArgs[argIndex];
-        },)
-      : true;
+    const rightComparable = comparableProbeCommand({
+      command: rightInvocation.command,
+      args: rightInvocation.args,
+    },);
     /**
      whether command, working directory or arguments differ.
      */
-    const commandDiffers = (leftInvocation.command !== rightInvocation.command)
-      || (leftInvocation.cwd !== rightInvocation.cwd)
-      || argumentsDiffer;
+    const commandDiffers = (leftInvocation.cwd !== rightInvocation.cwd)
+      || (comparableProbeCommandKey(leftComparable,)
+        !== comparableProbeCommandKey(rightComparable,));
     if (commandDiffers) {
       differences.push(`command differs: task-run ${renderProbeCommand(leftInvocation,)}; pants ${renderProbeCommand(rightInvocation,)}`,);
     }
@@ -5207,7 +5753,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       /**
        Probe comparison result for this task.
        */
-      const probeComparison = compareProbeInvocations({
+      const probeComparison = await compareProbeInvocations({
         taskRunInvocations: await readProbeCapture(taskRunCapture,),
         taskRunRoot: taskRunCopy.root,
         pantsInvocations: await readProbeCapture(pantsCapture,),
@@ -5784,15 +6330,28 @@ export async function runCompareCli(args: readonly string[],): Promise<number> {
     return 0;
   }
   /**
-   result value computed for this task.
+   Removes the termination signal handlers when the comparison ends.
    */
-  const result = await compareRunners({
-    ...parsed.options,
-    reportProgress: writeProgressLine,
-  },);
-  process.stdout
-    .write(formatCompareReport(result,),);
-  return result.mismatched ? 1 : 0;
+  using _terminationHandlers = installTerminationHandlers();
+  try {
+    /**
+     result value computed for this task.
+     */
+    const result = await compareRunners({
+      ...parsed.options,
+      reportProgress: writeProgressLine,
+    },);
+    throwIfComparisonEnded();
+    process.stdout
+      .write(formatCompareReport(result,),);
+    return result.mismatched ? 1 : 0;
+  }
+  catch (error) {
+    if (error instanceof ComparisonEndedError) {
+      return SIGNAL_STATUS_OFFSET + (osConstants.signals[error.signal] ?? 0);
+    }
+    throw error;
+  }
 }
 
 export {
