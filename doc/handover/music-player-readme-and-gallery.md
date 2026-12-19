@@ -6,7 +6,14 @@ What is decided about the README and the gallery is in `package/music-player/des
 the capture tooling and its rules in `package/music-player/readme-gallery/README.md`,
 and every capture in `package/music-player/readme-gallery/doc/captures.md`.
 
-## Current player work (2026-12-18T18:35:04-05:00)
+## Current player work (2026-12-18T19:35:25-05:00)
+
+The owner asked "Did you update README?"
+Codex found the package README still links to 0.1.19,
+omits the shared heading library and describes the December 4 gallery as current.
+The signed 0.1.20 release and the connected Pixel 6 installation match.
+Refresh the package README and the affected gallery views from isolated libraries.
+Check the published images and add the README to the release checklist.
 
 [Light mode](https://github.com/Aquaticats/Monochromatic/issues/7018) awaits the owner's decision
 on the deck's lightness.
