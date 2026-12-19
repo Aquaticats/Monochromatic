@@ -789,6 +789,21 @@ host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
 `task-run` from their task mirrors.
 
+The package cut over by the second defined-environment probe run is committed
+too:
+`package/pi-shared/subagent-driver`.
+Its 28 manual probes read 0 mismatched after the four root Mise environment
+names
+(`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and
+`SLINT_ENABLE_EXPERIMENTAL_FEATURES`)
+were declared on each task;
+its normal comparison read 34 compared,
+0 mismatched,
+with 28 manual targets skipped,
+and its 28 manual targets were probed with 0 mismatched.
+
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
@@ -896,21 +911,20 @@ non-deterministic:
   `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
   and the address-source unit test reads
   `package/done/variant-postcss/src` declared in `pants.inputs`.
-  Its normal comparison read 0 mismatched,
+  Its four manual probes declare the four root Mise environment names,
+  and its normal comparison read 0 mismatched,
   with `watch:build*` ending at the comparison deadline in both arms
   and `test:unit` passing in both.
-  Its four probes differ in runner and ambient environment names
-  (`PATH`,
-  `MISE_*`,
-  `__MISE_*`,
-  `_PANTS_*`,
-  `__PANTS_*` and the host's variables),
-  and `dev:site`'s `task-run` arm records the mise handover command
-  instead of `mise watch --watch src --restart serve:site`.
-  It waits on a comparison that compares only the selected task's command and
-  the variables it reads,
-  or a generator change passing the same environment and dependency commands for
-  both.
+  Its `serve:site`,
+  `dev:llama` and `dev` probes read 0 mismatched,
+  and `dev:site` remains at 1 mismatched:
+  the command count differs,
+  with no command in the `task-run` arm and `mise watch --watch src --restart serve:site`
+  only in the Pants arm,
+  because the `task-run` arm hands `dev:site` to `mise` and the probe shims
+  `mise`,
+  so it records that handover instead of the task's own command.
+  It stays on `task-run` until that command comparison is settled.
 - `package/done/variant-postcss`:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
@@ -920,13 +934,17 @@ non-deterministic:
   `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
   and the address-source unit test reads
   `package/done/app/src` declared in `pants.inputs`.
-  Its normal comparison read 0 mismatched,
+  Its four manual probes declare the same four root Mise environment names
+  as `package/done/app`,
+  and its normal comparison read 0 mismatched,
   with `watch:build*` ending at the comparison deadline in both arms
   and `test:unit` passing in both.
-  Its four probes differ in the same runner and ambient environment names
-  as `package/done/app`,
-  and `dev:site`'s `task-run` arm records the mise handover command
-  instead of `mise watch --watch src --restart serve:site`.
+  Its `serve:site`,
+  `dev:llama` and `dev` probes read 0 mismatched,
+  and `dev:site` remains at 1 mismatched with the same command count and
+  `mise watch --watch src --restart serve:site` difference as
+  `package/done/app`.
+  It stays on `task-run` for the same reason.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
   Its normal comparison read 0 mismatched,
@@ -992,38 +1010,6 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
-- `package/pi-shared/subagent-driver`:
-  its tasks start and stop Pi runs in systemd user units,
-  list process and unit state,
-  handle worktrees,
-  write briefs and read remote machine listings;
-  its 28 tasks that touch running Pi runs,
-  systemd units,
-  worktrees,
-  briefs or rented machines are declared manual,
-  workspace and session,
-  with the programs they run outside this package declared as `binaries`,
-  `test:unit` is declared workspace and session with
-  `sops`,
-  `age` and `age-keygen` because it reads the checkout's `.git` and runs
-  those fixtures,
-  and the manifest declares `package/git-policy/cli/src` and its README in
-  `pants.inputs` for the wrapper-source test.
-  Its normal comparison read 0 mismatched;
-  many deterministic helpers (including
-  `check-a-start-after-a-merge-to-the-drivers-source`,
-  `list-processes-whose-command-line-holds-text` and
-  `list-running-units-whose-worktree-is-gone`),
-  `test:unit` and `buildAndTest` exit 1 in both arms on the Beam guest
-  with 0 differing files,
-  and `format:dprint` needed the locked `dprint` on the guest.
-  Its 28 manual probes match in command and differ in runner and ambient
-  environment names (`PATH`,
-  `MISE_*`,
-  `__MISE_*`,
-  `_PANTS_*`,
-  `__PANTS_*` and the host's variables).
-  It waits on the same comparison change as the two Done packages.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
@@ -1465,7 +1451,8 @@ the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
-the defined-environment probe round of 2026-12-19
-and the configuration and catalog batch round of 2026-12-19;
+the defined-environment probe round of 2026-12-19,
+the configuration and catalog batch round of 2026-12-19
+and the second defined-environment probe round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
