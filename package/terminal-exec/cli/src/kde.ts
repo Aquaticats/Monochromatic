@@ -53,7 +53,7 @@ export const NO_KDE_TERMINAL: unique symbol = Symbol('terminal-exec/no-kde-termi
  
  @example
  ```ts
- const text = await readFileOrAbsent({ path: '/home/alice/.config/kdeglobals' })
+ const text = await readFileOrAbsent({ path: '~/.config/kdeglobals' })
  // text === '[General]\nTerminalService=...\n' when present, KDEGLOBALS_UNREADABLE otherwise
  ```
  */

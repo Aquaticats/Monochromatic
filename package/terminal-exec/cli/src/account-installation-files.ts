@@ -65,7 +65,7 @@ function isMissingEntry(error: unknown,): boolean {
 
  @example
  ```ts
- await lstatIfPresent('/home/example/.local/bin/terminal-exec');
+ await lstatIfPresent('~/.local/bin/terminal-exec');
  ```
  */
 export async function lstatIfPresent(path: string,): Promise<EntryState> {
@@ -92,7 +92,7 @@ export async function lstatIfPresent(path: string,): Promise<EntryState> {
 
  @example
  ```ts
- await readFileIfPresent('/home/example/.local/bin/terminal-exec');
+ await readFileIfPresent('~/.local/bin/terminal-exec');
  ```
  */
 export async function readFileIfPresent(path: string,): Promise<FileBytes> {
