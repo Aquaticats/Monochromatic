@@ -109,8 +109,10 @@ which other languages can open too.
 ```text
 task-run //package/fs-id/core-rust:lint:types
 task-run //package/fs-id/core-rust:test
-task-run //package/fs-id/core-rust:print:identity -- <path>...
 ```
+
+The `fs-id` command in [`package/fs-id/cli`](../cli/README.md)
+prints what this library answers for paths given on its command line.
 
 The tests play all three operating systems on whichever one runs them,
 and compare the real answers of that computer with what `stat` prints there.
