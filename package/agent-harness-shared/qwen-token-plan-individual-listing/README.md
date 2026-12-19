@@ -241,7 +241,9 @@ Its consumers (`build`,
 `watch:build:js`,
 `watch:build:js:node`,
 `lint:types`,
-`lint:oxlint` and `format:oxlint`) take it through their execution dependency,
+`lint:oxlint`,
+`format:oxlint` and
+`refresh-snapshot`) take it through their execution dependency,
 so a fresh checkout builds and type-checks without a missing-import trace;
 `check:generated` still refuses a checkout that has no file,
 naming `build:generate` in one line.
