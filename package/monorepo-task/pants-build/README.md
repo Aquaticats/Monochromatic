@@ -288,6 +288,14 @@ and a stopped run names the last task it started.
   Only the task body decides:
   a description or usage that names `--write` or `--fix`
   does not make a read-only default run a writer.
+  A task whose package manifest declares `pants.tasks.<task>.outputs`
+  is a writer too:
+  its declared paths or globs are excluded from the package `:sources`
+  and from the package invalidation entries,
+  the task runs in the workspace with session scope and no invalidation list,
+  and a sequence that runs a writer becomes a writer itself.
+  The declaration covers tracked files a task rewrites in the checkout
+  and a product file the task leaves in the package.
   Builds,
   watch builds,
   Cargo packages,
@@ -407,6 +415,14 @@ and a stopped run names the last task it started.
   while real commands and quoted text stay part of the scan.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
+  `outputs: ["questions/current.html", "questions/evidence/gboard-*"]`
+  declares package-relative paths or globs the task writes in the checkout,
+  marks the task as a writer,
+  excludes the declared outputs from package `sources` and package invalidation entries,
+  and refuses a non-list,
+  non-string,
+  absolute or parent-traversing entry with a message naming the task;
+  a trailing slash means the folder's `**` files.
 - `extra_env_vars` passes `PATH`,
   `HOME`,
   `CARGO_HOME` and `RUSTUP_HOME` from the
