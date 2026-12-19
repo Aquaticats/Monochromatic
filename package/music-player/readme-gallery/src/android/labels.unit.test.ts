@@ -12,12 +12,13 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import type { UiNode, } from './driver.ts';
-import { labelMatches, } from './labels.ts';
+import { labelInTree, labelMatches, } from './labels.ts';
 import {
   description,
   descriptionPrefix,
   DISMISS_PREFIX,
   MENU_DETAILS_ACTION,
+  PLAY_TRACK,
   text,
   textContaining,
 } from './steps.ts';
@@ -46,6 +47,33 @@ const DETAILS_ROW: UiNode = {
 await describe({
   name: labelMatches.name,
   children: [
+    it({
+      name: 'selects the result rather than the identical deck title on the unfolded phone',
+      fn: async () => {
+        // Fold accessibility dump while the search for paper and the matching deck were both visible.
+        const deck = {
+          ...DETAILS_ROW,
+          text: PLAY_TRACK,
+          rect: { left: 506, top: 1199, right: 831, bottom: 1317, },
+        };
+        const field = {
+          ...DETAILS_ROW,
+          className: 'android.widget.EditText',
+          text: 'paper',
+          rect: { left: 1232, top: 118, right: 1996, bottom: 235, },
+        };
+        const row = {
+          ...deck,
+          rect: { left: 1233, top: 300, right: 1574, bottom: 359, },
+        };
+        const nodes = [deck, field, row,];
+        const label = { ...text(PLAY_TRACK,), inSearchResults: true, };
+        expect(labelInTree({ label, nodes, },),).toBe(row,);
+        expect(labelInTree({ label, nodes: [deck, field,], },),).toBeUndefined();
+        expect(labelInTree({ label, nodes: [row,], },),).toBeUndefined();
+        expect(labelInTree({ label: text(PLAY_TRACK,), nodes, },),).toBe(deck,);
+      },
+    },),
     it({
       name: 'matches an exact label only on the whole attribute',
       fn: async () => {

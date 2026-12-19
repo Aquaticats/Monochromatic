@@ -75,12 +75,7 @@ export async function waitForLabel(
      The tree as the app publishes it.
      */
     const nodes = await uiNodes({ target: adb, },);
-    return nodes.some(function matches(node,): boolean {
-      return labelMatches({
-        label,
-        node,
-      },);
-    },);
+    return labelInTree({ label, nodes, },) !== undefined;
   }
   /**
    Whether the label arrived in time.
@@ -146,12 +141,7 @@ export async function findLabel(
   /**
    The node the label names.
    */
-  const found = nodes.find(function matches(node,): boolean {
-    return labelMatches({
-      label,
-      node,
-    },);
-  },);
+  const found = labelInTree({ label, nodes, },);
   if (found === undefined) {
     throw new CheckFailureError(
       `session ${sessionLabel}: no node carries "${label.value}", so it cannot be tapped; the tree holds`
@@ -253,6 +243,28 @@ export async function findMediaCard(
     );
   }
   return found;
+}
+
+/**
+ Pick the target of a wait or tap using the same labels from one accessibility tree.
+
+ @param label - control or search result to find
+
+ @param nodes - current tree in accessibility traversal order
+
+ @returns matching target when it is visible
+
+ @example
+ ```ts
+ labelInTree({ label: description('Settings',), nodes, },);
+ ```
+ */
+export function labelInTree(
+  { label, nodes, }: { readonly label: LabelMatch; readonly nodes: readonly UiNode[] },
+): UiNode | undefined {
+  return nodes.find(function matches(node,): boolean {
+    return labelMatches({ label, node, },);
+  },);
 }
 
 /**
