@@ -805,23 +805,49 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     4,
     9 and 11 are on `main`.
     Step 8 landed at 11:33:06,
-    step 5 at 11:34:50 and step 7 at 11:44:00.
-    Since then `monorepo-task/core-exec:test:unit` is red on two cases.
-    `every command of the repository runs its source, a guarded built copy or a committed plugin bundle`
-    fails wherever `package/environment/launcher` (on `main` since step 2 at 10:29) was never built,
-    because the test judges every package's built command file and its target declares none of those builds;
-    the last green run was at 10:05,
-    and the landing's checks worktree never built the launcher.
-    `package-declared-dependencies-have-references` fails because step 5 left `@monochromatic-dev/toml-edit-core` declared in `pants-build`.
-    Step 5's agent fixes both on `fix/core-exec-every-command-test-after-build-files-became-the-source`.
-    Step 5 also left `linter/monochromatic-lint-closure` unable to build:
-    `dylint-link` needs `RUSTUP_TOOLCHAIN`,
-    which rustup's proxy set while Mise ran `cargo`;
-    agent `closure-linter-builds-without-mise-rustup-toolchain` fixes it.
-    Step 5's landing checked three of the 265 packages whose `BUILD` it rewrote,
-    so push-checks run 50512211734 on `4933084d2cb` is the whole-tree read of what else broke.
-    Step 6 started at 11:36:12;
-    step 10 waits for its command names.
+    step 5 at 11:34:50,
+    step 7 at 11:44:00 and step 6 at 12:13:02,
+    so steps 1 to 9,
+    3b and 11 are on `main`;
+    step 10's agent runs since about 12:16,
+    and steps 12 and 13 follow it.
+    Step 5's breakage is mended on `main`:
+    `core-exec`'s every-command case failed wherever `package/environment/launcher` was never built,
+    so its `test.unit` now declares the build of every package whose `bin` names a built file,
+    and `pants-build` dropped the unused `toml-edit-core` (both at 12:14:36);
+    the closure linter's `dylint-link` lacked `RUSTUP_TOOLCHAIN` without rustup's proxy,
+    so the two Dylint packages run Cargo through `//:cargo-with-lock-toolchain`,
+    which takes the channel from `rust-toolchain.toml` (12:22:44,
+    with `doc/troubleshooting/dylint-link-fails-linking-build-scripts-when-cargo-is-not-a-rustup-proxy.md`);
+    and step 6's README test,
+    broken when the driver's Markdown line-break pass wrapped the sentence it matches,
+    reads the README with its newlines as spaces (`8230dd543ea`).
+    Push-checks run 50512211734 on `4933084d2cb` read the whole tree after step 5:
+    no build or test failed,
+    and its two red checks were older.
+    `pnpr-config-drift` lacked the launcher package in `package/config/pnpr/config.yaml`,
+    regenerated in `8230dd543ea`.
+    `lint` read the whole tree because no passing run was recorded,
+    and found 521 `monochromatic-lint` errors that only changed files had been checked for:
+    214 in `music-player/truepeak-core` (cleared,
+    landed 12:33:39),
+    181 in `music-player/desktop-app`,
+    119 in the Android app's Rust,
+    and seven in `file-enforcer/cli` (two files over 300 code lines),
+    `pnpm-shadow/cli`,
+    `ide/app`,
+    two duplicate README headings and `fy/cli-rust`;
+    agents `lint-errors-music-player-desktop-app`,
+    `lint-errors-music-player-android-rust` and `lint-errors-file-enforcer-pnpm-shadow-ide-and-docs` clear the rest,
+    and the Fs-id Rust port session fixed the `fy` one.
+    `//:check:files` was red from 12:02 to 12:32 because 7030's first fix gave chromapm a dependency on itself,
+    which `file-enforcer`'s catalog rule refuses;
+    the correction enables the seam from the package's targets,
+    and `doc/rules-every-pi-brief-carries.md` now has every run run `//:check.files` before its last push.
+    The landing lock let three later landings take it ahead of a `--commit-on-main` that waited from 12:17 to about 12:34,
+    because every waiter polls a `mkdir` lock every 200 ms;
+    agent `landing-lock-serves-waiters-in-arrival-order` makes it first come,
+    first served.
     Landed beside the plan:
     7022's last case (a CRLF-only code block re-dated a post) at 11:56:33,
     with the issue left open until a published site build carries it;
@@ -829,10 +855,17 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     so its whole-path test records notifications with a stand-in,
     since AppArmor refuses `notify-send` the nested session recorder's private bus
     (the test never reached the owner's desktop);
-    and,
-    landing after 12:00,
-    7030's chromapm test seam and the push checks' Oxlint shards
-    (proof run 50511168812 linted the whole tree in four shards of 5 min 28 s to 11 min 15 s).
+    the push checks' Oxlint shards at 12:04:44
+    (proof run 50511168812 linted the whole tree in four shards of 5 min 28 s to 11 min 15 s);
+    7030's chromapm test seam (corrected at 12:32:20);
+    7053's cleared deck after a trashed track (12:10:47,
+    open until a Music Player release carries it);
+    and 7055's version rise counted only against the first parent (12:27:58).
+    The next wrapper alpha carries 7010,
+    7019,
+    7034,
+    7038 and 7055,
+    and waits for 7054's agent so it can carry that too.
     With the plan's remaining steps chained,
     five issues filed after the old-issue hold and outside it started at 11:38
     (7022,
