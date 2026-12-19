@@ -200,6 +200,10 @@
         "linux-x64-musl": {
           "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz",
           "sha256": "c73d3bc92ade871b5d7a1f325deb7ea411503b3b7094b71833f7562a5b7bf0dd"
+        },
+        "macos-arm64": {
+          "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz",
+          "sha256": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
         }
       }
     },
@@ -1676,5 +1680,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:0d7f6cc80969038af877d757d88c9bd90615f6d8a4120e67fbbd294a7a4c0107"
+  "digest": "sha256:201c9db8e7df53af992ddc1ab039b68180356ca75cd84d8d1a087415bdcb39d7"
 }
