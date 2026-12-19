@@ -10899,7 +10899,9 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend o
   run as the machine's account because the launcher refuses a declaration owned by another user.
   The Node program names the tree root explicitly,
   so it needs neither the launcher build nor a Git marker on the archive fallback,
-  and Pants finds its system binaries, `rolldown` among them, on that path.
+  and Pants finds its system binaries,
+  `rolldown` among them,
+  on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   as the gate's first step
