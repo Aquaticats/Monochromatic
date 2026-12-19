@@ -158,7 +158,8 @@ The `mise` shim runs a `mise run` task-run handover through the host mise with
 only the probe shims on `PATH` so the task body's own command reaches its
 stand-in,
 while any other mise invocation is recorded and stops before it runs.
-Commands that are only Pants' no-op wrapper (`node -e ''`), its Git config query
+Commands that are only Pants' no-op wrapper (`node -e ''`),
+its Git config query
 (`git config -lz --show-origin --no-includes --show-scope --name-only`) or its
 `sandbox-setup.ts` setup are ignored,
 shell wrappers (`bash -c <script> task-run`,
@@ -912,7 +913,9 @@ build outputs and test reports.
 
 The two Done packages are committed too:
 `package/done/app` and `package/done/variant-postcss`.
-Their four manual tasks (`serve:site`, `dev:site`, `dev` and `dev:llama`)
+Their four manual tasks (`serve:site`,
+`dev:site`,
+`dev` and `dev:llama`)
 probed with 0 mismatched under `--timeout 60`;
 `dev` and its watcher ended at the comparison deadline in both arms,
 with `task-run` and Pants exit 124.
