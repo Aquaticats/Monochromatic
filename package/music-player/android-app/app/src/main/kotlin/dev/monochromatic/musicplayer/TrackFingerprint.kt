@@ -252,6 +252,40 @@ object TrackFingerprint {
      * Defines of behavior for this music-player component; the TypeScript-oriented notes above explain its call
      * shape and effects.
      */
+    /**
+     * Metadata tuple sent to the encrypted native peak cache for one track.
+     */
+    data class CacheMeta(
+        val folder: String,
+        val name: String,
+        val size: Long,
+        val mtimeNs: Long,
+    )
+
+    /**
+     * Reads `(folder, name, size, mtimeNs)` for one track URI, or null when size cannot be read.
+     */
+    suspend fun metaOf(context: Context, uri: Uri): CacheMeta? = withContext(Dispatchers.IO) {
+        val size: Long = querySize(context, uri) ?: return@withContext null
+        val modifiedMs: Long = queryLastModifiedMs(context, uri)
+        val rawPath: String = uri.lastPathSegment ?: uri.toString()
+        val slash: Int = rawPath.lastIndexOf('/')
+        val name: String = if (slash >= 0) rawPath.substring(slash + 1) else rawPath
+        val folder: String = if (slash > 0) {
+            val parent = rawPath.substring(0, slash)
+            val prevSlash = parent.lastIndexOf('/')
+            if (prevSlash >= 0) parent.substring(prevSlash + 1) else parent
+        } else {
+            uri.authority ?: ""
+        }
+        return@withContext CacheMeta(
+            folder = folder,
+            name = name,
+            size = size,
+            mtimeNs = modifiedMs * NANOS_PER_MILLI,
+        )
+    }
+
     suspend fun of(context: Context, uri: Uri): Long? = withContext(Dispatchers.IO) {
         // What:     `val size: Long = querySize(context, uri) ?: return@withContext null`
         //           declares a read-only `Long` local `size`. The right side uses the

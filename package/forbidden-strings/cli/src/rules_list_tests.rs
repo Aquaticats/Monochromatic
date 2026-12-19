@@ -3,6 +3,7 @@
 use super::{
     RulesEntry,
     RulesListError,
+    default_rules_entries,
     parse_rules_list,
 };
 use std::path::PathBuf;
@@ -241,4 +242,50 @@ fn long_lists_parse_in_one_pass() {
     let parsed: Vec<RulesEntry> = parse_rules_list(value.as_str()).expect("long list");
     assert_eq!(parsed.len(), 5000);
     assert_eq!(parsed[4999], entry("rules-4999.txt", false));
+}
+
+/// What:
+///  The implicit default list selects the repository appendix pair when the shared appendix is present
+///  and keeps the historical single file otherwise.
+/// Why:
+///  A repository that keeps its rules in the appendix pair must not need a root environment variable
+///  to make the scanner load both files,
+///  and a repository with only `forbidden-strings.local.txt` keeps working.
+#[test]
+fn default_entries_prefer_the_repository_appendix_pair() {
+    let dir = crate::test_scratch::scratch_root().join(format!(
+        "rules-list-default-{}",
+        std::process::id()
+    ));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).expect("create default rules fixture");
+
+    assert_eq!(
+        default_rules_entries(Some(dir.as_path()), false),
+        vec![
+            entry(dir.join("forbidden-strings.local.txt").to_str().expect("utf8"), false)
+        ],
+    );
+    assert_eq!(
+        default_rules_entries(Some(dir.as_path()), true),
+        vec![
+            entry(dir.join("forbidden-strings.local.txt").to_str().expect("utf8"), true)
+        ],
+    );
+
+    std::fs::write(dir.join("forbidden-strings.append.txt"), "SHARED_RULE_LONG")
+        .expect("write shared appendix");
+    assert_eq!(
+        default_rules_entries(Some(dir.as_path()), false),
+        vec![
+            entry(dir.join("forbidden-strings.append.txt").to_str().expect("utf8"), false),
+            entry(
+                dir.join("forbidden-strings.append.local.txt")
+                    .to_str()
+                    .expect("utf8"),
+                true,
+            ),
+        ],
+    );
+    let _ = std::fs::remove_dir_all(&dir);
 }

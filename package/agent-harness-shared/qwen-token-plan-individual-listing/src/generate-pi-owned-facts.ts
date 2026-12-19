@@ -105,7 +105,7 @@ try {
     if (!(await isThere(fileURLToPath(PI_OWNED_FACTS_FILE,),))) {
       // The one line a checkout without the generated file prints: name what to run.
       throw new InstalledPiUnreadableError(
-        `${fileURLToPath(PI_OWNED_FACTS_FILE,)} is missing; run \`mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate\` to write it from the installed Pi, then build again`,
+        `${fileURLToPath(PI_OWNED_FACTS_FILE,)} is missing; run \`pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate\` to write it from the installed Pi, then build again`,
       );
     }
     process.stdout

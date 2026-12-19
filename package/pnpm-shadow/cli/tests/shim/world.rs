@@ -218,7 +218,7 @@ pub(crate) fn make_world() -> World {
 
     let fake: PathBuf = fake_directory.join("pnpm");
     let script: String = format!(
-        "#!/bin/sh\necho \"{FAKE_MARKER} $@\"\nif [ \"${{{KILL_VARIABLE}:-}}\" = 1 ]; then kill -TERM $$; fi\nif [ \"$1\" = nested ]; then pnpm inner; fi\nexit \"${{{EXIT_VARIABLE}:-0}}\"\n"
+        "#!/bin/sh\necho \"{FAKE_MARKER} $@\"\nif [ -n \"${{PNPM_CONFIG_STORE_DIR+set}}\" ]; then echo \"store=$PNPM_CONFIG_STORE_DIR\"; fi\nif [ \"${{{KILL_VARIABLE}:-}}\" = 1 ]; then kill -TERM $$; fi\nif [ \"$1\" = nested ]; then pnpm inner; fi\nexit \"${{{EXIT_VARIABLE}:-0}}\"\n"
     );
     std::fs::write(&fake, script).expect("write the fake pnpm");
     std::fs::set_permissions(&fake, std::fs::Permissions::from_mode(RUNNABLE_MODE))
@@ -377,6 +377,36 @@ pub(crate) fn run_shadow_with_a_path_of_bytes(
 /// ```ts
 /// function runShadowWithNoPath(world: World, args: string[], fakeExit: number): Output
 /// ```
+/// What:
+/// `fn run_shadow_with_home` starts the shadow in the world but gives it a chosen `HOME` path,
+/// so a control can hand it a home reached through a symbolic link.
+/// Why:
+/// The canonical spelling of the home folder is what the shadow must supply to pnpm,
+/// and the world's own home is already the physical path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const runShadowWithHome = (world, home, path, args, fakeExit) => spawn(join(world.shadowDirectory, 'pnpm'), args, { cwd: world.workspace, clearEnv: true, env: { PATH: path, HOME: home, XDG_RUNTIME_DIR: world.runtime, FAKE_PNPM_EXIT: String(fakeExit) } });
+/// ```
+pub(crate) fn run_shadow_with_home(
+    world: &World,
+    home: &Path,
+    path: &str,
+    arguments: &[&str],
+    fake_exit: i32,
+) -> Output {
+    return Command::new(world.shadow_directory.join("pnpm"))
+        .args(arguments)
+        .current_dir(&world.workspace)
+        .env_clear()
+        .env("PATH", path)
+        .env("HOME", home)
+        .env("XDG_RUNTIME_DIR", &world.runtime)
+        .env(EXIT_VARIABLE, fake_exit.to_string())
+        .output()
+        .expect("start the shadow");
+}
+
 pub(crate) fn run_shadow_with_no_path(
     world: &World,
     arguments: &[&str],

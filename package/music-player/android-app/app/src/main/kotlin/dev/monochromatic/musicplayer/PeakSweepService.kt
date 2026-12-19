@@ -320,29 +320,30 @@ class PeakSweepService : Service() {
         /** File in app storage that remembers the tracks the analysis has looked at. */
         private const val LEDGER_FILE = "sweep-ledger.bin"
 
-        /** Reads the ledger of analysed tracks; a missing or damaged file is the empty ledger, so everything is new. */
+        /** Reads the sealed ledger of analysed tracks; missing, locked, or damaged reads as empty. */
         private fun loadLedger(context: Context): SweepLedger {
-            /** The stored ledger. */
             val file = File(context.filesDir, LEDGER_FILE)
             if (!file.isFile) {
                 return SweepLedger.EMPTY
             }
             return try {
-                SweepLedger.fromBytes(file.readBytes())
+                val raw = file.readBytes()
+                val opened = TruePeakGain.openSelected(context, raw) ?: return SweepLedger.EMPTY
+                SweepLedger.fromBytes(opened)
             } catch (expectedFailure: java.io.IOException) {
                 Log.w(TAG, "PeakSweepService could not read the sweep ledger", expectedFailure)
                 SweepLedger.EMPTY
             }
         }
 
-        /** Writes the ledger through a temporary file, so a kill mid-write keeps the previous ledger. */
+        /** Writes the ledger sealed under the library secret through a temporary file. */
         private fun saveLedger(context: Context, ledger: SweepLedger) {
-            /** Final location of the ledger. */
+            TruePeakGain.flush(context)
+            val sealed = TruePeakGain.sealSelected(context, ledger.toBytes()) ?: return
             val file = File(context.filesDir, LEDGER_FILE)
-            /** Temporary copy, moved over the final file once whole. */
             val temporary = File(context.filesDir, "$LEDGER_FILE.tmp")
             try {
-                temporary.writeBytes(ledger.toBytes())
+                temporary.writeBytes(sealed)
                 Files.move(
                     temporary.toPath(),
                     file.toPath(),

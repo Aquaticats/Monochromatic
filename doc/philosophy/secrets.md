@@ -80,7 +80,7 @@ backed-up file.
 ## The decryption identity must live outside the backup scope
 
 Encrypting a file only protects it in backups if the identity that decrypts it is not captured by the same backup.
-The age identity lives at `~/.config/mise/age.txt`,
+The age identity lives at `~/.config/monochromatic-dev/age.txt`,
 outside every backup snapshot root,
 and private-key filename patterns (`id_ed25519`,
 `*.pem`,
@@ -90,17 +90,21 @@ Ciphertext and key are separated by where they live,
 not by hope.
 
 The direct reader and the `secrets:edit` CLI resolve an identity from the same chain:
-`MISE_SOPS_AGE_KEY`,
-then `MISE_SOPS_AGE_KEY_FILE` when that file exists,
-then `SOPS_AGE_KEY_FILE` when that file exists,
+`SOPS_AGE_KEY_FILE` when that file exists,
 then `SOPS_AGE_KEY`,
-then `age.txt` in the mise configuration directory.
-The last entry honors `MISE_CONFIG_DIR`,
-then `XDG_CONFIG_HOME`,
+then `age.txt` in the monochromatic-dev configuration directory,
+then,
+as a legacy fallback when the new file is missing,
+`age.txt` in the mise configuration directory.
+Both directories honor `XDG_CONFIG_HOME`,
 then `$HOME/.config`.
+The retired `MISE_SOPS_AGE_KEY`,
+`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR` fallbacks are not read.
 `secrets:edit` uses the same resolver,
 so reading and editing never disagree about which key to use.
-mise's own `rops` loader finds the same default path without this chain.
+`env-local-json migrate-age-identity` copies the old mise identity to the new path,
+preserving its mode and leaving the old copy in place for rollback;
+the old copy also remains what mise's own `rops` loader reads until Mise leaves this workstation.
 The backup-scope argument above depends on the identity staying at that out-of-scope path;
 an identity file moved into a backed-up directory loses the separation.
 
@@ -129,8 +133,9 @@ while its quick-start says "plain text defaults").
    the `.local.` infix auto-gitignores via the repo's existing `*.local.*` rule,
    and mise selects the parser from the `.json` extension,
    so the encrypted file loads with no extra configuration.
-- The identity at mise's default path `~/.config/mise/age.txt` needs zero env plumbing for mise's runtime decryption;
-   `rops` finds it automatically.
+- The identity at mise's legacy path `~/.config/mise/age.txt` needs zero env plumbing for mise's runtime decryption;
+   `rops` finds it automatically,
+   and the old copy stays there for rollback after the move to `~/.config/monochromatic-dev/age.txt`.
    The sops CLI,
    used to edit the store and to decrypt it for the direct reader,
    resolves the same path through the shared identity chain,

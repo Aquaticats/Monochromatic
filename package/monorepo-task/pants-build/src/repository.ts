@@ -35,6 +35,8 @@ import {
 } from './sandbox.ts';
 import {
   collectBinaries,
+} from './collect-binaries.ts';
+import {
   renderPackageBuild,
   renderRootBuild,
 } from './render.ts';
@@ -321,8 +323,10 @@ function invalidationEntries({
   }
   for (const name of readdirSync(packageRoot,)
     .toSorted()) {
-    if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
-      || excludedOutputs.includes(name,) || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
+    if (IGNORED_PACKAGE_ENTRIES.has(name,)
+      || name.startsWith('.',)
+      || excludedOutputs.includes(name,)
+      || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
       continue;
     }
     /**

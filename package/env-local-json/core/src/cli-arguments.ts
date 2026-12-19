@@ -4,6 +4,7 @@
  `edit <file>` keeps the existing editing form. `exec --keys <names> -- <program>`
  accepts comma-separated or separate key names, repeated `--keys` options, then
  the program and its arguments after the `--` separator.
+ `migrate-age-identity` takes no arguments.
 
  @module
  */
@@ -54,9 +55,19 @@ export type ExecInvocation = {
 };
 
 /**
- Parsed invocation of either command.
+ Parsed `migrate-age-identity` invocation.
  */
-export type CliInvocation = EditInvocation | ExecInvocation;
+export type MigrateAgeIdentityInvocation = {
+  /**
+   Subcommand discriminator.
+   */
+  readonly kind: 'migrate-age-identity';
+};
+
+/**
+ Parsed invocation of any command.
+ */
+export type CliInvocation = EditInvocation | ExecInvocation | MigrateAgeIdentityInvocation;
 
 //endregion Types
 
@@ -228,7 +239,7 @@ function parseExecArguments({
 
  @param argv - arguments after the executable and script name
 
- @returns parsed `edit` or `exec` invocation
+ @returns parsed `edit`, `exec` or `migrate-age-identity` invocation
 
  @throws EnvLocalJsonUsageError when the command or its arguments are invalid
 
@@ -255,6 +266,16 @@ export function parseCliArguments({
     return parseExecArguments({
       argv: rest,
     },);
+  }
+  if (command === 'migrate-age-identity') {
+    if (rest.length > 0) {
+      throw new EnvLocalJsonUsageError({
+        message: 'migrate-age-identity expects no arguments',
+      },);
+    }
+    return {
+      kind: 'migrate-age-identity',
+    };
   }
   if (command !== 'edit') {
     throw new EnvLocalJsonUsageError({

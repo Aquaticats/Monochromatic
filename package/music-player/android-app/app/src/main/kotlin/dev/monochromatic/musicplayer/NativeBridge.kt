@@ -187,9 +187,33 @@ object NativeBridge {
     // declare function nativeTruePeakServiceCreate(dbPath: string): bigint; // 0 = failure
     // ```
     /**
-     * Opens the native true-peak decision service at the given database path and returns its handle.
+     * Opens the native encrypted true-peak cache service with the keystore answer from [PeakCacheKeystore].
      */
-    external fun nativeTruePeakServiceCreate(dbPath: String): Long
+    external fun nativeTruePeakServiceCreate(
+        cacheRoot: String,
+        keystoreKind: Int,
+        keystoreSecret: ByteArray?,
+    ): Long
+
+    /**
+     * Returns once any 32-byte secret that unlock asked AndroidKeyStore to reseal, or null.
+     */
+    external fun nativeTakeResealSecret(handle: Long): ByteArray?
+
+    /**
+     * Flushes all queued mutations and unsaved records to disk.
+     */
+    external fun nativeTruePeakFlush(handle: Long)
+
+    /**
+     * Seals selected-track bytes under the working generation's secret, or null if unavailable.
+     */
+    external fun nativeSealSelected(handle: Long, plaintext: ByteArray): ByteArray?
+
+    /**
+     * Opens sealed selected-track bytes under any unlocked generation's secret, or null.
+     */
+    external fun nativeOpenSelected(handle: Long, sealed: ByteArray): ByteArray?
 
     // What:     `external fun nativeTruePeakServiceRelease(handle: Long)` closes the service, stopping
     //           its cache thread. No-op for the `0` handle.
@@ -217,9 +241,16 @@ object NativeBridge {
     // declare function nativeResolveGain(handle: bigint, fd: number, fingerprint: bigint): number;
     // ```
     /**
-     * Resolves the foreground normalization gain for a track, caching the decision natively.
+     * Resolves the foreground normalization gain for a track, caching the decision encrypted natively.
      */
-    external fun nativeResolveGain(handle: Long, fd: Int, fingerprint: Long): Float
+    external fun nativeResolveGain(
+        handle: Long,
+        fd: Int,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+    ): Float
 
     // What:     `external fun nativeWarmTrack(handle: Long, fd: Int, fingerprint: Long): Float` is the
     //           BACKGROUND warming call: it full-scans a track to an EXACT decision and caches it,
@@ -232,9 +263,16 @@ object NativeBridge {
     // declare function nativeWarmTrack(handle: bigint, fd: number, fingerprint: bigint): number;
     // ```
     /**
-     * Warms a track: full-scans to an exact decision and caches it, skipping already-exact tracks.
+     * Warms a track: full-scans to an exact decision and caches it encrypted, skipping already-exact tracks.
      */
-    external fun nativeWarmTrack(handle: Long, fd: Int, fingerprint: Long): Float
+    external fun nativeWarmTrack(
+        handle: Long,
+        fd: Int,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+    ): Float
 
     // What:     `external fun nativeTruePeakSynthetic(samples: FloatArray, channels: Int): Float` is a
     //           TEST-ONLY JNI native function (no Kotlin body). It takes an in-memory `FloatArray` of
@@ -294,9 +332,15 @@ object NativeBridge {
     // declare function nativePeekPeak(handle: bigint, fingerprint: bigint): Float32Array | null;
     // ```
     /**
-     * Reads the cached true peak and its kind for a track fingerprint, or null when none is cached.
+     * Reads the cached true peak and its kind for a track, or null when none is cached.
      */
-    external fun nativePeekPeak(handle: Long, fingerprint: Long): FloatArray?
+    external fun nativePeekPeak(
+        handle: Long,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+    ): FloatArray?
 
     // What:     `external fun nativeInvalidateTrack(handle: Long, fingerprint: Long): Boolean` removes the cached
     //           decision of one track, so its next resolve or warm measures it again. It returns true when a row
@@ -308,9 +352,16 @@ object NativeBridge {
     // declare function nativeInvalidateTrack(handle: bigint, fingerprint: bigint): boolean;
     // ```
     /**
-     * Removes the cached decision of one track fingerprint, returning true when a row was removed.
+     * Writes a Forgotten tombstone for one track so its next resolve re-measures it.
      */
-    external fun nativeInvalidateTrack(handle: Long, fingerprint: Long): Boolean
+    external fun nativeInvalidateTrack(
+        handle: Long,
+        fd: Int,
+        folder: String,
+        name: String,
+        size: Long,
+        mtimeNs: Long,
+    ): Boolean
 
     // What:     `external fun nativeEngineCreate(): Long` is a JNI native function returning a `Long`
     //           (64-bit signed integer). The `Long` is an OPAQUE HANDLE: a native pointer/address
