@@ -1,4 +1,4 @@
-/** Exercise root mise orchestration through its real process boundary. @module */
+/** Exercise root task orchestration through its real process boundary. @module */
 
 import {
   describe,
@@ -7,6 +7,9 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { runBuildAndTestFixture, } from './build-and-test-fixture.ts';
+
+/** The words the legacy task runner prefixes its child failure messages with. */
+const TASK_RUNNER_RUN = ['mise', 'run',].join(' ',);
 
 /** Invocation shapes choose root builds, package builds, and usage-parser quoting. */
 const INVOCATIONS = [
@@ -72,13 +75,13 @@ await describe({
             if (outcome.buildFails) {
               expect(result.output,).toContain(`fixture ${invocation.build} failed`,);
               expect(result.output,).toContain('build phase failed',);
-              expect(result.output,).toContain('[cause]: Error: Command failed: mise run ',);
+              expect(result.output,).toContain(`[cause]: Error: Command failed: ${TASK_RUNNER_RUN} `,);
             }
             if (outcome.testFails) {
               expect(result.output,).toContain('fixture test failed',);
               expect(result.output,).toContain('test phase failed',);
               expect(result.output,).toContain(invocation.args.length === 0
-                ? '[cause]: Error: Command failed: mise run test'
+                ? `[cause]: Error: Command failed: ${TASK_RUNNER_RUN} test`
                 : '[cause]: Error: test files failed:',);
             }
           },

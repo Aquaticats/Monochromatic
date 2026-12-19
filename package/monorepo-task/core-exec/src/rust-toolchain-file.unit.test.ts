@@ -118,7 +118,7 @@ await describe({
         expect(drift.present,).toBe(true,);
         if (!drift.present) throw new Error('expected a drift sentence',);
         expect(drift.value,).toContain(lockedChannel,);
-        expect(drift.value,).toContain('mise run chromapm:rust-toolchain-file',);
+        expect(drift.value,).toContain('pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',);
       },
     },),
     it({

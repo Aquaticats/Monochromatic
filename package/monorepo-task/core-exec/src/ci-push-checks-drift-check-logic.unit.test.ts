@@ -61,7 +61,7 @@ await describe({
             ],);
             for (const check of DRIFT_CHECKS) {
               expect(check.commands.length,).toBeGreaterThan(0,);
-              expect(check.remedy,).toContain('mise run',);
+              expect(check.remedy,).toContain('pants --no-pantsd export-codegen',);
               for (const command of check.commands) expect(command.args.length,).toBeGreaterThan(0,);
             }
           },

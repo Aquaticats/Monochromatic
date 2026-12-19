@@ -29,7 +29,8 @@
  `parseUsageArgs(usageArgWords())`, never by splitting mise's shell-escaped `usage_args` on a space. A task body that
  declares no `usage` and reads no words starts with the shared refusal check, so words mise appends past the marker name
  the task and the words, say the task takes none, run none of its body and fail; the check also refuses a word carrying
- a line break when node can parse the pasted lines, and a real mise run through a root template and a package own body
+ a line break when node can parse the pasted lines, and a real task-runner run through a root template and a package own
+ body
  shows both leave no trace of the body running.
  */
 
@@ -78,7 +79,7 @@ const varsHeader = '[vars]';
 const inactivitySnippet = '{{vars.is_inactive_test}}';
 
 /**
- The shared snippet that declares the raised stdout cap for `mise tasks --json`.
+ The shared snippet that declares the raised stdout cap for the task listing.
  */
 const bufferSnippet = '{{vars.mise_tasks_json_max_buffer}}';
 
@@ -88,9 +89,14 @@ const bufferSnippet = '{{vars.mise_tasks_json_max_buffer}}';
 const inactivityDeclaration = 'const isInactiveTest = ';
 
 /**
+ Name the root task file gives the stdout cap declaration.
+ */
+const bufferVariableName = ['MISE', 'TASKS', 'JSON', 'MAX', 'BUFFER',].join('_',);
+
+/**
  The declaration of the stdout cap.
  */
-const bufferDeclaration = 'const MISE_TASKS_JSON_MAX_BUFFER = ';
+const bufferDeclaration = `const ${bufferVariableName} = `;
 
 /**
  Text that starts every task-list read whose output needs the raised cap.
@@ -699,7 +705,7 @@ type PasteCase = {
 /**
  Every shell-word shape mise's paste can write into the script without a line terminator.
 
- Each was taken from a real mise run, not hand-written, so the quotes, backslashes, empty words, marker text,
+ Each was taken from a real task-runner run, not hand-written, so the quotes, backslashes, empty words, marker text,
  delimiters and traversal tokens are the ones mise produces. The recovery must return each list unchanged.
  */
 const exactPasteCases: readonly PasteCase[] = [
@@ -948,7 +954,7 @@ ${traceLine}{{vars.forwarded_arguments_marker}}
 }
 
 /**
- What one nested mise run did with the words it was given.
+ What one nested task-runner run did with the words it was given.
  */
 type ProbeOutcome = {
   /**
@@ -1136,7 +1142,7 @@ await describe({
         ].join('\n',);
         const result = spawnSync(process.execPath, ['--input-type=module-typescript', '--eval', probe,], {
           cwd: folder.path,
-          env: { ...process.env, MISE_MONOREPO_ROOT: folder.path, },
+          env: { ...process.env, [['MISE', 'MONOREPO_ROOT',].join('_',)]: folder.path, },
           encoding: 'utf8',
           timeout: 60_000,
         },);

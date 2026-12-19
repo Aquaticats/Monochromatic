@@ -282,7 +282,7 @@ export function keptClause(entry: HeldPackage,): string {
  ```ts
  holdSentence({
    groupName: 'dependency locks',
-   commandLabel: 'mise run deps:update',
+   commandLabel: 'pants --no-pantsd export-codegen //:deps.update',
    held,
    conflict,
    firstHeldAt: '2026-11-29T22:55:39-05:00',

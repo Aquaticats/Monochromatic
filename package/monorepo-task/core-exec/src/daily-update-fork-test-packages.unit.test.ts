@@ -207,7 +207,7 @@ function updateMovingLock({
       [`//${DEEPMERGE_FUZZ}:test:unit`]: { before: PASSES, after: PASSES, },
     },
     edits: {
-      'mise run deps:update': { 'pnpm-lock.yaml': lockAfter, },
+      'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': lockAfter, },
     },
   },);
 }
@@ -415,7 +415,7 @@ await describe({
             const body = creates[0]?.stdin ?? '';
             expect(body,).toContain(`its original \`matcher\` moved in this update`,);
             expect(body,).toContain('`matcher` 7.0.0 to 8.0.0',);
-            expect(body,).toContain(`mise run //${MATCHER_FUZZ}:test:unit`,);
+            expect(body,).toContain(`pants --no-pantsd export-codegen //${MATCHER_FUZZ}:test.unit`,);
             expect(body,).toContain('[FAIL]',);
             expect(body,).toContain('toolchain daily update report',);
             expect(world.notifications.length,).toBe(1,);

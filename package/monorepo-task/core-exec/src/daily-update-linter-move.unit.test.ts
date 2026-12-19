@@ -172,7 +172,7 @@ function updateMovingLock({
       ...extraChecks,
     },
     edits: {
-      'mise run deps:update': { 'pnpm-lock.yaml': lockAfter, },
+      'pants --no-pantsd export-codegen //:deps.update': { 'pnpm-lock.yaml': lockAfter, },
     },
   },);
 }
@@ -370,7 +370,7 @@ await describe({
             expect(creates[0]?.args.join(' ',),).toContain(`${PACKAGE_A}: lint:oxlint`,);
             const body = creates[0]?.stdin ?? '';
             expect(body,).toContain('`oxlint` 1.96.0 to 1.97.0',);
-            expect(body,).toContain(`mise run //${PACKAGE_A}:lint:oxlint`,);
+            expect(body,).toContain(`pants --no-pantsd export-codegen //${PACKAGE_A}:lint.oxlint`,);
             expect(world.notifications.length,).toBe(1,);
           },
         },),

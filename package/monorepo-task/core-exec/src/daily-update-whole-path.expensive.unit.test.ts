@@ -103,11 +103,13 @@ await describe({
       fn: async () => {
         const result = await runWholePath({ cargoShadowSkipsLockWrite: false, ghExitCode: 0, hasGlobalToolchain: true, pnpmSkipsLockfileWrite: false, },);
         expect(result.exitCode,).toBe(0,);
-        expect(result.journal,).toContain('mise run chromapm:rust-toolchain-file',);
-        expect(result.journal,).toContain('mise run chromapm:playwright-dockerfile-bun-pin',);
-        expect(result.journal,).toContain('mise run chromapm:playwright-dockerfile-image-pin',);
-        expect(result.journal,).toContain('mise run //package/monorepo-task/pants-build:write:sandbox-deps',);
-        expect(result.journal,).toContain('mise run fetch:rust-dependencies',);
+        expect(result.journal,).toContain('pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',);
+        expect(result.journal,).toContain('pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin',);
+        expect(result.journal,).toContain('pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin',);
+        expect(result.journal,).toContain(
+          'pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps',
+        );
+        expect(result.journal,).toContain('fetch-rust-dependencies-that-are-missing.ts',);
         expect(result.commitSubjects.slice(0, 2,),).toEqual([
           'chore(*): daily update of the pnpm and Cargo dependency locks',
           'chore(toolchain): daily update of the repository toolchain lock',
@@ -123,7 +125,7 @@ await describe({
         expect(create?.stdin,).toContain('`zbus` 5.19.0 to 6.2.1',);
         expect(create?.stdin,).toContain('`rust` nightly-1 to nightly-2',);
         expect(create?.stdin,).toContain('error[E0433]',);
-        expect(create?.stdin,).toContain('mise run //package/a/broken-crate:lint:clippy',);
+        expect(create?.stdin,).toContain('pants --no-pantsd export-codegen //package/a/broken-crate:lint.clippy',);
         expect(create?.stdin,).toContain('toolchain-daily-update package=package/a/broken-crate task=lint:clippy cause=E0433',);
         expect(result.pendingText,).toBe('',);
         // The real `notify-send` ran on the recorder's private bus, and the recorder read back what it sent.
@@ -208,7 +210,7 @@ await describe({
           'fixture: first commit',
         ],);
         expect(result.journal,).toContain('ERR_PNPM_LOCKFILE_CONFIG_MISMATCH',);
-        expect(result.journal,).toContain('mise exec -- pnpm install --frozen-lockfile',);
+        expect(result.journal,).toContain('launcher exec -- pnpm install --frozen-lockfile',);
         expect(result.journal,).toContain('nothing from this group was landed',);
         expect(result.journal,).toContain('pnpm-workspace.yaml has ">=1.94", pnpm-lock.yaml has ">=1.93"',);
         // The desktop body is the journal's opening, so only the start is on the bus.
@@ -226,7 +228,7 @@ await describe({
           'chore(toolchain): daily update of the repository toolchain lock',
           'fixture: first commit',
         ],);
-        expect(result.journal,).toContain('mise exec -- cargo-shadow install --frozen-lockfile',);
+        expect(result.journal,).toContain('launcher exec -- cargo-shadow install --frozen-lockfile',);
         expect(result.journal,).toContain(
           'Frozen install failed: 1 Cargo.lock file(s) are present but need an update to satisfy their manifests.',
         );

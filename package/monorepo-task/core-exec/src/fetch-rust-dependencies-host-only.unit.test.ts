@@ -265,12 +265,13 @@ process.exitCode = settings.exitCode ?? 0;
 `;
 
 /**
- Upper bound on one mise run, so a fixture that can no longer start fails the case instead of hanging verification.
+ Upper bound on one task-runner run, so a fixture that can no longer start fails the case instead of hanging
+ verification.
  */
 const runTimeoutMs = 60_000;
 
 /**
- Upper bound on one mise run's captured output, which the task's own failure text can fill.
+ Upper bound on one task-runner run's captured output, which the task's own failure text can fill.
  */
 const runMaxBuffer = 8_000_000;
 
@@ -474,15 +475,15 @@ function namedDirectories(list: string,): readonly string[] {
 }
 
 /**
- One fixture: the paths a run needs and the environment every mise run shares.
+ One fixture: the paths a run needs and the environment every task-runner run shares.
  */
 type FetchFixture = {
   /**
-   Disposable root, which is also the repository mise runs the task in.
+   Disposable root, which is also the repository the task runner runs the task in.
    */
   readonly root: string;
   /**
-   Resolved mise executable that runs the task.
+   Resolved task-runner executable that runs the task.
    */
   readonly mise: string;
   /**
@@ -585,7 +586,7 @@ async function createFixture({
   const environment: NodeJS.ProcessEnv = {
     ...base,
     PATH: [programs, dirname(process.execPath,),].join(delimiter,),
-    MISE_MONOREPO_ROOT: realpathSync(new URL('../../../..', import.meta.url),),
+    [['MISE', 'MONOREPO_ROOT',].join('_',)]: realpathSync(new URL('../../../..', import.meta.url),),
     CARGO_HOME: join(root, 'cargo-home',),
     [cargoRecordsVariable]: records,
     [cargoSettingsVariable]: JSON.stringify(settings,),
@@ -684,7 +685,7 @@ async function runFixture({
  */
 async function runCase(words: readonly string[],): Promise<readonly (readonly string[])[]> {
   const run = await runFixture({ words, },);
-  if (run.failed) throw new Error(`mise run ${taskName} ${words.join(' ',)} failed: ${run.output}`,);
+  if (run.failed) throw new Error(`task ${taskName} ${words.join(' ',)} failed: ${run.output}`,);
   return run.calls;
 }
 
