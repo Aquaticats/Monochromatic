@@ -81,6 +81,10 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   root ignore file that keeps tools from walking `node_modules/`.
 - `depends` entries become Pants dependency addresses;
   cross-package `//package/<path>:<task>` entries resolve to the other package's target.
+  A fanout task's `depends` entries also become dependencies of every direct and
+  deeper fanout child target,
+  so a child that reads a file the dependency writes waits for that writer instead
+  of racing it.
 - Leading `NAME=VALUE` environment assignments before `mise run <task>` become
   `extra_env_vars` on the referenced inline target,
   including when fixed arguments follow `--`.
@@ -196,7 +200,9 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
   `.*` stays ignored except `.claude-plugin/` at the root and in plugin packages,
-  whose catalog and plugin manifests the Claude Code plugin source tests declare as inputs;
+  whose catalog and plugin manifests the Claude Code plugin source tests declare as inputs,
+  and except any other dot directory a `pants.inputs` entry needs,
+  which `pants.toml` re-includes with a `!` pattern;
   `node_modules/`,
   `target/` and the retired package folders stay ignored.
 - Workspace dependency entries include `package.json` workspace links and
@@ -214,6 +220,12 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   sandboxed tasks depend on them,
   and workspace tasks invalidate on
   them.
+  A declared input under a dot directory reaches Pants only when `pants.toml`
+  re-includes that directory in `pants_ignore`,
+  because the `.*/` entry ignores every dot directory;
+  `package/mutation-test/cli-cargo-mutants` declares
+  `package/forbidden-strings/core/.cargo/mutants.toml`
+  this way.
   A declared path outside the tracked tree is kept as an explicit ignored
   runtime input,
   as a file or as a folder when its declaration ends with a
@@ -1202,7 +1214,8 @@ the probe shell and mise handover round of 2026-12-19,
 the Done packages probe-again round of 2026-12-19,
 the aquati.cat cut-over round of 2026-12-19,
 the generator package cut-over round of 2026-12-19,
-the generator comparison removal round of 2026-12-19
-and the PATH revert round of 2026-12-19;
+the generator comparison removal round of 2026-12-19,
+the PATH revert round of 2026-12-19
+and the fanout dependency round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

@@ -45,6 +45,7 @@ import {
   COMMAND_RUNS_THE_SOURCE_BESIDE_IT_MARKER,
   nodeConfig,
   perEntryNodeConfig,
+  rebuildCommandOf,
   STALE_BUILT_COPY_MARKER,
   theCommandNamesAStaleBuiltCopyPlugin,
   theCommandRunsTheSourceBesideItPlugin,
@@ -538,6 +539,37 @@ await describe({
         );
         expect(installedRun.status,).toBe(0,);
         expect(installedRun.stderr,).not.toContain('built copy whose source has changed',);
+      },
+    },),
+  ],
+},);
+
+await describe({
+  name: rebuildCommandOf.name,
+  children: [
+    it({
+      name: 'names the package build target through Pants for a package under a workspace',
+      fn: async () => {
+        using fixture = createPackageFixture('stale-rebuild-command-',);
+        await writeFile(
+          join(
+            fixture.path,
+            'pnpm-workspace.yaml',
+          ),
+          'packages:\n  - package/*\n',
+        );
+        const packageDir = join(
+          fixture.path,
+          'package',
+          'x',
+          'cli',
+        );
+        await mkdir(
+          packageDir,
+          { recursive: true, },
+        );
+        const command = await rebuildCommandOf({ packageDir, },);
+        expect(command,).toBe('pants --no-pantsd export-codegen //package/x/cli:build',);
       },
     },),
   ],

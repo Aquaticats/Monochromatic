@@ -17,6 +17,9 @@ import {
   workspaceSourcesTargetName,
 } from './render-target.ts';
 import {
+  inheritedFanoutDependencies,
+} from './inherited-fanout-dependencies.ts';
+import {
   fingerprintArgsOf,
 } from './system-binary-probes.ts';
 import type {
@@ -25,64 +28,6 @@ import type {
   TaskDefinition,
   TaskPlan,
 } from './types.ts';
-
-/**
- Add every executable a task plan names to the binary set.
-
- @param plan - plan to inspect
-
- @param into - binary set updated in place
-
- @example
- ```ts
- collectBinaries({ plan, into });
- ```
- */
-export function collectBinaries({
-  plan,
-  into,
-}: {
-  readonly plan: TaskPlan;
-  readonly into: Set<string>;
-},): void {
-  if ((plan.kind === 'node-inline') || (plan.kind === 'sequence')
-    || (plan.kind === 'fanout')
-    || (plan.kind === 'unsupported')) {
-    into.add('node',);
-  }
-  if ((plan.argv !== undefined) && (plan.argv[0] !== undefined)) {
-    into.add(plan.argv[0],);
-  }
-  for (const binary of plan.extraBinaries ?? []) {
-    into.add(binary,);
-  }
-  for (const step of plan.steps ?? []) {
-    if (step.argv?.[0] !== undefined) {
-      into.add(step.argv[0],);
-    }
-    if (step.plan
-      ?.kind
-      === 'argv') {
-      if (step.plan
-        .argv?.[0]
-        !== undefined) {
-        into.add(step.plan
-          .argv[0],);
-      }
-    }
-    else if (step.plan
-      ?.kind
-      === 'node-inline') {
-      into.add('node',);
-    }
-    for (const binary of step.plan
-      ?.extraBinaries
-      ?? []) {
-      into.add(binary,);
-    }
-  }
-}
-
 
 /**
  Render one package BUILD file and its notices.
@@ -147,6 +92,14 @@ export function renderPackageBuild({
     ] as const;
   },),);
   /**
+   Dependency addresses each task inherits from its fanout ancestors.
+   */
+  const inheritedDependencies = inheritedFanoutDependencies({
+    tasksByName,
+    plans,
+    repo,
+  },);
+  /**
    Source patterns for the package, omitting a tracked bundle and generated sources.
    */
   const sourcePatterns = [...new Set([
@@ -210,6 +163,7 @@ export function renderPackageBuild({
       plansByName: plans,
       tasksByName,
       notices,
+      inheritedDependencies: inheritedDependencies.get(task.name,) ?? [],
     },),);
   }
   return {
@@ -403,6 +357,7 @@ export function renderRootBuild({
       plansByName: rootPlans,
       tasksByName: rootTasksByName,
       notices,
+      inheritedDependencies: [],
     },),);
   }
   rootTasks;
