@@ -526,6 +526,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     section "What is open"),
     and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
     at 02:27 no machine of this session's agents ran there.
+    Checked again at 09:34 on the owner's word that Beam should work:
+    `beam whoami` answered with a token,
+    and `mvm --backend beam run --vcpus 1 --memory 1 -- uname -srm` made a spot machine,
+    printed `Linux 6.18.64 x86_64` and destroyed it in 13 s,
+    leaving only the paused `fg-r1`,
+    which no run of this session made.
 2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
     pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
     so every checkout had its own store folders
