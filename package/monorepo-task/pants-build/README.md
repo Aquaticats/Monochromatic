@@ -518,6 +518,17 @@ declares the effect-subject fixture and statusline packages its unit tests read
 and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
 and `package/fs-path/core`
 declares its `test:unit` workspace and session placement.
+The packages cut over by the application container step are committed too:
+`package/ide/app`,
+`package/music-player/desktop-app`,
+`package/search-shadow/cli`
+and `package/terminal/app`.
+Their comparisons matched `task-run` on every deterministic task run for each,
+the release and credential targets are tagged `manual` and probed without
+creating anything,
+and the GUI, host-tool and nested compositor targets use the host-tool route.
+`package/terminal/app` and `package/ide/app` now call `mise run` instead of
+`task-run` from their task mirrors.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
