@@ -535,6 +535,19 @@ files in its `pants-compare.json`.
 its release tasks' probe differs in `PATH` and Git environment variables
 that the commands they spawn read,
 and the `task-run` arm's mise handover rewrites `PATH`.
+The packages cut over by the mutation, hardware watcher and KWin step are
+committed too:
+`package/hardware-error/watch`
+declares `since-boot` and `check:installed-unit` in the workspace with session
+scope and matched all seven tasks,
+and `package/mutation-test/cli`
+declares `run` and `test:integration` in the workspace with session scope,
+declares the fixture package in `pants.inputs`,
+and matched all fifteen tasks.
+On the root Beam guest its `test:unit` exits 1 in both arms because its podman
+block-weight control expects the io controller,
+and its `test:integration` exits 1 in both arms because podman storage sits on
+the Beam root overlay.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
@@ -654,13 +667,22 @@ non-deterministic:
   and `serve:site` starts the site server.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
-- `package/hardware-error/watch`:
-  `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
-  and runs `systemctl --user show`,
-  and `since-boot` reads the host's live tree.
 - `package/kwin/key-helper`:
-  `install` calls `kwriteconfig6` and writes `~/.config` and autostart,
-  and `run` and `run:dev` start the daemon.
+  `install`, `run` and `run:dev` are manual;
+  their probe differs in `PATH`, `MISE_*` and ambient Beam variables,
+  and `run:dev` also records the task-run mise handover command,
+  `build` and tasks depending on it time out because the workspace step
+  rewrites `kwin-script/contents/code/main.js` and Pants retries
+  `Filesystem changed during run`,
+  its `test:unit` is declared workspace and session because it walks up to the
+  repository `.git`,
+  and `sea` and `binary` write `key-helper-service` without a declared output,
+  so the Pants sandbox discards it.
+- `package/mutation-test/cli-cargo-mutants`:
+  the manual `campaign:parallel` and `campaign:gate-slot` tasks are probed and
+  differ in `PATH`, `MISE_*` and ambient Beam variables;
+  the other five tasks matched, with `test:unit` exiting 1 in both arms on the
+  Beam guest.
 - `package/music-player/desktop-app`:
   `image`,
   `image:windows-gnu`,
