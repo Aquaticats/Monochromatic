@@ -2,8 +2,8 @@
 
 ## Source boundary
 
-The locally archived Google Material 3 pages are under `/var/home/user/Downloads/m3.material.io/`.
-This note uses their extracted readable text in `/var/home/user/temp/agent/md3-archive-text/` and names the
+The locally archived Google Material 3 pages are under `~/Downloads/m3.material.io/`.
+This note uses their extracted readable text in `~/temp/agent/md3-archive-text/` and names the
 corresponding archived page paths,
 not a visual reconstruction from memory.
 The Google foldable-app article is an older first-party example,
