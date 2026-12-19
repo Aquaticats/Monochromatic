@@ -243,7 +243,8 @@ pub struct Options {
     /// Why:
     /// A row that names it is satisfied by the package's executable whatever its version
     /// and installs the package when the executable is missing.
-    /// The package name is data, so no tool is singled out in code.
+    /// The package name is data,
+    /// so no tool is singled out in code.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts

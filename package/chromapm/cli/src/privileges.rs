@@ -27,7 +27,8 @@ use std::sync::atomic::{
     Ordering,
 };
 
-/// The user who ran `sudo`, as the two variables sudo writes.
+/// The user who ran `sudo`,
+/// as the two variables sudo writes.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub struct SudoCaller {
     /// `SUDO_UID`.
@@ -39,7 +40,9 @@ pub struct SudoCaller {
 /// Whether this process dropped from root to a sudo caller and kept saved root.
 static RETAINED_SUDO_ROOT: AtomicBool = AtomicBool::new(false);
 
-/// Parses one decimal identifier id, refusing signs, spaces and overflow.
+/// Parses one decimal identifier id,
+/// refusing signs,
+/// spaces and overflow.
 fn parse_id(text: &str) -> Option<u32> {
     if text.is_empty() || !text.bytes().all(|byte| return byte.is_ascii_digit()) {
         return None;
@@ -47,7 +50,8 @@ fn parse_id(text: &str) -> Option<u32> {
     return text.parse::<u32>().ok();
 }
 
-/// The sudo caller two environment values name, when both are decimal ids.
+/// The sudo caller two environment values name,
+/// when both are decimal ids.
 pub fn parse_sudo_caller(
     uid: Option<&str>,
     gid: Option<&str>,
@@ -58,7 +62,8 @@ pub fn parse_sudo_caller(
     });
 }
 
-/// The sudo caller an injected environment names, when it names both ids.
+/// The sudo caller an injected environment names,
+/// when it names both ids.
 pub fn sudo_caller_of(env: &EnvMap) -> Option<SudoCaller> {
     return parse_sudo_caller(env.get("SUDO_UID"), env.get("SUDO_GID"));
 }

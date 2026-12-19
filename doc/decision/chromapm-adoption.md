@@ -610,7 +610,9 @@ The smaller install that supports an `update` retry keeps its prerequisites in t
   The desktop prompt is skipped inside an agent run or without a desktop session.
   Each command is named in the output before it runs.
   An install launched with `sudo` drops to that user for every link,
-  cache, record and lock file, and returns to root only for the package install.
+  cache,
+  record and lock file,
+  and returns to root only for the package install.
   The install's cleanup removes the managed copies of a row the distribution supplies.
 - In both scopes,
   report stale or missing links even when a matching system package exists.
