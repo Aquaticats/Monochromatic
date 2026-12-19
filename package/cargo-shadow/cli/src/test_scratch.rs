@@ -170,7 +170,16 @@ pub(crate) fn scratch_root() -> PathBuf {
         return directory.join(crate::constants::CATALOG_MARKER).is_file();
     });
     let root: PathBuf = if inside_catalog {
-        scratch_root_outside_every_catalog()
+        // The build directory's device, so the fallback stays on the same file system for hard links.
+        let build_device: u64 = candidate
+            .ancestors()
+            .find_map(|directory| {
+                return std::fs::metadata(directory)
+                    .ok()
+                    .map(|metadata| return std::os::unix::fs::MetadataExt::dev(&metadata));
+            })
+            .unwrap_or(0);
+        scratch_root_outside_every_catalog(build_device)
     } else {
         candidate
     };
@@ -179,16 +188,33 @@ pub(crate) fn scratch_root() -> PathBuf {
 }
 
 /// What:
-/// `fn scratch_root_outside_every_catalog() -> PathBuf` answers a writable directory outside every catalog repository.
+/// `fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf` answers a writable directory outside every
+/// catalog repository.
 /// Why:
 /// The GitHub-hosted runner has no build directory outside its checkout,
-/// while the workspace and outside-catalog tests need fixtures with no repository manifest or catalog marker above them.
-fn scratch_root_outside_every_catalog() -> PathBuf {
-    for parent in ["/dev/shm", "/var/tmp"] {
+/// while the workspace and outside-catalog tests need fixtures with no repository manifest or catalog marker above them,
+/// and hard links of the running test executable require the same file system.
+fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf {
+    let mut fallback: Option<PathBuf> = None;
+    for parent in ["/var/tmp", "/dev/shm"] {
         let candidate: PathBuf = Path::new(parent).join("cargo-shadow-test-scratch");
-        if std::fs::create_dir_all(&candidate).is_ok() {
+        if std::fs::create_dir_all(&candidate).is_err() {
+            continue;
+        }
+        let same_device: bool = std::fs::metadata(parent)
+            .map(|metadata| {
+                return std::os::unix::fs::MetadataExt::dev(&metadata) == build_device;
+            })
+            .unwrap_or(false);
+        if same_device {
             return candidate;
         }
+        if fallback.is_none() {
+            fallback = Some(candidate);
+        }
+    }
+    if let Some(candidate) = fallback {
+        return candidate;
     }
     panic!(
         "this host has no writable directory outside every catalog repository, and the build directory lies inside one"

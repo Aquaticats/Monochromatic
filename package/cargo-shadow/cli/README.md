@@ -5553,7 +5553,8 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   so those tests run there.
   The hosted runner's build directory lies inside the checkout,
   so where the build directory lies inside a catalog repository the test scratch root falls back to
-  `/dev/shm/cargo-shadow-test-scratch` or `/var/tmp/cargo-shadow-test-scratch`,
+  `/var/tmp/cargo-shadow-test-scratch` or `/dev/shm/cargo-shadow-test-scratch`,
+  preferring the one on the build directory's file system so tests can hard-link the running test executable,
   and the tests that need a directory outside every catalog repository also use `/dev/shm` or `/var/tmp`
   when the runner gives no `XDG_RUNTIME_DIR`;
   they still run instead of skipping.
