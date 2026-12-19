@@ -407,6 +407,10 @@
         "linux-x64": {
           "url": "https://github.com/seungyeop-lee/directory-watcher/releases/download/v3.2.1/directory-watcher_Linux_x86_64.tar.gz",
           "sha256": "eb07d000d21069f528511a16d56ee529542f70daa1da527016cf74f8d9ba437a"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/seungyeop-lee/directory-watcher/releases/download/v3.2.1/directory-watcher_Darwin_arm64.tar.gz",
+          "sha256": "d90ccc89815f919e894ebf62537f498c3840ddd8bbf1be73d2fe37c830e52be5"
         }
       }
     },
@@ -1612,5 +1616,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:12f6f2fe964522419c47bad177069e603f45c77a869a375ecb440174f2dddf43"
+  "digest": "sha256:9cb85cd36ebb007d776e8a5553d28ec329a0b383c5e6ffb3507fc15da9d9b946"
 }
