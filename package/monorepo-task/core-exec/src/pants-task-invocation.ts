@@ -2,14 +2,25 @@
  Builds the Pants invocation for one task line the push checks or a workflow step names.
 
  A task reference keeps the colon-separated task name its `mise.toml` declares, while Pants target names replace each
- colon with a dot. Forwarded words use mise's usage flags (`-- --budget 3000`); an `adhoc_tool` target has a static
- argument list, so those flags become the `usage_*` environment variables the generated task reads, and the target
- package declares each name it accepts.
+ colon with a dot. A `run_shell_command` target takes forwarded words after `pants run <target> --`; an `adhoc_tool`
+ target has a static argument list, so its forwarded flags become the `usage_*` environment variables the task reads.
 
  Imports only `node:` modules, because a push-check step runs on the runner's own Node before any dependency is installed.
 
  @module
  */
+
+/* oxlint-disable no-restricted-syntax/no-sync -- push-check callers read one committed BUILD file synchronously before dependencies are installed. */
+
+import {
+  existsSync,
+  readFileSync,
+} from 'node:fs';
+import {
+  dirname,
+  join,
+  resolve,
+} from 'node:path';
 
 //region Constants
 
@@ -103,6 +114,138 @@ export function pantsTargetAddressOf({ task, }: { readonly task: string; },): st
 }
 
 /**
+ Finds the repository root above a starting directory.
+
+ @param start - directory to search from
+
+ @returns the directory holding `pants.toml`, or the start when none is found
+ */
+function repositoryRootOf(start: string,): string {
+  if (
+    existsSync(
+      join(
+        start,
+        'pants.toml',
+      ),
+    )
+  ) return start;
+  /**
+   Directory one level above the start.
+   */
+  const parent = dirname(start,);
+  return parent === start ? start : repositoryRootOf(parent,);
+}
+
+/**
+ Reads the target kind of one named target from a BUILD file's text.
+
+ @param buildFile - committed BUILD file to read
+
+ @param targetName - target name to find
+
+ @returns the target kind before the named target
+ */
+function kindOfTargetInBuild({
+  buildFile,
+  targetName,
+}: {
+  readonly buildFile: string;
+  readonly targetName: string;
+},): 'adhoc_tool' | 'run_shell_command' {
+  /**
+   Lines of the BUILD file.
+   */
+  /**
+   Text of the BUILD file.
+   */
+  const text = readFileSync(
+    buildFile,
+    'utf8',
+  );
+  /**
+   Lines of the BUILD file.
+   */
+  const lines = text.split('\n',);
+  /**
+   Line index of the named target declaration.
+   */
+  const nameIndex = lines.findIndex(function isTargetName(line: string,): boolean {
+    return (line === `    name="${targetName}",`) || (line === `    name='${targetName}',`);
+  },);
+  if (nameIndex === (-1)) return 'adhoc_tool';
+  for (let index = nameIndex; index >= 0; index -= 1) {
+    /**
+     Line at the current position.
+     */
+    const line = lines[index] ?? '';
+    if (line.startsWith('run_shell_command(',)) return 'run_shell_command';
+    if (line.startsWith('adhoc_tool(',)) return 'adhoc_tool';
+  }
+  return 'adhoc_tool';
+}
+
+/**
+ The Pants target type of one task reference, read from its committed BUILD file.
+
+ @param task - a task reference such as `//package/logger/core.fuzz:fuzz`
+
+ @returns `run_shell_command` for a runnable target and `adhoc_tool` otherwise
+
+ @example
+ ```ts
+ pantsTargetKindOf({ task: '//package/mvm/cli:run' });
+ // 'run_shell_command'
+ ```
+ */
+export function pantsTargetKindOf({ task, }: { readonly task: string; },): 'adhoc_tool' | 'run_shell_command' {
+  /**
+   Pants target address the task reference names.
+   */
+  const address = pantsTargetAddressOf({ task, },);
+  /**
+   Address without its leading double slash.
+   */
+  const withoutSlashes = address.startsWith('//',) ? address.slice(TASK_PREFIX_LENGTH,) : address;
+  /**
+   Position of the colon ending the package path.
+   */
+  const colonAt = withoutSlashes.indexOf(TASK_NAME_SEPARATOR,);
+  if (colonAt === (-1)) return 'adhoc_tool';
+  /**
+   Package path before the colon.
+   */
+  const packagePath = withoutSlashes.slice(
+    0,
+    colonAt,
+  );
+  /**
+   Target name after the colon.
+   */
+  const targetName = withoutSlashes.slice(colonAt + 1,);
+  /**
+   Repository root that holds the checkout's pants.toml.
+   */
+  const directory = repositoryRootOf(
+    resolve(
+      process.cwd(),
+    ),
+  );
+  /**
+   Committed BUILD file declaring the target.
+   */
+  const buildFile = join(
+    directory,
+    packagePath,
+    'BUILD',
+  );
+  if (!existsSync(buildFile,)) return 'adhoc_tool';
+  return kindOfTargetInBuild({
+    buildFile,
+    targetName,
+  },);
+}
+
+/**
  The argument list that runs one task target through Pants and makes its exit status the command's.
 
  @param task - a task reference such as `//package/logger/core:build`
@@ -118,9 +261,61 @@ export function pantsTargetAddressOf({ task, }: { readonly task: string; },): st
 export function pantsExportCodegenArgsOf({ task, }: { readonly task: string; },): readonly string[] {
   return [
     '--no-pantsd',
-    'export-codegen',
+    pantsTargetKindOf({ task, },) === 'run_shell_command' ? 'run' : 'export-codegen',
     pantsTargetAddressOf({ task, },),
   ];
+}
+
+/**
+ The Pants arguments and environment one task line needs.
+
+ @param words - one task line's words, whose first is the task reference
+
+ @returns the arguments after `pants` and the environment additions for its child
+
+ @throws {@link Error} When an `adhoc_tool` task line has a forwarded word that is not a usage flag
+
+ @example
+ ```ts
+ pantsTaskInvocationOf({ words: ['//package/logger/core.fuzz:fuzz', '--', '--budget', '3000'] });
+ ```
+ */
+export function pantsTaskInvocationOf({ words, }: { readonly words: readonly string[]; },): {
+  readonly args: readonly string[];
+  readonly env: Readonly<Record<string, string>>;
+} {
+  /**
+   Task reference named by the line's first word.
+   */
+  const task = words[0] ?? '';
+  /**
+   Base Pants arguments selected by the target kind.
+   */
+  const args = pantsExportCodegenArgsOf({ task, },);
+  if (pantsTargetKindOf({ task, },) === 'run_shell_command') {
+    /**
+     Where the forwarded words begin after the optional separator.
+     */
+    const start = words[1] === FORWARDED_SEPARATOR ? 2 : 1;
+    /**
+     Words forwarded to the runnable target.
+     */
+    const forwarded = words.slice(start,);
+    return {
+      args: forwarded.length === 0
+        ? args
+        : [
+          ...args,
+          FORWARDED_SEPARATOR,
+          ...forwarded,
+        ],
+      env: {},
+    };
+  }
+  return {
+    args,
+    env: pantsForwardedEnvironmentOf({ words, },),
+  };
 }
 
 /**

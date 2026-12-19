@@ -177,7 +177,7 @@ and it exits 1 saying:
 - what that program answered,
 - and the fix:
   the wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-  which `pants --no-pantsd export-codegen //:chromapm.install` makes,
+  which `pants --no-pantsd run //:chromapm.install` makes,
   and that folder has to come before the system one on the session's `PATH`.
 
 What the preflight asks has not changed:
@@ -4879,7 +4879,7 @@ each written as `--name=value`:
 
 ```sh
 pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build.write-four-kibibytes-and-sync-it &&
-pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+pants --no-pantsd run //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
   --level=20 --hold-seconds=28800 --period-seconds=60 \
   --readings-file=<the session's folder>/probe-readings.jsonl \
   --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
@@ -5386,7 +5386,7 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `pants --no-pantsd export-codegen //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+so `pants --no-pantsd run //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
 remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
 A round asks for no listing of its own on that backend:

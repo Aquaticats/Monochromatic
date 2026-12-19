@@ -110,9 +110,9 @@ each verifiable on a clean machine:
     at a commit that contains the version you intend to publish.
     Check with `git -C <repo> log --oneline -1` and `grep '^version' <repo>/package/jsonc-edit/core-rust/Cargo.toml`.
 2.  The Rust toolchain this repository pins,
-    installed by running `mise run chromapm:install` from the repository root
+    installed by running `pants --no-pantsd run //:chromapm.install` from the repository root
     (`chromapm.lock.json` records the version).
-    Check with `mise run chromapm:list`,
+    Check with `pants --no-pantsd run //:chromapm.list`,
     which prints observed versus locked versions and exits non-zero on drift,
     and `cargo --version`,
     which must print a version rather than an error.
@@ -545,7 +545,7 @@ The release job skips crates.io for alpha versions.
 Use the signed GitHub release and check the corresponding `chromapm.lock.json` asset.
 
 For a new machine follow the [bootstrap steps](../../README.md#clone-and-bootstrap).
-An existing checkout uses `mise run chromapm:install -- --frozen-lockfile`.
+An existing checkout uses `pants --no-pantsd run //:chromapm.install -- --frozen-lockfile`.
 The [October publication record][old-manager] describes only the retired package and its publisher.
 Its registry settings do not establish publishing rights for the current crate.
 

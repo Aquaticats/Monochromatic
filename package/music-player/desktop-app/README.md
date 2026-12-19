@@ -1236,7 +1236,7 @@ the row template is parsed once per template and not once per row.
 
 ### Tests at scale
 
-The scale tests run in the normal `mise run //package/music-player/desktop-app:test` suite,
+The scale tests run in the normal `pants --no-pantsd run //package/music-player/desktop-app:test` suite,
 including 1,000,000 tracks.
 `scale_library_tests.rs` generates the library;
 debug builds repeat a 100,000-track base so the suite stays short.

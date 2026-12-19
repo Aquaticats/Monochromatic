@@ -1162,7 +1162,7 @@ then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
 then `lint:scripts:oxlint` over `src` and `bin`.
 `mise run //package/forbidden-strings/cli:lint:types` runs the same type check directly;
 `lint:scripts:types` remains the script-lint alias.
-`mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
+`pants --no-pantsd run //package/forbidden-strings/cli:lint.scripts.oxlint -- <path>` narrows a one-off run to the path it is given.
 The Oxlint task keeps explicit roots `src` and `bin`.
 
 [native-scanner-evidence]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/handover/scanner-native-verification.md

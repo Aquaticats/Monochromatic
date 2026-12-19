@@ -367,14 +367,14 @@ moved verbatim on 2026-11-23:
 
 ```bash
 # mise task of the crate: dispatches the workflow and prints the run URL
-mise run //package/forbidden-strings/cli:release -- 0.6.0 0.6.1 "what changed"
+pants --no-pantsd run //package/forbidden-strings/cli:release -- 0.6.0 0.6.1 "what changed"
 
 # follows the release run, then the publish run it started, then crates.io and the GitHub release
-mise run //package/forbidden-strings/cli:release:wait -- <run URL or id> 0.6.1
+pants --no-pantsd run //package/forbidden-strings/cli:release.wait -- <run URL or id> 0.6.1
 ```
 
 The git-policy wrapper has the same two tasks under the names `native:release` and `native:release:wait`.
-`mise run //package/crate-release/cli:release -- --crate <name> ...` does the same for any crate in the registry.
+`pants --no-pantsd run //package/crate-release/cli:release -- --crate <name> ...` does the same for any crate in the registry.
 
 Release crates one after the other when one depends on the other,
 directly or through a lockfile one of them refreshes.
@@ -852,7 +852,7 @@ because `cargo metadata` does not list them.
 ## Wait command
 
 ```bash
-mise run //package/crate-release/cli:release:wait:commit -- --crate-name <name> [options] <sha> <version>
+pants --no-pantsd run //package/crate-release/cli:release.wait.commit -- --crate-name <name> [options] <sha> <version>
 ```
 
 The command waits for the publish workflow run of commit `<sha>` (a prefix of at least seven hexadecimal digits),

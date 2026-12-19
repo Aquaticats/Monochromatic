@@ -11,9 +11,9 @@ and an invariant checker judges every run.
 
 ```sh
 # package/git-policy/cli: run from the repository root
-pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native
-pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native --seed 1
-pants --no-pantsd export-codegen //package/git-policy/cli:test.e2e.concurrent.native --seed 1 --scenario shared-file-overlapping-hunks
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1
+pants --no-pantsd run //package/git-policy/cli:test.e2e.concurrent.native --seed 1 --scenario shared-file-overlapping-hunks
 ```
 
 - `test:e2e:concurrent:native` depends on `test:e2e:concurrent:native:image`,
@@ -67,7 +67,7 @@ and `--limit` and `--revision` adjust the window.
 
 ```sh
 # package/git-policy/cli: bypasses the wrapper through /usr/bin/git
-pants --no-pantsd export-codegen //package/git-policy/cli:e2e.concurrent.trace
+pants --no-pantsd run //package/git-policy/cli:e2e.concurrent.trace
 ```
 
 ## Commit service
@@ -1251,7 +1251,7 @@ with the crate's build already in the guest,
 passed in 64 s.
 Every command of that run went through a mise task of this worktree
 (`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.doctor-zfs-route` or
-`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:e2e`),
+`pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e`),
 which is what puts the five OVHcloud names in the environment;
 the recipe's own `spawnSync('mvm')` inherits them,
 and `mvm` itself is the one mise puts first on `PATH`
@@ -3595,7 +3595,7 @@ with the command's own words after the lines:
   One sentence of that answer is left out here:
   it named the clone's dataset GUID,
   and a scan of a public branch refuses a digit run of that shape
-  (`pants --no-pantsd export-codegen //package/mvm/cli:scan.branch`,
+  (`pants --no-pantsd run //package/mvm/cli:scan.branch`,
   class `machine-identifier`).
   What it said is that the removal wrote a fresh `mount` request under a new nonce
   and that the handler answered it,

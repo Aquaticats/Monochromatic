@@ -102,7 +102,7 @@ run by `mise run //package/ssg/aquati.cat:test:unit`.
 
 ## A publish, and the cleanup
 
-`mise run //package/ssg/aquati.cat:publish:fastly -- --build <id>` runs three steps of the publisher's CLI,
+`pants --no-pantsd run //package/ssg/aquati.cat:publish.fastly -- --build <id>` runs three steps of the publisher's CLI,
 one after another:
 
 1. `publish-content --collection-name=<id with dashes> --expires-in=30d` writes a new collection named for the build.

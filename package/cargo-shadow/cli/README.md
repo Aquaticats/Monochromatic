@@ -978,7 +978,7 @@ A full update whose strict release-age cutoff cannot resolve (a manifest needs a
 resolves without the cutoff and then holds every crate that is not exempt to it,
 setting its young releases aside or refusing.
 After a floor raise the order is the pnpm one:
-edit the catalog (`cargo-shadow update` and `mise run catalog:tighten`),
+edit the catalog (`cargo-shadow update` and `pants --no-pantsd run //:catalog.tighten`),
 render the manifests (`mise run sync:files`),
 then any cargo command,
 or `cargo-shadow install`,
@@ -4802,11 +4802,11 @@ Release workflows that build with `cargo build --locked` fail on a stale lockfil
 # package/cargo-shadow/cli/README.md
 mise run //package/cargo-shadow/cli:test
 mise run //package/cargo-shadow/cli:lint:clippy
-mise run //package/cargo-shadow/cli:format:rust
+pants --no-pantsd run //package/cargo-shadow/cli:format.rust
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `mise run //package/cargo-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //package/cargo-shadow/cli:format.rust -- --check` prints every file it would rewrite,
 changing nothing.
 As of 7a3f027ca7 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 118 files and 646 hunks.

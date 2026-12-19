@@ -203,7 +203,7 @@ Do not edit it.
 Edit the plan or the lock.
 
 A person has to do nothing to get the rule.
-`mise run lint:monochromatic-lint` runs the linter with the rustup proxies first in `PATH`,
+`pants --no-pantsd run //:lint.monochromatic-lint` runs the linter with the rustup proxies first in `PATH`,
 and with `RUSTUP_TOOLCHAIN` naming the lock's toolchain.
 It warms the driver first with the linter's own warm command,
 so neither the toolchain variable nor the driver is a step someone remembers.

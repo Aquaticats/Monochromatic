@@ -38,7 +38,7 @@ Files ending in `.rs`,
 and `.mdx` are linted,
 along with the GitHub Actions workflow and action files listed in "Workflow shell rules";
 other files are skipped.
-`mise run //package/linter/monochromatic-lint:run -- <arguments>` builds and runs the executable from source.
+`pants --no-pantsd run //package/linter/monochromatic-lint:run -- <arguments>` builds and runs the executable from source.
 
 Findings are JSON Lines on standard output,
 one record per finding,
@@ -554,7 +554,7 @@ with `Error: environment variable not found: RUSTUP_TOOLCHAIN` in the linker's o
 `doc/troubleshooting/dylint-library-build-needs-a-rustup-proxy-cargo.md`).
 The Dylint library's directory carries a generated `rust-toolchain.toml`.
 The file names the lock's dated nightly.
-`mise run lint:monochromatic-lint` warms the driver before the offline run.
+`pants --no-pantsd run //:lint.monochromatic-lint` warms the driver before the offline run.
 It also puts the rustup proxies first in `PATH`,
 and sets `RUSTUP_TOOLCHAIN` to the same toolchain.
 That body is `package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts`.
@@ -585,7 +585,7 @@ Any other failure of `cargo dylint --version`,
 including the statuses 126 and 127 of a launcher that cannot start its program,
 is a `cargo` that is broken or older than `chromapm.lock.json`,
 and it fails the run with status `2`,
-with what cargo printed and the command `mise run chromapm:install`,
+with what cargo printed and the command `pants --no-pantsd run //:chromapm.install`,
 because a skip that exits `0` would hide the stale install.
 A skip is reported as a finding of the rule `rust/avoidable-closure` at warning severity,
 at the start of the package's `Cargo.toml`,
@@ -741,7 +741,7 @@ so a toolchain file it could not read,
 a directory that selects no toolchain at all,
 and a download error after a progress note were each skipped with exit status `0`
 and an install command that fills none of them.
-A `rustup` that is not installed keeps that skip with `mise run chromapm:install`,
+A `rustup` that is not installed keeps that skip with `pants --no-pantsd run //:chromapm.install`,
 because no toolchain of the machine can be named without it,
 and it is a driver gap,
 so the run ends `3`.
@@ -804,7 +804,7 @@ or a compiler without `rustc-dev`.
 while the closing line stays on standard error,
 and neither changes a status.
 The repository's own `lint:monochromatic-lint` task fetches the lock files of the Rust packages its inputs select
-through the same module `mise run fetch:rust-dependencies` uses:
+through the same module `pants --no-pantsd run //:fetch.rust-dependencies` uses:
 every tracked lock when no path is given,
 the package's own lock for a path inside a package,
 and none for paths without Rust,

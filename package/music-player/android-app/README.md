@@ -109,7 +109,7 @@ mise run //package/music-player/android-app:run:release
 mise run //package/music-player/android-app:test:unit
 mise run //package/music-player/android-app:test:instrumented:build
 mise run //package/music-player/android-app:test:instrumented
-mise run //package/music-player/android-app:test:instrumented:device
+pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
 ```
 
 - `test:unit` runs the pure-logic JVM tests without a device or native build.

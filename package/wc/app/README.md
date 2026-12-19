@@ -261,7 +261,7 @@ Firefox and WebKit after the page is built:
 
 ```sh
 mise run //package/wc/app:build
-mise run test:browser -- package/wc/app/src/page.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/wc/app/src/page.browser.test.ts
 ```
 
 ## Open

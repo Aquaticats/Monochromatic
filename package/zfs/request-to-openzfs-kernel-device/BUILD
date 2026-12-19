@@ -228,19 +228,11 @@ adhoc_tool(
 
 # task //package/zfs/request-to-openzfs-kernel-device:oxlint:paths
 # Workspace: Cargo reads and writes its target folder and records it in the checkout
-adhoc_tool(
+run_shell_command(
     name="oxlint.paths",
-    runnable="//:node",
-    args=["--input-type=module-typescript", "-e", "const { existsSync } = await import('node:fs')\nconst { join, resolve } = await import('node:path')\nconst { execFileSync } = await import('node:child_process')\nconst findMonorepoRoot = (start) => {\n  let current = resolve(start)\n  while (!existsSync(join(current, 'pants.toml'))) {\n    const parent = resolve(current, '..')\n    if (parent === current) { return resolve(start) }\n    current = parent\n  }\n  return current\n}\nconst monorepoRoot = findMonorepoRoot(process.cwd())\nconst runWorkspaceNode = (packagePath, entryName, entryArgs) => {\n  const packageRoot = join(monorepoRoot, packagePath)\n  const built = join(packageRoot, 'dist', 'final', 'node', entryName + '.mjs')\n  const source = join(packageRoot, 'src', entryName + '.ts')\n  const entry = existsSync(built) ? built : existsSync(source) ? source : null\n  if (entry === null) { throw new Error('missing built or source entry: ' + packagePath + '/' + entryName) }\n  execFileSync('node', [entry, ...entryArgs], { stdio: 'inherit' })\n}\nconst ensureOxlintConfig = () => {\n  runWorkspaceNode('package/monorepo-task/core-exec', 'ensure-oxlint-config', [])\n}\n\nconst parseUsageArgs = (raw) => {\n  const argv = []\n  let current = null\n  let index = 0\n  while (index < raw.length) {\n    const char = raw[index]\n    if (current === null) {\n      if (char === ' ') { index += 1; continue }\n      current = ''\n    }\n    if (char === '\\\\') { current += raw[index + 1] ?? ''; index += 2; continue }\n    if (char === \"'\" || char === '\"') {\n      index += 1\n      while (index < raw.length && raw[index] !== char) { current += raw[index]; index += 1 }\n      index += 1\n      continue\n    }\n    if (char === ' ') { argv.push(current); current = null; index += 1; continue }\n    current += char\n    index += 1\n  }\n  if (current !== null) { argv.push(current) }\n  return argv\n}\nconst usageArgWords = () => process.env.usage_args ?? ''\n\nconst files = parseUsageArgs(process.env.usage_paths ?? usageArgWords())\nif (files.length === 0) { throw new Error('oxlint:paths requires at least one file') }\nensureOxlintConfig()\nrunWorkspaceNode('package/monorepo-task/core-exec', 'oxlint-wrapper', files)"],
+    command="exec node ../../monorepo-task/core-exec/src/run-task-with-forwarded-arguments.ts eyJmbGFncyI6W10sInBvc2l0aW9uYWxzIjpbeyJuYW1lIjoicGF0aHMiLCJ2YXJpYWRpYyI6dHJ1ZSwicmVxdWlyZWQiOmZhbHNlfV19 WyJub2RlIiwgIi0taW5wdXQtdHlwZT1tb2R1bGUtdHlwZXNjcmlwdCIsICItZSIsICJjb25zdCB7IGV4aXN0c1N5bmMgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpmcycpXG5jb25zdCB7IGpvaW4sIHJlc29sdmUgfSA9IGF3YWl0IGltcG9ydCgnbm9kZTpwYXRoJylcbmNvbnN0IHsgZXhlY0ZpbGVTeW5jIH0gPSBhd2FpdCBpbXBvcnQoJ25vZGU6Y2hpbGRfcHJvY2VzcycpXG5jb25zdCBmaW5kTW9ub3JlcG9Sb290ID0gKHN0YXJ0KSA9PiB7XG4gIGxldCBjdXJyZW50ID0gcmVzb2x2ZShzdGFydClcbiAgd2hpbGUgKCFleGlzdHNTeW5jKGpvaW4oY3VycmVudCwgJ3BhbnRzLnRvbWwnKSkpIHtcbiAgICBjb25zdCBwYXJlbnQgPSByZXNvbHZlKGN1cnJlbnQsICcuLicpXG4gICAgaWYgKHBhcmVudCA9PT0gY3VycmVudCkgeyByZXR1cm4gcmVzb2x2ZShzdGFydCkgfVxuICAgIGN1cnJlbnQgPSBwYXJlbnRcbiAgfVxuICByZXR1cm4gY3VycmVudFxufVxuY29uc3QgbW9ub3JlcG9Sb290ID0gZmluZE1vbm9yZXBvUm9vdChwcm9jZXNzLmN3ZCgpKVxuY29uc3QgcnVuV29ya3NwYWNlTm9kZSA9IChwYWNrYWdlUGF0aCwgZW50cnlOYW1lLCBlbnRyeUFyZ3MpID0+IHtcbiAgY29uc3QgcGFja2FnZVJvb3QgPSBqb2luKG1vbm9yZXBvUm9vdCwgcGFja2FnZVBhdGgpXG4gIGNvbnN0IGJ1aWx0ID0gam9pbihwYWNrYWdlUm9vdCwgJ2Rpc3QnLCAnZmluYWwnLCAnbm9kZScsIGVudHJ5TmFtZSArICcubWpzJylcbiAgY29uc3Qgc291cmNlID0gam9pbihwYWNrYWdlUm9vdCwgJ3NyYycsIGVudHJ5TmFtZSArICcudHMnKVxuICBjb25zdCBlbnRyeSA9IGV4aXN0c1N5bmMoYnVpbHQpID8gYnVpbHQgOiBleGlzdHNTeW5jKHNvdXJjZSkgPyBzb3VyY2UgOiBudWxsXG4gIGlmIChlbnRyeSA9PT0gbnVsbCkgeyB0aHJvdyBuZXcgRXJyb3IoJ21pc3NpbmcgYnVpbHQgb3Igc291cmNlIGVudHJ5OiAnICsgcGFja2FnZVBhdGggKyAnLycgKyBlbnRyeU5hbWUpIH1cbiAgZXhlY0ZpbGVTeW5jKCdub2RlJywgW2VudHJ5LCAuLi5lbnRyeUFyZ3NdLCB7IHN0ZGlvOiAnaW5oZXJpdCcgfSlcbn1cbmNvbnN0IGVuc3VyZU94bGludENvbmZpZyA9ICgpID0+IHtcbiAgcnVuV29ya3NwYWNlTm9kZSgncGFja2FnZS9tb25vcmVwby10YXNrL2NvcmUtZXhlYycsICdlbnN1cmUtb3hsaW50LWNvbmZpZycsIFtdKVxufVxuXG5cbmNvbnN0IGZpbGVzID0gSlNPTi5wYXJzZShwcm9jZXNzLmVudi51c2FnZV9wYXRoc19qc29uID8/IHByb2Nlc3MuZW52LnVzYWdlX2FyZ3NfanNvbiA/PyAnW10nKVxuaWYgKGZpbGVzLmxlbmd0aCA9PT0gMCkgeyB0aHJvdyBuZXcgRXJyb3IoJ294bGludDpwYXRocyByZXF1aXJlcyBhdCBsZWFzdCBvbmUgZmlsZScpIH1cbmVuc3VyZU94bGludENvbmZpZygpXG5ydW5Xb3Jrc3BhY2VOb2RlKCdwYWNrYWdlL21vbm9yZXBvLXRhc2svY29yZS1leGVjJywgJ294bGludC13cmFwcGVyJywgZmlsZXMpIl0= \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="success",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/zfs/request-to-openzfs-kernel-device:format:clippy
@@ -365,7 +357,7 @@ adhoc_tool(
     name="_test.tooling_step_0",
     runnable="//:node",
     args=["e2e/removing-only-the-guests-own-pool.check.ts"],
-    execution_dependencies=[":sources", "//:gitignore", ":build.gate-image"],
+    execution_dependencies=[":sources", "//:gitignore", ":_dependency_build.gate-image"],
     workdir=".",
     runnable_dependencies=["//:podman"],
     environment="workspace",
@@ -534,7 +526,7 @@ adhoc_tool(
     name="test.tooling",
     runnable="//:node",
     args=["-e", ""],
-    execution_dependencies=[":sources", "//:gitignore", ":build.gate-image", ":_test.tooling_step_9"],
+    execution_dependencies=[":sources", "//:gitignore", ":_dependency_build.gate-image", ":_test.tooling_step_9"],
     workdir=".",
     runnable_dependencies=["//:podman"],
     environment="workspace",
@@ -620,37 +612,36 @@ adhoc_tool(
 
 # task //package/zfs/request-to-openzfs-kernel-device:build:gate-image
 # Workspace: package declares this task runs in the workspace
-adhoc_tool(
+run_shell_command(
     name="build.gate-image",
+    command="exec node build-gate-image.ts \"$@\"",
+    execution_dependencies=[":sources", "//:gitignore"],
+    workdir=".",
+    tags=["manual"],
+)
+
+adhoc_tool(
+    name="_dependency_build.gate-image",
     runnable="//:node",
     args=["build-gate-image.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    tags=["manual"],
     log_output=True,
+    timeout=900,
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    workdir=".",
+    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
+    outputs_match_mode="allow_empty",
+    cache_scope="session",
+    environment="workspace",
+    tags=["manual"],
 )
 
 # task //package/zfs/request-to-openzfs-kernel-device:e2e
 # Workspace: runs host programs or toolchains from the workspace
-adhoc_tool(
+run_shell_command(
     name="e2e",
-    runnable="//:node",
-    args=["e2e/run-fixture.ts"],
+    command="exec node e2e/run-fixture.ts \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mvm"],
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    workspace_invalidation_sources=["Cargo.lock", "Cargo.toml", "LICENSES/**", "PROVENANCE.md", "README.md", "build-gate-image.ts", "doc/**", "e2e/**", "gate-image-tag.ts", "gate.Containerfile", "pants-tasks.json", "src/**", "tsconfig.json", "../../../.gitignore", "../../../oxlint.config.ts", "../../../unit_test_exempt_packages.json", "../../../pnpm-lock.yaml", "../../../pnpm-workspace.yaml", "../../../.browserslistrc", "../../../browserslist-data.lock.json", "../../../chromapm.lock.json", "../../../chromapm.plan.jsonc", "../../../pants.toml", "../../config/oxlint/src/**", "../../config/oxlint/package.json", "../../config/oxlint/tsconfig.json", "../../config/oxlint/rolldown.node.config.ts", "../../oxlint-plugin/*/src/**", "../../oxlint-plugin/*/package.json", "../../oxlint-plugin/*/tsconfig.json", "../../oxlint-plugin/*/rolldown.node.config.ts"],
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME", "MVM_BACKEND", "XDG_CONFIG_HOME", "XDG_DATA_HOME", "XDG_STATE_HOME"],
-    timeout=900,
     tags=["manual"],
-    log_output=True,
 )

@@ -122,11 +122,11 @@ so mutation testing selects each module's tests automatically.
 mise run //package/upstream-fork/p-limit:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
-mise run //package/upstream-fork/p-limit.fuzz:fuzz
+pants --no-pantsd run //package/upstream-fork/p-limit.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-mise run //package/upstream-fork/p-limit.fuzz:fuzz:coverage
+pants --no-pantsd run //package/upstream-fork/p-limit.fuzz:fuzz.coverage
 
 # Container-isolated mutation testing
-mise run //package/upstream-fork/p-limit:test:mutation
+pants --no-pantsd run //package/upstream-fork/p-limit:test.mutation
 ```

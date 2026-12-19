@@ -1145,7 +1145,7 @@ the launcher behind it learns the tree from the path it was started under.
 A folder is a toolchain project when `chromapm.plan.jsonc` exists at it or at the closest directory above it;
 a folder without one is never asked about.
 A worktree that has the plan but no `chromapm` link yet (nothing installed)
-is a failed lookup whose notice names `mise run chromapm:install`.
+is a failed lookup whose notice names `pants --no-pantsd run //:chromapm.install`.
 The program prints the pinned answer of `package/chromapm/cli/README.md`:
 the worktree's exposure directory,
 the `PATH` directories,
@@ -1157,14 +1157,14 @@ The whole pinned shape is checked:
 an answer of another shape fails the lookup instead of being half-read.
 
 No program of the machine is looked up for the lookup itself:
-`mise run chromapm:install` links `chromapm` into the worktree,
+`pants --no-pantsd run //:chromapm.install` links `chromapm` into the worktree,
 and that link is the only program run.
 
 The answer is kept for the session.
 It is asked again only when it may have changed:
 two seconds or more after a failure,
 or two seconds or more after the last answer when a server of the file's language is missing
-(the user may have run `mise run chromapm:install`).
+(the user may have run `pants --no-pantsd run //:chromapm.install`).
 A folder the toolchain does not serve stays that way until the application restarts.
 The one run has a limit of 10 seconds (`TIME_LIMIT`),
 and it runs on the language thread,
@@ -1222,7 +1222,7 @@ that the toolchain lookup could not be used for the folder,
 the remedy,
 and the lookup's own message.
 The remedy names the commands the user runs
-(`chromapm bin --json` at the worktree root and `mise run chromapm:install` when nothing is installed yet);
+(`chromapm bin --json` at the worktree root and `pants --no-pantsd run //:chromapm.install` when nothing is installed yet);
 the application never repairs the toolchain.
 A lookup that does not finish in 10 seconds is stopped and reported the same way.
 A sandbox that cannot be set up is not a lookup failure:
@@ -5120,7 +5120,7 @@ The guard tool stops keeping lines,
 stops waiting for the end of the stream,
 and reports the lines on a clean shutdown,
 and observes the named test fail each time.
-`mise run //package/ide/app:inspect:log-stall <cache> [cargo] [seconds]`
+`pants --no-pantsd run //package/ide/app:inspect.log-stall -- <cache> [cargo] [seconds]`
 runs the IDE in the nested compositor with every application record on
 and its standard output on a FIFO that is never read,
 moves the caret with key presses for 30 s,
@@ -5233,7 +5233,7 @@ sets these variables for the task:
   which otherwise equals the whole CPUs of the bound.
 
 For example,
-`IDE_CONTAINER_CPUS=2 IDE_CONTAINER_MEMORY=2g mise run //package/ide/app:test` reproduces the
+`IDE_CONTAINER_CPUS=2 IDE_CONTAINER_MEMORY=2g pants --no-pantsd run //package/ide/app:test` reproduces the
 fixed bound of 2 GiB and 2 CPUs that the tasks used before 2026-10-18.
 A value that does not match its form stops the task with a message that names the variable and the accepted form.
 The container tasks print the bound they use on standard error before they start the container.
@@ -5339,7 +5339,7 @@ and `module.stripTypeScriptTypes` accepts each of them.
 
 ### Running the tests
 
-`mise run //package/ide/app:test` runs every library and integration test.
+`pants --no-pantsd run //package/ide/app:test` runs every library and integration test.
 `test:wrap` runs the soft-wrap tests,
 which `test` already contains,
 so running both repeats them.
@@ -5348,8 +5348,8 @@ Run only the tests a change can reach.
 `test:native` takes one as well:
 
 ```text
-mise run //package/ide/app:test 'test(/wrap/)'
-mise run //package/ide/app:test 'not test(/every_row_of_real_source/)'
+pants --no-pantsd run //package/ide/app:test -- 'test(/wrap/)'
+pants --no-pantsd run //package/ide/app:test -- 'not test(/every_row_of_real_source/)'
 ```
 
 With a filter the run does not stop at the first failure.
@@ -5453,7 +5453,7 @@ has the same shape and passed in every run here.
 
 ### Frame cadence check
 
-`mise run //package/ide/app:inspect:cadence <scenario> <project> <file> [profile] [size] [steps]` records what
+`pants --no-pantsd run //package/ide/app:inspect.cadence -- <scenario> <project> <file> [profile] [size] [steps]` records what
 the window shows while an input stream runs.
 It builds the application binary of the profile (`debug` by default,
 or `release`) in the bounded container,
@@ -6515,7 +6515,7 @@ What changes:
 
 ### Bundle checks
 
-`mise run //package/ide/app:inspect:bundle [file] [runtime] [only]` checks a single executable,
+`pants --no-pantsd run //package/ide/app:inspect.bundle -- [file] [runtime] [only]` checks a single executable,
 `dist/monochromatic-ide` by default,
 against the runtime directory it was built from,
 `target/release/runtime` by default,
@@ -6585,7 +6585,7 @@ with each scanline's PNG filter undone before sampling.
 `RUST_LOG` is given to the application alone,
 because the compositor reads it too.
 
-`mise run //package/ide/app:inspect:bundle-guards [file] [runtime] [only]` damages one copy per case
+`pants --no-pantsd run //package/ide/app:inspect.bundle-guards -- [file] [runtime] [only]` damages one copy per case
 and requires the matching checks to fail on it while the unrelated ones still pass:
 a cleared executable bit,
 and one changed byte inside the embedded SQL highlighting rules,

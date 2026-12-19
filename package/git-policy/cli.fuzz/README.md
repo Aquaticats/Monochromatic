@@ -565,7 +565,7 @@ which is why a seed's name is the scenario it must spell.
 
 ## Campaigns
 
-`mise run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
+`pants --no-pantsd run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
 then fuzzes each target for 30 seconds without host mounts under the shared container bounds
 (`defaultContainerLimits`,
@@ -583,7 +583,7 @@ The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.
 A longer campaign passes the time per target after the task name,
-for example `mise run //package/git-policy/cli.fuzz:smoke -- --seconds-per-target=1800`;
+for example `pants --no-pantsd run //package/git-policy/cli.fuzz:smoke -- --seconds-per-target=1800`;
 the value is a whole number of seconds from 1 to 86,400,
 and the manifest in the evidence directory records it.
 `--targets=<name,...>` limits the run to the named targets.

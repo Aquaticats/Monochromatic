@@ -79,14 +79,14 @@ The installed tools and their sources of truth are described in:
 
 ```sh
 # doc/runbook/pants.md: check the lock and the installed tools
-mise run chromapm:list
+pants --no-pantsd run //:chromapm.list
 # doc/runbook/pants.md: install or repair from the locked asset
-mise run chromapm:install -- --frozen-lockfile
+pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 ```
 
-`mise run chromapm:install -- --frozen-lockfile` verifies the downloaded asset against `chromapm.lock.json`,
+`pants --no-pantsd run //:chromapm.install -- --frozen-lockfile` verifies the downloaded asset against `chromapm.lock.json`,
 replaces a missing or damaged version directory and rebuilds the `.cache/chromapm-bin/pants` link.
-`mise run chromapm:lock:check` verifies the plan and lock offline.
+`pants --no-pantsd run //:chromapm.lock.check` verifies the plan and lock offline.
 
 ## When Pants does not start
 
@@ -108,7 +108,7 @@ and that `pants.toml` names a version matching the lock.
 
     ```sh
     # doc/runbook/pants.md: drop the removed row from the lock
-    mise run chromapm:install -- --lockfile-only --offline
+    pants --no-pantsd run //:chromapm.install -- --lockfile-only --offline
     ```
 
     This keeps every other row's version and artifacts.
@@ -116,7 +116,7 @@ and that `pants.toml` names a version matching the lock.
 
     ```sh
     # doc/runbook/pants.md: remove the exposure link and rebuild links from the lock
-    mise run chromapm:install -- --frozen-lockfile
+    pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
     ```
 
     The report names the removed `pants` exposure link.

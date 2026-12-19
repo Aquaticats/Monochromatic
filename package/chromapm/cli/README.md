@@ -3266,7 +3266,7 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   so the words for a refused shadow belong to the check that shadow makes on its own start
   (`tests/never_start_another_shadow/launchers_that_must_not_start_themselves.rs` runs the pair through).
   A tree that has not run `install` since these rules shipped still has the launcher binary it had,
-  and such a binary exits 127 for a record that names a deleted folder until `mise run chromapm:install`
+  and such a binary exits 127 for a record that names a deleted folder until `pants --no-pantsd run //:chromapm.install`
   or `chromapm install` runs in that tree
   (that run places the newest binary and rewrites the record from `current`).
   The rule above fixes the binary a launcher is placed *with*,
@@ -5273,7 +5273,7 @@ and each section's "first shipped" line names a release at or before the one bei
 ## Checks
 
 ```bash
-mise run //package/chromapm/cli:format:rust
+pants --no-pantsd run //package/chromapm/cli:format.rust
 mise run //package/chromapm/cli:lint
 mise run //package/chromapm/cli:lint:types
 mise run //package/chromapm/cli:lint:clippy
@@ -5282,7 +5282,7 @@ mise run //package/chromapm/cli:test:debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `mise run //package/chromapm/cli:format:rust -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //package/chromapm/cli:format.rust -- --check` prints every file it would rewrite,
 changing nothing.
 As of 9a8cfa9b63 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 168 files and 917 hunks.

@@ -16,7 +16,7 @@
  `--fastly-api-token`, which would put it in `ps` (VETTING, condition 6).
 
  Run through
-`mise run //package/ssg/aquati.cat:publish:fastly -- --build <id> [--service <id>] [--local]`.
+`pants --no-pantsd run //package/ssg/aquati.cat:publish.fastly -- --build <id> [--service <id>] [--local]`.
  */
 
 import {
@@ -304,7 +304,7 @@ async function readManifestFile({
   }
   catch (error) {
     throw new Error(
-      `publish:fastly could not read ${manifestPath} for build ${build}. Run the manifest task over a build first: mise run //package/ssg/aquati.cat:publish:manifest -- --build ${build}. Nothing was published.`,
+      `publish:fastly could not read ${manifestPath} for build ${build}. Run the manifest task over a build first: pants --no-pantsd run //package/ssg/aquati.cat:publish.manifest -- --build ${build}. Nothing was published.`,
       { cause: error, },
     );
   }

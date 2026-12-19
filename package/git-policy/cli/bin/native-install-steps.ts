@@ -210,7 +210,7 @@ export function installSteps({
       program: 'pants',
       args: [
         '--no-pantsd',
-        'export-codegen',
+        'run',
         '//:chromapm.install',
       ],
       repository,

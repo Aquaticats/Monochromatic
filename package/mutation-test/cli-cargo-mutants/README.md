@@ -16,7 +16,7 @@ The inventory of other cargo-mutants scripts and the plan to fold their neutral 
 
 ```bash
 # mise task: any Rust product, with its own campaign task
-mise run //package/mutation-test/cli-cargo-mutants:campaign:parallel -- \
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.parallel -- \
   --task //package/some/cli:mutation:scoped --tag-env SOME_IMAGE_TAG \
   --image-repository localhost/some-test --from-tag development \
   --scope-prefix src/ <label> <file.rs>...
@@ -237,7 +237,7 @@ Two files that collapse to one unit name make the launch fail before anything st
 ## Slot limiter
 
 ```bash
-mise run //package/mutation-test/cli-cargo-mutants:campaign:gate-slot -- mise run //package/some/cli:test:container
+pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.gate-slot -- mise run //package/some/cli:test:container
 ```
 
 The limiter holds no lock.

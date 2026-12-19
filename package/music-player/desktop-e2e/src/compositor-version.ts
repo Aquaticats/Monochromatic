@@ -189,7 +189,7 @@ export function compositorVersionProblem(
    */
   const need = `the checks need compositor ${first} or newer (${headless ? headlessReason : ''}${controls}${
     headless ? ' come with them' : ''
-  }). Install the current one with "node package/monorepo-task/core-exec/src/chromapm.ts update cargo:monochromatic-nested-wayland-session" and then "pants --no-pantsd export-codegen //:chromapm.install", or set E2E_COMPOSITOR `
+  }). Install the current one with "node package/monorepo-task/core-exec/src/chromapm.ts update cargo:monochromatic-nested-wayland-session" and then "pants --no-pantsd run //:chromapm.install", or set E2E_COMPOSITOR `
     + `to a build of package/nested-wayland-session/cli${headless ? visibleWayOut : ''}`;
   if (version.length === 0)
     return `the compositor ${path} printed no version ("${output.trim()}"); ${need}`;

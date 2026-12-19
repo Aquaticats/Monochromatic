@@ -62,7 +62,7 @@ Prerequisites for a fresh machine and a fresh checkout:
      which the typed tool plan declares as `npm:wrangler` and `chromapm.lock.json` records.
 
     ```sh
-    mise run chromapm:install
+    pants --no-pantsd run //:chromapm.install
     ```
 
     Expected:

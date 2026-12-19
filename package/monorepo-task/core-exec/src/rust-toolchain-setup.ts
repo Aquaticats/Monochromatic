@@ -88,7 +88,7 @@ const COMPONENTS_VARIABLE = 'RUST_COMPONENTS';
 /**
  What a person does when the lock records no toolchain, which is the same remedy the other readers of the lock give.
  */
-const REMEDY = 'Re-resolve the lock with `pants --no-pantsd export-codegen //:chromapm.update`, then run this step again';
+const REMEDY = 'Re-resolve the lock with `pants --no-pantsd run //:chromapm.update`, then run this step again';
 
 //endregion The lock's row and the step's name for it
 
@@ -130,7 +130,7 @@ function wordsOfInput(text: string,): readonly string[] {
 
  A name the row does not declare ends the step instead of reaching `rustup`: the row is what a lock records about its
  toolchain, and a job that installed a component no row names would leave the next run of
- `pants --no-pantsd export-codegen //:chromapm.update` describing a toolchain that is not the one the job builds with.
+ `pants --no-pantsd run //:chromapm.update` describing a toolchain that is not the one the job builds with.
 
  @param lock - The parsed lock
 
@@ -174,7 +174,7 @@ async function addRequestedComponents(
   for (const component of requested) {
     if (!declared.includes(component,))
       failWith({
-        message: `::error::This job asks for the Rust component ${component}, and ${RUST_COMPONENTS_ROW} of ${LOCK_PATH} declares ${JSON.stringify(recorded,) ?? 'nothing'}. A component the lock does not declare would be installed by a job the lock describes without it, so the step installs nothing until the row names it; add it with 'pants --no-pantsd export-codegen //:chromapm.update', or ask for one of the components the row names.`,
+        message: `::error::This job asks for the Rust component ${component}, and ${RUST_COMPONENTS_ROW} of ${LOCK_PATH} declares ${JSON.stringify(recorded,) ?? 'nothing'}. A component the lock does not declare would be installed by a job the lock describes without it, so the step installs nothing until the row names it; add it with 'pants --no-pantsd run //:chromapm.update', or ask for one of the components the row names.`,
         status: 1,
       },);
   }

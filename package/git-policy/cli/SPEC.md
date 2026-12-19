@@ -9475,7 +9475,7 @@ of which the two that rewrite link layouts in place are the service's work whene
   A failed install,
   a timeout or a missing program never fails the add:
   the line names the reason and names the task the worktree's own layout has,
-  `pants --no-pantsd export-codegen //:chromapm.install` in a checkout of this release and `pants --no-pantsd export-codegen //:chromapm.install` in one older than the
+  `pants --no-pantsd run //:chromapm.install` in a checkout of this release and `pants --no-pantsd run //:chromapm.install` in one older than the
   rename.
   The worktree keeps the copied launchers until the repair runs,
   which is what the add itself left between the copy and the repair.
@@ -30253,12 +30253,12 @@ Before release readiness:
 
 - the package README exists and matches this interface;
 - Clippy reports no warning and the crate's tests pass in the bounded container
-  (`pants --no-pantsd export-codegen //package/git-policy/cli:native.test.container`),
+  (`pants --no-pantsd run //package/git-policy/cli:native.test.container`),
   which compiles with the Rust toolchain `chromapm.lock.json` records:
   the container image installs `.tools.rust.version` through pacman's `rustup`
   (`native-test-base.Containerfile`),
   `bin/native-test-base.ts` passes that name as the build argument `RUST_TOOLCHAIN`,
-  `pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image` prints the compiler's own version line,
+  `pants --no-pantsd run //package/git-policy/cli:test.git-image` prints the compiler's own version line,
   and the image tag covers the name,
   so a lock that moves the date builds a new base;
   Clippy also runs the Rust toolchain `chromapm.lock.json` records

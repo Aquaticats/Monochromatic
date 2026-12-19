@@ -102,10 +102,10 @@ instead of reporting a write that changed nothing.
 
 ```sh
 # Write changes
-mise run catalog:tighten
+pants --no-pantsd run //:catalog.tighten
 
 # Preview without writing
-mise run catalog:tighten -- --dry-run
+pants --no-pantsd run //:catalog.tighten -- --dry-run
 ```
 
 Or directly:

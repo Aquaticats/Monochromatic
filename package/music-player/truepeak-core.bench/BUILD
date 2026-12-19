@@ -21,18 +21,11 @@ adhoc_tool(
 
 # task //package/music-player/truepeak-core.bench:run
 # Workspace: run tasks execute in the checkout and are never cached
-adhoc_tool(
+run_shell_command(
     name="run",
-    runnable="//:cargo",
-    args=["run", "--release", "--bin", "truepeak-core-bench", "--"],
+    command="exec cargo run --release --bin truepeak-core-bench -- \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/music-player/truepeak-core.bench:lint

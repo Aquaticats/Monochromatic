@@ -223,7 +223,7 @@ In an existing checkout,
 run the following command to install the locked versions.
 
 ```sh
-mise run chromapm:install -- --frozen-lockfile
+pants --no-pantsd run //:chromapm.install -- --frozen-lockfile
 ```
 
 The task selects the newest complete local installation at or above the locked version.
@@ -245,11 +245,11 @@ Use `chromapm update` to regenerate `chromapm.lock.json` and review its diff.
 The global plan and lock have the same filenames under
 `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/toolchain/`.
 
-- `mise run chromapm:list` compares installed tools with the project lock.
-- `mise run chromapm:outdated` previews upstream changes.
-- `mise run chromapm:update -- cargo:monochromatic-git-policy-cli` updates just the Git wrapper.
-- `mise run chromapm:lock:check` checks the plan and lock offline.
-- `mise run chromapm:install:global` installs tools for this account.
+- `pants --no-pantsd run //:chromapm.list` compares installed tools with the project lock.
+- `pants --no-pantsd run //:chromapm.outdated` previews upstream changes.
+- `pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli` updates just the Git wrapper.
+- `pants --no-pantsd run //:chromapm.lock.check` checks the plan and lock offline.
+- `pants --no-pantsd run //:chromapm.install.global` installs tools for this account.
 - `chromapm add --global cargo:fastmod` adds a global tool.
 - `chromapm bin --json` prints the executable paths used by the IDE.
 - [The Pants runbook](doc/runbook/pants.md) covers Pants's installed location,
@@ -278,13 +278,13 @@ Never invoke raw tools (`tsc`,
 mise run build
 
 # Run all tests (unit + browser + e2e)
-mise run test
+pants --no-pantsd run //:test
 
 # Build then test (use this after editing source)
-mise run buildAndTest
+pants --no-pantsd run //:buildAndTest
 
 # Build and test a specific file
-mise run buildAndTest -- package/async-time/core/src/wait.unit.test.ts
+pants --no-pantsd run //:buildAndTest -- package/async-time/core/src/wait.unit.test.ts
 
 # Lint all files (oxlint, dprint, markdown, rust, detekt)
 mise run lint
@@ -297,7 +297,7 @@ mise run validate
 
 # Watch mode
 mise run watch:build
-mise run watch:test
+pants --no-pantsd run //:watch.test
 ```
 
 Run a task in a specific package with the monorepo path prefix:

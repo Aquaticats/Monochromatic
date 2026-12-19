@@ -88,18 +88,11 @@ adhoc_tool(
 
 # task //package/pnpm-shadow/cli:format:rust
 # Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
+run_shell_command(
     name="format.rust",
-    runnable="//:cargo",
-    args=["fmt"],
+    command="exec cargo fmt \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //package/pnpm-shadow/cli:test

@@ -1,5 +1,5 @@
 /**
- Logic of `pants --no-pantsd export-codegen //:chromapm.timer.install`: renders the versioned systemd unit files of the
+ Logic of `pants --no-pantsd run //:chromapm.timer.install`: renders the versioned systemd unit files of the
  daily update into
  `~/.config/systemd/user` and enables the timer (never the service).
 

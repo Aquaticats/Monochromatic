@@ -375,7 +375,7 @@ Fixture-based tests cover all rules plus autofix verification,
 and focused utility tests cover chain and indentation helpers:
 
 ```bash
-mise run buildAndTest -- package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts
+pants --no-pantsd run //:buildAndTest -- package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts
 mise run //package/oxlint-plugin/stylistic:test:unit
 ```
 

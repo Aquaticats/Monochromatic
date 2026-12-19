@@ -41,25 +41,25 @@ and sinon integration.
 
 ```bash
 # Build all packages, then run all tests (unit + browser + e2e)
-mise run buildAndTest  # alias: bt
+pants --no-pantsd run //:buildAndTest
 
 # Build, then run a specific unit test file
-mise run buildAndTest -- package/async-time/core/src/wait.unit.test.ts
+pants --no-pantsd run //:buildAndTest -- package/async-time/core/src/wait.unit.test.ts
 
 # Run tests only when dist is already fresh
-mise run test          # alias: t
+pants --no-pantsd run //:test
 
 # Watch mode
-mise run watch:test    # alias: tW
+pants --no-pantsd run //:watch.test
 ```
 
 **Required for unit tests**:
 unit tests import package code from built `dist`.
 A package with no build task in its `mise.toml` is exempt,
 because it ships no artifact.
-Run `mise run buildAndTest` after source changes,
+Run `pants --no-pantsd run //:buildAndTest` after source changes,
 including when narrowing to one file,
-because `mise run test` alone can exercise stale artifacts.
+because `pants --no-pantsd run //:test` alone can exercise stale artifacts.
 Use a package-scoped test task only after the same verification sequence rebuilt its artifact.
 Harness self-tests also import built output;
 source/built interoperability tests are deliberate exceptions,
@@ -72,14 +72,14 @@ Build the image first with `mise run prepare:playwright`.
 
 ```bash
 # Run browser tests (all browsers)
-mise run test:browser
+pants --no-pantsd run //:test.browser
 
 # Run browser tests for a specific browser
-mise run test:browser:chromium
-mise run test:browser:firefox
+pants --no-pantsd run //:test.browser.chromium
+pants --no-pantsd run //:test.browser.firefox
 
 # Run e2e tests
-mise run test:e2e
+pants --no-pantsd run //:test.e2e
 ```
 
 Playwright configuration lives in `playwright.browser.config.ts` and `playwright.e2e.config.ts`.
