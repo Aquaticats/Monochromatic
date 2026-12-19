@@ -1,5 +1,5 @@
 outside-standing	1c	b3-8-flex	4	wait-for-slot	2026-11-29T21:56:12-05:00	2026-11-29T21:56:12-05:00	0.000	host-clock
-holding /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one
+holding ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one
 Running as unit: run-p3605735-i7868561.scope; invocation ID: <identifier>
 == the image and its toolchain
 image CachyOS 20261122.0.629543

@@ -1,7 +1,7 @@
 both slots are held; waiting 20 s
 both slots are held; waiting 20 s
 outside-standing	1d	b3-8-flex	4	wait-for-slot	2026-11-29T22:28:51-05:00	2026-11-29T22:29:31-05:00	40.000	host-clock
-holding /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one
+holding ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one
 Running as unit: run-p3980037-i8162683.scope; invocation ID: <identifier>
 == the image and its toolchain
 image CachyOS 20261122.0.629543

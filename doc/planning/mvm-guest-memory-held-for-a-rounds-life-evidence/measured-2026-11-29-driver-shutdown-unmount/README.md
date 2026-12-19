@@ -204,7 +204,7 @@ each of which the round ran through the driver's own helpers (`mvm push`,
 #    (the driver's own `copyWrapperSnapshot`, package/git-policy/cli/bin/native-wrapper-snapshot.ts)
 # 2. the container build, while holding one of the two slot files
 flock --exclusive --nonblocking --conflict-exit-code 200 \
-  /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
+  ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
   systemd-run --user --scope --slice=agent-work.slice --property=MemoryMax=18G \
     --property=CPUQuota=500% --property=TasksMax=4096 --property=IOWeight=1 \
     --property=RuntimeMaxSec=14400 --expand-environment=no -- \
@@ -234,7 +234,7 @@ mvm --backend ovh exec <guest> -- sudo --non-interactive -- sh -ec \
 CLI_GIT_ZFS_SHUTDOWN_UNMOUNT_GUEST=mvm-<guest> \
 CLI_GIT_ZFS_SWEEP_POOL=zfsshutdownunmount \
 CLI_GIT_ZFS_SWEEP_SBIN=/opt/openzfs-2.4.4/sbin \
-CLI_GIT_ZFS_SWEEP_CHECKOUT=/home/shutdown-unmount/checkout \
+CLI_GIT_ZFS_SWEEP_CHECKOUT=~/checkout \
   <the pushed native_binary> --nocapture --test-threads 1 the_shutdown_unmount_guest_arm
 ```
 

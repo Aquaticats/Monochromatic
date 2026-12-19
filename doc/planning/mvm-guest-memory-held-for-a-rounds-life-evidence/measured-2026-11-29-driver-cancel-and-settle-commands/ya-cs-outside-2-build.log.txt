@@ -117,7 +117,7 @@ cargo-ended 2026-11-30T04:30:18+00:00
 ++ grep --text --only-matching --fixed-strings /opt/grammar-commands /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/2dbcff92bafaaf2e/out/native_candidates-2dbcff92bafaaf2e
 ++ wc --lines
 + cratehits=30
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/2dbcff92bafaaf2e/out/native_candidates-2dbcff92bafaaf2e
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/2dbcff92bafaaf2e/out/native_candidates-2dbcff92bafaaf2e
 ++ wc --lines
 + hosthits=0
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/2dbcff92bafaaf2e/out/native_candidates-2dbcff92bafaaf2e size=8592952 sha256=b74e4432e6530242a00612614c1e5f5e411c23f96e633ce4cbe4d86679bb5690 floor=GLIBC_2.39 crate-path-hits=30 host-path-hits=0
@@ -137,7 +137,7 @@ cargo-ended 2026-11-30T04:30:18+00:00
 ++ grep --text --only-matching --fixed-strings /opt/grammar-commands /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/3f908f64b5174fe1/out/git_policy_cli-3f908f64b5174fe1
 ++ wc --lines
 + cratehits=120
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/3f908f64b5174fe1/out/git_policy_cli-3f908f64b5174fe1
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/3f908f64b5174fe1/out/git_policy_cli-3f908f64b5174fe1
 ++ wc --lines
 + hosthits=72
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/3f908f64b5174fe1/out/git_policy_cli-3f908f64b5174fe1 size=92803192 sha256=606073833071e0163deb8e311253a5d1424153a237483f758bad7bdc263d4e76 floor=GLIBC_2.39 crate-path-hits=120 host-path-hits=72
@@ -157,7 +157,7 @@ cargo-ended 2026-11-30T04:30:18+00:00
 ++ grep --text --only-matching --fixed-strings /opt/grammar-commands /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/751427016c2aec9b/out/monochromatic_git_policy_cli-751427016c2aec9b
 ++ wc --lines
 + cratehits=0
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/751427016c2aec9b/out/monochromatic_git_policy_cli-751427016c2aec9b
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/751427016c2aec9b/out/monochromatic_git_policy_cli-751427016c2aec9b
 ++ wc --lines
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/751427016c2aec9b/out/monochromatic_git_policy_cli-751427016c2aec9b size=873032 sha256=330c16f5518fe289c2bcefdfabb94a94534fb16496bdbe51ad71e77c764c24c1 floor=GLIBC_2.39 crate-path-hits=0 host-path-hits=0
 + hosthits=0
@@ -177,7 +177,7 @@ cargo-ended 2026-11-30T04:30:18+00:00
 ++ grep --text --only-matching --fixed-strings /opt/grammar-commands /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d81e5012f46d17eb/out/native_binary-d81e5012f46d17eb
 ++ wc --lines
 + cratehits=29
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d81e5012f46d17eb/out/native_binary-d81e5012f46d17eb
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d81e5012f46d17eb/out/native_binary-d81e5012f46d17eb
 ++ wc --lines
 + hosthits=1
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/d81e5012f46d17eb/out/native_binary-d81e5012f46d17eb size=18367768 sha256=1d9f14f6c32747ca00aa94b1287be26e566d7ffca617c10566284ce9847a6adc floor=GLIBC_2.39 crate-path-hits=29 host-path-hits=1
@@ -197,7 +197,7 @@ cargo-ended 2026-11-30T04:30:18+00:00
 ++ grep --text --only-matching --fixed-strings /opt/grammar-commands /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
 ++ wc --lines
 + cratehits=103
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
 ++ wc --lines
 /opt/grammar-commands/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli size=32543048 sha256=ca92b9dea59082b3219cf3e789b525a299722394d8abba1625b76dec313028e2 floor=GLIBC_2.39 crate-path-hits=103 host-path-hits=0
 == the artifacts tarball, at their paths under the crate root

@@ -292,7 +292,7 @@ build-ended 2026-11-29T00:26:17+00:00
 ++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
 ++ wc --lines
 + cratehits=101
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
 ++ wc --lines
 + hosthits=0
 ++ grep --text --only-matching --fixed-strings x86_64-unknown-linux-gnu /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/monochromatic-git-policy-cli
@@ -317,7 +317,7 @@ build-ended 2026-11-29T00:26:17+00:00
 ++ grep --text --only-matching --fixed-strings /opt/git-policy-cli-lock /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
 ++ wc --lines
 + cratehits=28
-++ grep --text --only-matching --fixed-strings /home/user/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
+++ grep --text --only-matching --fixed-strings ~/Monochromatic /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
 ++ wc --lines
 + hosthits=1
 ++ grep --text --only-matching --fixed-strings x86_64-unknown-linux-gnu /opt/git-policy-cli-lock/package/git-policy/cli/target/x86_64-unknown-linux-gnu/release/build/monochromatic-git-policy-cli/0f4f273a8a7c8f7e/out/native_binary-0f4f273a8a7c8f7e
