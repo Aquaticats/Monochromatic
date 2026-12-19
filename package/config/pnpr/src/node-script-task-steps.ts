@@ -68,7 +68,13 @@ async function environmentWithExistingModuleBins({ env, }: {
       return true;
     }
     catch (error) {
-      if (Error.isError(error) && 'code' in error && error.code === 'ENOENT') {
+      if (!Error.isError(error)) {
+        throw error;
+      }
+      if (!('code' in error)) {
+        throw error;
+      }
+      if (error.code === 'ENOENT') {
         return false;
       }
       throw error;
@@ -77,7 +83,10 @@ async function environmentWithExistingModuleBins({ env, }: {
   return {
     ...env,
     [pathKey]: entries
-      .filter(function kept(entry: string, index: number,) {
+      .filter(function kept(
+        _entry: string,
+        index: number,
+      ) {
         return keep[index] === true;
       },)
       .join(delimiter,),
@@ -97,11 +106,17 @@ async function environmentWithExistingModuleBins({ env, }: {
 
  @returns task body with no shell wrapper
  */
-function nodeScriptTaskStep({ script, args, }: {
+function nodeScriptTaskStep({
+  script,
+  args,
+}: {
   readonly script: string;
   readonly args: readonly string[];
 },): NodeScriptTaskStep {
-  return async function runNodeScript({ cwd, env, }: {
+  return async function runNodeScript({
+    cwd,
+    env,
+  }: {
     readonly cwd: string;
     readonly env: Readonly<NodeJS.ProcessEnv>;
   },): Promise<void> {
@@ -123,12 +138,16 @@ function nodeScriptTaskStep({ script, args, }: {
     /**
      Exit status and signal once the child closes.
      */
-    const [code, signal,] = await once(
+    const closed: readonly unknown[] = await once(
       child,
       'close',
     );
+    /**
+     Exit status once the child closes.
+     */
+    const [code,] = closed;
     if (code !== 0) {
-      throw new Error(`${script} exited with ${String(code ?? signal)}`,);
+      throw new Error(`${script} exited with ${String(code)}`,);
     }
   };
 }
