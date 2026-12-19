@@ -12,6 +12,7 @@
  @module
  */
 
+import { spawn, } from 'node:child_process';
 import {
   mkdtemp,
   open,
@@ -27,7 +28,6 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
-import spawn, { SubprocessError, } from 'nano-spawn';
 
 import { writeWithProgress, } from '../dist/final/node/index.mjs';
 
@@ -48,11 +48,18 @@ const CHILD_PATH = join(
 const REJECTED_MARKER = 'writeWithProgress-rejected';
 
 /**
- How long a case lets the child end after the call rejects.
+ IPC message the child sends once writeWithProgress has rejected, so the deadline
+ below starts at the rejection rather than at the child's spawn: a loaded host
+ can spend several seconds starting Node before the child reaches the call.
+ */
+const REJECTED_MESSAGE_KIND = 'rejected';
 
- Aborting the poller lets it end after at most one poll interval; the rest is
- margin for a loaded host. A child still there at this deadline is killed by the
- case, which reports the deadline.
+/**
+ How long a case lets the child end after writeWithProgress rejects.
+
+ Aborting the poller lets it end after at most one 500 ms poll interval; the
+ rest is margin for a loaded host. A child still there at this deadline is
+ killed by the case, which reports the deadline.
  */
 const CHILD_EXIT_DEADLINE_MS = 5_000;
 
@@ -114,31 +121,41 @@ await describe({
             'ignore',
             output.fd,
             output.fd,
+            'ipc',
           ], },
         );
-        /**
-         The child process behind it, ended by this case if it does not end on
-         its own.
-         */
-        const childProcess = await child.nodeChildProcess;
         /**
          How the child ends, captured as a value whether it exits cleanly or
          fails.
          */
-        const ended = (async function settle(): Promise<{ readonly kind: 'answered'; } | { readonly kind: 'failed'; }> {
-          try {
-            await child;
-            return { kind: 'answered', };
-          }
-          catch (error: unknown) {
-            if (!(error instanceof SubprocessError))
-              throw error;
-            return { kind: 'failed', };
-          }
-        })();
+        const ended = new Promise<{ readonly kind: 'answered'; } | { readonly kind: 'failed'; }>((resolve,) => {
+          child.once('error', () => {
+            resolve({ kind: 'failed', },);
+          },);
+          child.once('close', (code,) => {
+            resolve({ kind: code === 0 ? 'answered' : 'failed', },);
+          },);
+        },);
+        /**
+         Whether the child reported that writeWithProgress rejected before it
+         ended.
+         */
+        const reportedRejection = new Promise<boolean>((resolve,) => {
+          child.on('message', (message: unknown,) => {
+            if (((typeof message) === 'object')
+              && (message !== null)
+              && ('kind' in message)
+              && (message.kind === REJECTED_MESSAGE_KIND)) {
+              resolve(true,);
+            }
+          },);
+          child.once('close', () => {
+            resolve(false,);
+          },);
+        },);
         await using _leavesNothingBehind = {
           async [Symbol.asyncDispose](): Promise<void> {
-            childProcess.kill('SIGKILL',);
+            child.kill('SIGKILL',);
             await ended;
             await output.close();
             await rm(
@@ -151,8 +168,22 @@ await describe({
           },
         };
 
+        if (!(await reportedRejection)) {
+          await ended;
+          /**
+           What the child printed before this case read it.
+           */
+          const printed = await readFile(
+            outputPath,
+            'utf8',
+          );
+          throw new Error(
+            `the child ended before writeWithProgress reported its rejection; its output was:\n${printed}`,
+          );
+        }
         /**
-         How the child ended, or the sentinel when the deadline passed first.
+         How the child ended, or the sentinel when the deadline after the
+         rejection passed first.
          */
         const outcome = await Promise.race([
           ended,
@@ -170,7 +201,7 @@ await describe({
         );
         if (outcome === STILL_RUNNING) {
           throw new Error(
-            `the child (pid ${String(childProcess.pid,)}) was still running ${String(CHILD_EXIT_DEADLINE_MS,)} ms after writeWithProgress rejected, so this case killed it: the progress poller's timer kept the process alive and the CLI would never exit. Its output was:\n${printed}`,
+            `the child (pid ${String(child.pid,)}) was still running ${String(CHILD_EXIT_DEADLINE_MS,)} ms after writeWithProgress rejected, so this case killed it: the progress poller's timer kept the process alive and the CLI would never exit. Its output was:\n${printed}`,
           );
         }
         expect(outcome.kind,).toBe('answered',);
