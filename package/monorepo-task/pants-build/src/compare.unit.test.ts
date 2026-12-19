@@ -111,6 +111,8 @@ run = "FOO=1 node x.js"
         'probe:path': { env: ['TASK_DEFINED_ONLY'], },
         'probe:ambient': { env: ['TASK_DEFINED_ONLY'], },
         'probe:own': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:wrapped': { env: ['TASK_DEFINED_ONLY'], },
+        'probe:nodeinline': { env: ['TASK_DEFINED_ONLY'], },
       },
     },
   },)}\n`,);
