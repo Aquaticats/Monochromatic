@@ -1,7 +1,7 @@
 /**
  The parts of a send-back of an ended agent into its own conversation: its branch, the session file its newest attempt wrote, the
  whole brief a new attempt reads, and the keys the coordinating session's handled and not-yet-merged files give up once the agent
- goes back.
+ goes back, including a handled entry that names a run folder.
 
  A send-back starts a new attempt under the same run name and branch, with the session file of the newest attempt and the turn
  cap sized from the runs. Nothing here signals a run or edits a branch.
@@ -16,6 +16,10 @@ import {
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { pid, } from 'node:process';
+import {
+  HANDLED_RUN_SEPARATOR,
+  keyInStateLine,
+} from './agent-watch-state-files.ts';
 import {
   SEND_BACK_HEAD,
   SEND_BACK_TAIL,
@@ -34,6 +38,7 @@ import {
   attemptsOfARun,
   SUMMARY_FILE_NAME,
 } from './newest-finished-run-of-a-name.ts';
+import { wordsInProse, } from './words-of-a-text.ts';
 
 //region Constants
 
@@ -367,6 +372,43 @@ async function wordFileTextOrNothing(file: string,): Promise<string | typeof NO_
 }
 
 /**
+ Says whether a line of a state file names one key, whether it holds the key alone or a handled entry naming a run folder.
+
+ @param line - one line of the state file
+
+ @param key - the key to look for
+
+ @returns whether the line names that key
+
+ @example
+ ```ts
+ const names = lineNamesKey({ line: 'copy-route\tcopy-route-1', key: 'copy-route' },);
+ ```
+ */
+function lineNamesKey({
+  line,
+  key,
+}: {
+  readonly line: string;
+  readonly key: string;
+},): boolean {
+  if (line === '') {
+    return false;
+  }
+  if (line.includes(HANDLED_RUN_SEPARATOR,)) {
+    /**
+     The key the handled entry names, before its run folder.
+     */
+    const entryKey = keyInStateLine(line,);
+    return (entryKey === key) || (keyOfRunName({ name: entryKey, },) === key);
+  }
+  return wordsInProse(line,)
+    .some(function isTheKey(word,) {
+      return (word === key) || (keyOfRunName({ name: word, },) === key);
+    },);
+}
+
+/**
  Removes one key from a file of keys, keeping every other line as it was, writes the result whole by renaming a new file into
  place, and leaves a missing file alone.
 
@@ -400,7 +442,10 @@ export async function removeKeyFromWordFile({
     '\n',
   )
     .filter(function isNotTheKey(line,) {
-      return (line !== '') && (line !== key);
+      return (line !== '') && !lineNamesKey({
+        line,
+        key,
+      },);
     },);
   /**
    The file written beside the state file, so no reader sees half of it.
