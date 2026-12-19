@@ -6506,3 +6506,21 @@ and the closure rule checked its file with no error.
 To undo,
 restore `/etc/apparmor.d/local/git.before-the-tmp-tempdir-rule-2026-12-18`
 as `/etc/apparmor.d/local/git` and reload `/etc/apparmor.d/git`.
+
+## Helium opens saved HTML reports (2026-12-18T18:42:07-05:00)
+
+The owner reported `ERR_ACCESS_DENIED` and asked "Change my apparmor rules permanently."
+The kernel denied a read of the same local report by `kstart` and `helium`.
+Codex added the following rule to both local overrides and reloaded both parent profiles.
+
+```apparmor
+# /etc/apparmor.d/local/helium and /etc/apparmor.d/local/kstart
+owner @{HOME}/temp/agent/*/keep/*.html r,
+```
+
+Both parents remained in enforce mode and both parser cache checks hit.
+The browser opened the original file.
+The [read and write checks](helium-agent-html-reports.md) cover the allowed HTML report,
+a denied log,
+a denied file outside `keep` and a denied append.
+No owner assessment after the reload is recorded.

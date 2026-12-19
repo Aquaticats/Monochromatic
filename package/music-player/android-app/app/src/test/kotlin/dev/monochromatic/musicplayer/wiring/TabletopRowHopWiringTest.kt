@@ -36,6 +36,7 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasClickAction
+import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -469,7 +470,14 @@ class TabletopRowHopWiringTest {
         }
         composeTestRule.waitForIdle()
         /** The band covering the deck's title as the case measures it, which the screen widens to the floor. */
-        val measured: TabletopBand = bandOver(INVENTED_DECK_TITLE)
+        val glyphs = composeTestRule.onNode(
+            hasTestTag("deck-heading-Title").and(hasText(INVENTED_DECK_TITLE)),
+            useUnmergedTree = true,
+        ).getUnclippedBoundsInRoot()
+        val measured = TabletopBand(
+            topPx = glyphs.top.value.roundToInt(),
+            bottomPx = glyphs.bottom.value.roundToInt(),
+        )
         /** The band the screen draws against: the measured one widened to the floor (E2, D110). */
         val cut: TabletopBand = dodged(measured)
         /** Pixels the band holds that carry a text color before it is handed over, which must be more than none. */

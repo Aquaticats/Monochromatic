@@ -3331,6 +3331,9 @@ importers:
       '@monochromatic-dev/toml-edit-core':
         specifier: workspace:*
         version: link:../../toml-edit/core
+      typescript:
+        specifier: 'catalog:'
+        version: 7.1.0-beta
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*

@@ -1,6 +1,6 @@
 [package]
 name = "musicplayer-native"
-version = "0.1.19"
+version = "0.1.20"
 edition = "2024"
 publish = false
 
@@ -25,8 +25,13 @@ name = "musicplayer_native"
 crate-type = ["cdylib"]
 
 [dependencies]
+paired-text = { path = "../../paired-text", version = "=0.1.0" }
 # Pure-Rust JNI bindings (no C).
 jni = { workspace = true }
+tracing = { workspace = true }
+
+# The host JVM runs the same text-layout bridge. Only Android loads the engine.
+[target.'cfg(target_os = "android")'.dependencies]
 
 # libopus via opus-rs 0.4: its opusic-sys backend bundles libopus 1.6.1 and
 # builds it from source with cmake on every platform. The same release as the
@@ -81,7 +86,6 @@ tokio = { workspace = true, features = ["rt", "sync", "macros"] }
 # logcat through ndk-sys 0.5, which does NOT request `-llog`, so build.rs links liblog; the
 # `api-30` feature is left OFF to keep min SDK 26.
 paranoid-android = { workspace = true }
-tracing = { workspace = true }
 tracing-subscriber = { workspace = true, features = ["env-filter"] }
 
 [profile.release]
