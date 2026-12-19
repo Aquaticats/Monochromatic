@@ -1,10 +1,9 @@
 # mvm creates ReactOS guests from nightly builds
 
 Status:
-in design,
-being settled with the owner question by question.
-Nothing is built.
-Only the owner declares the design accepted.
+the owner accepted this design on 2026-12-18,
+answering "Yes, build it" to the summary of it in the question tool.
+Nothing is built yet.
 
 ## What the owner decided
 
@@ -61,6 +60,18 @@ Only the owner declares the design accepted.
   One image,
   named `reactos`.
 
+- Fourth round,
+  answered 2026-12-18 in the question tool:
+  - `mvm run` gains `--image`,
+    for every image.
+  - When the newest nightly and the one before it both fail,
+    a create stops,
+    also when an older working template is installed.
+    That template is kept.
+    The recommendation was to use it and say so.
+  - The whole design:
+    "Yes, build it".
+
 ## What follows from those answers
 
 These were not asked,
@@ -75,7 +86,9 @@ Each is open to the owner's veto.
   It refuses a guest made without a screen and every rented machine,
   with the reason.
 - Only builds whose commit is on ReactOS's `master` are installed.
-- `mvm update` rebuilds the ReactOS template with the others.
+- `mvm update` renews ReactOS last,
+  and only when a ReactOS template is already installed.
+  Its failure is reported at the end and stops no other image.
 - A shared folder is not offered,
   because the file-sharing program mvm uses on Windows does not run on this system.
   `mvm push` and `mvm pull` go through the agent.
@@ -85,6 +98,61 @@ Each is open to the owner's veto.
   because the agent breaks double quotes otherwise.
 - A ReactOS guest cannot be restarted from inside.
   The README says so.
+
+## What a second read of this design changed
+
+A Claude Sonnet agent read the design and the code on 2026-12-18.
+It is the same vendor as the author,
+so it is a second pass and not an independent review.
+Adopted:
+
+- ReactOS is a third guest family beside Linux and Windows.
+  Every place that asks "is it Windows" becomes a choice between all families that refuses an unknown one,
+  because falling through to Linux or PowerShell fails silently.
+- `create` and `clone` both give it a SATA disk and move files through the agent,
+  never the shared folder,
+  where a push would report success and the file would not arrive.
+- Each install runs under a machine name and folder of its own.
+  Today every image uses the one name `template-setup`,
+  and the install that fails second destroys the other's machine.
+- A finished template is published under its build's name and never replaces a file.
+- An old template is removed only after a newer one is published,
+  never when it is one of the newest two,
+  and never when any guest's disk header names it or cannot be read.
+- "Newest" orders by version,
+  then by commit count.
+  One GitHub request for the latest commits of `master` answers for every candidate.
+  GitHub being unreachable counts as the listing being unreachable.
+- A build that failed is remembered until a newer one appears,
+  so the next create does not wait for it again.
+- The build used,
+  a build that failed and a check that failed are reported to MCP callers too,
+  not only in the command's log.
+- The screen setting is stored with the guest.
+  A clone keeps its source's setting,
+  and `--screen` beside `--from` is refused as `--network none` is.
+- The serial driver files are checked by fingerprint like the agent,
+  because `virtio-win.iso` is not pinned.
+- Every rented backend refuses `reactos` by name.
+  Only Hetzner does that for `windows` today.
+- A template is published only after a command returned through the agent
+  on the same devices mvm gives a guest.
+- Each `mvm exec` writes its own command file,
+  and the README says that `%` follows the rules of a command file.
+
+It also proved a fault mvm has today:
+`mvm update` renames a new template over the one that Linux and Windows guests still use as their backing file.
+A running guest is unaffected,
+but one opened again later,
+or copied while shut off,
+reads the new template's bytes under its old changes.
+The per-build names and the header check here are the fix for those images too.
+
+Correction:
+the first round of questions listed `run` among the commands Windows guests have.
+`mvm run` has no way to choose an image
+(`package/mvm/cli/src/index-parsers-cmds.ts`),
+so it reaches a Windows guest only as a copy of an existing one.
 
 ## Facts the design rests on
 
@@ -248,4 +316,4 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- None for the owner until the design review is read.
+- None for the owner.

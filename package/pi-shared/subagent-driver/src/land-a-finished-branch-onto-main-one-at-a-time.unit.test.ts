@@ -16,6 +16,7 @@ import {
   readFile,
   rm,
   stat,
+  symlink,
   writeFile,
 } from 'node:fs/promises';
 import {
@@ -56,6 +57,24 @@ const LOCK_HOLD_MILLISECONDS = 1_000;
  How long the test waits between two looks for a file a stand-in writes.
  */
 const LOOK_MILLISECONDS = 50;
+
+/**
+ The stand-in `file-enforcer` program: a server process that holds its working folder until its `--idle-seconds` time passes
+ and writes its PID to `STAND_IN_FILE_ENFORCER_READY` so the test can check that the landing waited for it to end.
+ */
+const STAND_IN_FILE_ENFORCER = String.raw`#!/usr/bin/env node
+const fs = require('node:fs');
+if (process.argv[2] === 'serve') {
+  let idle = Number(process.env.FILE_ENFORCER_IDLE_SECONDS || '120');
+  for (let at = 3; at < process.argv.length; at += 1) {
+    if (process.argv[at] === '--idle-seconds' && process.argv[at + 1]) idle = Number(process.argv[at + 1]);
+  }
+  if (process.env.STAND_IN_FILE_ENFORCER_READY) {
+    fs.writeFileSync(process.env.STAND_IN_FILE_ENFORCER_READY, String(process.pid));
+  }
+  setTimeout(function idleExit() { process.exit(0); }, idle * 1000);
+}
+`;
 
 /**
  A throwaway repository and the folders a landing of it uses.
@@ -192,12 +211,12 @@ async function makeFixture(): Promise<Fixture> {
     'stand-ins.log',
   );
   /**
-   The test's runtime folder.
+   The test's runtime folder, short and owner-only.
    */
-  const runtime = join(
-    home,
-    'runtime',
-  );
+  const runtime = await mkdtemp(join(
+    scratchRoot(),
+    'fr-',
+  ),);
   /**
    The test's temporary folder.
    */
@@ -211,7 +230,6 @@ async function makeFixture(): Promise<Fixture> {
     runs,
     state,
     bins,
-    runtime,
     temporary,
     join(
       repo,
@@ -236,8 +254,14 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
       String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
       'fi',
+      'if [ -n "$STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE" ]; then',
+      '  chmod 500 "$(dirname "$PWD")"',
+      'fi',
       'if [ -n "$STAND_IN_FAIL_CHECK" ]; then',
       String.raw`  case "$*" in *"$STAND_IN_FAIL_CHECK"*) printf 'Error: boom\n' >&2; exit 1 ;; esac`,
+      'fi',
+      'if [ -n "$STAND_IN_RUN_NODE_SCRIPT" ]; then',
+      String.raw`  node "$STAND_IN_RUN_NODE_SCRIPT" || exit 1`,
       'fi',
       'if [ -n "$STAND_IN_WAIT_FOR" ] && [ "$1" = "$STAND_IN_WAIT_FOR" ]; then',
       '  : > "$STAND_IN_STARTED"',
@@ -254,9 +278,42 @@ async function makeFixture(): Promise<Fixture> {
       'if [ -n "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ] && [ -e "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" ]; then',
       String.raw`  printf 'Error: %s is in the checked folder\n' "$STAND_IN_FAIL_WHEN_FILE_IS_HERE" >&2; exit 1`,
       'fi',
+      'if [ -n "$STAND_IN_START_FILE_ENFORCER_SERVER" ]; then',
+      String.raw`  case "$*" in *"//:check:files"*)`,
+      '    file-enforcer serve --root "$PWD" --idle-seconds "$FILE_ENFORCER_IDLE_SECONDS" </dev/null >/dev/null 2>&1 &',
+      '    i=0',
+      '    while [ ! -e "$STAND_IN_FILE_ENFORCER_READY" ] && [ "$i" -lt 500 ]; do sleep 0.02; i=$((i + 1)); done',
+      '    ;;',
+      '  esac',
+      'fi',
       'exit 0',
     ].join('\n',),
   },);
+  await writeProgram({
+    folder: bins,
+    name: 'pnpm',
+    body: [
+      String.raw`printf 'pnpm %s\n' "$*" >> "$STAND_IN_LOG"`,
+      'if [ -n "$STAND_IN_LINK_WORKSPACE" ]; then',
+      '  ln --symbolic --force --no-dereference ../packages/workspace-dep node_modules/workspace-dep',
+      'fi',
+      'exit 0',
+    ].join('\n',),
+  },);
+  await writeFile(
+    join(
+      bins,
+      'file-enforcer',
+    ),
+    STAND_IN_FILE_ENFORCER,
+  );
+  await chmod(
+    join(
+      bins,
+      'file-enforcer',
+    ),
+    0o700,
+  );
   await writeProgram({
     folder: bins,
     name: 'gh',
@@ -320,8 +377,30 @@ async function makeFixture(): Promise<Fixture> {
     runtime,
     temporary,
     async [Symbol.asyncDispose](): Promise<void> {
+      const deadline = Date.now() + 5_000;
+      /* oxlint-disable eslint/no-await-in-loop -- a stand-in server left behind by a failed check exits on its own after two
+         seconds, and removing its folder must wait for that so the test's own cleanup is not another failure. */
+      for (;;) {
+        try {
+          await rm(
+            path,
+            {
+              recursive: true,
+              force: true,
+            },
+          );
+          break;
+        }
+        catch (error) {
+          if (Date.now() >= deadline) {
+            throw error;
+          }
+          await wait(LOOK_MILLISECONDS,);
+        }
+      }
+      /* oxlint-enable eslint/no-await-in-loop */
       await rm(
-        path,
+        runtime,
         {
           recursive: true,
           force: true,
@@ -1050,6 +1129,265 @@ await describe({
         },);
         expect(subject.stdout.trim(),).toBe('feat(example): merge the red line branch',);
         expect(await loggedBy({ fixture, },),).not.toContain('gh issue',);
+      },
+    },),
+    it({
+      name: 'runs a check that imports a workspace dependency in the checks worktree, after its package links are relinked',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await mkdir(
+          join(
+            fixture.repo,
+            'packages',
+            'workspace-dep',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'packages',
+            'workspace-dep',
+            'package.json',
+          ),
+          JSON.stringify({
+            name: 'workspace-dep',
+            type: 'module',
+            main: 'index.js',
+          },),
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'packages',
+            'workspace-dep',
+            'index.js',
+          ),
+          'export const value = \'workspace dependency loaded\';\n',
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'pnpm-lock.yaml',
+          ),
+          'lockfileVersion: \'9.0\'\n',
+        );
+        await writeFile(
+          join(
+            fixture.repo,
+            'check-import.mjs',
+          ),
+          'import { value } from \'workspace-dep\';\nif (value !== \'workspace dependency loaded\') {\n  throw new Error(\'the workspace dependency did not load\');\n}\n',
+        );
+        await mkdir(
+          join(
+            fixture.repo,
+            'node_modules',
+          ),
+          { recursive: true, },
+        );
+        await symlink(
+          './.pnpm/broken/workspace-dep',
+          join(
+            fixture.repo,
+            'node_modules',
+            'workspace-dep',
+          ),
+        );
+        await gitIn({
+          fixture,
+          words: [
+            'add',
+            '--',
+            'packages',
+            'pnpm-lock.yaml',
+            'check-import.mjs',
+            'node_modules',
+          ],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'add the workspace dependency and its broken link',],
+          folder: fixture.repo,
+        },);
+        await addBranch({
+          fixture,
+          branch: 'feat/workspace-import',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         What the landing answered while its check imports the workspace dependency.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'workspace-import',
+            subject: 'feat(example): merge a branch whose check imports a workspace dependency',
+            body: 'The check must read a worktree whose package links resolve.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: {
+            STAND_IN_RUN_NODE_SCRIPT: 'check-import.mjs',
+            STAND_IN_LINK_WORKSPACE: '1',
+          },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('LANDED feat/workspace-import',);
+        expect(ran.stdout,).not.toContain('RED, no issue touched:',);
+        /**
+         What the stand-ins logged.
+         */
+        const logged = await loggedBy({ fixture, },);
+        expect(logged,).toContain('pnpm install --offline --frozen-lockfile',);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'waits for the file-enforcer server to end before removing the checks worktree and still reports a red merge as LANDED, RED',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/server-holding-worktree',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'server-holding-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'server-holding-worktree',
+            subject: 'feat(example): merge a red branch whose check leaves a server',
+            body: 'The server must be ended before the checks worktree is removed.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         The file the stand-in file-enforcer server writes when it listens.
+         */
+        const ready = join(
+          fixture.path,
+          'file-enforcer-ready',
+        );
+        /**
+         What the line command answered.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: {
+            STAND_IN_FAIL_CHECK: 'example:test:unit',
+            STAND_IN_START_FILE_ENFORCER_SERVER: '1',
+            STAND_IN_FILE_ENFORCER_READY: ready,
+          },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).toContain('RED, no issue touched:',);
+        expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
+        /**
+         The PID the stand-in server wrote when it started.
+         */
+        const pid = (await readFile(
+          ready,
+          { encoding: 'utf8', },
+        )).trim();
+        expect(await pathExists(`/proc/${pid}`,),).toBe(false,);
+        /**
+         What Git lists as worktrees standing after the landing.
+         */
+        const worktrees = await gitIn({
+          fixture,
+          words: ['worktree', 'list', '--porcelain',],
+          folder: fixture.repo,
+        },);
+        expect(worktrees.stdout,).not.toContain('landing-checks-',);
+      },
+    },),
+    it({
+      name: 'reports a red merge as LANDED, RED even when the checks worktree cannot be removed',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/unremovable-checks',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        /**
+         The specification file's name inside the state folder.
+         */
+        const specification = 'unremovable-spec.json';
+        await writeFile(
+          join(
+            fixture.state,
+            specification,
+          ),
+          JSON.stringify({
+            find: 'unremovable-checks',
+            subject: 'feat(example): merge a red branch whose checks worktree stays',
+            body: 'The landing verdict must still say the branch is on main.',
+            checks: ['example:test:unit',],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        );
+        /**
+         What the line command answered while the checks worktree could not be removed.
+         */
+        const ran = await runLanding({
+          fixture,
+          args: ['--line', specification,],
+          extra: {
+            STAND_IN_FAIL_CHECK: 'example:test:unit',
+            STAND_IN_MAKE_CHECK_WORKTREE_UNDELETABLE: '1',
+          },
+        },);
+        await chmod(
+          join(
+            fixture.repo,
+            '.claude',
+            'worktrees',
+          ),
+          0o755,
+        );
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain(`${specification} LANDED, RED`);
+        expect(ran.stdout,).not.toContain(`${specification} DID NOT LAND`);
+        /**
+         What the landing wrote beside the specification.
+         */
+        const log = await readFile(
+          join(
+            fixture.state,
+            'unremovable-spec.log',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(log,).toContain('checks worktree could not be removed:');
       },
     },),
     it({
