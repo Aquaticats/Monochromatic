@@ -102,7 +102,8 @@ fn mise_task_block(source: &str, name: &str) -> String {
 /// What:
 /// The package `mise.toml` `[env]` table enables Slint's internal types.
 /// Why:
-/// `ui/theme.slint` reads `SlintInternal.accent-color`, so a host build without this
+/// `ui/theme.slint` reads `SlintInternal.accent-color`,
+/// so a host build without this
 /// entry fails to compile the UI.
 #[test]
 fn the_mise_environment_enables_slint_internal_types() {
