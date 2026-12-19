@@ -34,17 +34,17 @@ the cited lines no longer exist at those numbers.
 
 Date 2026-10-29.
 Installed mise:
-`/home/user/.local/bin/mise` 2026.10.20 (linux-x64,
+`~/.local/bin/mise` 2026.10.20 (linux-x64,
 2026-10-26).
 Source:
 tag `v2026.10.20` (commit 8aceb19,
 "chore:
 release 2026.10.20") checked out as a worktree at
-`/var/home/user/temp/agent/mise-src-v2026.10.20` (the older clone `mise-2026-10-29` is 2026.10.23-dev,
+`~/temp/agent/mise-src-v2026.10.20` (the older clone `mise-2026-10-29` is 2026.10.23-dev,
 so it was not used).
 All source paths below are relative to that worktree.
 Fixtures and scripts:
-`/var/home/user/temp/agent/fe-rust/confd/` (`lib.ts`,
+`~/temp/agent/fe-rust/confd/` (`lib.ts`,
 `s1.ts` to `s11.ts`,
 fixtures under `fx/`).
 Every fixture run used `env -i`-style scrubbed env,
@@ -704,5 +704,5 @@ Both names are unconditional under today's and the 2027.8.10 `env_conf_d` rules 
   `.config/mise/conf.d/env.toml` `[env]` value was visible") is now backed by source and the A/B equivalence runs above.
 - Housekeeping:
   no background process was started;
-  fixtures remain under `/var/home/user/temp/agent/fe-rust/confd/fx/`;
-  a git worktree of the mise clone was added at `/var/home/user/temp/agent/mise-src-v2026.10.20`.
+  fixtures remain under `~/temp/agent/fe-rust/confd/fx/`;
+  a git worktree of the mise clone was added at `~/temp/agent/mise-src-v2026.10.20`.

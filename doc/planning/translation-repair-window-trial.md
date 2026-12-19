@@ -186,7 +186,7 @@ Per class:
 The run finished 2026-08-16T23:58Z after 25622 seconds,
 buying all 327 arms of the planned draw with zero refusals.
 Ledger:
-`/home/user/temp/agent/window-trial-20260816-115844/window-trial/arms.jsonl`,
+`~/temp/agent/window-trial-20260816-115844/window-trial/arms.jsonl`,
 one throwaway runs directory,
 never the shared one.
 Every number here was recomputed from that ledger rather than read out of the run log.

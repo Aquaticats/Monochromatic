@@ -469,7 +469,7 @@ Its cost and its limits:
 
 - pnpm `12.26.0`,
   the version `toolchain.lock.json` pins,
-  installed at `/home/user/.local/share/monochromatic-dev/toolchain/bin/pnpm`,
+  installed at `~/.local/share/monochromatic-dev/toolchain/bin/pnpm`,
   sha256 `95bf6454f13c4189fcfa4a6f58ec05a39cd916f909874d0669e34dca4f863044`.
 - The lock's archive for `linux-x64` is
   `https://github.com/pnpm/pnpm/releases/download/v12.26.0/pnpm-linux-x64.tar.gz`,
@@ -495,7 +495,7 @@ and no command in section `The harness` changes this repository.
 
 ```sh
 # <cache>: a copy of this machine's pnpm cache, so the real one stays as it is
-cp --recursive /home/user/.cache/pnpm <cache>
+cp --recursive ~/.cache/pnpm <cache>
 
 # <clone>: a throwaway clone of this repository
 git clone <this repository> <clone>

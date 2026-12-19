@@ -250,8 +250,8 @@
     "manifestProjection": {
       "base": "e02be6c8b8fe9efb41a7f8f1a0b311c17796588a",
       "branch": "research/depot-native-ssh-20261018",
-      "tree": "/home/user/temp/agent/depot-native-ssh-5U4m6T/worktree",
-      "area": "/home/user/temp/agent/depot-native-ssh-5U4m6T",
+      "tree": "~/temp/agent/depot-native-ssh-5U4m6T/worktree",
+      "area": "~/temp/agent/depot-native-ssh-5U4m6T",
       "profile": {
         "label": "depot-ubuntu-24.04",
         "cpu": 2,
@@ -267,8 +267,8 @@
         "relation": "Pinned equivalent of source-reviewed CLI@v3 injection; no CLI-injection execution credit"
       },
       "localBridges": {
-        "askpass": "/home/user/temp/agent/depot-native-ssh-5U4m6T/ssh-askpass.mjs",
-        "remoteConsumer": "/home/user/temp/agent/depot-native-ssh-5U4m6T/remote-consumer.mjs",
+        "askpass": "~/temp/agent/depot-native-ssh-5U4m6T/ssh-askpass.mjs",
+        "remoteConsumer": "~/temp/agent/depot-native-ssh-5U4m6T/remote-consumer.mjs",
         "credentialTransport": "Existing local CLI token stays in controller memory and one owned0700-directory Unix socket; never token argv/env/file",
         "hostKeyPolicy": "Private known_hosts with accept-new; retain observed fingerprints without claiming independent vendor key attestation",
         "directAuthentication": "password only, pubkey/agent disabled; reject unexpected askpass prompts",
@@ -417,9 +417,9 @@
               "--output-limit",
               "262144",
               "--log-out",
-              "/home/user/temp/agent/depot-native-ssh-5U4m6T/pty-control-0.typescript",
+              "~/temp/agent/depot-native-ssh-5U4m6T/pty-control-0.typescript",
               "--command",
-              "exec '/var/home/user/.local/share/mise/installs/node/26.12.0/bin/node' --input-type=module-typescript --eval 'import {once} from '\\''node:events'\\'';import {createHash} from '\\''node:crypto'\\'';import {setTimeout as wait} from '\\''node:timers/promises'\\'';process.stdin.resume();const [bytes]=await once(process.stdin,'\\''data'\\'');console.log('\\''PTY_CONTROL '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid,stdinTty:process.stdin.isTTY,stdoutTty:process.stdout.isTTY,response:createHash('\\''sha256'\\'').update(bytes).digest('\\''hex'\\'')}));await wait(100);process.exit(0);'"
+              "exec '~/.local/share/mise/installs/node/26.12.0/bin/node' --input-type=module-typescript --eval 'import {once} from '\\''node:events'\\'';import {createHash} from '\\''node:crypto'\\'';import {setTimeout as wait} from '\\''node:timers/promises'\\'';process.stdin.resume();const [bytes]=await once(process.stdin,'\\''data'\\'');console.log('\\''PTY_CONTROL '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid,stdinTty:process.stdin.isTTY,stdoutTty:process.stdout.isTTY,response:createHash('\\''sha256'\\'').update(bytes).digest('\\''hex'\\'')}));await wait(100);process.exit(0);'"
             ],
             "status": 0,
             "signal": null,
@@ -477,9 +477,9 @@
               "--output-limit",
               "262144",
               "--log-out",
-              "/home/user/temp/agent/depot-native-ssh-5U4m6T/pty-control-7.typescript",
+              "~/temp/agent/depot-native-ssh-5U4m6T/pty-control-7.typescript",
               "--command",
-              "exec '/var/home/user/.local/share/mise/installs/node/26.12.0/bin/node' --input-type=module-typescript --eval 'import {once} from '\\''node:events'\\'';import {createHash} from '\\''node:crypto'\\'';import {setTimeout as wait} from '\\''node:timers/promises'\\'';process.stdin.resume();const [bytes]=await once(process.stdin,'\\''data'\\'');console.log('\\''PTY_CONTROL '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid,stdinTty:process.stdin.isTTY,stdoutTty:process.stdout.isTTY,response:createHash('\\''sha256'\\'').update(bytes).digest('\\''hex'\\'')}));await wait(100);process.exit(7);'"
+              "exec '~/.local/share/mise/installs/node/26.12.0/bin/node' --input-type=module-typescript --eval 'import {once} from '\\''node:events'\\'';import {createHash} from '\\''node:crypto'\\'';import {setTimeout as wait} from '\\''node:timers/promises'\\'';process.stdin.resume();const [bytes]=await once(process.stdin,'\\''data'\\'');console.log('\\''PTY_CONTROL '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid,stdinTty:process.stdin.isTTY,stdoutTty:process.stdout.isTTY,response:createHash('\\''sha256'\\'').update(bytes).digest('\\''hex'\\'')}));await wait(100);process.exit(7);'"
             ],
             "status": 7,
             "signal": null,
@@ -526,7 +526,7 @@
         {
           "name": "direct-term-ignore",
           "result": {
-            "file": "/var/home/user/.local/share/mise/installs/node/26.12.0/bin/node",
+            "file": "~/.local/share/mise/installs/node/26.12.0/bin/node",
             "args": [
               "--eval",
               "process.on('SIGTERM',()=>{});console.log('OWNED_IDLE '+JSON.stringify({pid:process.pid,parentPid:process.ppid}));setTimeout(()=>process.exit(19),3000);"
@@ -584,9 +584,9 @@
               "--echo",
               "never",
               "--log-out",
-              "/home/user/temp/agent/depot-native-ssh-5U4m6T/pty-term-ignore.typescript",
+              "~/temp/agent/depot-native-ssh-5U4m6T/pty-term-ignore.typescript",
               "--command",
-              "exec '/var/home/user/.local/share/mise/installs/node/26.12.0/bin/node' --eval 'process.on('\\''SIGTERM'\\'',()=>{});console.log('\\''OWNED_IDLE '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid}));setTimeout(()=>process.exit(19),3000);'"
+              "exec '~/.local/share/mise/installs/node/26.12.0/bin/node' --eval 'process.on('\\''SIGTERM'\\'',()=>{});console.log('\\''OWNED_IDLE '\\''+JSON.stringify({pid:process.pid,parentPid:process.ppid}));setTimeout(()=>process.exit(19),3000);'"
             ],
             "status": 137,
             "signal": null,

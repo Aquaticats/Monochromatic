@@ -34,7 +34,7 @@ governing-skill: .agents/skills/choosing-technology/SKILL.md
 governing-skill-commit: 37117e36397e30233062828581a5e38217da9458
 governing-skill-sha256: 552ac9955299b65a9f921a4e836b60a3fabc15d3477eeb8ec2bfb3f400647f9b
 compatibility-fingerprint: af53173d69e8b1f95654626ec891c8c57dea60e9b096d0464d9c8a05a4bc0aba
-active-audit-owner: /var/home/user lead session (DSH web GUI)
+active-audit-owner: ~ lead session (DSH web GUI)
 prior-compatible-report: none; no report in doc/audit shares the tech-pnpm-store-loader subject slug
 unresolved-preferences: none required for the feasibility verdict; adoption authority stays with the user
 criteria-and-weights: six criteria frozen at weight 1 each; scoring runs only for finalists that survive hard gates
@@ -74,7 +74,7 @@ is a separate later action with its own decision record.
 ## Context (measured facts)
 
 Host toolchain,
-measured on 2026-10-18 in `/var/home/user/Monochromatic`:
+measured on 2026-10-18 in `~/Monochromatic`:
 
 - pnpm 12.14.0 (`pnpm --version`),
   installed by mise (`pnpm = "latest"`,

@@ -30,25 +30,25 @@
 28: rustc-dev-x86_64-unknown-linux-gnu
 29: rustfmt-x86_64-unknown-linux-gnu
 30: 
-31: $ /home/user/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu/bin/rustc --version
+31: $ ~/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu/bin/rustc --version
 32: rustc 1.102.0-nightly (5df8c02af 2026-11-16)
-33: $ /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc --version
+33: $ ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc --version
 34: rustc 1.102.0-nightly (5f4effd57 2026-11-13)
 35: 
-36: $ du -sh /home/user/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu /home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu
-37: 274M	/home/user/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu
-38: 799M	/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu
+36: $ du -sh ~/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu ~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu
+37: 274M	~/.rustup/toolchains/nightly-x86_64-unknown-linux-gnu
+38: 799M	~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu
 39: 
 40: $ type -a cargo
 
 ## second read timer probe, lines 1-10
 1: # daily update timer state, read 2026-11-28 (systemctl --user status, read only)
 2: ○ toolchain-daily-update.timer - Daily update of the toolchain locks and the dependency locks
-3:      Loaded: loaded (/home/user/.config/systemd/user/toolchain-daily-update.timer; disabled; preset: enabled)
+3:      Loaded: loaded (~/.config/systemd/user/toolchain-daily-update.timer; disabled; preset: enabled)
 4:      Active: inactive (dead)
 5:     Trigger: n/a
 6:    Triggers: ● toolchain-daily-update.service
-7:        Docs: file:///home/user/Monochromatic/doc/planning/toolchain-always-latest.md
+7:        Docs: file://~/Monochromatic/doc/planning/toolchain-always-latest.md
 8: 
 9: # last lock commits touching the rust row (git log of toolchain.lock.json; subjects only)
 10: 2026-11-28T02:37:38-05:00 99effb55b0 chore(toolchain): lock cargo-shadow 0.1.5-alpha.18

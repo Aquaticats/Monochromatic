@@ -29,8 +29,8 @@ RENTED-MACHINE: prepared
 git-policy rented machine: pushing the worktree's snapshot
 git-policy rented machine: running test on 'ue-r1', whose log of this call is /mnt/shared/rented-action-test-b634def852a17cb7d5dd2b5929686feb.log
 RENTED-MACHINE: sources changed since the last unpack: none (every file keeps the time the last call gave it)
-   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/repository/package/forbidden-strings/cli)
-   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+   Compiling forbidden-strings v0.6.2 (~/git-policy-cli-rented/repository/package/forbidden-strings/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (~/git-policy-cli-rented/repository/package/git-policy/cli)
     Finished `test` profile [unoptimized + partial debuginfo] target(s) in 25.05s
 ────────────
  Nextest run ID <an identifier> with nextest profile: default

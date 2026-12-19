@@ -128,7 +128,7 @@ Node `26.12.0` reported `arm64`,
 and its executable had ELF machine `183`.
 Its binary hash matches the independently exercised ARM Node archive consumer.
 `rustc --version --verbose` reported the expected nightly commit and host `aarch64-unknown-linux-gnu`.
-The ELF receipt at `/home/runner/.cargo/bin/rustc` describes the resolved command entrypoint;
+The ELF receipt at the CI runner's `~/.cargo/bin/rustc` describes the resolved command entrypoint;
 the compiler implementation binary was not separately hashed.
 
 The release all-feature Truepeak owner passed 89 tests and retained 2 deliberate skips,

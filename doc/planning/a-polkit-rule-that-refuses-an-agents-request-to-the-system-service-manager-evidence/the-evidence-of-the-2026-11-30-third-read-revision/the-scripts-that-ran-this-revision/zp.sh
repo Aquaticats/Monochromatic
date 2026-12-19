@@ -5,8 +5,8 @@
 # The machine keeps its name in ZP_VM and nothing here writes it anywhere.
 set -u
 VM=${ZP_VM:?the name of the machine, in ZP_VM}
-HERE=/home/user/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
-W=/home/user/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck
+HERE=~/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
+W=~/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck
 export MVM_BACKEND=ovh
 mvm() { ( cd -- "$W" && mise exec -- mvm "$@" ); }
 case "${1:-}" in

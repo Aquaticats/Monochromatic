@@ -279,7 +279,7 @@ all in disposable state under `${HOME}/temp/agent`:
 The `git` that a session in this repository resolves is a pnpm shim,
 not a wrapper binary:
 
-- `command -v git` prints `/var/home/user/Monochromatic/node_modules/.bin/git`;
+- `command -v git` prints `~/Monochromatic/node_modules/.bin/git`;
   `type -a git` then lists `/usr/bin/git` and `/bin/git`.
    `git --version` prints `git version 2.55.0`.
 - That shim is a 2,314-byte POSIX script (dated Sep 22) whose last lines `exec node` on
@@ -1389,7 +1389,7 @@ repeat the in-flight check immediately before the switch.
 
 1.  In-flight incumbent transactions and locks.
     One `find` per class,
-     from the repository's common git directory (here `/var/home/user/Monochromatic/.git`):
+     from the repository's common git directory (here `~/Monochromatic/.git`):
     ```sh
     # run from the common git directory
     find . -maxdepth 4 -type d -regextype posix-extended \
@@ -1434,9 +1434,9 @@ repeat the in-flight check immediately before the switch.
     authoritative signal for in-flight native work.
 3.  Stale and active worktrees.
      `git worktree list --porcelain` shows 89 worktrees (23 under `/var/mnt/encrypted/temp/agent/tr-fan`,
-     18 under `/var/home/user/worktrees`,
-     18 under `/var/home/user/temp/agent`,
-    17 under `/var/home/user/Monochromatic/.claude/worktrees`,
+     18 under `~/worktrees`,
+     18 under `~/temp/agent`,
+    17 under `~/Monochromatic/.claude/worktrees`,
      and others).
     A scratch script (not committed) over that list measured,
      at HEAD of each:
@@ -1597,7 +1597,7 @@ the `build` task and the CI jobs (see `Decisions` and `Install the published too
     Check that `mise env --json` prints `<root>/.cache/cli-git-bin` before any `node_modules/.bin` entry
     (it did,
      in the install worktree on 2026-10-13,
-     after an inherited `/home/user/.elan/bin` entry).
+     after an inherited `~/.elan/bin` entry).
 4.  In the main checkout and in each active worktree:
      merge `main` (the main checkout pulls it),
      run `mise run sync:files` (and restore a partial-install `_.path` drift,

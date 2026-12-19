@@ -1,7 +1,7 @@
 Running as unit: run-p3154131-i32470721.scope; invocation ID: 891ab4d1b0bd49638227e1854b028465
 MEASURE: 2026-12-01T12:18:30+00:00 starts the measurement alone
-measure shape=a arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/a/service-mended.log
-measure shape=a arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/a/service-unmended.log
+measure shape=a arm=mended build=~/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/a/service-mended.log
+measure shape=a arm=unmended build=~/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/a/service-unmended.log
 measure shape=a arm=mended pass=0 side=direct ms=670.5
 measure shape=a arm=mended pass=0 side=wrapped ms=1948.8
 measure shape=a arm=mended pass=0 landing index_update_ms=142 lock_hold_ms=148 walk_ms=3 names=4096 tree_reads=2 tree_parsed_entries=4099
@@ -244,8 +244,8 @@ measure shape=a arm=mended pass=3 landing index_update_ms=153 lock_hold_ms=159 w
     }
   ]
 }
-measure shape=b arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/b/service-mended.log
-measure shape=b arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/b/service-unmended.log
+measure shape=b arm=mended build=~/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/b/service-mended.log
+measure shape=b arm=unmended build=~/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/b/service-unmended.log
 measure shape=b arm=mended pass=0 side=direct ms=46.4
 measure shape=b arm=mended pass=0 side=wrapped ms=1057.6
 measure shape=b arm=mended pass=0 landing index_update_ms=64 lock_hold_ms=68 walk_ms=3 names=4097 tree_reads=2 tree_parsed_entries=4099
@@ -488,8 +488,8 @@ measure shape=b arm=mended pass=3 landing index_update_ms=63 lock_hold_ms=79 wal
     }
   ]
 }
-measure shape=c arm=mended build=/home/ubuntu/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/c/service-mended.log
-measure shape=c arm=unmended build=/home/ubuntu/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/measure/c/service-unmended.log
+measure shape=c arm=mended build=~/git-policy-cli-rented/mended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/c/service-mended.log
+measure shape=c arm=unmended build=~/git-policy-cli-rented/unmended-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/measure/c/service-unmended.log
 measure shape=c arm=mended pass=0 side=direct ms=21.2
 measure shape=c arm=mended pass=0 side=wrapped ms=1150.6
 measure shape=c arm=mended pass=0 landing index_update_ms=65 lock_hold_ms=69 walk_ms=3 names=4200 tree_reads=2 tree_parsed_entries=4202

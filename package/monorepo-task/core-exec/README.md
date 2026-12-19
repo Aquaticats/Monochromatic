@@ -1276,6 +1276,10 @@ no reviewer from another vendor has read it.
   a direct Node program,
   because Pants has no Windows archive and the setup action installs it on Linux only.
   The `tsrs-filter` check runs the real-`tsrs` integration suite as its own step,
+  the `cargo-shadow-suite` check gives the job a lingering user manager,
+  keeps `strace` and `sqlite3` installed as a guard for its private-namespace tests,
+  disables AppArmor's unprivileged user namespace restriction when the runner has that setting,
+  and runs `pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.push-check` as its own step,
   and the `bash-poke-tui` check installs `tmux` (Ubuntu 26.04's runner image package
   list names none) and runs the bash-poke terminal suite as its own step,
   each with its own record step.
@@ -2358,6 +2362,8 @@ and the id in the step's name is what tells their records apart:
   `bash-poke-tui`.
 - `ci-push-checks-tsrs-filter-v1`:
   `tsrs-filter`.
+- `ci-push-checks-cargo-shadow-suite-v1`:
+  `cargo-shadow-suite`.
 - `ci-push-checks-rust-cli-fy-v1`:
   `rust-cli-fy`.
 - `ci-push-checks-semantic-bridge-v3`:

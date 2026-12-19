@@ -143,7 +143,7 @@ each finished branch is reviewed and merged into `main`):
   version-keyed cargo-binstall installs in mpm-shadow
   (decided 2026-10-31,
   "Fix in mpm-shadow before cutover",
-  after a sync in `/var/home/user/worktrees/tr-g245` with an older lock replaced the git wrapper in the shared `~/.cargo/bin`
+  after a sync in `~/worktrees/tr-g245` with an older lock replaced the git wrapper in the shared `~/.cargo/bin`
   and broke git in every checkout;
   repaired the same night by an owner-approved `toolchain:sync` in the main checkout;
   see `doc/troubleshooting/toolchain-sync-older-lock-downgrades-shared-cargo-installs.md`).
@@ -876,7 +876,7 @@ each finished branch is reviewed and merged into `main`):
   and afterwards no `wg-quicker*` unit or sentinel process exists,
   so a watcher's death would go unreported.
   System journal:
-  both units failed at exec with "Unable to locate executable '<path under /var/home/user>':
+  both units failed at exec with "Unable to locate executable '<path under ~>':
   Permission denied",
   `status=203/EXEC`,
   started by PID 1 in `init_t`;
@@ -1183,7 +1183,7 @@ each finished branch is reviewed and merged into `main`):
   then `check --outputs local` and `check`,
   exit 0).
   The live rule `/etc/opensnitchd/rules/000-allow-monochromatic-toolchain-install-roots.json` allows
-  `process.path` matching `^(?:/home/user/\.local/share/monochromatic-dev|/var/home/user/\.local/share/monochromatic-dev)/toolchain(?:-global)?/`,
+  `process.path` matching `^(?:~/\.local/share/monochromatic-dev|~/\.local/share/monochromatic-dev)/toolchain(?:-global)?/`,
   so the new location is covered without the toolchain adapting to the firewall.
   The switch lock is behind `main` on `cargo:monochromatic-git-policy-cli` (0.4.5 vs 0.4.6) and `rust`
   (`nightly-2026-10-31` vs `nightly-2026-11-01`);
@@ -1950,7 +1950,7 @@ each finished branch is reviewed and merged into `main`):
   `sudo --non-interactive true` exited 0,
   and `sudo --non-interactive --list` shows `(ALL) NOPASSWD: ALL`,
   so the restart needs no password;
-  `wg-quicker` resolves to `/var/home/user/Monochromatic/node_modules/.bin/wg-quicker`.
+  `wg-quicker` resolves to `~/Monochromatic/node_modules/.bin/wg-quicker`.
   Sent to the wg agent earlier:
   the block table accepts traffic the routing already sends to clearnet
   (matched the way the policy rules match it),

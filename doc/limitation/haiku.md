@@ -25,12 +25,12 @@ set through the UI only and restored afterward.
 
 ### Files involved
 
-- `/home/user/temp/agent/start-settings-pane-runtime.ts`:
+- `~/temp/agent/start-settings-pane-runtime.ts`:
   the launch script the agent used for the emulator.
 - `doc/troubleshooting/android-emulator-37-software-renderer-sigsegv.md`:
   the repo record of which emulator flags boot
   and which crash.
-- `/home/user/temp/agent/agent-settings-ref2/notes.txt`:
+- `~/temp/agent/agent-settings-ref2/notes.txt`:
   the agent's log of the attempts.
 
 ### Mistakes
@@ -321,9 +321,9 @@ The plans are `doc/planning/slint-ide-scroll-pipeline.md` and `doc/planning/slin
 
 - `package/ide/app/src/native/tile.rs` and `tile_build.rs`:
   the stage 2 worker.
-- `/home/user/temp/agent/ide-scroll-new-vs-old/ide-scroll-build-compare.mjs`:
+- `~/temp/agent/ide-scroll-new-vs-old/ide-scroll-build-compare.mjs`:
   the measurement harness a Haiku agent wrote.
-- `/home/user/temp/agent/ide-wrap-measure/`:
+- `~/temp/agent/ide-wrap-measure/`:
   the wrap shaping measurement.
 
 ### Mistakes

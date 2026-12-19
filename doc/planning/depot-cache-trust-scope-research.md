@@ -51,7 +51,7 @@ not expected outcomes to substitute for execution.
 
 The latest public `actions/cache` release is `v6.1.0`,
 resolved to `55cc8345863c7cc4c66a329aec7e433d2d1c52a9`.
-The read-only source clone is `/var/home/user/temp/agent/depot-cache-action-source-20261018`.
+The read-only source clone is `~/temp/agent/depot-cache-action-source-20261018`.
 The probe uses the separate `save` and `restore` actions at that immutable revision.
 Restore jobs cannot create new cache entries through a post-save hook.
 The source's bundled `getCacheVersion()` hashes the literal input paths,
@@ -87,7 +87,7 @@ marker hashes,
 client behavior,
 and the source limits.
 Executable workflow changes live only in the owned research worktree.
-The private controller is `/var/home/user/temp/agent/depot-cache-trust-scope-20261018`.
+The private controller is `~/temp/agent/depot-cache-trust-scope-20261018`.
 The source branches are `research/depot-cache-scope-a-20261018`
 and `research/depot-cache-scope-b-20261018`.
 The default-branch workflow remains unchanged.

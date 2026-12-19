@@ -25,7 +25,7 @@ do not force-add them.
 The original preserved versions remain untouched.
 
 Authoring directory:
-`/var/home/user/temp/agent/promises-revision`.
+`~/temp/agent/promises-revision`.
 Build through its `mise run build` task.
 The output remains `doc/planning/promises-teaching.local.html`.
 Do not reload the user's existing presentation tabs or discard their drafts.

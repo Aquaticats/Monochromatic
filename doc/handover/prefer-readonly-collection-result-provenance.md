@@ -23,7 +23,7 @@ so the last section is the one to read first when picking this up.
 Branch:
 `feat/readonly-collection-result-provenance`.
 Worktree:
-`/home/user/worktrees/readonly-result-provenance`.
+`~/worktrees/readonly-result-provenance`.
 Issues:
 #414 the defect,
 #415 the trust baseline (closed,

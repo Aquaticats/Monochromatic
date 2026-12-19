@@ -203,7 +203,7 @@ and they move while rounds are made and removed:
   Seven checkouts pin `nightly-2026-11-16` at all three readings,
   one pins `nightly-2026-11-28`,
   and the rest pin `nightly-2026-11-29`.
-- The shard directories of `/home/user/.cargo/build/toolchain/nightly-2026-11-29/`:
+- The shard directories of `~/.cargo/build/toolchain/nightly-2026-11-29/`:
   72 at the read's listing and 74 at this revision's.
 - The two-hex-digit shard directories of the build folder's template shape:
   256 at both.
@@ -689,14 +689,14 @@ and what the pass does about the trees that hold nothing but a ledger (decision 
 Read on 2026-11-28 from the folder's own listing and from `df`,
 between 20:18:31-05:00 and 20:21:31-05:00:
 
-- The build folder is `/home/user/.cargo/build`,
+- The build folder is `~/.cargo/build`,
   its own ZFS dataset (`zpcachyos/nosnap/cargo-build`),
   4.6 TiB in size,
   3.2 TiB used,
   1.5 TiB free,
   mounted `rw,noatime,xattr,posixacl,casesensitive`,
   with 35,272,159 inodes in use.
-  `~/.cargo/config.toml` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`.
+  `~/.cargo/config.toml` sets `build-dir = "~/.cargo/build/{workspace-path-hash}"`.
   The dataset's own name carries `nosnap`,
   which is what it is called and not a listing of its snapshots:
   none was listed in this work.
@@ -764,7 +764,7 @@ which is `build-base-names-2026-11-29.txt` in that folder.
 
 **The folder is account-wide,
 and the pins are one repository's.**
-`unit_profiles` and the tree pass read `/home/user/.cargo/build`,
+`unit_profiles` and the tree pass read `~/.cargo/build`,
 which every repository's builds write into,
 while the pin set the toolchain step and the retired arm judge comes from this repository's checkouts and rustup's settings
 (`list_checkouts`,
@@ -1336,8 +1336,8 @@ Two figures carry a caveat that applies wherever they appear in this page.
 ### Sample 1: two shard buckets of the whole folder
 
 The sample is every tree under the shard directories `00` and `01` of both layouts:
-`/home/user/.cargo/build/00`,
-`/home/user/.cargo/build/01`,
+`~/.cargo/build/00`,
+`~/.cargo/build/01`,
 and the `00` and `01` shards of every toolchain folder.
 A shard is the first two hex digits of the workspace key,
 so a shard is a hash bucket over workspace paths and not a choice by size or age,
@@ -1540,7 +1540,7 @@ where 5,861 units and 5.49 GiB of the three-day removals sit in 6 such trees.
 ## A copied tree, and the tree this page stands on
 
 The first text of this page said that "this round found no timestamp in a build tree that says when the tree was made",
-and used tree `/home/user/.cargo/build/00/9f3e5b99417829` as its example of "a tree in daily use",
+and used tree `~/.cargo/build/00/9f3e5b99417829` as its example of "a tree in daily use",
 written to within 0.7 days,
 with all of its 1,857 units older than a day.
 The sentence is wrong,
@@ -3664,7 +3664,7 @@ and every question that offers another number says so where its option stands.
 ### The terms these questions use
 
 The folder.
-`/home/user/.cargo/build` is the account's shared build folder,
+`~/.cargo/build` is the account's shared build folder,
 and it is account-wide:
 every repository's builds write into it.
 A tree is one workspace's build folder inside it,
@@ -6204,7 +6204,7 @@ The heading names the document so that a later reader knows whose voice the quot
 >   the four installed toolchains and the date in each manifest,
 >   and `systemctl --user` state of `cargo-shadow-lean.service`.
 > - `keep/probe-build-folder-toolchain-names.txt`:
->   `ls` of `/home/user/.cargo/build/toolchain` and of each of its four children (names counted,
+>   `ls` of `~/.cargo/build/toolchain` and of each of its four children (names counted,
 >   nothing opened).
 > - Counts by `git grep` and `git ls-files` of the repository's Cargo workspace roots.
 > After my findings were written down I read the revising round's scratch (`.../keep/count-build-base-trees.ts`,
@@ -6411,7 +6411,7 @@ and each question now ends with what its answer settles or makes moot.
 > **under B as well**,
 > `tree_qualification.rs:146-149`),
 > but workspaces can also live elsewhere on the account (the folder that holds every agent scratch folder,
-> `/home/user/temp/agent`,
+> `~/temp/agent`,
 > has a link count of 3,197 at 2026-11-29T06:57:50-05:00,
 > so thousands of folders,
 > any of which could be a workspace root;

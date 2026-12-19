@@ -20,7 +20,7 @@ Research date:
 Scope:
 read-only research feeding a concrete design for the from-scratch route in
 `doc/planning/monorepo-manager-build-routes.md` ("Route B").
-Nothing under `/var/home/user/Monochromatic` was modified.
+Nothing under `~/Monochromatic` was modified.
 
 Note 2026-10-31:
 `mise.no-env.toml` was deleted in `7bbe5719d5` and became the hand-written `mise.toml`,
@@ -36,11 +36,11 @@ Every `mise.no-env.toml` citation below keeps the text of its time and its line 
   recall,
   or a claim the cited source does not settle.
 - External sources were read from shallow clones or single-file downloads:
-  - `/home/user/temp/agent/bsp-2026-09-16` (build-server-protocol/build-server-protocol)
-  - `/home/user/temp/agent/lsp-2026-09-16` (microsoft/language-server-protocol,
+  - `~/temp/agent/bsp-2026-09-16` (build-server-protocol/build-server-protocol)
+  - `~/temp/agent/lsp-2026-09-16` (microsoft/language-server-protocol,
     `gh-pages`)
-  - `/home/user/temp/agent/watchman-2026-09-16` (facebook/watchman)
-  - `/home/user/temp/agent/pueue-2026-09-16` (Nukesor/pueue)
+  - `~/temp/agent/watchman-2026-09-16` (facebook/watchman)
+  - `~/temp/agent/pueue-2026-09-16` (Nukesor/pueue)
   - single files under
   - `/tmp/claude-1000/-var-home-user-Monochromatic/e28ad59c-f3f5-46e9-8c8c-59a61c331610/scratchpad/src/`
     (Tilt CLI source and cancel extension,
@@ -620,7 +620,7 @@ All conditional on keeping TypeScript on Node.
 
 - Transport and framing:
   "The base protocol is identical to the language server base protocol"
-  (`/home/user/temp/agent/bsp-2026-09-16/docs/specification.md:83-91`,
+  (`~/temp/agent/bsp-2026-09-16/docs/specification.md:83-91`,
   verified).
   Discovery:
   connection files with `argv`;
@@ -675,7 +675,7 @@ All conditional on keeping TypeScript on Node.
 - Transport:
   "The server will create a unix domain socket";
   locate via `watchman get-sockname` or `$WATCHMAN_SOCK`
-  (`/home/user/temp/agent/watchman-2026-09-16/website/docs/socket-interface.md:11-18`,
+  (`~/temp/agent/watchman-2026-09-16/website/docs/socket-interface.md:11-18`,
   verified).
   Windows is a supported install target (`website/docs/install.md:13`,
   `:30-42`,
@@ -829,7 +829,7 @@ All conditional on keeping TypeScript on Node.
   `Content-Length` header,
   `\r\n\r\n`,
   UTF-8 JSON-RPC body
-  (`/home/user/temp/agent/lsp-2026-09-16/_specifications/lsp/3.17/specification.md:26-64`,
+  (`~/temp/agent/lsp-2026-09-16/_specifications/lsp/3.17/specification.md:26-64`,
   verified).
 - Transport options recommended as CLI args:
   `stdio`,
@@ -887,7 +887,7 @@ All conditional on keeping TypeScript on Node.
   daemon `pueued`,
   shared `pueue_lib`;
   daemon runs a task loop and a message loop
-  (`/home/user/temp/agent/pueue-2026-09-16/docs/Architecture.md:18-76`,
+  (`~/temp/agent/pueue-2026-09-16/docs/Architecture.md:18-76`,
   verified).
 - Transport:
   Unix socket by default (`use_unix_socket: true`),
@@ -1155,8 +1155,8 @@ From coordinator messages relaying the user:
   verified).
   Measured inodes:
   `/var/home` 256,
-  `/var/home/user` 257,
-  `/var/home/user/Monochromatic` 2595895,
+  `~` 257,
+  `~/Monochromatic` 2595895,
   so the repository is a plain directory inside the `/home` subvolume (verified).
 - Kernel `7.2.0-ogc6.1.fc44.x86_64`;
   cgroup v2 root controllers `cpuset cpu io memory hugetlb pids rdma misc dmem`;
@@ -1733,10 +1733,10 @@ Commands that need root are marked `sudo`.
   no open editors;
   paths shown for this host;
   unprivileged):
-  `btrfs subvolume create /var/home/user/Monochromatic.subvolume`,
-  `cp --archive --reflink=always /var/home/user/Monochromatic/. /var/home/user/Monochromatic.subvolume/`,
-  `mv /var/home/user/Monochromatic /var/home/user/Monochromatic.before-subvolume`,
-  `mv /var/home/user/Monochromatic.subvolume /var/home/user/Monochromatic`,
+  `btrfs subvolume create ~/Monochromatic.subvolume`,
+  `cp --archive --reflink=always ~/Monochromatic/. ~/Monochromatic.subvolume/`,
+  `mv ~/Monochromatic ~/Monochromatic.before-subvolume`,
+  `mv ~/Monochromatic.subvolume ~/Monochromatic`,
   then verify inode 256 and remove the old directory when satisfied.
   Reason:
   snapshots accept only subvolume roots;

@@ -19,7 +19,7 @@ The findings and measurements recorded here remain the record of that work.
    2026-09-16.
 - Repository state read:
    `main` at `52fff57ff`,
-   working tree files under `/var/home/user/Monochromatic`.
+   working tree files under `~/Monochromatic`.
 - Ruleset sources read
    (shallow clones under `~/temp/agent/<name>-2026-09-16`):
   - `bazel` at `8e90a0d`

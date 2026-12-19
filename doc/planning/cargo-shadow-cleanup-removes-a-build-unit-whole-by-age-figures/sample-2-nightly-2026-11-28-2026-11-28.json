@@ -1,5 +1,5 @@
 {
-  "base": "/home/user/.cargo/build",
+  "base": "~/.cargo/build",
   "began": "2026-11-29T01:33:02.245Z",
   "now": 1795915982,
   "treesListed": 79,

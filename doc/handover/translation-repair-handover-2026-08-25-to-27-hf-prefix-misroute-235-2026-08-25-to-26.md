@@ -226,7 +226,7 @@ Recorded because each one cost real time in this session.
   a non-`hf:` model with Synthetic live must never produce a Synthetic call,
   and the test must be shown to fail with the fix removed.
 - The overlap prototype itself is built and lint-clean but NOT committed.
-  It lives in the fork at `/var/home/user/worktrees/tr-overlap`,
+  It lives in the fork at `~/worktrees/tr-overlap`,
   detached at `166b08e81`,
   and its two files are saved at `~/temp/agent/proto-slice-overlap.ts`
   and `~/temp/agent/proto-editor-calibrate.ts`,

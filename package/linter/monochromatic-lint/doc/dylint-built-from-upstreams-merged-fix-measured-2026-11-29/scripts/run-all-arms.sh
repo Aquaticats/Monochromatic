@@ -19,8 +19,8 @@
 
 set -o nounset -o pipefail
 
-SCRATCH="${SCRATCH:-/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
-worktree="/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly"
+SCRATCH="${SCRATCH:-~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
+worktree="~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly"
 clone="$SCRATCH/dylint-upstream-clone"
 scripts="$SCRATCH/scripts"
 logs="$SCRATCH/logs"
@@ -34,9 +34,9 @@ package_directory="$worktree/package/wg/cli-quicker-exempt"
 mkdir --parents "$logs" "$libraries" "$configs" "$tools_released" "$tools_upstream" "$tools_upstream_head"
 
 # The released tools, as the repository's toolchain bin installs them: 6.4.0, of 2026-11-10.
-ln --symbolic --force /home/user/Monochromatic/.cache/toolchain-bin/cargo-dylint "$tools_released/cargo-dylint"
-ln --symbolic --force /home/user/Monochromatic/.cache/toolchain-bin/dylint-link "$tools_released/dylint-link"
-ln --symbolic --force /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_released/monochromatic-lint"
+ln --symbolic --force ~/Monochromatic/.cache/toolchain-bin/cargo-dylint "$tools_released/cargo-dylint"
+ln --symbolic --force ~/Monochromatic/.cache/toolchain-bin/dylint-link "$tools_released/dylint-link"
+ln --symbolic --force ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_released/monochromatic-lint"
 ln --symbolic --force /usr/bin/git "$tools_released/git"
 
 # The tools this round built from upstream's merge, and the linter the repository installs, which is the same program in
@@ -44,14 +44,14 @@ ln --symbolic --force /usr/bin/git "$tools_released/git"
 # wrapper.
 ln --symbolic --force "$SCRATCH/install-root/bin/cargo-dylint" "$tools_upstream/cargo-dylint"
 ln --symbolic --force "$SCRATCH/install-root/bin/dylint-link" "$tools_upstream/dylint-link"
-ln --symbolic --force /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_upstream/monochromatic-lint"
+ln --symbolic --force ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_upstream/monochromatic-lint"
 ln --symbolic --force /usr/bin/git "$tools_upstream/git"
 
 # The two programs built from the head of upstream's master on this day, which holds the same fix, beside the same linter
 # and the system's own `git`.
 ln --symbolic --force "$SCRATCH/install-root-head/bin/cargo-dylint" "$tools_upstream_head/cargo-dylint"
 ln --symbolic --force "$SCRATCH/install-root-head/bin/dylint-link" "$tools_upstream_head/dylint-link"
-ln --symbolic --force /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_upstream_head/monochromatic-lint"
+ln --symbolic --force ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint "$tools_upstream_head/monochromatic-lint"
 ln --symbolic --force /usr/bin/git "$tools_upstream_head/git"
 
 printf '=== the tool directories ===\n'

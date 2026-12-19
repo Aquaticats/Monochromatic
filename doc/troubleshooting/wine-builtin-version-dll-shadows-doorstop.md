@@ -120,7 +120,7 @@ Harness (cwd is the game directory,
 one run per load order):
 
 ```bash
-cd '/var/home/user/Games/PvZ-Fusion/Game Files'
+cd '~/Games/PvZ-Fusion/Game Files'
 env -u DISPLAY WINE_VIDEO_DRIVER=wayland WINEDEBUG=+loaddll WINEDLLOVERRIDES="version=n,b" \
   flatpak run org.winehq.Wine PlantsVsZombiesRH.exe
 ```

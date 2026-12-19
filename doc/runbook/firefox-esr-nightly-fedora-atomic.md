@@ -405,8 +405,8 @@ TODO | DONE
     Expect the symlink targets to be exactly:
 
     ```text
-    /home/<user>/.local/opt/firefox-esr/firefox
-    /home/<user>/.local/opt/firefox-nightly/firefox
+    ~/.local/opt/firefox-esr/firefox
+    ~/.local/opt/firefox-nightly/firefox
     ```
 
     Expect each `RemotingName` and `StartupWMClass` line to print exactly as requested.

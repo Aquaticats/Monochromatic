@@ -127,7 +127,7 @@ from the run's worktree:
 
 ```text
 statfs of the build folder root: ST_RELATIME=True ST_NOATIME=False ST_NODIRATIME=False
-zpcachyos/nosnap/cargo-build /home/user/.cargo/build zfs rw,relatime,xattr,posixacl,casesensitive 0 0
+zpcachyos/nosnap/cargo-build ~/.cargo/build zfs rw,relatime,xattr,posixacl,casesensitive 0 0
 statfs of the home dataset root: ST_NOATIME=True ST_RELATIME=False
 ```
 

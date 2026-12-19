@@ -537,7 +537,7 @@ refusal or guard in release code that still keeps a person's `git worktree add` 
   the migration of runbook step "Create the two datasets" and "Switch the mounts at the same path",
   and nothing else.
   Measured today:
-  `/home/user/Monochromatic` is a folder of `zpcachyos/ROOT/cos/home`,
+  `~/Monochromatic` is a folder of `zpcachyos/ROOT/cos/home`,
   and no mount has it as its mount point.
 - **The destination's shape.**
   `add_route_gate.rs:171` to `:179`:
@@ -641,17 +641,17 @@ and the account's password only if the account's sudo asks.
 
 "Before anything".
 
-1. `sudo lsof +D /home/user/Monochromatic > /dev/null && echo 'a process holds the checkout'`,
+1. `sudo lsof +D ~/Monochromatic > /dev/null && echo 'a process holds the checkout'`,
    expecting no output:
    **(password or root)**,
    and the test the page gives for the migration's precondition.
 2. `git worktree list --porcelain`,
-   `findmnt --list ... --submounts /home/user/Monochromatic`,
+   `findmnt --list ... --submounts ~/Monochromatic`,
    `zfs list -H -o name,mountpoint,used,avail -r zpcachyos/ROOT/cos/home`:
    **(an agent's act)**,
    all three are reads,
    and the `zfs list` is a read this round did not make.
-3. `du --one-file-system --summarize --block-size=1 /home/user/Monochromatic`:
+3. `du --one-file-system --summarize --block-size=1 ~/Monochromatic`:
    **(an agent's act)**.
 4. `sudo zfs snapshot "zpcachyos/ROOT/cos/home@before-checkout-migration-$(date --iso-8601=date)"`
    and the snapshot listing:
@@ -683,9 +683,9 @@ because the destination is root's,
 and **(an agent's act)** once the folder's permissions allow it.
 
 "Switch the mounts at the same path":
-`sudo zfs set mountpoint=/home/user/Monochromatic`,
+`sudo zfs set mountpoint=~/Monochromatic`,
 `sudo zfs mount ...`,
-`sudo mount --make-rprivate /home/user/Monochromatic`:
+`sudo mount --make-rprivate ~/Monochromatic`:
 **(password or root)**,
 and they change the pool and the mount table.
 
@@ -698,7 +698,7 @@ if a check fails":
 **(password or root)**.
 
 "Protect the covered entry":
-`sudo umount /home/user/Monochromatic`,
+`sudo umount ~/Monochromatic`,
 `sudo chattr +i`,
 `sudo lsattr -d`:
 **(password or root)**,
@@ -713,7 +713,7 @@ and neither needs `--user` because neither names a unit to change.
 "Write the route's root-owned files":
 `sudo install -D --mode=0755 ... /usr/libexec/...`,
 `sudo ln --symbolic --force ... /etc/zfs/zed.d/...`,
-`sudo <the file> monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic`,
+`sudo <the file> monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic`,
 and the `--version` read:
 **(password or root)** for the four that write;
 the `--version` read is **(an agent's act)**.
@@ -748,7 +748,7 @@ and this is the first of the six pieces in section 5.
 
 No process holds the checkout open,
 and every session on this machine is stopped.
-The page tests the first with `sudo lsof +D /home/user/Monochromatic` expecting no output,
+The page tests the first with `sudo lsof +D ~/Monochromatic` expecting no output,
 and states the second in its own words:
 "Every Claude Code and Pi session works inside the checkout this page moves."
 The owner's answer goes further and says the same:
@@ -769,12 +769,12 @@ so a reader can weigh it:
   stopped.
 - On this machine that count is large.
   `git worktree list --porcelain | grep -c '^worktree '` answered 59 and
-  `ls -A /home/user/Monochromatic/.claude/worktrees | wc --lines` answered 61 at 2026-12-04T07:31:32-05:00,
+  `ls -A ~/Monochromatic/.claude/worktrees | wc --lines` answered 61 at 2026-12-04T07:31:32-05:00,
   so every one of those worktrees is a session's place to work and each must be ended first.
 - A pool with a nested mount under the checkout would also have to be read first,
   and the page's own inventory (`findmnt --submounts`) is the check:
   `awk` over `/proc/self/mountinfo` for a mount point
-  beginning `/home/user/Monochromatic/` answered 0 rows at the same time,
+  beginning `~/Monochromatic/` answered 0 rows at the same time,
   so this host has none.
 
 ### What `doctor` reports on the route, and what answers unknown

@@ -660,5 +660,5 @@ Nothing to select while no stage exists; the choices come back, one at a time, i
 - Whether Pi agents or Claude Code made the `ccc` names: not sourced.
 - Whether any real run has met a failing Worker URL after a landed push: my searches are listed under part 6; they are not a proof of absence.
 - `git-lfs`'s own pre-push behaviour: read only through the 1102 record, not run.
-- A few of my later shell commands began with a `cd` into the scratch folder instead of `cd /home/user/Monochromatic &&` (the ones that checked the review file, patched it and removed three scratch copies of records); none touched the repository.
+- A few of my later shell commands began with a `cd` into the scratch folder instead of `cd ~/Monochromatic &&` (the ones that checked the review file, patched it and removed three scratch copies of records); none touched the repository.
 - The counts and tags of release assets were read through `gh release view` and `git tag` (read-only); nothing was posted to GitHub.

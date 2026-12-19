@@ -57,17 +57,17 @@ the value was not read into this record.
   a directory that does not exist.
 - `.idea/vcs.xml` still maps an absolute directory alongside `$PROJECT_DIR$`.
 - `package/hall-monitor/daemon/hall-monitor.desktop` line 5 still launches
-  `/var/home/user/Monochromatic/package/hall-monitor/daemon/hall-monitor`.
+  `~/Monochromatic/package/hall-monitor/daemon/hall-monitor`.
 - `package/hall-monitor/daemon/src/analyze/llama.ts` lines 15,
   20 and 25 still hardcode a model,
-  a projector and `llama-server` under `/var/home/user`.
+  a projector and `llama-server` under `~`.
 
 ### Nested worktrees still point at the main common directory
 
 Of the 220 entries under `.claude/worktrees`,
 214 hold a `.git` file naming this repository's common directory,
 188 of them spelling it `/var/mnt/encrypted/repository/Monochromatic/.git/worktrees/<name>`
-and 26 spelling it `/var/home/user/Monochromatic/.git/worktrees/<name>`,
+and 26 spelling it `~/Monochromatic/.git/worktrees/<name>`,
 which is the same directory reached through a symlink.
 The remaining 6 entries hold no `.git` file.
 A copied tree therefore keeps writing to the source repository's administration.

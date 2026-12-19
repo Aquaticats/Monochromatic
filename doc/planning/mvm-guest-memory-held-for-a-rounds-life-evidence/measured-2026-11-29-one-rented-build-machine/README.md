@@ -389,7 +389,7 @@ and only one of them moves a file:
   which is 6.0 and 6.2 MB/s;
 - the build machine to the test machine directly:
   not possible with what `mvm` sets up.
-  The build machine answered `ls --almost-all /home/ubuntu/.ssh /root/.ssh` with `authorized_keys` alone,
+  The rented build machine answered `ls --almost-all ~/.ssh /root/.ssh` with `authorized_keys` alone,
   so it holds the public half of the key and not the private one,
   and the private key is `id_ed25519` in `mvm`'s own data folder on this host
   (`package/mvm/cli/src/backend/ovh/ssh-key.ts`,
@@ -531,7 +531,7 @@ each named for what it holds:
 
 - The direct hand-over from the build machine to the test machine.
   No machine `mvm` makes holds a private key:
-  the build machine answered `ls --almost-all /home/ubuntu/.ssh /root/.ssh` with `authorized_keys` alone,
+  the rented build machine answered `ls --almost-all ~/.ssh /root/.ssh` with `authorized_keys` alone,
   and `mvm` keeps its one private key in its own data folder on this host
   (`package/mvm/cli/src/backend/ovh/ssh-key.ts`,
   `privateKeyPath`),

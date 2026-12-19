@@ -17,10 +17,10 @@ these citations in this record name paths that no longer exist.
 
 Pi 0.82.1 with `@monochromatic-dev/pi-plugin-auto-mode` 0.0.1 can treat a read under
 `~/temp/agent` as outside its private scratch allowlist when account home has two filesystem spellings.
-The observed host returned `/home/user` as home,
-while `realpath /home/user` returned `/var/home/user`.
+The observed host returned the logical home `~` through `/home`,
+while `realpath ~` returned the same home through `/var/home`.
 
-A structured `read` of `/home/user/temp/agent/...` then reaches normal judge evaluation instead of
+A structured `read` of `~/temp/agent/...` then reaches normal judge evaluation instead of
 being accepted as a private scratch read.
 Read-only Bash inspection can reach the same path when its complete shell shape is not positively proven.
 Affected command families include:
@@ -84,9 +84,9 @@ if ((await realpath(dir,)) !== resolve(dir,))
   return false;
 ```
 
-For `/home/user/temp/agent`,
-`realpath(dir)` was `/var/home/user/temp/agent`,
-while `resolve(dir)` stayed `/home/user/temp/agent`.
+For `~/temp/agent`,
+`realpath(dir)` was its physical `/var/home` spelling,
+while `resolve(dir)` stayed its logical `/home` spelling.
 The private directory therefore disappeared from the allowlist even though it had mode `0700`,
 was owned by current UID,
 and was not itself a symlink escape.

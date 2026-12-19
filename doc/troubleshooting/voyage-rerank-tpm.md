@@ -97,7 +97,7 @@ The model-free forensic verifier at `12f0e20` was executed with:
 ```sh
 # Main repository root; create-new receipt, no model call or fitting
 mise --no-env --no-hooks exec -- node \
-  /home/user/temp/agent/voyage-operation-heads-2026-09-28/verify-stopped-prefix.mjs
+  ~/temp/agent/voyage-operation-heads-2026-09-28/verify-stopped-prefix.mjs
 ```
 
 It reconstructed every retained request,

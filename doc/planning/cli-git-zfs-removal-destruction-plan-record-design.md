@@ -3005,7 +3005,7 @@ adopted.
 
 Example:
 a person removes `fix-flaky-test`;
-the record appears at `/home/u/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/7828944690444299989`,
+the record appears at `~/repo/.git/monochromatic-git-policy-cli/clone-destruction-plans/7828944690444299989`,
 beside `recorded-destroys`,
 owned by the person,
 mode `0600`,
@@ -3029,7 +3029,7 @@ the binding design's folder inside the same parent,
 `monochromatic-git-policy-cli/worktree-clones/v1/<slot>.plan` (at `c077bdb1e1`).
 
 Example:
-the same removal records at `/home/u/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.plan`.
+the same removal records at `~/repo/.git/monochromatic-git-policy-cli/worktree-clones/v1/fix-flaky-test.plan`.
 
 Pros:
 all three records would live in one inner folder,
@@ -3127,7 +3127,7 @@ Option C,
 the slot path's digest.
 
 Example:
-two clones at `/home/u/repo/.claude/worktrees/fix-flaky-test` produce one name for both.
+two clones at `~/repo/.claude/worktrees/fix-flaky-test` produce one name for both.
 
 Pros:
 computable from an argument a person typed,

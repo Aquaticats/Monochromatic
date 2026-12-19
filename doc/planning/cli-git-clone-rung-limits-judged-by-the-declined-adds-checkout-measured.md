@@ -68,7 +68,7 @@ it is not committed):
 ```text
 /usr/bin/git -c checkout.workers=0 -c core.hooksPath=/dev/null/cli-git-no-hooks
   -c hook.applypatch-msg.enabled=false ... 28 hook events ...
-  worktree add --quiet -b declined-probe /home/ubuntu/rung/xfs/worktrees/declined-probe
+  worktree add --quiet -b declined-probe ~/rung/xfs/worktrees/declined-probe
 ```
 
 The wrapper also hands Git `core.lockfilePid=true` through `GIT_CONFIG_COUNT`,

@@ -4,8 +4,8 @@
 # The machine keeps its name in ZP_VM and nothing here writes it anywhere.
 set -u
 VM=${ZP_VM:?the name of the machine, in ZP_VM}
-HERE=/home/user/temp/agent/planning-the-polkit-rule-is-written-to-the-projects-four-answers-and-shown-end-to-end-on-a-rented-machine-scratch/guest-scripts
-W=/home/user/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-is-written-to-the-projects-four-answers-and-shown-end-to-end-on-a-rented-machine
+HERE=~/temp/agent/planning-the-polkit-rule-is-written-to-the-projects-four-answers-and-shown-end-to-end-on-a-rented-machine-scratch/guest-scripts
+W=~/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-is-written-to-the-projects-four-answers-and-shown-end-to-end-on-a-rented-machine
 mvm() { ( cd -- "$W" && mise exec -- mvm --backend ovh "$@" ); }
 case "${1:-}" in
   push)

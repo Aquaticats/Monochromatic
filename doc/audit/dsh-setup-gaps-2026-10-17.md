@@ -24,7 +24,7 @@ Date:
 Runtime:
 DSH `0.2.1-alpha.4`,
 profile `web`,
-workspace `/var/home/user/Monochromatic`.
+workspace `~/Monochromatic`.
 
 This audit compares the DeepSeek Harness (DSH) configuration on this machine
 against the two other agent harnesses configured for the same workspace,
@@ -45,7 +45,7 @@ The draft claimed DSH had zero project-level skills.
 False.
 All 10 project skills were present in the DSH skill catalog from the first turn,
 and loading `source-audited-report` resolved its base directory to
-`/var/home/user/Monochromatic/.agents/skills/source-audited-report`.
+`~/Monochromatic/.agents/skills/source-audited-report`.
 
 The draft claimed the `AGENTS.md` rule set was not active in DSH.
 False.

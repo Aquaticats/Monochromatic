@@ -1726,7 +1726,7 @@ With the first three done the owner can answer question 1 on what is true.
 - The search-fetch tool saved one oversized response,
   the crates.io record of `dylint_linting`,
   under
-  `/home/user/Monochromatic/node_modules/.monochromatic/search-fetch/pi-search-fetch-response-658de32d-nx4Zwr/response.txt`
+  `~/Monochromatic/node_modules/.monochromatic/search-fetch/pi-search-fetch-response-658de32d-nx4Zwr/response.txt`
   (inside the repository's ignored `node_modules`).
   I did not write it;
   the tool did when its output was too large.
@@ -1734,7 +1734,7 @@ With the first three done the owner can answer question 1 on what is true.
   because deleting a file in the repository is also a change.
   It is a 153125-byte file and the owner may delete it.
 - The same tool saved two other fetches under
-  `/home/user/.claude/projects/-home-user-Monochromatic/b990a53d-bf22-4522-98cf-71a43a562d9c/tool-results/` (outside
+  `~/.claude/projects/-home-user-Monochromatic/b990a53d-bf22-4522-98cf-71a43a562d9c/tool-results/` (outside
   the repository);
   I read one of them with `jq` to extract the rustup changelog into my scratch folder.
 - Two times in my first notes were estimates and were corrected (the notes file says so).

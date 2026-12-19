@@ -3,7 +3,7 @@
 Status note:
 the log archive does not embed a config identity or config hash.
 At first inspection after the incident,
-`/var/home/user/mx-que-mx1.conf` was 90,952 bytes,
+`~/mx-que-mx1.conf` was 90,952 bytes,
 contained 4,074 `AllowedIPs` entries,
 and included `::1/128` at entry 1,321.
 The file later changed externally to 91,118 bytes and 4,085 entries,
@@ -172,7 +172,7 @@ python3 - <<'PY'
 import ipaddress
 import sys
 
-path = "/var/home/user/mx-que-mx1.conf"
+path = "~/mx-que-mx1.conf"
 entries = []
 
 with open(path, encoding="utf-8") as config:
@@ -272,7 +272,7 @@ so it is created with mode `0600` from the outset and existing output is never t
 import os
 from pathlib import Path
 
-source = Path("/var/home/user/mx-que-mx1.conf")
+source = Path("~/mx-que-mx1.conf")
 target = source.with_name("mx-que-mx1-android.conf")
 
 if target.exists():

@@ -529,7 +529,13 @@ fn a_directory_override_that_is_not_installed_is_a_missing_prerequisite() {
 /// and `rustup toolchain link mine <toolchain directory>` then made the same directory answer
 /// `mine (directory override for '...')`
 /// (`custom-override/after-link.stdout`).
-const A_CUSTOM_TOOLCHAIN_OVERRIDE: &str = "error: override toolchain 'mine' is not installed: the directory override for '/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/rustup-override/custom-here' specifies an uninstalled toolchain\n";
+/// The path inside it is under the test's fixture directory.
+fn custom_toolchain_override(home: &Path) -> String {
+    return format!(
+        "error: override toolchain 'mine' is not installed: the directory override for '{}' specifies an uninstalled toolchain\n",
+        home.join("rustup-override/custom-here").display()
+    );
+}
 
 /// A directory override naming a custom toolchain carries the same phrase a toolchain file does,
 ///  and `rustup toolchain install` cannot create that toolchain:
@@ -540,9 +546,10 @@ const A_CUSTOM_TOOLCHAIN_OVERRIDE: &str = "error: override toolchain 'mine' is n
 #[test]
 fn a_custom_toolchain_override_is_offered_the_link_that_creates_it() {
     let machine: Machine = Machine::new(&COLD);
+    let override_answer: String = custom_toolchain_override(machine.library.path.as_path());
     let refused: Scenario = scenario(&[
         ("show.status", "1"),
-        ("show.stderr", A_CUSTOM_TOOLCHAIN_OVERRIDE),
+        ("show.stderr", override_answer.as_str()),
     ]);
     let site: DriverSite = DriverSite {
         rustup: refused.cargo.clone(),

@@ -224,12 +224,12 @@ fn tasks_of(package: &Path) -> BTreeMap<String, Task> {
         let Some(open) = text[from..].find(open_marker) else {
             break;
         };
-        let open = from + open;
-        let Some(close_offset) = text[open + open_marker.len()..].find(close_marker) else {
+        let open_at = from + open;
+        let Some(close_offset) = text[open_at + open_marker.len()..].find(close_marker) else {
             break;
         };
-        let close = open + open_marker.len() + close_offset;
-        let block: &str = &text[open..close + close_marker.len()];
+        let close = open_at + open_marker.len() + close_offset;
+        let block: &str = &text[open_at..close + close_marker.len()];
         let mut name: String = String::new();
         let mut runnable: String = String::new();
         let mut args: Vec<String> = Vec::new();

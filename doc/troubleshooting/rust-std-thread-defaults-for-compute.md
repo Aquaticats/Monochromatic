@@ -172,7 +172,7 @@ edition = "2024"
 publish = false
 
 [dependencies]
-forbidden-regex = { path = "/var/home/user/Monochromatic/package/forbidden-strings/core" }
+forbidden-regex = { path = "~/Monochromatic/package/forbidden-strings/core" }
 
 [profile.release]
 opt-level = 3

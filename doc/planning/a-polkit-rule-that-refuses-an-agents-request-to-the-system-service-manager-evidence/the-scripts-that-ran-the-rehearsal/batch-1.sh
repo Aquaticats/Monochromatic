@@ -2,7 +2,7 @@
 # The remaining arms of the rehearsal, one route at a time, each read by the
 # guest's boot id before and after. Output goes to the round's keep folder.
 set -u
-HERE=/home/user/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
+HERE=~/temp/agent/planning-how-a-run-is-kept-from-asking-the-system-for-anything-is-settled-by-a-rehearsal-in-a-real-active-session-scratch/keep
 out=$HERE/batch-1.log
 exec >>"$out" 2>&1
 echo "===== batch-1 start $(date --iso-8601=seconds)"

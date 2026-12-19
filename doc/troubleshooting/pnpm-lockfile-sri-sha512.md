@@ -233,7 +233,7 @@ so it could not have been part of the original interoperable set.
 ### Versions and sources checked
 
 - Project lockfile:
-   `/var/home/user/Monochromatic/pnpm-lock.yaml`,
+   `~/Monochromatic/pnpm-lock.yaml`,
    `lockfileVersion: '9.0'`.
 - pnpm source:
    `pnpm/pnpm` at `c18cbd4cad22be4c94c97af734990a82a96bb029`.
@@ -251,7 +251,7 @@ so it could not have been part of the original interoperable set.
 This repository's dependency tarball integrity entries are all SHA-512:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 node --input-type=module <<'JS'
 import { readFileSync } from 'node:fs'
 
@@ -285,7 +285,7 @@ Fetching one package that appears in this repository's lockfile shows registry m
 - `dist.shasum` as legacy SHA-1
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 node --input-type=module <<'JS'
 const response = await fetch(
   'https://registry.npmjs.org/@csstools%2Fcss-tokenizer/4.0.0',

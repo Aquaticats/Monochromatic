@@ -16,7 +16,7 @@ mkfifo /var/tmp/za/session-cmds
 chmod 666 /var/tmp/za/session-cmds
 chmod 777 /var/tmp/za/results
 
-cat > /home/the-account/.bash_profile <<'PROFILE'
+cat > ~/.bash_profile <<'PROFILE'
 while true; do
   if read -r line < /var/tmp/za/session-cmds; then
     printf 'RUN %s\n' "$line" >> /var/tmp/za/results/session-cmds.log
@@ -25,12 +25,12 @@ while true; do
   fi
 done
 PROFILE
-chown the-account:the-account /home/the-account/.bash_profile
+chown the-account:the-account ~/.bash_profile
 
-cat > /home/the-second-account/.bash_profile <<'PROFILE2'
+cat > ~/.bash_profile <<'PROFILE2'
 while :; do sleep 3600; done
 PROFILE2
-chown the-second-account:the-second-account /home/the-second-account/.bash_profile
+chown the-second-account:the-second-account ~/.bash_profile
 
 # The getty template's own drop-in is how a console login is autologged in.
 install -d -m 0755 /etc/systemd/system/getty@tty1.service.d /etc/systemd/system/getty@tty2.service.d

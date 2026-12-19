@@ -679,7 +679,7 @@ Measured 2026-09-16 on the development machine:
    `findmnt` reports subvolume `/home` mounted `rw,relatime,seclabel,ssd,discard=async,space_cache=v2`,
    without `user_subvol_rm_allowed`.
 - The repository checkout itself is not a subvolume:
-   `btrfs subvolume show /var/home/user/Monochromatic` reports "Not a Btrfs subvolume".
+   `btrfs subvolume show ~/Monochromatic` reports "Not a Btrfs subvolume".
 - Node `v26.8.2` exposes `os.availableParallelism()` and `navigator.hardwareConcurrency`;
    both return 16.
   Node has no API named `availableConcurrency`,

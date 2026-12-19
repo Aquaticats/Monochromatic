@@ -687,40 +687,40 @@ Do not repeatedly restate old checkpoints.
 
 Prepared upstream clones:
 
-- `/var/home/user/temp/agent/dprint-401-2026-07-30`
-- `/var/home/user/temp/agent/markup-fmt-401-2026-07-30`
-- `/var/home/user/temp/agent/malva-401-2026-07-30`
-- `/var/home/user/temp/agent/stylelint-401-2026-07-30`
-- `/var/home/user/temp/agent/stylelint-standard-401-2026-07-30`
+- `~/temp/agent/dprint-401-2026-07-30`
+- `~/temp/agent/markup-fmt-401-2026-07-30`
+- `~/temp/agent/malva-401-2026-07-30`
+- `~/temp/agent/stylelint-401-2026-07-30`
+- `~/temp/agent/stylelint-standard-401-2026-07-30`
 
 Disposable probe sources include:
 
-- `/var/home/user/temp/agent/issue401-css-edit-probe.ts`
-- `/var/home/user/temp/agent/issue401-css-edit-corpus-probe.ts`
-- `/var/home/user/temp/agent/issue401-lezer-html-probe.ts`
-- `/var/home/user/temp/agent/issue401-lezer-html-cases.ts`
-- `/var/home/user/temp/agent/issue401-style-region-hashes.ts`
-- `/var/home/user/temp/agent/issue401-media-unit-probe.css`
+- `~/temp/agent/issue401-css-edit-probe.ts`
+- `~/temp/agent/issue401-css-edit-corpus-probe.ts`
+- `~/temp/agent/issue401-lezer-html-probe.ts`
+- `~/temp/agent/issue401-lezer-html-cases.ts`
+- `~/temp/agent/issue401-style-region-hashes.ts`
+- `~/temp/agent/issue401-media-unit-probe.css`
 
 Disposable worktrees are available at:
 
-- `/var/home/user/temp/agent/issue401-worktree.LykdMVxQ`;
-- `/var/home/user/temp/agent/issue401-current-worktree`;
-- `/var/home/user/temp/agent/markup-fmt-preserve-401`.
+- `~/temp/agent/issue401-worktree.LykdMVxQ`;
+- `~/temp/agent/issue401-current-worktree`;
+- `~/temp/agent/markup-fmt-preserve-401`.
 
 Important current probe artifacts include:
 
-- `/var/home/user/temp/agent/issue401-current-worktree/dprint.issue401-owned-css-exec.json`;
-- `/var/home/user/temp/agent/issue401-owned-css-format-v2.ts`;
-- `/var/home/user/temp/agent/issue401-owned-css-format-v2-report.json`;
-- `/var/home/user/temp/agent/issue401-owned-css-check-v2.ts`;
-- `/var/home/user/temp/agent/issue401-owned-css-check-v2-report.json`;
-- `/var/home/user/temp/agent/issue401-learning-css-contract-formatted-report.json`;
-- `/var/home/user/temp/agent/issue401-dprint-lsp-v2-report.json`;
-- `/var/home/user/temp/agent/issue401-dprint-exec-benchmark.json`;
-- `/var/home/user/temp/agent/issue401-rule-outcomes-v2.json`;
-- `/var/home/user/temp/agent/issue401-stylelint-footprint.json`;
-- `/var/home/user/temp/agent/issue401-stylelint-lockfile-exclusivity.json`.
+- `~/temp/agent/issue401-current-worktree/dprint.issue401-owned-css-exec.json`;
+- `~/temp/agent/issue401-owned-css-format-v2.ts`;
+- `~/temp/agent/issue401-owned-css-format-v2-report.json`;
+- `~/temp/agent/issue401-owned-css-check-v2.ts`;
+- `~/temp/agent/issue401-owned-css-check-v2-report.json`;
+- `~/temp/agent/issue401-learning-css-contract-formatted-report.json`;
+- `~/temp/agent/issue401-dprint-lsp-v2-report.json`;
+- `~/temp/agent/issue401-dprint-exec-benchmark.json`;
+- `~/temp/agent/issue401-rule-outcomes-v2.json`;
+- `~/temp/agent/issue401-stylelint-footprint.json`;
+- `~/temp/agent/issue401-stylelint-lockfile-exclusivity.json`.
 
 ## Documentation checkpoint
 

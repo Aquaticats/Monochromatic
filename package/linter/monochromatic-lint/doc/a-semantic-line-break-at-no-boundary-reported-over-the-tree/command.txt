@@ -5,7 +5,7 @@ unapproved and non-final.
 The owner declares completion.
 
 Every command ran from the worktree root of the round that built the class,
-`/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`,
+`~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-a-line-break-at-no-boundary-is-reported-as-a-class-of-its-own-at-warn`,
 on the merge of `origin/main` into that branch, as the branch's log names it.
 
 The window those commands ran in is not recorded here and cannot be:
@@ -67,7 +67,7 @@ and the arms' order inside a round is A, B, C:
 ```sh
 for round in 1 2 3 4 5 6; do
   python3 "$E/measure.py" "round$round arm-A installed control-configuration" /dev/null -- \
-    /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config "$E/control-configuration.jsonc" .
+    ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config "$E/control-configuration.jsonc" .
   python3 "$E/measure.py" "round$round arm-B built control-configuration" /dev/null -- \
     ./package/linter/monochromatic-lint/target/release/monochromatic-lint --config "$E/control-configuration.jsonc" .
   python3 "$E/measure.py" "round$round arm-C built repository-markdown-rules" /dev/null -- \

@@ -170,7 +170,7 @@ mise trust ~/k8s-playground
 ```
 
 Expected:
-`mise trusted /var/home/user/k8s-playground` (the path reflects your home).
+`mise trusted ~/k8s-playground` (the path reflects your home).
 
 ## Steps
 

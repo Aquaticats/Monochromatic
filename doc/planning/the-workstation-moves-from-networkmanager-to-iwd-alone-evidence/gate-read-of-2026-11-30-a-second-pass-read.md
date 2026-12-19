@@ -74,7 +74,7 @@ the removed lines hold no caveat that the new text dropped).
 
 Sources opened,
 read-only,
-in the first reader's clones under `/home/user/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/src/`,
+in the first reader's clones under `~/temp/agent/gate-read-of-the-iwd-alone-design-2026-11-29/src/`,
 after checking their HEADs:
 iwd `d003d0e593323b3de427f01284ede81ba61e9dcc` (`3.12`),
 ell `002b32d7c091993c5036956bf92d2444aca1c799` (`0.83`),
@@ -1875,7 +1875,7 @@ Finding 10.)
 
 ## Scratch folders I made
 
-- `/home/user/temp/agent/second-gate-read-of-the-iwd-alone-design-2026-11-30/`
+- `~/temp/agent/second-gate-read-of-the-iwd-alone-design-2026-11-30/`
   with `extract/` (the page's fenced blocks and the revision diff),
   `fixtures/` (the files I installed in the container,
   taken from the page,

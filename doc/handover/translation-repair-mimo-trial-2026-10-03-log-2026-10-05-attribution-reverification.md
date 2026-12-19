@@ -232,7 +232,7 @@ which lists every file of this record.
   two TSDoc-before-statement slips caught by the attachment scan
   and fixed forward.
 
-  Verification worktree `/home/user/worktrees/verify-coverage`
+  Verification worktree `~/worktrees/verify-coverage`
   (detached,
   probe files present) is disposable;
   `git worktree remove` once the counts are read.
@@ -315,7 +315,7 @@ which lists every file of this record.
   (the destination fields) are the two named ones still needing fixture work.
 
   Verification worktree:
-  `/home/user/worktrees/verify-coverage`
+  `~/worktrees/verify-coverage`
   (detached at `1099a5495`),
   holds the coverage build and the probe files `zz-probe-guard.ts` and `zz-attribution-probe.unit.test.ts`
   used for the V8 experiment;

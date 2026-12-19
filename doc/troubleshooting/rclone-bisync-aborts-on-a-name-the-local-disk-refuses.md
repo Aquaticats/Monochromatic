@@ -19,8 +19,8 @@ Each run while the file exists logs,
 verbatim apart from the shortened paths:
 
 ```text
-ERROR : Music/Tenjin_Kotone/<name>: Failed to copy: open /home/user/Plain/Music/Tenjin_Kotone/<truncated name>.f8de7791.partial: operation not supported
-ERROR : Local file system at /home/user/Plain: not deleting files as there were IO errors
+ERROR : Music/Tenjin_Kotone/<name>: Failed to copy: open ~/Plain/Music/Tenjin_Kotone/<truncated name>.f8de7791.partial: operation not supported
+ERROR : Local file system at ~/Plain: not deleting files as there were IO errors
 NOTICE: copy1to2: Received error: open <same path>: operation not supported - retrying as --resilient is set. Retry 1/3
 ERROR : Bisync critical error: open <same path>: operation not supported
 ERROR : Bisync aborted. Must run --resync to recover.
