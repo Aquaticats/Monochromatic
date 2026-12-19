@@ -75,6 +75,42 @@ mod resolve;
 #[cfg(feature = "fingerprint")]
 mod fingerprint;
 
+/// Key, ID, and input derivations for the encrypted peak cache (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_derive;
+
+/// Memory budget sizing for the encrypted peak cache (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_budget;
+
+/// Record encoding, clustering, and version selection for the encrypted peak cache (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_record;
+
+/// Content IDs from small header and tail reads (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_content;
+
+/// Time and Opus lock records (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_locks;
+
+/// Encrypted immutable segment store (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_store;
+
+/// Single-generation folder-open flow for the encrypted peak cache (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_flow;
+
+/// Multi-generation encrypted peak cache root handling broken keystores (behind `service`).
+#[cfg(feature = "service")]
+pub mod cache_library;
+
+/// Unit and integration tests for the encrypted peak cache (behind `service`).
+#[cfg(all(test, feature = "service"))]
+mod cache_privacy_tests;
+
 /// The persistent decision cache,
 ///  backed by SQLite (`rusqlite`),
 ///  behind the `service` feature.
@@ -197,6 +233,33 @@ pub use crate::cache::{
 ///  behind the `service` feature.
 #[cfg(feature = "service")]
 pub use crate::service::cached_or_resolve;
+
+/// Re-exports primary encrypted peak cache types, behind the `service` feature.
+#[cfg(feature = "service")]
+pub use crate::cache_library::{
+    Answer as KeystoreAnswer,
+    Library as PrivacyCacheLibrary,
+    Unlocked as PrivacyCacheUnlocked,
+};
+
+/// Re-exports single-generation encrypted cache types, behind the `service` feature.
+#[cfg(feature = "service")]
+pub use crate::cache_flow::{
+    Cache as PrivacyCache,
+    DEFAULT_READ_SIZE as PRIVACY_CACHE_DEFAULT_READ_SIZE,
+    Listed as PrivacyCacheListed,
+    Opened as PrivacyCacheOpened,
+    Track as PrivacyCacheTrack,
+};
+
+/// Re-exports content ID helpers, behind the `service` feature.
+#[cfg(feature = "service")]
+pub use crate::cache_content::{
+    FileReadAt,
+    Format as ContentFormat,
+    ReadAt,
+    content_id,
+};
 
 /// Registers the unit-test scratch root,
 /// placed in the build directory instead of `/tmp`.
