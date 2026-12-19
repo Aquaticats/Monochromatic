@@ -127,8 +127,11 @@ Only the environment names the target declares are compared:
 `CARGO_HOME`,
 `RUSTUP_HOME`,
 its env table and the names it copies;
-Pants' shim directory is removed from `PATH` and relative path values are
-resolved against the command's working directory before comparing.
+Pants' shim directory and the copy's own `.cache` tool folders are removed
+from `PATH` and relative path values are resolved against the command's
+working directory before comparing.
+When a captured command matches one of the task's own planned commands,
+commands run only by its dependency tasks or by a runner wrapper are ignored.
 The report prints a `probed <spec>` line and one `probe difference:` line for
 each difference in the command arguments or differing environment variable names,
 never printing environment values;

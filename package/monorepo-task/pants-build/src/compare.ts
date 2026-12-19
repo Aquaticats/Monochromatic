@@ -3799,6 +3799,56 @@ function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
 }
 
 /**
+ List the command invocations a task plan itself starts, excluding the
+ dependency tasks it only waits for.
+
+ @param plan - task plan to inspect
+
+ @returns command words of the plan's own steps
+ */
+function probePlanCommands(plan: TaskPlan,): {
+  readonly command: string;
+  readonly args: readonly string[];
+}[] {
+  const commands: {
+    readonly command: string;
+    readonly args: readonly string[];
+  }[] = [];
+  if ((plan.kind === 'argv') && (plan.argv?.[0] !== undefined)) {
+    commands.push({
+      command: plan.argv[0],
+      args: plan.argv.slice(1,),
+    },);
+  }
+  else if (plan.kind === 'node-inline') {
+    commands.push({
+      command: 'node',
+      args: plan.args ?? [],
+    },);
+  }
+  else if (plan.kind === 'sequence') {
+    for (const step of plan.steps ?? []) {
+      if ((step.kind === 'argv') && (step.argv?.[0] !== undefined)) {
+        commands.push({
+          command: step.argv[0],
+          args: step.argv.slice(1,),
+        },);
+      }
+      else if (step.plan !== undefined) {
+        commands.push(...probePlanCommands(step.plan,),);
+      }
+      else if ((step.kind === 'node-inline') && (step.argv?.[0] !== undefined)) {
+        commands.push({
+          command: 'node',
+          args: step.argv.slice(1,),
+        },);
+      }
+    }
+  }
+  return commands;
+}
+
+/**
  Collect every environment variable name a target and its steps declare, plus
  the standard environment names the generator always copies.
 
@@ -3869,12 +3919,15 @@ function normalizeProbeInvocation({
     }
     if (key === 'PATH') {
       const delimiter = sep === '\\' ? ';' : ':';
+      const copyCacheRoot = join(copyRoot, '.cache',);
       env[key] = value
         .split(delimiter,)
-        .filter(function notShimRoot(entry: string,): boolean {
-          return pantsShimRoot === undefined
+        .filter(function notRunnerPath(entry: string,): boolean {
+          return (pantsShimRoot === undefined
             || ((entry !== pantsShimRoot)
-              && (!entry.startsWith(`${pantsShimRoot}${sep}`,)));
+              && (!entry.startsWith(`${pantsShimRoot}${sep}`,))))
+            && (entry !== copyCacheRoot)
+            && (!entry.startsWith(`${copyCacheRoot}${sep}`,));
         },)
         .map(function normalizePathEntry(entry: string,): string {
           return replaceRoot({
@@ -3946,14 +3999,49 @@ function compareProbeInvocations({
   taskRunRoot,
   pantsInvocations,
   pantsRoot,
-  allowedEnvNames,
+  plan,
 }: {
   readonly taskRunInvocations: readonly ProbeInvocation[];
   readonly taskRunRoot: string;
   readonly pantsInvocations: readonly ProbeInvocation[];
   readonly pantsRoot: string;
-  readonly allowedEnvNames: ReadonlySet<string>;
+  readonly plan: TaskPlan;
 },): string[] {
+  const allowedEnvNames = declaredProbeEnvNames(plan,);
+  const expectedCommands = probePlanCommands(plan,);
+  /**
+   Whether any captured invocation matches one of the task's own planned commands.
+   */
+  const hasPlannedInvocation = [...taskRunInvocations, ...pantsInvocations]
+    .some(function planned(invocation: ProbeInvocation,): boolean {
+      return expectedCommands.some(function matches(command,) {
+        return (invocation.command === command.command)
+          && (invocation.args.length === command.args.length)
+          && invocation.args.every(function sameArg(arg: string, index: number,): boolean {
+            return arg === command.args[index];
+          },);
+      },);
+    },);
+  /**
+   Whether one invocation is one of the task's own commands rather than a
+   dependency task or a runner wrapper.
+
+   @param invocation - captured invocation
+
+   @returns true when it is the task's own command
+   */
+  function commandIsOwn(invocation: ProbeInvocation,): boolean {
+    if (expectedCommands.length === 0) {
+      return true;
+    }
+    return expectedCommands.some(function matches(command,) {
+      return (invocation.command === command.command)
+        && (invocation.args.length === command.args.length)
+        && invocation.args.every(function sameArg(arg: string, index: number,): boolean {
+          return arg === command.args[index];
+        },);
+    },);
+  }
   /**
    Canonicalize and sort one arm's invocations.
 
@@ -3972,7 +4060,8 @@ function compareProbeInvocations({
   },): ProbeInvocation[] {
     return invocations
       .filter(function notNoise(invocation: ProbeInvocation,): boolean {
-        return !probeInvocationIsNoise(invocation,);
+        return !probeInvocationIsNoise(invocation,)
+          && ((!hasPlannedInvocation) || commandIsOwn(invocation,));
       },)
       .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
         return normalizeProbeInvocation({
@@ -4430,7 +4519,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
         taskRunRoot: taskRunCopy.root,
         pantsInvocations: await readProbeCapture(pantsCapture,),
         pantsRoot: pantsCopy.root,
-        allowedEnvNames: declaredProbeEnvNames(selected.plan,),
+        plan: selected.plan,
       },);
       addResult({
         taskName: selected.taskName,
