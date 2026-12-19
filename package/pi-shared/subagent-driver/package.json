@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/pi-shared-subagent-driver",
   "description": "Starts Pi agents in worktrees within the provider pools' room, runs one unattended over RPC, records a feed and a summary, and reads the runs folder afterwards: the runs that should have come back, and where one that has not stands.",
   "type": "module",
-  "version": "0.0.77",
+  "version": "0.0.78",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -107,6 +107,12 @@
         "binaries": [
           "git",
           "mvm"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "hold-a-batch-until-every-named-round-has-merged": {
@@ -115,6 +121,12 @@
         "manual": true,
         "binaries": [
           "git"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "hold-the-write-and-sync-probe": {
@@ -127,6 +139,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "how-many-cut-rounds-to-resume-this-pass": {
@@ -147,6 +165,12 @@
           "systemctl",
           "systemd-run",
           "task-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "list-launchers-whose-unit-has-ended": {
@@ -166,6 +190,12 @@
         "manual": true,
         "binaries": [
           "mvm"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "list-running-pi-runs-with-their-turns": {
@@ -204,6 +234,12 @@
           "loginctl",
           "systemd-analyze",
           "systemctl"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "rebuild-pi-plugins-while-main-moves": {
@@ -213,6 +249,12 @@
         "binaries": [
           "git",
           "mise"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "refresh-pi-plugins": {
@@ -222,6 +264,12 @@
         "binaries": [
           "git",
           "mise"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "remove-finished-worktrees": {
@@ -236,6 +284,12 @@
         "manual": true,
         "binaries": [
           "git"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "resume-one-ended-round-with-a-note-from-the-session": {
@@ -244,6 +298,12 @@
         "manual": true,
         "binaries": [
           "git"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes": {
@@ -257,6 +317,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "retry-pi-run-start-until-a-pool-has-room": {
@@ -270,12 +336,24 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "save-the-final-message-of-a-review-that-wrote-no-review-file": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "say-whether-a-held-batch-may-start-this-pass": {
         "binaries": [
@@ -285,7 +363,13 @@
       "send-a-note-to-each-run-named": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "send-back-an-ended-agent": {
         "workspace": true,
@@ -299,6 +383,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-a-batch-in-its-own-unit": {
@@ -308,6 +398,12 @@
         "binaries": [
           "mise",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-batches-in-turn-and-say-which-rounds-did-not-start": {
@@ -321,6 +417,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-each-waiting-brief-the-moment-a-place-frees": {
@@ -335,6 +437,12 @@
           "python3",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-held-batches-at-the-writers-pace": {
@@ -348,6 +456,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-pi-run-in-a-worktree": {
@@ -363,6 +477,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-pi-run-when-a-pool-has-room": {
@@ -376,6 +496,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-pi-runs-from-a-batch-list": {
@@ -389,6 +515,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "start-reviews-of-finished-branches": {
@@ -402,6 +534,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "wait-for-a-unit-to-become-active": {
@@ -421,6 +559,12 @@
           "ps",
           "systemctl",
           "systemd-run"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "wait-for-the-rounds-a-session-acts-on": {
@@ -434,6 +578,12 @@
         "manual": true,
         "binaries": [
           "git"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "write-a-fix-brief-for-each-review": {
@@ -442,17 +592,35 @@
         "manual": true,
         "binaries": [
           "git"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "write-a-prompt-and-its-batch-entry-from-a-frame": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "write-the-prompts-and-batches-of-a-file-of-briefs": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "test:unit": {
         "workspace": true,
