@@ -1,9 +1,11 @@
 /**
  Package tasks for `@monochromatic-dev/ssg-aquati.cat`, the tasks a CI workflow
- calls, in the form `@monochromatic-dev/monorepo-task-cli` executes.
+ calls, mirrored from `mise.toml` in the form `@monochromatic-dev/monorepo-task-cli`
+ executes.
 
- `.github/workflows/site-publish.yml` publishes the site through `task-run`, and
- `task-run` loads a package's tasks from a `task.ts` beside its `mise.toml`
+ `.github/workflows/site-publish.yml` publishes the site through Pants targets
+ and direct node programs named after these tasks. `task-run` still loads a
+ package's tasks from a `task.ts` beside its `mise.toml`
  (`package/monorepo-task/cli/src/load.ts`, `loadPackageTasks`); a package that
  has only a `mise.toml` cannot be called from a workflow at all
  (`doc/decision/mise-free-ci.md`, "Replacement"). So this file mirrors the

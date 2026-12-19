@@ -450,10 +450,11 @@ so the build refuses a post named like it
 ## Pants task environment declarations
 
 Unapproved and non-final:
-written while cutting this package over to Pants on 2026-12-19.
+written while cutting this package over to Pants on 2026-12-19,
+and extended when `.github/workflows/site-publish.yml` switched to Pants the same day.
 
 `package.json` `pants.tasks` lists the environment names Pants copies into
-the package's tasks,
+the package's generated tasks,
 because a generated `BUILD` target receives only its `extra_env_vars` names.
 Every task declares
 `FORBIDDEN_STRINGS_RULES`,
@@ -461,6 +462,9 @@ Every task declares
 `SLINT_EMIT_DEBUG_INFO`
 and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
 the repository Mise environment names every task inherits.
+No site task reads one of those four names;
+they stay because every task inherited them from Mise when the cut-over probe
+compared the two runners.
 
 `publish:fastly` also declares `FASTLY_API_TOKEN` and `FASTLY_SERVICE`.
 `publish/fastly-task.ts` reads them from its environment or from the encrypted
@@ -470,6 +474,12 @@ The workflow's `fastly` job supplies them from the environment secret
 `site-publish-fastly` and the repository variable `FASTLY_SERVICE`,
 so a GitHub Actions run has no stored copy in `.env.local.json` and passes
 the names through by name.
+Under the Pants decision record in `doc/decision/`,
+section "A task's environment may be fixed in the program",
+a credential is read from the encrypted store by the program where it can be,
+and passing a name through is the exception taken with its reason here:
+the CI secret exists only in the GitHub environment and no age key or stored
+copy exists there to read.
 
 `publish:aws` declares `AWS_ACCESS_KEY_ID`,
 `AWS_SECRET_ACCESS_KEY`,
@@ -480,4 +490,83 @@ and hands them only to each `aws` child process.
 The workflow's `configure-aws-credentials` step mints ephemeral OIDC credentials
 for the `aws` job and exports these names,
 so no stored copy exists in `.env.local.json` for CI and they pass through by
-name.
+name for the same reason as the Fastly names:
+they exist only in the job environment,
+and the program reads the store only
+when the environment lacks a name.
+
+No other name the workflow sets needs a `pants.tasks` declaration:
+
+- `BUILD`,
+  `AWS_SITE_BUCKET` and `RELEASE_ASSETS` are shell variables the steps
+  pass as command-line words to the program,
+  which reads them from argv.
+- `AWS_SITE_REGION` is passed to `configure-aws-credentials`,
+  which exports `AWS_REGION` and `AWS_DEFAULT_REGION`,
+  both declared on `publish:aws`.
+- `INPUT_COMMIT` is set only on the workflow's stamp step,
+  an inline node step
+  no task runs and no task reads.
+
+The workflow calls a generated target with no runtime words as
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:<target>`
+(`build` and `test.caddy-block`).
+A task that needs runtime words runs its node program through the runnable root
+`system_binary` target,
+because Pants's `run` goal runs runnable targets and not
+an `adhoc_tool`:
+`pants --no-pantsd run //:node -- package/ssg/aquati.cat/<script> <words>`.
+A local probe showed a generated `adhoc_tool` receives only a name in its
+`extra_env_vars` and not an undeclared one,
+while `pants --no-pantsd run //:node -- ...` receives every workflow name from
+the invoking environment:
+`BUILD`,
+`AWS_SITE_BUCKET`,
+`AWS_SITE_REGION`,
+`RELEASE_ASSETS`,
+`FASTLY_API_TOKEN`,
+`FASTLY_SERVICE`,
+`AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY`,
+`AWS_SESSION_TOKEN`,
+`AWS_REGION`
+and `AWS_DEFAULT_REGION`.
+
+### Workflow lines not yet tried
+
+Unapproved and non-final:
+none of these lines rewritten in `.github/workflows/site-publish.yml` has run
+in GitHub Actions;
+the next real publish tries them:
+
+```bash
+# .github/workflows/site-publish.yml
+pants --no-pantsd export-codegen //package/ssg/aquati.cat:build
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/publish/manifest-task.ts --build "$BUILD"
+pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts \
+  --dist package/ssg/aquati.cat/dist
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
+  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS"
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/publish/aws-task.ts --build "$BUILD" \
+  --bucket "$AWS_SITE_BUCKET" --release-assets "$RELEASE_ASSETS" \
+  --rewrite-all
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/publish/fastly-task.ts --build "$BUILD"
+pants --no-pantsd run //:node -- \
+  package/ssg/aquati.cat/publish/verify-task.ts --build "$BUILD" \
+  --base https://aquati.cat --base https://amazon.aquati.cat \
+  --base https://mirror.amazon.aquati.cat --base https://fastly.aquati.cat \
+  --base https://mirror.fastly.aquati.cat
+```
+
+Locally,
+the `pants --no-pantsd run //:node -- ...` form ran the verify task's
+`--only-content` mode to a pass and `pants --no-pantsd list
+//package/ssg/aquati.cat::` named the generated targets the workflow calls.
+No publish,
+provider or deployment line was run.
