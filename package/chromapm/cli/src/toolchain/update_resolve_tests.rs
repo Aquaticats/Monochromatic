@@ -2282,13 +2282,16 @@ fn an_exact_github_pin_gains_a_new_platform_row_and_keeps_the_rows_it_held() {
 
 /// What:
 /// The chooser asked about a `chromapm` release whose assets are named as `.github/workflows/cargo-publish.yml` names them
-/// picks the `aarch64-apple-darwin` archive for `macos-arm64`, leaves the checksums file and the Intel Mac archive out,
+/// picks the `aarch64-apple-darwin` archive for `macos-arm64`,
+/// leaves the checksums file and the Intel Mac archive out,
 /// and the resolver records that row beside the four Linux rows.
 /// Why:
-/// The release now ships the macOS arm64 archive, and the lock gains a `macos-arm64` row only when the resolver chooses
+/// The release now ships the macOS arm64 archive,
+/// and the lock gains a `macos-arm64` row only when the resolver chooses
 /// that archive name;
 /// `AGENTS.md` rule `IMB` forbids an Intel Mac row.
-/// The release assets are named as the workflow names them; the fake network serves a stand-in release object.
+/// The release assets are named as the workflow names them;
+/// the fake network serves a stand-in release object.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

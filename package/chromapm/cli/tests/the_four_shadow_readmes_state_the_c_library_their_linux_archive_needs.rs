@@ -14,7 +14,8 @@
 //! one names a floor another release raised,
 //! one keeps the claim that no archive of the tool runs on a `musl` machine,
 //! or one names a `musl` platform the other three do not.
-//! The chromapm matrix also builds the macOS arm64 archive, which has no glibc floor and is built on
+//! The chromapm matrix also builds the macOS arm64 archive,
+//! which has no glibc floor and is built on
 //! GitHub's arm64 macOS runner.
 //! Each matrix entry is read as a target and the runner it is built on,
 //! and the runner is compared as a whole value:
@@ -209,7 +210,8 @@ const THE_MUSL_TARGETS: [&str; 2] = ["x86_64-unknown-linux-musl", "aarch64-unkno
 /// The macOS arm64 archive a build matrix may carry,
 /// as the target it is built for and the GitHub-hosted arm64 macOS runner it is built on.
 /// Why:
-/// The macOS archive carries no glibc floor, so its runner is not one of the two Linux runners,
+/// The macOS archive carries no glibc floor,
+/// so its runner is not one of the two Linux runners,
 /// and Apple targets are arm64 only (`AGENTS.md` rule `IMB`).
 ///
 /// In TS you'd write (pseudocode):
@@ -994,7 +996,8 @@ fn the_control_accepts_a_matrix_that_carries_both_musl_targets() {
 /// What:
 /// The control that a matrix carrying the macOS arm64 archive on GitHub's arm64 macOS runner is no finding.
 /// Why:
-/// `chromapm` releases its macOS arm64 archive beside the Linux ones, so its matrix gaining that row is the state
+/// `chromapm` releases its macOS arm64 archive beside the Linux ones,
+/// so its matrix gaining that row is the state
 /// the control has to accept;
 /// a check that could only go red on that addition would fail the release work for doing what was decided.
 ///
@@ -1024,7 +1027,8 @@ fn the_control_accepts_a_matrix_that_carries_the_macos_arm64_archive() {
 /// What:
 /// The control that the macOS arm64 archive built on a Linux runner is a finding.
 /// Why:
-/// The macOS archive has to come from GitHub's arm64 macOS runner; a matrix entry that put the target on another
+/// The macOS archive has to come from GitHub's arm64 macOS runner;
+/// a matrix entry that put the target on another
 /// runner is the state this control reports by name.
 ///
 /// In TS you'd write (pseudocode):
