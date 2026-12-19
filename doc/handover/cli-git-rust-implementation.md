@@ -201,8 +201,11 @@ the older sections are history this page has not yet been cut down from.
   which says 24 agents at once.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
-  and its deadline is 2026-12-18 at 22:33:18,
-  so a later session starts it again with the same settings.
+  and its deadline is 2026-12-18 at 22:33:18.
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
+  and a deadline 43200 seconds later;
+  a session after that starts it again the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -222,10 +225,17 @@ Each is landed when it ends:
   `ssg/aquati.cat`,
   `music-player/readme-gallery`),
 - `the-runner-comparison-says-why-it-exits-and-compares-six-packages`,
-  which also has two findings of a single comparison:
-  `ask-user-question`'s `verify:terminal` and `verify:terminal:run` time out under Pants
-  though their targets are unchanged since the cut-over that compared them equal,
-  and a comparison run in the live checkout counts files other commits change meanwhile as the task's.
+  sent back at 19:42.
+  Its branch compares every task against one frozen source snapshot and prints a line per task;
+  its comparisons found regressions on main in packages already on Pants
+  (task-run passes,
+  Pants fails):
+  `qwen-token-plan-individual`'s `test:unit` and `verify:extension`,
+  and `ask-user-question`'s `verify:terminal` and `verify:terminal:run`,
+  which hang because the generator drops the Wayland session variables.
+  It now fixes those,
+  may change the generator,
+  and merges `main` over a `README` conflict.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - Ten retries of the packages earlier steps left on task-run,
@@ -242,10 +252,27 @@ Each is landed when it ends:
   `move-the-development-servers-and-the-run-driver-to-pants`
   and `move-the-live-listing-and-infrastructure-packages-to-pants`.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
+- `move-the-music-player-design-and-paired-text-to-pants`,
+  started at about 19:30 once no session of the other music-player writer ran on this machine
+  (its last commits were at about 17:30).
+- `document-the-music-players-new-rust-code-for-the-lint`:
+  the push run at `e756172e2b9` failed only on lint,
+  171 errors on main in seven music-player Rust files
+  (`rust/require-rustdoc` and comment line breaks).
+- `pants-tasks-declare-the-environment-names-they-pass-through`:
+  `config/tofu` and the Qwen plan listing stay on task-run because a Pants target gets no named variables from the repository's Mise configuration
+  (the generator reads a root `[env]` table that does not exist);
+  their manual tags and masks landed at 19:36,
+  and this agent adds a per-task declaration of the names to pass through,
+  then compares the two packages again.
+- `a-beam-create-waits-for-room-under-the-processor-quota`:
+  with sixteen agents on Beam,
+  `mvm` gave up when Beam refused a create with `concurrency_limit_reached: cpu quota exceeded`
+  at the account's 30 processors;
+  a create now waits for room up to a deadline the caller gives.
 
 What stays on task-run with no agent:
 `crate-release/cli` (open item 2),
-`music-player/design` and `music-player/paired-text` while another writer edits them,
 and the task runner's own `monorepo-task/cli`,
 `monorepo-task/core-exec` and `monorepo-task/pants-build`,
 which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
@@ -261,21 +288,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  The wrapper's 0.6.1-alpha.116,
-    which carries the connection retry,
-    is published and installed for the account and root,
-    but its gate after release failed one test of 14414,
-    `ssh_terminal::a_typed_command_over_ssh_at_a_terminal_asks_no_passphrase`,
-    which passed in the gates of alpha.113 to alpha.115
-    (log `~/temp/agent/small-code-repairs-2026-12-15/rented-gate-116.log`).
-    When the sent-back agent's fix lands,
-    release alpha.117 with `release-wrapper-116.py` in the state folder as the pattern,
-    install it,
-    gate it,
-    and close the retry's work only on a green gate.
-2.  `nested-wayland-session/cli` moves to Pants once the generator stops reading comments,
-    and `music-player/design` once nobody else is editing it.
-    `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+1.  The connection retry is finished:
+    the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
+    is installed for the account and root since 2026-12-18 at 18:21:55,
+    and its gate after release passed 14416 of 14416.
+    The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
+2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
     Mise keeps the job of giving shells their search path until after Pants
