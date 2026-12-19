@@ -3,11 +3,135 @@
   "private": true,
   "pants": {
     "tasks": {
+      "build:native": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "build": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "build:release": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "notices": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "install": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "run:release": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "test:unit": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "test:heading": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "test:instrumented:build": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
       "test:instrumented": {
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       },
       "test:instrumented:device": {
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "lint": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "lint:detekt": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "format:clippy": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "lint:clippy": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
+      },
+      "clean": {
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       }
     }
   }

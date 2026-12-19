@@ -28,6 +28,7 @@ import type {
 const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
   ffplay: ['-version',],
   ip: ['-Version',],
+  sh: ['-c', 'true',],
 };
 
 /**

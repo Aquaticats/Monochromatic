@@ -78,6 +78,7 @@ import type {
   TomlTable,
 } from './types.ts';
 import {
+  simpleArgv,
   targetName,
 } from './words.ts';
 
@@ -435,6 +436,25 @@ type ProbeInvocation = {
   readonly cwd: string;
   readonly env: Readonly<Record<string, string>>;
 };
+
+/**
+ The executable work one probed command starts after removing runner wrappers.
+ */
+type ProbeComparableCommand =
+  | {
+    readonly kind: 'argv';
+    readonly command: string;
+    readonly args: readonly string[];
+  }
+    | {
+      readonly kind: 'script';
+      readonly script: string;
+    }
+    | {
+      readonly kind: 'node-inline';
+      readonly body: string;
+      readonly trailingArgs: readonly string[];
+    };
 
 /**
  Snapshot entry for one path after a run.
@@ -4280,6 +4300,113 @@ function probePlanCommands(plan: TaskPlan,): {
 }
 
 /**
+ Remove the task-run prelude and block wrapper from an inline Node script when present.
+
+ @param script - captured node `-e` script text
+
+ @returns script body without the task-run wrapper
+ */
+function stripTaskRunNodeWrapper(script: string,): string {
+  /**
+   Whether the script starts with the task-run prelude bindings.
+   */
+  const hasPrelude = script.startsWith("\nconst { execFileSync, spawn } = await import('node:child_process')",);
+  if (!hasPrelude) {
+    return script;
+  }
+  /**
+   Position where task-run opens its block around the task body.
+   */
+  const blockStart = script.indexOf('\n{\n',);
+  if ((blockStart === (-1)) || (!script.endsWith('\n\n}\n',))) {
+    return script;
+  }
+  return script.slice(
+    blockStart + 3,
+    script.length - 4,
+  );
+}
+
+/**
+ Turn one captured command into the executable work it starts, ignoring runner wrappers.
+
+ @param command - captured command name
+
+ @param args - captured argument words
+
+ @returns comparable command
+ */
+function comparableProbeCommand({
+  command,
+  args,
+}: {
+  readonly command: string;
+  readonly args: readonly string[];
+},): ProbeComparableCommand {
+  /**
+   Executable basename without any directory.
+   */
+  const base = basename(command,);
+  if ((base === 'bash') || (base === 'sh')) {
+    /**
+     Position of the shell `-c` option carrying the script text.
+     */
+    const scriptIndex = args.indexOf('-c',);
+    /**
+     Script word after `-c`.
+     */
+    const script = scriptIndex === (-1) ? undefined : args[scriptIndex + 1];
+    if (script !== undefined) {
+      /**
+       Trimmed script text.
+       */
+      const trimmed = script.trim();
+      /**
+       Simple argv words of the script, when the script needs no shell syntax.
+       */
+      const words = simpleArgv(trimmed,);
+      if ((words !== null) && (words[0] !== undefined)) {
+        return {
+          kind: 'argv',
+          command: words[0],
+          args: words.slice(1,),
+        };
+      }
+      return {
+        kind: 'script',
+        script: trimmed,
+      };
+    }
+  }
+  if ((base === 'node')
+    && (args[0] === '--input-type=module-typescript')
+    && (args[1] === '-e')
+    && (args[2] !== undefined)) {
+    return {
+      kind: 'node-inline',
+      body: stripTaskRunNodeWrapper(args[2],),
+      trailingArgs: args.slice(3,),
+    };
+  }
+  return {
+    kind: 'argv',
+    command,
+    args,
+  };
+}
+
+/**
+ Serialize a comparable command as a stable comparison key.
+
+ @param command - comparable command
+
+ @returns JSON key
+ */
+function comparableProbeCommandKey(command: ProbeComparableCommand,): string {
+  return JSON.stringify(command,);
+}
+
+/**
  Normalize one probed invocation against its copy root.
 
  @param invocation - raw captured invocation
@@ -4490,25 +4617,21 @@ function compareProbeInvocations({
     };
   },): boolean {
     /**
-     Arguments of the captured invocation.
+     Comparable work of the captured invocation.
      */
-    const { args: invocationArgs, } = invocation;
-    /**
-     Arguments of the planned command.
-     */
-    const { args: commandArgs, } = command;
-    if (invocation.command !== command.command) {
-      return false;
-    }
-    if (invocationArgs.length !== commandArgs.length) {
-      return false;
-    }
-    return invocationArgs.every(function sameArg(
-      arg: string,
-      index: number,
-    ): boolean {
-      return arg === commandArgs[index];
+    const invocationComparable = comparableProbeCommand({
+      command: invocation.command,
+      args: invocation.args,
     },);
+    /**
+     Comparable work of the planned command.
+     */
+    const plannedComparable = comparableProbeCommand({
+      command: command.command,
+      args: command.args,
+    },);
+    return comparableProbeCommandKey(invocationComparable,)
+      === comparableProbeCommandKey(plannedComparable,);
   }
   /**
    Whether any captured invocation matches one of the task's own planned commands.
@@ -4583,17 +4706,21 @@ function compareProbeInvocations({
          left sort key.
          */
         const leftKey = JSON.stringify([
-          left.command,
+          comparableProbeCommandKey(comparableProbeCommand({
+            command: left.command,
+            args: left.args,
+          },),),
           left.cwd,
-          left.args,
         ],);
         /**
          right sort key.
          */
         const rightKey = JSON.stringify([
-          right.command,
+          comparableProbeCommandKey(comparableProbeCommand({
+            command: right.command,
+            args: right.args,
+          },),),
           right.cwd,
-          right.args,
         ],);
         if (leftKey < rightKey) {
           return -1;
@@ -4653,31 +4780,25 @@ function compareProbeInvocations({
       continue;
     }
     /**
-     arguments of each invocation.
+     Comparable work of each invocation.
      */
-    const leftArgs = leftInvocation.args;
+    const leftComparable = comparableProbeCommand({
+      command: leftInvocation.command,
+      args: leftInvocation.args,
+    },);
     /**
-     arguments of the Pants invocation.
+     Comparable work of the Pants invocation.
      */
-    const rightArgs = rightInvocation.args;
-    /**
-     whether arguments differ position by position.
-     */
-    const argumentsDiffer = leftArgs.length === rightArgs.length
-      ? leftArgs
-        .some(function argDiffers(
-          arg: string,
-          argIndex: number,
-        ): boolean {
-          return arg !== rightArgs[argIndex];
-        },)
-      : true;
+    const rightComparable = comparableProbeCommand({
+      command: rightInvocation.command,
+      args: rightInvocation.args,
+    },);
     /**
      whether command, working directory or arguments differ.
      */
-    const commandDiffers = (leftInvocation.command !== rightInvocation.command)
-      || (leftInvocation.cwd !== rightInvocation.cwd)
-      || argumentsDiffer;
+    const commandDiffers = (leftInvocation.cwd !== rightInvocation.cwd)
+      || (comparableProbeCommandKey(leftComparable,)
+        !== comparableProbeCommandKey(rightComparable,));
     if (commandDiffers) {
       differences.push(`command differs: task-run ${renderProbeCommand(leftInvocation,)}; pants ${renderProbeCommand(rightInvocation,)}`,);
     }
