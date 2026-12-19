@@ -4,6 +4,20 @@
   "description": "Containerised end-to-end matrix verifying catalog-tighten across pnpm install layouts.",
   "type": "module",
   "main": "src/matrix.unit.matrix.test.ts",
+  "pants": {
+    "inputs": [
+      "package/dependency-catalog/cli-tighten"
+    ],
+    "tasks": {
+      "test:matrix": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/test-harness-core": "workspace:*",

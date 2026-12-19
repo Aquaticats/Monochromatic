@@ -272,8 +272,12 @@ function toolchainInstallLinesOf({
  */
 function linkLinesOf(): readonly string[] {
   return [
-    'for binary in podman crun conmon netavark passt passt.avx2 runc fuse-overlayfs fusermount3; do',
+    'mkdir --parents /usr/local/bin /usr/local/lib/podman',
+    'for binary in podman crun conmon netavark passt passt.avx2 pasta pasta.avx2 runc fuse-overlayfs fusermount3; do',
     `  if test -x ${PODMAN_ARCHIVE}/usr/local/bin/$binary; then ln --force --symbolic ${PODMAN_ARCHIVE}/usr/local/bin/$binary /usr/local/bin/$binary; fi`,
+    'done',
+    'for helper in conmon netavark aardvark-dns rootlessport catatonit; do',
+    `  if test -x ${PODMAN_ARCHIVE}/usr/local/lib/podman/$helper; then ln --force --symbolic ${PODMAN_ARCHIVE}/usr/local/lib/podman/$helper /usr/local/lib/podman/$helper; fi`,
     'done',
     `ln --force --symbolic ${NODE_PREFIX}/bin/node /usr/local/bin/node`,
     `ln --force --symbolic ${NODE_PREFIX}/bin/npm /usr/local/bin/npm`,

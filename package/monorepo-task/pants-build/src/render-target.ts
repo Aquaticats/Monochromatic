@@ -13,6 +13,7 @@ import {
 } from './workdir.ts';
 import {
   binaryTargetName,
+  hasSystemBinaryTarget,
   resolveAddress,
   targetName,
 } from './words.ts';
@@ -950,6 +951,9 @@ function environmentFor({
  */
 function runnableDependenciesFor(plan: TaskPlan,): string[] {
   return [...new Set(plan.extraBinaries,)]
+    .filter(function hasTarget(command: string,) {
+      return hasSystemBinaryTarget(command,);
+    },)
     .toSorted()
     .map(function addressOf(command: string,) {
       return `//:${binaryTargetName(command,)}`;

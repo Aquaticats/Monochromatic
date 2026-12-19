@@ -9,6 +9,7 @@
 
 import {
   binaryTargetName,
+  hasSystemBinaryTarget,
 } from './words.ts';
 import {
   externalInputsTargetName,
@@ -376,6 +377,9 @@ export function renderRootBuild({
     'node',
     ...binaries,
   ],)].sort()) {
+    if (!hasSystemBinaryTarget(binary,)) {
+      continue;
+    }
     lines.push(`system_binary(name=${JSON.stringify(binaryTargetName(binary,),)}, binary_name=${JSON.stringify(binary,)}, fingerprint_args=${JSON.stringify(fingerprintArgsOf(binary,),)})`,);
   }
   /**

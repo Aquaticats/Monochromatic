@@ -56,6 +56,7 @@ export default {
   },
   'build:image': {
     description: 'Build the pnpr container image with podman under bounded resources',
+    env: { TMPDIR: '/dev/shm', },
     run: {
       shell: 'node --input-type=module-typescript -e',
       run: `

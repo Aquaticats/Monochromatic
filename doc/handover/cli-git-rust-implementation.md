@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T23:38:55-05:00)
+### The coordinating session's open work (2026-12-19T00:54:34-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -314,6 +314,18 @@ Each is landed when it ends:
   `repository-link/check`'s last normal comparison read 1 mismatched only on `format:dprint`,
   which failed in both arms because the fresh Beam template had no `dprint`,
   and its earlier comparison with the tools installed read 0 mismatched.
+- `the-comparison-copies-only-the-build-outputs-it-needs`,
+  queued at 00:24 on 2026-12-19:
+  `createFreshCopy` in `package/monorepo-task/pants-build/src/compare.ts` copied every package's build outputs,
+  file by file,
+  into each fresh copy.
+  At 00:19 the `config/tofu` probe comparison sat 20 minutes without CPU,
+  waiting on ZFS writes with a file of `package/ide/app/target` open,
+  while eight other comparisons ran;
+  the main checkout's `target` folders alone hold about 5 GiB.
+  The fix copies only the compared package's own and dependencies' outputs,
+  with `COPYFILE_FICLONE`,
+  since the pool's `feature@block_cloning` is active.
 - Queued at 23:39 by `queue-probe-again-after-the-probe-fix-lands.py` in the state folder,
   the eight `probe-again-…` agents probe again,
   in parallel,
@@ -376,12 +388,21 @@ Each is landed when it ends:
   all exit 0,
   read `LANDED`
   and left no worktree.
-- `move-nested-wayland-session-to-pants`,
-  started once the generator stopped reading tool names in comments.
+- Landed at 23:50:03,
+  no longer running,
+  `move-nested-wayland-session-to-pants`:
+  `nested-wayland-session/cli` at 0 mismatched on its core,
+  container and probe comparisons;
+  Beam run-commit guests now link the static podman archive's helpers under `usr/local/lib/podman`.
 - The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
-  `move-the-configuration-packages-to-pants` is the last still running.
+  `move-the-configuration-packages-to-pants` is the last,
+  landed at 23:54:20 after one send-back to merge `main` over a `package/monorepo-task/pants-build/README.md` conflict.
+  It cut over `config/opensnitch-ebpf-module-rebuild`,
+  `dependency-catalog/cli-tighten.matrix` and `env-local-json/core`;
+  `config/pnpr`'s four manual tasks were probed before the probe fix landed,
+  so `queue-probe-again-pnpr.py` in the state folder queued `probe-again-the-pnpr-registry-config` at 23:51.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
   The test harness and file-edit libraries retry landed its declarations at 20:03,
   and the Android retry at 20:14:13;
@@ -492,12 +513,44 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 #### Open, in the order to take them
 
-1.  The connection retry is finished:
+1.  Beam refuses this machine's saved login:
+    `beam whoami` and `mvm --backend beam list` both answered `NOT_AUTHENTICATED`,
+    "Invalid auth token",
+    twice at 00:58 on 2026-12-19,
+    after the `openai-fast` agent first met a spot CPU-quota refusal there.
+    No work moves to Beam until the owner signs in again with `beam login`;
+    the host meanwhile ran at a load of 46 on 30 threads.
+2.  `sandbox-deps.json` records pnpm store hash folders that differ between checkouts of one lockfile,
+    so `generate.ts --check` on `main` reads 9 differing files and each agent's merge rewrites them;
+    the agent `the-sandbox-deps-file-holds-only-what-the-lockfile-decides` was queued at 00:57.
+3.  The pCloud client's log in `/tmp`:
+    at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
+    written since the client started on 2026-12-15.
+    The owner chose "Empty it and fix logging" and wrote "We own the pcloud client.
+    It's in my Aquaticat gh account.
+    Fix it."
+    The file was emptied,
+    the fork `Aquaticat/console-client` took three commits
+    (`6b602c8`,
+    `15738a3`,
+    `abae94f`),
+    and the library built from `abae94f` is installed in `/usr/local/lib` since 00:47:01,
+    with the drive mounted one second after the restart.
+    The libraries it replaced are in
+    `~/temp/agent/pcloud-client-quiet-log-2026-12-19/keep/installed-before-2026-12-19/`.
+    Open:
+    read what the backup snapshot of 01:28 left in the file,
+    add it to the section "Verification" of
+    `doc/troubleshooting/pcloud-console-client-writes-every-file-lookup-to-a-debug-log-in-tmp.md`,
+    and copy the kept libraries into the repository's records or let them expire once a day passes with the new build.
+    The owner chose warnings and errors in `/tmp` over errors only:
+    errors only would also switch off the client's assert checks.
+4.  The connection retry is finished:
     the wrapper's 0.6.1-alpha.117 carries it with the fix of the ssh relay regression alpha.116's gate found,
     is installed for the account and root since 2026-12-18 at 18:21:55,
     and its gate after release passed 14416 of 14416.
     The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
-2.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
+5.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
     the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
     while the Pants arm passes the `PATH` of the shell that started it.
     Mise keeps the job of giving shells their search path until after Pants
@@ -510,7 +563,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     brief the probe to compare `PATH` entries that differ only by the copy's root as equal,
     and to name which Git variables differ,
     then cut `crate-release/cli` over.
-3.  The push checks:
+6.  The push checks:
     the run at `9eef9cedd76` failed only on lint,
     from music-player pages another writer committed without semantic line breaks;
     `6aa8df79175` fixed the second batch with no word changed.
@@ -518,10 +571,10 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     a green run there closes the container ledger and lint work,
     and then the README section "A push every minute" gets its correction.
     Each new commit of those pages without the breaks turns the lint red again.
-4.  Two landings at 15:22 were red on `//:check:files`,
+7.  Two landings at 15:22 were red on `//:check:files`,
     which passed when run again;
     the cause is not known.
-5.  The commit service retries the owed destruction of two clone plans on every pass;
+8.  The commit service retries the owed destruction of two clone plans on every pass;
     that is the held-worktree retry the wrapper still owes a fix for.
 
 Landed since 16:15:
