@@ -82,7 +82,7 @@ const knownOptions: ReadonlySet<string> = new Set([
  
  @example
  ```ts
- splitGateSlotArguments(['--slot-count', '2', 'mise', 'run']);
+ splitGateSlotArguments(['--slot-count', '2', 'pants', '--no-pantsd', 'run']);
  ```
  */
 export function splitGateSlotArguments(argv: readonly string[]): {
@@ -142,7 +142,7 @@ export function splitGateSlotArguments(argv: readonly string[]): {
  
  @example
  ```ts
- parseGateSlotArguments({ argv: ['mise', 'run'], environment: {}, home: '/h' });
+ parseGateSlotArguments({ argv: ['pants', '--no-pantsd', 'run'], environment: {}, home: '/h' });
  ```
  */
 export function parseGateSlotArguments({

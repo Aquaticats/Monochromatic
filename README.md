@@ -228,13 +228,20 @@ it verifies the archive against the lock before installing it.
 `bootstrap` and `prepare:android` also run the install task.
 
 Then install dependencies and build all packages in two steps,
-because the build starts package tools from `node_modules/.bin`:
+because the build starts package tools from `node_modules/.bin`,
+and load the checkout's environment variables before Pants runs the build:
 
 ```sh
 pants --no-pantsd export-codegen //:prepare.pnpm
 export PATH="$PWD/node_modules/.bin:$PWD/.cache/chromapm-bin:$PATH"
-pants --no-pantsd export-codegen //:prepareAndBuild
+# bash; in fish run: ./node_modules/.bin/launcher shell --shell fish | source
+eval "$(./node_modules/.bin/launcher shell --shell bash)"
+pants --no-pantsd run //:prepareAndBuild
 ```
+
+The build's Android,
+Kotlin and Rust tasks read `ANDROID_HOME`,
+`JAVA_HOME` and `RUSTUP_TOOLCHAIN` from that environment.
 
 That install writes the environment launcher's pnpm shim at `node_modules/.bin/launcher`.
 From the checkout root,
@@ -287,6 +294,9 @@ All builds and tasks use Pants over the committed `BUILD` files.
 From the checkout root,
 run one program with the checkout's computed `PATH` and variables through the environment launcher:
 `./node_modules/.bin/launcher exec -- <program>`.
+Load them into the current shell before the bare `pants` commands below with
+`eval "$(./node_modules/.bin/launcher shell --shell bash)"`
+(or `./node_modules/.bin/launcher shell --shell fish | source` in fish).
 A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher source,
 as shown in the [launcher README](package/environment/launcher/README.md).
 Never invoke raw tools (`tsc`,
