@@ -191,6 +191,7 @@ async function dispatch(): Promise<void> {
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
         ...(args.network !== undefined ? { network: args.network, } : {}),
+        ...(args.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: args.quotaWaitSeconds, } : {}),
         ...(isEmptySizeRequest({ request, },) ? {} : request),
         overrideFlag: SERVER_TYPE_FLAG,
       },);
