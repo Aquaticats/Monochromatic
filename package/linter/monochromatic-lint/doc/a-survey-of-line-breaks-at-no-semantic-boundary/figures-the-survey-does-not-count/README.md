@@ -97,7 +97,7 @@ whose copies folder is gone and whose `filename` fields therefore name paths tha
 
 ```sh
 # from the worktree root
-/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --concurrency 2 package/git-policy/cli
+~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --concurrency 2 package/git-policy/cli
 ```
 
 at the same commit,

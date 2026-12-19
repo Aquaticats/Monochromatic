@@ -6873,7 +6873,7 @@ and the two `truepeak` files wait on their branch.
 
 ### Scratch expires after a day
 
-The owner set `/etc/tmpfiles.d/temp.conf` on 2026-11-26 to `d /home/user/temp - - - 24h -`.
+The owner set `/etc/tmpfiles.d/temp.conf` on 2026-11-26 to `d ~/temp - - - 24h -`.
 `systemd-tmpfiles-clean.timer` runs daily (next at 2026-11-27T15:26:37-05:00) and 15 minutes after a boot,
 and the home dataset is mounted `noatime`,
 so a file under `~/temp` survives only if it changed in the last 24 hours.

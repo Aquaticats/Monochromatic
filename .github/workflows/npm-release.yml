@@ -54,20 +54,39 @@ jobs:
         id: select-mode
         uses: changesets/action/select-mode@8488615a623b1b9c987934bb89eae8af6a946ac1
 
-      # changeset:version bumps the packages that depend on a changed one with the wrapper's own executable. It is the
-      # released one `chromapm.lock.json` names, checked against its SHA-256: nothing is compiled here. It stands on PATH
-      # under its own name, never as git: the changesets action runs git commands of its own in the same environment, and
-      # the wrapper refuses bulk staging.
+      # The next step adds the dependent version bumps with the released wrapper's own executable.
+      # It is the one `chromapm.lock.json` names, checked against its SHA-256: nothing is compiled here.
+      # It stands on PATH under its own name, never as git: the changesets action runs git commands of its own in the same
+      # environment, and the wrapper refuses bulk staging.
       - name: Fetch the released git-policy-cli
         if: steps.select-mode.outputs.mode == 'version'
         uses: ./.github/actions/repo-tools-setup
         with:
           tools: git-policy-cli
 
+      # The changesets action reads every changed package's CHANGELOG.md, and the wrapper's ripple also bumps registry
+      # packages that changesets does not version and that have no changelog. Apply only changeset version here, then add
+      # the ripple to the version pull request's branch in the next step.
       - name: Open or update the version pull request
         if: steps.select-mode.outputs.mode == 'version'
         uses: changesets/action/version@8488615a623b1b9c987934bb89eae8af6a946ac1
         with:
-          script: pants --no-pantsd export-codegen //:changeset.version
+          script: pants --no-pantsd export-codegen //:changeset.version_changesets
           commit-message: 'chore(*): version packages'
           pr-title: 'chore(*): version packages'
+
+      - name: Add the dependent version bumps to the version pull request
+        if: steps.select-mode.outputs.mode == 'version'
+        shell: bash
+        run: |
+          set -euo pipefail
+          pants --no-pantsd export-codegen //:changeset.version_dependents
+          version_branch="changeset-release/${GITHUB_REF_NAME}"
+          git fetch origin "${version_branch}"
+          git reset --mixed FETCH_HEAD
+          git add --all
+          if git diff --cached --quiet; then
+            exit 0
+          fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'chore(*): ripple dependent versions'
+          git push origin "HEAD:${version_branch}"

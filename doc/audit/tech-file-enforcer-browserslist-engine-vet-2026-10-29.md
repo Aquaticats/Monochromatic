@@ -203,7 +203,7 @@ the planned criteria are listed under "Steps not yet done".
 
 Schedule recorded after the fact for the first crates.io round
 (the run happened before the schedule was written down;
-the literal queries and results are in the log `/var/home/user/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
+the literal queries and results are in the log `~/temp/agent/bl-vet-crates-queries-2026-10-29.log`).
 This is a deviation from "freeze before executing";
 the next agent should treat the crates.io class as run but re-confirm that no query was chosen after seeing results.
 
@@ -451,13 +451,13 @@ Access date for every URL and registry call is 2026-10-29.
 ### E2: browserslist-rs 0.21.2 source equals tag
 
 - Clone:
-  `/var/home/user/temp/agent/browserslist-rs-2026-10-29`
+  `~/temp/agent/browserslist-rs-2026-10-29`
  (full history after `git fetch --unshallow --tags`),
  HEAD `716680cf612cf300d4d9fcacbd1d2c0db8567872` (2026-10-24).
-- Tag tree exported to `/var/home/user/temp/agent/bl-tag-0.21.2` from `7503606`.
+- Tag tree exported to `~/temp/agent/bl-tag-0.21.2` from `7503606`.
 - Command:
   `cmp` of every `src/` and `examples/` file of the extracted crate
- (`/var/home/user/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2`) against the tag tree.
+ (`~/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2`) against the tag tree.
 - Result:
   same file list,
  zero differences.
@@ -504,7 +504,7 @@ Access date for every URL and registry call is 2026-10-29.
 ### E4: browserslist-rs query behavior from source (answers the caller's questions)
 
 All from the extracted crate 0.21.2,
-`/var/home/user/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2/src/`.
+`~/temp/agent/crate-dl-bl-2026-10-29/x1/browserslist-rs-0.21.2/src/`.
 
 - Low-level API `resolve(queries, &Opts)` (`lib.rs`,
   fn `resolve`,
@@ -626,13 +626,13 @@ pending for the exact aliases.
   5.0.1 published 2026-08-12,
  MIT,
  crate checksum `456720daa870e4f69f8d29fded1c8deea82da4780a6b8553baa160eb0cd8d864`
- (downloaded to `/var/home/user/temp/agent/crate-dl-bl-2026-10-29/oxc-browserslist-5.0.1.crate` and extracted to `x3`).
+ (downloaded to `~/temp/agent/crate-dl-bl-2026-10-29/oxc-browserslist-5.0.1.crate` and extracted to `x3`).
  One crates.io owner,
   user `Boshen`.
  Release flow:
   `release-plz` action in `.github/workflows/release.yml`.
  The crates.io `trustpub_data` shows sha `a9b49a18042671c91811dc1074e01b9c08331327`.
- Tree exported to `/var/home/user/temp/agent/oxc-tag-5.0.1`;
+ Tree exported to `~/temp/agent/oxc-tag-5.0.1`;
  `cmp` of all 67 files under `src`,
  `benches`,
  and `examples` against that tree found zero differences
@@ -722,7 +722,7 @@ all inside `podman run --rm --memory=2g --cpus=2 --pids-limit=512` with no crede
  image id `7a0d2c0c3081...`).
  Command:
   `npm install --ignore-scripts --no-audit --no-fund --no-package-lock <five pinned packages>`
- in `/var/home/user/temp/agent/bl-repro-2026-10-29` and `/var/home/user/temp/agent/oxc-nm-2026-10-29`.
+ in `~/temp/agent/bl-repro-2026-10-29` and `~/temp/agent/oxc-nm-2026-10-29`.
  Network on for this dependency fetch only.
  Deviations:
   `--user 0:0` (rootless root maps to the host user) and `--security-opt label=disable`
@@ -730,7 +730,7 @@ all inside `podman run --rm --memory=2g --cpus=2 --pids-limit=512` with no crede
  Lifecycle scripts disabled;
  exit 0;
  integrity values of the five packages match the lock files.
-- The same node image copied `/usr/local/bin/node` to `/var/home/user/temp/agent/nodebin-2026-10-29/node`
+- The same node image copied `/usr/local/bin/node` to `~/temp/agent/nodebin-2026-10-29/node`
  (network none);
  `rust:1.97.0` ran that binary and printed `v26.12.0`.
 
@@ -742,7 +742,7 @@ rustc 1.97.0,
 cargo 1.97.0):
 
 1.  browserslist-rs data regeneration.
- In `/var/home/user/temp/agent/bl-repro-2026-10-29` (checked out at `7503606`,
+ In `~/temp/agent/bl-repro-2026-10-29` (checked out at `7503606`,
     node packages installed):
  network phase `cargo generate-lockfile` and `cargo fetch` with `CARGO_HOME` and `CARGO_TARGET_DIR` on the scratch volume;
  then `--network=none`:
@@ -766,7 +766,7 @@ cargo 1.97.0):
     set process environment variables,
  and spawn `node` in `extends.rs` tests.
 3.  oxc-browserslist data regeneration:
- in `/var/home/user/temp/agent/oxc-repro-2026-10-29` (checked out at `a9b49a1`,
+ in `~/temp/agent/oxc-repro-2026-10-29` (checked out at `a9b49a1`,
     `node_modules` copied in),
  `RUSTUP_TOOLCHAIN=1.97.0 cargo codegen` (xtask;
     runs `node -e`,
@@ -920,7 +920,7 @@ require equality,
 which fails `browserslist-rs` 0.21.2 until upstream releases the 2026-10-24 fix
 and favors waiting or the other engine if it matches.
 
-## Scratch paths created (all under `/var/home/user/temp/agent`)
+## Scratch paths created (all under `~/temp/agent`)
 
 - `browserslist-rs-2026-10-29`:
   full clone of `browserslist/browserslist-rs` at `716680c` with tags.

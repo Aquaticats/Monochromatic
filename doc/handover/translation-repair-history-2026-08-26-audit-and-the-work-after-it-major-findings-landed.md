@@ -14,7 +14,7 @@ and the stop condition in the index applies.
 
 ### State of the tree
 
-Worktree `/var/home/user/worktrees/translation-repair`,
+Worktree `~/worktrees/translation-repair`,
 branch `translation-repair-rebased`,
 HEAD `bf7d6afbd` (`#247`),
 clean.

@@ -140,7 +140,7 @@ Types/clippy:
 ## Progress log
 
 - 2026-07-08:
-   Plan approved (`/home/user/.claude/plans/lively-zooming-pillow.md`).
+   Plan approved (`~/.claude/plans/lively-zooming-pillow.md`).
    Handover started.
   Verified the two target packages are standalone crates with no workspace/package.json references
   (only doc-comments in `cli/nested-wayland-session`),

@@ -431,9 +431,8 @@ and `src/messages.rs` (297).
     (2026-04-05) is titled with the words `fix` and `add new cargo error message on tests`,
     confirming this is stale test text in 0.23.1.
   - `build_dir` (`tests/selftest.rs:200-214`) expects `metadata.build_directory` to end with `cargo_metadata/target`.
-    Current Cargo reports `build_directory` `/home/user/.cargo/build/f3/add4bd8f89c8b6`
-    while `target_directory` is
-    `/home/user/temp/agent/pi-vet-cargo_metadata-scratch/upstream-cargo_metadata-2026-12-19/target`.
+    Current Cargo reports `build_directory` `~/.cargo/build/f3/add4bd8f89c8b6`
+    while `target_directory` is `~/temp/agent/pi-vet-cargo_metadata-scratch/upstream-cargo_metadata-2026-12-19/target`.
     Both values are Cargo's own fields from a real `cargo metadata` invocation;
     the library passes them through unchanged,
     and the assertion assumes an older Cargo build-directory default.

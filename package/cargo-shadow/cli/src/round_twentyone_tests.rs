@@ -258,7 +258,7 @@ fn a_compiled_real_cargo_runs_in_the_contained_runner_of_the_install_step() {
     // ```
     use_root_for_test(Some(RootChoice::Use(directory.path().join("start-names"))));
     let chosen: PathBuf = directory.path().join("cargo");
-    fs::copy("/usr/bin/echo", &chosen).expect("a compiled stand-in for the real cargo");
+    crate::test_scratch::compile_echo_program(&chosen);
     let cargo = RealCargo {
         program: chosen,
         toolchain: String::new(),

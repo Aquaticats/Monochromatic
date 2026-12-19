@@ -11,7 +11,7 @@ the owner wrote:
 and then:
 "I just did this.
 You've been warned."
-with `/etc/tmpfiles.d/temp.conf` reading `d /home/user/temp - - - 24h -`.
+with `/etc/tmpfiles.d/temp.conf` reading `d ~/temp - - - 24h -`.
 
 `systemd-tmpfiles-clean.timer` runs it daily and 15 minutes after a boot.
 The home dataset is mounted `noatime`,

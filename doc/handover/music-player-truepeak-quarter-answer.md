@@ -42,7 +42,7 @@ cold-start clamp count) while decoding no more than a quarter of the library's s
    under-read median 0.14 / p90 0.63 / p99 1.33 / max 2.25 dB,
    43 tracks clamped at margin 0.8
   (clamped = under_read - margin > max_too_loud 0.5).
-- The actual audio library is local at `/home/user/Seafile/Plain/Music` (65 GB;
+- The actual audio library is local at `~/Seafile/Plain/Music` (65 GB;
   opus 2583,
    flac 1251,
    aac 135,
@@ -51,7 +51,7 @@ cold-start clamp count) while decoding no more than a quarter of the library's s
 ## Work environment
 
 - Experiments and any code live in the worktree
-  `/var/home/user/worktrees/truepeak-quarter-answer` (branch `truepeak-quarter-answer`).
+  `~/worktrees/truepeak-quarter-answer` (branch `truepeak-quarter-answer`).
   User authorized anything on worktree branches.
    Main worktree stays clean except this handover and the final answer doc.
 - Main repo HEAD moved during the session (stage-three policy resolver landed);
@@ -163,8 +163,7 @@ branch):
 - FLAC bones CONFIRMED (analysis/flac-bones.mjs,
    commits 4a3db5dd2+3b4c782d4;
   that script was retired on 2026-12-16 and remains in git history at commit `fb8ed52a047`,
-  and the bench's `--bones` mode now walks through the shared
-  `truepeak_core::flac_bones_profile`):
+  and the bench's `--bones` mode now walks through the shared `truepeak_core::flac_bones_profile`):
   lossless frame sizes track signal level,
    unlike perceptual codecs.
    1272 of 1287 loud long FLACs parsed by CRC-verified frame walk (~60 s for ~50 GB;

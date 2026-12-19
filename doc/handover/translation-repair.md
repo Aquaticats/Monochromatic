@@ -105,7 +105,7 @@ The redesign-scope prohibitions in this section remain in force.
 ### Repository state
 
 - Worktree:
-  `/var/home/user/worktrees/translation-repair`.
+  `~/worktrees/translation-repair`.
 - Branch:
   `translation-repair-rebased`.
 - Timestamped failure-report baseline commit:

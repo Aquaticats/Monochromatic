@@ -96,7 +96,7 @@ That is a reading of the source,
 not a traced build,
 and no matching Chromium issue was found.
 The measurements,
-the variants tried and the open questions are in `/home/user/temp/agent/chromium-flake/report.md`.
+the variants tried and the open questions are in `~/temp/agent/chromium-flake/report.md`.
 
 What the tools do about it:
 
@@ -293,7 +293,7 @@ so phone widths work.
 Same-origin matters because the script reads each frame's `contentWindow` directly:
 one forwarded origin
 (`http://localhost:4173` inside the guest) serves the main repository at `/` and any snapshot directory
-`/home/user/temp/agent/wt-<name>` at `/@wt-<name>/`,
+`~/temp/agent/wt-<name>` at `/@wt-<name>/`,
 so a prefix is all that tells base from candidate.
 Prefixes are paths:
 `""` is the main repository,
@@ -375,7 +375,7 @@ so every run holds a lock for the run and no longer:
 
 ```sh
 # run from the Linux host; the lock file is created on first use
-flock /home/user/temp/agent/vm-safari.lock node safari-style-diff.mjs "@wt-base" "@wt-refactor"
+flock ~/temp/agent/vm-safari.lock node safari-style-diff.mjs "@wt-base" "@wt-refactor"
 ```
 
 The driver is reached on Linux port 4446.
@@ -389,7 +389,7 @@ It needed `safaridriver --enable` run once in the guest,
 reports `browserName` "Safari Technology Preview",
 version 27.0 (platform build 26A428),
 and wants its own lock,
-`/home/user/temp/agent/vm-stp.lock`.
+`~/temp/agent/vm-stp.lock`.
 The tool uses port 4446 and `browserName: 'safari'`;
 changing both constants should be all a Technology Preview run needs (not yet tried with the tool).
 Technology Preview is not the golden browser;

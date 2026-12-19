@@ -10893,6 +10893,15 @@ pants --no-pantsd run //package/git-policy/cli:native.rented.gate -- --backend o
   never leaving a plain directory that would turn the btrfs controls into failed tests.
   A rented machine runs no `native:release:host-controls` arm,
   which is this workstation's btrfs filesystem and not a container's.
+- After `pnpm install` and before the first Pants run,
+  both scripts export the checkout search path the environment launcher computes from `repository-declaration.json`
+  and `.cache/package-bin-dirs.json` when present (`bin/native-rented-gate-script.ts`),
+  run as the machine's account because the launcher refuses a declaration owned by another user.
+  The Node program names the tree root explicitly,
+  so it needs neither the launcher build nor a Git marker on the archive fallback,
+  and Pants finds its system binaries,
+  `rolldown` among them,
+  on that path.
 - The four controls that mount a procfs of a PID namespace of their own run on the machine itself,
   outside the containers,
   as the gate's first step

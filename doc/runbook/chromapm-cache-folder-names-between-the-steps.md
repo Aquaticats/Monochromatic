@@ -38,17 +38,17 @@ The units live in `~/.config/systemd/user` on the workstation.
 Do not edit the tracked sources in this repository for this step.
 
 - `cargo-shadow-lean.service`:
-  its `ExecStart` names `/home/user/Monochromatic/.cache/toolchain-bin/cargo-shadow`.
+  its `ExecStart` names `~/Monochromatic/.cache/toolchain-bin/cargo-shadow`.
   Update it by running `cargo-shadow lean service-install --no-enable` from the new `.cache/chromapm-bin/cargo-shadow`,
   which writes the unit with the new path and leaves the timer state alone,
   or edit the `ExecStart` line by hand and run `systemctl --user daemon-reload`.
   Keep the unit stopped if it was stopped before.
 - `chromapm-prune-repo.service`:
-  its `ExecStart` names `"/home/user/Monochromatic/.cache/toolchain-bin/chromapm" store prune`.
-  Replace that path with `/home/user/Monochromatic/.cache/chromapm-bin/chromapm` by hand and run
+  its `ExecStart` names `"~/Monochromatic/.cache/toolchain-bin/chromapm" store prune`.
+  Replace that path with `~/Monochromatic/.cache/chromapm-bin/chromapm` by hand and run
   `systemctl --user daemon-reload`.
 - `pi-plugins-refresh.service`:
-  its `ExecStart` names `/home/user/Monochromatic/.cache/toolchain-bin/node`.
+  its `ExecStart` names `~/Monochromatic/.cache/toolchain-bin/node`.
   Re-render the unit with `pants --no-pantsd run //package/pi-shared/subagent-driver:pi-plugins-rebuild-unit -- --install`
   after the new chromapm is installed,
   or edit the line by hand and run `systemctl --user daemon-reload`.

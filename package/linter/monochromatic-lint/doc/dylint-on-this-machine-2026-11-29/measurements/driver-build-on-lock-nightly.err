@@ -69,13 +69,13 @@ Running as unit: run-p1264071-i1311336.scope; invocation ID: e69cc1cd83254dbda6d
    Compiling dylint_driver v6.4.0
    Compiling env_logger v0.11.12
 error[E0603]: enum `ErrorOutputType` is private
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_driver-6.4.0/src/lib.rs:185:66
+   --> ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_driver-6.4.0/src/lib.rs:185:66
     |
 185 |         rustc_session::EarlyDiagCtxt::new(rustc_session::config::ErrorOutputType::default());
     |                                                                  ^^^^^^^^^^^^^^^ private enum
     |
 note: the enum `ErrorOutputType` is defined here
-   --> /home/user/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_session/src/config.rs:44:21
+   --> ~/.rustup/toolchains/nightly-2026-11-29-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_session/src/config.rs:44:21
     |
  44 | use crate::output::{ErrorOutputType, OutputType, OutputTypes, ResolveDocLinks};
     |                     ^^^^^^^^^^^^^^^

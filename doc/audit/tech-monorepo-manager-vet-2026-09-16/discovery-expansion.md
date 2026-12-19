@@ -2,7 +2,7 @@
 
 Executed 2026-09-16.
 Read-only:
-nothing under `/var/home/user/Monochromatic` was modified;
+nothing under `~/Monochromatic` was modified;
 no candidate tool was installed or executed;
 no browser was used.
 Working files live under `scratchpad/exp/` (`gh/`,

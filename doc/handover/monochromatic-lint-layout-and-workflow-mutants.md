@@ -65,7 +65,7 @@ and a numeric identifier with a leading zero is read as a number.
 
 ## Campaign units, caps and logs
 
-All logs are in `/home/user/temp/agent/lint-mutation/`.
+All logs are in `~/temp/agent/lint-mutation/`.
 Every unit ran `mise run //package/mutation-test/cli-cargo-mutants:campaign:gate-slot -- mise run <package task>`
 with the launcher's own unit caps,
 `MemoryMax=12G`,

@@ -778,7 +778,7 @@ it is not the number of calls the client will carry.
 
 ## The prototype, and what it is allowed to conclude
 
-Built 2026-08-25 in a throwaway worktree at `/var/home/user/worktrees/tr-overlap`,
+Built 2026-08-25 in a throwaway worktree at `~/worktrees/tr-overlap`,
 kept out of the main tree until a measurement says whether it earns its place.
 The two changed files are saved as `~/temp/agent/proto-editor-calibrate.ts`
 and `~/temp/agent/proto-slice-overlap.ts`.

@@ -45,7 +45,7 @@ No prevention design has been accepted or implemented.
 The source session is:
 
 ```text
-/home/user/.pi/agent/sessions/--var-home-user-Monochromatic--/
+~/.pi/agent/sessions/--var-home-user-Monochromatic--/
 2026-08-26T03-35-46-248Z_01a03c23-5f48-778f-8306-b30a1fddddd2.jsonl
 ```
 

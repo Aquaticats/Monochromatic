@@ -25,12 +25,12 @@ Every item is state,
 not plan,
 unless it sits under the heading "Next".
 A path written `s<N>/...`,
-`w<N>` or `prompts/...` is under `/var/home/user/temp/agent/tr-fan`.
+`w<N>` or `prompts/...` is under `~/temp/agent/tr-fan`.
 
 ### Branch
 
 - Branch `translation-repair-rebased`,
-  worktree `/var/home/user/worktrees/translation-repair`,
+  worktree `~/worktrees/translation-repair`,
   pushed,
   clean.
 - The rounds n159 and n161 landed together in two commits,
@@ -137,8 +137,8 @@ At the launch of `TianqiChen66624`:
 
 - `TianqiChen66624`:
   `--only TianqiChen666` through the runbook's unit form,
-  into the fresh runs directory `/var/home/user/temp/agent/corpus-pass-TianqiChen66624`,
-  log `/var/home/user/temp/agent/corpus-pass-TianqiChen66624.log`,
+  into the fresh runs directory `~/temp/agent/corpus-pass-TianqiChen66624`,
+  log `~/temp/agent/corpus-pass-TianqiChen66624.log`,
   unit `corpus-pass-corpus-pass-TianqiChen66624`.
 - It settled on 2026-10-15 with every check clean,
   and the consistency pass carried one repeat.
@@ -149,8 +149,8 @@ At the launch of `TianqiChen66624`:
   The read is in [the pass log for 2026-10-15](../planning/translation-repair-openrouter-2026-09-03-2026-10-15.md).
 - `TianqiChen66625`:
   `--only TianqiChen666` through the runbook's unit form at `277145a862`,
-  into the fresh runs directory `/var/home/user/temp/agent/corpus-pass-TianqiChen66625`,
-  log `/var/home/user/temp/agent/corpus-pass-TianqiChen66625.log`,
+  into the fresh runs directory `~/temp/agent/corpus-pass-TianqiChen66625`,
+  log `~/temp/agent/corpus-pass-TianqiChen66625.log`,
   unit `corpus-pass-corpus-pass-TianqiChen66625`.
   It is the first pass with the quoted-tense rule.
 - It settled on 2026-10-15 with every check clean,

@@ -85,6 +85,7 @@ including from an editor plugin that configures only a program and its arguments
 ## What it reads
 
 The launcher finds the checkout root through the nearest Git repository marker,
+or uses the root a library caller passes explicitly,
 then reads three declarations from that root.
 Every declaration is owned by the
 current user and must carry no group or other write permission;

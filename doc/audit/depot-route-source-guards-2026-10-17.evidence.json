@@ -97,7 +97,7 @@
     "results": [
       {
         "kind": "native",
-        "root": "/home/user/temp/agent/depot-coherent-native-worktree",
+        "root": "~/temp/agent/depot-coherent-native-worktree",
         "path": "package/dev-script/task-util/mise.toml",
         "previousRevision": "65ffc5cc26e794a8317d404a9db25dcc2e9daec2",
         "revision": "0cc63fdf5768a69a7d42c55f48adfe63e3c3341a",
@@ -109,7 +109,7 @@
       },
       {
         "kind": "windows",
-        "root": "/home/user/temp/agent/depot-coherent-windows-worktree",
+        "root": "~/temp/agent/depot-coherent-windows-worktree",
         "path": "package/dev-script/task-util/mise.toml",
         "previousRevision": "c8abb557b6fb8444cc65a5892802d9aab01d1130",
         "revision": "f994e3f6902ad4c4b887822f18695d57da736ca4",
@@ -121,7 +121,7 @@
       },
       {
         "kind": "alpine",
-        "root": "/home/user/temp/agent/depot-coherent-alpine-worktree",
+        "root": "~/temp/agent/depot-coherent-alpine-worktree",
         "path": "package/dev-script/task-util/mise.toml",
         "previousRevision": "707162e5b43edf04703c9e28bf905ba6eb3fc45e",
         "revision": "30ceb0c1f8e215988e53fee6389b12b78b215a6f",
@@ -133,7 +133,7 @@
       },
       {
         "kind": "toml",
-        "root": "/home/user/temp/agent/depot-toml-continuation-worktree",
+        "root": "~/temp/agent/depot-toml-continuation-worktree",
         "path": "package/dev-script/task-util/mise.toml",
         "previousRevision": "c159dd63021f9304ab3e4996b1d054e5f19ea0c9",
         "revision": "640a576ade81c4edfee6a603543a7fbd18faa46b",
@@ -147,14 +147,14 @@
   },
   "controls": {
     "verifiedAt": "2026-10-17T06:56:10.632Z",
-    "base": "/home/user/temp/agent/route-source-guards-EXCFOv",
+    "base": "~/temp/agent/route-source-guards-EXCFOv",
     "measurements": [
       {
         "kind": "native",
         "sourceRevision": "cb95cf6d785c3073c192b95f0632cdae7b910894",
         "harnessRevision": "0cc63fdf5768a69a7d42c55f48adfe63e3c3341a",
-        "fixtureSource": "/home/user/temp/agent/route-source-guards-EXCFOv/cb95/source",
-        "output": "/home/user/temp/agent/route-source-guards-EXCFOv/output-native-cb95",
+        "fixtureSource": "~/temp/agent/route-source-guards-EXCFOv/cb95/source",
+        "output": "~/temp/agent/route-source-guards-EXCFOv/output-native-cb95",
         "before": {
           "schemaVersion": 1,
           "event": "source-provenance",
@@ -907,8 +907,8 @@
         "kind": "native",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "harnessRevision": "0cc63fdf5768a69a7d42c55f48adfe63e3c3341a",
-        "fixtureSource": "/home/user/temp/agent/route-source-guards-EXCFOv/desktop/source",
-        "output": "/home/user/temp/agent/route-source-guards-EXCFOv/output-native-desktop",
+        "fixtureSource": "~/temp/agent/route-source-guards-EXCFOv/desktop/source",
+        "output": "~/temp/agent/route-source-guards-EXCFOv/output-native-desktop",
         "before": {
           "schemaVersion": 1,
           "event": "source-provenance",
@@ -1669,8 +1669,8 @@
         "kind": "windows",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "harnessRevision": "f994e3f6902ad4c4b887822f18695d57da736ca4",
-        "fixtureSource": "/home/user/temp/agent/route-source-guards-EXCFOv/desktop/source",
-        "output": "/home/user/temp/agent/route-source-guards-EXCFOv/output-windows-desktop",
+        "fixtureSource": "~/temp/agent/route-source-guards-EXCFOv/desktop/source",
+        "output": "~/temp/agent/route-source-guards-EXCFOv/output-windows-desktop",
         "before": {
           "schemaVersion": 1,
           "event": "source-provenance",
@@ -2431,8 +2431,8 @@
         "kind": "alpine",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "harnessRevision": "30ceb0c1f8e215988e53fee6389b12b78b215a6f",
-        "fixtureSource": "/home/user/temp/agent/route-source-guards-EXCFOv/desktop/source",
-        "output": "/home/user/temp/agent/route-source-guards-EXCFOv/output-alpine-desktop",
+        "fixtureSource": "~/temp/agent/route-source-guards-EXCFOv/desktop/source",
+        "output": "~/temp/agent/route-source-guards-EXCFOv/output-alpine-desktop",
         "before": {
           "schemaVersion": 1,
           "event": "source-provenance",
@@ -3201,8 +3201,8 @@
         "kind": "toml",
         "sourceRevision": "525d2e09f8168a3bdd7e513e26d4c80b363123e5",
         "harnessRevision": "640a576ade81c4edfee6a603543a7fbd18faa46b",
-        "fixtureSource": "/home/user/temp/agent/route-source-guards-EXCFOv/toml/source",
-        "output": "/home/user/temp/agent/route-source-guards-EXCFOv/output-toml-toml",
+        "fixtureSource": "~/temp/agent/route-source-guards-EXCFOv/toml/source",
+        "output": "~/temp/agent/route-source-guards-EXCFOv/output-toml-toml",
         "before": {
           "schemaVersion": 1,
           "event": "source-provenance",
@@ -3596,108 +3596,108 @@
   ],
   "rejectedDevelopment": [
     {
-      "fixtureDirectory": "/home/user/temp/agent/route-source-guards-4BLh73",
+      "fixtureDirectory": "~/temp/agent/route-source-guards-4BLh73",
       "completedReportPresent": false,
       "retainedInvocationRecords": [
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/0-allowed-before.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/0-allowed-before.json",
           "bytes": 10800,
           "sha256": "09f0ca262ecc5fad4c7d0cd735fab8786b04609c1add43f4f2e0978eec32beb0"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/1-allowed-after.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/1-allowed-after.json",
           "bytes": 10798,
           "sha256": "7e839cc4a2d1b9e92e0b31fb041ae2a07449032a3eeaf063d4c65f74aceaf0cf"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/2-assume-unchanged-unchanged.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/2-assume-unchanged-unchanged.json",
           "bytes": 847,
           "sha256": "5e5738704773ec29713a115a92583fcabd27e233abd9824d40b1055472bf76b9"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/3-assume-unchanged-changed.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/3-assume-unchanged-changed.json",
           "bytes": 845,
           "sha256": "044168a76632ece7dae7fc75ea2a063f7b28fad073f971c9a4f22e06585a7065"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/4-skip-worktree-unchanged.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/4-skip-worktree-unchanged.json",
           "bytes": 844,
           "sha256": "dec271c8da02e54cae20e4de4efdad2bc9fc74ce728e5c128ef01805edbfd215"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/5-skip-worktree-changed.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/5-skip-worktree-changed.json",
           "bytes": 842,
           "sha256": "29ca95ed2839b4bae7299cde4e9c135d3103b923b8d0cecc19d099b2841fab99"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/6-direct-bytes-.cargo_config.toml.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/6-direct-bytes-.cargo_config.toml.json",
           "bytes": 2546,
           "sha256": "a64b059c7181c1854219a72e778ee741f7d9b4179407bccd3b8e1b679974ec10"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/after.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/after.json",
           "bytes": 12435,
           "sha256": "46fd7a0c9ecb53580beaa65d3e5d2fe08520f958574f1f65e6c2393610fd061f"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-4BLh73/output-native-cb95/before.json",
+          "path": "~/temp/agent/route-source-guards-4BLh73/output-native-cb95/before.json",
           "bytes": 12436,
           "sha256": "136b9f384b8f74706a1500aefd08a39005d9a431a6d727b67092b6bcc1efc1ef"
         }
       ]
     },
     {
-      "fixtureDirectory": "/home/user/temp/agent/route-source-guards-ipATl5",
+      "fixtureDirectory": "~/temp/agent/route-source-guards-ipATl5",
       "completedReportPresent": false,
       "retainedInvocationRecords": [
         {
-          "path": "/home/user/temp/agent/route-source-guards-ipATl5/output-native-cb95/0-allowed-before.json",
+          "path": "~/temp/agent/route-source-guards-ipATl5/output-native-cb95/0-allowed-before.json",
           "bytes": 725,
           "sha256": "9ff3581867b3d432a50c8b1711a485324952a99d06a1425f6e5a53e093d2296b"
         }
       ]
     },
     {
-      "fixtureDirectory": "/home/user/temp/agent/route-source-guards-pSWk8q",
+      "fixtureDirectory": "~/temp/agent/route-source-guards-pSWk8q",
       "completedReportPresent": false,
       "retainedInvocationRecords": [
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/0-allowed-before.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/0-allowed-before.json",
           "bytes": 10800,
           "sha256": "d896811a16eec9b830ef18a446665551a729edead3258833966d4c5d13736408"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/1-allowed-after.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/1-allowed-after.json",
           "bytes": 10798,
           "sha256": "27b1d535efa0b44c24665c1c14b11909e4d329d0cdca9f77ddfc412274750c5d"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/2-assume-unchanged-unchanged.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/2-assume-unchanged-unchanged.json",
           "bytes": 847,
           "sha256": "5e5738704773ec29713a115a92583fcabd27e233abd9824d40b1055472bf76b9"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/3-assume-unchanged-changed.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/3-assume-unchanged-changed.json",
           "bytes": 845,
           "sha256": "044168a76632ece7dae7fc75ea2a063f7b28fad073f971c9a4f22e06585a7065"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/4-skip-worktree-unchanged.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/4-skip-worktree-unchanged.json",
           "bytes": 844,
           "sha256": "dec271c8da02e54cae20e4de4efdad2bc9fc74ce728e5c128ef01805edbfd215"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/5-skip-worktree-changed.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/5-skip-worktree-changed.json",
           "bytes": 842,
           "sha256": "29ca95ed2839b4bae7299cde4e9c135d3103b923b8d0cecc19d099b2841fab99"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/after.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/after.json",
           "bytes": 12435,
           "sha256": "6e5d13aa9d65a28cae7433f3ef58911fad1acb9935c101ff1de5c2a4133ec926"
         },
         {
-          "path": "/home/user/temp/agent/route-source-guards-pSWk8q/output-native-cb95/before.json",
+          "path": "~/temp/agent/route-source-guards-pSWk8q/output-native-cb95/before.json",
           "bytes": 12436,
           "sha256": "c755c293b2ac9c1d195407bc456fb0b58418edf89c3ed479d1180d244772ca33"
         }
