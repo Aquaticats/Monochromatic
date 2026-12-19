@@ -1378,13 +1378,24 @@ Its `BUILD` file is not committed.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
-  and its `publish:*` targets are manual,
-  but `compare --probe` on the five manual publish targets had 5 probed and
+  and its `publish:*` targets are manual.
+  The five publish targets declare the root Mise environment names in
+  `package.json`,
+  so the probe's defined environment agrees,
+  and `pants-compare.json` masks `dist/pagefind/**`.
+  `compare --probe` on the five publish targets still reports 5 probed and
   5 mismatched:
-  task-run wraps each string body as `bash -c node publish/... task-run` where
-  Pants starts `node ...` directly,
-  and the arms differ in runner and ambient environment names;
-  the package also needs `pants-compare.json` masking `dist/pagefind/**`.
+  the task-run arm records no command while the Pants arm records
+  `node publish/<task>.ts`.
+  The probe shims intercept `bash` for the root `system_binary` target,
+  so task-run's `bash -c "node publish/..."` wrapper exits before the inner
+  `node` shim records,
+  and the comparison drops that wrapper as not one of the task's own planned
+  commands.
+  In a scratch-only probe that leaves the `bash` shim out,
+  the command matches and the one remaining difference is `PATH`:
+  task-run adds the package's ancestor `node_modules/.bin` directories,
+  including ones that do not exist.
 
 ## Why not file-enforcer
 
@@ -1467,7 +1478,8 @@ the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
-the test harness and edit libraries probe round of 2026-12-19
-and the configuration and catalog batch round of 2026-12-19;
+the test harness and edit libraries probe round of 2026-12-19,
+the configuration and catalog batch round of 2026-12-19
+and the aquati.cat probe-again round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
