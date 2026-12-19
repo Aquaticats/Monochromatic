@@ -172,7 +172,7 @@ pub(crate) trait GivenUpNotice {
 
 /// The step of a recovery that tells nobody about the items it gives up,
 /// which is every caller that writes no notice.
-struct NoNotice;
+pub(crate) struct NoNotice;
 
 impl GivenUpNotice for NoNotice {
     fn tell(
