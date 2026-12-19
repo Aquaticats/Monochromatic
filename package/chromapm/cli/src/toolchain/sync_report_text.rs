@@ -110,7 +110,7 @@ pub fn format_sync_report(report: &SyncReport) -> String {
     }
     if !report.exported_env.is_empty() {
         text.push_str(&format!(
-            "chromapm install: exported to mise: {}\n",
+            "chromapm install: declared tool environment: {}\n",
             report.exported_env.join(", ")
         ));
     }
