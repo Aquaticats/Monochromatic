@@ -702,8 +702,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     commit `170e0f65e9d`) passed 30 checks and failed only `oxlint-packages`:
     `monorepo-task/core-exec` (`max-lines` in `src/import-specifiers-in-source.ts`,
     one `no-nullish-union`),
-    `monorepo-task/pants-build` (two `require-tsdoc` in `src/plan.ts`)
-    and `ssg/aquati.cat` (one `no-nullish-union`),
+    `monorepo-task/pants-build` (two `require-tsdoc` in `src/plan.ts`) and `ssg/aquati.cat` (one `no-nullish-union`),
     all still red on `main` at 09:43;
     agent `push-checks-oxlint-green-in-three-packages` fixes them.
     Two of them came in through landings of this session whose specs named `test:unit` and `lint:types` only,
