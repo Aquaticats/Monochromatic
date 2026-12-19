@@ -102,7 +102,7 @@ The list is not the whole check:
 the test also reads every start the file writes,
 because a file that imports a helper and never calls it in a start's own argument list once passed on the helper's
 name alone
-(`package/terminal/app/mise.toml` before `bbadfac560` had `--memory=4g --cpus=4`,
+(`package/terminal/app` before `bbadfac560` had `--memory=4g --cpus=4` in its old task file,
 no process option and no disk weight).
 `src/container-starts-in-source-text.ts` finds each start,
 `src/argument-text-of-a-container-start.ts` reads the argument text that reaches the program

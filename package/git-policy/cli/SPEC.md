@@ -708,9 +708,7 @@ the task it runs and that the merge conflicts only on those built files.
 After the task ends another line names the files it built and how long it took.
 A task's tree and elapsed time are looked at every half second,
 and its exit is noticed at once through its pidfd.
-The task runs with `MISE_TRUSTED_CONFIG_PATHS` naming the build folder and `MISE_STATE_DIR`
-naming a scratch state folder beside it that is removed with the build folder,
-so mise writes no trusted-config entry for the build folder into the person's list.
+The task runs as `pants --no-pantsd export-codegen <task>` in the separate build folder.
 A later git command that tries a parked merge again runs this step the same way when only built files are left in conflict,
 so the next command after the branch or target moved costs one build of the matching entries,
 bounded as below,
@@ -28648,19 +28646,16 @@ uv's cache (`UV_CACHE_DIR`,
 else `HOME/Library/Caches/uv` on macOS when that directory already exists,
 else `XDG_CACHE_HOME/uv` for an absolute `XDG_CACHE_HOME`,
 else `HOME/.cache/uv`),
-mise's data directory (`MISE_DATA_DIR`,
-else `XDG_DATA_HOME/mise`,
-else `HOME/.local/share/mise`),
 and Cargo's build-script output directory (`OUT_DIR`,
 which Cargo sets for every build script and passes on to what it starts).
 uv's macOS step keeps that directory only where it already stands,
 and a relative `XDG_CACHE_HOME` names nothing,
 as uv's own reader ignores it;
 `doc/troubleshooting/uv-cache-directory-per-platform.md` records uv's order and the measurements behind it.
-The third is where a crate that vendors another project clones that project
+The second is where a crate that vendors another project clones that project
 (`libghostty-vt-sys` cloned Ghostty into it) and runs Git in that clone,
 so the clone is the build step's checkout and not the person's work.
-Cargo's build directory is the fourth and the widest:
+Cargo's build directory is the third and the widest:
 `CARGO_BUILD_DIR`,
 then `CARGO_BUILD_BUILD_DIR`,
 then `CARGO_TARGET_DIR`,
@@ -28700,7 +28695,7 @@ and a worktree added outside that directory is the person's work even when the c
 The wrapper says so on standard error before Git runs,
 naming the variable and the directory it points at,
 so a variable that happens to name a repository is visible to the person:
-"this repository is exempt from the worktree guard because `MISE_DATA_DIR` names <directory>,
+"this repository is exempt from the worktree guard because `UV_CACHE_DIR` names <directory>,
 which contains both its Git directory and its worktree".
 The comparison is made on resolved paths:
 each allowlisted directory is resolved before it is compared,

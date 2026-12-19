@@ -134,7 +134,7 @@ type FastSubsetTask = {
    */
   readonly reads?: readonly string[];
   /**
-   The `mise` task the heavy job runs.
+   The Pants target the heavy job runs.
    */
   readonly task: string;
   /**
