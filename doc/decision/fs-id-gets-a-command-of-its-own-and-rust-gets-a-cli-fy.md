@@ -227,6 +227,13 @@ A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
 a review on Claude Sonnet sent it back for a revision.
 
+Reading the merged async code,
+Claude Code found that the fifth round cached a standard-executor fallback whatever its cause,
+so a failure the cache key does not cover (a package missing from an offline registry index) stuck after it was gone;
+the same writer fixed it (`a5a48129e76`,
+merged as `d9cacbf24d2`),
+with a test that fails without the fix.
+
 ## The gate review reports
 
 Each gate review on Claude Sonnet is kept whole in
