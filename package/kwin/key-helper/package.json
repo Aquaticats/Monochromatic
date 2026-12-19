@@ -17,6 +17,10 @@
   },
   "pants": {
     "tasks": {
+      "lint": {
+        "workspace": true,
+        "session": true
+      },
       "build:generate": {
         "outputs": [
           "kwin-script/contents/code/main.js"

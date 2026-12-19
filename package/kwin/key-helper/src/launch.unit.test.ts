@@ -310,11 +310,14 @@ await describe({
         it({
           name: 'returns before a launcher that keeps running has exited',
           fn: async () => {
-            await using _held = await installFakeCommand({
+            await using fake = await installFakeCommand({
               name: 'kstart',
               exitCode: 0,
               standardError: '',
-              extraLines: [`sleep ${String(HELD_OPEN_MILLISECONDS / 1_000)}`,],
+              extraLines: [
+                `sleep ${String(HELD_OPEN_MILLISECONDS / 1_000)}`,
+                `printf 'finished\\n' >> "$KEY_HELPER_FAKE_ARGUMENTS"`,
+              ],
             });
             /**
              When the launch was asked for, so the case can tell a launcher
@@ -323,6 +326,15 @@ await describe({
             const startedAt = performance.now();
             await launchNewInstance({ desktopFileName: '', resourceClass: SOME_APP, });
             expect(performance.now() - startedAt).toBeLessThan(HELD_OPEN_MILLISECONDS / 2);
+            /**
+             Wait until the held launcher finished writing before disposing its fixture directory.
+             */
+            const recorded = await recordedUntil({
+              readArguments: fake.readArguments,
+              expected: 'finished',
+              deadlineMilliseconds: SURVIVAL_DEADLINE_MILLISECONDS,
+            });
+            expect(recorded,).toContain('finished',);
           },
         }),
         it({

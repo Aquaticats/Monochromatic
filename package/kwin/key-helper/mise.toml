@@ -22,13 +22,12 @@ extends = "watch:build:js"
 extends = "watch:build:js:node"
 
 [tasks.lint]
-extends = "lint"
+description = "Type check this package and lint it, each after the node build both read"
 # Both lint children read the testing bundle's declarations, tsc directly and the
-# oxlint semantic bridge through them, so the node build runs once before the
-# fanout. The dependency stays on the fanout parent because each child is a
-# separate mise process: a `depends` on a child would run a second rolldown build,
-# and that build clears dist while the other child reads it.
-depends = ["build:js:node"]
+# oxlint semantic bridge through them, so the node build runs once before them.
+# An ordered run array keeps that build finished before either child reads dist
+# under task-run and under Pants alike.
+run = ["mise run build:js:node", "mise run lint:oxlint", "mise run lint:types"]
 
 [tasks."lint:types"]
 extends = "lint:types"
