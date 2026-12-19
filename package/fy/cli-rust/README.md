@@ -130,23 +130,23 @@ including its Cargo child.
 
 - First call,
   crate not prebuilt:
-  median 2953.9 ms,
-  range 2550.2 to 3180.4 ms (3 trials).
+  median 3375.7 ms,
+  range 3256.3 to 3529.2 ms (3 trials).
 - First call,
   crate prebuilt:
-  median 563.9 ms,
-  range 415.3 to 564.0 ms (3 trials).
+  median 705.9 ms,
+  range 669.4 to 875.2 ms (3 trials).
 - Repeated call,
   crate not prebuilt:
-  median 71.0 ms,
-  range 51.8 to 108.9 ms (15 calls).
+  median 73.7 ms,
+  range 60.1 to 293.0 ms (15 calls).
 - Repeated call,
   crate prebuilt:
-  median 67.5 ms,
-  range 52.3 to 102.7 ms (15 calls).
+  median 78.1 ms,
+  range 51.5 to 119.6 ms (15 calls).
 - Preparation build in the prebuilt arm:
-  median 2792.7 ms,
-  range 2679.6 to 3595.5 ms (3 builds).
+  median 3145.0 ms,
+  range 2938.7 to 3325.2 ms (3 builds).
 
 The prebuilt crate's shared target and build directories made its first call about five times faster
 than the first call of the same crate without a prior build;
