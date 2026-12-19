@@ -75,3 +75,5 @@ libFuzzer flags go after it.
 
 All tasks pin `--target x86_64-unknown-linux-gnu --sanitizer address`;
 macOS/Windows hosts need a per-platform target switch.
+Each target directory under `artifacts/` holds a tracked `.gitkeep` so cargo-fuzz creates no new directory inside the checkout during a Pants workspace run;
+crash artifacts written there stay untracked.

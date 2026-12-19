@@ -1,6 +1,6 @@
 /**
- What git says about the Markdown files a run's branch changed and about the files the worktree holds uncommitted changes to: the
- files the step after a run's unit ended is about, read from the branch's own commits against the commit it began at.
+ What git says about the Markdown and Rust files a run's branch changed and about the files the worktree holds uncommitted changes
+ to: the files the step after a run's unit ended is about, read from the branch's own commits against the commit it began at.
 
  @module
  */
@@ -61,21 +61,27 @@ type BranchStart =
     };
 
 /**
- Says whether a path is a Markdown file the linter reads.
+ Says whether a path is a file whose line breaks the linter checks.
+
+ The linter runs `markdown/semantic-line-breaks` over Markdown and MDX files and over the doc comments of Rust files, which it
+ extracts as virtual Markdown files. A GitHub Actions workflow or action file is linted for shell rules alone, so its line breaks
+ are not checked.
 
  @param path - the file's path relative to the worktree
  
 
- @returns whether its name ends in `.md` or `.mdx`
+ @returns whether its name ends in `.md`, `.mdx` or `.rs`
  
 
  @example
  ```ts
- const markdown = isMarkdownPath('doc/notes.mdx'); // true
+ const checked = isFileTheLinterChecksForLineBreaks('src/lib.rs'); // true
  ```
  */
-function isMarkdownPath(path: string,): boolean {
-  return path.endsWith('.md',) || path.endsWith('.mdx',);
+function isFileTheLinterChecksForLineBreaks(path: string,): boolean {
+  return path.endsWith('.md',)
+    || path.endsWith('.mdx',)
+    || path.endsWith('.rs',);
 }
 
 /**
@@ -138,7 +144,8 @@ async function branchStartOf({
 }
 
 /**
- Lists the Markdown files the branch changed among its own commits, against the commit it began at.
+ Lists the Markdown, MDX and Rust files the branch changed among its own commits, against the commit it began at, which are the
+ files whose line breaks the linter checks.
 
  @param git - how one git question is asked
 
@@ -204,7 +211,7 @@ export async function markdownFilesTheBranchChangedIn({
       .filter(function isAPath(path,) {
         return path !== '';
       },)
-      .filter(isMarkdownPath,),
+      .filter(isFileTheLinterChecksForLineBreaks,),
   };
 }
 

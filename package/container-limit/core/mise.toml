@@ -11,4 +11,20 @@ extends = "lint:oxlint"
 extends = "format:oxlint"
 
 [tasks."test:unit"]
-extends = "test:unit"
+description = "Run unit tests in the checkout, where the container start sites ledger can read every tracked file through Git"
+shell = "node --input-type=module-typescript -e"
+run = """
+const { execFileSync, spawn } = await import('node:child_process')
+const { once } = await import('node:events')
+const { glob } = await import('node:fs/promises')
+execFileSync('git', ['-C', '../../..', 'rev-parse', '--show-toplevel'], { stdio: 'ignore' })
+const files = []
+for await (const file of glob('**/*.unit.test.ts', { exclude: (path) => path.includes('node_modules') })) files.push(file)
+let failed = false
+for (const file of files) {
+  const child = spawn(process.execPath, [file], { cwd: process.cwd(), stdio: 'inherit' })
+  const [code] = await once(child, 'exit')
+  if (code !== 0) failed = true
+}
+if (failed) process.exitCode = 1
+"""

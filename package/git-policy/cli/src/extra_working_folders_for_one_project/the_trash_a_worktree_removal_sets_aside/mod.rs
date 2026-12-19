@@ -12,6 +12,9 @@
 //!   the repository's own exclude line that keeps a standing trash out of every `git add --all`.
 //! - `worktree_trash_hand_over_words.rs`:
 //!   the line a person reads about a trash handed to the commit service.
+//! - `worktree_trash_hand_over_stays.rs`:
+//!   who empties a trash that stays when the hand-over could not tell the commit service,
+//!   and the words for it.
 //! - `worktree_trash_hand_over.rs`:
 //!   handing a snapshot's trash to the commit service without waiting for it to be emptied.
 //! - `worktree_trash_own_manifest.rs`:
@@ -49,6 +52,11 @@ pub mod worktree_trash_exclude_line;
 /// The line a person reads about a trash handed to the commit service.
 #[cfg(target_os = "linux")]
 pub mod worktree_trash_hand_over_words;
+
+/// Who empties a trash that stays when the hand-over could not tell the commit service,
+/// and the words for it.
+#[cfg(target_os = "linux")]
+mod worktree_trash_hand_over_stays;
 
 /// Handing a snapshot's trash to the commit service without waiting for it to be emptied.
 #[cfg(target_os = "linux")]

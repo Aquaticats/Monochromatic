@@ -54,6 +54,21 @@ so both arms start
 from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
+The `node_modules` copy leaves the logger's log folder and its debris out:
+under any `node_modules/.monochromatic` it skips day directories matching
+`YYYY-MM-DD`,
+the `.logger-retention-sweep` stamp,
+`*.log.jsonl` files and
+`*.probe.tmp` files,
+and an unreadable `.monochromatic` folder is treated as empty.
+Other `.monochromatic` subfolders are still copied.
+Those logger files are no input of any task,
+and a root-owned mode 0600 log from a privileged run would otherwise make
+`copyFile` fail with `EACCES`.
+After each arm ends the comparison also widens a read-only directory tree only
+when removal is refused,
+so a Pants sandbox's read-only immutable-input folders
+do not leave the temporary work directory undeletable.
 The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
 The Pants arm runs `pants --no-pantsd` with a fresh `--local-store-dir`
 and a fresh `--local-execution-root-dir` under the temporary work directory,
@@ -75,10 +90,88 @@ The command exits 1 when any compared task has a different exit status or
 timeout state,
 or any real file difference;
 unsupported tasks are listed with the generator's reason and are not run.
+Targets tagged `manual` are skipped by default and the report names each one on
+a `skipped <spec>: manual tag` line;
+they are never started unless probe mode is requested.
+The summary line counts compared,
+probed,
+skipped and unsupported tasks.
 Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
 status on its `ProcessExecutionFailure` line;
 the comparison reports that tool status as the Pants arm's exit status,
 so a task that fails the same way in both arms matches.
+
+### Probing tasks that must not run
+
+`--probe` replaces execution for every selected task,
+including the `manual` targets that are otherwise skipped,
+with a probe that compares the command and environment each runner would start
+and stops before any of it runs.
+The comparison installs executable shims for the planned commands and every
+`system_binary` named by the root `BUILD` into each copy's `node_modules/.bin`
+folders.
+Each shim records its command,
+arguments,
+working directory and environment as
+JSON and exits 0 without running the real program;
+a `--version` fingerprint probe is answered without recording.
+Commands that are only Pants' no-op wrapper (`node -e ''`) or its
+`sandbox-setup.ts` setup are ignored,
+and copy roots are replaced with `<COPY_ROOT>` before comparing.
+The report prints a `probed <spec>` line and one `probe difference:` line for
+each difference in the command arguments or differing environment variable names,
+never printing environment values;
+a probe difference fails the comparison.
+A task body that runs entirely inside the runner without starting a command
+has nothing to intercept and is reported as differing in command count.
+
+### Naming changing fields to mask
+
+A package,
+or the repository root for root tasks,
+may carry a
+`pants-compare.json` file naming fields whose values change between two runs.
+Path globs are repository-relative and support `**`,
+`*` and `?`:
+
+```jsonc
+// package/<category>/<name>/pants-compare.json
+{
+  "maskFields": [
+    {
+      "paths": ["package/<category>/<name>/dist/report.json"],
+      "fields": ["generatedAt"],
+      "kind": "timestamp"
+    },
+    {
+      "paths": ["package/<category>/<name>/dist/report.json"],
+      "fields": ["id", "requestId"],
+      "kind": "generated-id"
+    },
+    {
+      "paths": ["package/<category>/<name>/dist/listing.txt"],
+      "fields": ["*"],
+      "kind": "listing-order"
+    }
+  ],
+  "maskPaths": ["package/<category>/<name>/dist/pagefind/**"]
+}
+```
+
+`maskFields` rules match files by `paths` and apply to one of three `kind`s:
+`timestamp` and `generated-id` replace the scalar value after each named key or
+const assignment with `<MASKED:kind>`;
+`listing-order` sorts the top-level elements of a named bracketed array or
+object value,
+and with `fields` set to `*` sorts the file's lines.
+`maskPaths` classifies differences at matching repository-relative paths as
+`masked` without reading them,
+which covers generated binary index files and generated file names.
+A difference becomes `masked` only when the fields or paths named by the package
+cover it;
+an unmasked difference in the same file stays `real` and fails the comparison.
+Masked differences are reported but do not fail,
+and the timestamp classification runs first as before.
 
 ### Telling path and timestamp differences from real ones
 
@@ -114,6 +207,8 @@ date-only tokens and keyed numeric
 values are replaced by `<TIMESTAMP>` and compared again:
 equality classifies the
 difference as `timestamp-only` or `absolute-path-and-timestamp-only`.
+Package masks are applied next and equality classifies the difference as
+`masked`.
 Anything still differing,
 a binary or oversized file,
 and a file present in
@@ -126,7 +221,11 @@ The per-arm logs go to `--log-dir` when given.
 ## What a target carries
 
 - Every `adhoc_tool` has `timeout=900` unless the task's own `timeout` field names
-  a positive number of seconds or duration.
+  a positive number of seconds or duration;
+  a watch task gets 86400 seconds
+  (one day) by default,
+  because watch tasks run through `pants run` and must not
+  be cut off at the short default.
 - Every `system_binary` target probes its candidate with `--version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
@@ -198,9 +297,15 @@ The per-arm logs go to `--log-dir` when given.
   and build targets neither read nor invalidate on it,
   so a workspace build that rewrites its bundle does not retrigger itself.
 - A sandboxed task has no implicit `:build` dependency;
-  dependencies come only from the mise `depends` entries,
-  and a task that declares one runs in the workspace so the build output stays
-  in the checkout it reads.
+  dependencies come only from the mise `depends` entries.
+  A leaf task that declares a dependency on its own `build` or `build:*` stays
+  in the sandbox and receives both the named build target and `:build_outputs`,
+  so it reads the built files without writing into the checkout.
+  A task that depends on another package's build task,
+  or a sequence whose run array starts a build,
+  still runs in the workspace,
+  with session scope when its package declares that placement or when any
+  sequence or array step starts a host program or a package script that runs one.
   A sandboxed task's package `build_outputs` target reads `dist/**`.
   A package whose `package.json` lists `dist` in `files` or `exports` also declares
   `build_outputs` when its build task is a plain Node script,
@@ -222,6 +327,30 @@ The per-arm logs go to `--log-dir` when given.
   Cargo `path` dependencies;
   a change to a dependency package invalidates both
   workspace and sandbox tasks that declare it.
+- A package manifest may declare repository inputs and per-task placement in a
+  `pants` table.
+  `pants.inputs` lists repository-relative files or directories its tasks read
+  outside the package;
+  existing files become `:external_inputs_<package>`
+  sources,
+  sandboxed tasks depend on them,
+  and workspace tasks invalidate on
+  them.
+  `pants.tasks.<task>` with `workspace: true` places that task in the checkout
+  workspace with the reason `package declares this task runs in the workspace`;
+  `session: true` gives it `cache_scope="session"`;
+  `manual: true` adds `tags=["manual"]` so ordinary runs and comparisons skip it;
+  `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
+  runs,
+  adding each as a root `system_binary` target and a `runnable_dependency`
+  and placing the task in the workspace with session scope,
+  alongside the generator's literal scan of task argv and package source.
+  That scan ignores comments in the task's script language:
+  `//` and `/* */`
+  comments of an inline TypeScript body and `#` comments of a shell line,
+  while real commands and quoted text stay part of the scan.
+  A package uses these declarations instead of adding to the generator's fixed
+  root configuration list.
 - `extra_env_vars` passes `PATH`,
   `HOME`,
   `CARGO_HOME` and `RUSTUP_HOME` from the
@@ -262,7 +391,9 @@ The per-arm logs go to `--log-dir` when given.
   out silently.
 - Tasks whose `usage` spec takes arguments after `--` get a target for the
   no-argument case and a notice saying Pants cannot forward arguments;
-  watch tasks get a notice saying the timeout ends them.
+  watch tasks get a notice saying the timeout ends them,
+  with a one-day default
+  timeout unless the task sets its own.
 
 ## Which generated files are committed
 
@@ -375,6 +506,56 @@ and `package/upstream-fork/make-asynchronous.fuzz:fuzz` timed out at the
 300 second comparison deadline in both arms after the first property file
 ran for 270 seconds and the second property file had started;
 their exit status and files agreed.
+The packages cut over by the missing-inputs step are committed too:
+`package/config/oxlint`
+and `package/pi-plugin/cost-dismissal`.
+Their manifests declare the sibling packages whose files their tests read,
+so the Pants sandbox carries those files and the workspace invalidation
+sources that depend on them.
+The packages cut over by the declared inputs,
+build dependency and task
+placement step are committed too:
+`package/pnpm-override/stub-throwing`
+declares its two repository-root inputs in `pants.inputs`,
+`package/oxlint-plugin/prefer-readonly-parameter-type`
+declares the effect-subject fixture and statusline packages its unit tests read
+and runs its build-dependent `test:unit` in the sandbox with `:build_outputs`,
+and `package/fs-path/core`
+declares its `test:unit` workspace and session placement.
+The package cut over by the per-task placement and masked comparison
+step is committed too:
+`package/pi-plugin/neuralwatt`
+declares `check:pi-default-limits` workspace and session placement,
+depends on the listing package's `check:listing-recording` in the same
+placement,
+keeps `install:global` manual,
+and masks the live listing's timestamp and order-changed generated and built
+files in its `pants-compare.json`.
+`package/crate-release/cli` stays on `task-run`:
+its release tasks' probe differs in `PATH` and Git environment variables
+that the commands they spawn read,
+and the `task-run` arm's mise handover rewrites `PATH`.
+
+The six packages of the browser and GUI batch are committed too:
+`package/browser-selector/desktop-app`,
+`package/electron-infra/app-counter`,
+`package/file-manager/app`,
+`package/file-manager/variant-electron`,
+`package/file-manager/variant-gtk-sticky`
+and `package/file-manager/variant-qt`.
+Each comparison matched `task-run` in exit status and files:
+browser-selector compared 6 tasks,
+app-counter 6,
+variant-electron 5,
+file-manager/app 5,
+variant-gtk-sticky 6
+and variant-qt 5.
+`test:wayland` starts the repository compositor in both arms;
+file-manager/variant-gtk-sticky exits 100 in both arms because the
+comparison copy path is longer than a Unix socket path,
+and variant-qt `test` times out on one QML probe in both arms under host load.
+The two file-manager GTK `run` tasks now read `WAYLAND_DISPLAY` so the generator
+passes the host session variables to their Pants targets.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -410,18 +591,12 @@ and both arms panicking at
 because `CACHE_BENCH_DIR` is unset;
 its other tasks matched.
 
-Two groups under `package/pi-plugin` are not committed yet.
-`cost-dismissal` differs in `test:unit`:
-the sandbox lacks
-`package/claude-code-plugin/source/src/handler/cost-dismissal/shadow-record.ts`
-and `shadow-log-trim.ts`,
-which that test reads and the package's `package.json` does not declare.
+The other packages under `package/pi-plugin` are not committed yet.
 `advisor`,
 `ask-user-question`,
 `goal`,
 `guardrail`,
 `model-retirement`,
-`neuralwatt`,
 `openai-fast`,
 `qwen-token-plan-individual`
 and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
@@ -432,13 +607,8 @@ a container or another host tool:
 `ask-user-question`'s `verify:terminal`,
 `openai-fast`'s `verify:live` and `verify:installed`,
 `qwen-token-plan-individual`'s `verify:host` and `install:global`,
-`neuralwatt`'s `install:global`,
 and `rate-limit-fallback`'s `verify:quota-deadline`
-start a real Pi or the default terminal;
-`neuralwatt` also differs in its `build` tasks,
-where `package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`
-writes transient `.writing` files in a workspace run that Pants rejects
-with `InvalidFieldException`.
+start a real Pi or the default terminal.
 
 The wave 2 lint,
 config,
@@ -446,9 +616,6 @@ catalog,
 Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
-- `package/config/oxlint`:
-  `test:unit` reads `package/kwin/key-helper/README.md`,
-  which the package manifest does not declare and the sandbox does not hold.
 - `package/config/pnpr`:
   `check:config` and `publish:dry-run` read every workspace package manifest,
   and `build:image` and `start:image` start podman containers.
@@ -460,14 +627,6 @@ on `task-run` are:
   `test:unit` checks a file of the sibling `cli-tighten` package under the
   `/repo` container mount path,
   and `test:matrix` starts podman containers and needs network.
-- `package/oxlint-plugin/prefer-readonly-parameter-type`:
-  `test:semantic-bridge-host` reads files of the sibling
-  `package/test-fixture/oxlint-no-restricted-syntax` package,
-  which the package manifest does not declare.
-- `package/pnpm-override/stub-throwing`:
-  `test:unit` reads `.pnpmfile.policies.json` and
-  `doc/dependency-blocklist.md` at the repository root,
-  which the package manifest does not declare.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
@@ -493,10 +652,6 @@ non-deterministic:
   `dev`,
   `dev:llama` and `dev:site` start `llama-server` or the site server,
   and `serve:site` starts the site server.
-- `package/electron-infra/app-counter`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
-- `package/file-manager/variant-electron`:
-  `test:wayland` starts the nested Wayland compositor and Electron.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
 - `package/hardware-error/watch`:
@@ -535,26 +690,9 @@ non-deterministic:
   `sign:macos`,
   `notarize:macos` and `verify:signing`
   need macOS or Windows artifacts and credentials.
-- `package/music-player/desktop-e2e`:
-  `run` starts the nested Wayland compositor,
-  PipeWire and the desktop app,
-  and calls host tools such as `magick`,
-  `wl-paste` and `systemctl --user`.
-- `package/music-player/readme-gallery`:
-  `library` calls host `ffmpeg`,
-  `capture:android` starts the Android emulator and adb,
-  `capture:desktop` starts the nested Wayland compositor and PipeWire,
-  `avif` calls host `avifenc` and `ssimulacra2`,
-  and `gallery` runs those capture tasks.
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
-- `package/ssg/aquati.cat`:
-  `test:sweep` and `test:sweep:control` start Caddy and `agent-browser`,
-  `test:caddy-block` and `dev:serve` start Caddy,
-  `publish:aws`,
-  `publish:fastly` and `publish:verify` need cloud credentials,
-  and `audit:weight` is unsupported because mise forwards arguments after `--`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -605,10 +743,6 @@ non-deterministic:
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
-- `package/fs-path/core`:
-  `test:unit` walks up from `src` to a Git repository root and the Pants
-  sandbox omits `.git`,
-  so Pants exits 1 with `RootNotFoundError` and task-run exits 0.
 - `package/jsonc-edit/core-ts`:
   `test:mutation` starts a podman container through the mutation-test CLI;
   other compared tasks match.
@@ -682,6 +816,57 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
+## Packages of the second browser, emulator and media step still on `task-run`
+
+These packages stay on `task-run` because the generator cannot express the
+route of the plan's step 10 for them yet;
+the generator source is not this step's to change.
+Their `BUILD` files are not committed and their comparisons were not run.
+
+- `package/music-player/android-app`:
+  `./gradlew` and `../../linter/kotlin/gradlew` are relative commands the
+  generator marks unsupported,
+  and the tasks need `ANDROID_HOME`,
+  `JAVA_HOME`,
+  `gradlew`,
+  `adb` and the emulator as declared tools and environment,
+  which the generator cannot emit.
+- `package/music-player/design`:
+  `test:offline-pages:render` starts `agent-browser` and the cover validation
+  calls `magick` from Node bodies;
+  the generator emits no `system_binary` target for either and runs the
+  read-only tasks in the sandbox with `cache_scope="success"`,
+  not in the browser route's workspace environment with session scope.
+- `package/music-player/readme-gallery`:
+  `library` calls `ffmpeg`,
+  `capture:android` starts the emulator and calls `adb`,
+  `capture:desktop` starts the nested compositor and PipeWire,
+  and `avif` calls `avifenc` and `ssimulacra2`;
+  the generator emits these Node tasks in the sandbox with
+  `cache_scope="success"`,
+  where their captures are discarded,
+  and emits no `system_binary` targets for the host tools or the
+  `ANDROID_HOME`,
+  `WAYLAND_DISPLAY`,
+  `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` variables.
+- `package/nested-wayland-session/cli`:
+  the generator now expresses its relative commands and Slint host programs
+  and tags its release tasks manual,
+  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
+  still makes the generator require a `//:cargo-mutants` system binary,
+  which no locked tool provides,
+  so its Cargo tasks fail before running under Pants.
+- `package/ssg/aquati.cat`:
+  `audit:weight` forwards arguments through `mise run //:page:weight --` and is
+  unsupported,
+  `test:sweep`,
+  `test:sweep:control`,
+  `test:caddy-block` and `dev:serve` start Caddy and `agent-browser` from Node
+  bodies without declared `system_binary` targets or the browser route's
+  workspace and session cache,
+  and `publish:aws`,
+  `publish:fastly` and `publish:verify` cannot carry `tags=["manual"]`.
+
 ## Why not file-enforcer
 
 `file-enforcer` is a generic rule engine (`concat`,
@@ -747,6 +932,11 @@ The decision of 2026-12-17 records that a generated `BUILD` file is committed
 when its package is cut over.
 Status:
 unapproved and non-final,
-written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18;
+written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18,
+the comparison probe,
+mask and manual-skip round of 2026-12-18,
+the generator gaps round of 2026-12-18,
+the task-comment host-scan round of 2026-12-18
+and the browser batch round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.

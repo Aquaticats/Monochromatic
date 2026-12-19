@@ -18,11 +18,18 @@ import {
   access,
   appendFile,
   mkdir,
+  open,
   readFile,
+  rm,
   writeFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { setTimeout as wait, } from 'node:timers/promises';
+import { promisify, } from 'node:util';
+import {
+  gunzip,
+  gzip,
+} from 'node:zlib';
 
 //region State
 
@@ -52,7 +59,7 @@ const guestFilesPath = join(
 /**
  Bytes one `mvm pull` chunk command returns, matching `PULL_CHUNK_BYTES`.
  */
-const GUEST_PULL_CHUNK_BYTES = 6_291_456;
+const GUEST_PULL_CHUNK_BYTES = 10_485_760;
 
 /**
  Every argument vector the stand-in was invoked with, one JSON line each.
@@ -94,6 +101,11 @@ type StandInWorld = {
   readonly fileContents?: Readonly<Record<string, string>>;
   readonly unavailableTiers?: readonly string[];
   readonly tierFailures?: Readonly<Record<string, string>>;
+  /**
+   Number of `vm new` calls the scenario refuses for the account processor
+   quota before answering with room; absent or zero makes the first attempt.
+   */
+  readonly quotaRefusalsBeforeRoom?: number;
   readonly newEndsInError?: {
     readonly message: string;
     readonly exitStatus?: number;
@@ -107,6 +119,10 @@ type StandInWorld = {
     readonly stdout: string;
     readonly stderr: string;
   };
+  /**
+   Guest command body (`sh -c` script) the stand-in refuses with exit 1.
+   */
+  readonly execFailsOn?: string;
   readonly execDelayMs?: number;
 };
 
@@ -234,6 +250,103 @@ async function writeGuestFiles(files: Record<string, Record<string, string>>,): 
     guestFilesPath,
     JSON.stringify(files,),
   );
+}
+
+/**
+ Decompresses one gzip buffer without blocking the event loop.
+
+ @param input - gzip bytes to decompress
+
+ @returns decompressed bytes
+ */
+async function gunzipBuffer(input: Buffer,): Promise<Buffer> {
+  return await promisify(gunzip,)(input,);
+}
+
+/**
+ Compresses one buffer as gzip without blocking the event loop.
+
+ @param input - bytes to compress
+
+ @returns gzip bytes
+ */
+async function gzipBuffer(input: Buffer,): Promise<Buffer> {
+  return await promisify(gzip,)(input,);
+}
+
+/**
+ Opens the guest files lock file, waiting for its holder to release it.
+
+ @param lockPath - lock file to create exclusively
+
+ @returns the open lock handle
+
+ @throws Error when another holder keeps the lock for too long
+ */
+async function openGuestFilesLock(lockPath: string,): Promise<Awaited<ReturnType<typeof open>>> {
+  for (let attempt = 0; attempt < 1_000; attempt += 1) {
+    try {
+      // oxlint-disable-next-line no-await-in-loop -- one retry waits for the lock holder
+      return await open(
+        lockPath,
+        'wx',
+      );
+    }
+    catch (error: unknown) {
+      if (Error.isError(error,)
+        && ('code' in error)
+        && (error.code === 'EEXIST')) {
+        // oxlint-disable-next-line no-await-in-loop -- one wait between lock attempts
+        await wait(5,);
+        continue;
+      }
+      throw error;
+    }
+  }
+  throw new Error('the guest files lock was not released in time',);
+}
+
+/**
+ Reads, changes and writes the guest files under one short file lock, so parallel
+ push ranges do not overwrite one another's entries.
+
+ @param run - change made to the read files
+
+ @returns what `run` returned
+ */
+async function withGuestFilesLock<T>(
+  run: (files: Record<string, Record<string, string>>,) => T | Promise<T>,
+): Promise<T> {
+  /**
+   Lock file beside the guest files.
+   */
+  const lockPath = `${guestFilesPath}.lock`;
+  /**
+   Open lock handle, released when this scope ends.
+   */
+  const handle = await openGuestFilesLock(lockPath,);
+  /**
+   Releases the lock file when the change ends.
+   */
+  await using _lock = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await handle.close();
+      await rm(
+        lockPath,
+        { force: true, },
+      );
+    },
+  };
+  /**
+   Guest files as they stand under the lock.
+   */
+  const files = await readGuestFiles();
+  /**
+   What the change returned.
+   */
+  const result = await run(files,);
+  await writeGuestFiles(files,);
+  return result;
 }
 
 /**
@@ -484,6 +597,23 @@ async function vmNew(args: readonly string[],): Promise<void> {
    The world as it stood.
    */
   const world = await readWorld();
+  /**
+   Remaining account processor quota refusals this scenario answers before a
+   create has room.
+   */
+  const quotaRefusals = world.quotaRefusalsBeforeRoom ?? 0;
+  if (quotaRefusals > 0) {
+    await writeWorld({
+      ...world,
+      quotaRefusalsBeforeRoom: quotaRefusals - 1,
+    },);
+    // Copied from the real Beam answer captured on 2026-12-17 in
+    // `package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md`.
+    process.stderr
+      .write('Error: concurrency_limit_reached: cpu quota exceeded\n',);
+    process.exitCode = 1;
+    return;
+  }
   /**
    Exact failure text the case set for this tier, when it set one.
    */
@@ -855,6 +985,17 @@ async function vmExec({
    Whatever this command wrote on standard input.
    */
   const input = await readStdin();
+  if ((world.execFailsOn !== undefined) && (command[2] === world.execFailsOn)) {
+    answerJson({
+      status: 1,
+      value: {
+        exit_code: 1,
+        stderr: 'guest command failed\n',
+        stdout: '',
+      },
+    },);
+    return;
+  }
   /**
    The guest files shared by push and pull.
    */
@@ -867,13 +1008,134 @@ async function vmExec({
      Guest path the push writes.
      */
     const guestPath = (command[4] as string);
+    await withGuestFilesLock(function storeRaw(current,) {
+      /**
+       This machine's file map.
+       */
+      const forMachine = current[name] ?? {};
+      forMachine[guestPath] = input.toString('base64',);
+      current[name] = forMachine;
+    },);
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  if ((command[0] === 'sh')
+    && ((command[1] === '-c')
+      && ((command[2] === 'exec gzip -dc > "$1"')
+        && ((command[3] === 'sh') && ((typeof command[4]) === 'string'))))) {
     /**
-     This machine's file map.
+     Guest path the compressed push writes after decompression.
      */
-    const forMachine = files[name] ?? {};
-    forMachine[guestPath] = input.toString('base64',);
-    files[name] = forMachine;
-    await writeGuestFiles(files,);
+    const guestPath = (command[4] as string);
+    /**
+     Decompressed host range.
+     */
+    const decompressed = await gunzipBuffer(input,);
+    await withGuestFilesLock(function storeDecompressed(current,) {
+      /**
+       This machine's file map.
+       */
+      const forMachine = current[name] ?? {};
+      forMachine[guestPath] = decompressed.toString('base64',);
+      current[name] = forMachine;
+    },);
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  if ((command[0] === 'sh')
+    && ((command[1] === '-c')
+      && ((command[2] === 'dest=$1; shift; cat -- "$@" > "$dest" && rm --force -- "$@"')
+        && ((command[3] === 'mvm-push-join') && ((typeof command[4]) === 'string'))))) {
+    /**
+     Destination path the join writes.
+     */
+    const guestPath = (command[4] as string);
+    /**
+     Range paths to join and remove.
+     */
+    const partPaths = command.slice(5,);
+    /**
+     Whether every range existed and was joined.
+     */
+    const joined = await withGuestFilesLock(function joinRanges(current,) {
+      /**
+       This machine's file map.
+       */
+      const forMachine = current[name] ?? {};
+      /**
+       Joined bytes, built as ranges are read.
+       */
+      const parts: Buffer[] = [];
+      for (const partPath of partPaths) {
+        /**
+         Saved range content.
+         */
+        const saved = forMachine[partPath];
+        if (saved === undefined)
+          return false;
+        parts.push(Buffer.from(
+          saved,
+          'base64',
+        ),);
+      }
+      forMachine[guestPath] = Buffer.concat(parts,)
+        .toString('base64',);
+      for (const partPath of partPaths)
+        Reflect.deleteProperty(
+          forMachine,
+          partPath,
+        );
+      current[name] = forMachine;
+      return true;
+    },);
+    if (!joined) {
+      answerJson({
+        status: 1,
+        value: {
+          exit_code: 1,
+          stderr: 'join: a pushed range was missing\n',
+          stdout: '',
+        },
+      },);
+      return;
+    }
+    answerJson({
+      value: {
+        exit_code: 0,
+        stderr: '',
+        stdout: '',
+      },
+    },);
+    return;
+  }
+  if ((command[0] === 'sh')
+    && ((command[1] === '-c')
+      && ((command[2] === 'rm --force -- "$@"')
+        && (command[3] === 'mvm-push-ranges')))) {
+    await withGuestFilesLock(function removeRanges(current,) {
+      /**
+       This machine's file map.
+       */
+      const forMachine = current[name] ?? {};
+      for (const partPath of command.slice(4,))
+        Reflect.deleteProperty(
+          forMachine,
+          partPath,
+        );
+      current[name] = forMachine;
+    },);
     answerJson({
       value: {
         exit_code: 0,
@@ -935,7 +1197,7 @@ async function vmExec({
   }
   if ((command[0] === 'sh')
     && (command[1] === '-c')
-    && (command[2] === 'dd if="$1" bs=6291456 skip="$2" count=1 2>/dev/null | base64')
+    && (command[2] === `dd if="$1" bs=${String(GUEST_PULL_CHUNK_BYTES,)} skip="$2" count=1 2>/dev/null | gzip -c | base64`)
     && (command[3] === 'sh')
     && ((typeof command[4]) === 'string')
     && ((typeof command[5]) === 'string')) {
@@ -995,7 +1257,8 @@ async function vmExec({
       value: {
         exit_code: 0,
         stderr: '',
-        stdout: `${chunk.toString('base64',)}\n`,
+        stdout: `${(await gzipBuffer(chunk,))
+          .toString('base64',)}\n`,
       },
     },);
     return;

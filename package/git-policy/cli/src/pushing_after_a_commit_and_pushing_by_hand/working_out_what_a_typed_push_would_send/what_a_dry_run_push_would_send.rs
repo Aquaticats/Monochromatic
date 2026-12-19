@@ -72,6 +72,8 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_
 };
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::MEASURED_WHOLE_HISTORY_QUERY;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::MOST_CONCURRENT_REMOTE_QUERIES;
+/// A remote query tried again when Git lost its connection before any data moved.
+use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::query_retried_after_a_lost_connection::run_query_retrying_a_lost_connection;
 use crate::pushing_after_a_commit_and_pushing_by_hand::working_out_what_a_typed_push_would_send::one_pushed_ref_and_query_limits::PushUpdate;
 /// Owned OS strings for the probe's Git arguments.
 use std::ffi::OsString;
@@ -190,7 +192,7 @@ pub fn probe_manual_push_and_destination_on(
     post_subcommand: &[OsString],
 ) -> Result<ProbedPush, ManualPushProbeError> {
     let arguments: Vec<OsString> = probe_arguments(global_prefix, post_subcommand);
-    let output = match run_query(git, arguments.as_slice()) {
+    let output = match run_query_retrying_a_lost_connection(git, arguments.as_slice()) {
         Ok(found) => found,
         Err(error) => {
             return Err(probe_error(

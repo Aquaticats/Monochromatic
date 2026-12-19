@@ -13292,6 +13292,18 @@ A push the service stopped or that failed is tried again by the service on its o
 with doubling pauses from `CLI_GIT_PUSH_RETRY_SECONDS` to 600 seconds,
 until it lands or the person must act (`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/retrying_a_stopped_push.rs`,
 and what a failure's own words mean in `src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_failure.rs`).
+A push whose words name a connection refused or reset before any data moved
+(`Could not connect to server`,
+`Failed to connect to`,
+`Connection reset by peer`,
+`Connection refused`,
+`Unexpected TLS EOF`) takes the connection's shorter schedule of 1,
+2,
+4,
+8 and 16 seconds instead of the 80 seconds the doubling schedule reached on 2026-12-18,
+while every other cause keeps the configured pauses
+(`wait_after_a_lost_connection` in
+`src/pushing_after_a_commit_and_pushing_by_hand/pushing_what_the_commit_service_saved/push_retry_pauses.rs`).
 A push cut off by a retiring service is tried again after the pause its plan holds,
 which the person learns from the line the push prints.
 A host key this machine does not know is tried on that same schedule,
@@ -13469,8 +13481,10 @@ which is the one that owns the child
 (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`).
 A typed `clone`,
 `fetch`,
-`pull` or `push` whose remote ssh carries is run as the wrapper's child with its error stream relayed,
-and when that transcript reads as a refused host key it prints one sentence after Git's own words,
+`pull` or `push` whose remote ssh or HTTP(S) carries,
+and a typed `ls-remote` or `remote update` whose remote is HTTP(S),
+are run as the wrapper's child with their error streams relayed,
+and when one transcript reads as a refused host key it prints one sentence after Git's own words,
 naming the plain `ssh` command to run
 (`src/relaying_what_git_writes_while_a_typed_command_runs/relaying_gits_error_stream_while_a_typed_network_command_runs/`,
 and the three texts are the proposal's kept files byte for byte).
@@ -13483,7 +13497,21 @@ which makes `git@host:2222/repo.git` port 22 with the path `2222/repo.git`,
 a port is written only after a host in a URL that has a scheme,
 a bracketed address is unwrapped because ssh reads the bare address,
 and a password a URL carries is never printed.
-A command ssh does not carry names no next step and keeps the process replacement it has today.
+An HTTP(S) command whose connection is refused or reset before any data moved is tried again up to six tries in all,
+after waits of 1,
+2,
+4,
+8 and 16 seconds,
+printing one line per failed try naming the host,
+the try and the wait;
+0.4 was the measured refusal rate at 15:05 on 2026-12-18 (4 of 10 tries),
+so all six tries fall to about 0.4 percent.
+A failure the server answered (authentication,
+a rejected push,
+a missing repository) is not tried again,
+and the manual-push probe's own query is tried on the same schedule.
+An `ls-remote` or `remote update` whose remote ssh carries keeps the process replacement it had.
+A command neither ssh nor HTTP(S) carries names no next step and keeps the process replacement it has today.
 Four limits stand with it:
 `kill -9` of the typed process number is not one of the four signals the relay carries:
 the wrapper ends at once,
@@ -13501,8 +13529,13 @@ measured against a throwaway `sshd` on loopback with OpenSSH 10.6p2:
 `Host key verification failed.` at an unknown host key,
 and `Permission denied (publickey).` at a key whose passphrase nobody can give,
 each ending 128 with Git's own lines.
-A typed network command whose remote ssh carries then prints the one sentence above after those lines;
-a command the wrapper runs or forwards over a transport ssh does not carry shows no line of the wrapper's among them.
+A typed `clone`,
+`fetch`,
+`pull` or `push` whose remote ssh carries then prints the one sentence above after those lines;
+an HTTP(S) command whose connection is refused or reset before any data moved prints the retry line and tries again;
+a command the wrapper runs or forwards over a transport neither ssh nor HTTP(S) carries,
+and an `ls-remote` or `remote update` over ssh,
+shows no line of the wrapper's among them.
 A key the agent holds asks for no passphrase,
 so it still opens the connection.
 A key without a passphrase needs no agent at all:
@@ -18819,13 +18852,17 @@ with `a_second_settlement_of_one_record_lands_the_change_once`,
   A push that the wrapper runs as a child (stacked or with an LFS upload) goes through the first item.
 - A typed `clone`,
   `fetch`,
-  `pull` or `push` whose remote ssh carries is not replaced:
+  `pull` or `push` whose remote ssh or HTTP(S) carries,
+  and an `ls-remote` or `remote update` whose remote is HTTP(S),
+  are not replaced:
   the wrapper reads the remote first and keeps Git as its child with the error stream relayed,
   so that command does have an "after",
   and the one sentence it prints there follows Git's own words
   (`doc/decision/cli-git-typed-network-command-relays-at-a-new-host-key.md`,
   and the rule below that keeps the no-prompt list as it is).
-  Every command ssh does not carry keeps the handover above,
+  Every command neither ssh nor HTTP(S) carries,
+  and an `ls-remote` or `remote update` whose remote ssh carries,
+  keeps the handover above,
   with its bytes and its signals.
 - The cost on a command with no lock is one walk of `refs/` of the Git directory and the common Git directory plus two file
   lookups:

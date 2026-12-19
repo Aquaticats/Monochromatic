@@ -1,0 +1,408 @@
+/**
+ A line of landings: each settings file in the order the caller gave them, one after another, its output kept in a `.log` file
+ beside the specification, its landing under the shared lock, and its `after` commands run in the main checkout once it landed.
+ The summary lines keep the words the scratch script printed.
+
+ @module
+ */
+
+import {
+  readFile,
+  writeFile,
+} from 'node:fs/promises';
+import {
+  isAbsolute,
+  join,
+} from 'node:path';
+import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
+import { withLandingLock, } from './lock-of-a-landing.ts';
+import {
+  type LandingContext,
+  type LandingOutcome,
+  landOneBranch,
+} from './landing-one-branch.ts';
+import {
+  timedLineOf,
+  withoutTerminalColors,
+} from './landing-report.ts';
+import {
+  type LandingSettings,
+  parseLandingSettings,
+} from './landing-settings.ts';
+
+/**
+ How much of a failed landing's log the summary prints.
+ */
+const FAILURE_EXCERPT_CHARACTERS = 1_500;
+
+/**
+ How many characters one failed line of that excerpt keeps.
+ */
+const FAILURE_LINE_CHARACTERS = 260;
+
+/**
+ How many trailing characters of an `after` command's words the line shows.
+ */
+const AFTER_COMMAND_CHARACTERS = 110;
+
+/**
+ How many trailing characters of an `after` command's output the line shows.
+ */
+const AFTER_OUTPUT_CHARACTERS = 220;
+
+/**
+ Says whether a line of a failed landing's log names a failure, as the scratch script selected them.
+
+ @param line - one line of the log
+
+ @returns whether the summary's excerpt quotes it
+
+ @example
+ ```ts
+ const names = namesAFailureLine('2026-12-18T12:00:00-05:00 RED, no issue touched: [x]',);
+ ```
+ */
+function namesAFailureLine(line: string,): boolean {
+  if (line.includes('RED',) || line.includes('NOT',)
+    || line.includes('STOPPED',)
+    || line.includes('rror',)
+    || line.includes('conflict',)) {
+    return true;
+  }
+  /**
+   Where ` exit ` appears in the line.
+   */
+  const exitAt = line.indexOf(' exit ',);
+  if (exitAt === (-1)) {
+    return false;
+  }
+  /**
+   The first character after ` exit `, which is nonzero for a failed check.
+   */
+  const statusDigit = line.charAt(exitAt + ' exit '.length,);
+  return (statusDigit >= '1') && (statusDigit <= '9');
+}
+
+/**
+ Reads a specification file and its settings, naming a read or parse failure instead of throwing.
+
+ @param file - the specification's path
+
+ @returns the settings, or the failure's text
+
+ @example
+ ```ts
+ const read = await specificationOrProblem('/state/one.json');
+ ```
+ */
+async function specificationOrProblem(file: string,): Promise<{
+  readonly settings?: LandingSettings;
+  readonly problem?: string;
+}> {
+  try {
+    return { settings: parseLandingSettings({ text: await readFile(
+      file,
+      { encoding: 'utf8', },
+    ), },), };
+  }
+  catch (error) {
+    return { problem: caughtValueText(error,), };
+  }
+}
+
+/**
+ Runs one specification's landing under the lock and answers what it ended with, naming a thrown refusal in the log.
+
+ @param settings - the specification's settings
+ 
+ @param context - the landing context
+ 
+ @param lockFolder - the lock directory
+ 
+ @param waitSeconds - how long the landing waits for the lock
+ 
+ @param appendLog - where the landing's lines go
+
+ @returns what the landing ended with
+
+ @example
+ ```ts
+ const outcome = await outcomeOfLanding({ settings, context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, appendLog, });
+ ```
+ */
+async function outcomeOfLanding({
+  settings,
+  context,
+  lockFolder,
+  waitSeconds,
+  appendLog,
+}: {
+  readonly settings: LandingSettings;
+  readonly context: LandingContext;
+  readonly lockFolder: string;
+  readonly waitSeconds: number;
+  readonly appendLog: (line: string) => void;
+},): Promise<LandingOutcome> {
+  try {
+    return await withLandingLock({
+      lockFolder,
+      waitSeconds,
+      run: async function landUnderLock() {
+        return await landOneBranch({
+          settings,
+          context: {
+            ...context,
+            report: appendLog,
+            errorReport: appendLog,
+          },
+        },);
+      },
+    },);
+  }
+  catch (error) {
+    appendLog(`${caughtValueText(error,)}\n`,);
+    return {
+      status: 1,
+      landed: false,
+      red: false,
+    };
+  }
+}
+
+/**
+ Lands one specification, keeping its log and answering whether it landed, whether a check was red, and its `after` commands.
+
+ @param specification - the specification, the landing context and the lock
+ 
+ @param context - one of the fields the request names.
+ 
+ @param lockFolder - one of the fields the request names.
+ 
+ @param waitSeconds - one of the fields the request names.
+
+ @returns whether it landed, whether a check was red, its log and its `after` commands
+
+ @example
+ ```ts
+ const done = await landOneSpecification({ specification: 'one.json', context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, });
+ ```
+ */
+async function landOneSpecification({
+  specification,
+  context,
+  lockFolder,
+  waitSeconds,
+}: {
+  readonly specification: string;
+  readonly context: LandingContext;
+  readonly lockFolder: string;
+  readonly waitSeconds: number;
+},): Promise<{
+  readonly landed: boolean;
+  readonly red: boolean;
+  readonly log: string;
+  readonly after: readonly (readonly string[])[];
+}> {
+  /**
+   The specification's path, as the scratch script read it from its own folder.
+   */
+  const file = isAbsolute(specification,)
+    ? specification
+    : join(
+      context.stateFolder,
+      specification,
+    );
+  /**
+   The landing's log lines, written beside the specification.
+   */
+  const logLines: string[] = [];
+  /**
+   Appends a line to the log, ending it with a newline when the line has none.
+
+   @param line - the line to append
+   */
+  function appendLog(line: string,): void {
+    logLines.push(line.endsWith('\n',) ? line : `${line}\n`,);
+  }
+  /**
+   What the specification file held, or why it could not be read.
+   */
+  const read = await specificationOrProblem(file,);
+  /**
+   The settings the specification file held, when it parsed.
+   */
+  const { settings, } = read;
+  /**
+   The commands to run in the main checkout after this landing, when it landed green.
+   */
+  const after = settings?.after ?? [];
+  /**
+   What the landing ended with, or a landing that never started when the specification could not be read.
+   */
+  const outcome = settings === undefined
+    ? {
+      status: 1,
+      landed: false,
+      red: false,
+    }
+    : await outcomeOfLanding({
+      settings,
+      context,
+      lockFolder,
+      waitSeconds,
+      appendLog,
+    },);
+  if (settings === undefined) {
+    appendLog(`${read.problem ?? 'the specification could not be read'}\n`,);
+  }
+  /**
+   The log's text.
+   */
+  const log = logLines.join('',);
+  await writeFile(
+    file.replaceAll(
+      '.json',
+      '.log',
+    ),
+    log,
+    { encoding: 'utf8', },
+  );
+  return {
+    landed: outcome.landed,
+    red: outcome.red,
+    log,
+    after,
+  };
+}
+
+/**
+ Lands each settings file of a line in turn.
+
+ @param specifications - the specification names, the landing context and the lock
+ 
+ @param context - one of the fields the request names.
+ 
+ @param lockFolder - one of the fields the request names.
+ 
+ @param waitSeconds - one of the fields the request names.
+
+ @returns the process status, zero once the line ends
+
+ @example
+ ```ts
+ const status = await landSpecificationsInLine({ specifications: ['one.json'], context, lockFolder: '/repo/.git/land.lock', waitSeconds: 60, });
+ ```
+ */
+export async function landSpecificationsInLine({
+  specifications,
+  context,
+  lockFolder,
+  waitSeconds,
+}: {
+  readonly specifications: readonly string[];
+  readonly context: LandingContext;
+  readonly lockFolder: string;
+  readonly waitSeconds: number;
+},): Promise<number> {
+  /**
+   The specifications that did not land, in order.
+   */
+  const left: string[] = [];
+  /**
+   The specifications that landed on main while a check after the merge stayed red, in order.
+   */
+  const redLanded: string[] = [];
+  /* oxlint-disable eslint/no-await-in-loop -- a line lands one branch after another, because each landing changes main and the
+     next one's checks and worktree removal read what it left; the `after` commands of one landing also run in order. See
+     doc/lint/sequential-awaits.md. */
+  for (const specification of specifications) {
+    /**
+     What this specification's landing did.
+     */
+    const done = await landOneSpecification({
+      specification,
+      context,
+      lockFolder,
+      waitSeconds,
+    },);
+    /**
+     The summary word for this specification, keeping `RED` as the verdict of a landed branch whose post-merge check failed.
+     */
+    const summary = done.landed
+      ? (done.red
+        ? 'LANDED, RED: the branch is on main and a check after the merge is red'
+        : 'LANDED')
+      : 'DID NOT LAND';
+    context.report(`${timedLineOf({ line: `${specification} ${summary}`, },)}\n`,);
+    if ((!done.landed) || done.red) {
+      if (done.red) {
+        redLanded.push(specification,);
+      }
+      else {
+        left.push(specification,);
+      }
+      /**
+       The log's own lines that name a failure, cut to the excerpt width.
+       */
+      const excerpt = done.log
+        .split('\n',)
+        .filter(namesAFailureLine,)
+        .map(function shortened(line,) {
+          return line.slice(
+            0,
+            FAILURE_LINE_CHARACTERS,
+          );
+        },)
+        .join('\n',)
+        .slice(-FAILURE_EXCERPT_CHARACTERS,);
+      if (excerpt !== '') {
+        context.report(`${excerpt}\n`,);
+      }
+      continue;
+    }
+    for (const command of done.after) {
+      /**
+       What the command answered.
+       */
+      const answered = await context.run({
+        command: command[0] ?? '',
+        words: command.slice(1,),
+        folder: context.checkoutFolder,
+        environment: { NODE_OPTIONS: '', },
+        timeoutMilliseconds: context.checkTimeoutMilliseconds,
+      },);
+      /**
+       What it printed, without terminal colour codes.
+       */
+      const outputText = withoutTerminalColors(`${answered.stdout}${answered.stderr}${(answered.problem === undefined) ? '' : `\n${answered.problem}`}`,)
+        .trim();
+      /**
+       The output's trailing characters with line breaks joined for the one line.
+       */
+      const outputTail = outputText.slice(-AFTER_OUTPUT_CHARACTERS,)
+        .replaceAll(
+        '\n',
+        ' / ',
+        );
+      /**
+       The command's own words, cut to their trailing characters.
+       */
+      const commandTail = command.join(' ',)
+        .slice(-AFTER_COMMAND_CHARACTERS,);
+      context.report(`${timedLineOf({ line: `  after it: ${commandTail} exit ${String(answered.status,)} | ${outputTail}`, },)}\n`,);
+    }
+  }
+  /* oxlint-enable eslint/no-await-in-loop */
+  /**
+   The closing line's list of specifications that did not land.
+   */
+  const notLanded = (left.length === 0) ? 'none' : left.join(', ',);
+  /**
+   The closing line, which also names every specification that landed on main while a check stayed red.
+   */
+  const closing = (redLanded.length === 0)
+    ? `did not land: ${notLanded}`
+    : `did not land: ${notLanded}; landed on main with RED checks: ${redLanded.join(', ',)} (the branch is on main and a check after the merge is red)`;
+  context.report(`${timedLineOf({ line: closing, },)}\n`,);
+  return 0;
+}

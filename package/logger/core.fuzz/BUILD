@@ -4,7 +4,7 @@ files(name="sources", sources=["**/*", "!dist/**", "!target/**"])
 files(name="build_outputs", sources=["dist/**"])
 
 # mise task //package/logger/core.fuzz:bundle:browser-properties
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="bundle.browser-properties",
     runnable="//:rolldown",
@@ -85,7 +85,7 @@ adhoc_tool(
 )
 
 # mise task //package/logger/core.fuzz:test:unit
-# Workspace: runs after a build task whose outputs it reads in the checkout
+# Workspace: runs after another package build task whose outputs stay in the checkout
 adhoc_tool(
     name="test.unit",
     runnable="//:node",

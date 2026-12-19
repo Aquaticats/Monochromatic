@@ -31,6 +31,7 @@ import {
 import {
   createReadStream,
   type Dirent,
+  type Stats,
 } from 'node:fs';
 import {
   chmod,
@@ -151,6 +152,43 @@ const TIMED_OUT_STATUS = 124;
  */
 const PANTS_ENGINE_FAILURE_EXIT = 1;
 
+/**
+ Package or root file naming comparison masks.
+ */
+const COMPARE_CONFIG_FILE_NAME = 'pants-compare.json';
+
+/**
+ Environment variable telling a fake runner arm that it is probed.
+ */
+const PROBE_CAPTURE_ENV = 'PANTS_BUILD_COMPARE_PROBE_CAPTURE';
+
+/**
+ Commands installed as probe shims in addition to the planned executables.
+ */
+const PROBE_BASE_COMMANDS = [
+  'node',
+  'bash',
+  'sh',
+];
+
+/**
+ Environment names that differ only because the probe harness runs the command.
+ */
+const PROBE_ENV_IGNORED_NAMES = new Set([
+  '_',
+  'SHLVL',
+]);
+
+/**
+ Folder under node_modules where the logger writes its day folders and stamp.
+ */
+const LOGGER_DIRECTORY_NAME = '.monochromatic';
+
+/**
+ Logger day folder name pattern.
+ */
+const LOGGER_DAY_DIRECTORY_PATTERN = /^\d{4}-\d{2}-\d{2}$/u;
+
 //endregion Constants
 
 //region Types
@@ -165,6 +203,7 @@ export type FileChangeState = 'unchanged' | 'changed' | 'added' | 'removed';
  */
 export type FileDifferenceClassification =
   | 'real'
+    | 'masked'
     | 'absolute-path-only'
     | 'timestamp-only'
     | 'absolute-path-and-timestamp-only';
@@ -208,9 +247,9 @@ export type CompareTaskResult = {
    */
   readonly address: string;
   /**
-   Whether the task was compared or is marked unsupported.
+   Whether the task was compared, probed, skipped or is marked unsupported.
    */
-  readonly status: 'compared' | 'unsupported';
+  readonly status: 'compared' | 'probed' | 'skipped' | 'unsupported';
   /**
    Exit status of the task-run arm, or null when it did not exit.
    */
@@ -231,6 +270,14 @@ export type CompareTaskResult = {
    Files that differ after the two arms ran.
    */
   readonly differences: readonly CompareFileDifference[];
+  /**
+   Differences between the command and environment each probed arm would start.
+   */
+  readonly probeDifferences?: readonly string[];
+  /**
+   Reason a task was skipped, such as its manual tag.
+   */
+  readonly skipReason?: string;
   /**
    Reason the generator marks the task unsupported.
    */
@@ -303,6 +350,57 @@ export type CompareOptions = {
    Executable invoked for the Pants arm.
    */
   readonly pantsCommand?: string;
+  /**
+   Whether to probe each selected task's command and environment instead of running it.
+   */
+  readonly probe?: boolean;
+};
+
+/**
+ Kind of changing field a package asks the comparison to mask.
+ */
+export type CompareFieldMaskKind = 'timestamp' | 'generated-id' | 'listing-order';
+
+/**
+ One package mask rule naming fields in matching files.
+ */
+export type CompareFieldMask = {
+  /**
+   Repository-relative path globs whose files the rule covers.
+   */
+  readonly paths: readonly string[];
+  /**
+   Field or assignment names, or `*` for every line of the file.
+   */
+  readonly fields: readonly string[];
+  /**
+   How the field changes between runs.
+   */
+  readonly kind: CompareFieldMaskKind;
+};
+
+/**
+ Package mask configuration read from `pants-compare.json`.
+ */
+export type CompareMaskConfig = {
+  /**
+   Field rules applied to text files before comparing them.
+   */
+  readonly maskFields: readonly CompareFieldMask[];
+  /**
+   Repository-relative path globs whose differences are classified masked.
+   */
+  readonly maskPaths: readonly string[];
+};
+
+/**
+ One probed command invocation and its environment.
+ */
+type ProbeInvocation = {
+  readonly command: string;
+  readonly args: readonly string[];
+  readonly cwd: string;
+  readonly env: Readonly<Record<string, string>>;
 };
 
 /**
@@ -388,7 +486,584 @@ export function normalizeTimestamps(text: string,): string {
 }
 
 /**
- Classify two differing texts by whether only copy paths or timestamps differ.
+ Escape one literal string for use inside a regular expression.
+
+ @param text - literal text
+
+ @returns escaped pattern source
+ */
+function escapeRegExp(text: string,): string {
+  return text.replaceAll(
+    /[.*+?^${}()|[\]\\]/gu,
+    String.raw`\$&`,
+  );
+}
+
+/**
+ Convert one repository path glob to a regular expression.
+
+ @param glob - glob with `**`, `*` and `?`
+
+ @returns anchored regular expression
+ */
+function globToRegExp(glob: string,): RegExp {
+  /**
+   pattern source built one character at a time.
+   */
+  let source = '^';
+  for (let index = 0; index < glob.length; index += 1) {
+    /**
+     current glob character.
+     */
+    const char = glob[index] ?? '';
+    if (char === '*') {
+      if (glob[index + 1] === '*') {
+        source += '.*';
+        index += 1;
+        if (glob[index + 1] === '/') {
+          index += 1;
+        }
+      }
+      else {
+        source += '[^/]*';
+      }
+      continue;
+    }
+    if (char === '?') {
+      source += '[^/]';
+      continue;
+    }
+    source += escapeRegExp(char,);
+  }
+  return new RegExp(
+    `${source}$`,
+    'u',
+  );
+}
+
+/**
+ Whether one repository-relative path matches any pattern.
+
+ @param path - repository-relative POSIX path
+
+ @param globs - candidate globs
+
+ @returns true when one glob matches
+ */
+function matchesAnyGlob({
+  path,
+  globs,
+}: {
+  readonly path: string;
+  readonly globs: readonly string[];
+},): boolean {
+  return globs.some(function matches(glob: string,): boolean {
+    return globToRegExp(glob,)
+      .test(path,);
+  },);
+}
+
+/**
+ Read an array of strings from a compare configuration value.
+
+ @param value - raw JSON value
+
+ @param label - field name for the error message
+
+ @returns the strings
+
+ @throws When the value is not a string array
+ */
+function stringArrayFromConfig({
+  value,
+  label,
+}: {
+  readonly value: unknown;
+  readonly label: string;
+},): string[] {
+  if (!Array.isArray(value,)) {
+    throw new Error(`${label} must be an array of strings`,);
+  }
+  return value.map(function toText(entry: unknown,): string {
+    if ((typeof entry) !== 'string') {
+      throw new Error(`${label} must hold only strings`,);
+    }
+    return entry;
+  },);
+}
+
+/**
+ Read one package's or the root's comparison mask configuration.
+
+ @param rootDir - repository root
+
+ @param packagePath - package path, or null for the root config
+
+ @returns parsed mask configuration, or empty masks when the file is absent
+
+ @throws When the file is malformed
+ */
+async function readCompareMasks({
+  rootDir,
+  packagePath,
+}: {
+  readonly rootDir: string;
+  readonly packagePath: string | null;
+},): Promise<CompareMaskConfig> {
+  /**
+   path of the optional configuration file.
+   */
+  const configPath = join(
+    rootDir,
+    packagePath ?? '',
+    COMPARE_CONFIG_FILE_NAME,
+  );
+  /**
+   configuration text, when the file exists.
+   */
+  let text = '';
+  try {
+    text = await readFile(
+      configPath,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return {
+        maskFields: [],
+        maskPaths: [],
+      };
+    }
+    throw error;
+  }
+  /**
+   parsed JSON value.
+   */
+  let parsed: unknown = undefined;
+  try {
+    parsed = JSON.parse(text,);
+  }
+  catch (error) {
+    throw new Error(
+      `cannot parse ${configPath}: ${String(error,)}`,
+      { cause: error, },
+    );
+  }
+  if ((typeof parsed) !== 'object') {
+    throw new Error(`${configPath} must hold a JSON object`,);
+  }
+  if (parsed === null) {
+    throw new Error(`${configPath} must hold a JSON object`,);
+  }
+  /**
+   top-level object.
+   */
+  const record = parsed as Record<string, unknown>;
+  /**
+   masked path globs.
+   */
+  const maskPaths = record.maskPaths === undefined
+    ? []
+    : stringArrayFromConfig({
+      value: record.maskPaths,
+      label: `${configPath}: maskPaths`,
+    },);
+  /**
+   raw field masks.
+   */
+  const rawFieldMasks = record.maskFields === undefined
+    ? []
+    : record.maskFields;
+  if (!Array.isArray(rawFieldMasks,)) {
+    throw new Error(`${configPath}: maskFields must be an array`,);
+  }
+  /**
+   validated field masks.
+   */
+  const maskFields = rawFieldMasks.map(function validateMask(entry: unknown,): CompareFieldMask {
+    if (((typeof entry) !== 'object') || (entry === null)) {
+      throw new Error(`${configPath}: each maskFields entry must be an object`,);
+    }
+    /**
+     one raw mask rule.
+     */
+    const mask = entry as Record<string, unknown>;
+    /**
+     rule kind.
+     */
+    const { kind, } = mask;
+    if ((kind !== 'timestamp')
+      && (kind !== 'generated-id')
+      && (kind !== 'listing-order')) {
+      throw new Error(`${configPath}: maskFields kind must be timestamp, generated-id or listing-order`,);
+    }
+    return {
+      paths: stringArrayFromConfig({
+        value: mask.paths,
+        label: `${configPath}: maskFields paths`,
+      },),
+      fields: stringArrayFromConfig({
+        value: mask.fields,
+        label: `${configPath}: maskFields fields`,
+      },),
+      kind,
+    };
+  },);
+  return {
+    maskFields,
+    maskPaths,
+  };
+}
+
+/**
+ Mask scalar values under named fields in one text.
+
+ @param text - file text
+
+ @param fields - field or assignment names
+
+ @param kind - mask kind written into the placeholder
+
+ @returns text with matching values masked
+ */
+function maskScalarFields({
+  text,
+  fields,
+  kind,
+}: {
+  readonly text: string;
+  readonly fields: readonly string[];
+  readonly kind: string;
+},): string {
+  /**
+   masked text.
+   */
+  let result = text;
+  for (const field of fields) {
+    if (field === '*') {
+      continue;
+    }
+    /**
+     pattern matching one named scalar field or const assignment.
+     */
+    const pattern = new RegExp(
+      `(?<![\\w$-])(?<prefix>(?:["']?)${escapeRegExp(field,)}(?:["']?)\\s*[:=]\\s*)(?<value>'(?:\\\\.|[^'\\\\])*'|"(?:\\\\.|[^"\\\\])*"|\`(?:\\\\.|[^\`\\\\])*\`|-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?|true|false|null)`,
+      'gu',
+    );
+    result = result.replaceAll(
+      pattern,
+      `$<prefix>"<MASKED:${kind}>"`,
+    );
+  }
+  return result;
+}
+
+/**
+ Find the closing bracket matching one opening bracket, respecting quoted strings.
+
+ @param text - file text
+
+ @param openIndex - index of the opening bracket
+
+ @returns index of the matching closing bracket, or -1
+ */
+function matchingBracketIndex({
+  text,
+  openIndex,
+}: {
+  readonly text: string;
+  readonly openIndex: number;
+},): number {
+  /**
+   opening bracket character.
+   */
+  const opening = text[openIndex] ?? '';
+  /**
+   matching closing bracket character.
+   */
+  const close = opening === '[' ? ']' : '}';
+  /**
+   current nesting depth.
+   */
+  let depth = 0;
+  /**
+   active quote character, when inside a string.
+   */
+  let quote: string | null = null;
+  for (let index = openIndex; index < text.length; index += 1) {
+    /**
+     current character.
+     */
+    const char = text[index] ?? '';
+    if (quote !== null) {
+      if (char === '\\') {
+        index += 1;
+      }
+      else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if ((char === '\'')
+      || (char === '"')
+      || (char === '`')) {
+      quote = char;
+      continue;
+    }
+    if ((char === '[') || (char === '{')) {
+      depth += 1;
+      continue;
+    }
+    if ((char === ']') || (char === '}')) {
+      depth -= 1;
+      if ((depth === 0) && (char === close)) {
+        return index;
+      }
+    }
+  }
+  return -1;
+}
+
+/**
+ Split the inside of a bracket block on top-level commas.
+
+ @param text - bracket interior
+
+ @returns trimmed non-empty element strings
+ */
+function splitTopLevelElements(text: string,): string[] {
+  /**
+   elements collected so far.
+   */
+  const elements: string[] = [];
+  /**
+   start index of the current element.
+   */
+  let start = 0;
+  /**
+   bracket nesting depth inside the block.
+   */
+  let depth = 0;
+  /**
+   active quote character, when inside a string.
+   */
+  let quote: string | null = null;
+  for (let index = 0; index < text.length; index += 1) {
+    /**
+     current character.
+     */
+    const char = text[index] ?? '';
+    if (quote !== null) {
+      if (char === '\\') {
+        index += 1;
+      }
+      else if (char === quote) {
+        quote = null;
+      }
+      continue;
+    }
+    if ((char === '\'')
+      || (char === '"')
+      || (char === '`')) {
+      quote = char;
+      continue;
+    }
+    if ((char === '[')
+      || (char === '{')
+      || (char === '(')) {
+      depth += 1;
+      continue;
+    }
+    if ((char === ']')
+      || (char === '}')
+      || (char === ')')) {
+      depth -= 1;
+      continue;
+    }
+    if ((char === ',') && (depth === 0)) {
+      /**
+       trimmed element before the comma.
+       */
+      const element = text.slice(
+        start,
+        index,
+      )
+        .trim();
+      if (element !== '') {
+        elements.push(element,);
+      }
+      start = index + 1;
+    }
+  }
+  /**
+   final trimmed element.
+   */
+  const last = text.slice(start,)
+    .trim();
+  if (last !== '') {
+    elements.push(last,);
+  }
+  return elements;
+}
+
+/**
+ Canonicalize one named listing field, or every line for `*`, by sorting.
+
+ @param text - file text
+
+ @param field - field or assignment name, or `*`
+
+ @returns text with the listing canonicalized
+ */
+function canonicalizeListingField({
+  text,
+  field,
+}: {
+  readonly text: string;
+  readonly field: string;
+},): string {
+  if (field === '*') {
+    /**
+     trailing newline state.
+     */
+    const trailingNewline = text.endsWith('\n',);
+    /**
+     lines of the file.
+     */
+    const lines = (trailingNewline
+      ? text.slice(
+        0,
+        -1,
+      )
+      : text)
+      .split('\n',)
+      .toSorted();
+    return `${lines.join('\n',)}${trailingNewline ? '\n' : ''}`;
+  }
+  /**
+   pattern finding the named field assignment.
+   */
+  const pattern = new RegExp(
+    `(?<![\\w$-])(?:["']?)${escapeRegExp(field,)}(?:["']?)\\s*[:=]\\s*`,
+    'gu',
+  );
+  /**
+   replacements as start, end and replacement text.
+   */
+  const replacements: {
+    readonly start: number;
+    readonly end: number;
+    readonly text: string;
+  }[] = [];
+  for (const match of text.matchAll(pattern,)) {
+    /**
+     index where the field value starts.
+     */
+    const matchIndex = match.index ?? 0;
+    /**
+     matched field assignment text.
+     */
+    const matchedText = match[0] ?? '';
+    /**
+     index where the field value starts.
+     */
+    const valueStart = matchIndex + matchedText.length;
+    /**
+     first value character.
+     */
+    const opening = text[valueStart] ?? '';
+    if ((opening !== '[') && (opening !== '{')) {
+      continue;
+    }
+    /**
+     index of the matching closing bracket.
+     */
+    const closeIndex = matchingBracketIndex({
+      text,
+      openIndex: valueStart,
+    },);
+    if (closeIndex === (-1)) {
+      continue;
+    }
+    /**
+     sorted top-level elements of the bracketed value.
+     */
+    const sorted = splitTopLevelElements(text.slice(
+      valueStart + 1,
+      closeIndex,
+    ),)
+      .toSorted();
+    replacements.push({
+      start: valueStart,
+      end: closeIndex + 1,
+      text: `${opening}${sorted.join(',\n',)}${opening === '[' ? ']' : '}'}`,
+    },);
+  }
+  /**
+   rebuilt text from the end so offsets stay valid.
+   */
+  let result = text;
+  for (const replacement of replacements.toReversed()) {
+    result = `${result.slice(
+      0,
+      replacement.start,
+    )}${replacement.text}${result.slice(replacement.end,)}`;
+  }
+  return result;
+}
+
+/**
+ Apply a package's field masks to one repository-relative path's text.
+
+ @param text - file text
+
+ @param path - repository-relative path
+
+ @param masks - mask configuration
+
+ @returns masked text
+ */
+function applyFieldMasks({
+  text,
+  path,
+  masks,
+}: {
+  readonly text: string;
+  readonly path: string;
+  readonly masks: CompareMaskConfig;
+},): string {
+  /**
+   masked text.
+   */
+  let result = text;
+  for (const mask of masks.maskFields) {
+    if (!matchesAnyGlob({
+      path,
+      globs: mask.paths,
+    },)) {
+      continue;
+    }
+    if (mask.kind === 'listing-order') {
+      for (const field of mask.fields) {
+        result = canonicalizeListingField({
+          text: result,
+          field,
+        },);
+      }
+      continue;
+    }
+    result = maskScalarFields({
+      text: result,
+      fields: mask.fields,
+      kind: mask.kind,
+    },);
+  }
+  return result;
+}
+
+/**
+ Classify two differing texts by whether only copy paths, timestamps or named masked fields differ.
 
  @param leftText - text from the first copy
 
@@ -398,6 +1073,10 @@ export function normalizeTimestamps(text: string,): string {
 
  @param rightRoot - absolute root of the second copy
 
+ @param path - repository-relative path used for package mask globs
+
+ @param masks - package mask configuration
+
  @returns classification of the difference
  */
 export function classifyTextDifference({
@@ -405,11 +1084,15 @@ export function classifyTextDifference({
   rightText,
   leftRoot,
   rightRoot,
+  path,
+  masks,
 }: {
   readonly leftText: string;
   readonly rightText: string;
   readonly leftRoot: string;
   readonly rightRoot: string;
+  readonly path?: string;
+  readonly masks?: CompareMaskConfig;
 },): FileDifferenceClassification {
   /**
    leftPath value computed for this task.
@@ -442,6 +1125,27 @@ export function classifyTextDifference({
      */
     const pathChanged = (leftPath !== leftText) || (rightPath !== rightText);
     return pathChanged ? 'absolute-path-and-timestamp-only' : 'timestamp-only';
+  }
+  if ((path !== undefined) && (masks !== undefined)) {
+    /**
+     left text after package masks.
+     */
+    const leftMasked = applyFieldMasks({
+      text: leftNormalized,
+      path,
+      masks,
+    },);
+    /**
+     right text after package masks.
+     */
+    const rightMasked = applyFieldMasks({
+      text: rightNormalized,
+      path,
+      masks,
+    },);
+    if (leftMasked === rightMasked) {
+      return 'masked';
+    }
   }
   return 'real';
 }
@@ -806,6 +1510,33 @@ async function killProcessesUnderRoots({ roots }: {
 //region Fresh copies
 
 /**
+ Compute a relative path, using `.` for the folder itself so a link can point at
+ the directory that contains it.
+
+ @param from - directory the relative path starts at
+
+ @param to - destination path
+
+ @returns relative path or `.`
+ */
+function relativePathOrDot({
+  from,
+  to,
+}: {
+  readonly from: string;
+  readonly to: string;
+},): string {
+  /**
+   relative path between the two locations.
+   */
+  const path = relative(
+    from,
+    to,
+  );
+  return path === '' ? '.' : path;
+}
+
+/**
  Resolve one symbolic link copied from the source checkout as a link inside the
  fresh copy for targets within the source, and as an absolute link otherwise.
 
@@ -860,13 +1591,13 @@ async function copySymlink({
    */
   let target = '';
   if (insideSource) {
-    target = relative(
-      dirname(destPath,),
-      join(
+    target = relativePathOrDot({
+      from: dirname(destPath,),
+      to: join(
         destRoot,
         relativeTarget,
       ),
-    );
+    },);
   }
   else {
     try {
@@ -984,19 +1715,19 @@ async function rewrittenCmdShimTextOf({
   /**
    oldRelative value computed for this task.
    */
-  const oldRelative = relative(
-    sourceDir,
-    sourceTarget,
-  )
+  const oldRelative = relativePathOrDot({
+    from: sourceDir,
+    to: sourceTarget,
+  },)
     .split(sep,)
     .join('/',);
   /**
    newRelative value computed for this task.
    */
-  const newRelative = relative(
-    dirname(destPath,),
-    destTarget,
-  )
+  const newRelative = relativePathOrDot({
+    from: dirname(destPath,),
+    to: destTarget,
+  },)
     .split(sep,)
     .join('/',);
   if (oldRelative === newRelative) {
@@ -1063,6 +1794,64 @@ async function copyRegularFile({
 }
 
 /**
+ Whether one entry inside a node_modules logger folder holds logger logs or debris.
+
+ @param parentName - folder name holding the entry
+
+ @param entry - directory entry
+
+ @returns true for day folders, retention stamps, log files and probe files
+ */
+function isLoggerLogEntry({
+  parentName,
+  entry,
+}: {
+  readonly parentName: string;
+  readonly entry: Dirent;
+},): boolean {
+  if (parentName !== LOGGER_DIRECTORY_NAME) {
+    return false;
+  }
+  /**
+   directory entry name.
+   */
+  const { name, } = entry;
+  if (entry.isDirectory()) {
+    return LOGGER_DAY_DIRECTORY_PATTERN.test(name,);
+  }
+  return (name === '.logger-retention-sweep')
+    || name.endsWith('.log.jsonl',)
+    || name.endsWith('.probe.tmp',);
+}
+
+/**
+ Read one directory's entries, treating an unreadable logger folder as empty.
+
+ @param sourcePath - directory being copied
+
+ @returns directory entries
+ */
+async function copyDirectoryEntries(sourcePath: string,): Promise<Dirent[]> {
+  try {
+    return await readdir(
+      sourcePath,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    /**
+     error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code === 'EACCES')
+      && (basename(sourcePath,) === LOGGER_DIRECTORY_NAME)) {
+      return [];
+    }
+    throw error;
+  }
+}
+
+/**
  Copy a directory tree preserving links as described by {@link copySymlink}.
 
  @param sourceRoot - source checkout root
@@ -1093,10 +1882,7 @@ async function copyDirectoryTree({
   /**
    entries value computed for this task.
    */
-  const entries = (await readdir(
-    sourcePath,
-    { withFileTypes: true, },
-  ))
+  const entries = (await copyDirectoryEntries(sourcePath,))
     .toSorted(function byName(
       left,
       right,
@@ -1104,7 +1890,17 @@ async function copyDirectoryTree({
       return left.name
         .localeCompare(right.name,);
     },);
+  /**
+   name of the directory holding these entries.
+   */
+  const parentName = basename(sourcePath,);
   for (const entry of entries) {
+    if (isLoggerLogEntry({
+      parentName,
+      entry,
+    },)) {
+      continue;
+    }
     /**
      from value computed for this task.
      */
@@ -1502,6 +2298,111 @@ async function createFreshCopy({
 }
 
 /**
+ Make every directory in one tree writable so removal can unlink its entries.
+
+ @param path - file, link or directory path
+
+ @returns nothing
+ */
+async function makeTreeWritable({ path, }: {
+  readonly path: string;
+},): Promise<void> {
+  /**
+   metadata for the path, when it still exists.
+   */
+  let metadata: Stats | undefined = undefined;
+  try {
+    metadata = await lstat(path,);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return;
+    }
+    throw error;
+  }
+  if (metadata === undefined) {
+    return;
+  }
+  if (!metadata.isDirectory()) {
+    return;
+  }
+  try {
+    await chmod(
+      path,
+      0o700,
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return;
+    }
+    throw error;
+  }
+  /**
+   children of the directory.
+   */
+  let entries: Dirent[] = [];
+  try {
+    entries = await readdir(
+      path,
+      { withFileTypes: true, },
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return;
+    }
+    throw error;
+  }
+  for (const entry of entries) {
+    await makeTreeWritable({ path: join(
+      path,
+      entry.name,
+    ), },);
+  }
+}
+
+/**
+ Remove one file, link or directory tree, widening permissions only after a
+ refused removal such as Pants' read-only sandbox input folders.
+
+ @param path - path to remove
+
+ @returns nothing
+ */
+async function forceRemoveTree({ path, }: {
+  readonly path: string;
+},): Promise<void> {
+  try {
+    await rm(
+      path,
+      {
+        recursive: true,
+        force: true,
+      },
+    );
+    return;
+  }
+  catch (error) {
+    /**
+     error code reported by the operating system.
+     */
+    const { code, } = error as NodeJS.ErrnoException;
+    if ((code !== 'EACCES') && (code !== 'EPERM')) {
+      throw error;
+    }
+  }
+  await makeTreeWritable({ path, },);
+  await rm(
+    path,
+    {
+      recursive: true,
+      force: true,
+    },
+  );
+}
+
+/**
  Remove a fresh copy created for one arm.
 
  @param destRoot - fresh copy root
@@ -1514,13 +2415,7 @@ async function removeFreshCopy({ destRoot, }: {
   await killProcessesUnderRoots({
     roots: [destRoot],
   },);
-  await rm(
-    destRoot,
-    {
-      recursive: true,
-      force: true,
-    },
-  );
+  await forceRemoveTree({ path: destRoot, },);
 }
 
 /**
@@ -1588,13 +2483,7 @@ async function useWorkDir({ parent, }: {
   return {
     path,
     async [Symbol.asyncDispose](): Promise<void> {
-      await rm(
-        path,
-        {
-          recursive: true,
-          force: true,
-        },
-      );
+      await forceRemoveTree({ path, },);
     },
   };
 }
@@ -1787,7 +2676,9 @@ function sameEntry({
 
  @param pantsPath - Pants repository-relative path
 
- @returns classification when the contents agree apart from paths and timestamps, otherwise undefined
+ @param masks - package mask configuration
+
+ @returns classification when the contents agree apart from paths, timestamps and masked fields, otherwise undefined
  */
 async function classifyTimestampedPathPair({
   taskRunRoot,
@@ -1796,6 +2687,7 @@ async function classifyTimestampedPathPair({
   pantsEntry,
   taskRunPath,
   pantsPath,
+  masks,
 }: {
   readonly taskRunRoot: string;
   readonly pantsRoot: string;
@@ -1803,6 +2695,7 @@ async function classifyTimestampedPathPair({
   readonly pantsEntry: SnapshotEntry;
   readonly taskRunPath: string;
   readonly pantsPath: string;
+  readonly masks?: CompareMaskConfig;
 },): Promise<FileDifferenceClassification | undefined> {
   if ((taskRunEntry.kind !== 'file') || (pantsEntry.kind !== 'file')
     || (taskRunEntry.size > MAX_CLASSIFIABLE_FILE_BYTES)
@@ -1842,6 +2735,8 @@ async function classifyTimestampedPathPair({
     rightText,
     leftRoot: taskRunRoot,
     rightRoot: pantsRoot,
+    path: normalizeTimestamps(taskRunPath,),
+    ...(masks === undefined ? {} : { masks, }),
   },);
   if (contentClassification === 'real') {
     return undefined;
@@ -1868,6 +2763,8 @@ async function classifyTimestampedPathPair({
 
  @param pantsSnapshot - snapshot after the Pants arm
 
+ @param masks - package mask configuration
+
  @returns differing files in sorted path order
  */
 async function compareSnapshots({
@@ -1876,12 +2773,14 @@ async function compareSnapshots({
   baseline,
   taskRunSnapshot,
   pantsSnapshot,
+  masks,
 }: {
   readonly taskRunRoot: string;
   readonly pantsRoot: string;
   readonly baseline: ReadonlyMap<string, SnapshotEntry>;
   readonly taskRunSnapshot: ReadonlyMap<string, SnapshotEntry>;
   readonly pantsSnapshot: ReadonlyMap<string, SnapshotEntry>;
+  readonly masks?: CompareMaskConfig;
 },): Promise<CompareFileDifference[]> {
   /**
    paths value computed for this task.
@@ -1942,17 +2841,28 @@ async function compareSnapshots({
     /**
      Classification of the paired files.
      */
-    const classification = await classifyTimestampedPathPair({
+    const pairClassification = await classifyTimestampedPathPair({
       taskRunRoot,
       pantsRoot,
       taskRunEntry: entry,
       pantsEntry,
       taskRunPath,
       pantsPath,
+      ...(masks === undefined ? {} : { masks, }),
     },);
-    if (classification === undefined) {
+    if (pairClassification === undefined) {
       continue;
     }
+    /**
+     final classification of the paired files.
+     */
+    const classification = (masks !== undefined)
+      && matchesAnyGlob({
+        path: normalized,
+        globs: masks.maskPaths,
+      },)
+      ? 'masked'
+      : pairClassification;
     handledPaths.add(taskRunPath,);
     handledPaths.add(pantsPath,);
     pantsAddedByNormalized.delete(normalized,);
@@ -2010,6 +2920,8 @@ async function compareSnapshots({
           rightText: rightBytes.toString('utf8',),
           leftRoot: taskRunRoot,
           rightRoot: pantsRoot,
+          path,
+          ...(masks === undefined ? {} : { masks, }),
         },);
       }
     }
@@ -2033,6 +2945,13 @@ async function compareSnapshots({
       if (leftTarget === rightTarget) {
         classification = 'absolute-path-only';
       }
+    }
+    if ((masks !== undefined)
+      && matchesAnyGlob({
+        path,
+        globs: masks.maskPaths,
+      },)) {
+      classification = 'masked';
     }
     differences.push({
       path,
@@ -2272,6 +3191,8 @@ async function environmentFor({
 
  @param timeoutSeconds - deadline in seconds
 
+ @param probeCapturePath - capture file or variable marker for probe mode
+
  @returns command run result
  */
 async function runTaskRunArm({
@@ -2281,6 +3202,7 @@ async function runTaskRunArm({
   options,
   logPath,
   timeoutSeconds,
+  probeCapturePath,
 }: {
   readonly sourceRoot: string;
   readonly copyRoot: string;
@@ -2288,14 +3210,24 @@ async function runTaskRunArm({
   readonly options: CompareOptions;
   readonly logPath: string;
   readonly timeoutSeconds: number;
+  readonly probeCapturePath?: string;
 },): Promise<CommandRun> {
   /**
-   env value computed for this task.
+   base environment for this arm.
    */
-  const env = await environmentFor({
+  const baseEnv = await environmentFor({
     sourceRoot,
     copyRoot,
   },);
+  /**
+   env value computed for this task.
+   */
+  const env = probeCapturePath === undefined
+    ? baseEnv
+    : {
+      ...baseEnv,
+      [PROBE_CAPTURE_ENV]: probeCapturePath,
+    };
   /**
    command value computed for this task.
    */
@@ -2409,6 +3341,8 @@ async function pantsTaskExitStatus({
 
  @param sandboxRoot - directory Pants puts this arm's sandboxes under
 
+ @param probeCapturePath - capture file or variable marker for probe mode
+
  @returns command run result
  */
 async function runPantsArm({
@@ -2419,6 +3353,7 @@ async function runPantsArm({
   logPath,
   timeoutSeconds,
   sandboxRoot,
+  probeCapturePath,
 }: {
   readonly sourceRoot: string;
   readonly copyRoot: string;
@@ -2427,14 +3362,24 @@ async function runPantsArm({
   readonly logPath: string;
   readonly timeoutSeconds: number;
   readonly sandboxRoot: string;
+  readonly probeCapturePath?: string;
 },): Promise<CommandRun> {
   /**
-   env value computed for this task.
+   base environment for this arm.
    */
-  const env = await environmentFor({
+  const baseEnv = await environmentFor({
     sourceRoot,
     copyRoot,
   },);
+  /**
+   env value computed for this task.
+   */
+  const env = probeCapturePath === undefined
+    ? baseEnv
+    : {
+      ...baseEnv,
+      [PROBE_CAPTURE_ENV]: probeCapturePath,
+    };
   /**
    storeDir value computed for this task.
    */
@@ -2482,7 +3427,649 @@ async function runPantsArm({
 
 //endregion Environment and arms
 
+//region Probe mode
+
+/**
+ Quote one path for a POSIX shell command.
+
+ @param text - path or word
+
+ @returns single-quoted shell word
+ */
+function shellQuote(text: string,): string {
+  /**
+   escaped single quote in POSIX shell single-quoted text.
+   */
+  const escapedQuote = `'\\''`;
+  return `'${text.replaceAll(
+    '\'',
+    escapedQuote,
+  )}'`;
+}
+
+/**
+ Source of the probe handler that records one command invocation as JSON.
+
+ @returns Node module text
+ */
+function probeHandlerSource(): string {
+  return `import { appendFileSync } from 'node:fs'
+
+const capturePath = process.argv[2] ?? ''
+const command = process.argv[3] ?? ''
+const args = process.argv.slice(4)
+if ((args.length === 1) && (args[0] === '--version')) {
+  process.exit(0)
+}
+const env = {}
+for (const key of Object.keys(process.env).toSorted()) {
+  const value = process.env[key]
+  if (value !== undefined) {
+    env[key] = value
+  }
+}
+appendFileSync(capturePath, JSON.stringify({ command, args, cwd: process.cwd(), env }) + '\\n')
+`;
+}
+
+/**
+ Collect command names that probe shims must intercept for one selected task.
+
+ @param rootDir - repository root
+
+ @param selected - task being compared
+
+ @returns executable names
+ */
+async function probeCommandNames({
+  rootDir,
+  selected,
+}: {
+  readonly rootDir: string;
+  readonly selected: SelectedTask;
+},): Promise<string[]> {
+  /**
+   names collected.
+   */
+  const names = new Set(PROBE_BASE_COMMANDS,);
+  /**
+   Add one executable word when it is a bare command name.
+
+   @param word - executable word
+
+   @returns nothing
+   */
+  function addWord(word: string,): void {
+    /**
+     whether the word names a command resolvable through PATH.
+     */
+    const bare = (word !== '')
+      && (!word.includes('/',))
+      && (!word.includes('\\',));
+    if (bare) {
+      names.add(word,);
+    }
+  }
+  /**
+   Add every command in one plan and its steps.
+
+   @param plan - task plan
+
+   @returns nothing
+   */
+  function addPlan(plan: TaskPlan,): void {
+    if (plan.kind === 'node-inline') {
+      names.add('node',);
+    }
+    /**
+     command words of the plan.
+     */
+    const argv = plan.kind === 'argv' ? plan.argv ?? [] : plan.args ?? [];
+    if (argv[0] !== undefined) {
+      addWord(argv[0],);
+    }
+    for (const step of plan.steps ?? []) {
+      if (step.argv?.[0] !== undefined) {
+        addWord(step.argv[0],);
+      }
+      if (step.plan !== undefined) {
+        addPlan(step.plan,);
+      }
+    }
+  }
+  addPlan(selected.plan,);
+  try {
+    /**
+     root BUILD text listing every generated system_binary target.
+     */
+    const rootBuild = await readFile(
+      join(
+        rootDir,
+        'BUILD',
+      ),
+      'utf8',
+    );
+    for (const match of rootBuild.matchAll(/binary_name\s*=\s*"(?<name>[^"]+)"/gu,)) {
+      /**
+       binary name captured from the generated root BUILD.
+       */
+      const name = match.groups
+        ?.name;
+      if ((name !== undefined) && (name !== 'mise')) {
+        addWord(name,);
+      }
+    }
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') {
+      throw error;
+    }
+  }
+  return [...names,].toSorted();
+}
+
+/**
+ Create the probe handler file under the comparison work directory.
+
+ @param probeDir - directory owning probe scripts and capture files
+
+ @returns handler file path
+ */
+async function writeProbeHandler({ probeDir, }: {
+  readonly probeDir: string;
+},): Promise<string> {
+  await mkdir(
+    probeDir,
+    {
+      recursive: true,
+      mode: 0o700,
+    },
+  );
+  /**
+   handler path.
+   */
+  const handlerPath = join(
+    probeDir,
+    'probe-capture.mjs',
+  );
+  await writeFile(
+    handlerPath,
+    probeHandlerSource(),
+    {
+      mode: 0o700,
+    },
+  );
+  return handlerPath;
+}
+
+/**
+ Install executable probe shims into every node_modules bin folder that could
+ resolve one of the selected commands.
+
+ @param copyRoot - fresh copy root
+
+ @param handlerPath - capture handler module
+
+ @param capturePath - file the handler appends records to
+
+ @param commandNames - command names to intercept
+
+ @returns nothing
+ */
+async function installProbeShims({
+  copyRoot,
+  handlerPath,
+  capturePath,
+  commandNames,
+}: {
+  readonly copyRoot: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+  readonly commandNames: readonly string[];
+},): Promise<void> {
+  /**
+   command names as a set for local bin filtering.
+   */
+  const wanted = new Set(commandNames,);
+  /**
+   root bin directory always receives every shim.
+   */
+  const rootBin = join(
+    copyRoot,
+    'node_modules',
+    '.bin',
+  );
+  await mkdir(
+    rootBin,
+    { recursive: true, },
+  );
+  /**
+   other bin directories found in the copy.
+   */
+  const otherBins = new Set<string>();
+  for (const relativeModules of await nodeModulesDirectories(copyRoot,)) {
+    otherBins.add(join(
+      copyRoot,
+      relativeModules,
+      '.bin',
+    ),);
+  }
+  otherBins.delete(rootBin,);
+  /**
+   one node_modules bin directory's shadowing entries.
+
+   @param binDir - bin directory path
+
+   @param names - command names to replace
+
+   @returns nothing
+   */
+  async function installInto({
+    binDir,
+    names,
+  }: {
+    readonly binDir: string;
+    readonly names: readonly string[];
+  },): Promise<void> {
+    for (const name of names) {
+      /**
+       shim path.
+       */
+      const shimPath = join(
+        binDir,
+        name,
+      );
+      await rm(
+        shimPath,
+        { force: true, },
+      );
+      await writeFile(
+        shimPath,
+        `#!/bin/sh\nexec ${shellQuote(process.execPath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`,
+        { mode: 0o755, },
+      );
+      await chmod(
+        shimPath,
+        0o755,
+      );
+    }
+  }
+  await installInto({
+    binDir: rootBin,
+    names: commandNames,
+  },);
+  for (const binDir of otherBins) {
+    /**
+     entries already present in this bin directory.
+     */
+    let entries: string[] = [];
+    try {
+      entries = await readdir(binDir,);
+    }
+    catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+        continue;
+      }
+      throw error;
+    }
+    /**
+     entries that shadow a wanted command.
+     */
+    const shadowing = entries.filter(function isWanted(entry: string,): boolean {
+      return wanted.has(entry,);
+    },);
+    if (shadowing.length > 0) {
+      await installInto({
+        binDir,
+        names: shadowing,
+      },);
+    }
+  }
+}
+
+/**
+ Read probe capture records written by one arm.
+
+ @param capturePath - capture file path
+
+ @returns parsed invocations
+ */
+async function readProbeCapture(capturePath: string,): Promise<ProbeInvocation[]> {
+  /**
+   capture text.
+   */
+  let text = '';
+  try {
+    text = await readFile(
+      capturePath,
+      'utf8',
+    );
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return [];
+    }
+    throw error;
+  }
+  return text.split('\n',)
+    .filter(function nonEmpty(line: string,): boolean {
+      return line.trim() !== '';
+    },)
+    .map(function parseLine(line: string,): ProbeInvocation {
+      return JSON.parse(line,) as ProbeInvocation;
+    },);
+}
+
+/**
+ Whether a probed invocation is Pants or runner scaffolding rather than task work.
+
+ @param invocation - captured invocation
+
+ @returns true for no-op wrapper and sandbox setup commands
+ */
+function probeInvocationIsNoise(invocation: ProbeInvocation,): boolean {
+  /**
+   executable basename.
+   */
+  const command = basename(invocation.command,);
+  /**
+   captured arguments.
+   */
+  const { args, } = invocation;
+  /**
+   number of captured arguments.
+   */
+  const argumentCount = args.length;
+  if ((command === 'node')
+    && (argumentCount === 2)
+    && (args[0] === '-e')
+    && ((args[1] ?? '') === '')) {
+    return true;
+  }
+  return args
+    .some(function mentionsSandboxSetup(
+      arg: string,
+    ): boolean {
+      return arg.includes('monorepo-task/pants-build/src/sandbox-setup.ts',);
+    },);
+}
+
+/**
+ Normalize one probed invocation against its copy root.
+
+ @param invocation - raw captured invocation
+
+ @param copyRoot - fresh copy root
+
+ @returns normalized invocation
+ */
+function normalizeProbeInvocation({
+  invocation,
+  copyRoot,
+}: {
+  readonly invocation: ProbeInvocation;
+  readonly copyRoot: string;
+},): ProbeInvocation {
+  /**
+   normalized environment entries.
+   */
+  const env: Record<string, string> = {};
+  for (const key of Object.keys(invocation.env,)
+    .toSorted()) {
+    if (key.startsWith('PANTS_BUILD_COMPARE_PROBE',)
+      || PROBE_ENV_IGNORED_NAMES.has(key,)) {
+      continue;
+    }
+    /**
+     value under this key.
+     */
+    const value = invocation.env[key];
+    if (value === undefined) {
+      continue;
+    }
+    env[key] = replaceRoot({
+      text: value,
+      root: copyRoot,
+    },);
+  }
+  return {
+    command: replaceRoot({
+      text: invocation.command,
+      root: copyRoot,
+    },),
+    args: invocation.args
+      .map(function normalizeArg(arg: string,): string {
+        return replaceRoot({
+          text: arg,
+          root: copyRoot,
+        },);
+      },),
+    cwd: replaceRoot({
+      text: invocation.cwd,
+      root: copyRoot,
+    },),
+    env,
+  };
+}
+
+/**
+ Render one invocation's command for a difference line.
+
+ @param invocation - normalized invocation
+
+ @returns command and arguments text
+ */
+function renderProbeCommand(invocation: ProbeInvocation,): string {
+  return [
+    invocation.command,
+    ...invocation.args,
+  ].join(' ',)
+    .trim();
+}
+
+/**
+ Compare the commands and environments the two arms would start.
+
+ @param taskRunInvocations - task-run arm captures
+
+ @param taskRunRoot - task-run copy root
+
+ @param pantsInvocations - Pants arm captures
+
+ @param pantsRoot - Pants copy root
+
+ @returns human-readable differences, empty when both arms agree
+ */
+function compareProbeInvocations({
+  taskRunInvocations,
+  taskRunRoot,
+  pantsInvocations,
+  pantsRoot,
+}: {
+  readonly taskRunInvocations: readonly ProbeInvocation[];
+  readonly taskRunRoot: string;
+  readonly pantsInvocations: readonly ProbeInvocation[];
+  readonly pantsRoot: string;
+},): string[] {
+  /**
+   Canonicalize and sort one arm's invocations.
+
+   @param invocations - raw captures
+
+   @param root - copy root
+
+   @returns normalized invocations in stable order
+   */
+  function normalizedList({
+    invocations,
+    root,
+  }: {
+    readonly invocations: readonly ProbeInvocation[];
+    readonly root: string;
+  },): ProbeInvocation[] {
+    return invocations
+      .filter(function notNoise(invocation: ProbeInvocation,): boolean {
+        return !probeInvocationIsNoise(invocation,);
+      },)
+      .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
+        return normalizeProbeInvocation({
+          invocation,
+          copyRoot: root,
+        },);
+      },)
+      .toSorted(function byInvocation(
+        left: ProbeInvocation,
+        right: ProbeInvocation,
+      ): number {
+        /**
+         left sort key.
+         */
+        const leftKey = JSON.stringify([
+          left.command,
+          left.cwd,
+          left.args,
+        ],);
+        /**
+         right sort key.
+         */
+        const rightKey = JSON.stringify([
+          right.command,
+          right.cwd,
+          right.args,
+        ],);
+        if (leftKey < rightKey) {
+          return -1;
+        }
+        return leftKey > rightKey ? 1 : 0;
+      },);
+  }
+  /**
+   normalized task-run invocations.
+   */
+  const left = normalizedList({
+    invocations: taskRunInvocations,
+    root: taskRunRoot,
+  },);
+  /**
+   normalized Pants invocations.
+   */
+  const right = normalizedList({
+    invocations: pantsInvocations,
+    root: pantsRoot,
+  },);
+  /**
+   differences found.
+   */
+  const differences: string[] = [];
+  if (left.length !== right.length) {
+    differences.push(`command count differs: task-run ${String(left.length,)} commands, pants ${String(right.length,)} commands`,);
+  }
+  /**
+   longest invocation list.
+   */
+  const count = Math.max(
+    left.length,
+    right.length,
+  );
+  for (let index = 0; index < count; index += 1) {
+    /**
+     task-run invocation at this position.
+     */
+    const leftInvocation = left[index];
+    /**
+     Pants invocation at this position.
+     */
+    const rightInvocation = right[index];
+    if (leftInvocation === undefined) {
+      if (rightInvocation !== undefined) {
+        differences.push(`command only in pants: ${renderProbeCommand(rightInvocation,)}`,);
+      }
+      continue;
+    }
+    if (rightInvocation === undefined) {
+      differences.push(`command only in task-run: ${renderProbeCommand(leftInvocation,)}`,);
+      continue;
+    }
+    /**
+     arguments of each invocation.
+     */
+    const leftArgs = leftInvocation.args;
+    /**
+     arguments of the Pants invocation.
+     */
+    const rightArgs = rightInvocation.args;
+    /**
+     whether arguments differ position by position.
+     */
+    const argumentsDiffer = leftArgs.length === rightArgs.length
+      ? leftArgs
+        .some(function argDiffers(
+          arg: string,
+          argIndex: number,
+        ): boolean {
+          return arg !== rightArgs[argIndex];
+        },)
+      : true;
+    /**
+     whether command, working directory or arguments differ.
+     */
+    const commandDiffers = (leftInvocation.command !== rightInvocation.command)
+      || (leftInvocation.cwd !== rightInvocation.cwd)
+      || argumentsDiffer;
+    if (commandDiffers) {
+      differences.push(`command differs: task-run ${renderProbeCommand(leftInvocation,)}; pants ${renderProbeCommand(rightInvocation,)}`,);
+    }
+    /**
+     environment keys present in either invocation.
+     */
+    const envKeys = [...new Set([
+      ...Object.keys(leftInvocation.env,),
+      ...Object.keys(rightInvocation.env,),
+    ],),].toSorted();
+    /**
+     keys whose values differ.
+     */
+    const differingKeys = envKeys.filter(function envDiffers(key: string,): boolean {
+      return leftInvocation.env[key] !== rightInvocation.env[key];
+    },);
+    if (differingKeys.length > 0) {
+      differences.push(`environment differs (${differingKeys.join(', ',)}): ${renderProbeCommand(leftInvocation,)}`,);
+    }
+  }
+  return differences;
+}
+
+//endregion Probe mode
+
 //region Comparison run
+
+/**
+ Whether one comparison result entry counts as a mismatch.
+
+ @param task - task result
+
+ @returns true for a status mismatch or a real file or probe difference
+ */
+function compareTaskIsMismatched(task: CompareTaskResult,): boolean {
+  if ((task.status === 'unsupported') || (task.status === 'skipped')) {
+    return false;
+  }
+  if ((task.taskRunExit !== task.pantsExit)
+    || (task.taskRunTimedOut !== task.pantsTimedOut)) {
+    return true;
+  }
+  if (task.status === 'probed') {
+    /**
+     probe differences recorded for this task.
+     */
+    const probeDifferences = task.probeDifferences ?? [];
+    return probeDifferences.length > 0;
+  }
+  return task.differences
+    .some(function realDifference(difference: CompareFileDifference,): boolean {
+      return difference.classification === 'real';
+    },);
+}
 
 /**
  Run the comparison for one package or the root tasks.
@@ -2507,6 +4094,13 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     rootDir: sourceRoot,
     packagePath: options.packagePath,
     only: options.only ?? [],
+  },);
+  /**
+   masks value computed for this task.
+   */
+  const masks = await readCompareMasks({
+    rootDir: sourceRoot,
+    packagePath: options.packagePath,
   },);
   /**
    workspace value computed for this task.
@@ -2552,6 +4146,36 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
           .reason
           === undefined ? {} : { unsupportedReason: selected.plan
             .reason, }),
+      },);
+      continue;
+    }
+    /**
+     Whether the generator tags this target manual.
+     */
+    /**
+     generator plan for this selected target.
+     */
+    const { plan, } = selected;
+    /**
+     tags the generator attached to this target.
+     */
+    const planTags = plan.tags ?? [];
+    /**
+     whether the target carries the manual tag.
+     */
+    const taggedManual = planTags.includes('manual',);
+    if (taggedManual && (options.probe !== true)) {
+      results.push({
+        taskName: selected.taskName,
+        spec: selected.spec,
+        address: selected.address,
+        status: 'skipped',
+        taskRunExit: null,
+        pantsExit: null,
+        taskRunTimedOut: false,
+        pantsTimedOut: false,
+        differences: [],
+        skipReason: 'manual tag',
       },);
       continue;
     }
@@ -2621,6 +4245,108 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       sourceRoot,
       destRoot: pantsRoot,
     },);
+    if (options.probe === true) {
+      /**
+       probeDir value computed for this task.
+       */
+      const probeDir = join(
+        workDir,
+        `${safeName}-probe`,
+      );
+      /**
+       handlerPath value computed for this task.
+       */
+      const handlerPath = await writeProbeHandler({ probeDir, },);
+      /**
+       commandNames value computed for this task.
+       */
+      const commandNames = await probeCommandNames({
+        rootDir: sourceRoot,
+        selected,
+      },);
+      /**
+       task-run capture file.
+       */
+      const taskRunCapture = join(
+        probeDir,
+        'task-run.jsonl',
+      );
+      /**
+       Pants capture file.
+       */
+      const pantsCapture = join(
+        probeDir,
+        'pants.jsonl',
+      );
+      await installProbeShims({
+        copyRoot: taskRunCopy.root,
+        handlerPath,
+        capturePath: taskRunCapture,
+        commandNames,
+      },);
+      await installProbeShims({
+        copyRoot: pantsCopy.root,
+        handlerPath,
+        capturePath: pantsCapture,
+        commandNames,
+      },);
+      /**
+       taskRunRun value computed for this task.
+       */
+      const taskRunRun = await runTaskRunArm({
+        sourceRoot,
+        copyRoot: taskRunCopy.root,
+        selected,
+        options,
+        logPath: taskRunLog,
+        timeoutSeconds,
+        probeCapturePath: taskRunCapture,
+      },);
+      await killProcessesUnderRoots({ roots: [taskRunCopy.root,], },);
+      /**
+       pantsRun value computed for this task.
+       */
+      const pantsRun = await runPantsArm({
+        sourceRoot,
+        copyRoot: pantsCopy.root,
+        selected,
+        options,
+        logPath: pantsLog,
+        timeoutSeconds,
+        sandboxRoot: pantsSandboxRoot,
+        probeCapturePath: pantsCapture,
+      },);
+      await killProcessesUnderRoots({
+        roots: [
+          pantsCopy.root,
+          pantsSandboxRoot,
+        ],
+      },);
+      /**
+       probeDifferences value computed for this task.
+       */
+      const probeDifferences = compareProbeInvocations({
+        taskRunInvocations: await readProbeCapture(taskRunCapture,),
+        taskRunRoot: taskRunCopy.root,
+        pantsInvocations: await readProbeCapture(pantsCapture,),
+        pantsRoot: pantsCopy.root,
+      },);
+      results.push({
+        taskName: selected.taskName,
+        spec: selected.spec,
+        address: selected.address,
+        status: 'probed',
+        taskRunExit: taskRunRun.exit,
+        pantsExit: pantsRun.exit,
+        taskRunTimedOut: taskRunRun.timedOut,
+        pantsTimedOut: pantsRun.timedOut,
+        differences: [],
+        probeDifferences,
+        taskRunLog,
+        pantsLog,
+      },);
+      continue;
+    }
     /**
      baseline value computed for this task.
      */
@@ -2672,6 +4398,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       baseline,
       taskRunSnapshot,
       pantsSnapshot,
+      masks,
     },);
     results.push({
       taskName: selected.taskName,
@@ -2690,19 +4417,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
   /**
    mismatched value computed for this task.
    */
-  const mismatched = results.some(function differs(result: CompareTaskResult,): boolean {
-    if (result.status === 'unsupported') {
-      return false;
-    }
-    if ((result.taskRunExit !== result.pantsExit)
-      || (result.taskRunTimedOut !== result.pantsTimedOut)) {
-      return true;
-    }
-    return result.differences
-      .some(function realDifference(difference: CompareFileDifference,): boolean {
-        return difference.classification === 'real';
-      },);
-  },);
+  const mismatched = results.some(compareTaskIsMismatched,);
   return {
     scope,
     tasks: results,
@@ -2730,6 +4445,20 @@ export function formatCompareReport(result: CompareResult,): string {
       return task.status === 'compared';
     },);
   /**
+   probed value computed for this task.
+   */
+  const probed = result.tasks
+    .filter(function isProbed(task) {
+      return task.status === 'probed';
+    },);
+  /**
+   skipped value computed for this task.
+   */
+  const skipped = result.tasks
+    .filter(function isSkipped(task) {
+      return task.status === 'skipped';
+    },);
+  /**
    unsupported value computed for this task.
    */
   const unsupported = result.tasks
@@ -2737,21 +4466,24 @@ export function formatCompareReport(result: CompareResult,): string {
       return task.status === 'unsupported';
     },);
   /**
+   mismatch count for the summary line.
+   */
+  const mismatchedCount = result.tasks
+    .filter(compareTaskIsMismatched,)
+    .length;
+  /**
    lines value computed for this task.
    */
   const lines: string[] = [
-    `compare ${result.scope}: ${String(compared.length,)} compared, ${String(unsupported.length,)} unsupported, ${String(compared.filter(function differs(task) {
-      return ((task.taskRunExit !== task.pantsExit) || (task.taskRunTimedOut !== task.pantsTimedOut))
-        || task.differences
-          .some(function real(difference) {
-          return difference.classification === 'real';
-        },);
-    },)
-      .length,)} mismatched`,
+    `compare ${result.scope}: ${String(compared.length,)} compared, ${String(probed.length,)} probed, ${String(skipped.length,)} skipped, ${String(unsupported.length,)} unsupported, ${String(mismatchedCount,)} mismatched`,
   ];
   for (const task of result.tasks) {
     if (task.status === 'unsupported') {
       lines.push(`unsupported ${task.spec}: ${task.unsupportedReason ?? 'no reason recorded'}`,);
+      continue;
+    }
+    if (task.status === 'skipped') {
+      lines.push(`skipped ${task.spec}: ${task.skipReason ?? 'manual tag'}`,);
       continue;
     }
     /**
@@ -2766,6 +4498,17 @@ export function formatCompareReport(result: CompareResult,): string {
     const pantsStatus = task.pantsTimedOut
       ? `timed out (${String(task.pantsExit,)})`
       : String(task.pantsExit,);
+    if (task.status === 'probed') {
+      /**
+       probe differences on this task.
+       */
+      const probeDifferences = task.probeDifferences ?? [];
+      lines.push(`probed ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(probeDifferences.length,)} probe differences`,);
+      for (const difference of probeDifferences) {
+        lines.push(`  probe difference: ${difference}`,);
+      }
+      continue;
+    }
     lines.push(`task ${task.spec}: task-run exit ${taskRunStatus}, pants exit ${pantsStatus}, ${String(task.differences
       .length,)} differing files`,);
     for (const difference of task.differences) {
@@ -2793,6 +4536,8 @@ export function compareUsage(): string {
     '  --watch-timeout <seconds> deadline for a watch arm',
     '  --task-run-command <exe>  override the task-run arm executable',
     '  --pants-command <exe>     override the Pants arm executable',
+    '  --probe                   compare commands and environments without running tasks',
+    '  --keep-work-dir           keep the temporary fresh copies',
   ].join('\n',);
 }
 
@@ -2882,6 +4627,10 @@ export function parseCompareCli(args: readonly string[],): ParsedCompareCli {
    keepWorkDir value computed for this task.
    */
   let keepWorkDir = false;
+  /**
+   probe value computed for this task.
+   */
+  let probe = false;
   /**
    help value computed for this task.
    */
@@ -3044,6 +4793,10 @@ export function parseCompareCli(args: readonly string[],): ParsedCompareCli {
       keepWorkDir = true;
       continue;
     }
+    if (word === '--probe') {
+      probe = true;
+      continue;
+    }
     return { error: `unknown compare option: ${word}`, };
   }
   if (help) {
@@ -3082,6 +4835,7 @@ export function parseCompareCli(args: readonly string[],): ParsedCompareCli {
       ...(watchTimeoutSeconds === null ? {} : { watchTimeoutSeconds, }),
       ...(taskRunCommand === null ? {} : { taskRunCommand, }),
       ...(pantsCommand === null ? {} : { pantsCommand, }),
+      ...(probe ? { probe, } : {}),
     },
     keepWorkDir,
     help,

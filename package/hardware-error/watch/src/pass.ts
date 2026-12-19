@@ -154,12 +154,27 @@ export async function handleJournalRecord({
     return NOT_A_FINDING;
   }
   /**
+   The kind of sign the classifier read from this entry.
+   */
+  const { kind, } = classification.value;
+  /**
+   The pstore file contents the entry carried, when it carried any.
+   */
+  const pstoreFile = record.file ?? '';
+  /**
+   The text the finding carries: a systemd-pstore entry's own FILE contents too, so a reader sees the record
+   the kernel saved and not only its file name.
+   */
+  const message = (kind === 'pstore-record') && (pstoreFile.trim() !== '')
+    ? `${record.message}\n${pstoreFile}`
+    : record.message;
+  /**
    The finding, with everything a reader needs to find the line again.
    */
   const finding: Finding = {
     ...classification.value,
     at: record.at,
-    message: keptLine(record.message,),
+    message: keptLine(message,),
     source: 'journal',
     ...(record.kernelStampUsec === undefined ? {} : { kernelStampUsec: record.kernelStampUsec, }),
     ...(record.unit === undefined ? {} : { unit: record.unit, }),

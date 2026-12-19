@@ -46,6 +46,16 @@ export const DEFAULT_RUNS_FOLDER_IN_HOME: readonly string[] = [
 ];
 
 /**
+ The parts below the home directory of the session state folder the coordinating session's scratch scripts read, which holds
+ `handled.txt`, `ended-and-not-merged-yet.txt` and each check's log.
+ */
+export const DEFAULT_STATE_FOLDER_IN_HOME: readonly string[] = [
+  'temp',
+  'agent',
+  'small-code-repairs-2026-12-15',
+];
+
+/**
  The parts below the home directory of whoever runs a command where the reviews live. The name says what the folder holds and no
  model's name, so a review of another model needs no new folder.
  */

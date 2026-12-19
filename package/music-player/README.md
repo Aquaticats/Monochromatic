@@ -1,22 +1,17 @@
 # Music Player
 
-Music Player plays a library that is already sorted into folders.
-It reads the directory tree and the filenames as the library,
-so a collection that is already ordered stays navigable without tags,
-albums,
-artwork,
-a server,
-or an import step.
+Open your music folder and start listening.
+Music Player uses your folder names and filenames as the library.
+It needs no tags,
+server or import step.
 
-Search answers from the folder and track names,
-every track's true peak is measured automatically,
-and both apps follow the operating system's light or dark setting and its accent colour.
+[Download Music Player 0.1.20][release] for Windows,
+macOS,
+Linux or Android.
+The app is under active development and the downloads are pre-releases.
+See [which file to install](#install) or [build from source](#build-from-source).
 
-Status:
-under active development.
-Pre-release builds are attached to the GitHub releases,
-and the source is here to build.
-[Download a pre-release](#install) or [build from source](#build-from-source).
+[release]: https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.20
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://monochromatic-lfs.aquaticat.workers.dev/7e8fa6c3d9a635e5583cb302e57fe8ab55fe55f71dc92b4ac385940d02d05122/package/music-player/asset/readme/desktop-library-two-pane-dark.avif">
@@ -29,16 +24,16 @@ and the source is here to build.
 
 ## Highlights
 
-- The folder tree and the filenames are the library,
-  so an existing collection needs no tags,
-  no artwork and no import step.
+- The [playback deck](#the-playing-folder-and-track) lets you jump back to the playing folder or track.
+  Long names wrap before the player shortens them.
 - [Search](#search) ranks folders and tracks in one list,
   and answers while a scan is still adding tracks.
 - Every track's true peak is measured automatically,
   and [playback](#playback) only ever attenuates,
   to a ceiling of `-1 dBTP`.
-- Both apps take the system's light or dark setting and its accent colour,
-  and derive every other colour from the accent.
+- Both apps follow your system colours by default.
+  [Invert theme](#appearance) lets you keep the player dark when the rest of the screen is light,
+  or the other way around.
 - Nearly every action has a [keyboard shortcut](#track-menu-and-keyboard),
   and the desktop draws the key on each control it triggers.
 - One behaviour on two platforms:
@@ -48,19 +43,11 @@ and the source is here to build.
 
 ## Gallery
 
-Every image is a screenshot of the current build,
-driven on Linux in the repository's nested Wayland compositor and on an Android emulator,
-from a generated library of invented names:
-artist folders across the alphabet,
-Japanese,
-Chinese and Korean names,
-a one-character name,
-a very long name,
-and loose tracks at the root.
-The audio is generated too,
-and every capture holds the application's own area,
-with no system bars,
-no notifications and no path of anyone's own.
+These screenshots show Music Player on Linux and on Android emulators.
+The music library uses generated audio and invented names,
+including Japanese,
+Chinese and Korean titles,
+folders of different lengths and tracks outside any folder.
 
 Each view appears in light and in dark.
 The narrow windows and the phones put the two schemes side by side near their own size,
@@ -170,20 +157,17 @@ names the query and tells the reader what to try instead.
 The Track rows template is selected when Settings opens,
 and its editor,
 a preview from the open library and the list of insertable fields fill the second pane.
-The list holds the two templates,
-the Playback group with the Auto-play on select switch,
-and the Text size group that sets the pane titles,
-the group heading letter,
-the folder names and the track titles.
+Under Playback you can turn off **Auto-play on select**.
+Under Appearance you can invert the theme or expand **Text size** to adjust pane titles,
+group heading letters,
+folder names and track titles.
 
 ![Settings with the Track rows template, in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/20b2a7be44dbd046df399fef3e43e18e1edea0a497313c4102ad355cf69ec8f5/package/music-player/asset/readme/desktop-settings-two-pane-light.avif)
 
 ![Settings with the Track rows template, in dark appearance](https://monochromatic-lfs.aquaticat.workers.dev/8ff9930b1fd91d2d4d43faa4dd7721066c281b605a759578fea1a055845edc4e/package/music-player/asset/readme/desktop-settings-two-pane-dark.avif)
 
-The Licenses row opens the notices the program carries:
-its own license,
-the Slint license and every library built into it,
-which `music-player --licenses` prints as one text.
+Select **Licenses** to read the notices in the right pane while keeping the settings list in view.
+The command `music-player --licenses` prints the same notices.
 
 ![The Licenses page in light appearance](https://monochromatic-lfs.aquaticat.workers.dev/4abc12859c678620ebcb4a3ecb7e04f8c40215c9c5bbc5c3070eb5605c2041de/package/music-player/asset/readme/desktop-licenses-two-pane-light.avif)
 
@@ -367,14 +351,16 @@ with the query in its headline.
 
 #### Settings on the cover display
 
-Settings lists the two templates with a preview line each,
-the Auto-play on select switch under the Playback heading,
-the Text size group,
-and the Licenses row under the About heading.
+Settings shows a preview of each template.
+Playback holds **Auto-play on select** and Appearance holds **Invert theme**.
+Android uses the phone's text size.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/e99957407f2da6f414bc90485ea605470e5587ba5245de179aebd1f1565bb408/package/music-player/asset/readme/android-settings-fold-cover-light.avif" width="360" alt="Settings on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/873906f0ce579dfcd0239479b2f386a33857b9bf86c14dfea2056ee7b62b0830/package/music-player/asset/readme/android-settings-fold-cover-dark.avif" width="360" alt="Settings on the cover display in dark appearance">
 
-The Licenses row opens the notices the app carries.
+Tap **Licenses** under About to see the notices.
+On this narrow display **Back** returns to Settings.
+When two panes fit,
+the notices open beside the list.
 
 <img src="https://monochromatic-lfs.aquaticat.workers.dev/6e37513d035877d2ac91fcccfe2e4ac73a11218ad1d291e1b4bd60ccd728cc4a/package/music-player/asset/readme/android-licenses-fold-cover-light.avif" width="360" alt="The Licenses page on the cover display in light appearance"> <img src="https://monochromatic-lfs.aquaticat.workers.dev/76e98fe81102329e6967bec8c1070ad1996ab93d4f3b9648770c9735e199b8c1/package/music-player/asset/readme/android-licenses-fold-cover-dark.avif" width="360" alt="The Licenses page on the cover display in dark appearance">
 
@@ -450,10 +436,8 @@ so a strip at the hinge stays empty.
 
 ## What works today
 
-Version `0.1.19` ships a Slint desktop application and a Jetpack Compose Android application.
-They provide corresponding product behaviour through separate platform implementations and share true-peak metering.
-Their platform UIs,
-storage access and audio output remain native to each platform.
+The [desktop and Android downloads][release] share the same folder-based library model,
+playback controls and true-peak policy.
 
 ### Library sources
 
@@ -564,6 +548,28 @@ Search answers from an in-memory index in each app and stays usable while a scan
 the open results update in place and keep the query,
 the caret,
 and the scroll position.
+
+### The playing folder and track
+
+The deck shows **folder / track**.
+Select the folder to find it in the library or the title to jump to the playing track.
+Both lines of a wrapped name respond to the same action.
+
+The names share the available width.
+A short folder leaves more room for the title,
+and a short title leaves more room for the folder.
+If a single line would hide text,
+either name can wrap to a second line.
+The player prefers breaks between words,
+including where the capital letters divide `summerNightRecordings`.
+When a name still runs out of room,
+a middle ellipsis keeps both ends visible so you can tell versions apart.
+Screen readers get the full names.
+
+The slash has equal space on each side,
+measured from the visible letters.
+On desktop a second line grows the deck upwards.
+Android reserves the second line so the controls stay in place as tracks change.
 
 ### Playback
 
@@ -809,18 +815,9 @@ the app says so and offers to open a folder instead.
 
 ## Install
 
-Pre-release builds are attached to the GitHub releases of
-[`Aquaticats/Monochromatic`](https://github.com/Aquaticats/Monochromatic/releases),
-because this package still lives in that repository.
-Look for a release titled `Music Player <version> (pre-release)` with a tag named `music-player-v<version>`;
-the latest one is [`music-player-v0.1.19`](https://github.com/Aquaticats/Monochromatic/releases/tag/music-player-v0.1.19).
-The same page lists releases of other packages.
-If it lists no Music Player release yet,
-[build from source](#build-from-source).
-
-Every release is a pre-release,
-because the project is under active development.
-A release holds one file per platform and a `SHA256SUMS` file:
+Open the [Music Player pre-release][release] and choose a file under **Assets**.
+The filename includes the version and processor.
+The same page provides [checksums](#verify-a-download) and license notices.
 
 - Windows:
   `music-player-<version>-windows-x64.exe` and `music-player-<version>-windows-arm64.exe`.
@@ -835,12 +832,8 @@ A release holds one file per platform and a `SHA256SUMS` file:
    `music-player-<version>-linux-x64.tar.gz` and `music-player-<version>-linux-arm64.tar.gz`.
 - Alpine Linux:
    `music-player-<version>-linux-musl-x64.tar.gz` and `music-player-<version>-linux-musl-arm64.tar.gz`.
-  Each runs on the Alpine release it was built on or newer (musl libc),
-  on x86_64 or aarch64,
-  and its `INSTALL.txt` and the release notes name that release
-  (3.25 for 0.1.16 through 0.1.19,
-   and 3.24 for 0.1.15 and earlier);
-  the Linux archives above do not run on Alpine.
+  Use the `musl` build on Alpine 3.25 or newer.
+  The regular Linux archives require glibc.
 - Android:
   `music-player-<version>-android-arm64-v8a.apk` for phones,
   tablets and foldables (64-bit ARM),
@@ -852,20 +845,15 @@ A release holds one file per platform and a `SHA256SUMS` file:
 
 ### What has been tested
 
-The project has run the Linux `x86_64` build on Wayland with PipeWire,
-and the Android app on emulators and on one Pixel phone.
-Every other file is built by CI,
-not yet tested on this platform:
-CI starts each desktop program once with `--version` and does nothing more.
-No build has run on a real Android device other than that phone,
-on macOS or on Windows.
-The Alpine files have more checking than the other CI-built files,
-though not on real hardware:
-the `music-player-alpine` action runs the unit tests and a headless window and sound check
-in Alpine containers on both architectures,
-on debug builds,
-and the release run starts each Alpine program with `--version` in an Alpine image.
-Treat those downloads as unverified and report what you find as issues.
+The published Linux x64 and Android arm64 downloads were installed and checked on a Wayland desktop with PipeWire
+and a Pixel 6 with text at 150%.
+The [release record](../../doc/runbook/release-the-music-player.md) covers the installed apps and build checks.
+Windows and Alpine builds run automated tests.
+Alpine also gets a window and sound check in containers.
+The macOS disk image passes a disk image verification step.
+Interactive playback on Windows,
+macOS,
+Linux arm64 and physical Alpine machines remains unverified for this release.
 
 ### Windows
 
@@ -1084,6 +1072,12 @@ public surface and staged migration status.
 [`truepeak-core.bench/README.md`](truepeak-core.bench/README.md) documents
 the corpus evaluation used to choose the current shared policy.
 
+### The shared heading layout
+
+Run `task-run //package/music-player/paired-text:test` to check line breaks,
+spacing and shortening on both sides of the slash.
+The [paired text library](paired-text/README.md) explains how to supply measurements from a renderer.
+
 ## Architecture
 
 ### Desktop application
@@ -1118,6 +1112,12 @@ so audio can continue when the activity is recreated or backgrounded.
 `LibrarySource` selects a live persisted Storage Access Framework tree before falling back to MediaStore,
 ensuring foreground playback and background peak work see the same library identity.
 
+### Shared heading layout
+
+[`paired-text`](paired-text) chooses where to wrap or shorten the two names and where to draw them.
+The [Slint desktop app](desktop-app/README.md) and [Compose Android app](android-app/README.md)
+measure the visible letters in their own fonts and keep each name independently selectable.
+
 ### Shared true-peak core
 
 [`truepeak-core`](truepeak-core) holds the streaming true-peak meter,
@@ -1150,7 +1150,8 @@ and this README does not restate them as guarantees.
 
 [`PROPOSAL.shared-core.md`](PROPOSAL.shared-core.md) describes the proposed migration to a shared Rust domain core with
 thin desktop and Android adapters.
-Only the shared true-peak meter and gain math have migrated so far.
+The apps share the true-peak meter,
+gain math and deck heading layout.
 Queueing,
 pagination,
 session handling,
@@ -1175,6 +1176,8 @@ The package boundaries are deliberate:
    or Kotlin queue behaviour in [`android-app`](android-app).
 - Change shared peak measurement or gain math in [`truepeak-core`](truepeak-core),
   with its tests and corpus evaluation considered together.
+- Change the rules for fitting two names in [`paired-text`](paired-text).
+  Check the rendered result in both apps when changing font measurement or positioning.
 - Keep platform behaviour distinct until the shared-core migration explicitly moves ownership.
 - Change exploratory interface decisions and visual candidates in [`design`](design),
    then update its handover as the work proceeds.

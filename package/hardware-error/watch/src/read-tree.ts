@@ -74,7 +74,7 @@ export function liveTree(): TreeReader {
 
  @example
  ```ts
- await liveExists('/sys/fs/pstore',);
+ await liveExists('/sys/fs/btrfs',);
  ```
  */
 async function liveExists(path: string,): Promise<boolean> {

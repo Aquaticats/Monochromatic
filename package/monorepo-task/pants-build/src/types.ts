@@ -165,6 +165,28 @@ export type TaskPlan = {
 };
 
 /**
+ One task placement declared by a package manifest.
+ */
+export type TaskPlacement = {
+  /**
+   Whether the task runs in the checkout workspace instead of a sandbox.
+   */
+  readonly workspace: boolean;
+  /**
+   Whether the task runs with session cache scope instead of a stored result.
+   */
+  readonly session: boolean;
+  /**
+   Whether the task carries the manual tag so ordinary runs skip it.
+   */
+  readonly manual: boolean;
+  /**
+   Host programs the task runs, declared as Pants system binaries.
+   */
+  readonly binaries: readonly string[];
+};
+
+/**
  What kind of checkout metadata one package carries, and which workspace
  packages its tasks read through node_modules links.
  */
@@ -210,6 +232,10 @@ export type PackageInfo = {
    Upper-case environment variable names package source files read.
    */
   readonly envNames: readonly string[];
+  /**
+   Task placements declared by the package manifest, keyed by mise task name.
+   */
+  readonly taskPlacements: Readonly<Record<string, TaskPlacement>>;
 };
 
 /**

@@ -4823,6 +4823,54 @@ The measurement allows for the glyph side bearings.
 The desktop test checks the rendered digits,
 slider width at minute boundaries and accessible time strings.
 
+#### Balance folder and track names in columns (2026-12-18T14:45:46-05:00)
+
+The owner chose "Balance both names + Columns."
+for the heading design review.
+A short name should leave its spare room to the other.
+Avoid a fixed percentage cap.
+When both are long,
+give them comparable room and cut in the middle of each name that still overflows.
+At large text sizes on Android,
+keep the slash and align the starts of wrapped lines in each column.
+The owner selected bounded changes to letter and word spacing.
+The [review record](HANDOFF.md) covers the visible outer edges and the questions still open.
+The owner requested design rounds with images before implementation.
+
+#### Choose the break before adjusting letter spacing (2026-12-18T15:36:13-05:00)
+
+For a long name without spaces,
+the owner chose "Rebalance and fit (Recommended)."
+Allow the break,
+the column widths and the slash to move.
+Use the available room for the other name.
+The owner added "we also need to avoid breaking up obvious words as much as possible."
+Prefer a break between recognizable words even when splitting a word would yield more equal widths.
+The owner clarified "We don't need to put PascalCase together."
+and "camelCase and the like neither."
+Treat transitions between the words in these names as possible breaks.
+Keep the spelling and case intact.
+See the [precedents](evidence/deck-heading-prior-art.md) for initials,
+phrase breaks and middle cuts.
+This is a design choice for the visual review.
+
+#### Keep information on a second line and center the visible slash (2026-12-18T16:07:13-05:00)
+
+The owner said "Allow max 2 lines everywhere.
+Prefer 2 lines when one line would lose info."
+Keep a complete pair on one line when it fits.
+Try two lines at every text size on desktop and Android before omitting text.
+Keep the two columns and their separator when wrapping.
+The owner specified "Either side of slash (ink to ink) spacing must always be the same."
+Measure from the rightmost mark in the folder to the slash and from the slash to the leftmost mark in the title.
+Give digits on the same line a common baseline even when one name includes Japanese text.
+
+The owner approved the [visual study](questions/deck-heading-edges.html) with "Approved.
+Go implement."
+On desktop a second line at the normal size adds 24 logical pixels above the controls.
+On Android both lines use the available heading area.
+Keep playback controls anchored to the bottom.
+
 ### D137. A field the example track lacks reads "None for this track" (2026-12-02)
 
 The human chose option 3A of the same form.

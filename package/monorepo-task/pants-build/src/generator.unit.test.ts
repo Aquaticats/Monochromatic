@@ -635,6 +635,371 @@ run = "node test-unit.ts"
           },
         },),
         it({
+          name: 'runs a read-only task that depends on build in the sandbox with its build output and build dependency',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/built/package.json', JSON.stringify({
+              name: '@demo/built',
+              files: ['dist/',],
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/built/mise.toml', `
+[tasks.build]
+run = "node build.ts"
+
+[tasks."test:unit"]
+depends = ["build"]
+run = "node test-unit.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/built\0test:unit',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.workspaceReason,).toBeUndefined();
+            const text = generation.files.get('package/demo/built/BUILD',) ?? '';
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).not.toContain('environment="workspace"',);
+            expect(unitBlock,).toContain('cache_scope="success"',);
+            expect(unitBlock,).toContain('":build"',);
+            expect(unitBlock,).toContain('":build_outputs"',);
+            expect(unitBlock,).toContain('sandbox-setup.ts',);
+          },
+        },),
+        it({
+          name: 'keeps a task that depends on another package build in the workspace',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/cross/package.json', '{"name":"@demo/cross"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/cross/mise.toml', `
+[tasks.build]
+run = "node build.ts"
+
+[tasks.lint]
+run = "node lint.ts"
+`,);
+            await writeFixtureFile(fixture.root, 'package/demo/client/package.json', '{"name":"@demo/client"}\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/client/mise.toml', `
+[tasks."test:unit"]
+depends = ["//package/demo/cross:build"]
+run = "node test-unit.ts"
+
+[tasks."test:lint-dependency"]
+depends = ["//package/demo/cross:lint"]
+run = "node test-lint-dependency.ts"
+
+[tasks."test:local-build"]
+depends = ["build"]
+run = "node test-local-build.ts"
+
+[tasks.build]
+run = "node build.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/client/BUILD',) ?? '';
+            expect(text,).toContain('# Workspace: runs after another package build task whose outputs stay in the checkout',);
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('environment="workspace"',);
+            expect(unitBlock).toContain('//package/demo/cross:build',);
+            expect(unitBlock,).not.toContain('sandbox-setup.ts',);
+            const lintDepBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.lint-dependency"',),) ?? '';
+            expect(lintDepBlock,).not.toContain('environment="workspace"',);
+            expect(lintDepBlock,).toContain('//package/demo/cross:lint',);
+            const localBuildBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.local-build"',),) ?? '';
+            expect(localBuildBlock,).not.toContain('environment="workspace"',);
+            expect(localBuildBlock,).toContain('":build"',);
+          },
+        },),
+        it({
+          name: 'names repository inputs a package declares in its external input target and sandbox dependencies',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, '.root-policy.json', '{}\n',);
+            await writeFixtureFile(fixture.root, 'doc/root-rule.md', '# rule\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/declared/package.json', JSON.stringify({
+              name: '@demo/declared',
+              pants: {
+                inputs: ['./.root-policy.json', 'doc/root-rule.md', 'doc/', './missing.md', '', '/abs', '../up', 42, 'package/demo/declared/src/own.ts',],
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/declared/src/own.ts', 'export {};\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/declared/mise.toml', `
+[tasks."test:unit"]
+run = "node test-unit.ts"
+`,);
+            await writeFixtureFile(fixture.root, 'package/demo/edge/package.json', JSON.stringify({
+              name: '@demo/edge',
+              pants: { inputs: 'not-an-array', },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/edge/mise.toml', `
+[tasks."test:unit"]
+run = "node test-unit.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('files(name="external_inputs_package_demo_declared", sources=[".root-policy.json", "doc/**", "doc/root-rule.md"])',);
+            expect(rootBuild,).not.toContain('external_inputs_package_demo_edge',);
+            const text = generation.files.get('package/demo/declared/BUILD',) ?? '';
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            expect(unitBlock,).toContain('//:external_inputs_package_demo_declared',);
+          },
+        },),
+        it({
+          name: 'tags a task manual when its package declares manual on that task',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/manual/package.json', JSON.stringify({
+              name: '@demo/manual',
+              pants: {
+                tasks: {
+                  check: { manual: true, },
+                  verify: { manual: false, },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/manual/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+
+[tasks.verify]
+run = "node verify.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/manual\0check',);
+            expect(plan?.tags,).toEqual(['manual'],);
+            const text = generation.files.get('package/demo/manual/BUILD',) ?? '';
+            const manualBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
+            const plainBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="verify"',),) ?? '';
+            expect(manualBlock,).toContain('tags=["manual"]',);
+            expect(plainBlock,).not.toContain('tags=',);
+          },
+        },),
+        it({
+          name: 'declares host programs a task runs as system binaries and runnable dependencies',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/programs/package.json', JSON.stringify({
+              name: '@demo/programs',
+              pants: {
+                tasks: {
+                  check: { binaries: ['ip', 'ip6tables', 'bash', 'bad/name', '', 42,], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/programs/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+
+[tasks.plain]
+run = "node plain.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/programs\0check',);
+            expect(plan?.extraBinaries,).toEqual(['bash', 'ip', 'ip6tables',],);
+            expect(plan?.session,).toBe(true,);
+            expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            for (const binary of ['bash', 'ip', 'ip6tables',]) {
+              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=["--version"])`,);
+            }
+            const text = generation.files.get('package/demo/programs/BUILD',) ?? '';
+            const checkBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
+            const plainBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="plain"',),) ?? '';
+            expect(checkBlock,).toContain('runnable_dependencies=["//:bash", "//:ip", "//:ip6tables"]',);
+            expect(checkBlock,).toContain('environment="workspace"',);
+            expect(checkBlock,).toContain('cache_scope="session"',);
+            expect(plainBlock,).not.toContain('runnable_dependencies=',);
+            expect(plainBlock,).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
+          name: 'ignores host programs named only in inline TypeScript comments',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comments:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+// cargo-mutants is mentioned here only
+/* ffmpeg is mentioned here only */
+console.log('ok')
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comments:inline',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.extraBinaries,).toEqual([],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+            expect(rootBuild,).not.toContain('system_binary(name="ffmpeg"',);
+          },
+        },),
+        it({
+          name: 'ignores host programs named only in shell comments',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comments:shell"]
+run = "echo ok && true # cargo-mutants"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comments:shell',);
+            expect(plan?.kind,).toBe('argv',);
+            expect(plan?.extraBinaries,).toEqual([],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+          },
+        },),
+        it({
+          name: 'still counts host programs named by real commands',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."real:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+const opener = '/*'
+execFileSync('ffmpeg', ['-version'])
+"""
+
+[tasks."real:shell"]
+run = "podman ps"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const inlinePlan = generation.packagePlans.get('package/demo/commented\0real:inline',);
+            const shellPlan = generation.packagePlans.get('package/demo/commented\0real:shell',);
+            expect(inlinePlan?.extraBinaries,).toEqual(['ffmpeg'],);
+            expect(shellPlan?.extraBinaries,).toEqual(['podman'],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
+          name: 'keeps comment-like text in strings, templates and regular expressions',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/commented/package.json', JSON.stringify({
+              name: '@demo/commented',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/commented/mise.toml', `
+[tasks."comment-like:inline"]
+shell = "node --input-type=module-typescript -e"
+run = """
+const ratio = 4 / 2
+const pattern = /[/*]/u
+const opener = '/*'
+const url = 'https://example.test/a//b'
+const template = \`/* opener \${1 /* cargo-mutants */} // end */\`
+// cargo-mutants
+/* ffmpeg */
+execFileSync('podman', ['--version'])
+"""
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/commented\0comment-like:inline',);
+            expect(plan?.kind,).toBe('node-inline',);
+            expect(plan?.extraBinaries,).toEqual(['podman'],);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="podman", binary_name="podman", fingerprint_args=["--version"])',);
+            expect(rootBuild,).not.toContain('system_binary(name="cargo-mutants"',);
+            expect(rootBuild,).not.toContain('system_binary(name="ffmpeg"',);
+          },
+        },),
+        it({
+          name: 'gives sequence and array tasks session scope when a step starts a privileged program',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/sequence/package.json', JSON.stringify({
+              name: '@demo/sequence',
+            },),);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/sequence/src/helper.ts',
+              "import { spawn } from 'node:child_process'\nspawn('sudo', ['id'])\n",
+            );
+            await writeFixtureFile(fixture.root, 'package/demo/sequence/mise.toml', `
+[tasks.child]
+run = "podman ps"
+
+[tasks.middle]
+run = ["mise run child"]
+
+[tasks."nested:outer"]
+run = ["mise run middle"]
+
+[tasks."array:script"]
+run = ["mise run child", "node src/integration.ts"]
+
+[tasks."array:argv"]
+run = ["sudo id"]
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/sequence/BUILD',) ?? '';
+            for (const [taskName, targetName,] of [
+              ['middle', 'middle',],
+              ['nested:outer', 'nested.outer',],
+              ['array:script', 'array.script',],
+              ['array:argv', 'array.argv',],
+            ] as const) {
+              const plan = generation.packagePlans.get(`package/demo/sequence\0${taskName}`,);
+              expect(plan?.session,).toBe(true,);
+              expect(plan?.workspaceReason,).toBeDefined();
+              const block = text.split('adhoc_tool(',).find((candidate) => candidate.includes(`name="${targetName}"`,),) ?? '';
+              expect(block,).toContain('environment="workspace"',);
+              expect(block,).toContain('cache_scope="session"',);
+            }
+            const middleStep = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="_middle_step_0"',),) ?? '';
+            expect(middleStep,).toContain('cache_scope="session"',);
+          },
+        },),
+        it({
+          name: 'honours a package task placement declaration for workspace and session runs',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/placed/package.json', JSON.stringify({
+              name: '@demo/placed',
+              pants: {
+                tasks: {
+                  'test:unit': { workspace: true, session: true, },
+                  'test:session': { session: true, },
+                  'test:empty': { workspace: false, session: false, },
+                  'test:bad': 'not-an-object',
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/placed/mise.toml', `
+[tasks."test:unit"]
+run = "node test-unit.ts"
+
+[tasks."test:session"]
+run = "node test-session.ts"
+
+[tasks."test:empty"]
+run = "node test-empty.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const text = generation.files.get('package/demo/placed/BUILD',) ?? '';
+            const unitBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.unit"',),) ?? '';
+            const sessionBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.session"',),) ?? '';
+            const emptyBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="test.empty"',),) ?? '';
+            expect(text,).toContain('# Workspace: package declares this task runs in the workspace',);
+            expect(unitBlock,).toContain('environment="workspace"',);
+            expect(unitBlock,).toContain('cache_scope="session"',);
+            expect(unitBlock,).toContain('workspace_invalidation_sources=',);
+            expect(sessionBlock,).not.toContain('environment="workspace"',);
+            expect(sessionBlock,).toContain('cache_scope="session"',);
+            expect(emptyBlock,).not.toContain('environment="workspace"',);
+            expect(emptyBlock,).toContain('cache_scope="success"',);
+          },
+        },),
+        it({
           name: 'inlines a fanout task step after the previous ordered step so it cannot race the build',
           fn: async () => {
             const fixture = await makeFixture();
@@ -662,11 +1027,16 @@ run = "node test-unit.ts"
               const name = /name="([^"]*)"/u.exec(block,)?.[1] ?? '';
               return [name, block,] as const;
             },),);
-            for (const name of ['lint.types', 'lint.oxlint', 'watch.build', 'test.after-build',]) {
+            for (const name of ['lint.types', 'lint.oxlint', 'watch.build',]) {
               const block = blockOf.get(name,) ?? '';
               expect(block,).toContain('environment="workspace"',);
               expect(block,).not.toContain('sandbox-setup.ts',);
             }
+            const afterBuild = blockOf.get('test.after-build',) ?? '';
+            expect(afterBuild,).not.toContain('environment="workspace"',);
+            expect(afterBuild,).toContain('":build.js.node"',);
+            expect(afterBuild,).toContain('":build_outputs"',);
+            expect(afterBuild,).toContain('sandbox-setup.ts',);
             for (const name of ['dependencies.lock', 'fixture.builtin-catalog', 'fixture.url-written',]) {
               const block = blockOf.get(name,) ?? '';
               expect(block,).toContain('environment="workspace"',);
@@ -885,6 +1255,40 @@ run = "node test-unit.ts"
             const generation = generateRepository(fixture.root,);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+          },
+        },),
+        it({
+          name: 'gives watch targets a long default timeout unless the task sets its own',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/watch/package.json', JSON.stringify({
+              name: '@demo/watch',
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/watch/mise.toml', `
+[tasks."watch:build"]
+run = "node watch.ts"
+
+[tasks."watch:own"]
+timeout = "1h"
+run = "node watch-own.ts"
+
+[tasks.build]
+run = "node build.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            expect(generation.packagePlans.get('package/demo/watch\0watch:build',)?.timeout,).toBe(86_400,);
+            expect(generation.packagePlans.get('package/demo/watch\0watch:own',)?.timeout,).toBe(3_600,);
+            expect(generation.packagePlans.get('package/demo/watch\0build',)?.timeout,).toBe(900,);
+            expect(generation.rootPlans.get('watch:build',)?.timeout,).toBe(86_400,);
+            const text = generation.files.get('package/demo/watch/BUILD',) ?? '';
+            const watchBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="watch.build"',),) ?? '';
+            const ownBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="watch.own"',),) ?? '';
+            const buildBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="build"',),) ?? '';
+            expect(watchBlock,).toContain('timeout=86400,',);
+            expect(ownBlock,).toContain('timeout=3600,',);
+            expect(buildBlock,).toContain('timeout=900,',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('timeout=86400,',);
           },
         },),
         it({

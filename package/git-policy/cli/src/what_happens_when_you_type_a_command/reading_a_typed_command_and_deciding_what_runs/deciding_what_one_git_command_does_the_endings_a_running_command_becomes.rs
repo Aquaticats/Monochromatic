@@ -293,7 +293,7 @@ pub(crate) fn become_the_persons_command(
     // if (relayed?.ran !== undefined) return relayed.ran; if (relayed?.error) return reportCannotStart(relayed.error);
     // ```
     #[cfg(unix)]
-    match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_ssh_carries(
+    match crate::relaying_what_git_writes_while_a_typed_command_runs::relaying_gits_error_stream_while_a_typed_network_command_runs::relay_when_a_transport_carries(
         real_git,
         arguments,
         overlay,

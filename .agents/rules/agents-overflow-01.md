@@ -6,6 +6,11 @@ description: "AGENTS.md continuation past Antigravity's 24,000-byte per-file rul
 Generated from `AGENTS.md` by file-enforcer.
 Links are relative to the repository root.
 
+HOM:
+Take the current user's paths from an injected home or the runtime's homedir,
+never a hardcoded username or `/home`;
+environment-sensitive tests inject disposable homes.
+
 SCR:
 Never write bash or PowerShell scripts or `mise.<action>.ts` files.
 Put task logic in a package bin or inline with `shell = "node --input-type=module-typescript -e"`.
@@ -594,10 +599,10 @@ VB7:
 Markdown ships only after a rendered check (live page or renderer output).
 
 SCF:
-Verify the window and its settled state.
-For a visual bug,
-reproduce the interaction and check every reported feature in before and after renders at matching scale;
-layout bounds alone are not enough.
+Verify the settled window.
+Replay visual bugs and check each reported feature against its intended reference
+in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`.

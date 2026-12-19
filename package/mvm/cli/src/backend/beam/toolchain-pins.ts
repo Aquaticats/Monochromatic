@@ -15,12 +15,20 @@ import { createHash, } from 'node:crypto';
 import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
-//region Constants
+import {
+  downloadInLock,
+  envValueInLock,
+  packageNamesInLock,
+  textInLock,
+  TOOLCHAIN_LOCK_FILE_NAME,
+  walkOf,
+  type DownloadedRelease,
+} from './toolchain-lock-read.ts';
 
-/**
- The lock file that names the releases this repository pins.
- */
-export const TOOLCHAIN_LOCK_FILE_NAME = 'chromapm.lock.json';
+export { TOOLCHAIN_LOCK_FILE_NAME, } from './toolchain-lock-read.ts';
+export type { DownloadedRelease, } from './toolchain-lock-read.ts';
+
+//region Constants
 
 /**
  The lock row of Node.
@@ -48,9 +56,14 @@ const NEXTEST_ROW = 'cargo:cargo-nextest';
 const LINTER_ROW = 'cargo:monochromatic-lint';
 
 /**
- The Linux x64 artifact row of a download.
+ The lock row of the JDK.
  */
-const LINUX_X64 = 'linux-x64';
+const JAVA_ROW = 'java';
+
+/**
+ The lock row of the Android SDK.
+ */
+const ANDROID_SDK_ROW = 'android-sdk';
 
 /**
  Hexadecimal characters kept from the preparation digest.
@@ -115,21 +128,31 @@ export const PODMAN_TARBALL_SHA256 =
 //region Shapes
 
 /**
- One release to download from a URL and check against a digest.
+ The Android SDK release, its packages and the folders its lock entry names.
  */
-export type DownloadedRelease = {
+export type AndroidSdkPins = DownloadedRelease & {
   /**
-   The release's own version word.
+   Folder relative to the toolchain root that `ANDROID_HOME` names.
    */
-  readonly release: string;
+  readonly home: string;
   /**
-   The address of its Linux x64 archive.
+   Folder relative to the toolchain root that `ANDROID_SDK_ROOT` names.
    */
-  readonly url: string;
+  readonly sdkRoot: string;
   /**
-   The archive's sha256 digest.
+   SDK packages the lock entry asks `android sdk install` to place.
    */
-  readonly sha256: string;
+  readonly packages: readonly string[];
+};
+
+/**
+ The JDK release and the folder its lock entry names.
+ */
+export type JavaPins = DownloadedRelease & {
+  /**
+   Folder relative to the toolchain root that `JAVA_HOME` names.
+   */
+  readonly home: string;
 };
 
 /**
@@ -141,6 +164,8 @@ export type ToolchainPins = {
   readonly mise: DownloadedRelease;
   readonly podman: DownloadedRelease;
   readonly linter: DownloadedRelease;
+  readonly java: JavaPins;
+  readonly androidSdk: AndroidSdkPins;
   readonly rust: {
     readonly release: string;
     readonly components: readonly string[];
@@ -157,6 +182,7 @@ export type ToolchainPins = {
  */
 export type ReadToolchainPins = {
   readonly digest: string;
+  readonly androidDigest: string;
   readonly pins: ToolchainPins;
 };
 
@@ -165,206 +191,11 @@ export type ReadToolchainPins = {
 //region Reading
 
 /**
- Whether a parsed JSON value is a record.
-
- @param value - parsed value
-
- @returns whether it is an object and not an array
-
- @example
- ```ts
- isRecord({}); // true
- ```
- */
-function isRecord(value: unknown,): value is Record<string, unknown> {
-  return ((typeof value) === 'object')
-    && (value !== null)
-    && (!Array.isArray(value,));
-}
-
-/**
- Reads one field of a record, throwing when it is absent.
-
- @param record - object to read
-
- @param key - field name
-
- @param what - description for the error
-
- @returns the field's value
-
- @throws Error when the field is absent
- */
-function fieldOf({
-  key,
-  record,
-  what,
-}: {
-  readonly key: string;
-  readonly record: Readonly<Record<string, unknown>>;
-  readonly what: string;
-},): unknown {
-  if (!Object.hasOwn(
-    record,
-    key,
-  )) {
-    throw new Error(`${what} names no field ${key} in ${TOOLCHAIN_LOCK_FILE_NAME}`,);
-  }
-  return record[key];
-}
-
-/**
- Reads nested fields of a parsed lock value.
-
- @param value - starting value
-
- @param names - field names to walk
-
- @param what - description for the error
-
- @returns the value at the path
-
- @throws Error when a field along the path is absent or not an object
- */
-function walkOf({
-  names,
-  value,
-  what,
-}: {
-  readonly names: readonly string[];
-  readonly value: unknown;
-  readonly what: string;
-},): unknown {
-  /**
-   The value reached so far.
-   */
-  let current = value;
-  for (const name of names) {
-    if (!isRecord(current,))
-      throw new Error(`${what} is not an object at ${name} in ${TOOLCHAIN_LOCK_FILE_NAME}`,);
-    current = fieldOf({
-      key: name,
-      record: current,
-      what,
-    },);
-  }
-  return current;
-}
-
-/**
- Reads one text field of the lock.
-
- @param names - path of the field
-
- @param lock - parsed lock
-
- @param what - description for the error
-
- @returns the field's text
-
- @throws Error when the field is not text
- */
-function textInLock({
-  lock,
-  names,
-  what,
-}: {
-  readonly lock: unknown;
-  readonly names: readonly string[];
-  readonly what: string;
-},): string {
-  /**
-   The field's value.
-   */
-  const value = walkOf({
-    names,
-    value: lock,
-    what,
-  },);
-  if ((typeof value) !== 'string')
-    throw new Error(`${what} is not text in ${TOOLCHAIN_LOCK_FILE_NAME}`,);
-  return value;
-}
-
-/**
- Reads one download row of the lock.
-
- @param lock - parsed lock
-
- @param row - row name under `tools`
-
- @returns the release, URL and digest
-
- @throws Error when the row, its Linux x64 artifact, URL or digest is absent
- */
-function downloadInLock({
-  lock,
-  row,
-}: {
-  readonly lock: unknown;
-  readonly row: string;
-},): DownloadedRelease {
-  /**
-   The row's prefix under the lock.
-   */
-  const base = [
-    'tools',
-    row,
-  ] as const;
-  /**
-   The row's version.
-   */
-  const release = textInLock({
-    lock,
-    names: [
-      ...base,
-      'version',
-    ],
-    what: `the ${row} version`,
-  },);
-  /**
-   The row's Linux x64 artifact.
-   */
-  const artifactPath = [
-    ...base,
-    'artifacts',
-    LINUX_X64,
-  ] as const;
-  /**
-   The artifact's URL.
-   */
-  const url = textInLock({
-    lock,
-    names: [
-      ...artifactPath,
-      'url',
-    ],
-    what: `the ${row} Linux x64 URL`,
-  },);
-  /**
-   The artifact's digest.
-   */
-  const sha256 = textInLock({
-    lock,
-    names: [
-      ...artifactPath,
-      'sha256',
-    ],
-    what: `the ${row} Linux x64 sha256`,
-  },);
-  return {
-    release,
-    sha256,
-    url,
-  };
-}
-
-/**
  Reads the toolchain pins from one worktree's lock file.
 
  @param root - worktree holding `chromapm.lock.json`
 
- @returns the pins and their digest
+ @returns the pins and their digests
 
  @throws Error when the lock cannot be read or lacks a field the preparation needs
 
@@ -437,9 +268,57 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
     what: 'the cargo-nextest version',
   },);
   /**
+   The JDK release.
+   */
+  const javaRelease = downloadInLock({
+    lock,
+    row: JAVA_ROW,
+  },);
+  /**
+   The Android SDK release.
+   */
+  const androidSdkRelease = downloadInLock({
+    lock,
+    row: ANDROID_SDK_ROW,
+  },);
+  /**
    The pins this preparation installs.
    */
   const pins: ToolchainPins = {
+    androidSdk: {
+      ...androidSdkRelease,
+      home: envValueInLock({
+        fallback: `${ANDROID_SDK_ROW}/${androidSdkRelease.release}`,
+        lock,
+        name: 'ANDROID_HOME',
+        row: ANDROID_SDK_ROW,
+      },),
+      packages: packageNamesInLock({
+        lock,
+        names: [
+          'tools',
+          ANDROID_SDK_ROW,
+          'options',
+          'androidPackages',
+        ],
+        what: 'the Android SDK packages',
+      },),
+      sdkRoot: envValueInLock({
+        fallback: `${ANDROID_SDK_ROW}/${androidSdkRelease.release}`,
+        lock,
+        name: 'ANDROID_SDK_ROOT',
+        row: ANDROID_SDK_ROW,
+      },),
+    },
+    java: {
+      ...javaRelease,
+      home: envValueInLock({
+        fallback: `${JAVA_ROW}/${javaRelease.release}`,
+        lock,
+        name: 'JAVA_HOME',
+        row: JAVA_ROW,
+      },),
+    },
     linter: downloadInLock({
       lock,
       row: LINTER_ROW,
@@ -485,7 +364,22 @@ export async function readToolchainPins({ root, }: { readonly root: string; },):
     0,
     DIGEST_HEX_LENGTH,
     );
+  /**
+   The digest of only the JDK and Android SDK pins, so a change to another
+   tool does not download the SDK again.
+   */
+  const androidDigest = createHash('sha256',)
+    .update(JSON.stringify({
+      androidSdk: pins.androidSdk,
+      java: pins.java,
+    },),)
+    .digest('hex',)
+    .slice(
+    0,
+    DIGEST_HEX_LENGTH,
+    );
   return {
+    androidDigest,
     digest,
     pins,
   };

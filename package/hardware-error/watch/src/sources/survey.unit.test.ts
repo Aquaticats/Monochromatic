@@ -17,9 +17,8 @@ import {
 import type { SourceReport, } from '../types.ts';
 
 /**
- A machine whose account may read every counter but not the kernel's buffer, its persistent store or the
- firmware error tables, and which publishes no memory controller: this machine's two facts that decide the
- reports the tests below read.
+ A machine whose account may read every counter but not the kernel's buffer or the firmware error tables, and
+ which publishes no memory controller: this machine's facts that decide the reports the tests below read.
  */
 const HOST: Readonly<Record<string, string>> = {
   '/proc/interrupts': 'MCE: 0 0 x\nMCP: 6 6 y\nTHR: 0 0 z\nDFR: 0 0 w\n',
@@ -28,12 +27,12 @@ const HOST: Readonly<Record<string, string>> = {
 };
 
 /**
- A host that refuses two folders no account here may read, which is how this machine's pstore and its
- firmware error tables answer an account: the operating system says no, and the folder is not absent.
+ A host that refuses the firmware error tables folder no account here may read: the operating system says no,
+ and the folder is not absent.
  
  @param base - the recorded host to wrap
  
- @returns the reader, which refuses those two listings and answers every other path from the recording
+ @returns the reader, which refuses that listing and answers every other path from the recording
 
  @example
  ```ts
@@ -45,7 +44,6 @@ function refusingFolders(base: TreeReader,): TreeReader {
    The folders this account may not list on this machine.
    */
   const refused: ReadonlySet<string> = new Set([
-    '/sys/pstore',
     '/sys/acpi',
   ]);
   return {

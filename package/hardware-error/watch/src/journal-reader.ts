@@ -123,6 +123,13 @@ export function parseJournalLine(line: string,): Found<JournalRecord> {
       },),
     },),
     ...spread({
+      name: 'syslogIdentifier',
+      value: field({
+        parsed: parsed.value,
+        name: 'SYSLOG_IDENTIFIER',
+      },),
+    },),
+    ...spread({
       name: 'pid',
       value: field({
         parsed: parsed.value,
@@ -132,6 +139,13 @@ export function parseJournalLine(line: string,): Found<JournalRecord> {
     ...spread({
       name: 'container',
       value: named.found ? named : identified,
+    },),
+    ...spread({
+      name: 'file',
+      value: field({
+        parsed: parsed.value,
+        name: 'FILE',
+      },),
     },),
   },);
 }
@@ -232,7 +246,7 @@ function spread({
   name,
   value,
 }: Readonly<{
-  name: 'unit' | 'comm' | 'pid' | 'container';
+  name: 'unit' | 'comm' | 'syslogIdentifier' | 'pid' | 'container' | 'file';
   value: Found<string>;
 }>): Readonly<Record<string, string>> {
   return value.found ? { [name]: value.value, } : {};

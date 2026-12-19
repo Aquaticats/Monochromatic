@@ -10,6 +10,7 @@ use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_s
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::LONGEST_PAUSE;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::first_pause_from;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::pause_before;
+use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::push_retry_pauses::wait_after_a_lost_connection;
 use crate::pushing_after_a_commit_and_pushing_by_hand::pushing_what_the_commit_service_saved::retry_plans_on_disk::{
     remove,
     save,
@@ -57,6 +58,38 @@ fn the_pauses_double_and_stop_at_the_longest() {
     assert!(
         pause_before(0, first) == first,
         "a try number of zero is the first"
+    );
+}
+
+/// What:
+///  A connection lost before any data moved waits seconds rather than the 80 seconds the usual schedule reaches.
+/// Why:
+///  On 2026-12-18 the commit service's pushes to GitHub kept failing with refused or reset connections,
+///  and its doubling schedule reached 80 seconds between tries while the connection cleared in minutes.
+///  Any other failure keeps the configured schedule.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(waitAfterALostConnection(4, 10s, true)).toBe(8s);
+/// expect(waitAfterALostConnection(4, 10s, false)).toBe(80s);
+/// ```
+#[test]
+fn a_lost_connection_waits_seconds_instead_of_the_eighty_seconds_the_schedule_reached() {
+    let first: Duration = Duration::from_secs(10);
+    assert_eq!(
+        wait_after_a_lost_connection(4, first, true),
+        Duration::from_secs(8),
+        "the fourth lost connection waits eight seconds"
+    );
+    assert_eq!(
+        wait_after_a_lost_connection(4, first, false),
+        Duration::from_secs(80),
+        "the usual failure keeps its eighty-second pause"
+    );
+    assert_eq!(
+        wait_after_a_lost_connection(100, first, true),
+        Duration::from_secs(16),
+        "a long outage is asked about every sixteen seconds"
     );
 }
 

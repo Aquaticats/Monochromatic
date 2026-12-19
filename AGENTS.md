@@ -213,6 +213,14 @@ under twelve words;
 state,
 commit hashes and evidence go in the task's description or the handover.
 
+TKP:
+A task is work one starts and a check shows done.
+A programme is no task:
+list its next checkable pieces;
+its plan keeps it.
+Waiting for or reacting to an event is no task;
+the handover keeps it.
+
 ### Pre-response checklist
 
 CK9:
@@ -1567,10 +1575,10 @@ VB7:
 Markdown ships only after a rendered check (live page or renderer output).
 
 SCF:
-Verify the window and its settled state.
-For a visual bug,
-reproduce the interaction and check every reported feature in before and after renders at matching scale;
-layout bounds alone are not enough.
+Verify the settled window.
+Replay visual bugs and check each reported feature against its intended reference
+in before and after renders at matching scale.
+Layout bounds alone are insufficient.
 
 ABR:
 End browser verification with `agent-browser close`.
