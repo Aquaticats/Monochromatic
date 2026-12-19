@@ -57,6 +57,6 @@ The reason after `runtime` and the message after `failed` run to the end and may
 ## Checks
 
 ```text
-task-run //package/fs-id/c-library:lint:types
-task-run //package/fs-id/c-library:test
+pants --no-pantsd export-codegen //package/fs-id/c-library:lint.types
+pants --no-pantsd export-codegen //package/fs-id/c-library:test
 ```

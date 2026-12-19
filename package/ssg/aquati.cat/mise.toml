@@ -90,7 +90,7 @@ run = "node src/image/format.ts"
 description = "Report per-page transfer size (min, max, mean, median) for dist/"
 dir = "{{config_root}}"
 # The root page:weight task runs from the repository root, so the dist argument is the repository-relative package path; a
-# `{{config_root}}` path would be read relative to the package's directory by task-run and relative to the root by Pants.
+# `{{config_root}}` path would be read relative to the root by Pants.
 run = "mise run //:page:weight -- package/ssg/aquati.cat/dist"
 
 [tasks.lint]

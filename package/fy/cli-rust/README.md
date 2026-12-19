@@ -15,7 +15,7 @@ Build the command from the repository root.
 
 ```bash
 # Monochromatic/
-task-run //package/fy/cli-rust:build
+pants --no-pantsd export-codegen //package/fy/cli-rust:build
 ```
 
 The built binary is `package/fy/cli-rust/target/release/rust-cli-fy`.
@@ -681,8 +681,8 @@ These figures rest on the measured trials described here.
 ## Checks
 
 ```text
-task-run //package/fy/cli-rust:lint:types
-task-run //package/fy/cli-rust:test
+pants --no-pantsd export-codegen //package/fy/cli-rust:lint.types
+pants --no-pantsd export-codegen //package/fy/cli-rust:test
 mise run lint:monochromatic-lint -- package/fy/cli-rust
 ```
 

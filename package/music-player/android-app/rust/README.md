@@ -67,7 +67,7 @@ The compiler regression is recorded in
 
 - `mise run //package/music-player/android-app:lint:clippy` runs Clippy over every Android-native target for both ABIs;
   `:format:clippy` applies its machine-applicable suggestions.
-- `task-run //package/music-player/android-app:test:heading` runs the Compose deck tests.
+- `pants --no-pantsd export-codegen //package/music-player/android-app:test.heading` runs the Compose deck tests.
   Gradle builds a host library containing the heading bridge and JNI support outside the APK.
   Each Robolectric class loader opens a private copy.
   On Android the app loads the bridge from its existing native library.
