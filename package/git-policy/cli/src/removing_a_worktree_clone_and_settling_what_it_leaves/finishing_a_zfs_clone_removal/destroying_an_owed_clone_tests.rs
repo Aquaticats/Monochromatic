@@ -13,8 +13,9 @@
 //! expect(destroyedSnaps).toEqual(['tank/wt/fix-flaky-test@autosnap-after', 'tank/wt/fix-flaky-test@autosnap-later']);
 //! ```
 
-use super::{
+use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::the_owed_clone_destroyer::{
     OwedCloneDevice,
+    OwedDestruction,
     destroy_an_owed_clone_with,
 };
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::finishing_a_zfs_clone_removal::pass_fixtures::a_plan_for;
@@ -47,7 +48,8 @@ use std::rc::Rc;
 struct FakeDevice {
     /// Every snapshot name and creation transaction group the clone lists.
     listed: Vec<(String, u64)>,
-    /// The snapshot destroy requests, in order.
+    /// The snapshot destroy requests,
+    /// in order.
     destroyed_snaps: RefCell<Vec<Vec<String>>>,
     /// The order of snapshot and head requests for one arm.
     events: RefCell<Vec<String>>,
@@ -148,7 +150,7 @@ fn an_owed_clone_destroys_its_current_own_snapshots_not_the_plans_rotated_names(
         outcome.is_ok(),
         "the clone is destroyed: {:?}",
         outcome.err().map(|refusal| match refusal {
-            super::OwedDestruction::Refused {
+            OwedDestruction::Refused {
                 said,
             } => return said,
             _ => return String::from("another refusal"),
@@ -209,7 +211,7 @@ fn a_refused_absence_proof_reports_the_pools_own_reason() {
     };
     let outcome = destroy_an_owed_clone_with(&device, &probe, &plan);
     let said: String = match outcome {
-        Err(super::OwedDestruction::Refused {
+        Err(OwedDestruction::Refused {
             said,
         }) => said,
         _ => panic!("the refused absence proof returns a refusal"),
