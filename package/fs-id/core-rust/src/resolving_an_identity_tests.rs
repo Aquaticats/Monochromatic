@@ -178,6 +178,21 @@ fn linux_falls_back_to_f_fsid() {
     }
 }
 
+/// An empty line from `findmnt` is named in the reason,
+/// rather than shown as the quoted empty text.
+#[test]
+fn linux_says_when_findmnt_prints_no_uuid() {
+    for output in [Ok(""), Ok("\n"), Ok("  \n")] {
+        let mut computer: PlayedComputer = PlayedComputer::new("linux", &[output]);
+        computer.f_fsid = Ok("a281dfd5d0534daf");
+        let resolution: FsIdResolution = computer.resolve("/repo").expect("an f_fsid");
+        assert_eq!(
+            resolution.reason.as_deref(),
+            Some("no fs-uuid: findmnt printed no UUID for this filesystem")
+        );
+    }
+}
+
 /// ZFS stores the number on the dataset,
 /// so it is stable and nothing is started for it.
 #[test]
