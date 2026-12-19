@@ -508,10 +508,6 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 
 - `github-refusal-watch-20261218` reads who sends the next refusals from `github.com`;
   see `doc/handover/what-to-check-after-the-owners-next-reboot.md`.
-- `file-enforcer-watch-trial-2026-12-18` runs until 2026-12-19 at 08:30;
-  then its result goes into `package/file-enforcer/core-rust/README.md`,
-  section "Running watch all day",
-  and the trial's worktree is removed.
 
 #### Open, in the order to take them
 
