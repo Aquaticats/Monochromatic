@@ -13,24 +13,7 @@ class PublicationCoordinatesTest {
     /** Coordinates the publication carries, group from the properties and artifact from the build script. */
     private val publishedCoordinates: String = publishedCoordinates()
 
-    /**
-     * The CI task file's consumer resolves the published artifact through the
-     * coordinates the publication carries and runs a task that proves resolution.
-     */
-    @Test
-    fun taskFileConsumerUsesPublishedCoordinates() {
-        val taskFile = read("task.ts")
-        assertTrue(
-            taskFile.contains(publishedCoordinates),
-            "task.ts publication consumer must resolve $publishedCoordinates",
-        )
-        assertTrue(
-            taskFile.contains("resolvePublication"),
-            "task.ts publication consumer must run resolvePublication so a missing artifact fails",
-        )
-    }
-
-    /** The mise twin names the same published coordinates so the two task runners cannot drift apart. */
+    /** The mise task names the published coordinates the publication carries. */
     @Test
     fun miseTomlConsumerUsesPublishedCoordinates() {
         val miseFile = read("mise.toml")
