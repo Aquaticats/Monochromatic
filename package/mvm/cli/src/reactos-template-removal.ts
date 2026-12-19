@@ -14,22 +14,14 @@ import {
   rm,
   stat,
 } from 'node:fs/promises';
-import {
-  dirname,
-  join,
-  resolve,
-} from 'node:path';
+import { join, } from 'node:path';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
-import { hasErrorCode, } from '@monochromatic-dev/type-guard-core/ts';
 
+import { IMAGES_DIR, } from './config.ts';
 import {
-  IMAGES_DIR,
-  VMS_DIR,
-} from './config.ts';
-import {
-  NO_BACKING_FILE,
-  qcow2BackingFileName,
-} from './qcow2-backing-file.ts';
+  DISKS_UNREADABLE,
+  machinesByBackingFile,
+} from './machine-disks-and-their-backing-files.ts';
 import type { ReactosBuild, } from './reactos-builds.ts';
 import {
   FAILED_RECORD_EXTENSIONS,
@@ -56,115 +48,7 @@ const TEMPLATES_KEPT = 2;
 
 //region Removal
 
-/**
- Every qcow2 disk under the machines folder: each machine's own, and a bake's.
 
- @returns the disks' paths
-
- @example
- ```ts
- const disks = await disksUnderMachines();
- ```
- */
-async function disksUnderMachines(): Promise<readonly string[]> {
-  /**
-   The machines folder's entries, or none when it does not exist yet.
-   */
-  const folders = await (async function listed(): Promise<readonly string[]> {
-    try {
-      return await readdir(VMS_DIR,);
-    }
-    catch (error) {
-      if (hasErrorCode({
-        code: 'ENOENT',
-        error,
-      },)) {
-        tagged({
-          tag: disksUnderMachines.name,
-          l,
-        },)
-          .debug(`no machines folder yet: ${String(error,)}`,);
-        return [];
-      }
-      throw error;
-    }
-  })();
-  /**
-   Each folder's disks.
-   */
-  const perFolder = await Promise.all(folders.map(async function disksIn(folder,): Promise<readonly string[]> {
-    /**
-     The folder's path.
-     */
-    const path = join(
-      VMS_DIR,
-      folder,
-    );
-    if (!(await stat(path,)).isDirectory())
-      return [];
-    return (await readdir(path,))
-      .filter(function isDisk(name,) {
-        return name.endsWith('.qcow2',);
-      },)
-      .map(function inFolder(name,) {
-        return join(
-          path,
-          name,
-        );
-      },);
-  },),);
-  return perFolder.flat();
-}
-
-/**
- The files whose identity, device and inode, some disk under the machines folder
- names as its backing file; a disk that cannot be read makes the answer unknown.
-
- @returns the identities as `device:inode`, or `unknown`
-
- @example
- ```ts
- const named = await backingFilesInUse();
- ```
- */
-async function backingFilesInUse(): Promise<ReadonlySet<string> | 'unknown'> {
-  /**
-   Logger scoped to this check.
-   */
-  const rl = tagged({
-    tag: backingFilesInUse.name,
-    l,
-  },);
-  /**
-   Identities named so far.
-   */
-  const named = new Set<string>();
-  for (const disk of await disksUnderMachines()) {
-    try {
-      /**
-       The file this disk names as its backing file.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one header read per disk; a disk that cannot be read ends the check
-      const backing = await qcow2BackingFileName(disk,);
-      if (backing === NO_BACKING_FILE)
-        continue;
-      /**
-       The backing file, relative to the disk's folder when its name is relative.
-       */
-      // oxlint-disable-next-line no-await-in-loop -- one stat per disk
-      const target = await stat(resolve(
-        dirname(disk,),
-        backing,
-      ),);
-      named.add(`${String(target.dev,)}:${String(target.ino,)}`,);
-    }
-    catch (error) {
-      rl.info(`${disk} could not be read, so no ReactOS template is removed now: ${String(error,)}`,);
-      return 'unknown';
-    }
-  }
-  return named;
-}
 
 /**
  Removes ReactOS templates other than the newest two that no disk names, and the
@@ -226,8 +110,8 @@ export async function removeOldReactosFiles({
       /**
        Files some disk names as its backing file.
        */
-      const named = await backingFilesInUse();
-      if (named !== 'unknown') {
+      const named = await machinesByBackingFile();
+      if (named !== DISKS_UNREADABLE) {
         await Promise.all(older.map(async function removeUnlessNamed(template,) {
           /**
            The template's identity.
