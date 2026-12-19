@@ -420,7 +420,7 @@ async function outcomeOfOneControl({
 
  @example
  ```ts
- const outcome = await runThePidNamespaceControls({ crateDirectory: '/home/ubuntu/x/repository/package/git-policy/cli' });
+ const outcome = await runThePidNamespaceControls({ crateDirectory: '~/x/repository/package/git-policy/cli' });
  process.exitCode = outcome.status;
  ```
  */

@@ -153,7 +153,7 @@ async function treeWithPack(): Promise<Readonly<{
 
  @example
  ```ts
- await workingDirectoryOf({ pid: 4711, root: '/home/user/temp/agent/scratch' });
+ await workingDirectoryOf({ pid: 4711, root: '~/temp/agent/scratch' });
  ```
  */
 async function workingDirectoryOf({
@@ -252,7 +252,7 @@ async function pollUntilTheWriterHoldsTheTree({
 
  @example
  ```ts
- await waitUntilTheWriterHoldsTheTree({ pid: 4711, root: '/home/user/temp/agent/scratch' });
+ await waitUntilTheWriterHoldsTheTree({ pid: 4711, root: '~/temp/agent/scratch' });
  ```
  */
 async function waitUntilTheWriterHoldsTheTree({
@@ -287,7 +287,7 @@ async function waitUntilTheWriterHoldsTheTree({
 
  @example
  ```ts
- await using writer = await startDetachedWriter('/home/user/temp/agent/scratch');
+ await using writer = await startDetachedWriter('~/temp/agent/scratch');
  ```
  */
 async function startDetachedWriter(root: string): Promise<Readonly<{

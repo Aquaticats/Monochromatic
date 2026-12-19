@@ -54,6 +54,7 @@ import {
   actionScriptOf,
   RENTED_ACTION_WORDS,
 } from './native-rented-machine-command.ts';
+import { RENTED_REPOSITORY_DIR, } from './native-rented-machine-command-the-action-words.ts';
 import {
   checksScriptOf,
   gateScriptOf,
@@ -395,7 +396,7 @@ await describe({
              The script the machine runs.
              */
             const script = commitFetchScriptOf({
-              repositoryDir: '/home/ubuntu/git-policy-cli-rented/repository',
+              repositoryDir: RENTED_REPOSITORY_DIR,
               remoteUrl: 'https://github.com/owner/repo.git',
               commit,
             },);
@@ -436,7 +437,7 @@ await describe({
             const cargoAt = script.indexOf("'cargo'",);
             expect(checkAt,).toBeGreaterThan(-1,);
             expect(checkAt,).toBeLessThan(cargoAt,);
-            expect(script,).toContain(`if test "$(git -C /home/ubuntu/git-policy-cli-rented/repository rev-parse HEAD)" != '${fetchedCommit.commit}'; then`,);
+            expect(script,).toContain(`if test "$(git -C ${RENTED_REPOSITORY_DIR} rev-parse HEAD)" != '${fetchedCommit.commit}'; then`,);
           },
         },),
         it({

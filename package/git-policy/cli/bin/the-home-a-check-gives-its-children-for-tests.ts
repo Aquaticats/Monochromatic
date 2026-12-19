@@ -296,7 +296,7 @@ export async function environmentAGuestDriversChildIsGiven(): Promise<TheEnviron
 
  @example
  ```ts
- const home = await theHomeAGuestDriverReadsTheShareUnder(); // '/home/somebody' for a real run
+ const home = await theHomeAGuestDriverReadsTheShareUnder(); // '~' for a real run
  ```
  */
 export async function theHomeAGuestDriverReadsTheShareUnder(): Promise<string> {

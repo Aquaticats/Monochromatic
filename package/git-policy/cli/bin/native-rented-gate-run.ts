@@ -262,7 +262,7 @@ export async function runTheChecks({
 
  @example
  ```ts
- const text = await readMachineFile({ chosen, path: '/home/ubuntu/x/rented-gate.log', backend });
+ const text = await readMachineFile({ chosen, path: '~/x/rented-gate.log', backend });
  ```
  */
 export async function readMachineFile({
