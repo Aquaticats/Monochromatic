@@ -36,8 +36,4 @@ export default {
     description: 'Compare the Pants BUILD files with what the generator writes and fail naming each differing file',
     run: 'node src/generate.ts --all --check',
   },
-  'compare:runners': {
-    description: 'Compare every generator task for one package or the root through task-run and Pants in fresh copies',
-    run: 'node src/generate.ts compare',
-  },
 } satisfies PackageTaskFile;

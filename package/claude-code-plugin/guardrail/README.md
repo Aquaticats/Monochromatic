@@ -671,7 +671,7 @@ next to the file-enforcer drift steps.
 Note 2026-12-06T15:40:00-05:00:
 that workflow was deleted this day,
 and the same order holds in `.github/workflows/push-checks.yml`,
-whose quick job runs `task-run prepare:pnpm`,
+whose quick job runs `pants --no-pantsd export-codegen //:prepare.pnpm`,
 then the `local-file-drift` and `pnpr-config-drift` checks;
 the bundle comparison this paragraph proposes still has no CI step.
 Pros:

@@ -42,7 +42,3 @@ run = "node src/generate.ts --write --sandbox-deps-only"
 [tasks."check:builds"]
 description = "Compare the Pants BUILD files with what the generator writes and fail naming each differing file"
 run = "node src/generate.ts --all --check"
-
-[tasks."compare:runners"]
-description = "Compare every generator task for one package or the root through task-run and Pants in fresh copies"
-run = "node src/generate.ts compare"

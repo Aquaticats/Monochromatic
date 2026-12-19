@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T07:43:03-05:00)
+### The coordinating session's open work (2026-12-19T07:55:23-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -652,12 +652,34 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     and `monochromatic-lint`'s semantic test got `core/processing-failure`.
     Local landing checks could not see any of them,
     because this workstation has every one of those programs.
-    The step 23 agent was sent back at 08:15 to mend each in a shell shaped like the runner.
-    At 07:39 `landing-checks-run-through-pants` was queued
+    The step 23 agent was sent back at 07:42:49 to mend each in a shell shaped like the runner.
+    `landing-checks-run-through-pants` started at 07:34:00
     (the landing command still runs package checks through `task-run`,
     which the plan had not named),
-    and at 08:00 `task-ts-readers-move-off-task-ts`,
-    step 28's first half.
+    and `task-ts-readers-move-off-task-ts`,
+    step 28's first half,
+    at 07:39:10.
+    Landed since:
+    step 26's first half (`pants-build` cut over) at 07:48:42,
+    the agent rules at 07:49:07,
+    the live documents at 07:50:42,
+    the landing command's checks through Pants at 07:53:17,
+    and step 27's root part (`8f564de30d3`:
+    the `node` postinstall that wrote the launcher is gone,
+    and the lock is regenerated).
+    So step 27 is done,
+    and the generator check reads only `package/monorepo-task/cli/BUILD` missing.
+    Eight `BUILD` files the guard fix had left stale were regenerated in `913d89773e8`.
+    Running now:
+    the step 23 send-back (the four runner failures),
+    step 28's first half,
+    `pants-build-comparison-arm-removed` (step 26's second half),
+    `mvm-beam-machines-run-tasks-through-pants` (the Beam backend still writes a `task-run` shim)
+    and `leftover-live-task-run-mentions-reworded` (comments and READMEs the plan's inventory missed).
+    Left after them:
+    step 28's second half (delete 168 `task.ts` files and their mirror tests,
+    regenerate the `BUILD` files),
+    then step 29.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

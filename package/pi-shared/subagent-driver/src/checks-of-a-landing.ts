@@ -266,11 +266,46 @@ function namesAFailureDetail(line: string,): boolean {
 
  @example
  ```ts
- const line = accountedProblem('spawn task-run ENOENT');
+ const line = accountedProblem('spawn pants ENOENT');
  ```
  */
 function accountedProblem(problem: string,): string {
   return `\n${problem}\n`;
+}
+
+/**
+ The Pants address of a check's package task, with each colon after the first written as a dot.
+
+ @param task - the task name, such as `//package/monorepo-task/core-exec:test:unit`
+
+ @returns the target address, such as `//package/monorepo-task/core-exec:test.unit`
+
+ @example
+ ```ts
+ const address = pantsTargetAddressOf('//package/monorepo-task/core-exec:test:unit');
+ ```
+ */
+function pantsTargetAddressOf(task: string,): string {
+  /**
+   Where the package path ends and the target name begins.
+   */
+  const colonAt = task.indexOf(
+    ':',
+    '//'.length,
+  );
+  if (colonAt === (-1)) {
+    return task;
+  }
+  /**
+   The target name with every colon replaced by a dot.
+   */
+  const targetName = task.slice(colonAt + 1,)
+    .split(':',)
+    .join('.',);
+  return `${task.slice(
+    0,
+    colonAt,
+  )}:${targetName}`;
 }
 
 /**
@@ -323,7 +358,7 @@ async function runOneCheck({
       ...request.words,
     ];
   /**
-   Whether the check names a package task, which `task-run` runs rather than `mise run`.
+   Whether the check names a package task, which Pants runs rather than `mise run`.
    */
   const packageTask = request.task
     .startsWith('//package/',);
@@ -335,9 +370,11 @@ async function runOneCheck({
    What the command answered.
    */
   const answered: CommandOutput = await run({
-    command: packageTask ? 'task-run' : 'mise',
+    command: packageTask ? 'pants' : 'mise',
     words: packageTask ? [
-      request.task,
+      '--no-pantsd',
+      'export-codegen',
+      pantsTargetAddressOf(request.task,),
       ...extra,
     ] : [
       'run',

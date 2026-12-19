@@ -10,23 +10,23 @@ The two commands are the package tasks and the same flags on the generator:
 
 ```sh
 # writes every package and root BUILD file
-task-run //package/monorepo-task/pants-build:write:builds
+pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.builds
 node package/monorepo-task/pants-build/src/generate.ts --all --write
 
 # writes only the root BUILD and sandbox-deps.json
-task-run //package/monorepo-task/pants-build:write:root-builds
+pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.root-builds
 node package/monorepo-task/pants-build/src/generate.ts --write --root-only
 
 # writes only the root BUILD without writing package BUILD files or sandbox-deps.json
-task-run //package/monorepo-task/pants-build:write:root-build
+pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.root-build
 node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
 
 # writes only sandbox-deps.json from the lockfile
-task-run //package/monorepo-task/pants-build:write:sandbox-deps
+pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
 
 # compares every BUILD file and sandbox-deps.json with what stands there and fails naming each missing or differing file
-task-run //package/monorepo-task/pants-build:check:builds
+pants --no-pantsd export-codegen //package/monorepo-task/pants-build:check.builds
 node package/monorepo-task/pants-build/src/generate.ts --all --check
 ```
 
@@ -47,263 +47,6 @@ and a task that writes both files would write outside either single-file pattern
 `--report` prints the covered,
 unsupported and restricted counts with every task name.
 The built command is `dist/final/node/generate.mjs` (`pants-build`).
-
-The compare command runs every task the generator emits for one package or the
-root through `task-run` and through Pants on the same commit,
-each runner in its own fresh clone copy of a source snapshot made once before
-the comparison starts,
-so commits landing in the source checkout while it runs
-never reach the copies or appear as differences:
-
-```sh
-# compares every emitted task of one package
-task-run //package/monorepo-task/pants-build:compare:runners -- --package package/logger/core
-
-# compares the root aggregates the generator emits
-task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --only build --only test --only lint --only 'watch:*'
-```
-
-It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
-and copies the workspace and pnpm store `node_modules` links and the `dist`
-and Cargo `target` build output folders of the package being compared and the
-workspace packages its selected tasks depend on from the source checkout,
-re-pointing pnpm command shims at the fresh copy,
-so both arms start
-from the same built tree without a fresh install;
-build each compared package before the comparison,
-as the repository's rule for tests and lint asks.
-Regular files are copied with `COPYFILE_FICLONE`,
-so a filesystem that supports copy-on-write clones blocks
-and another filesystem falls back to a byte copy.
-The `node_modules` copy leaves the logger's log folder and its debris out:
-under any `node_modules/.monochromatic` it skips day directories matching
-`YYYY-MM-DD`,
-the `.logger-retention-sweep` stamp,
-`*.log.jsonl` files and
-`*.probe.tmp` files,
-and an unreadable `.monochromatic` folder is treated as empty.
-Other `.monochromatic` subfolders are still copied.
-Those logger files are no input of any task,
-and a root-owned mode 0600 log from a privileged run would otherwise make
-`copyFile` fail with `EACCES`.
-After each arm ends the comparison also widens a read-only directory tree only
-when removal is refused,
-so a Pants sandbox's read-only immutable-input folders
-do not leave the temporary work directory undeletable.
-The task-run arm runs the fresh copy's `package/monorepo-task/cli/src/run.ts`.
-The Pants arm runs `pants --no-pantsd` with a fresh `--local-store-dir`
-and a fresh `--local-execution-root-dir` under the temporary work directory,
-then `export-codegen <address>`,
-so no daemon outlives the comparison and each task starts with an empty local store.
-After each arm ends the comparison kills any process whose working directory lies
-in that arm's copy or Pants sandbox directory,
-so a watch task ended at the deadline cannot keep writing into the copy while it
-is snapshotted or removed.
-When the comparison process itself receives `SIGTERM`,
-`SIGINT` or `SIGHUP`,
-it sends `SIGTERM` to every live arm's process group,
-sends `SIGKILL` to those groups after the same grace period as a deadline,
-and exits with the status a process ended by that signal reports.
-`--only <name-or-prefix*>` is repeatable;
-`--work-dir`,
-`--log-dir`,
-`--timeout`,
-`--watch-timeout` and the two runner
-override flags are described by `pants-build compare --help`.
-Watch tasks end at the comparison deadline (15 seconds by default) and both
-statuses are reported.
-The command exits 1 when any compared task has a different exit status or
-timeout state,
-or any real file difference;
-unsupported tasks are listed with the generator's reason and are not run.
-Targets tagged `manual` are skipped by default and the report names each one on
-a `skipped <spec>: manual tag` line;
-they are never started unless probe mode is requested.
-The summary line counts compared,
-probed,
-skipped and unsupported tasks.
-Pants exits 1 whenever an adhoc tool fails and prints the tool's own exit
-status on its `ProcessExecutionFailure` line;
-the comparison reports that tool status as the Pants arm's exit status,
-so a task that fails the same way in both arms matches.
-
-### Probing tasks that must not run
-
-`--probe` replaces execution for every selected task,
-including the `manual` targets that are otherwise skipped,
-with a probe that compares the command and environment each runner would start
-and stops before any of it runs.
-The comparison installs executable shims for the planned commands and every
-`system_binary` named by the root `BUILD` into each copy's `node_modules/.bin`
-folders.
-Each shim records its command,
-arguments,
-working directory and environment as
-JSON and exits 0 without running the real program;
-a `--version`,
-`-Version` or `-version` fingerprint probe and the `sh -c true`
-probe Pants runs for the shell binary are answered or ignored without recording.
-The `bash` and `sh` shims instead run their body through the host bash in
-restricted mode,
-with `PATH` holding only the directory of probe shims,
-so task-run's `bash -c <body> task-run` wrapper runs the task body and its
-inner commands hit their own stand-ins while a command without one cannot run.
-The handler records the caller's original `PATH` from the marker the shell shim
-sets.
-Because that bash is restricted,
-a body that changes directory,
-redirects output or names a command by path stops with an error instead of
-running.
-The `mise` shim runs a `mise run` task-run handover through the host mise with
-only the probe shims on `PATH` so the task body's own command reaches its
-stand-in,
-while any other mise invocation is recorded and stops before it runs.
-The comparison installs the `mise` shim whenever the host holds `mise`,
-even when the planned task does not name it,
-because task-run hands a task its task file lacks over to `mise run`
-and a child task body such as `dev:watch` can call `mise watch`.
-Commands that are only Pants' no-op wrapper (`node -e ''`),
-its Git config query
-(`git config -lz --show-origin --no-includes --show-scope --name-only`) or its
-`sandbox-setup.ts` setup are ignored,
-shell wrappers (`bash -c <script> task-run`,
-`sh -c <script>` and mise's form)
-are compared by the command or script they start,
-the task-run Node prelude and block around an inline Node body are stripped
-before comparing its body,
-and copy roots are replaced with `<COPY_ROOT>` before comparing.
-When an arm captures the selected task's own planned command,
-only commands matching that plan are compared,
-so dependency runnables and a mise fanout script do not differ as commands;
-Pants' shim directory and the copy's own `.cache` tool folders are removed
-from `PATH`,
-missing absolute `PATH` folders are dropped,
-relative path values are resolved against the command's working directory,
-and each remaining `PATH` entry is compared after replacing its copy root,
-so an entry differing only by the copy's root is equal.
-The report prints a `probed <spec>` line and one `probe difference:` line for
-each difference in the command arguments or defined environment variable names,
-never printing environment values;
-a probe difference fails the comparison.
-The defined environment is what the repository Mise configuration sets for the
-task (`.config/mise/conf.d/` and its `mise.toml`) on the task-run side and the
-target's `extra_env_vars` on the Pants side;
-variables present in neither are reported on an `ambient-only environment` line
-and do not count as a mismatch,
-while a variable the task-run side defines that Pants does not pass still counts.
-The comparison arms receive the copy's Mise environment values,
-so a declared
-`extra_env_vars` name resolves without the invoking shell;
-relative values are resolved against the invocation working directory before
-comparing.
-A variable whose name holds `TOKEN`,
-`SECRET`,
-`KEY`,
-`PASSWORD`,
-`CREDENTIAL` or `AUTH` has no value printed,
-and `.env.local.json` is never read.
-A task body that runs entirely inside the runner without starting a command
-has nothing to intercept and is reported as differing in command count.
-
-### Naming changing fields to mask
-
-A package,
-or the repository root for root tasks,
-may carry a
-`pants-compare.json` file naming fields whose values change between two runs.
-Path globs are repository-relative and support `**`,
-`*` and `?`:
-
-```jsonc
-// package/<category>/<name>/pants-compare.json
-{
-  "maskFields": [
-    {
-      "paths": ["package/<category>/<name>/dist/report.json"],
-      "fields": ["generatedAt"],
-      "kind": "timestamp"
-    },
-    {
-      "paths": ["package/<category>/<name>/dist/report.json"],
-      "fields": ["id", "requestId"],
-      "kind": "generated-id"
-    },
-    {
-      "paths": ["package/<category>/<name>/dist/listing.txt"],
-      "fields": ["*"],
-      "kind": "listing-order"
-    }
-  ],
-  "maskPaths": ["package/<category>/<name>/dist/pagefind/**"]
-}
-```
-
-`maskFields` rules match files by `paths` and apply to one of three `kind`s:
-`timestamp` and `generated-id` replace the scalar value after each named key or
-const assignment with `<MASKED:kind>`;
-`listing-order` sorts the top-level elements of a named bracketed array or
-object value,
-and with `fields` set to `*` sorts the file's lines.
-`maskPaths` classifies differences at matching repository-relative paths as
-`masked` without reading them,
-which covers generated binary index files and generated file names.
-A difference becomes `masked` only when the fields or paths named by the package
-cover it;
-an unmasked difference in the same file stays `real` and fails the comparison.
-Masked differences are reported but do not fail,
-and the timestamp classification runs first as before.
-
-### Telling path and timestamp differences from real ones
-
-Each arm's copy sits at a different absolute path,
-so build tools may record
-that path or the time of generation in otherwise equal outputs.
-The comparison hashes every file before and after the task in both copies,
-excluding `.cache` tool caches,
-`.git`,
-`node_modules`,
-`.pants.d`,
-Cargo's `target` build folder and Pants' `dist/codegen` export
-materialization,
-then compares the after states.
-`.cache` is excluded because it holds tool caches such as TypeScript's
-incremental build info,
-which a sandboxed task writes inside its sandbox and a workspace task writes in
-the checkout.
-Cargo's `target` folder is excluded because its fingerprints,
-incremental folders and some artifacts embed the copy's absolute path;
-a Cargo task is compared by its exit status and by the files outside `target`.
-For a differing text file under the classification size bound,
-the task-run copy's absolute root and the Pants copy's absolute root are each replaced by
-`<COPY_ROOT>`.
-If the texts then match the difference is `absolute-path-only`.
-Otherwise ISO 8601 and RFC 2822 timestamps,
-date-only tokens and keyed numeric
-`mtime`,
-`timestamp`,
-`builtAt`,
-`generatedAt`,
-`createdAt` and `updatedAt`
-values are replaced by `<TIMESTAMP>` and compared again:
-equality classifies the
-difference as `timestamp-only` or `absolute-path-and-timestamp-only`.
-Package masks are applied next and equality classifies the difference as
-`masked`.
-Anything still differing,
-a binary or oversized file,
-and a file present in
-only one copy is `real`.
-`path-only` and timestamp-only differences are reported but do not fail the
-comparison;
-real differences and status differences do.
-The per-arm logs go to `--log-dir` when given.
-While it runs,
-the command prints one `progress <scope>: starting <spec>` line before
-it prepares each task's fresh copies and one `progress <scope>: ...` line when
-that task ends,
-then the final report,
-so a long comparison shows where it stands
-and a stopped run names the last task it started.
 
 ## What a target carries
 
@@ -560,7 +303,7 @@ launch the default terminal through `@monochromatic-dev/terminal-exec-cli`,
 whose source and the task body name no display variable and no terminal binary.
 The generator therefore emits `verify:terminal.run` as a sandbox target whose
 `extra_env_vars` holds only the standard names and the `MISE_*` entries.
-On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`,
+On a desktop the task CLI arm inherits `WAYLAND_DISPLAY`,
 `DISPLAY`,
 `XDG_RUNTIME_DIR`,
 `DBUS_SESSION_BUS_ADDRESS`,
@@ -593,7 +336,7 @@ and the command-line tool packages
 whose task comparison matched in wave 2,
 `package/music-player/truepeak-core.bench`,
 and these Pi plugins under `package/pi-plugin`,
-whose wave 2 comparison matched `task-run` on every task in exit status and files:
+whose wave 2 comparison matched the task CLI on every task in exit status and files:
 `agent-settled-notification`,
 `auto-mode`,
 `bash-poke`,
@@ -606,7 +349,7 @@ and `thinking-default`.
 These apps,
 plugins in other categories,
 forks and remaining TypeScript packages
-also matched `task-run` on every task in exit status and files in wave 2:
+also matched the task CLI on every task in exit status and files in wave 2:
 `package/backup-path/cli`,
 `package/deps-update/cli`,
 `package/doodle-widget/app`,
@@ -623,7 +366,7 @@ The lint,
 config,
 dependency-catalog,
 Oxlint plugin and pnpm override packages
-whose wave 2 comparison matched `task-run` on every task in exit status and files
+whose wave 2 comparison matched the task CLI on every task in exit status and files
 are committed too:
 `package/config/dprint`,
 `package/config/lfs-r2-worker`,
@@ -647,7 +390,7 @@ and under `package/pnpm-override`:
 `shim-readable-stream`,
 `shim-ungap-structured-clone`
 and `stub-silent`.
-The test fixture packages whose wave 2 comparison matched `task-run` on every
+The test fixture packages whose wave 2 comparison matched the task CLI on every
 task in exit status and files are committed too:
 `package/mutation-test/cli.fixture`,
 and under `package/test-fixture`:
@@ -669,7 +412,7 @@ Several `lint-fixture` tasks exit 1 in both arms because their fixtures hold
 deliberate lint errors;
 the comparison matched their exit status and files.
 The fuzz,
-bench and conformance sidecars whose comparison matched `task-run`
+bench and conformance sidecars whose comparison matched the task CLI
 on every task in exit status and files are committed too:
 `package/css/core-edit.bench`,
 `package/css/core-edit.conformance`,
@@ -720,7 +463,7 @@ keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
 `package/nested-wayland-session/cli` is committed too:
-its normal comparison matched `task-run` on every emitted task in exit status and files,
+its normal comparison matched the task CLI on every emitted task in exit status and files,
 its build-context temporary files run on tmpfs for an overlay root,
 and its `release` and `release:wait` targets stay manual with probes matching command,
 arguments and environment
@@ -829,7 +572,7 @@ The six packages of the browser and GUI batch are committed too:
 `package/file-manager/variant-electron`,
 `package/file-manager/variant-gtk-sticky`
 and `package/file-manager/variant-qt`.
-Each comparison matched `task-run` in exit status and files:
+Each comparison matched the task CLI in exit status and files:
 browser-selector compared 6 tasks,
 app-counter 6,
 variant-electron 5,
@@ -884,13 +627,13 @@ The packages cut over by the application container step are committed too:
 `package/music-player/desktop-app`,
 `package/search-shadow/cli`
 and `package/terminal/app`.
-Their comparisons matched `task-run` on every deterministic task run for each,
+Their comparisons matched the task CLI on every deterministic task run for each,
 the release and credential targets are tagged `manual` and probed without
 creating anything,
 and the GUI,
 host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
-`task-run` from their task mirrors.
+the task CLI from their task mirrors.
 
 The two Android packages are committed too:
 `package/linter/kotlin` and `package/music-player/android-app`.
@@ -922,7 +665,7 @@ Their four manual tasks (`serve:site`,
 `dev` and `dev:llama`)
 probed with 0 mismatched under `--timeout 60`;
 `dev` and its watcher ended at the comparison deadline in both arms,
-with `task-run` and Pants exit 124.
+with the task CLI and Pants exit 124.
 Their normal comparisons matched with 0 mismatched:
 `package/done/app` compared 14 tasks and skipped 4 manual targets,
 and `package/done/variant-postcss` compared 15 tasks and skipped 4 manual
@@ -955,7 +698,7 @@ child process only,
 as the package `README.md` records.
 The workflow sparse checkouts include the added store package closure.
 The probe comparison drops missing absolute `PATH` folders,
-so task-run's nonexistent ancestor `node_modules/.bin` entries do not count as
+so the task CLI's nonexistent ancestor `node_modules/.bin` entries do not count as
 a difference,
 the probe shim covers `mise` whenever the host holds it,
 and a forwarding task's plan keeps the forwarding task's declared environment
@@ -978,6 +721,10 @@ dates;
 checking reads the missing `dist/final/node/index.mjs`;
 and `test:sweep` exits 1 without `--dist` while `test:sweep:control` exits 1 on
 its own sweep assertions.
+
+`package/monorepo-task/pants-build` is committed too,
+and its comparison code and manual comparison target were removed after the
+cut-over.
 
 The package cut over by the second defined-environment probe run is committed
 too:
@@ -1036,7 +783,7 @@ after the full run's long container home made its browser session socket path
 exceed the limit in both arms.
 
 The shared TypeScript library packages whose wave 2 comparison matched
-`task-run` on every task in exit status and files are committed too:
+the task CLI on every task in exit status and files are committed too:
 `package/agent-harness-shared/advisor`,
 `package/agent-harness-shared/current-time-context`,
 `package/agent-harness-shared/model-selection`,
@@ -1071,12 +818,12 @@ Each manual container task matched by probe with 1 probed and 0 mismatched:
 `test:mutation` on the two edit packages and `test:browser` on the test harness.
 Their declarations add the four Mise environment names the probe compares,
 and `package/toml-edit/core`'s task file no longer declares `test:mutation`,
-so task-run hands that task to mise and both arms expand one task body.
+so the task CLI hands that task to mise and both arms expand one task body.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 `package/music-player/truepeak-core` is not committed yet:
 `bench:cache` differs in exit status only,
-with `task-run` exit 100 and Pants exit 1,
+with the task CLI exit 100 and Pants exit 1,
 no differing files,
 and both arms panicking at
 `package/music-player/truepeak-core/src/cache_tests.rs`
@@ -1090,7 +837,7 @@ The other packages under `package/pi-plugin` are not committed yet.
 `guardrail`,
 `model-retirement`,
 `qwen-token-plan-individual`
-and `rate-limit-fallback` stay on `task-run` under wave 2's allowance
+and `rate-limit-fallback` stay on the task CLI under wave 2's allowance
 for a plugin whose tasks start Pi,
 a container or another host tool:
 `advisor`'s and `model-retirement`'s `verify:host`,
@@ -1104,7 +851,7 @@ The wave 2 lint,
 config,
 catalog,
 Oxlint plugin and pnpm override packages left
-on `task-run` are:
+on the task CLI are:
 
 - `package/config/tofu`:
   `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
@@ -1113,7 +860,7 @@ on `task-run` are:
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
-`task-run` under wave 2's allowance for tasks that start a container,
+the task CLI under wave 2's allowance for tasks that start a container,
 VM,
 browser or another host tool,
 or because their task output is
@@ -1127,7 +874,7 @@ non-deterministic:
   with `test:unit`,
   `buildAndTest` and `check:installed-unit` exiting 1 in both arms,
   and the `install` probe differs in command and environment:
-  the `task-run` arm's mise build dependency records its fanout node script
+  the task CLI arm's mise build dependency records its fanout node script
   while Pants records `rolldown`,
   and the arms differ in runner and ambient environment names,
   `PATH` included.
@@ -1210,7 +957,7 @@ non-deterministic:
   Its normal comparison read 0 mismatched,
   with `run` exiting 1 in both arms and the three watch tasks timing out in both,
   and the `install` probe differs in command and environment:
-  the `task-run` arm's mise build dependency records its fanout node script
+  the task CLI arm's mise build dependency records its fanout node script
   while Pants records `rolldown`,
   and the arms differ in runner and ambient environment names,
   `PATH` included.
@@ -1239,7 +986,7 @@ non-deterministic:
   `test:unit` forwards test file paths to
   `package/test-harness/core:test:unit` after `--`,
   which the generator cannot express and marks unsupported,
-  and `buildAndTest` exits 1 under Pants and 0 under task-run.
+  and `buildAndTest` exits 1 under Pants and 0 under the task CLI.
 - `package/container-limit/core`:
   `test:unit` fails in both runners because
   `src/container-start-sites.unit.test.ts` expects 179 ledger entries with one
@@ -1255,42 +1002,42 @@ non-deterministic:
   listing facts,
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
-  Pants while task-run finishes it.
+  Pants while the task CLI finishes it.
 - `package/search-fetch/core`:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
 - `package/test-harness/core-expect`:
   `test:unit` fails in both runners on the two-size timing harness's
   `base thread CPU time timing 0 ms` floor,
-  and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
+  and `buildAndTest` exits 1 under the task CLI and 0 under Pants in fresh copies.
 
-These fuzz and conformance sidecars stay on `task-run`:
+These fuzz and conformance sidecars stay on the task CLI:
 
 - `package/jsonc-edit/core-ts.conformance`:
   `test:shared-fixtures` reads
   `package/jsonc-edit/core-rust/fixtures/jsonc-conformance.json`,
   which is outside its package and not declared as a workspace dependency;
-  the Pants sandbox fails with `ENOENT` while `task-run` passes.
+  the Pants sandbox fails with `ENOENT` while the task CLI passes.
 - `package/toml-edit/core.conformance`:
   `test:conformance` builds the runtime package through
   `package/monorepo-task/cli/src/run.ts`,
   which the package's `package.json`
   does not declare;
   the Pants sandbox stops with `MODULE_NOT_FOUND` before `toml-test` starts,
-  while the `task-run` arm reaches `toml-test` and exits 1 on its test
+  while the task CLI arm reaches `toml-test` and exits 1 on its test
   failures.
 - `package/toml-edit/core.fuzz`:
   its property test files read shared fixtures outside the package;
   the Pants sandbox lacks them and fails with
   `fc.constantFrom expects at least one parameter`,
-  while `task-run` passes.
+  while the task CLI passes.
 - `package/jsonc-edit/core-rust.fuzz` and
   `package/xml-edit/core-rust.fuzz`:
   `smoke` runs in the Pants workspace environment because the package is
   Cargo,
   and libFuzzer writes new `corpus/` files into the checkout,
   so Pants retries `Filesystem changed during run` until the deadline
-  while `task-run` writes the corpus files and passes;
+  while the task CLI writes the corpus files and passes;
   their `run` task is unsupported because `{{ target }}` is not a Pants
   build-time variable.
 - `package/forbidden-strings/core.fuzz`:
@@ -1305,13 +1052,13 @@ These fuzz and conformance sidecars stay on `task-run`:
   `build` and `smoke` start podman containers.
 - `package/forbidden-strings/core.bench`:
   its comparison did not complete in the sized container;
-  the `run` benchmark task finished in the `task-run` arm and exceeded the
+  the `run` benchmark task finished in the task CLI arm and exceeded the
   300 second comparison deadline in the Pants arm,
-  so the package stays on `task-run` until it is compared on the host.
+  so the package stays on the task CLI until it is compared on the host.
 
 ## The rented-machine packages cut over after the defined-environment probe
 
-The three packages below were left on `task-run` while the probe compared the
+The three packages below were left on the task CLI while the probe compared the
 machine's ambient environment.
 With the probe comparing the environment a task is defined with and each manual
 task declaring the four repository Mise environment names,
@@ -1355,7 +1102,7 @@ so the earlier
 dependency-command difference no longer appears;
 the remaining runner and
 ambient names are reported on the ambient-only line and do not fail the probe.
-The normal comparisons match `task-run` in exit status and files for all three
+The normal comparisons match the task CLI in exit status and files for all three
 packages,
 and their `BUILD` files are committed.
 
@@ -1451,7 +1198,9 @@ the Android normal-comparison round of 2026-12-19,
 the comparison termination signal round of 2026-12-19,
 the probe shell and mise handover round of 2026-12-19,
 the Done packages probe-again round of 2026-12-19,
-the aquati.cat cut-over round of 2026-12-19
-and the task-run PATH revert round of 2026-12-19;
+the aquati.cat cut-over round of 2026-12-19,
+the generator package cut-over round of 2026-12-19,
+the generator comparison removal round of 2026-12-19
+and the PATH revert round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
