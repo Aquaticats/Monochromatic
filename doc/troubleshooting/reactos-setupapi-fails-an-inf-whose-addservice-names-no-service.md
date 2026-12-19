@@ -2,11 +2,12 @@
 
 Status:
 unapproved and non-final.
-Written by an automated Pi run on 2026-12-19.
-Checked only by its own source reading and guest probe;
+Written by automated Pi runs on 2026-12-19.
+Checked by source reading, guest probes, a patched-binary probe and clean-runner CI;
 no human or second-vendor reviewer has checked it.
-The run cites no owner acceptance or rejection;
-its brief quotes the owner's request "Make mvm support reactos".
+The owner's question-tool choice "Prepare the strongest" on 2026-12-19
+authorized preparing this report and its public reproduction repository for the owner to post;
+the owner has not accepted the report text.
 Open work is recorded under "Upstream filing decision".
 
 ## Symptom
@@ -452,6 +453,101 @@ and 3758096919 (`ERROR_BAD_SERVICE_INSTALLSECT`).
 The last line is unrelated to the finding:
 `SetupDiGetActualSectionToInstallW` returns its input name when no matching section exists.
 
+### Patched `setupapi.dll` prototype (2026-12-19)
+
+The minimal fix was built and run in an mvm guest of the same MSVC nightly.
+The `reactos` source at commit `a9f9b6b3564265852255ed984eca1db303a785bb`
+was copied to a scratch folder and configured with RosBE-Unix 2.2.1 (amd64),
+GCC 8.4.0, `ARCH=amd64`, `CMAKE_BUILD_TYPE=Debug`, `ENABLE_CCACHE=0` and Ninja;
+only target `setupapi` was built:
+
+```sh
+# run in the scratch copy of the source tree
+cmake -S reactos -B build -G Ninja \
+  -DCMAKE_TOOLCHAIN_FILE:FILEPATH=toolchain-gcc.cmake \
+  -DARCH:STRING=amd64 -DCMAKE_BUILD_TYPE=Debug -DENABLE_CCACHE=0
+cmake --build build --target setupapi -- -j 8
+```
+
+The applied patch is one hunk in `dll/win32/setupapi/install.c`:
+
+```diff
+--- a/dll/win32/setupapi/install.c
++++ b/dll/win32/setupapi/install.c
+@@
+             if (!GetStringField(&ContextService, 1, &ServiceName))
+                 goto done;
+ 
++            if (!ServiceName || !*ServiceName)
++            {
++                HeapFree(GetProcessHeap(), 0, ServiceName);
++                ServiceName = NULL;
++                ret = SetupFindNextMatchLineW(&ContextService, AddService, &ContextService);
++                continue;
++            }
++
+             ret = SetupGetIntField(
+                 &ContextService,
+                 2, /* Field index */
+```
+
+Patched binary SHA-256:
+`99ce53e6a59c4ae3a577ed711f308faf967b819108752287dd8d3a865a288a3b`.
+Unpatched GCC binary built from the same tree and options SHA-256:
+`ac3b5da81ccba0823cb19057f1ce7a5eb9a55b769bd53e21fae6245905b04abe`.
+
+ReactOS registers `setupapi` in `KnownDlls`
+([`boot/bootdata/hivesys.inf:1892`](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/boot/bootdata/hivesys.inf#L1892)),
+so a copy placed beside a probe that statically imports `setupapi.dll`
+still loaded `C:\ReactOS\system32\setupapi.dll`
+(confirmed by `GetModuleFileNameW` in the probe).
+A second probe variant, `probe_load.exe`, therefore loaded the copy beside it
+explicitly with `LoadLibraryW(L"C:\\mvm\\setupapi.dll")` and called the same exports through that handle;
+it reported `setupapi=C:\mvm\setupapi.dll` in every run below.
+The system copy in `C:\ReactOS\system32` was left untouched.
+
+Output before the patch, record probe against the system MSVC DLL:
+
+```text
+setupapi=C:\ReactOS\system32\setupapi.dll
+install Test.Services=1 err=87
+install Spaced.Services=1 err=87
+install Hex.Services=1 err=87
+install Empty.Services=0 err=3758096641
+install Missing.Services=0 err=3758096641
+install Trailing.Services=0 err=3758096919
+install BadFlags.Services=0 err=87
+install Good.Services=1 err=0
+```
+
+Output before the patch, dynamic probe against the unpatched GCC DLL beside it:
+
+```text
+setupapi=C:\mvm\setupapi.dll
+install Test.Services=1 err=87
+install Spaced.Services=1 err=87
+install Hex.Services=1 err=87
+install Empty.Services=0 err=3758096641
+install Missing.Services=0 err=3758096641
+install Trailing.Services=0 err=3758096919
+install BadFlags.Services=0 err=87
+install Good.Services=1 err=0
+```
+
+Output after the patch, dynamic probe against the patched GCC DLL beside it:
+
+```text
+setupapi=C:\mvm\setupapi.dll
+install Test.Services=1 err=0
+install Spaced.Services=1 err=0
+install Hex.Services=1 err=0
+install Empty.Services=0 err=3758096641
+install Missing.Services=0 err=3758096641
+install Trailing.Services=1 err=0
+install BadFlags.Services=1 err=0
+install Good.Services=1 err=0
+```
+
 A second probe called `UpdateDriverForPlugAndPlayDevicesW` on the three devices the quiet INF matches,
 using INFs with no `.Services`,
 `AddService=,2`,
@@ -532,178 +628,184 @@ the tradeoff is that the caller then depends on a ReactOS bug.
 
 ## Upstream filing decision
 
-Default policy is not to file.
-This run posts nothing anywhere and creates no repository,
-public or private;
-those need the owner's permission,
-which this run does not have.
+Prepared for the owner to post on 2026-12-19 after the owner's question-tool choice
+"Prepare the strongest".
+This run posts nothing to Jira, GitHub issues or anywhere else.
+The owner's choice authorizes the public reproduction repository and making it public
+after its checks; the owner still posts the report.
 
 ### Out-of-scope check
 
 Checked `.out-of-scope/` on 2026-12-19.
-Its files are `bun-install.md`,
-`cargo-workspace.md`,
-`claude-code-upstream-bugs.md`,
-`codeberg.md`,
-`codex-harness.md`,
-`jsr.md`,
-`lightningcss.md`,
-`low-impact-typescript-formatting.md`,
-`module-es-monolith.md`,
-`pi-gpt55-long-context.md`,
-`terminal-title-fork-parity-tests.md` and `typescript-project-references.md`.
-None matches ReactOS,
-setupapi,
-INF `AddService` handling or this defect.
+None of its files matches ReactOS, SetupAPI, INF `AddService` handling or this defect.
 
 ### Duplicate and work-in-progress search
 
-Run on 2026-12-19.
+Run on 2026-12-19:
 
-- Jira REST search `project = CORE AND (text ~ "AddService" OR summary ~ "AddService")` returned two issues:
-  CORE-9406,
-  a 2015 fixed patch about `SetupDiInstallClassExW`
-  and a missing `[ClassInstall32.nt.Services]` section,
-  and CORE-1073,
-  a 2005 fixed Realtek 8139 driver report.
-  No issue reports `AddService=,2` or this stale error.
+- Jira REST search `project = CORE AND (text ~ "AddService" OR summary ~ "AddService")`
+  returned CORE-9406 and CORE-1073, neither about `AddService=,2` or this stale error.
 - Jira REST search
   `project = CORE AND (text ~ "SetupInstallServicesFromInfSection" OR summary ~ "SetupInstallServicesFromInfSection")`
   returned no issues.
-- GitHub issue search is unavailable for this repository
-  (`has_issues: false`);
-  issues live in Jira.
-- GitHub pull request search for `SetupInstallServicesFromInfSection`
-  and for `AddService` in `reactos/reactos` returned no results.
+- Jira REST search
+  `project = CORE AND (text ~ "AddService=,2" OR text ~ "ERROR_BAD_SERVICE_INSTALLSECT")`
+  returned only CORE-9406.
+- GitHub PR search for `SetupInstallServicesFromInfSection` and for `AddService`,
+  open and closed, returned no results.
 - Commits touching `dll/win32/setupapi/install.c`:
-  the newest is `49a55a099e` (2025-03-22) refactoring `SetupInstallServicesFromInfSectionExW`;
-  no newer work in the code path was found.
-- Prior art read:
-  CORE-9398 and CORE-9406 describe the older `ERROR_SECTION_NOT_FOUND` handling and `SetupDiInstallDevice` tolerance;
-  neither mentions the empty-`ServiceName` NULL-driver case.
+  newest is `49a55a099e` (2025-03-22), refactoring
+  `SetupInstallServicesFromInfSectionExW`; no newer work in the path.
+- Prior art read: CORE-9398, CORE-9406, the 2025 refactor and Wine's test.
+  None reports this stale error or the explicit-empty-third-field failure.
+
+### Public reproduction repository
+
+- Link: <https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction>
+- Created private on 2026-12-19 (GitHub created timestamp `2026-12-19T06:48:01Z`).
+- Final commit `bb0a37d4e7c1e7dcf50694495332e84dc045a69a`, author
+  `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+  Every commit message and author, and every file in the repository, was read on
+  2026-12-19 before changing visibility. The repository holds no code from this
+  repository, no local path, no token and no account name beyond the poster's.
+- Two runs on that commit failed on the assertion step, not setup:
+  [run 50461407050](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461407050)
+  and
+  [run 50461400527](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461400527).
+  Both printed `setupapi=C:\ReactOS\system32\setupapi.dll` and
+  `install Test.Services=1 err=87`, and both failed the step
+  `Assert SetupInstallServicesFromInfSectionExW leaves ERROR_SUCCESS for AddService=,2`.
+  The runner had `/dev/kvm` and booted the pinned nightly under QEMU with KVM.
+- Made public on 2026-12-19 after the two red runs and the file, commit and author read.
 
 ### Six-constraint check
 
 1. **Is it really upstream's fault?**
-   Yes,
-   narrowly.
-   ReactOS's `SetupInstallServicesFromInfSectionExW` requires a third
-   `AddService` field and returns success while leaving
-   `ERROR_INVALID_PARAMETER` for the Windows-documented NULL-driver form;
-   Windows documents the form and Wine's test expects `ERROR_SUCCESS`.
-   The run did not establish that this return value causes a failed device installation;
-   the supported failure claim is the wrong error code and the explicit-empty-third-field failure.
+   Yes, narrowly: ReactOS reads field 3 unconditionally for `AddService=,2`,
+   returns `TRUE` with `ERROR_INVALID_PARAMETER` left set, and fails the
+   explicit-empty-third-field form; Windows documents the form and Wine expects
+   `ERROR_SUCCESS`.
 2. **Can upstream fix it?**
-   Yes.
-   The fix can skip `InstallOneService` when `ServiceName` is empty and let the normal exit set `ERROR_SUCCESS`;
-   the relevant code is `dll/win32/setupapi/install.c:2215-2258`.
+   Yes: skip `InstallOneService` for an empty service name and let the normal
+   exit set `ERROR_SUCCESS`. The prototype below proves it.
 3. **Are they supporting this use case?**
-   Yes in principle:
-   ReactOS ships setupapi and a Windows-compatible device installer;
-   Microsoft documents `AddService = ,2` for devices with no function driver,
-   and Jira CORE-9398 and CORE-9406 show prior work on `.Services` handling.
-   No documentation excluding driverless INF installs was found.
+   Yes in principle: ReactOS ships SetupAPI and a Windows-compatible device
+   installer, Microsoft documents `AddService = ,2`, and CORE-9398 and CORE-9406
+   show prior work on `.Services` handling.
 4. **Would the repo welcome our contribution?**
-   With conditions.
-   `CONTRIBUTING.md` accepts pull requests and patches,
-   but requires a real legal name and email,
-   forbids AI-written pull request descriptions and commit messages,
-   and requires other AI-generated text such as Jira issue text to be labeled and quoted.
-   A human filer who discloses the AI-assisted text could satisfy this;
-   an automated posting by this run does not.
-   No trust or blocklist system was found in `.github/` or `CONTRIBUTING.md`;
-   the filer should re-check the live repository on the day of posting.
+   With conditions: `CONTRIBUTING.md` accepts PRs and patches, requires a real
+   legal name and email, forbids AI-written PR descriptions and commit messages,
+   and requires other AI-generated text such as Jira issue text to be clearly
+   labelled in a quote block or `<details>`. A human poster who discloses the
+   AI text satisfies this. No trust or blocklist system was found in `.github/`
+   or `CONTRIBUTING.md`; the filer should re-check on the day of posting.
+   The live Jira create-issue form is behind login, so its required fields were
+   not inspected; ReactOS's public File Bugs page asks for step-by-step
+   reproduction, VM configuration, tested version, application version if any,
+   screenshot for graphical bugs, and debug log for crashes.
 5. **Will they likely fix it?**
-   Plausible.
-   No documented won't-fix or non-goal was found,
-   no duplicate Jira issue exists,
-   no open pull request touches the code path,
-   and the newest `install.c` commit is the 2025 refactor.
-   Absence of signal is not a failure.
+   Plausible: no documented won't-fix or non-goal, no duplicate issue, no open
+   PR in the path, and the newest `install.c` commit is the 2025 refactor.
 6. **Have we prototyped a minimal fix compatible with their architecture?**
-   No verified prototype.
-   A minimal source diff is drafted under "Suggested fix" in the draft,
-   but it was not compiled or run because this run has no ReactOS build
-   toolchain and cannot rebuild `setupapi.dll` for the guest.
-   On this constraint the audit fails,
-   so the draft stays **do not file as-is**.
+   Yes. The single-hunk patch under "Patched `setupapi.dll` prototype" was
+   compiled with the ReactOS GCC amd64 toolchain and run in an mvm guest of the
+   tested nightly; the dynamic probe loaded the patched DLL from beside it and
+   changed `install Test.Services` from `1 err=87` to `1 err=0`.
+   All six constraints hold.
 
 ### Risk to the poster
 
 Filing puts a real person's account in front of strangers.
-An agent-written report that a maintainer judges low-effort can expose the poster to trust or blocklist systems,
-and a denouncement can follow that person to other projects.
-ReactOS's `CONTRIBUTING.md` also forbids human-written-looking AI text
-in pull request descriptions and commit messages and requires disclosure for issue text.
-Filing is the poster's decision;
-this record makes no recommendation to file.
+An agent-written report that a maintainer judges low-effort can expose the poster
+to trust or blocklist systems, and a denouncement can follow that person to other
+projects.
+A reproduction repository, source trace and compiled prototype lower that risk
+and do not remove it.
+ReactOS's `CONTRIBUTING.md` also forbids human-written-looking AI text in PR
+descriptions and commit messages and requires disclosure for Jira issue text.
+Filing is the poster's decision; the prepared report is recommended for posting
+with this risk next to it.
 
 ### Readiness check
 
-Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb`.
+Checked on 2026-12-19 against commit
+`a9f9b6b3564265852255ed984eca1db303a785bb` and the public reproduction repository.
 
 1. **Reproduce on latest release and every other maintained major line**:
-   not run for release lines;
-   only the nightly build `0.4.17-dev-1443-ga9f9b6b` x64 debug was probed because the brief fixes this build.
+   runtime not run for release ISO lines;
+   read `0.4.16-release`'s `dll/win32/setupapi/install.c` and it has the same code path.
+   The only line probed and CI-tested is the x64 MSVC debug nightly
+   `0.4.17-dev-1443-ga9f9b6b`, which the brief fixes.
 2. **Read prior art in the code the bug touches**:
-   run;
-   read CORE-9398,
-   CORE-9406,
-   the 2025 `install.c` refactor `49a55a099e`,
-   and Wine's test.
+   run; CORE-9398, CORE-9406, `49a55a099e`, Wine's test and the 0.4.16 source were read.
 3. **Fit the target's intake**:
-   partially run;
-   read `CONTRIBUTING.md` and `.github/PULL_REQUEST_TEMPLATE.md`.
-   Jira's live issue form was not inspected because no posting or account action is allowed.
-   Fields only the poster can answer:
-   Jira account,
-   real legal name and email,
-   and whether to file a Jira issue or pull request under ReactOS's policy.
+   run as far as login-free access allows;
+   read `CONTRIBUTING.md`, `.github/PULL_REQUEST_TEMPLATE.md`, File Bugs wiki and
+   the Jira project metadata; the live create-issue form requires login and was not inspected.
+   Fields only the poster can answer: Jira account, real legal name and email,
+   and whether to post as Jira issue or also as a pull request.
 4. **Read what automation does to a new filing**:
-   not run because no posting is allowed and GitHub issues are disabled;
-   Jira triage automation was not inspected.
-5. **Re-run duplicate search,
-   work-in-progress check and trust-system search on the day**:
-   duplicate and work-in-progress searches run on 2026-12-19 with results
-   under "Duplicate and work-in-progress search";
-   cited code confirmed present at `a9f9b6b3564265852255ed984eca1db303a785bb`;
-   trust-system check inspected the `.github/` listing and `CONTRIBUTING.md` and found no vouch or blocklist file.
+   GitHub `.github/workflows/labeler.yml` labels PRs by path and `stale.yml`
+   closes stale PRs; Jira triage automation was not inspected without login.
+5. **Re-run duplicate search, work-in-progress check and trust-system search**:
+   run on 2026-12-19; queries and results are under "Duplicate and work-in-progress search",
+   the cited code is present at the tested commit, and no trust or blocklist file was found.
 6. **Run the draft's reproduction exactly as written**:
-   the Verification probe was run exactly as recorded on 2026-12-19 in guest `reactos-se-a`.
-   The shorter draft snippet was not compiled or rerun separately.
+   run; the workflow in the public reproduction repository ran exactly as committed
+   and failed on the assertion step in two runs, links above.
 7. **Make the reproduction runnable by others**:
-   not run;
-   creating a private or public repository in any account needs the owner's permission,
-   which this run does not have,
-   so no clean-runner workflow or two CI runs exist.
+   run; public repository created and made public on 2026-12-19,
+   pins the archive by SHA-256, boots under QEMU with KVM, verifies `/dev/kvm`,
+   and has two red runs on the assertion step.
 8. **State the verdict with its evidence**:
-   not ready to file.
-   Constraint 6 lacks a verified prototype,
-   and readiness item 7 cannot run without the owner's permission.
-   Any posting remains the poster's decision and carries the risk stated under "Risk to the poster".
+   recommended for the poster to post, with the risk above; the draft's tested version
+   is the nightly, and release-line runtime reproduction remains unrun.
 
-### Draft issue
+### Final text to post
 
-Marked **do not file as-is** because constraint 6 is not met and the readiness items are open.
+ReactOS Jira fields: project CORE, issue type Bug, component Setup,
+affects version 0.4.17, summary from the title below.
+The poster must review the reproduction, source trace, prototype and workaround checks
+before posting and keep the AI disclosure intact.
 
 ~~~md
 # ReactOS 0.4.17-dev-1443-ga9f9b6b SetupAPI returns success but leaves ERROR_INVALID_PARAMETER for AddService=,2
 
-Labels: setupapi, INF, Windows-compatibility (ReactOS tracks issues in Jira; GitHub issues are disabled).
+**Summary**
 
-## Summary
-
-On ReactOS build 0.4.17-dev-1443-ga9f9b6b (commit a9f9b6b3564265852255ed984eca1db303a785bb),
-an INF `.Services` section containing the Windows NULL-driver line `AddService=,2` makes
-`SetupInstallServicesFromInfSectionExW` return success while leaving `GetLastError()` at
-`ERROR_INVALID_PARAMETER` (87). Windows documents `AddService = ,2` for devices that need no
-function driver, and Wine's test expects success with `ERROR_SUCCESS`.
-An explicit empty third field, `AddService=,2,`, fails with
+On ReactOS 0.4.17-dev-1443-ga9f9b6b x64 debug
+(commit a9f9b6b3564265852255ed984eca1db303a785bb),
+an INF `.Services` section containing the Windows NULL-driver line `AddService=,2`
+makes `SetupInstallServicesFromInfSectionExW` return success while leaving
+`GetLastError()` at `ERROR_INVALID_PARAMETER` (87). Windows documents `AddService = ,2`
+for devices with no function driver, and Wine's setupapi test expects success with
+`ERROR_SUCCESS`. An explicit empty third field, `AddService=,2,`, fails with
 `ERROR_BAD_SERVICE_INSTALLSECT` (0xE0000217).
-An absent `.Services` section returns `ERROR_SECTION_NOT_FOUND` (0xE0000101), which
-`SetupDiInstallDevice` tolerates.
 
-## Source trace
+**Reproduction**
+
+A clean-runner reproduction repository boots the pinned nightly under QEMU with KVM,
+installs it unattended, runs a small PE probe, and fails on the assertion step:
+<https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction>.
+It holds the INF below, the probe source and the workflow. Two runs on the current commit
+fail with `setupapi=C:\ReactOS\system32\setupapi.dll` and
+`install Test.Services=1 err=87` where `install Test.Services=1 err=0` is expected.
+
+To reproduce manually, put this INF at `C:\mvm\t.inf` in an installed guest of that build:
+
+```inf
+[Version]
+Signature="$Chicago$"
+[Test.Services]
+AddService=,2
+```
+
+Run a PE program that calls
+`SetupInstallServicesFromInfSectionExW(inf, L"Test.Services", 0, 0, 0, 0, 0)`
+after `SetLastError(0xdeadbeef)`. Observed: returns 1, `GetLastError()` is 87.
+Expected: returns nonzero success and `GetLastError()` is `ERROR_SUCCESS`.
+
+**Source trace**
 
 `SetupDiInstallDevice` appends `.Services` and calls
 `SetupInstallServicesFromInfSectionExW`
@@ -719,48 +821,25 @@ In `install.c`, the failed third-field read jumps to `done` while `ret` still ho
 `SetupGetIntField`'s `TRUE`, skipping the block that sets `ERROR_SUCCESS`
 ([install.c:2215-2232](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2215-L2232),
 [install.c:2251-2260](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2251-L2260)).
-An empty third field makes `InstallOneService` fail with
-`ERROR_BAD_SERVICE_INSTALLSECT`
+An empty third field makes `InstallOneService` fail with `ERROR_BAD_SERVICE_INSTALLSECT`
 ([install.c:1844-1857](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L1844-L1857)).
 Windows documents the NULL driver as `AddService = ,2`
 ([inf-addservice-directive.md:46-49](https://github.com/MicrosoftDocs/windows-driver-docs/blob/cc7652d7359169fcb6e87c7da52377b5b9f6932f/windows-driver-docs-pr/install/inf-addservice-directive.md#L46-L49)).
 Wine expects success and `ERROR_SUCCESS`
 ([tests/install.c:618-628](https://github.com/wine-mirror/wine/blob/c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32/dlls/setupapi/tests/install.c#L618-L628)).
 
-## Reproduction
+**Suggested fix**
 
-Create a ReactOS x64 debug guest from build 0.4.17-dev-1443-ga9f9b6b, put this INF at
-`C:\mvm\t.inf`, and run a PE program that calls
-`SetupInstallServicesFromInfSectionExW(inf, L"Test.Services", 0, 0, 0, 0, 0)`:
-
-```inf
-[Version]
-Signature="$Chicago$"
-[Test.Services]
-AddService=,2
-```
-
-The full C harness, import definitions, commands and recorded output are in the
-Verification section of
-`doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`
-in this repository.
-
-Observed on 2026-12-19: `SetupInstallServicesFromInfSectionExW` returns 1 and
-`GetLastError()` is 87.
-
-## Suggested fix
-
-Skip the line when field 1 is empty (the NULL service), and let the normal
-exit set `ERROR_SUCCESS`. The untested minimal diff against
-`dll/win32/setupapi/install.c:2215-2238` is:
+Skip `AddService` lines whose field 1 is empty, freeing `ServiceName` and advancing
+to the next matching line, so the normal exit sets `ERROR_SUCCESS`. The diff was
+compiled in the ReactOS GCC amd64 tree and tested in an mvm guest of the nightly with
+`GetModuleFileNameW` confirming the patched DLL loaded from beside the probe; it
+changed `install Test.Services` from `1 err=87` to `1 err=0`.
 
 ```diff
 --- a/dll/win32/setupapi/install.c
 +++ b/dll/win32/setupapi/install.c
 @@
-         ret = SetupFindFirstLineW(InfHandle, SectionName, AddService, &ContextService);
-         while (ret)
-         {
              if (!GetStringField(&ContextService, 1, &ServiceName))
                  goto done;
  
@@ -773,16 +852,28 @@ exit set `ERROR_SUCCESS`. The untested minimal diff against
 +            }
 +
              ret = SetupGetIntField(
+                 &ContextService,
+                 2, /* Field index */
 ```
-~~~
 
-[devinst-actual]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5748-L5754
-[devinst-services]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902
-[parser-comma]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L745-L751
-[parser-field]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L262-L276
-[parser-string]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/parser.c#L1909-L1928
-[install-loop]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2215-L2232
-[install-exit]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L2251-L2260
-[install-service]: https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/install.c#L1844-L1857
-[ms-docs]: https://github.com/MicrosoftDocs/windows-driver-docs/blob/cc7652d7359169fcb6e87c7da52377b5b9f6932f/windows-driver-docs-pr/install/inf-addservice-directive.md#L46-L49
-[wine-test]: https://github.com/wine-mirror/wine/blob/c8cb72863a2413b76c292ed9f2bd79cfcd1ecb32/dlls/setupapi/tests/install.c#L618-L628
+**Workaround checks**
+
+Omitting the `.Services` section altogether was verified: an absent section returns
+`ERROR_SECTION_NOT_FOUND`, which `SetupDiInstallDevice` resets to `ERROR_SUCCESS`
+([devinst.c:5885-5902](https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/dll/win32/setupapi/devinst.c#L5885-L5902)).
+Its tradeoff is that a direct caller of `SetupInstallServicesFromInfSectionExW`
+still receives a failure return and the INF omits the documented Windows association.
+
+**AI assistance disclosure**
+
+<details>
+<summary>AI-generated technical report</summary>
+
+The technical details, reproduction harness, source trace and prototype patch below were
+written with an AI coding assistant (Pi). Before posting I reviewed them and verified
+the reproduction in <https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction>,
+the source trace against commit `a9f9b6b3564265852255ed984eca1db303a785bb`, the compiled
+prototype in an mvm guest of the nightly, and the omitted-`.Services` workaround.
+
+</details>
+~~~
