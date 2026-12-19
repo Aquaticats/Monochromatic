@@ -15,6 +15,7 @@ use crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_cra
 };
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::remove;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::fixture_zfs_binding_record::{
+    CLONE_DATASET,
     RegisteredSlot,
     a_registered_slot,
     publish_under,
@@ -25,6 +26,12 @@ use crate::making_and_mounting_a_worktree_clone::reading_the_datasets_zfs_mounts
     row,
 };
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_git_commands::with_no_account_setting::git;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture_repository_makers::repository;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::{
+    fixture,
+    git_context,
+};
+use crate::extra_working_folders_for_one_project::reading_attribute_files_and_proving_removal_cleanliness::the_slots_cleanliness::TheLiveCleanliness;
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{
     CleanRefusal,
     CleanRefusalKind,
@@ -1625,6 +1632,106 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
         "a control's own pool answer reports what a removal would prove and lose"
     );
     remove(fixture.common_dir.parent().expect("the fixture root"));
+}
+
+/// What:
+///  A bound slot whose registration holds no index and whose checked-out files match `HEAD`
+///  is not refused by the cleanliness sentence,
+///  and reaches the removal's own reads.
+/// Why:
+///  The cleanliness proof runs before the removal on a mounted managed clone,
+///  and an add cut off before its index was published leaves checked-out files without an index (issue 7002),
+///  which the earlier proof refused as unreadable.
+#[test]
+fn an_indexless_worktree_matching_head_is_not_refused_by_the_bound_slots_cleanliness() {
+    let root: PathBuf = fixture("removal-of-indexless-bound-slot");
+    let repository_path: PathBuf = repository(root.as_path(), "repo");
+    std::fs::write(repository_path.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(repository_path.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        repository_path.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=tracked",
+            "--",
+            "tracked.txt",
+        ],
+    );
+    let slot_path: PathBuf = root.join("slot");
+    git(
+        repository_path.as_path(),
+        &[
+            "worktree",
+            "add",
+            "--quiet",
+            "-b",
+            "side",
+            slot_path.to_str().expect("the fixture path is text"),
+        ],
+    );
+    let common: PathBuf = repository_path.join(".git");
+    let registration: PathBuf = common.join("worktrees").join("slot");
+    let pointer: Vec<u8> = std::fs::read(slot_path.join(".git")).expect("the pointer reads");
+    publish_under(
+        common.as_path(),
+        &record_naming(
+            Phase::Filled,
+            slot_path.as_path(),
+            registration.as_path(),
+            Some(pointer),
+        ),
+        "slot",
+    );
+    std::fs::remove_file(registration.join("index").as_path())
+        .expect("the index is taken away before it was published");
+    let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
+        row(1, 0, "/", "/", "zfs", "tank/ROOT"),
+        row(
+            40,
+            1,
+            "/",
+            slot_path.to_str().expect("a text path"),
+            "zfs",
+            CLONE_DATASET,
+        ),
+    ]);
+    let intents: ScriptedIntent = no_intent_asked();
+    let sources: SlotReadingSources<'_> = SlotReadingSources {
+        mounts: &mounts,
+        intents: &intents,
+    };
+    let context = git_context();
+    let cleanliness = TheLiveCleanliness {
+        context: &context,
+    };
+    let answer: BoundSlotRemovalAnswer = the_removal_with(
+        &TheSlotRemoval {
+            target: slot_path.as_path(),
+            common_dir: common.as_path(),
+            force: RemovalForce::none(),
+            cleanliness: &cleanliness,
+            forced_arm: &crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::an_arm_that_ends_nothing::TheArmThatEndsNothing,
+        },
+        &TheRemovalsReadings {
+            reads: RemovalReads::Unreadable(NO_POOL_WAS_ASKED),
+            sources: &sources,
+        },
+    )
+    .expect("a filled record mounted at its slot is the bound removal's");
+    assert!(
+        !answer.stderr.contains("`git worktree remove` is refused"),
+        "an indexless worktree matching HEAD is not refused for cleanliness: {}",
+        answer.stderr
+    );
+    assert!(
+        answer
+            .stderr
+            .contains("the removal's lineage proof could not run"),
+        "the removal reaches its own reads: {}",
+        answer.stderr
+    );
+    remove(root.as_path());
 }
 
 /// What:

@@ -143,6 +143,58 @@ fn a_cut_off_add_whose_folder_holds_only_its_git_file_has_no_hidden_edits() {
 }
 
 /// What:
+///  An indexless worktree whose checked-out files match `HEAD` has no hidden edit,
+///  and a changed tracked file keeps it and is named.
+/// Why:
+///  An add cut off before its index was published leaves checked-out files without an index (issue 7002),
+///  and only comparing them with `HEAD` tells their clean state from a person's edit.
+#[test]
+fn an_indexless_worktree_with_checked_out_files_has_no_hidden_edits_until_one_is_changed() {
+    let fixture_path: PathBuf = fixture("hidden-edits-checked-out-files");
+    let repository_path: PathBuf = repository(fixture_path.as_path(), "repo");
+    std::fs::write(repository_path.join("tracked.txt"), b"tracked\n").expect("a tracked file");
+    git(repository_path.as_path(), &["add", "--", "tracked.txt"]);
+    git(
+        repository_path.as_path(),
+        &[
+            "commit",
+            "--quiet",
+            "--message=tracked",
+            "--",
+            "tracked.txt",
+        ],
+    );
+    git(
+        repository_path.as_path(),
+        &["worktree", "add", "--quiet", "-b", "topic", "../topic"],
+    );
+    let worktree: PathBuf =
+        std::fs::canonicalize(fixture_path.join("topic")).expect("the worktree's canonical path");
+    let common: PathBuf = std::fs::canonicalize(repository_path.join(".git"))
+        .expect("the common Git directory's canonical path");
+    let admin: PathBuf = common.join("worktrees").join("topic");
+    std::fs::remove_file(admin.join("index").as_path())
+        .expect("the index is taken away before it was published");
+    let made: ARegisteredWorktreeWithoutAnIndex = ARegisteredWorktreeWithoutAnIndex {
+        fixture: fixture_path,
+        worktree,
+        common,
+        admin,
+    };
+    assert_eq!(
+        hidden_edits_of(&made),
+        Ok(Vec::new()),
+        "an indexless worktree whose files match HEAD has no hidden edit"
+    );
+    std::fs::write(made.worktree.join("tracked.txt").as_path(), b"changed\n")
+        .expect("the tracked file is changed");
+    let refused: String =
+        hidden_edits_of(&made).expect_err("a changed tracked file keeps the worktree");
+    assert!(refused.contains("tracked.txt"), "{refused}");
+    remove(made.fixture.as_path());
+}
+
+/// What:
 ///  A file of any kind beside the `.git` file keeps the worktree,
 ///  and the refusal names that file.
 /// Why:

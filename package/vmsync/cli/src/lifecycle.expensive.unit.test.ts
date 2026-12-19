@@ -6,7 +6,7 @@
  unit tests are included only when the package task opts into them.
  
  Uses mvm to create ephemeral VMs, pushes the rolldown-bundled vmsync
- entry point via virtiofs, installs mise and Node inside each guest,
+ entry point via virtiofs, installs Node inside each guest,
  and exercises subcommands against real disk images.
  
  Run via: `pants --no-pantsd export-codegen //package/vmsync/cli:test.e2e`
@@ -57,6 +57,12 @@ const PUSH_ARROW = ' -> ';
 
 /** Text `mvm push` prints after that guest path, naming the VM it landed in. */
 const PUSH_IN_VM = ' in VM ';
+
+/**
+ The Node version `chromapm.lock.json` locks on the workstation.
+ The bundle is built by that release, so each guest runs the same Node release.
+ */
+const NODE_VERSION = '26.15.1';
 
 /**
  Guest path the vmsync bundle is reachable at when `mvm push` reports no path,
@@ -214,9 +220,9 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
     command: 'getent passwd "$(id -un)" | cut -d: -f6',
   },)).trim();
 
-  /** Shell preamble to set HOME to the guest account's home and activate mise-managed Node. */
-  const MISE =
-    `export HOME=${guestHome} && eval "$(${guestHome}/.local/bin/mise activate bash)"`;
+  /** Shell preamble to set HOME to the guest account's home and put the installed Node on PATH. */
+  const NODE =
+    `export HOME=${guestHome} && export PATH=/opt/node/bin:$PATH`;
 
   // Push the rolldown bundle. Without virtiofsd the guest-agent route needs an
   // absolute guest path; with virtiofs the command returns the mounted path.
@@ -235,9 +241,9 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
    All commands use sudo for consistent HOME since import requires
    root for qemu-nbd, and non-root commands must read data from the same location.
    */
-  const VMSYNC = `${MISE} && sudo -E "$(which node)" ${BUNDLE}`;
+  const VMSYNC = `${NODE} && sudo -E "$(which node)" ${BUNDLE}`;
 
-  // Install the runtime library the mise-managed Node needs before Node starts.
+  // Install the runtime library Node needs before Node starts.
   await execInVm({
     vmName: VM,
     command:
@@ -245,17 +251,19 @@ if (process.env.VMSYNC_E2E_GUEST !== 'windows') {
     timeout: EXEC_TIMEOUT_MS,
   },);
 
-  // Install mise, then use mise to install Node (handles arch detection).
-  // guest-exec runs without login shell so HOME is unset; export it explicitly.
+  // Install the Node release the workstation lock names, so the guest runs the bundle on the same runtime.
+  const nodeArchiveUrl =
+    `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-linux-x64.tar.gz`;
   await execInVm({
     vmName: VM,
-    command:
-      `export HOME=${guestHome} && curl -fsSL https://mise.jdx.dev/install.sh | sh`,
-    timeout: EXEC_TIMEOUT_MS,
-  },);
-  await execInVm({
-    vmName: VM,
-    command: `export HOME=${guestHome} && ${guestHome}/.local/bin/mise use -g node@latest`,
+    command: [
+      'set -eu',
+      `curl -fsSL ${nodeArchiveUrl} -o /tmp/node.tar.gz`,
+      'sudo mkdir -p /opt/node',
+      'sudo tar -xzf /tmp/node.tar.gz -C /opt/node --strip-components=1',
+      'rm /tmp/node.tar.gz',
+    ]
+      .join('; ',),
     timeout: EXEC_TIMEOUT_MS,
   },);
 
@@ -389,20 +397,14 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
    */
   const BUNDLE = String.raw`Z:\index.mjs`;
 
-  /** Full path to mise binary installed at test runtime. */
-  const TOOL_INSTALLER_BIN = String.raw`C:\Users\Administrator\.local\bin\mise.exe`;
-
   /**
-   PowerShell preamble to activate mise-managed Node.
-   Uses `mise which node | Split-Path` to get the bin directory because
-   `mise where` returns the install root (missing the `bin` subdirectory).
-   Guest agent runs as SYSTEM so mise installs to systemprofile, which is fine.
+   PowerShell preamble to put the installed Node on PATH.
+   The guest agent runs as SYSTEM, so Node is installed under Program Files for every account.
    */
-  const MISE =
-    `$env:PATH = ((& "${TOOL_INSTALLER_BIN}" which node 2>$null) | Split-Path) + ";" + $env:PATH`;
+  const NODE = String.raw`$env:PATH = "C:\Program Files\nodejs;" + $env:PATH`;
 
-  /** Guest command to run vmsync via mise-managed Node on Windows. */
-  const VMSYNC = `${MISE}; node ${BUNDLE}`;
+  /** Guest command to run vmsync via Node on Windows. */
+  const VMSYNC = `${NODE}; node ${BUNDLE}`;
 
   // beforeAll setup
   await safeDestroy(VM,);
@@ -414,7 +416,7 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
   // Push the rolldown bundle via virtiofs (instant)
   await mvm({ args: ['push', VM, BUNDLE_PATH, 'index.mjs',], },);
 
-  // Install Visual C++ runtime (required by mise.exe, not present on Server Core).
+  // Install Visual C++ runtime, which Windows Server Core lacks.
   await execInVm({
     vmName: VM,
     command: [
@@ -428,38 +430,23 @@ if (process.env.VMSYNC_E2E_GUEST !== 'linux') {
     timeout: EXEC_TIMEOUT_MS,
   },);
 
-  // Download and install mise at test runtime.
-  // Resolves the latest version tag via GitHub redirect, then downloads
-  // the versioned zip to ensure we always get the actual latest release.
+  // Install the Node release the workstation lock names, so the guest runs the bundle on the same runtime.
+  const nodeArchiveUrl =
+    `https://nodejs.org/dist/v${NODE_VERSION}/node-v${NODE_VERSION}-win-x64.zip`;
+  const nodeFolder = `node-v${NODE_VERSION}-win-x64`;
   await execInVm({
     vmName: VM,
     command: [
       '$ProgressPreference = "SilentlyContinue"',
-      String.raw`$env:HOME = "C:\Users\Administrator"`,
-      String.raw`$dir = "C:\Users\Administrator\.local\bin"`,
-      'New-Item -ItemType Directory -Path $dir -Force | Out-Null',
-      '$r = Invoke-WebRequest -Uri "https://github.com/jdx/mise/releases/latest" -MaximumRedirection 0 -UseBasicParsing -ErrorAction SilentlyContinue',
-      '$version = ($r.Headers.Location -split "/tag/")[1]',
-      '$url = "https://github.com/jdx/mise/releases/download/$version/mise-$version-windows-x64.zip"',
-      String
-        .raw`Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\mise.zip" -UseBasicParsing`,
-      String
-        .raw`Expand-Archive -Path "$env:TEMP\mise.zip" -DestinationPath "$env:TEMP\mise" -Force`,
-      String
-        .raw`Copy-Item "$env:TEMP\mise\mise\bin\mise.exe" (Join-Path $dir "mise.exe") -Force`,
-      String.raw`Remove-Item "$env:TEMP\mise.zip","$env:TEMP\mise" -Recurse -Force`,
+      `$url = "${nodeArchiveUrl}"`,
+      String.raw`Invoke-WebRequest -Uri $url -OutFile "$env:TEMP\node.zip" -UseBasicParsing`,
+      String.raw`Expand-Archive -Path "$env:TEMP\node.zip" -DestinationPath "$env:TEMP\node" -Force`,
+      String.raw`$dir = "C:\Program Files\nodejs"`,
+      String.raw`New-Item -ItemType Directory -Path $dir -Force | Out-Null`,
+      String.raw`Copy-Item "$env:TEMP\node\${nodeFolder}\*" $dir -Recurse -Force`,
+      String.raw`Remove-Item "$env:TEMP\node.zip","$env:TEMP\node" -Recurse -Force`,
     ]
       .join('; ',),
-    timeout: EXEC_TIMEOUT_MS,
-  },);
-
-  // Use mise to install Node (handles arch detection).
-  // ErrorActionPreference=Continue prevents PowerShell from treating
-  // mise's stderr progress output as a terminating error.
-  await execInVm({
-    vmName: VM,
-    command:
-      `$ErrorActionPreference = "Continue"; & "${TOOL_INSTALLER_BIN}" use -g node@latest 2>$null; exit $LASTEXITCODE`,
     timeout: EXEC_TIMEOUT_MS,
   },);
 

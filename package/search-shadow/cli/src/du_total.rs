@@ -84,7 +84,7 @@ use filesystem_walk::{
 /// root test and nested-root finder.
 use mount_points::{
     Place,
-    has_partial_mount_below,
+    has_uncounted_partial_mount_below,
     is_filesystem_root,
     is_partial_mount,
     nested_mount_points,
@@ -185,7 +185,7 @@ pub fn answer_du_total(
         let device_root: bool = is_filesystem_root(&place).ok()?;
         let partial_self: bool = is_partial_mount(&place, &mounts).ok()?;
         let is_root: bool = device_root && !partial_self;
-        if is_root && has_partial_mount_below(&place, &mounts).ok()? {
+        if is_root && has_uncounted_partial_mount_below(&place, &mounts).ok()? {
             return None;
         }
         let nested: Vec<PathBuf> = nested_mount_points(&place, &mounts).ok()?;

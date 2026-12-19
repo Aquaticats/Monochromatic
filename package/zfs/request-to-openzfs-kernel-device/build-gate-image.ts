@@ -179,7 +179,7 @@ function copyCrates(context: string): void {
  this script could not rebuild.
  */
 function baseImage(given: string | undefined): string {
-  const printed = capture('mise', ['run', '//package/git-policy/cli:test:git-image'], repoRoot());
+  const printed = capture('pants', ['--no-pantsd', 'run', '//package/git-policy/cli:test.git-image'], repoRoot());
   const match = /(?:Built|Found) the gate base (\S+)/.exec(printed);
   const tag = match?.[1];
   if (tag === undefined || tag === '')
@@ -187,7 +187,7 @@ function baseImage(given: string | undefined): string {
   if (given !== undefined && given !== '' && given !== tag)
     throw new Error(
       `--base names ${given}, and the wrapper's resolver prints ${tag} ` +
-        `(pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image); drop --base or pass the tag it prints`,
+        `(pants --no-pantsd run //package/git-policy/cli:test.git-image); drop --base or pass the tag it prints`,
     );
   return tag;
 }
