@@ -167,7 +167,8 @@ fn replaced_locations_compare_whole_components() {
     assert_eq!(replaced_location(Path::new("/proc/1")), None);
 }
 
-/// A project whose state lies inside it, below `.cache`,
+/// A project whose state lies inside it,
+///  below `.cache`,
 ///  bubblewrap applies mounts in order and a later one covers an earlier one,
 ///  so the writable state bind must come after the read-only project bind or the server could not write its own state.
 #[test]
