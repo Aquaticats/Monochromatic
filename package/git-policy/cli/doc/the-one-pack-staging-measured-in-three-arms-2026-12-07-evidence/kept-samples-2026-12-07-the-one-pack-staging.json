@@ -1,6 +1,6 @@
 {
- "binary": "/home/ubuntu/bins/branch",
- "binary_before": "/home/ubuntu/bins/main-tip",
+ "binary": "~/bins/branch",
+ "binary_before": "~/bins/main-tip",
  "spread_rounds": 2,
  "paired_rounds": 3,
  "plant_milliseconds": 0.0,

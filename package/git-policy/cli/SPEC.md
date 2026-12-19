@@ -17426,7 +17426,7 @@ Before this rule such a server held a push for ever:
 the audit of `0.6.1-alpha.12` recorded it as F14 for a server that drips its answer,
 and the audit of `0.6.1-alpha.14` recorded it as F3 for a server whose `pre-receive` hook never
 returns while its keepalive moves five bytes every five seconds
-(`/home/user/temp/agent/sonnet-audits/alpha-14-commit-landing-service-push-and-changeover/report.md`,
+(`~/temp/agent/sonnet-audits/alpha-14-commit-landing-service-push-and-changeover/report.md`,
 `src/running_the_real_git_program/running_a_push_and_stopping_it_when_it_stalls/push_minimum_rate.rs`).
 
 What is counted:

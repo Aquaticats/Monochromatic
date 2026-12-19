@@ -13,6 +13,7 @@
 //! // expect(finishAndRemove('/tmp/half')).toEqual(['git -C /tmp/half reset --no-enforce-worktree --hard --no-recurse-submodules', ...]);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     finish_and_remove,
     finish_or_remove_sentence,
@@ -28,17 +29,21 @@ use std::path::Path;
 #[test]
 fn a_plain_path_is_printed_bare_with_the_hatch_after_the_subcommand() {
     let (finish, remove): (String, String) =
-        finish_and_remove(Path::new("/home/person/half-added"));
+        finish_and_remove(Path::new(control_home("person", "half-added")));
     assert_eq!(
         finish,
         format!(
-            "git -C /home/person/half-added reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules"
+            "git -C {} reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules",
+            control_home("person", "half-added")
         ),
         "the hatch is where the wrapper reads it, the submodule recursion is the ladder's own, and the path is bare"
     );
     assert_eq!(
         remove,
-        "git worktree remove --force -- /home/person/half-added"
+        format!(
+            "git worktree remove --force -- {}",
+            control_home("person", "half-added")
+        )
     );
 }
 
@@ -46,11 +51,13 @@ fn a_plain_path_is_printed_bare_with_the_hatch_after_the_subcommand() {
 /// so the printed command passes one argument and the shell runs nothing else.
 #[test]
 fn a_path_that_needs_quoting_is_quoted() {
-    let (finish, _remove): (String, String) = finish_and_remove(Path::new("/home/person/a b'c"));
+    let (finish, _remove): (String, String) =
+        finish_and_remove(Path::new(control_home("person", "a b'c")));
     assert_eq!(
         finish,
         format!(
-            "git -C '/home/person/a b'\\''c' reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules"
+            "git -C '{}'\\''c' reset {WORKTREE_ENFORCEMENT_ESCAPE_HATCH} --hard --no-recurse-submodules",
+            control_home("person", "a b")
         ),
         "a space and a quote are read back as one word"
     );
@@ -60,7 +67,8 @@ fn a_path_that_needs_quoting_is_quoted() {
 /// so the person is not told to lose work without warning.
 #[test]
 fn the_sentence_says_what_the_reset_discards() {
-    let sentence: String = finish_or_remove_sentence(Path::new("/home/person/half-added"));
+    let sentence: String =
+        finish_or_remove_sentence(Path::new(control_home("person", "half-added")));
     assert!(
         sentence.contains("discarding whatever that worktree holds"),
         "the sentence warns about what the reset discards: {sentence}"
@@ -70,7 +78,13 @@ fn the_sentence_says_what_the_reset_discards() {
         "the sentence names the hatch that makes the reset run: {sentence}"
     );
     assert!(
-        sentence.contains("git worktree remove --force -- /home/person/half-added"),
+        sentence.contains(
+            format!(
+                "git worktree remove --force -- {}",
+                control_home("person", "half-added")
+            )
+            .as_str()
+        ),
         "the sentence names the command that removes the worktree instead: {sentence}"
     );
 }

@@ -77,7 +77,7 @@ export const storePool = 'git-policy-cli-store';
 /**
  The file-backed vdev the store's pool stands on.
  */
-export const storePoolImage = '/home/git-policy-cli-store-fixture/store.img';
+export const storePoolImage = '/var/lib/git-policy-cli-store-fixture/store.img';
 
 /**
  The dataset the store's path is mounted from.
@@ -114,12 +114,12 @@ export const delegationPool = 'git-policy-cli-delegation';
 /**
  The image the delegation arm's pool stands on.
  */
-export const delegationImage = '/home/git-policy-cli-delegation.img';
+export const delegationImage = '/var/lib/git-policy-cli-delegation.img';
 
 /**
  The checkout the delegation arm mounts its own dataset at.
  */
-export const delegationCheckout = '/home/delegation-checkout';
+export const delegationCheckout = '/var/lib/delegation-checkout';
 
 /**
  The account the guest image creates, which the design delegates to.

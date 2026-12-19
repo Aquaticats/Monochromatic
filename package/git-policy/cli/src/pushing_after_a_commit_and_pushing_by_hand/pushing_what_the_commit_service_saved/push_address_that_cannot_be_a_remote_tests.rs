@@ -10,6 +10,7 @@
 //! and a release that words Git's refusal differently is shown to end no plan.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::{
     Path,
     PathBuf,
@@ -35,7 +36,12 @@ const A_NAME_THAT_HOLDS_NO_REPOSITORY: &str = "fatal: 'DISABLED' does not appear
 /// and Git words it exactly as it words a name below the worktree:
 /// the words alone cannot tell the two apart,
 /// which is why the shape of the address is read as well.
-const A_PATH_THAT_IS_NOT_THERE: &str = "fatal: '/home/x/backup.git' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n";
+fn a_path_that_is_not_there() -> String {
+    return format!(
+        "fatal: '{}' does not appear to be a git repository\nfatal: Could not read from remote repository.\n\nPlease make sure you have the correct access rights\nand the repository exists.\n",
+        control_home("x", "backup.git")
+    );
+}
 
 /// What:
 ///  The words of a stall,
@@ -97,8 +103,8 @@ fn the_refusal_is_read_only_for_the_address_it_names() {
         "DISABLED"
     ));
     assert!(names_no_repository(
-        A_PATH_THAT_IS_NOT_THERE,
-        "/home/x/backup.git"
+        a_path_that_is_not_there().as_str(),
+        control_home("x", "backup.git")
     ));
     assert!(
         !names_no_repository(A_NAME_THAT_HOLDS_NO_REPOSITORY, "not-a-remote"),
@@ -129,14 +135,14 @@ fn the_journal_line_names_the_address_the_proof_and_the_cause() {
     let line: String = journal_line(
         "refs/heads/main",
         "0123456789abcdef0123456789abcdef01234567",
-        PathBuf::from("/home/x/clone").as_path(),
+        PathBuf::from(control_home("x", "clone")).as_path(),
         "DISABLED",
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );
     for said in [
         "refs/heads/main",
         "0123456789abcdef0123456789abcdef01234567",
-        "/home/x/clone",
+        control_home("x", "clone"),
         "`DISABLED`",
         PROOF_WORDS,
         "'DISABLED' does not appear to be a git repository",
@@ -487,7 +493,7 @@ fn the_words_of_a_plan_that_ends_claim_no_more_than_the_reading_asked() {
     let journal: String = journal_line(
         "refs/heads/main",
         A_COMMIT_OF_THE_CONTROL,
-        PathBuf::from("/home/x/clone").as_path(),
+        PathBuf::from(control_home("x", "clone")).as_path(),
         A_LINK_BELOW_THE_WORKTREE,
         A_NAME_THAT_HOLDS_NO_REPOSITORY,
     );

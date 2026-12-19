@@ -211,7 +211,7 @@ pub(crate) fn checkout_with_worktree(name: &str) -> (PathBuf, PathBuf) {
 /// Why:
 ///   A registration that spells the same file through a link is not stale,
 /// which is what this repository looked like on 2026-11-08,
-/// when `/var/home/user/Monochromatic` became a link to `/var/mnt/encrypted/repository/Monochromatic`.
+/// when `~/Monochromatic` became a link to `/var/mnt/encrypted/repository/Monochromatic`.
 /// The worktree's tracked files are old and its index is fresh,
 /// so it is quiet.
 ///

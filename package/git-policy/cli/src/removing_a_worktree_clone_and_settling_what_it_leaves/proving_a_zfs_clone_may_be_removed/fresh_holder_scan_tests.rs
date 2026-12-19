@@ -10,6 +10,7 @@
 //! expect(theHolderLines(scan)).toHaveLength(2);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::held_mounts::HeldMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::scanning_for_holders_and_reading_the_answer_back::holder_scan::HolderScan;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::incomplete_reads::IncompleteRead;
@@ -45,7 +46,10 @@ fn a_scan() -> HolderScan {
         own_mounts: vec![HeldMount {
             mount_id: 40,
             root: PathBuf::from("/"),
-            mount_point: PathBuf::from("/home/user/Mono/.claude/worktrees/fix-flaky-test"),
+            mount_point: PathBuf::from(control_home(
+                "user",
+                "Mono/.claude/worktrees/fix-flaky-test",
+            )),
         }],
         holders: vec![NamespaceHolder {
             namespace: String::from("mnt:[4026532001]"),
@@ -126,14 +130,15 @@ fn a_process_in_namespace(
     std::fs::create_dir_all(thread.join("ns").as_path()).expect("the fixture thread is made");
     std::os::unix::fs::symlink(namespace, thread.join("ns/mnt"))
         .expect("the namespace link is made");
-    let environment: &[u8] = if pause {
-        b"_PODMAN_PAUSE=1\0"
+    let environment: Vec<u8> = if pause {
+        b"_PODMAN_PAUSE=1\0".to_vec()
     } else {
-        b"HOME=/home/user\0"
+        format!("HOME={}\0", control_home("user", "")).into_bytes()
     };
-    std::fs::write(process.join("environ"), environment)
+    std::fs::write(process.join("environ"), environment.as_slice())
         .expect("the process environment is written");
-    std::fs::write(thread.join("environ"), environment).expect("the thread environment is written");
+    std::fs::write(thread.join("environ"), environment.as_slice())
+        .expect("the thread environment is written");
 }
 
 /// What:
@@ -506,7 +511,10 @@ fn a_rollback_receipt_names_the_task_of_the_handlers_own_namespace() {
         mounts: vec![HeldMount {
             mount_id: 41,
             root: PathBuf::from("/"),
-            mount_point: PathBuf::from("/home/user/Mono/.claude/worktrees/fix-flaky-test"),
+            mount_point: PathBuf::from(control_home(
+                "user",
+                "Mono/.claude/worktrees/fix-flaky-test",
+            )),
         }],
     }];
     files

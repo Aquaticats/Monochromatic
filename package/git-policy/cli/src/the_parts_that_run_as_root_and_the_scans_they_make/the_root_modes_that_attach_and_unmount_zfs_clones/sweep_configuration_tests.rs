@@ -15,9 +15,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(readConfiguration(absentFile, scriptedTable)).toEqual({ parentDataset: 'pool/…', checkout: '/home/user/Monochromatic', checkoutDataset: 'pool/…' });
+//! expect(readConfiguration(absentFile, scriptedTable)).toEqual({ parentDataset: 'pool/…', checkout: '~/Monochromatic', checkoutDataset: 'pool/…' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     CHECKOUT_DATASET_KEY,
     CHECKOUT_KEY,
@@ -53,7 +55,7 @@ const CHECKOUT_DATASET: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-checko
 const PARENT: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets";
 
 /// The checkout the controls name.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// One whole configuration document naming all three keys.
 fn document(
@@ -147,8 +149,10 @@ fn a_file_holding_only_the_start_probe_object_finds_the_checkout() {
     assert_eq!(configuration.checkout, PathBuf::from(CHECKOUT));
     assert_eq!(configuration.checkout_dataset, CHECKOUT_DATASET);
     assert_eq!(configuration.parent_dataset, PARENT);
-    let elsewhere: String =
-        format!(r#"{{ "{PROBE_OBJECT_KEY}": {{ "{CHECKOUT_KEY}": "/home/user/another" }} }}"#);
+    let elsewhere: String = format!(
+        r#"{{ "{PROBE_OBJECT_KEY}": {{ "{CHECKOUT_KEY}": "{}" }} }}"#,
+        control_home("user", "another")
+    );
     let refusal: ConfigurationRefusal = parse_configuration(
         elsewhere.as_str(),
         Path::new(CONFIGURATION),
@@ -220,7 +224,7 @@ fn two_pools_holding_the_leaf_name_are_several_and_are_listed() {
             50,
             1,
             "/",
-            "/home/user/second",
+            control_home("user", "second"),
             "zfs",
             "otherpool/ROOT/cos/home/monochromatic-git-checkout",
         ),
@@ -250,7 +254,7 @@ fn two_pools_holding_the_leaf_name_are_several_and_are_listed() {
         "the refusal lists the second: {said}"
     );
     assert!(
-        said.contains("/home/user/second"),
+        said.contains(control_home("user", "second")),
         "the refusal names the second's path: {said}"
     );
     assert!(
@@ -269,7 +273,7 @@ fn one_dataset_mounted_at_two_paths_is_several() {
             41,
             1,
             "/",
-            "/home/user/monochromatic-again",
+            control_home("user", "monochromatic-again"),
             "zfs",
             CHECKOUT_DATASET,
         ),
@@ -277,7 +281,9 @@ fn one_dataset_mounted_at_two_paths_is_several() {
     let refusal: ConfigurationRefusal = parse_configuration("{}", Path::new(CONFIGURATION), &twice)
         .expect_err("one dataset twice is several instances");
     assert!(
-        refusal.message().contains("/home/user/monochromatic-again"),
+        refusal
+            .message()
+            .contains(control_home("user", "monochromatic-again")),
         "{}",
         refusal.message()
     );
@@ -297,7 +303,7 @@ fn a_bind_mount_of_the_datasets_own_root_elsewhere_is_several() {
             41,
             1,
             "/",
-            "/home/user/monochromatic-bound",
+            control_home("user", "monochromatic-bound"),
             "zfs",
             CHECKOUT_DATASET,
         ),
@@ -305,7 +311,9 @@ fn a_bind_mount_of_the_datasets_own_root_elsewhere_is_several() {
     let refusal: ConfigurationRefusal = parse_configuration("{}", Path::new(CONFIGURATION), &bound)
         .expect_err("the bind mount is a second row");
     assert!(
-        refusal.message().contains("/home/user/monochromatic-bound"),
+        refusal
+            .message()
+            .contains(control_home("user", "monochromatic-bound")),
         "{}",
         refusal.message()
     );
@@ -321,7 +329,7 @@ fn a_bind_mount_of_a_subtree_is_no_instance_of_the_dataset() {
             41,
             1,
             "/.claude",
-            "/home/user/monochromatic-subtree",
+            control_home("user", "monochromatic-subtree"),
             "zfs",
             CHECKOUT_DATASET,
         ),
@@ -343,7 +351,7 @@ fn no_instance_is_refused_with_the_leaf_name_and_the_rows_that_carried_it() {
             41,
             1,
             "/",
-            "/home/user/other",
+            control_home("user", "other"),
             "zfs",
             "zpcachyos/ROOT/cos/home/another-checkout",
         ),
@@ -390,7 +398,7 @@ fn a_leaf_name_only_a_subtree_bind_mount_carries_is_refused_and_listed() {
         41,
         1,
         "/sub",
-        "/home/user/bound",
+        control_home("user", "bound"),
         "zfs",
         CHECKOUT_DATASET,
     )]);
@@ -399,7 +407,7 @@ fn a_leaf_name_only_a_subtree_bind_mount_carries_is_refused_and_listed() {
             .expect_err("a subtree bind mount is no instance");
     let said: String = refusal.message();
     assert!(
-        said.contains("/home/user/bound"),
+        said.contains(control_home("user", "bound")),
         "the refusal lists the row it found: {said}"
     );
     assert!(
@@ -484,7 +492,7 @@ fn an_entry_the_file_holds_wins_over_what_the_table_would_say() {
             50,
             1,
             "/",
-            "/home/user/second",
+            control_home("user", "second"),
             "zfs",
             "otherpool/ROOT/cos/home/monochromatic-git-checkout",
         ),
@@ -523,7 +531,10 @@ fn a_file_naming_another_container_ignores_its_clone_row() {
             41,
             1,
             "/",
-            "/home/user/Monochromatic/.claude/worktrees/monochromatic-git-checkout",
+            control_home(
+                "user",
+                "Monochromatic/.claude/worktrees/monochromatic-git-checkout",
+            ),
             "zfs",
             clone.as_str(),
         ),
@@ -552,7 +563,7 @@ fn a_row_in_a_container_this_run_does_not_use_is_several() {
             41,
             1,
             "/",
-            "/home/user/clone",
+            control_home("user", "clone"),
             "zfs",
             designed_clone.as_str(),
         ),
@@ -613,14 +624,14 @@ fn a_named_dataset_wins_over_the_leaf_name_the_table_holds() {
             50,
             1,
             "/",
-            "/home/user/encrypted-mount",
+            control_home("user", "encrypted-mount"),
             "zfs",
             "zpcachyos/ROOT/cos/home/encrypted/monochromatic-git-checkout",
         ),
     ]);
     let named: String = document(
         PARENT,
-        "/home/user/encrypted-mount",
+        control_home("user", "encrypted-mount"),
         "zpcachyos/ROOT/cos/home/encrypted/monochromatic-git-checkout",
     );
     let configuration: SweepConfiguration =
@@ -628,7 +639,7 @@ fn a_named_dataset_wins_over_the_leaf_name_the_table_holds() {
             .expect("the file names every entry");
     assert_eq!(
         configuration.checkout,
-        PathBuf::from("/home/user/encrypted-mount")
+        PathBuf::from(control_home("user", "encrypted-mount"))
     );
     assert_eq!(
         configuration.checkout_dataset,
@@ -751,7 +762,8 @@ fn a_relative_checkout_is_refused() {
 #[test]
 fn two_checkouts_are_refused() {
     let differing: String = format!(
-        r#"{{ "{PROBE_OBJECT_KEY}": {{ "{CHECKOUT_KEY}": "/home/user/another" }}, "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "{PARENT}", "{CHECKOUT_KEY}": "{CHECKOUT}", "{CHECKOUT_DATASET_KEY}": "{CHECKOUT_DATASET}" }} }}"#
+        r#"{{ "{PROBE_OBJECT_KEY}": {{ "{CHECKOUT_KEY}": "{}" }}, "{CLONE_MOUNTS_KEY}": {{ "{PARENT_KEY}": "{PARENT}", "{CHECKOUT_KEY}": "{CHECKOUT}", "{CHECKOUT_DATASET_KEY}": "{CHECKOUT_DATASET}" }} }}"#,
+        control_home("user", "another")
     );
     let refusal: ConfigurationRefusal = parse_configuration(
         differing.as_str(),
@@ -764,7 +776,7 @@ fn two_checkouts_are_refused() {
         "{refusal:?}"
     );
     assert!(
-        refusal.message().contains("/home/user/another"),
+        refusal.message().contains(control_home("user", "another")),
         "the refusal names the probe's checkout: {}",
         refusal.message()
     );

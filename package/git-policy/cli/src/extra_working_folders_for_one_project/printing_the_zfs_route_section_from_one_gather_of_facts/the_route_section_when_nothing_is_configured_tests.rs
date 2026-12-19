@@ -56,6 +56,7 @@ use super::{
 use crate::the_programs_a_machine_start_runs_and_the_dataset_it_reads::the_boot_units_that_reconcile_zfs_clones::boot_unit_names::mount_unit_name;
 /// The clone dataset's name,
 /// which is the one dataset a machine with no clone has none of.
+use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CHECKOUT;
 use crate::the_doctor_report_of_your_setup::the_doctor_report_of_the_zfs_route::route_test_facts_names::CLONE_DATASET;
 /// The device's state and the layout gate's answer,
 /// which this file states for a machine nothing configured.
@@ -127,7 +128,7 @@ const THE_SECTION: &str = concat!(
     "zfs: device: finding: device: <the fixture>/dev/zfs is not there, so no pool read can run on this machine\n",
     "zfs: abi: unknown: the layout gate ran no comparison (the layout gate compared nothing, because this machine's ZFS module is not loaded), so the module's declaration is unproved\n",
     "zfs: pool: pass: pool zpcachyos answers with GUID <pool GUID>\n",
-    "zfs: checkout-dataset: finding: mountpoint: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`: `mountpoint` is `/home/user/Monochromatic`, and the checkout is mounted at <the fixture>/checkout\n",
+    "zfs: checkout-dataset: finding: mountpoint: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`: `mountpoint` is `<checkout>`, and the checkout is mounted at <the fixture>/checkout\n",
     "zfs: checkout-snapdir: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the checkout dataset, whose `.zfs/snapshot` an account browsing the checkout meets\n",
     "zfs: container-dataset: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets` carries the properties its role requires\n",
     "zfs: container-snapdir: pass: `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets`'s `snapdir` is `disabled`, so the kernel refuses a snapshot directory's name on the clone container, whose value every clone below it inherits, so this one setting is what hides each clone's `.zfs/snapshot` as well\n",
@@ -315,6 +316,7 @@ fn the_section_says_what_a_machine_where_nothing_of_the_route_is_configured_has(
         .replace(escaped.as_str(), THE_FIXTURE)
         .replace(root.to_string_lossy().as_ref(), THE_FIXTURE);
     let expected = THE_SECTION
+        .replace("<checkout>", CHECKOUT)
         .replace("<pool GUID>", &pool_guid.to_string())
         .replace("<fixture account>", &this_account().to_string());
     assert_eq!(stated, expected);

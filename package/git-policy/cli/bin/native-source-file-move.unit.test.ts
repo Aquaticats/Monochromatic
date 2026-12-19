@@ -3,7 +3,7 @@
 
  The fixture is a crate under a folder the test makes (`mkdtempDisposable`) whose folders have already been moved: every
  file stands in a target folder, and one row of the placement data names a folder the file no longer stands in. It is the
- state the previous round measured on a clone (`/home/user/temp/agent/…-scratch/keep/report.md`, section "A second move
+ state the previous round measured on a clone (`~/temp/agent/…-scratch/keep/report.md`, section "A second move
  after the rows change"), made small enough to read: one row changed to a folder the tree holds, and one to a folder it
  does not.
 
@@ -57,8 +57,8 @@ const STAND_IN_HASH = '0123456789abcdef0123456789abcdef01234567';
  The folder holding the Node this test runs under, which the fixture's stand-in `git` starts through its `env node` line.
 
  A search path of `/usr/bin:/bin` alone found this image's own Node and none at all on a rented machine, where the pinned
- release stands under `/home/ubuntu/git-policy-cli-rented/node` and every other program the toolchain carries stands under
- `/home/ubuntu/.cargo/bin`: measured on 2026-12-10, a move there read `git rev-parse HEAD exited 127: env: 'node': No such
+ release stands under `~/git-policy-cli-rented/node` and every other program the toolchain carries stands under
+ `~/.cargo/bin`: measured on 2026-12-10, a move there read `git rev-parse HEAD exited 127: env: 'node': No such
  file or directory`, and the mover's own formatter was not found either. The fixture's search path is therefore the
  stand-in's folder, this folder, and the path this test runs with, so the toolchain a move formats through is the one the
  test itself runs under.

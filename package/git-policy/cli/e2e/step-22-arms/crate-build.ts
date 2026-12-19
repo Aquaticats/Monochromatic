@@ -12,7 +12,7 @@
 
  @example
  ```ts
- await buildInGuest({ chosen, home: '/home/somebody' });
+ await buildInGuest({ chosen, home: '~' });
  ```
  */
 
@@ -51,7 +51,7 @@ const buildLog = 'guest-crate-build.log';
 
  @example
  ```ts
- await buildInGuest({ chosen, home: '/home/somebody' });
+ await buildInGuest({ chosen, home: '~' });
  ```
  */
 export async function buildInGuest({

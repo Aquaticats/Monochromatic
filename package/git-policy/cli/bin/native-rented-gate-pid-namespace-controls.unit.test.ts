@@ -38,6 +38,8 @@ import {
   stepEnvironmentWords,
   theCallsOwnReason,
 } from './native-rented-gate-pid-namespace-controls.ts';
+import { RENTED_ACCOUNT_HOME, } from './native-rented-machine-prepare.ts';
+import { RENTED_TARGET_DIR, } from './native-rented-machine-command.ts';
 import { rustSourceFileOfModule } from './rust-source-file-of-module.ts';
 import {
   pidNamespaceControlLinesOf,
@@ -254,10 +256,10 @@ await describe({
              */
             const named = stepEnvironmentWords();
             for (const variable of [
-              'HOME=/home/ubuntu',
-              'CARGO_HOME=/home/ubuntu/.cargo',
+              `HOME=${RENTED_ACCOUNT_HOME}`,
+              `CARGO_HOME=${RENTED_ACCOUNT_HOME}/.cargo`,
               'CLI_GIT_TEST_ROOT=',
-              'CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target',
+              `CARGO_TARGET_DIR=${RENTED_TARGET_DIR}`,
             ]) {
               expect(named.some(function namesOne(entry: string,): boolean {
                 return entry.startsWith(variable,);

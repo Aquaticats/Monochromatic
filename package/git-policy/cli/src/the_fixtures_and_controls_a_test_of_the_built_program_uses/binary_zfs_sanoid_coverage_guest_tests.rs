@@ -80,7 +80,7 @@ const GUEST_VARIABLE: &str = "CLI_GIT_ZFS_SANOID_GUEST";
 
 /// Where the arm builds everything it reads,
 /// under one name of its own so two runs in one guest share nothing.
-const FIXTURE_BASE: &str = "/home/sanoid-step-20-fixture";
+const FIXTURE_BASE: &str = "/var/lib/sanoid-step-20-fixture";
 
 /// The pool image's size.
 const IMAGE_SIZE: &str = "1G";

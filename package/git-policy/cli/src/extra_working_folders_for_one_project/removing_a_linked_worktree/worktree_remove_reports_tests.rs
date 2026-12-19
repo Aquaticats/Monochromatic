@@ -6,6 +6,7 @@
 //! Each reads the command the line printed as a shell reads it,
 //! and compares its words with the values the line was given.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::a_printed_command_and_its_words::{
     command_of,
@@ -191,7 +192,7 @@ fn the_pruning_command_names_the_checkout_as_one_word() {
 /// ```
 #[test]
 fn the_line_for_a_folder_no_record_names_asks_the_person_before_the_delete() {
-    let folder: PathBuf = PathBuf::from("/home/someone/worktrees/one");
+    let folder: PathBuf = PathBuf::from(control_home("someone", "worktrees/one"));
     // What: the line for a folder this command kept because no record of it names what wrote there.
     // Why:  this is the arm the finding is about, and the caution is the sentence's own promise to a person.
     //

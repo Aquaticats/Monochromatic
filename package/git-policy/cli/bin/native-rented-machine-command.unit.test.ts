@@ -675,7 +675,7 @@ const CHANGED_LONG_BEFORE_THE_BUILD_MS = 3_600_000;
  One fixture machine root, the worktree an archive is made from, and the archive a call would unpack.
 
  The machine root is an argument of `treeStepsLinesOf`, so the flow's own lines run against a folder this file may write
- instead of the machine's own `/home/ubuntu`.
+ instead of the machine's own `~`.
  */
 type TreeStepsFixture = {
   /**

@@ -249,7 +249,7 @@ def main():
             "BROWSERSLIST_DATA_LOCK is empty: build with the text of browserslist-data.lock.json as that argument"
         )
     lock = json.loads(lock_text)
-    tester_home = pathlib.Path("/home/tester")
+    tester_home = pathlib.Path("/opt/tester-home")
     cache = tester_home / ".cache" / "browserslist"
     cache.mkdir(parents=True, exist_ok=True)
     for directory in (tester_home, cache.parent, cache):

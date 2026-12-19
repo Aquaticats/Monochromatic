@@ -6,6 +6,7 @@
 //! and the one promise they share,
 //! that the command writes no byte and creates no plan.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 /// The routine that sets a file's permission bits outright and the private mode it sets,
 ///  which is how a fixture states a record's mode instead of taking one from the process's file creation mask.
@@ -1571,8 +1572,10 @@ fn a_plan_that_cannot_be_read_refuses_the_removal_naming_its_file_and_the_comman
 #[test]
 fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_removal_run() {
     let fixture: RemovalFixture = RemovalFixture::healthy("removal-of-a-staged-clone");
-    let staging: PathBuf =
-        PathBuf::from("/home/u/.cache/monochromatic-git-policy-cli-staging-7828944690444299989");
+    let staging: PathBuf = PathBuf::from(control_home(
+        "u",
+        ".cache/monochromatic-git-policy-cli-staging-7828944690444299989",
+    ));
     let mounts: ScriptedMountTable = ScriptedMountTable::holding(&[
         row(1, 0, "/", "/", "zfs", "tank/ROOT"),
         row(

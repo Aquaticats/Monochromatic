@@ -54,6 +54,7 @@ use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone
 };
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls::LiveStagingCalls;
 use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::staging_calls_contract::StagingCalls;
+use git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::passwd_home_of;
 use std::os::unix::fs::{
     MetadataExt,
     PermissionsExt,
@@ -85,8 +86,23 @@ const SBIN_VARIABLE: &str = "CLI_GIT_ZFS_SWEEP_SBIN";
 /// The checkout variable the driver prepared.
 const CHECKOUT_VARIABLE: &str = "CLI_GIT_ZFS_SWEEP_CHECKOUT";
 
-/// The account's home.
-const ACCOUNT_HOME: &str = "/home/ubuntu";
+/// The delegated account's user id in the guest image.
+const ACCOUNT: u32 = 1000;
+
+/// The account's home,
+/// read from the guest's passwd database.
+fn account_home() -> String {
+    return passwd_home_of(ACCOUNT)
+        .expect("the delegated account has a home")
+        .to_string_lossy()
+        .into_owned();
+}
+
+/// The account's `.cache` folder,
+/// reached from that home.
+fn account_cache() -> String {
+    return format!("{}/.cache", account_home());
+}
 
 /// The pin's root-owned file.
 const PIN: &str = "/var/lib/monochromatic-git-policy-cli/user-cache-pin";
@@ -160,19 +176,20 @@ fn make_the_cache_and_pin(
 ) -> String {
     let cache_dataset: String = format!("{pool}/cache");
     zfs_ignored(sbin, &["destroy", "-r", "-f", cache_dataset.as_str()]);
-    std::fs::create_dir_all(ACCOUNT_HOME).expect("the account's home is made");
+    std::fs::create_dir_all(account_home()).expect("the account's home is made");
+    let cache_mountpoint: String = format!("mountpoint={}", account_cache());
     zfs_ok(
         sbin,
         &[
             "create",
             "-p",
             "-o",
-            "mountpoint=/home/ubuntu/.cache",
+            cache_mountpoint.as_str(),
             cache_dataset.as_str(),
         ],
     );
     let facts: std::fs::Metadata =
-        std::fs::metadata("/home/ubuntu/.cache").expect("the cache's metadata reads");
+        std::fs::metadata(account_cache()).expect("the cache's metadata reads");
     let pin: String = format!(
         "{{\"version\":\"v1\",\"kind\":\"user-cache-pin\",\"source\":\"{cache_dataset}\",\"root-inode\":\"{}\",\"device\":\"{}\"}}\n",
         facts.ino(),
@@ -329,7 +346,7 @@ fn zfs_unmount_guest() {
     );
     println!("UNMOUNT attached clone={one}");
     let one_guid: String = guid_of(sbin.as_str(), one.as_str());
-    let one_folder: PathBuf = make_the_staging_folder("/home/ubuntu/.cache", one_guid.as_str());
+    let one_folder: PathBuf = make_the_staging_folder(account_cache().as_str(), one_guid.as_str());
     ask_to_unmount(
         sbin.as_str(),
         one.as_str(),
@@ -380,7 +397,7 @@ fn zfs_unmount_guest() {
         two_attached.said
     );
     let two_guid: String = guid_of(sbin.as_str(), two.as_str());
-    make_the_staging_folder("/home/ubuntu/.cache", two_guid.as_str());
+    make_the_staging_folder(account_cache().as_str(), two_guid.as_str());
     let two_slot: PathBuf = checkout.join(".claude/worktrees/two");
     let mut holder: Child = hold_inside(two_slot.as_path());
     ask_to_unmount(
@@ -466,8 +483,8 @@ fn zfs_unmount_guest() {
     );
     let three_guid: String = guid_of(sbin.as_str(), three.as_str());
     let four_guid: String = guid_of(sbin.as_str(), four.as_str());
-    make_the_staging_folder("/home/ubuntu/.cache", three_guid.as_str());
-    make_the_staging_folder("/home/ubuntu/.cache", four_guid.as_str());
+    make_the_staging_folder(account_cache().as_str(), three_guid.as_str());
+    make_the_staging_folder(account_cache().as_str(), four_guid.as_str());
     ask_to_unmount(
         sbin.as_str(),
         three.as_str(),
@@ -704,16 +721,16 @@ fn zfs_unmount_guest_kill_points() {
     std::fs::create_dir_all(checkout.join(".git/worktrees").as_path())
         .expect("the Git administration folder is made");
     let _ = make_the_cache_and_pin(sbin.as_str(), pool.as_str());
-    let _wall: std::path::PathBuf = std::path::PathBuf::from("/home/ubuntu/.cache");
+    let _wall: std::path::PathBuf = std::path::PathBuf::from(account_cache());
     let cache: std::fs::File =
         git_policy_cli::making_and_mounting_a_worktree_clone::unmounting_a_zfs_clone_folder::user_cache_pin_home_and_cache::open_cache(
-            Path::new("/home/ubuntu"),
+            Path::new(account_home().as_str()),
         )
         .expect("the cache opens");
     let boot: String = LiveStagingCalls.boot().expect("this boot is read");
     // Every staging folder an earlier run left: its bind keeps the folder from being removed, so each folder's mounts go
     // first and the folder with them.
-    if let Ok(entries) = std::fs::read_dir("/home/ubuntu/.cache") {
+    if let Ok(entries) = std::fs::read_dir(account_cache().as_str()) {
         for entry in entries.flatten() {
             let path: PathBuf = entry.path();
             if !path.file_name().is_some_and(|name| {

@@ -12,32 +12,32 @@ set -eu
 LOG=/mnt/shared/measured-2026-12-04-the-three-arms.out
 exec >>"$LOG" 2>&1
 
-export HOME=/home/ubuntu
-export CARGO_HOME=/home/ubuntu/.cargo
-export RUSTUP_HOME=/home/ubuntu/.rustup
-export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+export HOME=~
+export CARGO_HOME=~/.cargo
+export RUSTUP_HOME=~/.rustup
+export PATH=/opt/git/bin:~/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ulimit -n "$(ulimit -Hn)"
 
 # The socket of a worktree's commit service lives under this directory, and a `sun_path` holds only about a hundred
 # bytes, so this path is short on purpose.
-RUNTIME=/home/ubuntu/rt
-MAIN_TREE=/home/ubuntu/git-policy-cli-rented/repository
+RUNTIME=~/rt
+MAIN_TREE=~/git-policy-cli-rented/repository
 BEFORE_ARCHIVE=/mnt/shared/tree-before-the-three-merges-2026-12-04.tar.gz
-BEFORE_TREE=/home/ubuntu/trees/tree-before-the-three-merges
-MAIN_BINARY=/home/ubuntu/bins/main-tip
-BEFORE_BINARY=/home/ubuntu/bins/tree-before-the-three-merges
+BEFORE_TREE=~/trees/tree-before-the-three-merges
+MAIN_BINARY=~/bins/main-tip
+BEFORE_BINARY=~/bins/tree-before-the-three-merges
 # The evidence folder's own scripts are pushed beside this file: a rented call's snapshot carries no `.py`.
 MEASURE=/mnt/shared/measure-three-arms-against-real-git.py
 SUMMARIZE=/mnt/shared/summarize-the-three-arms.py
-ROOT=/home/ubuntu/git-policy-cli-rented/three-arms
+ROOT=~/git-policy-cli-rented/three-arms
 
 mkdir --parents "$RUNTIME"
 mkdir --parents "$RUNTIME/monochromatic-git-policy-cli"
-mkdir --parents /home/ubuntu/bins
-mkdir --parents /home/ubuntu/trees
+mkdir --parents ~/bins
+mkdir --parents ~/trees
 
-echo "MEASURE: $(date --iso-8601=seconds) the machine is $(nproc) vCPUs; free space on /home/ubuntu:"
-df --human-readable --output=avail /home/ubuntu
+echo "MEASURE: $(date --iso-8601=seconds) the machine is $(nproc) vCPUs; free space on ~:"
+df --human-readable --output=avail ~
 
 echo "MEASURE: $(date --iso-8601=seconds) starts the release build of main's tip"
 # The pushed tree keeps the worktree's own file times, and a tree pushed after this machine's last build is older than
@@ -46,8 +46,8 @@ echo "MEASURE: $(date --iso-8601=seconds) starts the release build of main's tip
 find "$MAIN_TREE/package/git-policy/cli/src" -name '*.rs' -exec touch {} +
 touch "$MAIN_TREE/package/git-policy/cli/Cargo.toml"
 cd "$MAIN_TREE/package/git-policy/cli"
-CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target cargo build --locked --offline --release --bin monochromatic-git-policy-cli
-cp /home/ubuntu/git-policy-cli-rented/target/release/monochromatic-git-policy-cli "$MAIN_BINARY"
+CARGO_TARGET_DIR=~/git-policy-cli-rented/target cargo build --locked --offline --release --bin monochromatic-git-policy-cli
+cp ~/git-policy-cli-rented/target/release/monochromatic-git-policy-cli "$MAIN_BINARY"
 echo "MEASURE: $(date --iso-8601=seconds) kept main's build"
 sha256sum "$MAIN_BINARY"
 stat --format='%s bytes' "$MAIN_BINARY"
@@ -58,8 +58,8 @@ mkdir --parents "$BEFORE_TREE"
 tar --extract --gzip --file "$BEFORE_ARCHIVE" --directory "$BEFORE_TREE"
 cd "$BEFORE_TREE/package/git-policy/cli"
 # A build folder of this tree's own, so neither build sees the other's outputs.
-CARGO_TARGET_DIR=/home/ubuntu/target-tree-before-the-three-merges cargo build --locked --offline --release --bin monochromatic-git-policy-cli
-cp /home/ubuntu/target-tree-before-the-three-merges/release/monochromatic-git-policy-cli "$BEFORE_BINARY"
+CARGO_TARGET_DIR=~/target-tree-before-the-three-merges cargo build --locked --offline --release --bin monochromatic-git-policy-cli
+cp ~/target-tree-before-the-three-merges/release/monochromatic-git-policy-cli "$BEFORE_BINARY"
 echo "MEASURE: $(date --iso-8601=seconds) kept the build of the tree before the three merges"
 sha256sum "$BEFORE_BINARY"
 stat --format='%s bytes' "$BEFORE_BINARY"

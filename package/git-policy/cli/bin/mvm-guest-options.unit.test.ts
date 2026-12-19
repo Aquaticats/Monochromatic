@@ -2,11 +2,15 @@
  Guards for the command line every guest driver reads: the step, the four flags every driver shares, and the words after
  the step that a driver with flags of its own looks up.
  */
+import { mkdtempDisposable, } from 'node:fs/promises';
+import { join, } from 'node:path';
+
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   guestDriverOptions,
@@ -53,16 +57,18 @@ await describe({
         it({
           name: 'reads the guest name and the log folder the line gave',
           fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'guest-options-home-',),);
+            const logDir = join(home.path, 'temp', 'guest-logs',);
             const chosen = readLine([
               'prepare',
               '--name',
               'issue-6612-guest',
               '--log-dir',
-              '/home/person/temp/guest-logs',
+              logDir,
             ],);
             expect(chosen.step,).toBe('prepare',);
             expect(chosen.name,).toBe('issue-6612-guest',);
-            expect(chosen.logDir,).toBe('/home/person/temp/guest-logs',);
+            expect(chosen.logDir,).toBe(logDir,);
           },
         },),
         it({
@@ -92,15 +98,17 @@ await describe({
         it({
           name: 'reads the flags in any order after the step',
           fn: async () => {
+            await using home = await mkdtempDisposable(join(scratchRoot(), 'guest-options-home-',),);
+            const logDir = join(home.path, 'logs',);
             const chosen = readLine([
               'all',
               '--log-dir',
-              '/home/person/logs',
+              logDir,
               '--name',
               'named-guest',
             ],);
             expect(chosen.name,).toBe('named-guest',);
-            expect(chosen.logDir,).toBe('/home/person/logs',);
+            expect(chosen.logDir,).toBe(logDir,);
           },
         },),
         it({

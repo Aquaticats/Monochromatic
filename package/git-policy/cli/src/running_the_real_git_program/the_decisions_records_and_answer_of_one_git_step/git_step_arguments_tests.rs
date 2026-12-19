@@ -4,6 +4,7 @@
 //! and the list is bounded.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// The arguments of one step,
 /// as the record names them.
@@ -74,7 +75,12 @@ fn a_message_and_a_path_are_never_written() {
 #[test]
 fn a_global_option_s_value_is_left_out() {
     assert_eq!(
-        named(&["-C", "/var/home/person/work", "status", "--porcelain"]),
+        named(&[
+            "-C",
+            control_home("person", "work"),
+            "status",
+            "--porcelain"
+        ]),
         "status --porcelain"
     );
     assert_eq!(
@@ -91,7 +97,7 @@ fn a_step_with_nothing_to_name_has_no_words() {
     assert_eq!(
         named_arguments(&[
             OsString::from("-C"),
-            OsString::from("/var/home/person/work")
+            OsString::from(control_home("person", "work"))
         ]),
         ""
     );

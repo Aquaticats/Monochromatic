@@ -10,6 +10,7 @@
 //! expect(verify(facts, PARENT).slot).toBe('one');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     VerifiedClone,
     slot_of,
@@ -293,9 +294,10 @@ fn a_zero_guid_is_refused() {
 #[test]
 fn the_mountpoint_must_be_legacy_and_must_be_readable() {
     let mut plain: CloneObjectFacts = managed_clone();
-    plain.mountpoint = PropertyValue::Text(String::from(
-        "/home/user/Monochromatic/.claude/worktrees/one",
-    ));
+    plain.mountpoint = PropertyValue::Text(String::from(control_home(
+        "user",
+        "Monochromatic/.claude/worktrees/one",
+    )));
     let refused = verify(&plain, PARENT, CHECKOUT).expect_err("an ordinary mountpoint is refused");
     assert!(matches!(
         refused,

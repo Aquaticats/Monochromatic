@@ -4,6 +4,7 @@
 //! and that an open batch is finished in place and never twice.
 //! The controls sit beside the landing controls because they land real batches with the same fixtures.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::tests::{
     World,
     land_with_failed_index,
@@ -186,7 +187,7 @@ pub(super) fn fake_process(
 /// and from nothing else.
 #[test]
 fn the_earlier_journals_follow_the_place_of_the_new_journal() {
-    let state: PathBuf = PathBuf::from("/home/u/.local/state");
+    let state: PathBuf = PathBuf::from(control_home("u", ".local/state"));
     let found: Option<EarlierJournals> =
         earlier_journals_of(new_journal(state.as_path(), "abc").as_path(), "abc");
     assert_eq!(

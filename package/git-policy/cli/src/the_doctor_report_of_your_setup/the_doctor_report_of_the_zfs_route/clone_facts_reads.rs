@@ -76,7 +76,7 @@ use std::path::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const request = { commonDir: '/repo/.git', slot: 'one', slotPath: '/repo/.claude/worktrees/one', cache: '/home/user/.cache/cli-git', callerTask: 4242 };
+/// const request = { commonDir: '/repo/.git', slot: 'one', slotPath: '/repo/.claude/worktrees/one', cache: '~/.cache/cli-git', callerTask: 4242 };
 /// ```
 pub struct CloneFactsRequest {
     /// The repository's Git common directory,

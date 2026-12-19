@@ -11,8 +11,8 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(isUnder('tank/home/x', 'tank/home')).toBe(true);
-//! expect(tree.holdingDataset('/home/someone/.npm')).toBe('tank/nosnap/npm');
+//! expect(isUnder('tank~', 'tank/home')).toBe(true);
+//! expect(tree.holdingDataset('~/.npm')).toBe('tank/nosnap/npm');
 //! ```
 
 use super::{

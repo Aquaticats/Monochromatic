@@ -8,6 +8,7 @@
 //! and the sentence that says nothing changed has to be there too,
 //! because the service is the only writer of a commit.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::waits_logs_names_and_checksums_used_everywhere::the_checked_message_values_and_the_commands_a_failure_gives::service_messages_what_a_failure_gives_a_person::DENYLIST;
 
@@ -52,13 +53,19 @@ fn leaks(
 #[test]
 fn an_address_that_cannot_exist_names_the_setting_its_room_and_the_remedy() {
     let said: String = socket_path_too_long(
-        "/home/a/temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        control_home(
+            "a",
+            "temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        ),
         113,
         107,
         40,
     );
     for part in [
-        "/home/a/temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        control_home(
+            "a",
+            "temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        ),
         "113 bytes",
         "107 bytes",
         "XDG_RUNTIME_DIR",
@@ -87,15 +94,21 @@ fn an_address_that_cannot_exist_names_the_setting_its_room_and_the_remedy() {
 fn a_service_made_elsewhere_names_both_addresses_and_both_directories() {
     let said: String = service_elsewhere(
         "/run/user/1000/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
-        "/home/a/temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        control_home(
+            "a",
+            "temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        ),
         "/run/user/1000",
-        "/home/a/temp/agent/x",
+        control_home("a", "temp/agent/x"),
     );
     for part in [
         "/run/user/1000/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
-        "/home/a/temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        control_home(
+            "a",
+            "temp/agent/x/monochromatic-git-policy-cli/0123456789abcdef0123456789abcdef.sock",
+        ),
         "runtime directory /run/user/1000",
-        "/home/a/temp/agent/x",
+        control_home("a", "temp/agent/x"),
         "XDG_RUNTIME_DIR",
         "Run the commit from your login session",
         NOTHING_CHANGED,

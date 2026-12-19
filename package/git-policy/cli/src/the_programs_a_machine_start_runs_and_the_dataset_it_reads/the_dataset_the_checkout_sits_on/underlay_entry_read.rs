@@ -22,7 +22,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const facts = new LiveEntryReader().read('/home/user/Monochromatic');
+//! const facts = new LiveEntryReader().read('~/Monochromatic');
 //! ```
 
 use std::ffi::CString;

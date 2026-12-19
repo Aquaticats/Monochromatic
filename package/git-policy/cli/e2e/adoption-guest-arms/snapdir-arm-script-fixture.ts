@@ -25,12 +25,12 @@ const openZfsLibrary = '/opt/openzfs-2.4.4/lib';
 /**
  The checkout the arm mounts its own dataset at.
  */
-const snapdirCheckout = '/home/snapdir-checkout';
+const snapdirCheckout = '/var/lib/snapdir-checkout';
 
 /**
  The image the arm's own pool stands on.
  */
-const snapdirImage = '/home/snapdir-matrix.img';
+const snapdirImage = '/var/lib/snapdir-matrix.img';
 
 /**
  The script the `snapdir` arm runs inside the guest: one fresh pool, and each value of the property read as the account

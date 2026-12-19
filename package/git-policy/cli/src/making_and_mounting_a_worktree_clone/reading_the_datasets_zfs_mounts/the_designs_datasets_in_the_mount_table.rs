@@ -220,7 +220,7 @@ pub fn the_one_mounted_checkout(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const path = theOneMountOf('pool/home/monochromatic-git-checkout', mounts);
+/// const path = theOneMountOf('pool~', mounts);
 /// ```
 ///
 /// # Errors
@@ -268,7 +268,7 @@ pub fn the_one_mount_of(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const dataset = theCheckoutDatasetAt('/home/user/Monochromatic', mounts);
+/// const dataset = theCheckoutDatasetAt('~/Monochromatic', mounts);
 /// ```
 ///
 /// # Errors

@@ -27,6 +27,7 @@
 //! const report = route_checks(facts).find((entry) => entry.check === 'container-dataset');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::mount_checks::MountCheckFacts;
 use super::route_checks::RouteFacts;
 use super::staging_folder_checks::{
@@ -72,7 +73,7 @@ pub(crate) fn healthy_route_facts() -> RouteFacts {
     let mounts: MountCheckFacts = healthy_mounts();
     let staging_binds_value: Vec<StagingBind> =
         staging_binds(&mounts.rows, mounts.checkout_path.as_path());
-    let cache: String = String::from("/home/user/.cache");
+    let cache: String = String::from(control_home("user", ".cache"));
     return RouteFacts {
         device: DeviceFacts {
             path: PathBuf::from(monochromatic_zfs_request_to_openzfs_kernel_device::DEVICE_PATH),

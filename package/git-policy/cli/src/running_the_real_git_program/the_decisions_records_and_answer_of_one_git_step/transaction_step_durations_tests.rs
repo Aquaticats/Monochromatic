@@ -10,6 +10,7 @@
 //! as issue 6509 found.
 
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// The step times of a control,
 /// in whole milliseconds.
@@ -102,7 +103,11 @@ fn a_name_never_carries_a_path_or_a_separator() {
         "a_name_never_carries_a_path_or_a_separator",
         || {
             let origin: Instant = Instant::now();
-            note_step("git /home/person/secret;rm=1+2@3\n\"", origin, SHORT);
+            let named_step: String = format!(
+                "git {};rm=1+2@3\n\"",
+                control_home("person", "secret")
+            );
+            note_step(named_step.as_str(), origin, SHORT);
             let (figures, _dropped): (Vec<StepFigure>, usize) = drain_steps(origin);
             let name: &str = figures[0].name.as_str();
             assert!(

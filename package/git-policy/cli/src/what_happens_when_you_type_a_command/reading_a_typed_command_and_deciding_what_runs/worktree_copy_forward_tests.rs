@@ -2,6 +2,7 @@
 //! which invocations the copy applies to,
 //! and how a settled run ends.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::ForwardedRun;
 /// The wait that runs one command of a control under a ceiling of the crate's own,
@@ -1596,7 +1597,7 @@ fn a_removal_spelling_the_wrapper_does_not_serve_is_still_gits() {
 #[cfg(unix)]
 #[test]
 fn a_removal_that_had_already_happened_says_so_in_one_line() {
-    let target: &Path = Path::new("/home/person/repository/.claude/worktrees/topic");
+    let target: &Path = Path::new(control_home("person", "repository/.claude/worktrees/topic"));
     let line: String =
         crate::what_happens_when_you_type_a_command::reading_a_typed_command_and_deciding_what_runs::worktree_removal_already_the_state::nothing_left_to_remove_notice(
             target,

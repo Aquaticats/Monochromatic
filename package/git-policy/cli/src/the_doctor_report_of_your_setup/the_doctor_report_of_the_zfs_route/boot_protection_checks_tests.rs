@@ -15,6 +15,7 @@
 //! expect(checkBootProtection(facts)).toMatchObject({ kind: 'finding', field: 'immutable' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     BootProtectionFacts,
     check_boot_protection,
@@ -156,7 +157,7 @@ fn a_read_the_kernel_refused_is_unknown() {
     let refused: BootProtectionFacts = BootProtectionFacts {
         entry: Err(EntryReadRefusal::Call {
             what: "the `statx` read",
-            path: PathBuf::from("/home/user/Monochromatic"),
+            path: PathBuf::from(control_home("user", "Monochromatic")),
             reason: String::from("Permission denied"),
         }),
         wanted_owner: WANTED_OWNER,
@@ -164,6 +165,9 @@ fn a_read_the_kernel_refused_is_unknown() {
     let outcome: CheckOutcome = check_boot_protection(&refused);
     let text: String = line(&outcome);
     assert!(matches!(outcome, CheckOutcome::Unknown { .. }), "{text}");
-    assert!(text.contains("/home/user/Monochromatic"), "{text}");
+    assert!(
+        text.contains(control_home("user", "Monochromatic")),
+        "{text}"
+    );
     assert!(text.contains("Permission denied"), "{text}");
 }

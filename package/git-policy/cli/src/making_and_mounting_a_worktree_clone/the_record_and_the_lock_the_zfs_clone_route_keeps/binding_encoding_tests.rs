@@ -4,6 +4,7 @@
 //!  a request as a form and an argument,
 //!  and the pointer's bytes.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_record_and_the_lock_the_zfs_clone_route_keeps::binding_encoding::*;
 use std::path::PathBuf;
@@ -13,7 +14,7 @@ use std::path::PathBuf;
 /// which is why the encoding exists.
 #[test]
 fn a_path_with_a_newline_round_trips_through_hexadecimal() {
-    let path: PathBuf = PathBuf::from("/home/user/a\nb=c");
+    let path: PathBuf = PathBuf::from(control_home("user", "a\nb=c"));
     let digits: String = path_as_hexadecimal(path.as_path());
     assert!(
         digits

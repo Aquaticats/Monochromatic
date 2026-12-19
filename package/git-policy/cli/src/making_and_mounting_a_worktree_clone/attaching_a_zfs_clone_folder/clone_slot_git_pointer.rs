@@ -23,7 +23,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const registration = readSlotGitPointer(slotFolder, '/home/user/Monochromatic', 'one'); // '/home/user/Monochromatic/.git/worktrees/one'
+//! const registration = readSlotGitPointer(slotFolder, '~/Monochromatic', 'one'); // '~/Monochromatic/.git/worktrees/one'
 //! ```
 
 use crate::linux_file_and_disk_calls::file_operations_that_never_follow_a_link::fs_beneath_open::open_file_at;
@@ -218,7 +218,7 @@ fn pointer_path_refusal(points_at: &Path) -> Option<String> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const named = parsePointer('gitdir: /home/user/Monochromatic/.git/worktrees/one\n'); // a PathBuf or a reason
+/// const named = parsePointer('gitdir: ~/Monochromatic/.git/worktrees/one\n'); // a PathBuf or a reason
 /// ```
 fn parse_pointer(text: &str) -> Result<PathBuf, String> {
     let line: &str = match text.strip_suffix('\n') {

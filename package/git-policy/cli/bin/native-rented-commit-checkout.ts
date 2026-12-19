@@ -290,7 +290,7 @@ export function commitCheckoutLinesOf({
 
  @example
  ```ts
- commitFetchScriptOf({ repositoryDir: '/home/ubuntu/git-policy-cli-rented/repository', remoteUrl, commit });
+ commitFetchScriptOf({ repositoryDir: '~/git-policy-cli-rented/repository', remoteUrl, commit });
  ```
  */
 export function commitFetchScriptOf({

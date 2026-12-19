@@ -141,8 +141,8 @@ as the reading printed it with every identifier shortened:
 
 ```text
 STEP19-STOP stop-line=shutdown-unmount in boot b416ea73…/: readiness for boot b416ea73…/ was withdrawn before any mount was touched; 2 mount(s) of this boot's clone container stood at a slot, 1 unmounted, 1 held, 0 left, and no durable intent was changed
-STEP19-STOP stop-line=shutdown-unmount: unmounted slot `one` at /home/zfs-step19-fixture/home/monochromatic-git-checkout/.claude/worktrees/one of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/one`, which was mount 62
-STEP19-STOP stop-line=shutdown-unmount: held slot `two` at /home/zfs-step19-fixture/home/monochromatic-git-checkout/.claude/worktrees/two of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/two`, which is mount 86 and stays exactly as it was; the kernel answered `Device or resource busy (os error 16)`, and the all-namespace scan found 1 mount(s) of it in this process's own mount namespace and no other namespace holding one, and 0 read(s) of it could not be completed. Nothing was forced and nothing was detached
+STEP19-STOP stop-line=shutdown-unmount: unmounted slot `one` at ~/home/monochromatic-git-checkout/.claude/worktrees/one of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/one`, which was mount 62
+STEP19-STOP stop-line=shutdown-unmount: held slot `two` at ~/home/monochromatic-git-checkout/.claude/worktrees/two of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/two`, which is mount 86 and stays exactly as it was; the kernel answered `Device or resource busy (os error 16)`, and the all-namespace scan found 1 mount(s) of it in this process's own mount namespace and no other namespace holding one, and 0 read(s) of it could not be completed. Nothing was forced and nothing was detached
 ```
 
 The two clones' own lines,
@@ -234,7 +234,7 @@ in `logs-control-b/guest-step19-stop-reading.log`:
 ```text
 STEP19-STOP stop-line=shutdown-unmount in boot bbcd1775…/: readiness for boot bbcd1775…/ was withdrawn before any mount was touched; 2 mount(s) of this boot's clone container stood at a slot, 2 unmounted, 0 held, 0 left, and no durable intent was changed
 thread 'zfs_shutdown_stop_line_guest::the_shutdown_stop_line_guest_arm' (1491) panicked at src/native/binary/binary_zfs_shutdown_stop_line_guest_tests.rs:1542:9:
-the stop line names the busy slot it kept, and none says `held slot `two` at /home/zfs-step19-fixture/home/monochromatic-git-checkout/.claude/worktrees/two of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/two``: …
+the stop line names the busy slot it kept, and none says `held slot `two` at ~/home/monochromatic-git-checkout/.claude/worktrees/two of `zfsstep19/ROOT/home/monochromatic-git-worktree-clone-datasets/two``: …
 ```
 
 ### (c) The readiness withdrawal taken out

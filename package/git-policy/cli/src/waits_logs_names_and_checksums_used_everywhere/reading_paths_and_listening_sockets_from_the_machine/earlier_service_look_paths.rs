@@ -5,8 +5,8 @@
 //!  and the identity of each earlier journal that exists.
 //! Why:
 //!  A journal word of a command line has several spellings of one folder
-//! (`/home/user/...` through the link `/home`,
-//!  `/var/home/user/...`),
+//! (`~/...` through the link `/home`,
+//!  `~/...`),
 //! and a folder an earlier helper has not made yet has no identity to compare,
 //! so the same two answers are needed wherever a word or a journal is judged,
 //! and they are written once here.
@@ -52,8 +52,8 @@ type FileIdentity = (u64, u64);
 ///   A journal folder that the process has not made yet has no device and inode to compare,
 ///  and the same folder is spelled
 ///  differently by the process that runs this command and by the unit that started an earlier helper
-///  (`/home/user/...` through the link `/home`,
-///  `/var/home/user/...`).
+///  (`~/...` through the link `/home`,
+///  `~/...`).
 /// The longest existing part is what the file system can answer for,
 /// so resolving it compares the two spellings,
 /// and a name below it that does not exist yet is the same name in both.

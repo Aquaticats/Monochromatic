@@ -20,6 +20,7 @@
 //! expect(theAnswerOfAStop(stop)).toEqual({ lines: line, code: 1 });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::{
     REMOVED_EXIT_CODE,
     the_answer_of_a_stop,
@@ -54,7 +55,8 @@ use std::path::Path;
 
 /// The slot's path,
 /// which every record of this control names.
-const SLOT_PATH: &str = "/home/an-account/a-checkout/.claude/worktrees/fix-flaky-test";
+const SLOT_PATH: &ControlHome =
+    &ControlHome::named("an-account", "a-checkout/.claude/worktrees/fix-flaky-test");
 
 /// What:
 ///  One record of the fixture's own tuple,

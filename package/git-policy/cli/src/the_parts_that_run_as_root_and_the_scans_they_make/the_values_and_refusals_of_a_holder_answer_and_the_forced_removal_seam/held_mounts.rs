@@ -18,7 +18,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const held = { mountId: 41, root: '/', mountPoint: '/home/user/Monochromatic/.claude/worktrees/one' };
+//! const held = { mountId: 41, root: '/', mountPoint: '~/Monochromatic/.claude/worktrees/one' };
 //! ```
 
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::MountFacts;

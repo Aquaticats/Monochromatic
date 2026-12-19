@@ -11,6 +11,7 @@
 //!  that holds it until its own exec,
 //!  and an exec of the same file in that window is refused with `ETXTBSY` (issue 6517).
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::running_the_real_git_program::the_word_a_typed_line_names_and_running_git_for_it::git_version::{
     GitRelease,
@@ -514,16 +515,28 @@ fn the_location_follows_the_environment() {
         return (OsString::from(name), OsString::from(value));
     };
     assert_eq!(
-        cache_directory(&[pair("XDG_CACHE_HOME", "/xdg"), pair("HOME", "/home/a")]),
+        cache_directory(&[
+            pair("XDG_CACHE_HOME", "/xdg"),
+            pair("HOME", control_home("a", ""))
+        ]),
         Some(PathBuf::from("/xdg/monochromatic-git-policy-cli"))
     );
     assert_eq!(
-        cache_directory(&[pair("XDG_CACHE_HOME", "relative"), pair("HOME", "/home/a")]),
-        Some(PathBuf::from("/home/a/.cache/monochromatic-git-policy-cli"))
+        cache_directory(&[
+            pair("XDG_CACHE_HOME", "relative"),
+            pair("HOME", control_home("a", ""))
+        ]),
+        Some(PathBuf::from(control_home(
+            "a",
+            ".cache/monochromatic-git-policy-cli"
+        )))
     );
     assert_eq!(
-        cache_directory(&[pair("HOME", "/home/a")]),
-        Some(PathBuf::from("/home/a/.cache/monochromatic-git-policy-cli"))
+        cache_directory(&[pair("HOME", control_home("a", ""))]),
+        Some(PathBuf::from(control_home(
+            "a",
+            ".cache/monochromatic-git-policy-cli"
+        )))
     );
     assert_eq!(cache_directory(&[pair("HOME", "")]), None);
     assert_eq!(cache_directory(&[]), None);

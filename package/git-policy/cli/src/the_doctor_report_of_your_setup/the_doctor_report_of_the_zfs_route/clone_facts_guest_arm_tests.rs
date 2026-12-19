@@ -134,7 +134,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_CLONE_FACTS_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_CLONE_FACTS_ROOT";
 
 /// The folder the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-clone-facts-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-clone-facts-fixture";
 
 /// The pool this arm builds when the driver names none.
 const DEFAULT_POOL: &str = "zfsclonefacts";

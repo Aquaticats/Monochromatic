@@ -16,12 +16,13 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const CHECKOUT = '/home/user/Monochromatic';
+//! const CHECKOUT = '~/Monochromatic';
 //! const CHECKOUT_DATASET = 'zpcachyos/ROOT/cos/home/monochromatic-git-checkout';
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 /// The checkout the design names.
-pub(crate) const CHECKOUT: &str = "/home/user/Monochromatic";
+pub(crate) const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// The pool the checkout dataset lives in.
 pub(crate) const POOL: &str = "zpcachyos";

@@ -104,7 +104,7 @@ pub fn pool_state(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const state = checkoutState('/home/user/Monochromatic', liveCheckoutMounts); // ready | not-ready | unknown
+/// const state = checkoutState('~/Monochromatic', liveCheckoutMounts); // ready | not-ready | unknown
 /// ```
 pub fn checkout_state(
     checkout: &Path,

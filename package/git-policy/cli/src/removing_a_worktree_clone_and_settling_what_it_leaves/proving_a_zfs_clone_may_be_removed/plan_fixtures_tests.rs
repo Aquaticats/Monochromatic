@@ -15,6 +15,7 @@
 //! const broken = replaceLine(plan.encode(), 'head=present', 'head=elsewhere');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::dataset_guid::DatasetGuid;
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::request_nonce::RequestNonce;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::proving_a_zfs_clone_may_be_removed::plan_record::{
@@ -83,7 +84,7 @@ pub fn sample_facts() -> PlanFacts {
         origin_snapshot_createtxg: SAMPLE_ORIGIN_CREATETXG,
         registration_id: Vec::from("fix-flaky-test".as_bytes()),
         admin: String::from("2049:131081:1763750412:987654321"),
-        target: PathBuf::from("/home/u/repo/.claude/worktrees/fix-flaky-test"),
+        target: PathBuf::from(control_home("u", "repo/.claude/worktrees/fix-flaky-test")),
         unmount_nonce: nonce("0a1b2c3d4e5f60718293a4b5c6d7e8f9"),
         unmount_mount_id: None,
     };

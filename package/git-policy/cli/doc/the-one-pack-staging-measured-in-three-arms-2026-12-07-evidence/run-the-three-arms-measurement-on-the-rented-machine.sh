@@ -11,30 +11,30 @@ set -eu
 LOG=/mnt/shared/measured-2026-12-07-run7-the-five-shapes.out
 exec >>"$LOG" 2>&1
 
-export HOME=/home/ubuntu
-export CARGO_HOME=/home/ubuntu/.cargo
-export RUSTUP_HOME=/home/ubuntu/.rustup
-export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+export HOME=~
+export CARGO_HOME=~/.cargo
+export RUSTUP_HOME=~/.rustup
+export PATH=/opt/git/bin:~/.cargo/bin:/usr/local/bin:/usr/bin:/bin
 ulimit -n "$(ulimit -Hn)"
 
 # A `sun_path` holds about a hundred bytes, so this directory is short on purpose.
-RUNTIME=/home/ubuntu/rt
-BRANCH_TREE=/home/ubuntu/git-policy-cli-rented/repository
+RUNTIME=~/rt
+BRANCH_TREE=~/git-policy-cli-rented/repository
 MAIN_ARCHIVE=/mnt/shared/tree-main-tip-2026-12-07-run7.tar.gz
-MAIN_TREE=/home/ubuntu/trees/main-tip
-BRANCH_BINARY=/home/ubuntu/bins/branch
-MAIN_BINARY=/home/ubuntu/bins/main-tip
+MAIN_TREE=~/trees/main-tip
+BRANCH_BINARY=~/bins/branch
+MAIN_BINARY=~/bins/main-tip
 MEASURE=/mnt/shared/measure-three-arms-against-real-git.py
 SUMMARIZE=/mnt/shared/summarize-the-three-arms.py
-ROOT=/home/ubuntu/git-policy-cli-rented/three-arms
+ROOT=~/git-policy-cli-rented/three-arms
 
 mkdir --parents "$RUNTIME"
 mkdir --parents "$RUNTIME/monochromatic-git-policy-cli"
-mkdir --parents /home/ubuntu/bins
-mkdir --parents /home/ubuntu/trees
+mkdir --parents ~/bins
+mkdir --parents ~/trees
 
-echo "MEASURE: $(date --iso-8601=seconds) the machine is $(nproc) vCPUs; free space on /home/ubuntu:"
-df --human-readable --output=avail /home/ubuntu
+echo "MEASURE: $(date --iso-8601=seconds) the machine is $(nproc) vCPUs; free space on ~:"
+df --human-readable --output=avail ~
 
 echo "MEASURE: $(date --iso-8601=seconds) starts the release build of this branch"
 # The pushed tree keeps the worktree's own file times, and a tree pushed after the machine's last build is older than
@@ -42,8 +42,8 @@ echo "MEASURE: $(date --iso-8601=seconds) starts the release build of this branc
 find "$BRANCH_TREE/package/git-policy/cli/src" -name '*.rs' -exec touch {} +
 touch "$BRANCH_TREE/package/git-policy/cli/Cargo.toml"
 cd "$BRANCH_TREE/package/git-policy/cli"
-CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target cargo build --locked --offline --release --bin monochromatic-git-policy-cli
-cp /home/ubuntu/git-policy-cli-rented/target/release/monochromatic-git-policy-cli "$BRANCH_BINARY"
+CARGO_TARGET_DIR=~/git-policy-cli-rented/target cargo build --locked --offline --release --bin monochromatic-git-policy-cli
+cp ~/git-policy-cli-rented/target/release/monochromatic-git-policy-cli "$BRANCH_BINARY"
 echo "MEASURE: $(date --iso-8601=seconds) kept this branch's build"
 sha256sum "$BRANCH_BINARY"
 "$BRANCH_BINARY" --version
@@ -52,8 +52,8 @@ echo "MEASURE: $(date --iso-8601=seconds) starts the release build of main's tip
 mkdir --parents "$MAIN_TREE"
 tar --extract --gzip --file "$MAIN_ARCHIVE" --directory "$MAIN_TREE"
 cd "$MAIN_TREE/package/git-policy/cli"
-CARGO_TARGET_DIR=/home/ubuntu/target-main-tip cargo build --locked --offline --release --bin monochromatic-git-policy-cli
-cp /home/ubuntu/target-main-tip/release/monochromatic-git-policy-cli "$MAIN_BINARY"
+CARGO_TARGET_DIR=~/target-main-tip cargo build --locked --offline --release --bin monochromatic-git-policy-cli
+cp ~/target-main-tip/release/monochromatic-git-policy-cli "$MAIN_BINARY"
 echo "MEASURE: $(date --iso-8601=seconds) kept main's tip build"
 sha256sum "$MAIN_BINARY"
 "$MAIN_BINARY" --version

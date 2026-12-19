@@ -15,6 +15,7 @@
 
 /// The ledger and its one note.
 use super::*;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 
 /// The status a control's step exits with.
 const REFUSED_STATUS: i32 = 128;
@@ -88,10 +89,11 @@ fn a_note_never_carries_a_path_or_a_line_break() {
         "a_note_never_carries_a_path_or_a_line_break",
         || {
             clear_failed_step();
-            note_failed_step(
-                "git add -- /home/someone/a b.txt\n{\"k\":1}",
-                Some(REFUSED_STATUS),
+            let failed_step: String = format!(
+                "git add -- {}\n{{\"k\":1}}",
+                control_home("someone", "a b.txt")
             );
+            note_failed_step(failed_step.as_str(), Some(REFUSED_STATUS));
             let taken: FailedStep = drain_failed_step().expect("the note just written");
             assert!(
                 !taken.name.contains('/')
