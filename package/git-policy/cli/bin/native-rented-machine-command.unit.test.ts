@@ -341,7 +341,8 @@ type StandIns = {
 };
 
 /**
- The words one target of this package's committed `BUILD` runs: its runnable and its arguments.
+ The words one target of this package's committed `BUILD` runs: its runnable and its arguments, or the command a
+ `run_shell_command` target runs.
  The target name is the task name with dots in place of later colons.
 
  @param task - the task's own name, such as `native:check`
@@ -365,11 +366,24 @@ function taskRunWordsOf({ task, }: { readonly task: string; },): readonly string
     return (index > at) && (line === ')');
   });
   const block = lines.slice(at, (close === (-1)) ? lines.length : close);
+  const commandLine = block.find(function hasCommand(line: string,): boolean {
+    return line.trim().startsWith('command=');
+  });
+  if (commandLine !== undefined) {
+    const rawCommand = commandLine.slice(commandLine.indexOf('command=') + 'command='.length).trim();
+    const commandText = rawCommand.endsWith(',') ? rawCommand.slice(0, -1) : rawCommand;
+    const command = JSON.parse(commandText,) as string;
+    const afterExec = command.startsWith('exec ') ? command.slice('exec '.length) : command;
+    const words = afterExec.split(' ');
+    if (words[words.length - 1] === '"$@"')
+      words.pop();
+    return words;
+  }
   const runnableLine = block.find(function hasRunnable(line: string,): boolean {
     return line.trim().startsWith('runnable=');
   });
   if (runnableLine === undefined)
-    throw new Error(`the ${target} target has no runnable`);
+    throw new Error(`the ${target} target has no runnable or command`);
   const runnable = runnableLine.split('"')[1] ?? '';
   const program = runnable === '//:cargo' ? 'cargo' : runnable === '//:node' ? 'node' : runnable;
   const argsLine = block.find(function hasArgs(line: string,): boolean {
