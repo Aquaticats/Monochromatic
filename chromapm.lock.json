@@ -1505,6 +1505,9 @@
         "make_f2fs_casefold",
         "mke2fs"
       ],
+      "os": [
+        "linux"
+      ],
       "env": {
         "ANDROID_HOME": "android-sdk/24.0",
         "ANDROID_SDK_ROOT": "android-sdk/24.0"
@@ -1562,5 +1565,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:147b62ee89b5f779e8bca2b608ae5db73cf5435d14838654e681e5bf08997e0f"
+  "digest": "sha256:b79ed0e2b2d6d32b37d6e044e9dcbce3d3786d1b169bfe6e3ea0e2fb3e8989e1"
 }

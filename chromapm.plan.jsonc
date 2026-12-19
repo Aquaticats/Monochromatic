@@ -775,10 +775,14 @@
       }
     },
     // cmdline-tools from the locked archive; the SDK components below are the
-    // values `prepare:android` installed (compileSdk 37, NDK 29).
+    // values `prepare:android` installed (compileSdk 37, NDK 29). Linux only: the pinned 24.0 release lists no
+    // macOS command-line tools archive (the 21.0 release did, but the resolver pins one version for every platform).
     "android-sdk": {
       "request": "android-sdk@latest",
       "route": "android-sdk",
+      "os": [
+        "linux"
+      ],
       "bins": [
         "android",
         "apkanalyzer",
