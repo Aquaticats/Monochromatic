@@ -23,6 +23,9 @@
         "workspace": true,
         "session": true,
         "manual": true,
+        "env": [
+          "MUT_ROOT"
+        ],
         "binaries": [
           "podman",
           "systemd-run"
@@ -32,6 +35,10 @@
         "workspace": true,
         "session": true,
         "manual": true,
+        "env": [
+          "GATE_SLOT_COUNT",
+          "GATE_SLOT_DIRECTORY"
+        ],
         "binaries": [
           "flock",
           "nice",

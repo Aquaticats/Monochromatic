@@ -715,7 +715,8 @@ non-deterministic:
   and `check:installed` workspace and session.
 - `package/kwin/key-helper`:
   `install`, `run` and `run:dev` are manual;
-  their probe differs in `PATH`, `MISE_*` and ambient Beam variables,
+  `run` and `run:dev` declare `DBUS_SESSION_BUS_ADDRESS` passthrough,
+  and their probe differs in `PATH`, `MISE_*` and ambient Beam variables,
   and `run:dev` also records the task-run mise handover command,
   `build` and tasks depending on it time out because the workspace step
   rewrites `kwin-script/contents/code/main.js` and Pants retries
@@ -725,8 +726,9 @@ non-deterministic:
   and `sea` and `binary` write `key-helper-service` without a declared output,
   so the Pants sandbox discards it.
 - `package/mutation-test/cli-cargo-mutants`:
-  the manual `campaign:parallel` and `campaign:gate-slot` tasks are probed and
-  differ in `PATH`, `MISE_*` and ambient Beam variables;
+  the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
+  `MUT_ROOT`, `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
+  are probed and differ in `PATH`, `MISE_*` and ambient Beam variables;
   the other five tasks matched, with `test:unit` exiting 1 in both arms on the
   Beam guest.
 - `package/music-player/desktop-app`:

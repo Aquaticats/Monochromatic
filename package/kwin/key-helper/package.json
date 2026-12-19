@@ -29,6 +29,9 @@
         "workspace": true,
         "session": true,
         "manual": true,
+        "env": [
+          "DBUS_SESSION_BUS_ADDRESS"
+        ],
         "binaries": [
           "kstart",
           "ydotool"
@@ -37,7 +40,10 @@
       "run:dev": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": [
+          "DBUS_SESSION_BUS_ADDRESS"
+        ]
       },
       "test:unit": {
         "workspace": true,
