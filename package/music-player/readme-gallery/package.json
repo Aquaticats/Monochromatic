@@ -18,9 +18,8 @@
     ],
     "tasks": {
       "library": {
-        "binaries": [
-          "ffmpeg"
-        ]
+        "workspace": true,
+        "session": true
       },
       "capture:android": {
         "manual": true,
