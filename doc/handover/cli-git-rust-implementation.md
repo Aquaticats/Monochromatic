@@ -590,6 +590,9 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `push-checks.yml` (5,
     step 23) and `.github/actions/task-cli-setup/action.yml` (5,
     step 22).
+    Every push-check run on `main` since the music player's rusqlite commits of 00:53 and 01:05 failed only on lint,
+    with 190 errors in those commits' five files;
+    the agent `music-player-rusqlite-files-pass-the-push-lint` was queued at 04:55 to mend line breaks and missing rustdoc only.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
