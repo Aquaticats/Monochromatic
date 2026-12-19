@@ -71,7 +71,7 @@ TODO
     the `cutover` command needs no agent working in any worktree.
 2.  Open a shell in the coordinator's normal user session,
     not root,
-    with a current folder outside the repository (`cd /var/home/user`).
+    with a current folder outside the repository (`cd ~`).
     The runner refuses to start as root or from inside the repository.
 3.  The runner runs from the repository's TypeScript source,
     which imports only node's own modules,

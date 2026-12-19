@@ -799,7 +799,7 @@ The [host setup decision][who] records the division of work.
     A filesystem boundary check alone cannot exclude one.
 
     On this workstation at 2026-12-13T16:24:45+00:00,
-    `findmnt --submounts /home/user` exited 1 without printing a row.
+    `findmnt --submounts ~` exited 1 without printing a row.
     The account's home directory is part of the mount at `/home`.
     Filtering the full table by path found the four mounts for npm,
     the Cargo registry,

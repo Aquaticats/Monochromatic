@@ -2618,10 +2618,10 @@ do not change the account's login shell.
 1.  Confirm the persistent home boundary:
 
     ```bash
-    findmnt --noheadings --output SOURCE,TARGET,FSTYPE /home/user
+    findmnt --noheadings --output SOURCE,TARGET,FSTYPE ~
     ```
 
-    Expect source `zroot/data/home/user` and target `/home/user`.
+    Expect source `zroot/data/home/user` and target `~`.
 
 1.  Confirm the EFI entry:
 
@@ -4338,7 +4338,7 @@ Run the following checks from the physical `default` environment.
 1.  Verify ordinary personal state remains persistent:
 
      ```bash
-     findmnt --noheadings --output SOURCE,TARGET,FSTYPE /home/user \
+     findmnt --noheadings --output SOURCE,TARGET,FSTYPE ~ \
        && test ! -L ~/Documents \
        && echo 'persistent home boundary: verified'
      ```
@@ -5260,7 +5260,7 @@ The current user instruction forbids cleanup without later explicit authorizatio
 1.  Do not delete `/etc/user-rollback/user` until every symlink into it has been removed:
 
     ```bash
-    find /home/user \
+    find ~ \
       -type l \
       -lname '/etc/user-rollback/user/*' \
       -print
@@ -5296,7 +5296,7 @@ The 4 TB SSD must remain disconnected during that reinstall for the same reason 
 1.  Reconnect and unlock the Samsung SSD only after Bazzite boots successfully.
     Expect the preserved Btrfs UUID `01c308e7-06fa-4737-8a7b-3bb5fcba871d`.
 
-1.  Restore `/var/home/user` from
+1.  Restore `~` from
     `/var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final` with the same rsync metadata flags used in the
     backup phase.
     Expect the checksum dry run to report no difference after restoration.
