@@ -314,7 +314,7 @@ Evidence from 2026-11-12:
 a `cargo metadata` of another worktree of this package sat in state `D` for 45 minutes with
 `/proc/3672158/wchan` reading `wait_for_commit` (a btrfs transaction commit),
 and `/proc/locks` showed it holding the `FLOCK WRITE` lock on inode 260928,
-which is `/home/user/.cargo/.package-cache`,
+which is `~/.cargo/.package-cache`,
 with twenty cargo processes queued behind it.
 Two of this run's own steps were ended by their bounds while waiting for that lock,
 one at 40 minutes and one at 60 minutes,
@@ -1156,8 +1156,8 @@ Two worktree paths are two keys.
 Measured on 2026-11-28:
 
 - the main checkout's crate,
-  `/home/user/Monochromatic/package/git-policy/cli`,
-  keys to `toolchain/nightly-2026-11-16/a6/5cc5a0dacf91e3` under `/home/user/.cargo/build`,
+  `~/Monochromatic/package/git-policy/cli`,
+  keys to `toolchain/nightly-2026-11-16/a6/5cc5a0dacf91e3` under `~/.cargo/build`,
   2,174,623,752 bytes,
   and its ledger names that path;
 - another worktree's crate keys to `61/70104e8fe7cae1`,
@@ -1220,7 +1220,7 @@ because that peak is this crate's unit.
 - The worktrees' keys:
   the SHA-256 of each workspace root,
   as `workspace_key` computes it,
-  checked against the directories that exist under `/home/user/.cargo/build`
+  checked against the directories that exist under `~/.cargo/build`
   and the ledger file each holds.
 - Free space:
   `df -h /home`.

@@ -15,7 +15,7 @@ The next migration stopped with this message.
 
 ```text
 # e2e/step-19-guest-arms/migration.ts
-Keeping existing path /home/zfs-step19-migration. Inspect the fixture and use a fresh guest.
+Keeping existing path ~ Inspect the fixture and use a fresh guest.
 ```
 
 The recreated directory was empty.
@@ -26,15 +26,15 @@ Check both the loaded manager and the files on disk before touching the path.
 # Read-only inspection on a guest that ran e2e/zfs-step-19-guest.ts
 systemctl show --property=RequiresMountsFor reconcile-git-worktree-clone-mounts.service
 systemctl show --property=BindsTo checkout-propagation.service
-mount_unit=$(systemd-escape --path --suffix=mount /home/zfs-step19-migration/Monochromatic)
+mount_unit=$(systemd-escape --path --suffix=mount ~/Monochromatic)
 journalctl --boot --unit="$mount_unit" --no-pager
 systemctl cat reconcile-git-worktree-clone-mounts.service checkout-propagation.service
 ```
 
-`RequiresMountsFor` still named `/home/zfs-step19-migration/Monochromatic`.
+`RequiresMountsFor` still named `~/Monochromatic`.
 `BindsTo` named that path's mount unit.
 The mount unit's `10-upholds-propagation.conf` also remained.
-The guest's own checkout is `/home/zfs-step19-fixture/home/monochromatic-git-checkout`.
+The guest's own checkout is `~/home/monochromatic-git-checkout`.
 
 ## Why the success line was insufficient
 

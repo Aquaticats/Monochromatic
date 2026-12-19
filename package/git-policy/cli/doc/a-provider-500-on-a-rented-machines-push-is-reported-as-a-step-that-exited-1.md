@@ -147,7 +147,7 @@ which shows the failure is the provider's and not the machine's:
 
 ```sh
 # package/git-policy/cli: the machine's own disk, and the listing that matches the round's prefix
-mise exec -- mvm --backend ovh exec <the round's machine> -- df -h /mnt/shared /home/ubuntu
+mise exec -- mvm --backend ovh exec <the round's machine> -- df -h /mnt/shared ~
 mise exec -- mvm --backend ovh list --prefix xm-
 ```
 

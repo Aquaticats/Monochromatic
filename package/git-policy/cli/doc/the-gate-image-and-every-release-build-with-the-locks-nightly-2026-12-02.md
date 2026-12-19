@@ -103,7 +103,7 @@ on the base this branch builds (`b46f4fc3ea37-f3e4511027e0`):
 $ mise run //package/git-policy/cli:test:git-image
 Built the gate base ...; rustc 1.102.0-nightly (2be539647 2026-11-29); git version 2.56.1; ...
 
-$ podman run --rm --network=none --user 1000 --env HOME=/home/tester <base> \
+$ podman run --rm --network=none --user 1000 --env HOME=/opt/tester-home <base> \
     sh -c 'echo PATH=$PATH; echo RUSTUP_TOOLCHAIN=$RUSTUP_TOOLCHAIN; rustc --version; /usr/bin/cargo --version'
 PATH=/opt/rustup/toolchain/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 RUSTUP_TOOLCHAIN=nightly-2026-11-30

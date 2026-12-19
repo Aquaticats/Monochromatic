@@ -74,7 +74,7 @@ with the words the release prints for each:
   `merge_isolation_a_special_file_the_merge_changes.rs` and `merge/merge_isolation_carry_notice.rs` name the command a person ran,
   and are no command to paste;
 - `worktree/worktree_finish_commands_tests.rs`:
-  "`git worktree remove --force -- /home/person/half-added`" and "`git -C /home/person/half-added reset ...`",
+  "`git worktree remove --force -- ~/half-added`" and "`git -C ~/half-added reset ...`",
   both built by `worktree/worktree_finish_commands.rs` with the mark and by the option that reads its own value;
 - `worktree/worktree_landed_sweep_notice_tests.rs`,
   `worktree/worktree_landed_removal_tests.rs`,

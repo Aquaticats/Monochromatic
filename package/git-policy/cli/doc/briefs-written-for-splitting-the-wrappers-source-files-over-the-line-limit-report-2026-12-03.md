@@ -45,7 +45,7 @@ run from the worktree's root at 2026-12-02T23:32:40-05:00,
 its whole output kept in `keep/lint-git-policy-cli-src-2026-12-02T23:32:40-05:00.jsonl`:
 
 ```sh
-/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
  --config monochromatic-lint.config.jsonc 'package/git-policy/cli/src/**/*.rs'
 ```
 

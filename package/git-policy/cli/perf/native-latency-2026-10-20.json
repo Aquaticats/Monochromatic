@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "date": "2026-10-21T00:43:39.655Z",
-  "binary": "/var/home/user/Monochromatic/package/git-policy/cli/target/release/cli-git-native",
+  "binary": "~/Monochromatic/package/git-policy/cli/target/release/cli-git-native",
   "samplesPerScenario": 30,
   "budgetMilliseconds": 2000,
   "platform": "linux",

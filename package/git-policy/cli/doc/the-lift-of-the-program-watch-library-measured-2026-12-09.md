@@ -13,7 +13,7 @@ AT `29911f6c40`,
 WHICH HAD NOT MERGED WHEN THIS ROUND ENDED.
 
 Worktree:
-`/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-split-lift-starting-and-watching-programs`,
+`~/Monochromatic/.claude/worktrees/pi-git-policy-cli-split-lift-starting-and-watching-programs`,
 branch `refactor/git-policy-cli-split-lift-starting-and-watching-programs`,
 started at `main` `00a1826333` (2026-12-09T00:27:41-05:00).
 Both base branches were merged into the branch before the first edit,
@@ -820,7 +820,7 @@ no target reads a page.
    `monochromatic-lint` exits 0 on it
    (`keep/logs/110-lint-readme-r4.log`).
 5. **The package's own runs on the rented machine** are the four in item 3,
-   with `PATH=/home/ubuntu/.cargo/bin:$PATH` as the note asks.
+   with `PATH=~/.cargo/bin:$PATH` as the note asks.
 6. **The program's runs on the final tip** (`bdf74a1e0f`):
    `check` **EXIT 0**
    (`130-`),

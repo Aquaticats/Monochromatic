@@ -28,8 +28,8 @@ const MACHINE = 'zf-r1';
 
 /** The two arms: the build at the round's base, and the build before round C1. */
 const ARMS = {
-  base: '/home/ubuntu/readsize/base/target/release/read-size-base-arm',
-  old: '/home/ubuntu/readsize/old/target/release/read-size-old-arm',
+  base: '~/readsize/base/target/release/read-size-base-arm',
+  old: '~/readsize/old/target/release/read-size-old-arm',
 };
 
 /**
@@ -114,7 +114,7 @@ function armsOf(phase) {
 const INPUT = {
   dataset: 'tank/round-c9-clone',
   guid: '1234567890',
-  mountPoints: ['/home/ubuntu/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02'],
+  mountPoints: ['~/readsize/fixture/repository/.claude/worktrees/read-size-slot-2026-12-02'],
   sleepers: 0,
   otherNamespace: 0,
 };

@@ -52,7 +52,7 @@ The reading was right in four more places and wrong or narrow in three:
 - narrow:
   the reading says a control that needs a btrfs subvolume runs on a rented machine or a container given one.
   A rented machine has one:
-  its preparation formats a 16 GiB image and mounts it at `/home/ubuntu/git-policy-cli-rented/btrfs-fixture`,
+  its preparation formats a 16 GiB image and mounts it at `~/git-policy-cli-rented/btrfs-fixture`,
   and the action's script exports `CLI_GIT_TEST_ROOT` as that path (`bin/native-rented-machine-prepare.ts`).
   The container gate does not:
   its fixture root is a tmpfs and its image sets `CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED`,

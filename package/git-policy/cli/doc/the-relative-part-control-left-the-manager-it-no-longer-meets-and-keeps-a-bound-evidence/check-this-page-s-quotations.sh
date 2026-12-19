@@ -2,7 +2,7 @@
 # What: checks every quotation this round's page holds against the file it was copied from.
 # Why:  a quotation that does not match its file is a claim nothing backs, and the round has to show the check ran.
 set -u
-cd /home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-relative-part-runtime-directory-control-names-its-hang-bounds-it-and-ends || exit 1
+cd ~/Monochromatic/.claude/worktrees/pi-git-policy-cli-the-relative-part-runtime-directory-control-names-its-hang-bounds-it-and-ends || exit 1
 E=package/git-policy/cli/doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound-evidence
 P=package/git-policy/cli/doc/the-relative-part-control-left-the-manager-it-no-longer-meets-and-keeps-a-bound.md
 failures=0
@@ -34,7 +34,7 @@ check "$E/the-hung-test-s-processes-and-threads-while-it-hung-on-de-r1-2026-12-0
     "   tid 22941 comm=binary-supervis wchan=hrtimer_nanosleep stack_first=" \
     "the supervisor thread's line"
 check "$E/the-hung-test-s-processes-and-threads-while-it-hung-on-de-r1-2026-12-06.txt" \
-    "u_str LISTEN 0      4096                                                                  /home/ubuntu/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:((\"native_binary-c\",pid=22936,fd=3))" \
+    "u_str LISTEN 0      4096                                                                  ~/temp/agent/rtd4317e/rt-0/bus 35568            * 0    users:((\"native_binary-c\",pid=22936,fd=3))" \
     "the stand-in bus's listening row"
 check "$E/the-fixture-and-the-commit-the-hung-control-left-on-de-r1-2026-12-06.txt" \
     "82a3f992f819e02f27fe6fd4cfcd0c88f169c058 through a long runtime directory" \

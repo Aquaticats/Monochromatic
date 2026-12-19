@@ -11669,9 +11669,9 @@ its cases run the step's own program against a name resolution and a registry of
 network,
 one case giving a name addresses that never answer before the one that serves the file
 and another giving it no address that answers at all.
-One verified copy under `/home/tester/.cache/browserslist` serves both users this repository's runners give an image
+One verified copy under `/opt/tester-home/.cache/browserslist` serves both users this repository's runners give an image
 built on this base:
-the wrapper's gate image as user 1000 with `HOME=/home/tester`,
+the wrapper's gate image as user 1000 with `HOME=/opt/tester-home`,
 and an image built on the base without that switch as root,
 whose `/root/.cache/browserslist` is a symlink to it.
 Those tarballs are data,

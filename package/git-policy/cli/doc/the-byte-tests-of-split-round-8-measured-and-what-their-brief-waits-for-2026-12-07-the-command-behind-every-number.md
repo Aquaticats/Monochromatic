@@ -4,7 +4,7 @@ Written by the survey round `survey-briefs-for-rewrite-the-wrapper-s-byte-tests-
 2026-12-07 late.
 Unapproved and non-final.
 Every command ran in the worktree
-`/home/user/Monochromatic/.claude/worktrees/pi-survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-late`,
+`~/Monochromatic/.claude/worktrees/pi-survey-briefs-for-rewrite-the-wrapper-s-byte-tests-after-the-folder-move-split-round-8-of-2026-12-07-late`,
 whose `HEAD` is `60fc83b308` and whose `origin/main` is `d600dd5225`.
 
 ## The sites of debt ledger item 12
@@ -96,7 +96,7 @@ cd <worktree>
 systemd-run --user --scope --slice=agent-work.slice \
   --property=MemoryMax=8G --property=CPUQuota=200% --property=TasksMax=1024 \
   --property=IOWeight=1 --property=RuntimeMaxSec=900 --expand-environment=no -- \
-  /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+  ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
   --config monochromatic-lint.config.jsonc 'package/git-policy/cli/src/**/*.rs'
 ```
 

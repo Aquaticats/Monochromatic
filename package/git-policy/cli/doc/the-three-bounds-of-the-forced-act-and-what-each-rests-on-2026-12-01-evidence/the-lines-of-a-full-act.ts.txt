@@ -9,7 +9,7 @@ const MOST_BLOCKERS_ONE_ACT_HOLDS: number = 1024;
 const LINES_LIMIT: number = 256 * 1024;
 
 // The slot this repository's removals name: a worktree under the checkout's own worktrees folder.
-const THE_SLOT: string = '/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6819-three-bounds-of-the-forced-act-cite-no-measurement-or-decision-and-the-lines-bound-s-reason';
+const THE_SLOT: string = '~/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6819-three-bounds-of-the-forced-act-cite-no-measurement-or-decision-and-the-lines-bound-s-reason';
 // The clone's dataset name, taken from a control's own value (the_acts_journal_lines_tests.rs).
 const THE_DATASET: string = 'tank/clones/one';
 // A request nonce is exactly 32 lowercase hexadecimal digits (request_nonce.rs).

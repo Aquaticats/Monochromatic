@@ -218,7 +218,7 @@ AssertionError: expected [ '1 files answer differently:', …(1) ] to deeply equ
 The whole check then ended:
 
 ```text
-Error: test files failed: /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts
+Error: test files failed: ~/git-policy-cli-rented/repository/package/git-policy/cli/bin/the-two-readers-of-the-placement-data-place-every-file-alike.unit.test.ts
 [//package/git-policy/cli:test:unit] ERROR task failed
 ```
 
@@ -272,14 +272,14 @@ and answered:
 
 ```text
 as=ubuntu
-drwxr-xr-x 3 root   root   4096 Dec 11 03:30 /home/ubuntu/git-policy-cli-rented/gate-scratch
-drwx------ 4 root   root   4096 Dec 11 03:35 /home/ubuntu/git-policy-cli-rented/gate-scratch/run-LfDEFD
-drwxr-xr-x 5 ubuntu ubuntu 4096 Dec 11 03:30 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
-drwx------ 4 ubuntu ubuntu 4096 Dec 11 03:35 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
-ubuntu ubuntu 700 /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
-root root 755 /home/ubuntu/git-policy-cli-rented/gate-scratch
-writable /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
-not-writable /home/ubuntu/git-policy-cli-rented/gate-scratch
+drwxr-xr-x 3 root   root   4096 Dec 11 03:30 ~/git-policy-cli-rented/gate-scratch
+drwx------ 4 root   root   4096 Dec 11 03:35 ~/git-policy-cli-rented/gate-scratch/run-LfDEFD
+drwxr-xr-x 5 ubuntu ubuntu 4096 Dec 11 03:30 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules
+drwx------ 4 ubuntu ubuntu 4096 Dec 11 03:35 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+ubuntu ubuntu 700 ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+root root 755 ~/git-policy-cli-rented/gate-scratch
+writable ~/git-policy-cli-rented/repository/package/git-policy/cli/node_modules/.monochromatic
+not-writable ~/git-policy-cli-rented/gate-scratch
 ```
 
 So the folder the account was refused is now the account's own at mode 700,
