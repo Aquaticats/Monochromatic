@@ -505,6 +505,18 @@ run = ["mise run build", "mise run forward:argv"]
           },
         },),
         it({
+          name: 'excludes a Gradle package build folder from package sources',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/ts/build.gradle.kts', '',);
+            await mkdir(join(fixture.root, 'package/demo/ts/build',), { recursive: true, },);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).toContain('files(name="sources", sources=["**/*", "!dist/**", "!target/**", "!build/**"])',);
+            expect(tsText,).not.toContain('"build/**"',);
+          },
+        },),
+        it({
           name: 'excludes generated sources from package sources',
           fn: async () => {
             const fixture = await makeFixture();

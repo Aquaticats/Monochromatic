@@ -173,6 +173,7 @@ export function renderPackageBuild({
     '**/*',
     '!dist/**',
     '!target/**',
+    ...(packageInfo?.hasGradle === true ? ['!build/**'] : []),
     ...(packageInfo?.hasBundle === true ? ['!bundle/**'] : []),
     ...(excludesGeneratedSources ? ['!src/generated/**'] : []),
   ];
