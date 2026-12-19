@@ -137,7 +137,7 @@ function advisorConfig(timeoutMs: number,): AdvisorConfig {
     timeoutMs,
     maxAdvisorOutputTokens: OUTPUT_TOKENS,
     source: {
-      globalPath: '/home/test/.pi/agent/extensions/pi-advisor.json',
+      globalPath: '/fixture/homedir/.pi/agent/extensions/pi-advisor.json',
       projectPath: '/repo/.pi/extensions/pi-advisor.json',
       globalLoaded: false,
       projectLoaded: false,

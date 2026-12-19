@@ -193,7 +193,7 @@ Every earlier finding the first writer left, and how it was met
   I compared those, reverted them, and kept the diff in
   `discarded-oxlint-autofix-in-two-untouched-files-2026-12-02.patch` in the scratch folder.
 
-The repository's own linter, `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
+The repository's own linter, `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
 run from the worktree root on every file this round changed: exit 0,
 no finding on a line I wrote (`keep/repo-linter-final-2-2026-12-03.log`).
 It reports 19 warnings on the README and every one of them stands on a line `main` already held:

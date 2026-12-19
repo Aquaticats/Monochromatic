@@ -83,7 +83,7 @@ await describe({
           name: 'refuses an edit that turns a literal path into a computed one',
           fn: async function testEditedPath() {
             expect(addedWords({
-              before: '#!/bin/sh\nrm -rf /home/user/temp/agent/scratch\n',
+              before: '#!/bin/sh\nrm -rf /fixture/homedir/temp/agent/scratch\n',
               after: '#!/bin/sh\nrm -rf "$d"\n',
             },),).toEqual(['"$d"',],);
           },
@@ -140,7 +140,7 @@ await describe({
           fn: async function testRepair() {
             expect(addedWords({
               before: SCRIPT_WITH_OLD_VIOLATION,
-              after: '#!/bin/sh\nrm -rf /home/user/temp/agent/scratch\n',
+              after: '#!/bin/sh\nrm -rf /fixture/homedir/temp/agent/scratch\n',
             },),).toEqual([],);
           },
         },),
@@ -153,7 +153,7 @@ await describe({
             const before = `${SCRIPT_WITH_OLD_VIOLATION}rm -rf "$other"\n`;
             expect(addedWords({
               before,
-              after: before.replace('"$old"', '/home/user/temp/agent/scratch',),
+              after: before.replace('"$old"', '/fixture/homedir/temp/agent/scratch',),
             },),).toEqual([],);
           },
         },),
@@ -183,7 +183,7 @@ await describe({
           fn: async function testLiteralScript() {
             expect(addedWords({
               before: '',
-              after: '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n',
+              after: '#!/bin/sh\nrm --recursive /fixture/homedir/temp/agent/scratch\n',
             },),).toEqual([],);
           },
         },),

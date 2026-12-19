@@ -20,25 +20,25 @@ await describe({
     it({
       name: 'puts a plain path into single quotes, which read back as the same path',
       fn: async () => {
-        expect(shellWordOf({ word: '/home/a/temp/agent/copy-route-scratch', },),).toBe(
-          '\'/home/a/temp/agent/copy-route-scratch\'',
+        expect(shellWordOf({ word: '/fixture/homedir/temp/agent/copy-route-scratch', },),).toBe(
+          '\'/fixture/homedir/temp/agent/copy-route-scratch\'',
         );
       },
     },),
     it({
       name: 'keeps a space, a dollar sign and a glob inside the word they belong to',
       fn: async () => {
-        expect(shellWordOf({ word: '/home/a/a run $HOME *.txt', },),).toBe('\'/home/a/a run $HOME *.txt\'',);
+        expect(shellWordOf({ word: '/fixture/homedir/a run $HOME *.txt', },),).toBe('\'/fixture/homedir/a run $HOME *.txt\'',);
       },
     },),
     it({
       name: 'closes the word at each quote in the path and escapes it outside, so a quote cannot end the word early',
       fn: async () => {
         /**
-         The word that reads back the path `/home/a/it's`, which is a path a run's name can make.
+         The word that reads back the path `~/it's`, which is a path a run's name can make.
          */
-        const onePiece = String.raw`'/home/a/it'\''s'`;
-        expect(shellWordOf({ word: String.raw`/home/a/it's`, },),).toBe(onePiece,);
+        const onePiece = String.raw`'/fixture/homedir/it'\''s'`;
+        expect(shellWordOf({ word: String.raw`/fixture/homedir/it's`, },),).toBe(onePiece,);
         /**
          The word that reads back two quotes with nothing between them.
          */

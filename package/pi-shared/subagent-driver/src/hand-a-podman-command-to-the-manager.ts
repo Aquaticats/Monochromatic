@@ -178,7 +178,7 @@ function asksForVersionOrHelp({ words, }: { readonly words: readonly string[] },
 
  @example
  ```ts
- const handOver = handOverOf({ ownUnit: 'pi-a.service', words: ['run', '--rm', 'alpine', '/bin/true'], workingFolder: '/repo/.claude/worktrees/pi-a', environment: { HOME: '/home/a', }, unitName: 'a-container-1', podman: '/usr/bin/podman', });
+ const handOver = handOverOf({ ownUnit: 'pi-a.service', words: ['run', '--rm', 'alpine', '/bin/true'], workingFolder: '/repo/.claude/worktrees/pi-a', environment: { HOME: '~', }, unitName: 'a-container-1', podman: '/usr/bin/podman', });
  ```
  */
 export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver {

@@ -131,7 +131,7 @@ export async function loadMergedConfig(
  
  @example
  ```typescript
- getConfigPaths({ cwd: '/repo', home: '/home/me' });
+ getConfigPaths({ cwd: '/repo', home: '~' });
  ```
  */
 export function getConfigPaths(

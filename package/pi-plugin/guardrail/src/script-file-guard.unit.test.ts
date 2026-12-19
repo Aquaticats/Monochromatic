@@ -187,7 +187,7 @@ await describe({
                 toolName: 'write',
                 input: {
                   path: 'literal.sh',
-                  content: '#!/bin/sh\nrm --recursive /home/user/temp/agent/scratch\n',
+                  content: '#!/bin/sh\nrm --recursive /fixture/homedir/temp/agent/scratch\n',
                 },
                 cwd: fixtureCwd,
               },),
@@ -289,7 +289,7 @@ await describe({
                   path: 'repairable.sh',
                   edits: [{
                     oldText: 'rm -rf "$old"',
-                    newText: 'rm --recursive /home/user/temp/agent/scratch',
+                    newText: 'rm --recursive /fixture/homedir/temp/agent/scratch',
                   },],
                 },
                 cwd: fixtureCwd,
