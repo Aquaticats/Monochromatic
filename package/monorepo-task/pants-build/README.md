@@ -21,7 +21,7 @@ node package/monorepo-task/pants-build/src/generate.ts --write --root-only
 task-run //package/monorepo-task/pants-build:write:root-build
 node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
 
-# writes only sandbox-deps.json from the lock and installed node_modules
+# writes only sandbox-deps.json from the lockfile
 task-run //package/monorepo-task/pants-build:write:sandbox-deps
 node package/monorepo-task/pants-build/src/generate.ts --write --sandbox-deps-only
 
@@ -31,8 +31,7 @@ node package/monorepo-task/pants-build/src/generate.ts --all --check
 ```
 
 `write` and `check` are also accepted as the first word.
-`check` compares `sandbox-deps.json` with the manifest built from the lock and
-the installed `node_modules`,
+`check` compares `sandbox-deps.json` with the manifest built from the lockfile,
 and names it as missing or differing when it no longer
 matches;
 the daily update's dependency group runs `write:sandbox-deps` after the
@@ -65,13 +64,17 @@ task-run //package/monorepo-task/pants-build:compare:runners -- --root-tasks --o
 ```
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
-and copies the workspace and pnpm store `node_modules` links and each package's
-`dist` and Cargo `target` build output folders from the source checkout,
+and copies the workspace and pnpm store `node_modules` links and the `dist`
+and Cargo `target` build output folders of the package being compared and the
+workspace packages its selected tasks depend on from the source checkout,
 re-pointing pnpm command shims at the fresh copy,
 so both arms start
 from the same built tree without a fresh install;
 build each compared package before the comparison,
 as the repository's rule for tests and lint asks.
+Regular files are copied with `COPYFILE_FICLONE`,
+so a filesystem that supports copy-on-write clones blocks
+and another filesystem falls back to a byte copy.
 The `node_modules` copy leaves the logger's log folder and its debris out:
 under any `node_modules/.monochromatic` it skips day directories matching
 `YYYY-MM-DD`,
@@ -341,6 +344,12 @@ and a stopped run names the last task it started.
   with `cache_scope="success"` and
   `workspace_invalidation_sources` listing the package entries,
   workspace dependency entries and root configuration files they can read.
+  Package entries and root configuration files are decided from the paths Git
+  tracks,
+  never from whether a Git-ignored file happens to exist in the
+  checkout;
+  outside a Git checkout every file beside the fixture is treated as tracked,
+  because the fixture has no ignore state.
   OpenTofu packages run there because provider cache,
   lock file and state land in the checkout,
   git-invoking tasks run there because a sandbox has no Git metadata,
@@ -405,10 +414,21 @@ and a stopped run names the last task it started.
   `src/sandbox-setup.ts`,
   which creates the workspace and pnpm store
   `node_modules` links from `sandbox-deps.json` shipped in the root `BUILD`.
-  The manifest records the store entries of the installed dependencies and is
-  written by `write:builds` or `write:sandbox-deps`;
-  `check:builds` reports it
-  when it differs from the lock and installed store.
+  The manifest records each importer's direct dependencies from
+  `pnpm-lock.yaml` alone:
+  workspace links by target path and store packages by
+  name and lockfile version,
+  never the store's graph-hash folder.
+  The hash folder is pnpm's global virtual store graph hash,
+  which includes the
+  absolute path of every workspace link in the package's dependency graph,
+  so it differs between checkouts of one lockfile.
+  `sandbox-setup.ts` resolves the installed hash folder from the shared store
+  when a task starts and reads each package's bin map there.
+  The manifest is written by `write:builds` or `write:sandbox-deps` from the
+  lockfile,
+  even without an installed `node_modules`;
+  `check:builds` reports it when it differs from the lockfile.
   `pants.toml` sets `pants_ignore_use_gitignore = false` and does not ignore `dist/`,
   because `:build_outputs` must see build outputs;
   `.*`,
@@ -424,11 +444,16 @@ and a stopped run names the last task it started.
   in a `pants-tasks.json` sidecar at its root.
   `pants.inputs` lists repository-relative files or directories its tasks read
   outside the package;
-  existing files become `:external_inputs_<package>`
+  tracked files and directories become `:external_inputs_<package>`
   sources,
   sandboxed tasks depend on them,
   and workspace tasks invalidate on
   them.
+  A declared path outside the tracked tree is kept as an explicit ignored
+  runtime input,
+  as a file or as a folder when its declaration ends with a
+  slash,
+  so its presence in one checkout never changes the generated `BUILD` text.
   `pants.tasks.<task>` with `workspace: true` places that task in the checkout
   workspace with the reason `package declares this task runs in the workspace`;
   `session: true` gives it `cache_scope="session"`;
@@ -684,6 +709,34 @@ its release programs resolve their tools from the checkout's `.cache/chromapm-bi
 exposure directory and the system program directories instead of the runner's
 `PATH`,
 and its release tasks declare the repository Mise environment names.
+`package/config/pnpr` is committed too:
+its normal comparison read 14 compared,
+0 mismatched:
+`build`,
+`buildAndLint:types` and `test:unit` exited 1 in both arms in the
+comparison container without podman,
+`inspect:tarballs` and `smoke:tarballs` exited 1 in both arms with no packed
+tarballs,
+`check:docs` exited 97 in both arms because the container lacked pandoc's data
+files,
+`build:js`,
+`build:js:node`,
+`lint`,
+`lint:oxlint`,
+`format:oxlint`,
+`lint:types`,
+`generate:config` and `check:config` exited 0 in both arms,
+and the package's unit test files passed when run directly.
+Its four manual targets (`publish`,
+`publish:dry-run`,
+`build:image` and `start:image`) probed with 0 mismatched without creating an image or publishing:
+the publish tasks start `node` directly through the package task module,
+the image tasks run `src/build-image.ts` and `src/start-image.ts`,
+the manifest declares the hook-type source and the mvm command document in
+`pants.inputs`,
+marks `build:image` manual,
+declares podman for the two image tasks alone,
+and passes the four repository Mise environment names to the manual targets.
 The five host service packages are committed too:
 `package/claude-cpu-cap/daemon`,
 `package/garage-file-sync/linux-client`,
@@ -705,6 +758,18 @@ and matched all fifteen tasks.
 On the root Beam guest its `test:unit` exits 1 in both arms because its podman
 block-weight control expects the io controller,
 and its `test:integration` exits 1 in both arms.
+`package/mutation-test/cli-cargo-mutants` is committed too:
+its manual `campaign:parallel` and `campaign:gate-slot` tasks declare
+`MUT_ROOT`,
+`GATE_SLOT_COUNT`,
+`GATE_SLOT_DIRECTORY`
+and the repository Mise environment names
+`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`;
+its probe comparison read 2 probed with 0 mismatched,
+and its normal comparison read 5 compared with 0 mismatched,
+with `test:unit` exiting 1 in both arms on the Beam guest.
 The packages cut over by the declared host programs,
 configuration input and manual targets step are committed too:
 `package/upstream-fork/conf`
@@ -793,24 +858,6 @@ with `watch:build*` timing out in both arms and `test:container` exiting 1 in
 both arms;
 `test:unit` and `buildAndTest` exit 0 in both arms after the no-output fixture
 control stopped depending on a shell loop finishing inside its 500 ms window.
-`package/config/pnpr` stays on `task-run` with its declarations and no committed
-`BUILD`:
-its 14 normal tasks matched with 0 mismatched and its four manual tasks
-were skipped;
-its `--probe` comparison had all 4 manual tasks probed and mismatched.
-`publish`,
-`publish:dry-run` and `build:image` each had 2 probe differences
-(`start:image` had 4):
-the task-run arm wraps commands in `bash -c ... task-run`
-or an inline script where Pants runs the command directly,
-and the arms differ in runner and ambient environment names including `PATH`,
-`MISE_*`,
-`TASK_*`,
-`_PANTS_*` and `__PANTS_*`.
-It waits on a comparison that probes only the selected task's command and
-variables,
-or a generator that matches task-run's command and environment shape.
-
 The packages cut over by the application container step are committed too:
 `package/ide/app`,
 `package/music-player/desktop-app`,
@@ -888,6 +935,20 @@ The shared TypeScript library packages whose wave 2 comparison matched
 `package/test-harness/core-sandbox`,
 `package/wg/core-allowedips`
 and `package/zip-writer/core`.
+The three packages of the defined-environment probe retry are committed too:
+`package/jsonc-edit/core-ts`,
+`package/toml-edit/core`
+and `package/test-harness/core`.
+Their normal comparisons matched in exit status and files,
+with 15 tasks compared for each edit package and 16 for the test harness,
+and each manual container task skipped;
+`package/test-harness/core`'s `test:unit` and `buildAndTest` exit 1 in both
+arms on their concurrency timing assertion in the comparison container.
+Each manual container task matched by probe with 1 probed and 0 mismatched:
+`test:mutation` on the two edit packages and `test:browser` on the test harness.
+Their declarations add the four Mise environment names the probe compares,
+and `package/toml-edit/core/task.ts` no longer declares `test:mutation`,
+so task-run hands that task to mise and both arms expand one task body.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.
 `package/music-player/truepeak-core` is not committed yet:
@@ -922,11 +983,6 @@ catalog,
 Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
-- `package/config/pnpr`:
-  its 14 normal tasks matched with 0 mismatched and its four manual tasks were
-  skipped;
-  its `--probe` comparison had all 4 manual tasks probed and mismatched
-  in command shape and runner and ambient environment names.
 - `package/config/tofu`:
   `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
   a gitignored cache of live DNS answers whose contents differ between the two
@@ -1016,15 +1072,6 @@ non-deterministic:
   It needs `install` manual,
   workspace and session,
   and `check:installed` workspace and session.
-- `package/mutation-test/cli-cargo-mutants`: 
-  the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
-  `MUT_ROOT`,
-  `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
-  are probed and differ in `PATH`,
-  `MISE_*` and ambient Beam variables;
-  the other five tasks matched,
-  with `test:unit` exiting 1 in both arms on the
-  Beam guest.
 - `package/music-player/desktop-app`:
   `image`,
   `image:windows-gnu`,
@@ -1163,57 +1210,13 @@ non-deterministic:
   and `lint` differs in 20 shared Oxlint config files because `lint:types`
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
-- `package/jsonc-edit/core-ts`:
-  `test:mutation` starts a podman container through the mutation-test CLI.
-  Its normal comparison read 0 mismatched,
-  and with `test:mutation` tagged manual its probe matches the command and
-  differs in the environment variables Mise and Pants add
-  (`FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` bookkeeping names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  the two `SLINT_*` names,
-  `__MISE_DIFF`,
-  `container`,
-  `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
-  It needs `test:mutation` manual.
 - `package/search-fetch/core`:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
-- `package/test-harness/core`:
-  `test:browser` starts `podman run` with the Playwright image.
-  Its normal comparison read 0 mismatched,
-  though `test:unit` and `buildAndTest` exit 1 in both arms on their
-  concurrency timing assertion in the comparison container;
-  with `test:browser` tagged manual its probe matches the browser target's
-  command and its two bundling dependencies and differs in the same Mise and
-  Pants environment names as `package/jsonc-edit/core-ts` above.
-  It needs `test:browser` manual.
 - `package/test-harness/core-expect`:
   `test:unit` fails in both runners on the two-size timing harness's
   `base thread CPU time timing 0 ms` floor,
   and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
-- `package/toml-edit/core`:
-  `test:mutation` starts a podman container through the mutation-test CLI.
-  Its normal comparison read 0 mismatched with
-  `package/test-fixture/toml-edit/src` in `pants.inputs`,
-  and with `test:mutation` tagged manual its probe differs in command because
-  the `task.ts` body's shared prelude differs from the `mise.toml` body the
-  Pants target expands,
-  and in the environment variables `HOSTNAME`,
-  `MISE_CONFIG_ROOT`,
-  `MISE_MONOREPO_ROOT`,
-  `MISE_TASK_NAME`,
-  `MISE_TRUSTED_CONFIG_PATHS`,
-  `PATH`,
-  `TASK_AVAILABLE_PROCESSORS`,
-  `TASK_PACKAGE_PATH`,
-  `TASK_REPO_ROOT`,
-  `usage_args`,
-  `_PANTS_SHIM_ROOT`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container`.
-  It needs `test:mutation` manual and the fixture input.
 
 These fuzz and conformance sidecars stay on `task-run`:
 
@@ -1327,97 +1330,55 @@ Their declarations are committed:
   and either a comparison that ignores runner-scaffolding variables or a
   generator that passes the environment task-run gives.
 
-## The rented-machine packages still on `task-run`
+## The rented-machine packages cut over after the defined-environment probe
 
-These packages have their Pants declarations committed and no committed `BUILD` file,
-because their normal tasks matched `task-run` but each manual task's probe differs
-in runner and ambient environment names.
+The three packages below were left on `task-run` while the probe compared the
+machine's ambient environment.
+With the probe comparing the environment a task is defined with and each manual
+task declaring the four repository Mise environment names,
+their probes read
+0 mismatched and they are cut over:
 
 - `package/mvm/cli`:
-  its normal comparison read 0 mismatched for 15 tasks,
-  with `run`,
-  `test:unit` and `buildAndTest` exiting 1 in both arms,
-  `scan:branch` exiting 2 in both arms,
-  and the three watch tasks timing out in both arms;
-  the manual `test:hetzner` and `test:ovh` tasks were skipped.
-  The manifest declares `test:hetzner` and `test:ovh` manual with
-  `binaries: ["scp", "ssh", "ssh-keygen"]`,
-  and `scan:branch` workspace and session.
-  The two manual tasks' probes had 4 differences each:
-  the task-run arm's mise build dependency records its node fanout script
-  while Pants records `rolldown`,
-  and the arms differ in runner and ambient environment names,
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
+  its manual `test:hetzner` and `test:ovh` tasks probe at 0 mismatched after
+declaring `FORBIDDEN_STRINGS_RULES`,
   `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container` included.
-  It needs a comparison that compares only the selected task's command and the
-  variables it reads,
-  or a generator that passes the same environment and dependency commands for both.
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` beside
+`binaries: ["scp", "ssh", "ssh-keygen"]` and `manual: true`.
+  The manual programs read `HCLOUD_TOKEN` and the five OVHcloud names from the
+encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`
+when the environment lacks them,
+  keeping store values out of `process.env` and
+child processes;
+  a missing credential names the store failure when the store
+was tried and could not supply it.
+  `scan:branch` declares workspace and session placement.
 - `package/vm-builder/cli`:
-  its normal comparison read 0 mismatched for 13 tasks,
-  with the three watch tasks timing out in both arms
-  and the manual `run`,
+  its five manual tasks `run`,
   `image:build`,
   `image:check`,
-  `import` and `push` tasks skipped.
-  The manifest declares those five tasks manual,
-  workspace and session,
-  declares `run` binaries `flatpak`,
-  `podman`,
-  `sudo` and `virsh`,
-  `image:build` and `image:check` binaries `podman` and `sudo`,
-  `import` binaries `flatpak`,
-  `sudo` and `virsh`,
-  `push` binaries `cosign`,
-  `podman` and `sudo`,
-  and `pants.inputs` names `package/config/dotfiles/odytty`,
-  `package/config/dotfiles/kdeglobals` and
-  `package/config/dotfiles/xdg-terminals.list`,
+  `import` and `push`
+probe at 0 mismatched after declaring the same four environment names beside
+their binaries,
+  workspace and session placement.
+  The manifest also keeps `pants.inputs` naming
+`package/config/dotfiles/odytty`,
+  `package/config/dotfiles/kdeglobals` and `package/config/dotfiles/xdg-terminals.list`,
   which the image build copies.
-  All five manual probes matched on command and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `container` and,
-  for every task except `run`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
-  It needs the same comparison or generator change as `package/mvm/cli`.
 - `package/vmsync/cli`:
-  its normal comparison read 0 mismatched for 14 tasks,
-  with `run`,
-  `test:unit` and `buildAndTest` exiting 1 in both arms,
-  the three watch tasks timing out in both arms,
-  and the manual `test:e2e` task skipped.
-  The manifest declares `test:e2e` manual,
-  workspace and session,
-  with `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`.
-  Its probe matched on both commands,
-  `node src/lifecycle.expensive.unit.test.ts` and its `rolldown` build dependency,
-  and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `container` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
-  It needs the same comparison or generator change as `package/mvm/cli`.
+  its manual `test:e2e` task probes at 0 mismatched after declaring the same
+four environment names beside `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`,
+workspace,
+  session and manual placement.
+
+The probes compare only the selected task's own command,
+so the earlier
+dependency-command difference no longer appears;
+the remaining runner and
+ambient names are reported on the ambient-only line and do not fail the probe.
+The normal comparisons match `task-run` in exit status and files for all three
+packages,
+and their `BUILD` files are committed.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
@@ -1430,16 +1391,16 @@ Its `BUILD` file is not committed.
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
   and its `publish:*` targets are manual.
-  `compare --probe --only 'publish:*'` on the five manual publish targets had
-  5 probed and 5 mismatched:
-  both arms record the same `node publish/<task>.ts` command,
-  and each differs in the environment names `FORBIDDEN_STRINGS_RULES`,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
-  the four root Mise variables the package manifest does not declare and the
-  ancestor `node_modules/.bin` PATH entries task-run adds;
-  its `pants-compare.json` masks `dist/pagefind/**`.
+  The five publish targets declare the root Mise environment names in
+  `package.json`,
+  so the probe's defined environment agrees,
+  and `pants-compare.json` masks `dist/pagefind/**`.
+  `compare --probe --only 'publish:*'` on the five manual publish targets
+  records the same `node publish/<task>.ts` command in both arms and reports
+  5 probed and 5 mismatched,
+  each differing only in `PATH`:
+  task-run adds the package's ancestor `node_modules/.bin` directories,
+  including ones that do not exist.
 
 ## Why not file-enforcer
 
@@ -1522,7 +1483,11 @@ the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
-the configuration and catalog batch round of 2026-12-19
+the test harness and edit libraries probe round of 2026-12-19,
+the configuration and catalog batch round of 2026-12-19,
+the aquati.cat probe-again round of 2026-12-19,
+the rented-machine probe-again round of 2026-12-19,
+the ignored-file input round of 2026-12-19
 and the probe shell and mise handover round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

@@ -39,11 +39,6 @@ RUN pacman --disable-sandbox --sync --refresh --sysupgrade --noconfirm --needed 
       curl tar gzip which file \
     && rm --recursive --force /var/cache/pacman/pkg/*
 
-# The turso_sdk_kit build script (a dependency of the peak cache) runs a bare `windres` for every non-MSVC Windows target, but
-# the distro installs the cross tools only under their triple prefix; on Windows with MSYS2 the bare name exists. Without this
-# link the cross build stops with "compile Windows version resource: No such file or directory".
-RUN ln --symbolic "$(command -v x86_64-w64-mingw32-windres)" /usr/local/bin/windres
-
 # Rust through rustup, as in the Linux Containerfile. The toolchain is the dated nightly the repository
 # root chromapm.lock.json pins (`.tools.rust.version`, read with `jq --raw-output '.tools.rust.version'
 # chromapm.lock.json`), so the proof builds with what developers and the workflow build with. The image

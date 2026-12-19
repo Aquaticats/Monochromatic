@@ -12,15 +12,20 @@ in pieces (the decision record,
 "Building it").
 
 - Piece one,
-  the plain-word call by path,
-  is built on `feat/fy-cli-rust` (`ac587331fbf`,
-  worktree `.claude/worktrees/pi-rust-cli-fy`),
-  with `cargo_metadata` merged in;
-  46 tests pass.
-  A gate review on Claude Sonnet reads it;
-  its findings go back to the same Pi session
-  (`pi-rust-cli-fy-piece-1`'s session file in its `summary.json`),
-  then it merges into `main`.
+  the plain-word call,
+  is merged into `main` (`d88f1281ac5`) after a gate review on Claude Sonnet and a round that answered it.
+- Running,
+  one fresh Pi writer and worktree each,
+  briefs in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`:
+  `--expr` (`pi-rust-cli-fy-expr`,
+  `feat/fy-cli-rust-expr`),
+  `--list` with `rustdoc-types` (`pi-rust-cli-fy-list`,
+  `feat/fy-cli-rust-list`),
+  and the repository-wide name search (`pi-rust-cli-fy-name-search`,
+  `feat/fy-cli-rust-name-search`).
+  Each gets a gate review before it merges.
+- Async calls (answer 5) start once `--expr` is merged,
+  since both change the generated program's template.
 - `cargo_metadata` and `rustdoc-types` are vetted
   (`doc/audit/tech-cargo-metadata-vet-2026-12-19.md` on `chore/rust-catalog-add-cargo-metadata`,
   `doc/audit/tech-rustdoc-types-0-61-0-vet-2026-12-19.md` and its catalog entry on `chore/rust-catalog-add-rustdoc-types`).
@@ -28,8 +33,6 @@ in pieces (the decision record,
   so a catalog entry lands only with the crate that uses it:
   piece one merges the first branch and adds `cargo_metadata` (told through its inbox),
   piece three merges the second.
-- Finding a crate by bare name across the repository (answer 7):
-  a fresh agent once piece one is merged.
 - Piece two,
   `--expr` and async functions (answers 2 and 5),
   and piece three,
@@ -55,15 +58,12 @@ It shouldn't be its own package!"
 and "We have cargo shadow."
 Delete that branch once the `cargo-shadow` change is merged.
 
-- The repair in `cargo-shadow`:
-  Pi writer `pi-cargo-shadow-damaged-global-cache`,
-  run folder `~/temp/agent/pi-runs/cargo-shadow-damaged-global-cache-1`,
-  worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache` on `fix/cargo-shadow-damaged-global-cache`.
-  When it ends:
-  gate review on Claude Sonnet,
-  merge,
-  then a release of `cargo-shadow` as its own task,
-  since the shadow this machine runs is installed from a release.
+- The repair in `cargo-shadow` is on `fix/cargo-shadow-damaged-global-cache`
+  (worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache`).
+  Its gate review found that its read-write retry deletes a healthy database beside a foreign journal,
+  that it takes Cargo's locks on every command,
+  and that it can stop cargo;
+  the same session answers it as `pi-cargo-shadow-damaged-global-cache-review-fixes`.
 - A cause in `cargo-shadow` itself,
   reproduced on disposable Cargo homes
   (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
@@ -72,9 +72,24 @@ Delete that branch once the `cargo-shadow` change is merged.
   so SQLite writes `.global-cache-journal` into the shared Cargo home,
   and an outside Cargo rolls it into the shared database.
   Whether it caused the damage of 2026-12-19 is not proven.
-  Pi writer `pi-cargo-shadow-private-journal`,
-  run folder `~/temp/agent/pi-runs/cargo-shadow-private-journal-1`,
-  worktree `.claude/worktrees/pi-cargo-shadow-private-journal` on `fix/cargo-shadow-private-global-cache-journal`,
-  fixes the namespace.
+  The first fix (`1bbabdd7e93` on `fix/cargo-shadow-private-global-cache-journal`) overlaid the whole Cargo home,
+  and its gate review blocked it
+  (report `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/cargo-shadow-private-journal-gate-review.md`):
+  in a user namespace the kernel refuses to bind or overlay a folder with mounts below it,
+  and this machine's `~/.cargo/registry` and `~/.cargo/build` are such mounts,
+  so every namespaced build here would fail.
+  The same session answers it as `pi-cargo-shadow-private-journal-review-fixes`.
   Both `cargo-shadow` changes reach this machine only through a release,
   its own task after both merge.
+- `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
+  so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
+  every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.
+
+## The daily update dropped a catalog entry during a merge
+
+At 2026-12-19T06:25:59Z the running daily update tightened and synced `rust-catalog.toml` in the main checkout while the merge of piece one landed,
+and removed the `cargo_metadata` entry the merge added;
+`file-enforcer check` failed until the line was put back by hand at about 06:27Z.
+It is recorded in `doc/troubleshooting/git-wrapper-merge-during-daily-update-drops-catalog-entry.md` (`688db075aa6`)
+and filed as issue 7054 for the Git wrapper,
+where rule `NHW` places the fix and whose session takes open issues naming it.

@@ -75,6 +75,7 @@ import {
 import {
   findRepositoryRoot,
   generateRepository,
+  type Generation,
 } from './repository.ts';
 import type {
   TaskPlan,
@@ -118,17 +119,17 @@ const UNSEARCHED_DIRECTORY_NAMES = new Set([
 ]);
 
 /**
- Directory names not searched for package build output folders.
+ Package build output folder names copied from the source checkout.
  */
-const UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES = new Set([
-  '.cache',
-  '.git',
-  '.pants.d',
-  '.turbo',
-  'build',
-  'coverage',
-  'node_modules',
-]);
+const BUILD_OUTPUT_DIRECTORY_NAMES = [
+  'dist',
+  'target',
+] as const;
+
+/**
+ Repository-relative package paths named in one task plan.
+ */
+const PACKAGE_PATH_REFERENCE_PATTERN = /package\/[A-Za-z0-9._-]+\/[A-Za-z0-9._-]+/gu;
 
 /**
  Trailing comment pnpm writes in its command shims with the target it runs.
@@ -1819,6 +1820,7 @@ async function copyRegularFile({
     ? copyFile(
       sourcePath,
       destPath,
+      fsConstants.COPYFILE_FICLONE,
     )
     : writeFile(
       destPath,
@@ -2132,92 +2134,97 @@ async function copyNodeModules({
 }
 
 /**
- List every package build output `dist` or `target` folder in the source checkout.
+ Read a path's metadata, answering null when the path does not exist.
+
+ @param path - filesystem path
+
+ @returns metadata, or null when the path is absent
+ */
+async function lstatWhenPresent(path: string,): Promise<Stats | null> {
+  try {
+    return await lstat(path,);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
+ List the build output folders the requested packages have in the source checkout.
 
  @param sourceRoot - source checkout root
 
+ @param packagePaths - repository-relative package paths whose outputs are needed
+
  @returns repository-relative build output directories that exist
  */
-async function buildOutputDirectories(sourceRoot: string,): Promise<string[]> {
+async function buildOutputDirectories({
+  sourceRoot,
+  packagePaths,
+}: {
+  readonly sourceRoot: string;
+  readonly packagePaths: readonly string[];
+},): Promise<string[]> {
   /**
    found value computed for this task.
    */
   const found: string[] = [];
-  /**
-   stack value computed for this task.
-   */
-  const stack: string[] = ['package',];
-  while (stack.length > 0) {
-    /**
-     relativeDir value computed for this task.
-     */
-    const relativeDir = stack.pop();
-    if (relativeDir === undefined) {
-      continue;
-    }
-    /**
-     entries value computed for this task.
-     */
-    let entries: Dirent[] = [];
-    try {
-      entries = await readdir(
-        join(
-          sourceRoot,
-          relativeDir,
-        ),
-        { withFileTypes: true, },
-      );
-    }
-    catch (error) {
-      if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-        continue;
-      }
-      throw error;
-    }
-    for (const entry of entries) {
-      if (!entry.isDirectory()) {
-        continue;
-      }
+  for (const packagePath of [...packagePaths,].toSorted()) {
+    for (const directoryName of BUILD_OUTPUT_DIRECTORY_NAMES) {
       /**
-       childRelative value computed for this task.
+       relativePath value computed for this task.
        */
-      const childRelative = join(
-        relativeDir,
-        entry.name,
+      const relativePath = join(
+        packagePath,
+        directoryName,
       );
-      if ((entry.name === 'dist') || (entry.name === 'target')) {
-        found.push(childRelative,);
+      /**
+       metadata value computed for this task.
+       */
+      const metadata = await lstatWhenPresent(join(
+        sourceRoot,
+        relativePath,
+      ),);
+      if (metadata === null) {
         continue;
       }
-      if (UNSEARCHED_FOR_BUILD_OUTPUTS_NAMES.has(entry.name,)) {
-        continue;
+      if (metadata.isDirectory() || metadata.isSymbolicLink()) {
+        found.push(relativePath,);
       }
-      stack.push(childRelative,);
     }
   }
   return found;
 }
 
 /**
- Copy every package build output folder (`dist` and Cargo's `target`) from the
- source checkout into a fresh copy, so both arms start from the built tree the
- project's rule asks for and Cargo does not compile dependencies again for each
- task of a comparison.
+ Copy the requested packages' build output folders (`dist` and Cargo's `target`)
+ from the source checkout into a fresh copy, so both arms start from the built
+ tree the project's rule asks for without copying unrelated packages' outputs.
 
  @param sourceRoot - source checkout root
 
  @param destRoot - fresh copy root
+
+ @param packagePaths - repository-relative package paths whose outputs are needed
 
  @returns nothing
  */
 async function copyBuildOutputs({
   sourceRoot,
   destRoot,
+  packagePaths,
 }: {
   readonly sourceRoot: string;
   readonly destRoot: string;
+  readonly packagePaths: readonly string[];
 },): Promise<void> {
-  for (const relativePath of await buildOutputDirectories(sourceRoot,)) {
+  for (const relativePath of await buildOutputDirectories({
+    sourceRoot,
+    packagePaths,
+  },)) {
     /**
      sourcePath value computed for this task.
      */
@@ -2268,9 +2275,11 @@ async function copyBuildOutputs({
 async function createFreshCopy({
   sourceRoot,
   destRoot,
+  packagePaths = [],
 }: {
   readonly sourceRoot: string;
   readonly destRoot: string;
+  readonly packagePaths?: readonly string[];
 },): Promise<void> {
   /**
    head value computed for this task.
@@ -2334,6 +2343,7 @@ async function createFreshCopy({
   await copyBuildOutputs({
     sourceRoot,
     destRoot,
+    packagePaths,
   },);
   writeBuilds({ rootDir: destRoot, },);
 }
@@ -2466,14 +2476,18 @@ async function removeFreshCopy({ destRoot, }: {
 
  @param destRoot - directory to create for the copy
 
+ @param packagePaths - repository-relative package paths whose build outputs are needed
+
  @returns the copy root and an async disposer removing the worktree
  */
 async function useFreshCopy({
   sourceRoot,
   destRoot,
+  packagePaths = [],
 }: {
   readonly sourceRoot: string;
   readonly destRoot: string;
+  readonly packagePaths?: readonly string[];
 },): Promise<{
   readonly root: string;
   readonly [Symbol.asyncDispose]: () => Promise<void>;
@@ -2481,6 +2495,7 @@ async function useFreshCopy({
   await createFreshCopy({
     sourceRoot,
     destRoot,
+    packagePaths,
   },);
   return {
     root: destRoot,
@@ -3068,6 +3083,83 @@ type SelectedTask = {
 };
 
 /**
+ Packages whose build outputs one comparison needs.
+
+ @param packagePath - compared package path, or null for root tasks
+
+ @param generation - generated repository holding package metadata
+
+ @param selectedTasks - tasks selected for the comparison
+
+ @returns sorted repository-relative package paths
+ */
+function buildOutputPackagePathsFor({
+  packagePath,
+  generation,
+  selectedTasks,
+}: {
+  readonly packagePath: string | null;
+  readonly generation: Generation;
+  readonly selectedTasks: readonly SelectedTask[];
+},): string[] {
+  /**
+   packages value computed for this task.
+   */
+  const packages = new Set<string>();
+  if ((packagePath !== null) && (packagePath !== '')) {
+    packages.add(packagePath,);
+  }
+  /**
+   knownPackages value computed for this task.
+   */
+  const knownPackages = new Set(
+    generation.packageInfo
+      .keys(),
+  );
+  for (const selected of selectedTasks) {
+    /**
+     planText value computed for this task.
+     */
+    const planText = JSON.stringify(selected.plan,);
+    for (const match of planText.matchAll(PACKAGE_PATH_REFERENCE_PATTERN,)) {
+      /**
+       candidate value computed for this task.
+       */
+      const [candidate,] = match;
+      if ((candidate !== undefined) && knownPackages.has(candidate,)) {
+        packages.add(candidate,);
+      }
+    }
+  }
+  /**
+   pending value computed for this task.
+   */
+  const pending = [...packages,];
+  while (pending.length > 0) {
+    /**
+     current value computed for this task.
+     */
+    const current = pending.pop();
+    if (current === undefined) {
+      continue;
+    }
+    /**
+     package metadata for the current package.
+     */
+    const info = generation.packageInfo
+      .get(current,);
+    for (const dependency of info?.workspaceDeps ?? []) {
+      if (packages.has(dependency,)) {
+        continue;
+      }
+      packages.add(dependency,);
+      pending.push(dependency,);
+    }
+  }
+  return [...packages,].toSorted();
+}
+
+/**
  Select the tasks the generator emits for one scope.
 
  @param rootDir - repository root
@@ -3082,22 +3174,24 @@ export function selectCompareTasks({
   rootDir,
   packagePath,
   only = [],
+  generation,
 }: {
   readonly rootDir: string;
   readonly packagePath: string | null;
   readonly only?: readonly string[];
+  readonly generation?: Generation;
 },): SelectedTask[] {
   /**
-   generation value computed for this task.
+   generated repository value computed for this task.
    */
-  const generation = generateRepository(rootDir,);
+  const repository = generation ?? generateRepository(rootDir,);
   /**
    plans value computed for this task.
    */
   const plans = packagePath === null
-    ? generation.rootPlans
+    ? repository.rootPlans
     : new Map(
-      [...generation.packagePlans
+      [...repository.packagePlans
         .entries(),]
         .filter(function inPackage(entry: readonly [
           string,
@@ -5066,11 +5160,16 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
       workDir,
       'source-snapshot',
     ),
+    packagePaths: [],
   },);
   /**
    Source root of every task copy, captured once before any task runs.
    */
   const taskSourceRoot = sourceSnapshot.root;
+  /**
+   generation value computed for this task.
+   */
+  const generation = generateRepository(taskSourceRoot,);
   /**
    selectedTasks value computed for this task.
    */
@@ -5078,6 +5177,20 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     rootDir: taskSourceRoot,
     packagePath: options.packagePath,
     only: options.only ?? [],
+    generation,
+  },);
+  /**
+   Packages whose build outputs both arms need.
+   */
+  const buildOutputPackagePaths = buildOutputPackagePathsFor({
+    packagePath: options.packagePath,
+    generation,
+    selectedTasks,
+  },);
+  await copyBuildOutputs({
+    sourceRoot,
+    destRoot: taskSourceRoot,
+    packagePaths: buildOutputPackagePaths,
   },);
   /**
    masks value computed for this task.
@@ -5235,6 +5348,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     await using taskRunCopy = await useFreshCopy({
       sourceRoot: taskSourceRoot,
       destRoot: taskRunRoot,
+      packagePaths: buildOutputPackagePaths,
     },);
     /**
      pantsCopy value computed for this task.
@@ -5242,6 +5356,7 @@ export async function compareRunners(options: CompareOptions,): Promise<CompareR
     await using pantsCopy = await useFreshCopy({
       sourceRoot: taskSourceRoot,
       destRoot: pantsRoot,
+      packagePaths: buildOutputPackagePaths,
     },);
     if (options.probe === true) {
       /**
