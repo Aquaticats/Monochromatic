@@ -2,9 +2,11 @@
  The files a ReactOS template carries beyond ReactOS itself: the QEMU guest agent
  and the VirtIO serial driver it answers through.
 
- The guest agent on the current `virtio-win.iso` needs Windows 8 or newer, and
- ReactOS reports itself as Windows Server 2003, so the agent comes from Fedora's
- archive at version 7.6.2, which ran on ReactOS on 2026-12-18. The owner chose it
+ The guest agent on the current `virtio-win.iso` does not start on ReactOS: it
+ imports `CM_Get_DevNode_PropertyW`, which ReactOS's `CFGMGR32.dll` lacks, and
+ API sets Windows 8 added
+ (`doc/troubleshooting/qemu-ga-in-current-virtio-win-does-not-start-on-reactos.md`), so the
+ agent comes from Fedora's archive at version 7.6.2, which ran on ReactOS on 2026-12-18. The owner chose it
  that day (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
  Both are checked against the fingerprints below, because neither address
  promises the same bytes forever and `virtio-win.iso` is not pinned at all.
