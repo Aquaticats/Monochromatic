@@ -8286,8 +8286,8 @@ A landing:
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
    `node_modules` and no relink record,
    and runs each check the settings name there,
-   adding a package's `build` target before its first check when that worktree holds the package's `BUILD` file and its
-   target for the check does not already depend on `build`,
+   adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
+   its target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
    one second is the smallest whole number of seconds the setting accepts,
