@@ -49,9 +49,10 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T18:24:28-05:00)
+### The coordinating session's open work (2026-12-19T18:48:58-05:00)
 
-This section supersedes the open-work sections written at 15:58:27 and 16:35:52.
+This section supersedes the open-work sections written at 15:58:27,
+16:35:52 and 18:24:28.
 The state folder is `~/temp/agent/small-code-repairs-2026-12-15`;
 its `level.txt` says 24 agents at once,
 and the starter unit `start-each-waiting-brief-from-the-repository-command-20261219-1050.service` starts queued briefs as places free.
@@ -72,25 +73,20 @@ task 1126 then starts the held issues.
 
 #### Open work and what clears it
 
-- **Every landing reports `//:check:files` red since 18:01**:
-  the `shell-path` rule writes absolute paths of the checkout it runs in,
-  so the landing's checks worktree reads `.cache/path.bash` and `.cache/path.fish` as drifted
-  (`land--check-files.log` in the state folder).
-  Code still lands,
-  and the check passes in the main checkout.
-  Agent `shell-path-files-match-in-every-checkout` makes the files the same in every checkout;
-  then release file-enforcer core and command line,
-  lock,
-  install,
-  restart `file-enforcer-watch.service` and check a landing goes green.
+- **file-enforcer's PATH files in every checkout:**
+  the fix landed as `476e98eb1c6`,
+  so a landing's `//:check:files` is red only until the installed file-enforcer carries it.
+  `release-file-enforcer-shell-path-every-checkout.py` in the state folder releases core and command line,
+  locks and installs the command line,
+  restarts `file-enforcer-watch.service` and runs `//:check.files`;
+  commit the lock change it leaves.
 - **chromapm takes Node from the distribution:**
   the code landed at 18:06 without its plan and lock change,
   because the installed `0.3.0-alpha.8` refuses `options.systemPackage`;
   the change is kept as `keep/chromapm-node-plan-change/plan-and-lock.patch` in the state folder.
-  The removal of managed copies does not check for running processes,
-  and every Pi driver runs from the managed Node copy,
-  so agent `chromapm-keeps-a-copy-a-running-process-uses` adds that guard first.
-  Then release `monochromatic-chromapm` `0.3.0-alpha.9`,
+  The guard that keeps a managed copy a running process uses landed as `3a1a9fbfc68`.
+  After the file-enforcer release (both write `chromapm.lock.json`),
+  release `monochromatic-chromapm` `0.3.0-alpha.9`,
   lock the `chromapm` row,
   install,
   apply the plan hunk,
@@ -98,31 +94,50 @@ task 1126 then starts the held issues.
   install,
   check `.cache/chromapm-bin/node` names `/usr/bin/node` (nodejs 26.15.1),
   and try a real `sudo chromapm install` with `nodejs` absent in a container.
-- **Vercel Token Pass in Pi:**
-  agent `vercel-token-pass-is-its-own-pi-provider` adds the provider beside `vercel-ai-gateway`
-  (featured models listed under both,
-  the owner's "Under both");
-  install it by the step its report names and tell the owner how to add the key.
+- **The virtual model spends the allowance that expires first:**
+  the owner's answers of about 18:45 are in the 2026-12-19 decision record,
+  section "The virtual model spends the allowance that expires first".
+  The running agent `writer-uses-neuralwatt-free-daily-energy-first` carries them,
+  widened through its `inbox/` at 18:44.
+  If it reports that code outside the virtual model must change,
+  that report goes to the owner.
+  Land its branch,
+  then check that Synthetic takes requests while its credits sit full.
 - **The muse-ember-1.1 trial:**
-  pair one (the Google Cloud study) is read:
-  the writer's page landed;
-  Vertex Ember was faster and used fewer tokens but met 72 rate limits and priced fewer machine types.
-  Pair two (`clone-destruction-plans-of-2026-12-17-prove-their-clone` and its `muse-trial-` copy) is running,
-  and the Vercel copies `vercel-ember-trial-*` of both briefs started at 18:18.
-  When all end,
-  write `doc/planning/muse-ember-1-1-as-writer-trial.md`.
+  both pairs and the Vercel copies have ended;
+  the repeat runs `repeat-2-writer-google-cloud-in-place-of-beam-studied` and `repeat-2-vercel-ember-google-cloud-in-place-of-beam-studied` measure run-to-run spread.
+  A background wait in the session runs `ember-vs-deepseek-per-run-costs.py` (state folder) when both end;
+  then send the owner a notification with the per-run costs (the owner asked for one),
+  write `doc/planning/muse-ember-1-1-as-writer-trial.md`,
+  and judge the clone-destruction branches' quality beside cost and time.
+  Each Ember run that called the advisor tool carries that call's cost in Pi's run total,
+  on the model the advisor picked (`openai/gpt-6-astra` or Neuralwatt's `mimo-v2.6-pro`);
+  the script reports it apart.
 - **mvm's Google Cloud backend and its local,
   Beam,
   Google provider:**
-  agent `mvm-google-cloud-backend-and-local-beam-google-provider-designed` writes the design page;
-  its owner questions go to the owner,
-  then the probe machine,
-  then build rounds.
+  the design page landed;
+  the owner answered its questions (decision record,
+  "The design's questions,
+  answered at about 18:40").
+  Round 1,
+  `mvm-google-cloud-round-1-setup-and-probe`,
+  runs:
+  it creates the IAP firewall rule,
+  one Cloud Router and Cloud NAT and one probe machine,
+  and deletes the machine.
+  Read its report before round 2.
+- **Pi:**
+  the stale-context crash fix landed as `ffbae38d814` and Pi loads it from the checkout;
+  the owner was notified at about 18:47.
+  Its install task fails inside the Pants sandbox;
+  agent `refresh-before-load-install-task-reads-the-workspace` is queued.
+  Vercel Token Pass is installed (seven models);
+  the owner adds its key with `/login vercel-token-pass`.
 - **The filings:**
-  `ivpn/desktop-app#719` and pull request `#720` (ready for review since 18:17);
-  `evilsocket/opensnitch#1727` and draft pull request `#1728`,
-  marked ready once its five-minute check shows nothing to answer.
-  Write both filings' links into their troubleshooting records.
+  `ivpn/desktop-app#719` with pull request `#720`,
+  and `evilsocket/opensnitch#1727` with pull request `#1728`,
+  are all ready for review and named in their troubleshooting records.
   A maintainer's reply is the owner's to answer.
 - **Wrapper `0.6.1-alpha.118`:**
   its gate after release passed at Beam at 18:15:47 and left no machine.
@@ -130,21 +145,20 @@ task 1126 then starts the held issues.
   The next wrapper release carries `ca707552658` (a worktree whose index is gone can be removed);
   after it,
   remove the worktree `pi-tests-keep-their-throwaway-repositories-to-themselves`.
-- **Landing command defects:**
-  agent `landing-find-selects-the-branch-named-exactly` (a `find` that equals one branch's name was refused because two trial branches hold it;
-  the Google Cloud page was committed from its branch by hand for that reason).
+- **Landings in flight:**
+  `fix/landing-find-selects-the-branch-named-exactly` and `fix/clone-destruction-plans-of-2026-12-17-prove-their-clone` are being landed.
+  `fix/music-player-he-aac-desktop-test-passes` ended with no source change
+  (the test failed only where the host's AppArmor rule denied FFmpeg's read of the fixture);
+  read its branch's two commits before landing or closing it.
 - **Other queued or running fixes:**
-  `refresh-before-load-uses-the-fresh-ctx-after-reload` (Pi crashed after answering through Vercel),
   `cargo-shadow-tests-left-out-under-pants-run` (175 tests skipped for lack of `XDG_RUNTIME_DIR`),
-  `fuzz-targets-keep-their-pants-timeout`,
+  `fuzz-targets-keep-their-pants-timeout` (building its container at 18:47),
   `wg-quicker-exempt-unit-target-runs-its-rust-tests`,
-  `music-player-he-aac-desktop-test-passes`,
-  and the home-path sweeps of `doc/troubleshooting` (a to n),
-  the Git wrapper and the remaining packages.
+  and the home-path sweep of `doc/troubleshooting` (a to n).
 - **Unchanged from earlier:**
   branch `fix/a-value-under-the-empty-key-can-be-read-and-deleted` stands unmerged on `origin`;
   `@monochromatic-dev/type-guard-core` is not on npm;
-  the two owed clone destructions of 2026-12-17 (agent `clone-destruction-plans-of-2026-12-17-prove-their-clone` is on them);
+  the two owed clone destructions of 2026-12-17 wait for the clone-destruction fix to land and be released;
   the unit `github-refusal-watch-20261218`
   (see [what to check after the owner's next reboot](what-to-check-after-the-owners-next-reboot.md)).
 
