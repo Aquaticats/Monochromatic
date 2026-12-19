@@ -1,30 +1,9 @@
 /**
- Explicit testing seam for filesystem identity adapters and platform fixtures.
+ Entry for this package's own tests, which run against the built files.
  
- This subpath is not required by ordinary consumers.
+ Other packages do not need it.
  
  @module
  */
 
-export {
-  createFsId,
-  isFsId,
-  normalizeIdentityPayload,
-  parseDfDevice,
-  parseDiskutilVolumeUuid,
-  parseFindmntUuid,
-  parseVolumeSerial,
-  windowsDriveRoot,
-} from './parsers.ts';
-export {
-  resolveDarwinFsId,
-  resolveLinuxFsId,
-  resolveWindowsFsId,
-} from './platform-resolvers.ts';
-export { createFsIdResolver, } from './resolve-fs-id.ts';
-export type {
-  FsIdCommand,
-  FsIdResolver,
-  FsIdResolverAdapters,
-  SupportedFsIdPlatform,
-} from './types.ts';
+export { resolutionFrom, } from './resolve-fs-id.ts';

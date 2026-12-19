@@ -21,7 +21,10 @@ import {
   listBeamMachines,
   type BeamLog,
 } from './machine-presence.ts';
-import type { BeamMachine, } from './records.ts';
+import {
+  machineFromCreateAnswer,
+  type BeamMachine,
+} from './records.ts';
 import type { BeamAllocation, } from './size.ts';
 import type { BeamAnswer, } from './runner.ts';
 
@@ -231,6 +234,108 @@ export async function accountQuotaRefusalText({
 }
 
 //endregion Account quota refusal
+
+//region Create answer
+
+/**
+ Reads the machine a successful create answer named, removing any machine an
+ unreadable answer left and refusing an error-state machine.
+
+ @param answer - what the successful create answered
+
+ @param beforeFailure - called before removal so a signal during cleanup is not handled twice
+
+ @param fullName - full machine name the create asked for
+
+ @param name - requested machine name without mvm's prefix
+
+ @param rl - logger the removal reports through
+
+ @returns the machine the answer named
+
+ @throws Error when the answer cannot be read or reports a machine in state `error`
+
+ @example
+ ```ts
+ const machine = await acceptedMachineFromCreateAnswer({ answer, beforeFailure, fullName: 'mvm-dev', name: 'dev', rl });
+ ```
+ */
+export async function acceptedMachineFromCreateAnswer({
+  answer,
+  beforeFailure,
+  fullName,
+  name,
+  rl,
+}: {
+  readonly answer: BeamAnswer;
+  readonly beforeFailure: () => void;
+  readonly fullName: string;
+  readonly name: string;
+  readonly rl: BeamLog;
+},): Promise<BeamMachine> {
+  /**
+   The machine the answer named, or the value reading it raised.
+   */
+  const parsed = (function parseCreatedMachine(): {
+    readonly machine: BeamMachine;
+  } | {
+    readonly error: unknown;
+  } {
+    try {
+      return {
+        machine: machineFromCreateAnswer({
+          answer,
+          fullName,
+        },),
+      };
+    }
+    catch (error: unknown) {
+      return { error, };
+    }
+  })();
+  if ('error' in parsed) {
+    /**
+     What the answer said, masked.
+     */
+    const reason = beamFailureText(answer,);
+    beforeFailure();
+    /**
+     What became of any machine this unreadable answer left.
+     */
+    const removed = await discardFailedCreate({
+      fullName,
+      name,
+      rl,
+    },);
+    throw new Error(
+      `creating ${name} failed after Beam answered with an answer this code could not read: ${
+        caughtValueText(parsed.error,)
+      } (${reason}).${removed}`,
+      { cause: parsed.error, },
+    );
+  }
+  /**
+   The machine the create answer named.
+   */
+  const { machine, } = parsed;
+  if (machine.status === 'error') {
+    beforeFailure();
+    /**
+     What became of the error-state machine Beam answered with.
+     */
+    const removed = await discardFailedCreate({
+      fullName,
+      name,
+      rl,
+    },);
+    throw new Error(
+      `creating ${name} failed: Beam answered with a machine in state error.${removed}`,
+    );
+  }
+  return machine;
+}
+
+//endregion Create answer
 
 //region Create arguments
 

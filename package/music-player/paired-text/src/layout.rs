@@ -1,8 +1,12 @@
-//! Compose two measured columns. The text origins are independent of both
-//! hit rectangles and the invisible bearings either side of the slash.
+//! Compose two measured columns.
+//! The text origins are independent of both hit rectangles and the invisible bearings either side of the slash.
 
+/// Candidate cut positions used when a name must wrap or shorten.
 use crate::breaks::Breaks;
+/// Shaped column that can be wrapped,
+/// shortened and fitted to its share.
 use crate::fitting::Block;
+/// Shared layout types passed between the solver and its host renderer.
 use crate::{
     Face,
     Line,
@@ -11,6 +15,9 @@ use crate::{
     Space,
 };
 
+/// Width of the widest run in a column,
+/// used as the column's visible extent.
+/// All placement and centering compares visible ink rather than glyph advances.
 fn widest(lines: &[Line]) -> i32 {
     let mut result = 0;
     for line in lines {
@@ -19,6 +26,9 @@ fn widest(lines: &[Line]) -> i32 {
     return result;
 }
 
+/// Move a column so its visible left edge sits at the given boundary while the text origin stays free.
+/// Side bearings differ per font,
+/// so the origin is derived from the ink edge instead of assumed zero.
 fn place(
     lines: &mut [Line],
     edge: i32,
@@ -28,9 +38,10 @@ fn place(
     }
 }
 
-/// Divide the space evenly only while both sides still need it. A short name
-/// immediately yields its spare space. With room to grow, avoid stretching
-/// the shorter side simply to make the other side reach a guide.
+/// Divide the space evenly only while both sides still need it.
+/// A short name immediately yields its spare space.
+/// With room to grow,
+/// avoid stretching the shorter side simply to make the other side reach a guide.
 fn share(
     room: i32,
     first: i32,
@@ -45,6 +56,10 @@ fn share(
     return room / 2;
 }
 
+/// Pick the first arrangement that fits both names before sacrificing content.
+/// Tries one line,
+/// tighter tracking and wrapping either or both sides,
+/// and sets the cut flag only when a middle cut is needed.
 fn choose<M: Metrics>(
     m: &mut M,
     first: &str,
@@ -113,8 +128,9 @@ fn choose<M: Metrics>(
     return Ok((clipped_a, clipped_b, true));
 }
 
-/// Pick a split near the natural widths. If a wrapped title can end on
-/// the same pixel twice, share space with the other column to do so.
+/// Pick a split near the natural widths.
+/// If a wrapped title can end on the same pixel twice,
+/// share space with the other column to do so.
 fn adjust<M: Metrics>(
     m: &mut M,
     a: &Block,
@@ -152,9 +168,11 @@ fn adjust<M: Metrics>(
     return Ok((first, room - first, true));
 }
 
-/// Lay out a pair of single-line names. The display uses a second row before
-/// sacrificing content. If only one name exists it receives the whole area.
-/// Return original data to accessibility clients, separately from this plan.
+/// Lay out a pair of single-line names.
+/// The display uses a second row before sacrificing content.
+/// If only one name exists it receives the whole area.
+/// Return original data to accessibility clients,
+/// separately from this plan.
 pub fn layout<M: Metrics>(
     m: &mut M,
     space: Space,
