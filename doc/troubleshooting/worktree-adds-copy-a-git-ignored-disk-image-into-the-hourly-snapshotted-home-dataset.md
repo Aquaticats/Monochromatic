@@ -36,7 +36,7 @@ from measurements taken on this machine between 02:10 and 02:49
 (`date --iso-8601=seconds`;
 the last commit that wrote the first version is `94dbfc4ca4`,
 whose `git log --format=%cI` is 2026-11-30T02:49:19-05:00).
-Revised twice the same day.
+Revised three times the same day.
 The first revision answered this page's first gate read,
 sixteen findings,
 in the section `The gate read of 2026-11-30, finding by finding` below.
@@ -64,8 +64,9 @@ and records here only what bears on this page,
 in `The third gate read of 2026-11-30 and what it changed here` below;
 the finding-by-finding answer to all twenty-five stands on the proposal,
 which is where a reader should look for them.
-The proposal's question is withdrawn by that read,
-so the record's own account of a question at the end of the proposal is history.
+Both questions the proposal once asked are withdrawn by that read,
+so the proposal now ends on no question,
+and the record's own account of a question at the end of the proposal is history.
 
 Conventions this page keeps:
 
@@ -79,7 +80,11 @@ Conventions this page keeps:
   an amount of real space,
   or a time something comes free,
   names the measurement or the source behind it beside it,
-  and where the evidence never existed the sentence says so.
+  and where the evidence never existed the sentence says so;
+- ZFS dataset names are masked to a two-letter prefix per path component followed by `…`,
+  key GUIDs are replaced by `<key GUID n>` placeholders,
+  `/home/<name>` paths are written `~` or `@{HOME}`,
+  and provider names in scratch TSVs are written `<provider>`.
 
 Nothing here is another project's defect (`Upstream` below).
 
@@ -104,7 +109,7 @@ Nothing here is another project's defect (`Upstream` below).
 - The numbers do not agree with each other.
   The four hourly snapshots taken between 19:00 and 23:00 that evening record 693,738,405,888 bytes written,
   646.09 GiB,
-  (`zfs list -t snapshot -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home`),
+  (`zfs list -t snapshot -o name,creation,written,used -s creation zp…/RO…/co…/ho…`),
   while the pool lost 287.23 GiB.
   The first figure is the dataset's own accounting,
   which counts a cloned block at full size
@@ -112,7 +117,7 @@ Nothing here is another project's defect (`Upstream` below).
   below).
 - A folder another program has since deleted is still there,
   byte for byte,
-  under `/home/.zfs/snapshot/<snapshot>/`,
+  under `~/.zfs/snapshot/<snapshot>/`,
   and reading it costs nothing.
 - Space comes back when a snapshot is pruned,
   not when the file is deleted.
@@ -131,7 +136,7 @@ Nothing here is another project's defect (`Upstream` below).
 ### One dataset, snapshotted whole
 
 `/home` is one ZFS dataset,
-`zpcachyos/ROOT/cos/home`.
+`zp…/RO…/co…/ho…`.
 A ZFS snapshot is of a dataset,
 and it holds every block the dataset referenced at that moment.
 There is no way to leave a folder out of a snapshot of its dataset:
@@ -139,17 +144,16 @@ a folder is in the snapshot because it is in the dataset.
 Leaving a folder out means giving it a dataset of its own and leaving that dataset out of the snapshot configuration.
 The datasets without snapshots are exactly that,
 and there are seven of them
-(`zfs list -r -o name,used,mounted zpcachyos` beside
-`zfs list -t snapshot -H -o name -r <dataset> | wc --lines` for each,
+(`zfs list -r -o name,used,mounted zp…` beside `zfs list -t snapshot -H -o name -r <dataset> | wc --lines` for each,
 read 2026-11-30T06:47:11-05:00,
 both in `zfs-readings-of-2026-11-30.txt` in the evidence folder):
-`zpcachyos/ROOT/cos/varcache`,
-the unmounted container `zpcachyos/nosnap`,
-and its children `zpcachyos/nosnap/cargo-build`,
-`zpcachyos/nosnap/cargo-registry`,
-`zpcachyos/nosnap/npm`,
-`zpcachyos/nosnap/user-cache`
-and `zpcachyos/nosnap/libvirt-images`.
+`zp…/RO…/co…/vc…`,
+the unmounted container `zp…/no…`,
+and its children `zp…/no…/cb…`,
+`zp…/no…/cr…`,
+`zp…/no…/np…`,
+`zp…/no…/uc…`
+and `zp…/no…/li…`.
 Four of the seven are mounted under `/home`
 (`cargo-build`,
 `cargo-registry`,
@@ -161,10 +165,10 @@ An earlier version of this page said "six datasets,
 five of them mounted under `/home`";
 it was right about the six it named,
 and it left out two of the seven:
-`zpcachyos/ROOT/cos/varcache`,
+`zp…/RO…/co…/vc…`,
 which has no snapshots either,
-and the unmounted container `zpcachyos/nosnap`.
-The owner destroyed `zpcachyos/nosnap/vm-builder-output` at 2026-11-30T05:24:32-05:00,
+and the unmounted container `zp…/no…`.
+The owner destroyed `zp…/no…/vb…` at 2026-11-30T05:24:32-05:00,
 which was one of those six,
 so the pool holds no dataset mounted under the checkout
 (`What changed since this page was written` below).
@@ -180,26 +184,31 @@ and the other folders of the home folder.
 `/etc/sanoid/sanoid.conf` snapshots the home dataset with a template that keeps 25 hourlies:
 
 ```ini
-# /etc/sanoid/sanoid.conf:12-15
+# /etc/sanoid/sanoid.conf:12-16
 # /home holds ~/temp/agent (1.5-2.5 TB, high churn). It keeps up to 25 hourlies;
 # zfs-space-guard deletes the oldest whenever the pool goes over 85% full.
-[zpcachyos/ROOT/cos/home]
+[zp…/RO…/co…/ho…]
   use_template = home
+  recursive = yes
 ```
 
-That comment is dated with the file it stands in:
-`stat --format=%y /etc/sanoid/sanoid.conf` answers `2026-11-17 13:43:33.198175795 -0500`,
+At the second revision this comment was dated with the file it stood in:
+`stat --format=%y /etc/sanoid/sanoid.conf` answered `2026-11-17 13:43:33.198175795 -0500`,
 the day the owner answered which folders get a dataset without snapshots.
-The size it gives is not today's:
+Read on 2026-12-19 the file's modification time is `2026-12-13 17:15:53.521250608 -0500`,
+when the checkout cutover installed `recursive = yes` and the exclusion sections
+(`doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md` lines 384 to 390).
+The size the comment gives is not today's:
 the scratch place held 30.01 GiB when this revision measured it
 (`What the pool and the worktrees hold at 06:41 to 06:49 on 2026-11-30` below),
-not the terabyte range the comment was written against,
-and that change of scale is what makes the proposal's first question worth asking again
-(`doc/planning/where-round-worktrees-and-round-scratch-should-keep-their-bulk-data-so-home-s-hourly-snapshots-do-not-hold-it.md`,
-its first question).
+not the terabyte range the comment was written against;
+that change of scale once made the proposal's first question worth asking,
+but that question is withdrawn (`da37ec18fb6`),
+the owner's recorded answer of 2026-11-17 stands,
+and the proposal's section `The recorded answer, and why no question replaces it` gives both the answer and what the third read measured.
 
 ```ini
-# /etc/sanoid/sanoid.conf:27-35
+# /etc/sanoid/sanoid.conf:52-59
 [template_home]
   frequently = 0
   hourly = 25
@@ -222,11 +231,11 @@ in `prunings-of-home-2026-11-30.txt` in the evidence folder,
 read with
 `journalctl --no-pager --no-hostname --unit=sanoid-prune.service --since '2026-11-29 18:00' --until '2026-11-30 06:30' --lines 400`:
 
-- `Nov 30 01:00:02 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_05:00:01_hourly ...`,
+- `Nov 30 01:00:02 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-29_05:00:01_hourly ...`,
   25 hours and one second after that snapshot was created at 00:00:01 on 2026-11-29;
-- `Nov 30 02:15:00 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_06:00:00_hourly ...`,
+- `Nov 30 02:15:00 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-29_06:00:00_hourly ...`,
   25 hours and 15 minutes after it was created at 01:00:00;
-- `Nov 29 19:15:37 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-28_23:00:00_hourly ...`,
+- `Nov 29 19:15:37 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-28_23:00:00_hourly ...`,
   25 hours,
   15 minutes and 37 seconds after it was created at 18:00:00 on 2026-11-28,
   which is the longest lag among the thirteen.
@@ -240,9 +249,12 @@ which is why the name `autosnap_2026-11-29_06:00:00_hourly` is the snapshot crea
 `journalctl --unit=sanoid.service` shows the snapshots being taken and holds no pruning line,
 so it is the wrong unit for these two readings.
 
-The section has no `recursive = yes`,
-so what sanoid takes is one `zfs snapshot` of the home dataset,
-and its reach stops at the mounted `zpcachyos/nosnap/*` datasets because those are not children of the home dataset.
+When this page was written the section had no `recursive = yes`,
+so what sanoid took then was one `zfs snapshot` of the home dataset,
+and its reach stopped at the mounted `zp…/no…/*` datasets because those are not children of the home dataset.
+Read on 2026-12-19,
+`/etc/sanoid/sanoid.conf:16` has `recursive = yes`,
+and the exclusion sections stand below it at lines 18 to 40.
 
 ### The space guard, and the limit of its reach
 
@@ -252,7 +264,7 @@ keeping the newest:
 
 ```bash
 # /usr/local/sbin/zfs-space-guard:7-9
-DATASET=${DATASET:-zpcachyos/ROOT/cos/home}
+DATASET=${DATASET:-zp…/RO…/co…/ho…}
 LIMIT=${LIMIT:-85}         # percent of pool capacity
 KEEP=${KEEP:-1}            # newest snapshots that are never deleted
 ```
@@ -264,7 +276,7 @@ KEEP=${KEEP:-1}            # newest snapshots that are never deleted
 
 It runs every five minutes (`journalctl --unit=zfs-space-guard.service`) and destroyed nothing on the night in question:
 at 02:12:19 on 2026-11-30 the pool stood at 61 percent and at 02:40:43 at 62
-(`zpool list -Hpo name,capacity zpcachyos`),
+(`zpool list -Hpo name,capacity zp…`),
 and the journal of its unit holds no `destroying` line for the night.
 Sanoid pruned five of home's hourlies inside the window of the fall,
 and the guard freed nothing:
@@ -296,7 +308,7 @@ and where a figure had been stated wrongly the old form and the rows both come f
 ### The home dataset's own content, hour by hour
 
 `du --one-file-system` inside each hourly snapshot of home,
-`/home/.zfs/snapshot/<snapshot>/`:
+`~/.zfs/snapshot/<snapshot>/`:
 
 - snapshot created 2026-11-29 20:00:30,
   `/home` held 646.58 GiB:
@@ -328,7 +340,7 @@ and where a figure had been stated wrongly the old form and the rows both come f
   no file in the evidence folder holds that reading,
   so it is withdrawn rather than repeated,
   and the second revision did not take a `du` of its own inside a snapshot
-  (a read under `/home/.zfs/snapshot` makes the kernel mount that snapshot,
+  (a read under `~/.zfs/snapshot` makes the kernel mount that snapshot,
   which this round was told not to do).
   The claim the list supports is about the window,
   and the five hours of the window are the five it now gives.
@@ -341,10 +353,10 @@ and round scratch stayed between 25.53 and 32.66 GiB across the window,
 and stood at 33.90 GiB at the snapshot taken at 00:00.
 
 The count of entries in that place,
-from `ls -A /home/.zfs/snapshot/<snapshot>/user/Monochromatic/.claude/worktrees | wc --lines`,
+from `ls -A ~/.zfs/snapshot/<snapshot>/@{HOME}/Monochromatic/.claude/worktrees | wc --lines`,
 the count of worktrees carrying a copy of the disk image,
 from
-`ls -d /home/.zfs/snapshot/<snapshot>/user/Monochromatic/.claude/worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 | wc --lines`,
+`ls -d ~/.zfs/snapshot/<snapshot>/@{HOME}/Monochromatic/.claude/worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 | wc --lines`,
 and the count of distinct image files by inode,
 which is the count a difference of two directory counts is not
 (finding 4 of `The gate read of 2026-11-30, finding by finding` below):
@@ -397,6 +409,10 @@ which is the count a difference of two directory counts is not
 - live at 02:38:22:
   41 entries,
   33 worktree images.
+  The live reading is in no file in the evidence folder;
+  `du-worktrees-live.tsv`,
+  the latest file,
+  was written at 02:35:56 and records 42 entries and 206.57 GiB.
 
 Those entry counts and worktree image counts reproduce by direct `stat` of each path
 (the gate read's recount script and its output,
@@ -410,13 +426,13 @@ named `.cli-git-worktree-copy-<id>`.
 
 Until 2026-11-30T02:54:48-05:00
 `~/Monochromatic/package/vm-builder/cli/output` was a mounted dataset in the main checkout
-(`zpcachyos/nosnap/vm-builder-output`) holding `qcow2/disk.qcow2`,
+(`zp…/no…/vb…`) holding `qcow2/disk.qcow2`,
 3,966,238,720 bytes.
 The path is git-ignored:
 
 ```console
 $ git check-ignore -v package/vm-builder/cli/output/qcow2/disk.qcow2
-.gitignore:146:output/	package/vm-builder/cli/output/qcow2/disk.qcow2
+.gitignore:148:output/	package/vm-builder/cli/output/qcow2/disk.qcow2
 ```
 
 A worktree has no mount there,
@@ -424,6 +440,11 @@ so the wrapper's ignored-state copy wrote the image into the worktree
 as an ordinary file of the home dataset.
 Measured on the worktrees standing at 02:38:22,
 33 of the 38 visible worktree directories carried that file at exactly 3,966,238,720 bytes.
+That 02:38:22 count is in no file in the evidence folder;
+it is the first round's report text,
+while the file at 2026-11-30T04:08:15-05:00 records
+22 of the 25 worktrees older than the move carrying the image and none of the 6 newer ones
+(`measure-the-move-and-the-worktree-images-output.txt`).
 Since the move the checkout's mount holds no image and a worktree made from it receives none
 (`What changed since this page was written` below).
 
@@ -453,28 +474,31 @@ and 48 of those were first seen in the 20:00 snapshot.
 #### Why a copy is real, measured twice
 
 Two copies from a dataset without snapshots into the home dataset were measured with the pool's own counters,
-`zpool get -Hpo value allocated,bcloneused,bclonesaved zpcachyos`:
+`zpool get -Hpo value allocated,bcloneused,bclonesaved zp…`:
 
 - the first run deleted one worktree's copy of the image at 02:25:45 on 2026-11-30,
   and `allocated` fell 3,740,114,944 bytes within 25 seconds
   while `bclonesaved` stayed at 3,461,553,848,320 to the byte
   (this page's `The control` section);
 - the gate read of 2026-11-30 made one copy itself,
-  from `zpcachyos/nosnap/user-cache` into the home dataset,
+  from `zp…/no…/uc…` into the home dataset,
   with the wrapper's own sequence of calls,
   and read at `03:37:59`,
   `03:38:31` and `03:38:46`:
   before the copy `allocated` was 2,400,124,026,880,
   after it 2,403,868,180,480 and then 2,404,218,568,704,
   so the copy took 3,744,153,600 bytes of `allocated` in 15 seconds,
-  with `bcloneused` at 23,802,175,488 and `bclonesaved` at 3,495,197,544,448 unchanged.
+  with `bcloneused` unchanged at 23,802,175,488 in all three,
+  and `bclonesaved` at 3,495,197,544,448 in the first two and 3,495,168,462,848 in the third,
+  a fall of 29,081,600 bytes.
   That read's own file is `gate-read-measurement-of-one-copy-output.txt` in the evidence folder,
   and its three readings are quoted in `gate-read-of-2026-11-30-a-second-pass-read.md` there.
 
 The two measurements are 0.11 percent apart (3,744,153,600 against 3,740,114,944 bytes),
-and neither moved `bclonesaved`:
+and neither showed the rise in `bclonesaved` a clone makes:
 a clone of this file would have raised `bclonesaved` by about 3.97 gigabytes,
-which is over 140 times the drift that read measured in it over the same interval.
+which is 136.4 times the 29,081,600-byte fall the third reading shows;
+the control's deletion read it unchanged to the byte.
 The two copies cost the pool about 3.74 gigabytes each;
 the file's apparent size is 3,966,238,720 bytes,
 which is 3.69 GiB and 3.97 GB.
@@ -482,17 +506,15 @@ which is 3.69 GiB and 3.97 GB.
 #### Why a copy between these two datasets cannot be a clone
 
 The wrapper asks for a clone first and copies the bytes only when that is refused,
-in the fallback at `worktree_copy_stage_file_copying.rs:263-270`:
+in the fallback at `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:300-301`:
 
 ```rust
     if !clone(&input, &output) {
-        std::io::copy(&mut input, &mut output)?;
-        return Ok(None);
-    }
+        let copied: std::io::Result<u64> = std::io::copy(&mut input, &mut output);
 ```
 
 The clone call is `ioctl(FICLONE)`
-(`package/git-policy/cli/src/native/subvolume/fs_clone_exchange.rs:54-58`),
+(`package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/cloning_file_data_and_swapping_paths.rs:50`),
 and it refuses when the two files are on different mounts:
 that is Linux's own rule,
 and the gate read measured the refusal as `EXDEV` before its copy started.
@@ -530,14 +552,13 @@ Every dataset here has its own master key,
 read 2026-11-30T06:47:11-05:00
 (`zfs get -Hpo value keyguid`,
 the rows in `zfs-readings-of-2026-11-30.txt` in the evidence folder):
-10,106,188,370,578,227,706 for `zpcachyos/ROOT/cos/home`,
-16,824,159,053,655,465,352 for `zpcachyos/nosnap/user-cache`,
-and 6,214,031,945,240,693,122 for `zpcachyos/nosnap/cargo-build`,
+<key GUID 1> for `zp…/RO…/co…/ho…`,
+<key GUID 2> for `zp…/no…/uc…`,
+and <key GUID 3> for `zp…/no…/cb…`,
 all three encrypted `aes-256-gcm`.
 That read covers three datasets;
-it answered for `zpcachyos/nosnap/vm-builder-output` until the owner destroyed that dataset
-at 2026-11-30T05:24:32-05:00,
-and its guid then was 14,827,386,641,139,437,075.
+it answered for `zp…/no…/vb…` until the owner destroyed that dataset at 2026-11-30T05:24:32-05:00,
+and its guid then was <key GUID 4>.
 So a copy from any of them into home takes real blocks because their master keys differ,
 not because `FICLONE` refuses across datasets.
 The word "only",
@@ -566,7 +587,7 @@ the last two sentences are the ones an earlier version of this page left out.
 
 The project's own accepted design states the rule this page states,
 and an earlier version of this page wrote the wrong reason beside a quotation of that manual:
-`doc/planning/cli-git-zfs-worktree-design-proposal.md:2376-2379`,
+`doc/planning/cli-git-zfs-worktree-design-proposal.md:2006-2008`,
 "`FICLONE` returns `EXDEV` across datasets,
 but a successful `copy_file_range` can share blocks across datasets with the same data key.
 An encryption root alone is not the same key".
@@ -634,12 +655,16 @@ never as a ratio of unlike quantities:
   122.95 GB
   (122,953,400,320 bytes),
   114.51 GiB by apparent size,
-  so the rest of that hour's growth is 156.5 GiB,
+  so the rest of the place's growth that hour is 156.48 GiB (270.99 less 114.51),
   and it is not all checkout content.
-  Of it,
-  86.48 GiB is worktree content besides the image
+  The 68 entrants of that hour sum to 271.23 GiB,
+  0.24 GiB more than the place's growth because the 25 entries present in both snapshots
+  shrank by 252,900,352 bytes over the hour.
+  Of the entrants,
+  86.48 GiB is round-named worktree content besides the image
   (the 51 round-named entries' 200.99 GiB less the 31 images' 114.51 GiB),
-  and 70.24 GiB is the wrapper's 17 staging folders that appeared in the same hour.
+  and 70.24 GiB is the wrapper's 17 staging folders that appeared in the same hour;
+  those two parts sum to 156.72 GiB.
   An earlier version of this page called all 156.5 GiB "the worktrees' own checkout content",
   which misnamed the staging folders' 70.24 GiB.
   How much of either part was really written cannot be separated here,
@@ -666,7 +691,7 @@ A written byte counts here when the dataset referenced it and the previous snaps
 and that is true of a byte that already existed elsewhere in the pool and was only referenced again.
 Block cloning makes exactly that cheap.
 `zpool-features(7)` says of the pool feature this pool has active
-(`zpool get feature@block_cloning zpcachyos`),
+(`zpool get feature@block_cloning zp…`),
 and the last two sentences are the ones that decide this page's case:
 
 ```text
@@ -719,11 +744,11 @@ while costing the pool nothing.
 The pool keeps the sum of that difference,
 and it is large here:
 
-- `zpool get allocated,bcloneused,bclonesaved,bcloneratio zpcachyos`:
+- `zpool get allocated,bcloneused,bclonesaved,bcloneratio zp…`:
   `allocated` 2,367,952,723,968,
   `bcloneused` 25,778,405,376,
   `bclonesaved` 3,461,553,848,320,
-  `bcloneratio` 146.40;
+  `bcloneratio` 135.28;
 - the datasets' `used`,
   summed over the leaf datasets the sampler read at 02:12:19
   (`dataset-and-pool-samples.tsv` in the evidence folder):
@@ -750,9 +775,9 @@ that same `du` counts the reflink copy at its full size (`The control` below).
 The wrong reading is recorded here so the next investigator does not re-derive it.
 
 The same accounting inflates `written` in the `~/Monochromatic/.claude/worktrees` place.
-The wrapper fills a worktree through `package/git-policy/cli/src/native/worktree_copying/`,
-whose own module note says it issues "the clone request that copies its bytes when the filesystem can",
-and `package/git-policy/cli/src/native/subvolume/fs_kind.rs:209-212` answers that a
+The wrapper fills a worktree through `package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/`,
+whose own module note at `mod.rs:149` says it issues "the clone request that copies its bytes when the filesystem can",
+and `package/git-policy/cli/src/linux_file_and_disk_calls/which_disk_a_folder_is_on/which_kind_of_disk_a_folder_is_on.rs:199-203` answers that a
 `FilesystemKind::Zfs` path may clone.
 So the checkout files a worktree receives may be references rather than writes,
 which is why the accounted figures in section `What written and used count, and why the two numbers disagree` are a ceiling on real space and not a measurement of it.
@@ -876,8 +901,8 @@ from the five `scratch-<snapshot>.tsv` files and the consecutive differences bet
   (27,411,723,776 bytes at 19:00 to 32,103,989,248 at 23:00),
   spread over 3,237 to 3,335 folders.
   That is a net change of a place and not a measure of what the change would give back;
-  the measure of that is in the proposal's first question,
-  where the per-folder reading gives a floor of 9.16 GiB
+  the measure of that is in the proposal's section `What it would have saved that night`,
+  where the per-folder reading gives 9.16 GiB
   and the gross folder-hour growth is 13.53 GiB.
   An earlier version of this page,
   and the first gate read which repeated it,
@@ -924,7 +949,7 @@ every two minutes,
 into one file:
 `zpool get allocated,free,bcloneused,bclonesaved,capacity`,
 `zfs get used,usedbysnapshots,referenced,written` for every dataset,
-and every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zpcachyos/objset-*`.
+and every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zp…/objset-*`.
 That sampler was started at 02:12:19 on 2026-11-30 and this page quotes one six-minute window
 that holds none of this run's own writes,
 and a second one only for its arithmetic,
@@ -942,7 +967,7 @@ and `The second gate read of 2026-11-30, finding by finding` below).
   the home dataset's `used` grew 1.93 GiB,
   its `referenced` fell 4.39 GiB,
   and its `usedbysnapshots` grew 6.33 GiB;
-  `zpcachyos/nosnap/cargo-build`'s `used` grew 2.61 GiB;
+  `zp…/no…/cb…`'s `used` grew 2.61 GiB;
   the two datasets' growth minus the pool's `bclonesaved` growth is 3.05 GiB,
   against 3.23 GiB of real growth,
   and the 0.18 GiB left is the smaller datasets'.
@@ -1009,12 +1034,12 @@ so the night's own split between home and the datasets without snapshots is not 
   that was references rather than writes cannot be read for a past interval.
   The `zdb` that would answer it needs a privilege this account does not have.
 - How much of the night went into the datasets without snapshots,
-  `zpcachyos/nosnap/cargo-build` above all.
+  `zp…/no…/cb…` above all.
   That dataset kept 1.13 TB of writes since the last boot
-  (`/proc/spl/kstat/zfs/zpcachyos/objset-*/nwritten`,
-  `zpcachyos/nosnap/cargo-build` 1,132,009,086,669 bytes against home's 1,479,925,181,004),
-  and its 16 shard folders under `~/.cargo/build` were each written during 19:00 to 23:00
-  (`ls -l --directory ~/.cargo/build/*/`,
+  (`/proc/spl/kstat/zfs/zp…/objset-*/nwritten`,
+  `zp…/no…/cb…` 1,132,009,086,669 bytes against home's 1,479,925,181,004),
+  and its 16 shard folders on that dataset's mount were each written during 19:00 to 23:00
+  (`ls -l --directory <the dataset's mount>/*/`,
   times such as 19:07:05,
   20:33:14,
   21:08:50,
@@ -1111,16 +1136,16 @@ Read what the dataset and the pool say,
 in one pass:
 
 ```sh
-zfs list -t snapshot -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home
-zfs get used,usedbysnapshots,referenced,written zpcachyos/ROOT/cos/home
-zpool get allocated,free,bcloneused,bclonesaved,bcloneratio,capacity zpcachyos
+zfs list -t snapshot -o name,creation,written,used -s creation zp…/RO…/co…/ho…
+zfs get used,usedbysnapshots,referenced,written zp…/RO…/co…/ho…
+zpool get allocated,free,bcloneused,bclonesaved,bcloneratio,capacity zp…
 ```
 
 Read what each dataset has been writing since the module loaded,
 which no snapshot can give:
 
 ```sh
-for f in /proc/spl/kstat/zfs/zpcachyos/objset-*; do
+for f in /proc/spl/kstat/zfs/zp…/objset-*; do
   awk '$1=="dataset_name"{n=$3} $1=="nwritten"{print n, $3}' "$f"
 done
 ```
@@ -1129,7 +1154,7 @@ Read what sanoid took and pruned,
 and when:
 
 ```sh
-journalctl --no-pager --unit=sanoid-prune.service | grep 'pruning zpcachyos/ROOT/cos/home@'
+journalctl --no-pager --unit=sanoid-prune.service | grep 'pruning zp…/RO…/co…/ho…@'
 systemctl list-timers --all sanoid.timer
 ```
 
@@ -1141,7 +1166,7 @@ without walking a large tree,
 where the worktrees are:
 
 ```sh
-ls -d /home/user/Monochromatic/.claude/worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 \
+ls -d ~/Monochromatic/.claude/worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 \
   | wc --lines
 ```
 
@@ -1159,7 +1184,7 @@ capped:
 systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
   --property=CPUQuota=200% --property=MemoryMax=2G --property=TasksMax=64 --property=IOWeight=1 \
   du --one-file-system --block-size=1 --max-depth=1 \
-  /home/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/user/Monochromatic/.claude/worktrees
+  ~/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/@{HOME}/Monochromatic/.claude/worktrees
 ```
 
 ### A deleted file's space is still held, shown with the snapshots that exist
@@ -1171,12 +1196,12 @@ The 21:00 snapshot still holds the clone:
 
 ```console
 $ du --one-file-system --block-size=1 --summarize \
-    /home/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/user/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6
-1148548096	/home/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/user/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6
-$ head -3 /home/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/user/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6/README
+    ~/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/@{HOME}/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6
+1148548096	~/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/@{HOME}/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6
+$ head -3 ~/.zfs/snapshot/autosnap_2026-11-30_02:00:01_hourly/@{HOME}/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/source-clone-of-linux-stable-at-v7.3.6/README
 Linux kernel
 ============
-$ ls /home/user/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/
+$ ls ~/temp/agent/troubleshooting-openzfs-relatime-records-a-read-at-most-once-a-day-so-unread-for-a-day-needs-an-access-time-two-days-old-scratch/
 keep
 ```
 
@@ -1193,13 +1218,13 @@ so no snapshot holds anything in it.
 Its copy of the disk image was deleted at 02:25:45:
 
 ```console
-$ date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zpcachyos
+$ date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zp…
 2026-11-30T02:25:45-05:00
 2371692838912
 1459417989120
 3461553848320
-$ rm -rf /home/user/Monochromatic/.claude/worktrees/<this run's worktree>/package/vm-builder/cli/output/qcow2
-$ sync; sleep 13; date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zpcachyos
+$ rm -rf ~/Monochromatic/.claude/worktrees/<this run's worktree>/package/vm-builder/cli/output/qcow2
+$ sync; sleep 13; date --iso-8601=seconds; zpool get -Hpo value allocated,free,bclonesaved zp…
 2026-11-30T02:26:10-05:00
 2367952723968
 1463158104064
@@ -1286,7 +1311,7 @@ So the four snapshots' `used` values,
 30.72 GiB and 107.95 GiB,
 243.73 GiB together,
 read 2026-11-30T06:47:11-05:00
-(`zfs list -t snapshot -Hp -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home`,
+(`zfs list -t snapshot -Hp -o name,creation,written,used -s creation zp…/RO…/co…/ho…`,
 in `zfs-readings-of-2026-11-30.txt` in the evidence folder),
 are each the space that snapshot alone references,
 and destroying it frees that much.
@@ -1345,7 +1370,7 @@ and it would free the owner's hourly history to do it.
   the run was told not to ask for it.
 - `zpool history`,
   to see what was destroyed and when.
-  It answered `cannot show history for pool 'zpcachyos': permission denied`.
+  It answered `cannot show history for pool 'zp…': permission denied`.
 - Reading a per-dataset physical size.
   ZFS has none:
   `used`,
@@ -1392,39 +1417,39 @@ which supersedes the counts in the three before it wherever they disagree.
 ### The disk image moved out of the checkout at 02:54:48
 
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`
-lines 2282 to 2360,
-as read on 2026-11-30 at `b2a3330e14`,
+lines 2265 to 2351,
+as read on 2026-12-19,
 section "The old VM image is moved out of the checkout into the builder's cache folder:
 the session's pick,
 veto open",
 records it:
 the image and the two small files beside it were copied to `~/.cache/monochromatic-dev/vm-builder/output/` at 02:53:16,
 compared byte for byte,
-and the originals were removed at 02:54:48 (lines 2326 to 2330).
-That record says in its own words (line 2287 as read on 2026-11-30),
+and the originals were removed at 02:54:48 (lines 2322 to 2326).
+That record says in its own words (line 2270 as read on 2026-12-19),
 "The owner did not decide this":
 it rests on the owner's standing instruction that the session make non-destructive choices itself,
 with the veto open.
-The dataset `zpcachyos/nosnap/vm-builder-output` and its mount point stay,
-"empty but for the folder `qcow2`" (line 2332).
+The dataset `zp…/no…/vb…` and its mount point stay,
+"empty but for the folder `qcow2`" (line 2328).
 The owner destroyed that dataset at 2026-11-30T05:24:32-05:00,
 and `package/vm-builder/cli/output` is an ordinary Git-ignored folder of the checkout since then
 (`What changed since this page was written` below).
 
 Read at 2026-11-30T04:02:43-05:00:
 
-- `zfs list -o name,mountpoint,used -r zpcachyos` gives that dataset 200K at the checkout's `package/vm-builder/cli/output`,
+- `zfs list -o name,mountpoint,used -r zp…` gives that dataset 200K at the checkout's `package/vm-builder/cli/output`,
   and `ls -la` of the folder shows one empty `qcow2/`;
 - the image is at `~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2`,
   3,966,238,720 bytes,
   modified 2026-03-31 13:35:09,
-  on `zpcachyos/nosnap/user-cache`.
+  on `zp…/no…/uc…`.
 
 A worktree made from the checkout after 02:54:48 therefore receives no copy of the image,
 because the mount it would be copied from holds nothing.
 Measured with one `find` under `.claude/worktrees`,
 limited to that path
-(`find /home/user/Monochromatic/.claude/worktrees -maxdepth 7 -path '*/package/vm-builder/cli/output/qcow2/disk.qcow2'`),
+(`find ~/Monochromatic/.claude/worktrees -maxdepth 7 -path '*/package/vm-builder/cli/output/qcow2/disk.qcow2'`),
 and with each worktree directory's birth time (`stat --format=%w`),
 at 2026-11-30T04:08:15-05:00,
 with the `find` eight seconds later:
@@ -1454,13 +1479,13 @@ and the move does not change them.
 ### The dataset was destroyed at 05:24:32, once the image was out
 
 The owner's answer of 2026-11-30 chose "Destroy it",
-`sudo zfs destroy zpcachyos/nosnap/vm-builder-output`,
+`sudo zfs destroy zp…/no…/vb…`,
 after checking it still holds no image,
 and a round then takes the dataset out of the wrapper's list of datasets left out of snapshots.
 That answer is the decision record,
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 "Four answers of 2026-11-30 at about 05:22",
-its subsection on `zpcachyos/nosnap/vm-builder-output`.
+its subsection on `zp…/no…/vb…`.
 Before the destroy the record reads:
 no regular file inside,
 one empty folder (`qcow2`),
@@ -1477,24 +1502,25 @@ no mount stands at the folder,
 and `package/vm-builder/cli/output` is an empty folder on the home dataset.
 
 Read on this machine at 2026-11-30T05:47:54-05:00,
-`zfs list -r -o name,mountpoint,mounted zpcachyos/nosnap` lists the container
+`zfs list -r -o name,mountpoint,mounted zp…/no…` lists the container
 and five children,
 which are `cargo-build`,
 `cargo-registry`,
 `libvirt-images`,
 `npm` and `user-cache`.
 The sibling dataset the same answer keeps,
-`zpcachyos/nosnap/libvirt-images`,
+`zp…/no…/li…`,
 is unchanged.
 
 The way back is in that record:
-`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zpcachyos/nosnap/vm-builder-output`,
+`sudo zfs create -o mountpoint=<the main checkout>/package/vm-builder/cli/output zp…/no…/vb…`,
 with `canmount` at its default,
 a local `mountpoint`,
-and `aes-256-gcm` inherited from `zpcachyos/nosnap`.
+and `aes-256-gcm` inherited from `zp…/no…`.
 
 Two places held that name until this round removed it,
-`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
+then at `package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`
+(now `package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs`),
 and the runbook,
 `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`.
 `doctor` reads that list,
@@ -1508,10 +1534,12 @@ the list now names **eight** exclusions,
 seven of which stand on this machine
 (`git show 3b10821a30 -- package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs`,
 and the seven from `zfs-readings-of-2026-11-30.txt`).
-The eighth is `zpcachyos/nosnap/git-worktree-probe`,
+The eighth is `zp…/no…/gw…`,
 which the accepted design says plan step 20 writes;
-it does not exist yet,
-so a `doctor` run would report it.
+read on 2026-12-19 its exclusion section stands at `/etc/sanoid/sanoid.conf:39`
+and the decided list names it at `package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs:157`;
+the measured tree of 2026-11-30 did not hold the dataset,
+so a `doctor` run then would have reported it.
 The delivered list is the one that reads `decided_coverage()`:
 `varcache`,
 the unmounted `nosnap` container,
@@ -1529,7 +1557,7 @@ and it is one of `3d083152cc`'s ancestors.
 
 ### A round mended the wrapper's copy, and its work is on `main`
 
-The same decision record says at line 2351 that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
+The same decision record says at line 2347 that the wrapper "still copies whatever large ignored file or mounted file system a checkout holds",
 and that the round `git-policy-cli-an-ignored-state-copy-that-cannot-finish-stops-costing-and-never-takes-what-another-file-system-holds`,
 started at 02:55,
 mends that.
@@ -1539,7 +1567,7 @@ whose `git log --format=%cI` is 2026-11-30T04:21:27-05:00
 Its new module says what it does:
 a copy "stays on the checkout's own file system",
 so "a mount point inside a checkout is left out whole and said in one line"
-(`package/git-policy/cli/src/native/worktree_copying/worktree_copy_other_file_systems.rs`,
+(`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_other_file_systems.rs`,
 its module note).
 It reads each entry's device number with a `stat`,
 so the wrapper runs no `findmnt` to learn a mount point.
@@ -1578,8 +1606,9 @@ The measured fact stands without the wrapper:
 worktrees made after 02:54:48 carry no image because the mount they would be copied from holds nothing.
 The releases that hold each rule this page names are in `The releases that hold each rule this page names` below.
 
-What remains for the owner is the one question the proposal beside this record ends on,
-and the one note it puts in place of the question the owner answered on 2026-11-18.
+The proposal beside this record now ends on no question:
+the first question was withdrawn in `da37ec18fb6` and the owner's recorded answer of 2026-11-17 stands,
+and in place of the question the owner answered on 2026-11-18 it puts a note open to a veto.
 
 ### Three stage folders still stand
 
@@ -1633,7 +1662,7 @@ at the times each line carries,
 and kept in `zfs-readings-of-2026-11-30.txt` and `scratch-place-total-of-2026-11-30.txt` in the evidence folder:
 
 - home holds 25 snapshots
-  (`zfs list -t snapshot -H -o name -r zpcachyos/ROOT/cos/home | wc --lines`);
+  (`zfs list -t snapshot -H -o name -r zp…/RO…/co…/ho… | wc --lines`);
 - home's `usedbysnapshots` is 1,074,087,153,664 bytes at 06:47:11,
   where the sampler read 843,965,632,512 at 02:12:19,
   so the twenty-five snapshots hold more today than they did before the evening's four were pruned;
@@ -1646,6 +1675,8 @@ and kept in `zfs-readings-of-2026-11-30.txt` and `scratch-place-total-of-2026-11
   and two of the three stage folders hold one each
   (`ls -d .../worktrees/*/package/vm-builder/cli/output/qcow2/disk.qcow2 | wc --lines`,
   and `find` under each stage folder);
+  no file in the evidence folder holds this 06:41:45 reading;
+  the last count a file holds is the 04:08:15 measurement listed above.
 - the round scratch place holds 33,288,718,848 bytes,
   31.00 GiB,
   over 3,711 top-level entries at 07:00:45,
@@ -1718,7 +1749,7 @@ which is the rule `ddf3c39230` adds and which this page does not measure.
   it is not,
   and `The releases that hold each rule this page names` above names the release that carries it and why this machine's cannot.
 - Whether a standing worktree's checkout files are references or copies:
-  the wrapper asks for a clone and `fs_kind.rs:209-212` allows one for ZFS,
+  the wrapper asks for a clone and `which_kind_of_disk_a_folder_is_on.rs:199-203` allows one for ZFS,
   but no standing worktree's blocks were counted here.
 
 ## Why this page exists, and the earlier reasons it withdrew
@@ -1810,7 +1841,10 @@ It labels itself a second-pass read,
 unapproved and not final,
 and holds sixteen findings.
 It lies in the evidence folder beside this page as `gate-read-of-2026-11-30-a-second-pass-read.md`,
-copied there unchanged.
+copied there with the line breaks this repository's linter asks for,
+with dated notes of 2026-12-16 naming moved paths,
+and with one positional pointer corrected to name its heading;
+it is otherwise as the reviewer wrote it.
 This section answers every finding in the read's own order:
 its number,
 its claim in one sentence of this page's words,
@@ -1825,11 +1859,11 @@ the reason is given.
 Held.
 The lines that decide:
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
-lines 2282 to 2360 as read on 2026-11-30 at `b2a3330e14`,
-where the copy is made at 02:53:16 and the removal is at 02:54:48 (lines 2326 to 2330),
+lines 2265 to 2351 as read on 2026-12-19,
+where the copy is made at 02:53:16 and the removal is at 02:54:48 (lines 2322 to 2326),
 and where it says "The dataset and its mount point stay,
-empty but for the folder `qcow2`" (line 2332);
-line 2287 as read on 2026-11-30,
+empty but for the folder `qcow2`" (lines 2327 to 2328);
+line 2270 as read on 2026-12-19,
 where "The owner did not decide this";
 against this page's old lines 204 to 239 and 587 to 633,
 which described the mount as holding the image in the present tense.
@@ -1863,15 +1897,17 @@ and the owner answered on 2026-11-26 that the agent applies the host setup,
 "You apply,
 logged (Recommended)" (`doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md` lines 21 to 28).
 The wrapper's decided coverage lists eight datasets
-(`package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` at `HEAD`,
+(`package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs` at `HEAD`,
 the list `decided_coverage()` builds,
 which held nine until `3b10821a30` took the destroyed dataset out of it),
 so leaving the worktrees container out would add a ninth,
 and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md`,
 "What this page does not cover",
 says the policy for clone snapshots is measured in plan step 22.
-The live `/etc/sanoid/sanoid.conf` has no `recursive = yes`,
-which confirms that the design's recursion is the design and not this machine.
+When this answer was written the live `/etc/sanoid/sanoid.conf` had no `recursive = yes`;
+read on 2026-12-19 its line 16 has `recursive = yes`,
+installed at the checkout cutover of 2026-12-13
+(`doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md` lines 384 to 390).
 Changed:
 the proposal's Option 2 and its question list.
 The order is no longer asked;
@@ -1963,7 +1999,7 @@ with `dmu_objset_crypto_key_equal` comparing the keys' guids at `module/zfs/dsl_
 and `zfs get -Hpo value keyguid` reading four different guids on this machine;
 against this page's old lines 222 to 224 and the proposal's old lines 27 to 28.
 The wrapper's own fallback to a byte copy is
-`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_file_copying.rs:263-270`.
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs:300-301`.
 Changed:
 this page's new subsections "Why a copy is real,
 measured twice" and "Why a copy between these two datasets cannot be a clone",
@@ -1971,7 +2007,7 @@ which give the control,
 the gate read's own copy with its readings and its file,
 the master-key reason with the source lines,
 the full `zpool-features(7)` sentence including the two an earlier version left out,
-and the project's own statement of the rule at `doc/planning/cli-git-zfs-worktree-design-proposal.md:2376-2379`.
+and the project's own statement of the rule at `doc/planning/cli-git-zfs-worktree-design-proposal.md:2006-2008`.
 The claim "`FICLONE` refuses across datasets" as a cause is gone from both pages.
 The gate read's own file and the two scripts whose numbers this page now quotes are in the evidence folder.
 
@@ -2060,7 +2096,7 @@ The lines that decide:
 written at 02:35:56,
 which holds 42 entries of which 34 worktrees and 1 stage folder exceed 3 GiB,
 so "34" mixes two bases and is not a count of image copies (this page's own live count at 02:38:22 was 33);
-and `doc/planning/cli-git-zfs-worktree-design-proposal.md:2318`
+and `doc/planning/cli-git-zfs-worktree-design-proposal.md:1959-1961`
 (rung 1 is a snapshot clone,
 which shares blocks without copying) against the option's "a worktree add then copies files" as the result.
 The 23:00 example also ignores the 15 stage folders with images in that snapshot,
@@ -2159,7 +2195,7 @@ two of the three folders that still stand hold the whole image.
 Held.
 The lines that decide:
 `journalctl --no-pager --unit=sanoid.service --since '2026-11-30 00:59:50' --until '2026-11-30 01:01:00'` shows a snapshot being taken and no pruning line,
-while `--unit=sanoid-prune.service` gives every `pruning zpcachyos/ROOT/cos/home@` line quoted on this page.
+while `--unit=sanoid-prune.service` gives every `pruning zp…/RO…/co…/ho…@` line quoted on this page.
 Changed:
 this page's section on sanoid's configuration and its "How to see it again",
 both of which now name `sanoid-prune.service`.
@@ -2180,7 +2216,7 @@ which is 3.69 GiB and 3.97 GB and not "3.69 GB";
 whose own file time is 02:35:56 and not 02:41;
 `dataset-and-pool-samples.tsv` at 02:12:19,
 whose leaf sum of `used` is 5,819,470,192,640 and whose sum over all fourteen datasets is 18,996,732,518,400;
-and `zfs list -o name,mountpoint,used -r zpcachyos`,
+and `zfs list -o name,mountpoint,used -r zp…`,
 which lists six datasets without snapshots and not five.
 Changed:
 this page's status block (the measurement window is 02:10 to 02:49,
@@ -2250,9 +2286,12 @@ six that block asking the owner,
 fourteen to fix before asking,
 and seven minor.
 It lies in the evidence folder beside this page as `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
-unchanged except for the line breaks this repository's linter asks for:
-removing every whitespace character from it and from the file the reviewer wrote gives
-byte-identical text of 59,452 characters of text.
+changed from the reviewer's file only by the line breaks this repository's linter asks for
+and a dated note of 2026-12-16 naming moved paths:
+removing every whitespace character from the file before that note and from the file the reviewer wrote gave
+identical text of 59,452 characters;
+with the note,
+the copy holds 59,885 non-whitespace characters (the note adds 433).
 
 This section answers every finding in the read's own order:
 its number,
@@ -2267,7 +2306,7 @@ its finding 26 says the Fedora thread names the three folders it is cited for,
 and this round's load of that page does not;
 its "What is sound" says the same,
 for the same reason;
-and its finding 1's count of the 2026-11-17 answer's lines is 340 to 344,
+and its finding 1's count of the 2026-11-17 answer's lines is 333 to 337,
 where the brief for this round said "about lines 336 to 346",
 which is the same passage.
 
@@ -2276,29 +2315,32 @@ which is the same passage.
 Held.
 The lines that decide,
 read in this worktree:
-`doc/decision/cachyos-zfs-desktop.md` lines 340 to 344:
+`doc/decision/cachyos-zfs-desktop.md` lines 333 to 337:
 
-- the decision's own bullet,
-  whose last clause is the answer this question would change,
-  and it sits under the option the owner picked:
+- the recording session's bullet under the option the owner picked,
+  whose last clause is the answer this question would change:
   "`~/temp/agent` stays snapshotted."
-  The option's label is "A:
-  ~/.cargo/build only (Recommended)",
-  and its gloss sends only the build folder to a dataset without snapshots.
+  The option's label names only the build folder and marks it Recommended;
+  the bullet's wording is the recording session's gloss of that choice,
+  not the owner's words
+  (`doc/planning/where-round-worktrees-and-round-scratch-should-keep-their-bulk-data-so-home-s-hourly-snapshots-do-not-hold-it.md` lines 806 to 815).
   The record says above the bullet that it was moved verbatim on 2026-11-23
   from lines 45753 to 45753 of the old handover.
 
 Nothing in `doc/decision/` reverses it:
 `rg -n 'stays snapshotted|snapshot-free dataset' doc/decision/` finds those two lines and no other,
 and the 2026-11-18 blocklist
-(`doc/planning/cli-git-zfs-worktree.md` lines 838 to 869) names eight datasets and no scratch dataset,
+(`doc/planning/cli-git-zfs-worktree.md` lines 782 to 812) names eight datasets and no scratch dataset,
 ending "worktree clones and the pnpm store stay snapshotted".
 The design that was accepted the next day uses that list
-(`doc/planning/cli-git-zfs-worktree-design-proposal.md` lines 2499 to 2507).
+(`doc/planning/cli-git-zfs-worktree-design-proposal.md` lines 2112 to 2121).
 Changed:
-the proposal's first question is now put as a change of that answer,
-quotes it with its path and lines,
-and gives what has been measured since that the answer could not know.
+the proposal's first question was put as a change of that answer,
+quoted it with its path and lines,
+and gave what had been measured since that the answer could not know;
+in `da37ec18fb6` the third read of 2026-11-30 withdrew that question,
+so the recorded answer stands
+and the proposal's section `The recorded answer, and why no question replaces it` states it.
 An earlier version of this bullet added "where the comment beside that answer says 1.5 to 2.5 TB",
 which the third read of 2026-11-30 held does not support the ratio drawn from it:
 the comment's figure is measured by nothing on record,
@@ -2310,25 +2352,25 @@ so the answer was not given with a folder of a different order of size in view.
 The ratio sentence the proposal drew from it is gone from both pages;
 what stands is the two dated figures and the comment's own words.
 The evening's per-folder reading gives 9.16 GiB held in scratch snapshots that the 23:00 tree no longer holds.
-The option the owner chose is offered first,
-as "Keep scratch snapshotted (Recommended)".
+The option the owner chose is not offered as a question:
+the first question is withdrawn and the recorded answer stands.
 
 ### Finding 2: Question 2 is already answered by the owner and the accepted design
 
 Held.
 The lines that decide:
-`doc/planning/cli-git-zfs-worktree.md` lines 667 to 672,
+`doc/planning/cli-git-zfs-worktree.md` lines 634 to 639,
 the owner's answer of 2026-11-18 in the question tool,
 "Make home recursive and blocklist dirs and datasets that shouldn't be snapshoted.
 Worktrees are not necessarily throwaway.",
 with the record's own gloss:
 "worktree clones are snapshotted like the rest of home,
 and whatever should not be snapshotted is excluded by name";
-the same file at lines 868 to 869:
+the same file at lines 811 to 812:
 "Home's entry becomes recursive;
 worktree clones and the pnpm store stay snapshotted";
 and the accepted design,
-`doc/planning/cli-git-zfs-worktree-design-proposal.md` lines 2496 to 2507,
+`doc/planning/cli-git-zfs-worktree-design-proposal.md` lines 2112 to 2121,
 whose section "Snapshots and setup reporting" opens with that sentence and says
 "Keep the home hourly template with `recursive = yes`".
 The route was accepted on 2026-11-19
@@ -2356,15 +2398,15 @@ the ZED hook,
 and the snapshot properties on other datasets",
 that it is "Every other change the route makes to this machine",
 and that "the agent runs each with sudo once its step is wired and proven in a guest";
-and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md` lines 29 to 31,
+and `doc/runbook/zfs-sanoid-coverage-and-the-space-guard.md` lines 27 to 29,
 "No step of the route writes `sanoid.conf`,
 sets `com.sun:auto-snapshot`,
 or changes a property on an existing dataset here."
 A dataset for round scratch and a section for it in `sanoid.conf` are not a step of that route,
 so the sentence settled an authority the owner gave for the route's own host setup and not for this.
 Changed:
-the question says the agent applies the change only on the owner's yes to it,
-and cites no answer for the authority.
+the withdrawn question said the agent applies the change only on the owner's yes to it,
+and cited no answer for the authority.
 
 ### Finding 4: the withdrawn share survives at record lines 884 to 891, and the other shares divide unlike quantities
 
@@ -2451,10 +2493,10 @@ and the second is a note and not a question.
 Held,
 on every item.
 The rows:
-`zfs list -r -o name,used,mounted zpcachyos` at 06:47:11 lists no `vm-builder-output` and no `git-worktree-probe`,
+`zfs list -r -o name,used,mounted zp…` at 06:47:11 lists no `vm-builder-output` and no `git-worktree-probe`,
 and `zfs list -t snapshot -H -o name -r <dataset> | wc --lines` answers 0 for seven datasets:
-`zpcachyos/ROOT/cos/varcache`,
-`zpcachyos/nosnap`,
+`zp…/RO…/co…/vc…`,
+`zp…/no…`,
 `cargo-build`,
 `cargo-registry`,
 `libvirt-images`,
@@ -2522,9 +2564,12 @@ The rows:
 51 round-named entries of 200.99 GiB and 17 staging folders of 70.24 GiB,
 271.23 GiB together,
 of which 31 images are 114.51 GiB by apparent size;
-so 270.99 - 114.51 = 156.48 GiB is 86.48 GiB of round content besides the image
-plus the staging folders' 70.24 GiB,
-not "the worktrees' own checkout content".
+so 270.99 - 114.51 = 156.48 GiB is the place's growth besides the images.
+The 68 entrants sum to 271.23 GiB,
+0.24 GiB more than the place's growth:
+86.48 GiB of round content besides the images plus 70.24 GiB of staging folders sum to 156.72 GiB,
+and the 25 entries present in both snapshots shrank by 252,900,352 bytes (0.24 GiB).
+That is not "the worktrees' own checkout content".
 Changed:
 this page's paragraph now names the two parts and gives the earlier wording and why it was wrong.
 
@@ -2636,7 +2681,7 @@ and the guard's inability to reach a dataset with no snapshots.
 Held in part.
 What holds:
 Option 1's rule was the session's pick and not the owner's,
-which the decision record says in its own words (line 2287 as read on 2026-11-30),
+which the decision record says in its own words (line 2270 as read on 2026-12-19),
 "The owner did not decide this";
 and the three stage folders still stood at 06:41:45,
 more than nine hours after the wrapper that made them was killed.
@@ -2674,13 +2719,14 @@ and that the window holds 02:25:45.
 
 Held.
 The lines that decide:
-`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` lines 2155 to 2162,
-which state the 48 copies,
-177.3 GiB and 61.7 percent "as it reported them" with no pointer to the withdrawal;
-`doc/handover/cli-git-rust-implementation.md` lines 3781 to 3786;
-and `doc/handover/what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` lines 655 to 662,
+`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md` lines 2302 to 2318,
+which now quote the 48 copies,
+177.3 GiB and 61.7 percent in a note saying they are withdrawn;
+`doc/handover/cli-git-rust-implementation.md`,
+whose passage carrying those figures is gone from the current file;
+and `doc/handover/what-the-merge-owners-of-2026-11-29-and-30-left-to-hand-on.md` lines 649 to 660,
 which lists the three old questions.
-Nothing changed in them:
+At the second gate read nothing had changed in them:
 the brief for this round puts `doc/decision/` and `doc/handover/` out of its reach,
 so editing either would be a change it was told not to make.
 What this round did is name them here with their lines so the owner or the next round can act on them,
@@ -2769,13 +2815,13 @@ weighed the way the brief asks.
 #### Names of folders the review carries, weighed against what `main` prints
 
 The review names one folder of the home folder that is not this project's,
-`~/.cargo/build`,
+the build folder,
 three times:
 once in its finding 1's quotation of the owner's 2026-11-17 answer (twice,
 the option's label and the bullet's gloss) and once in its rewritten question.
 It is a name this repository already prints on `main`:
-`doc/decision/cachyos-zfs-desktop.md` line 343 prints it inside the same answer,
-and `package/git-policy/cli/src/native/health/sanoid_coverage/decided_coverage.rs` names the dataset that mounts there.
+`doc/decision/cachyos-zfs-desktop.md` line 336 prints it inside the same answer,
+and `package/git-policy/cli/src/the_doctor_report_of_your_setup/what_the_coverage_check_compares_and_the_corrections_it_writes/decided_coverage.rs` names the dataset that mounts there.
 By the brief's own test,
 a name its own packages and records already print is nothing new,
 and the review may not be altered beyond line breaks,
@@ -2843,13 +2889,10 @@ Each held:
 Held.
 The rows,
 read at `HEAD` in this worktree:
-`package/git-policy/cli/src/native/worktree_copying/worktree_copy_stage_file_copying.rs`
-has `if !clone(&input, &output) {` at 266 and `std::io::copy` at 267,
-not 263 to 270;
-`package/git-policy/cli/src/native/subvolume/fs_clone_exchange.rs`
-has the `libc::ioctl` call at 56 and its error at 58,
-in a block that runs 50 to 60,
-not 54 to 58;
+`package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_stage_file_copying.rs`
+has `if !clone(&input, &output) {` at 300 and `std::io::copy` at 301;
+`package/git-policy/cli/src/linux_file_and_disk_calls/fast_copies_and_swaps_on_linux/cloning_file_data_and_swapping_paths.rs`
+has the `libc::ioctl` call at 50;
 and `/usr/bin/sanoid` has `if ($skipChildren)` at 1103,
 in a block 1103 to 1107.
 Changed:
@@ -3007,15 +3050,18 @@ dated 2026-11-30T15:37:53-05:00.
 - Finding 16,
   drifted citations:
   held.
-  This page cited "line 2127" three times and cites line 2287 now,
-  and the proposal cited `doc/planning/cli-git-zfs-worktree.md` lines 868 to 869 for a sentence at 873 to 875.
+  This page cited "line 2127" three times and now cites the decision record by line;
+  and the proposal then cited `doc/planning/cli-git-zfs-worktree.md` lines 868 to 869 for a sentence that now stands at lines 811 to 812.
   This revision also corrected three citations the read did not name,
   because the decision record grew a section on 2026-11-30 and its line numbers moved:
   what stood as 2122 to 2195,
   2166 to 2170,
   2171 to 2172 and 2191 to 2194 is now 2282 to 2360,
   2326 to 2330,
-  2332 and 2351.
+  2332 and 2351 at that reading;
+  read again on 2026-12-19 the section is lines 2265 to 2351,
+  the removal at 2322 to 2326,
+  the dataset sentence at 2327 to 2328 and the wrapper sentence at 2347.
 - Finding 17,
   the 52.4 and 0.68 percent ratios:
   held,

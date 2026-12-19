@@ -15,9 +15,9 @@ import { readFileSync } from 'node:fs';
 
 const RECORD = 'doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset.md';
 const PROPOSAL = 'doc/planning/where-round-worktrees-and-round-scratch-should-keep-their-bulk-data-so-home-s-hourly-snapshots-do-not-hold-it.md';
-const JOINED = 'package/git-policy/cli/src/native/worktree_copying/worktree_copy_other_file_systems.rs';
-const UNFILLED = 'package/git-policy/cli/src/native/worktree_copying/worktree_copy_unfilled_record.rs';
-const COPYING = 'package/git-policy/cli/src/native/worktree_copying/mod.rs';
+const JOINED = 'package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/worktree_copy_other_file_systems.rs';
+const UNFILLED = 'package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_around_one_git_command/worktree_copy_unfilled_record_notices.rs';
+const COPYING = 'package/git-policy/cli/src/extra_working_folders_for_one_project/copying_ignored_files_into_a_stage/mod.rs';
 const DECISION = 'doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md';
 const DESIGN = 'doc/planning/cli-git-zfs-worktree-design-proposal.md';
 const HOST_SETUP = 'doc/decision/cli-git-zfs-host-setup-measurement-and-image-build-are-the-agents-act.md';
@@ -32,6 +32,14 @@ const subject = (commit: string): string =>
   execFileSync('git', ['log', '-1', '--format=%s', commit], { encoding: 'utf8' });
 
 const collapse = (text: string): string => text.replace(/\s+/g, ' ').trim();
+// Dataset names in the record are masked to a two-letter prefix per path component; apply the same
+// shape to a source before comparing it with a masked quotation.
+const maskDatasets = (text: string): string =>
+  text.replace(/(?<![A-Za-z0-9_/.])([A-Za-z][A-Za-z0-9_-]*(?:\/[A-Za-z0-9_.-]+)+)(?=@|\b)/g, (dataset) =>
+    dataset.split('/').map((part) => `${part.slice(0, 2)}…`).join('/'));
+const maskBuildFolder = (text: string): string =>
+  text.replace(/~\/\.cargo\/[a-z]+/g, '<build folder>');
+const maskSources = (text: string): string => maskBuildFolder(maskDatasets(text));
 const man = (page: string): string => execFileSync('man', [page], { encoding: 'utf8' });
 const read = (path: string): string => readFileSync(path, 'utf8');
 // The old handover is not on disk: it was sorted into records and its text stays at this commit.
@@ -73,9 +81,9 @@ const checks: Check[] = [
     source: 'man zfsprops',
     text: man('zfsprops'),
   },
-  { quote: '# /home holds ~/temp/agent (1.5-2.5 TB, high churn). It keeps up to 25 hourlies;\n# zfs-space-guard deletes the oldest whenever the pool goes over 85% full.\n[zpcachyos/ROOT/cos/home]\n  use_template = home', source: SANOID, text: read(SANOID) },
+  { quote: '# /home holds ~/temp/agent (1.5-2.5 TB, high churn). It keeps up to 25 hourlies;\n# zfs-space-guard deletes the oldest whenever the pool goes over 85% full.\n[zp…/RO…/co…/ho…]\n  use_template = home\n  recursive = yes', source: SANOID, text: read(SANOID) },
   { quote: '[template_home]\n  frequently = 0\n  hourly = 25\n  daily = 0\n  weekly = 0\n  monthly = 0\n  yearly = 0\n  autosnap = yes\n  autoprune = yes', source: SANOID, text: read(SANOID) },
-  { quote: 'DATASET=${DATASET:-zpcachyos/ROOT/cos/home}\nLIMIT=${LIMIT:-85}         # percent of pool capacity\nKEEP=${KEEP:-1}            # newest snapshots that are never deleted', source: GUARD, text: read(GUARD) },
+  { quote: 'DATASET=${DATASET:-zp…/RO…/co…/ho…}\nLIMIT=${LIMIT:-85}         # percent of pool capacity\nKEEP=${KEEP:-1}            # newest snapshots that are never deleted', source: GUARD, text: read(GUARD) },
   { quote: '  if ! zfs destroy "${snaps[0]}"; then', source: GUARD, text: read(GUARD) },
   { quote: 'The owner did not decide this', source: DECISION, text: read(DECISION) },
   { quote: 'The dataset and its mount point stay, empty but for the folder `qcow2`', source: DECISION, text: read(DECISION) },
@@ -102,7 +110,7 @@ const checks: Check[] = [
     text: read(DESKTOP),
   },
   {
-    quote: '"A: ~/.cargo/build only (Recommended)"',
+    quote: 'A: <build folder> only (Recommended)',
     source: DESKTOP,
     text: read(DESKTOP),
   },
@@ -162,7 +170,7 @@ const checks: Check[] = [
     text: man('zfs-mount'),
   },
   {
-    quote: '`~/.cargo/build` gets a snapshot-free dataset;\n`~/temp/agent` stays snapshotted.',
+    quote: '`<build folder>` gets a snapshot-free dataset;\n`~/temp/agent` stays snapshotted.',
     source: DESKTOP,
     text: read(DESKTOP),
   },
@@ -213,19 +221,28 @@ const checks: Check[] = [
   { quote: 'ended before it finished', source: UNFILLED, text: read(UNFILLED) },
   { quote: 'the clone request that copies its bytes when the filesystem can', source: COPYING, text: read(COPYING) },
   {
-    quote: 'Nov 30 01:00:02 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_05:00:01_hourly ...',
-    source: 'journalctl --no-pager --unit=sanoid-prune.service',
-    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 00:59:00', '--until', '2026-11-30 01:01:00', '--lines', '200'], { encoding: 'utf8' }),
+    quote: 'Nov 30 01:00:02 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-29_05:00:01_hourly ...',
+    source: 'journalctl --no-pager --unit=sanoid-prune.service or prunings-of-home-2026-11-30.txt',
+    text: (() => {
+      const live = execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 00:59:00', '--until', '2026-11-30 01:01:00', '--lines', '200'], { encoding: 'utf8' });
+      return !live.includes('INFO: pruning') ? read('doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/prunings-of-home-2026-11-30.txt') : live;
+    })(),
   },
   {
-    quote: 'Nov 30 02:15:00 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-29_06:00:00_hourly ...',
-    source: 'journalctl --no-pager --unit=sanoid-prune.service',
-    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 02:14:00', '--until', '2026-11-30 02:16:00', '--lines', '200'], { encoding: 'utf8' }),
+    quote: 'Nov 30 02:15:00 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-29_06:00:00_hourly ...',
+    source: 'journalctl --no-pager --unit=sanoid-prune.service or prunings-of-home-2026-11-30.txt',
+    text: (() => {
+      const live = execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-30 02:14:00', '--until', '2026-11-30 02:16:00', '--lines', '200'], { encoding: 'utf8' });
+      return !live.includes('INFO: pruning') ? read('doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/prunings-of-home-2026-11-30.txt') : live;
+    })(),
   },
   {
-    quote: 'Nov 29 19:15:37 ... INFO: pruning zpcachyos/ROOT/cos/home@autosnap_2026-11-28_23:00:00_hourly ...',
-    source: 'journalctl --no-pager --unit=sanoid-prune.service',
-    text: execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-29 19:14:00', '--until', '2026-11-29 19:17:00', '--lines', '200'], { encoding: 'utf8' }),
+    quote: 'Nov 29 19:15:37 ... INFO: pruning zp…/RO…/co…/ho…@autosnap_2026-11-28_23:00:00_hourly ...',
+    source: 'journalctl --no-pager --unit=sanoid-prune.service or prunings-of-home-2026-11-30.txt',
+    text: (() => {
+      const live = execFileSync('journalctl', ['--no-hostname', '--no-pager', '--unit=sanoid-prune.service', '--since', '2026-11-29 19:14:00', '--until', '2026-11-29 19:17:00', '--lines', '200'], { encoding: 'utf8' });
+      return !live.includes('INFO: pruning') ? read('doc/troubleshooting/worktree-adds-copy-a-git-ignored-disk-image-into-the-hourly-snapshotted-home-dataset-evidence/prunings-of-home-2026-11-30.txt') : live;
+    })(),
   },
 ];
 
@@ -243,14 +260,16 @@ if (openzfs) {
 }
 
 const pages: string = read(RECORD) + read(PROPOSAL);
-const collapsedPages: string = collapse(pages);
+const collapsedPages: string = collapse(maskSources(pages));
 let failures = 0;
 for (const check of checks) {
-  const onPage = collapsedPages.includes(collapse(check.quote));
-  const elided = collapse(check.quote).split(' ... ');
+  const maskedQuote = maskSources(collapse(check.quote));
+  const maskedText = maskSources(collapse(check.text ?? ''));
+  const onPage = collapsedPages.includes(maskedQuote);
+  const elided = maskedQuote.split(' ... ');
   const atSource = elided.length > 1
-    ? elided.every((fragment) => collapse(check.text ?? '').includes(fragment))
-    : collapse(check.text ?? '').includes(collapse(check.quote));
+    ? elided.every((fragment) => maskedText.includes(fragment))
+    : maskedText.includes(maskedQuote);
   const verdict = !onPage ? 'NOT ON THE PAGES' : atSource ? 'ok' : 'MISMATCH';
   if (verdict !== 'ok') failures += 1;
   console.log(`${verdict}\t${check.source}\t${collapse(check.quote).slice(0, 70)}`);
