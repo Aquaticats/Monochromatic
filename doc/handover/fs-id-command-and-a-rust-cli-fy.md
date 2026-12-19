@@ -16,15 +16,12 @@ in pieces (the decision record,
   is merged into `main` (`d88f1281ac5`) after a gate review on Claude Sonnet and a round that answered it.
 - The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
 - `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
-- `--expr` (`feat/fy-cli-rust-expr`,
-  worktree `.claude/worktrees/pi-rust-cli-fy-expr`) is in its third round,
-  answered its second gate review (`9b82b197cfe`:
-  colour off,
-  JSON diagnostics,
-  no warnings on generated code,
-  the stable-Cargo message) and is merging `main`,
-  which now holds `--list`;
-  it merges after.
+- `--expr` is merged into `main` (`81cc7a4f1bd`) after two gate reviews and three fix rounds.
+- Async calls (owner's answer 5) are being built by `pi-rust-cli-fy-async`
+  (branch `feat/fy-cli-rust-async-calls`,
+  worktree `.claude/worktrees/pi-rust-cli-fy-async`);
+  a gate review follows,
+  then the merge.
   Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
 - Async calls (answer 5) start once `--expr` is merged,
   since both change the generated program's template.
