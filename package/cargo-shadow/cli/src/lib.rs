@@ -389,6 +389,10 @@ pub mod shadow_notice;
 /// The steps the shadow runs around a cargo command.
 pub mod shadow_step;
 
+/// The command-argument helpers of the shadow step,
+/// split out of `shadow_step.rs`.
+pub(crate) mod shadow_step_locked_arguments;
+
 /// The shadow's answer to `cargo update` and `cargo generate-lockfile`.
 pub mod shadow_update;
 

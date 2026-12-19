@@ -440,8 +440,17 @@ the same settings and the same base revision has passed for this exact lockfile 
 Otherwise the policy check runs again and only the staleness check (a cargo call) is skipped.
 A missing stamp,
 an unreadable file or any difference runs the authoritative check again.
+While a stamp is fresh,
+whether Git ignores the crate directory is not asked again:
+that guard runs only when the stamp is missing or stale,
+so an unchanged crate starts no Git process on a cargo call.
+A fresh stamp whose remembered policy pass is missing for a moved base or changed settings rechecks the policy without
+another `cargo metadata` call,
+because the stamp already names the same lockfile and manifests.
 Limits:
-a change to `.cargo/config.toml` `[patch]` tables or to a manifest outside the recorded list is not noticed until a recorded file changes,
+a change to `.cargo/config.toml` `[patch]` tables,
+a change to Git's ignore rules,
+or a change to a manifest outside the recorded list is not noticed until a recorded file changes,
 and the remembered pass is keyed by the commit the base resolves to,
 so a base that moves is a different base.
 The base is read from the repository's files without starting git

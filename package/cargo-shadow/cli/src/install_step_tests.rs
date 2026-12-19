@@ -1088,6 +1088,60 @@ fn the_same_base_and_settings_take_the_fast_path() {
     assert_eq!(runner.commands.borrow().len(), before);
 }
 
+/// A fresh stamp under a new base still rechecks the policy for versions new since that base,
+/// and does not spend a second `cargo metadata` call writing the stamp it already has.
+/// Why:
+/// The stamp already names the unchanged lockfile and manifests,
+/// so rewriting it after a policy-only pass adds a scoped cargo start to every base move.
+#[test]
+fn a_fresh_stamp_under_a_new_base_rechecks_the_policy_without_rewriting_the_stamp() {
+    let root = repository(SATISFIED);
+    fs::write(
+        root.path().join("rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\ntrustLockfile = true\nminimumReleaseAge = 0\n\n[catalog]\n",
+    )
+    .expect("catalog");
+    let runner: FakeCargo = cargo(SATISFIED);
+    let start = root.path().join(CRATE_DIR);
+
+    assert_eq!(
+        step_with_base(&start, false, &runner, &registry(), SATISFIED, "base-one"),
+        StepOutcome::Passed
+    );
+    let metadata_calls_after_first: usize = runner
+        .commands
+        .borrow()
+        .iter()
+        .filter(|command| {
+            return command.starts_with("metadata ");
+        })
+        .count();
+    assert!(
+        metadata_calls_after_first > 0,
+        "the first pass did not write a stamp with cargo metadata: {:?}",
+        runner.commands.borrow()
+    );
+
+    assert_eq!(
+        step_with_base(&start, false, &runner, &registry(), SATISFIED, "base-two"),
+        StepOutcome::Passed
+    );
+    let metadata_calls_after_second: usize = runner
+        .commands
+        .borrow()
+        .iter()
+        .filter(|command| {
+            return command.starts_with("metadata ");
+        })
+        .count();
+    assert_eq!(
+        metadata_calls_after_second,
+        metadata_calls_after_first,
+        "a policy recheck under a fresh stamp started cargo metadata again: {:?}",
+        runner.commands.borrow()
+    );
+}
+
 /// A local install under `trustLockfile = true` holds only the versions new since the base to the policy:
 /// an entry the base already held is trusted,
 /// one it did not is set aside (cargo here refuses every move,

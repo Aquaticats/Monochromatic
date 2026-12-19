@@ -162,6 +162,7 @@ use crate::catalog_warning::warn_about_manifest;
 /// ```
 use crate::constants::{
     CATALOG_MARKER,
+    LOCKFILE_NAME,
     MANIFEST_NAME,
     WARNING_LEAD,
 };
@@ -265,6 +266,20 @@ use crate::real_binary::find_real_cargo;
 /// import { CratesIo } from 'crate/registry';
 /// ```
 use crate::registry::CratesIo;
+/// What:
+/// `use crate::stamp::{is_fresh, stamp_file};` imports `is_fresh`,
+/// `stamp_file` from another module of this crate so this file can name them unqualified.
+/// Why:
+/// `is_fresh` and `stamp_file` let `prepare` ask Git whether a crate directory is ignored only when the stamp is not fresh.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { isFresh, stampFile } from 'crate/stamp';
+/// ```
+use crate::stamp::{
+    is_fresh,
+    stamp_file,
+};
 /// What:
 /// `use crate::toolchain::cargo_toolchain;` imports `cargo_toolchain` from another module of this crate so this file can name it unqualified.
 /// Why:
@@ -557,12 +572,20 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // ```ts
     // try { return compute(); } catch { return undefined; }
     // ```
+    // The workspace root is found once and used by both the ignore guard and the crate-dir name below.
+    let cargo_root: Option<PathBuf> = find_cargo_root(&start);
     // Typed binding: `program: PathBuf`.
     // A crate in a directory that git ignores is no lockfile of this repository (a disposable copy a gate stages under `node_modules`
     // is the case that found it): there is no base to compare with, so the command goes to cargo untouched like one outside any catalog.
-    if let Some(cargo_root) = find_cargo_root(&start)
-        && let Ok(relative) = cargo_root.strip_prefix(&catalog_root)
+    // The answer is reused while the lockfile's stamp is fresh, so an unchanged crate does not start Git on every cargo call.
+    if let Some(found_cargo_root) = &cargo_root
+        && let Ok(relative) = found_cargo_root.strip_prefix(&catalog_root)
         && !relative.as_os_str().is_empty()
+        && let Some(crate_dir) = relative_crate_dir(&catalog_root, found_cargo_root)
+        && !is_fresh(
+            &stamp_file(&catalog_root, &crate_dir),
+            &found_cargo_root.join(LOCKFILE_NAME),
+        )
         && crate::git_base::is_git_ignored(
             &catalog_root,
             &relative.to_string_lossy().replace('\\', "/"),
@@ -625,8 +648,8 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // Typed binding: `crate_dir: Option<String>`.
     // What: `relative_crate_dir` names the workspace root below the catalog root, or `.` when it IS that root.
     // Why: the update's journal, stamps and printed lines name the crate root by this one text, as the install step does.
-    let crate_dir: Option<String> = match find_cargo_root(&start) {
-        Some(cargo_root) => relative_crate_dir(&catalog_root, &cargo_root),
+    let crate_dir: Option<String> = match &cargo_root {
+        Some(found_cargo_root) => relative_crate_dir(&catalog_root, found_cargo_root),
         None => None,
     };
     // Closure `||`: an anonymous function, like a TS arrow function.
@@ -931,95 +954,13 @@ pub fn warn_after_cargo(
     }
 }
 
-/// What:
-/// `pub(crate) fn wrapper_offline(explicitly_offline: bool, in_ci: bool) -> bool` says whether the wrapper's own cargo
-/// calls carry `--offline`.
-/// Why:
-/// A developer machine keeps them offline because its registry index is cached;
-/// a fresh CI runner may go online,
-/// unless the user's own command asked cargo to stay offline.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const wrapperOffline = (explicitlyOffline: boolean, inCi: boolean) => explicitlyOffline || !inCi;
-/// ```
-pub(crate) fn wrapper_offline(
-    explicitly_offline: bool,
-    in_ci: bool,
-) -> bool {
-    return explicitly_offline || !in_ci;
-}
+/// The `--locked` fallback for the user's command line,
+/// split out of this module and re-exported so callers keep their paths.
+pub use crate::shadow_step_locked_arguments::with_locked;
 
-/// What:
-/// `pub fn with_locked(arguments: &[OsString]) -> Vec<OsString>` is the user's command line with `--locked` added before any
-/// `--`,
-/// unless the user already passed `--locked` or `--frozen`.
-/// Why:
-/// This is the one place the shadow adds an option,
-/// and only after a failed or refused install step:
-/// pnpm runs the command anyway when its install step fails,
-/// because `pnpm run` never rewrites the lockfile;
-/// cargo does rewrite a stale lock,
-/// so the faithful form of "run it anyway" is to run it with `--locked`,
-/// which makes cargo stop with its own lock error where it would have changed the lock.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export function withLocked(args: string[]): string[]
-/// ```
-pub fn with_locked(arguments: &[OsString]) -> Vec<OsString> {
-    if asserts_lock(arguments) {
-        // What:     `.to_vec()` copies a borrowed slice (`&[T]`) into a new owned growable `Vec<T>`.
-        // Why:      The result can be stored or modified independently of the slice it came from.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // [...slice]
-        // ```
-        return arguments.to_vec();
-    }
-    // What:     `let mut x` declares a variable that can be reassigned or changed; plain `let x` is a constant binding (TS `const`).
-    // Why:      The value is built up or replaced step by step below.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let x = ...;   // plain Rust `let` is TS `const`
-    // ```
-    // Typed binding: `result: Vec<OsString>`.
-    // Constructor `Vec::new()`: an empty owned collection or a boxed value.
-    // What:     `Vec<T>` is an owned growable list; the siblings are `&[T]`, a borrowed view of a list, and `[T; N]`, a fixed-size array.
-    // Why:      The list is built or returned here, so `Vec<T>` and not a borrowed slice.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // // TS has one type for this: T[] / Set / Map / number
-    // ```
-    let mut result: Vec<OsString> = Vec::new();
-    // `let mut`: a binding that may change.
-    // Typed binding: `added: bool`.
-    let mut added: bool = false;
-    for argument in arguments {
-        if !added && argument == "--" {
-            // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-            result.push(OsString::from("--locked"));
-            added = true;
-        }
-        // What:     `.clone()` makes an independent copy of an owned value (a new `String`, `Vec`, ...), leaving the original usable.
-        // Why:      The copy can be stored or moved elsewhere while the original stays in place.
-        // Gotcha:   Cloning a large value copies all of it; it is not free like passing a reference.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // structuredClone(value)  // or [...list] / {...object}
-        // ```
-        result.push(argument.clone());
-    }
-    if !added {
-        // `.to_string()`/`.to_owned()`: copies the text into a new owned `String`.
-        result.push(OsString::from("--locked"));
-    }
-    return result;
-}
+/// Whether the wrapper's own cargo calls carry `--offline`,
+/// split out of this module and re-exported so callers keep their paths.
+pub(crate) use crate::shadow_step_locked_arguments::wrapper_offline;
 
 /// What:
 /// `#[cfg(test)] mod shadow_step_tests;` declares the tests in `src/shadow_step_tests.rs`;
