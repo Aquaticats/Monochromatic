@@ -142,7 +142,6 @@
           "git",
           "gh",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -254,7 +253,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -268,7 +266,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -297,7 +294,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "podman",
           "ps",
@@ -321,7 +317,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -335,7 +330,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "python3",
@@ -350,7 +344,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -364,7 +357,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "notify-send",
           "pi",
           "podman",
@@ -380,7 +372,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -394,7 +385,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -408,7 +398,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "ps",
           "systemctl",
@@ -427,7 +416,6 @@
         "binaries": [
           "git",
           "mise",
-          "monochromatic-git-policy-cli",
           "pi",
           "podman",
           "ps",
