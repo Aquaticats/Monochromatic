@@ -8254,6 +8254,12 @@ One lock covers every landing and every commit on main:
 a directory made with `mkdir`,
 whose owner file names the holding process
 so a later command can clear one a killed holder left.
+Each waiter makes a numbered ticket directory under `<lock>.tickets` beside the lock,
+also made with `mkdir`,
+and only the oldest live ticket may make the lock,
+so a later waiter cannot take the lock ahead of an earlier one.
+A ticket whose owner process is gone is stale and is renamed aside before removal,
+the same way a stale lock is.
 `--lock-file` names another lock,
 and `--lock-wait-seconds` bounds the wait (one day by default).
 
@@ -8342,6 +8348,11 @@ a check importing a workspace dependency after its package links are relinked,
 a waited-for file-enforcer server and a red merge still reported as `LANDED, RED`,
 an untracked file in the main checkout that does not turn the landing red,
 and a held lock.
+
+The lock's arrival order and a dead waiter's ticket are tested in `src/lock-of-a-landing.unit.test.ts`:
+it starts waiter processes against a throwaway lock folder and the built package,
+shows that a later waiter cannot take the lock ahead of an earlier one,
+and shows that a killed waiter's ticket is cleared so the next waiter takes the lock.
 
 ## Running this package's tests
 
