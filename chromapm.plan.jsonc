@@ -76,9 +76,6 @@
     },
     // `bin/ocr` in the Mise tree is a stray link into a global npm package,
     // not a Node binary; the exposure links only Node's own binaries.
-    // The postinstall puts the checkout's task-run launcher into `.cache/chromapm-bin` after every install, so the
-    // command is on each checkout's PATH and on every agent's PATH without a second linking mechanism. The launcher
-    // resolves the checkout from the caller's working folder and runs that checkout's source entry directly.
     "node": {
       "request": "node@latest",
       "route": "archive",
@@ -86,19 +83,7 @@
         "node",
         "npm",
         "npx"
-      ],
-      "options": {
-        "postinstall": {
-          "when": "always",
-          "run": {
-            "sourceBin": "node",
-            "args": [
-              "--disable-warning=ExperimentalWarning",
-              "package/monorepo-task/cli/src/install-task-run.ts"
-            ]
-          }
-        }
-      }
+      ]
     },
     "harper-cli": {
       "request": "github:Automattic/harper@latest",
