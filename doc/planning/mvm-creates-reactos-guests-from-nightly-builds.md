@@ -593,20 +593,30 @@ which ReactOS Jira renders in place of Markdown:
   with a public reproduction and a patched `setupapi.dll` tested as the system copy in a guest.
 - The IDE crash and the missing USB tablet above 4 GiB,
   as a comment on the existing issue CORE-20869:
-  drafted with a public reproduction,
-  but not ready:
-  the HAL patch passed one CI run of three,
-  and the other two stopped at a separate `ntoskrnl.exe` assertion that also stops some unpatched boots;
-  a run identifying that assertion is going.
+  ready for the owner to review.
+  The public reproduction,
+  run with QEMU TCG,
+  passed its 3 GiB control and failed at 8 GiB on `pciidex.sys` in two CI runs,
+  and the HAL patch reached the desktop at 8 GiB in both.
+  The patch's earlier failures were a separate `ntoskrnl.exe` stop on a nested AMD KVM runner,
+  which TCG avoided;
+  its record proposes no filing.
+  The patch does not bring back the 8 GiB guest's network adapter,
+  and the draft says so.
 - `cmd` `exit /b 7` returning 0:
   ready for the owner to review,
   with a one-line `cmd.exe` fix tested in a guest
   and a public reproduction red on both the nightly and the 0.4.16 release.
 
-The other drafts stay marked not to be filed as written.
+The coordinating session checked each run's CI runs,
+repository pushes and drafts,
+and corrected the stop address the CORE-20869 run had copied from OCR text.
+The records follow;
+any draft in them other than the three named stays marked not to be filed as written.
 
 - `doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`
 - `doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`
+- `doc/troubleshooting/reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md`
 - `doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`
 - `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`
 - `doc/troubleshooting/reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.md`
@@ -616,8 +626,7 @@ The other drafts stay marked not to be filed as written.
 
 ## Next steps
 
-- Finish the CORE-20869 draft named under "Troubleshooting records",
-  then hand all three to the owner to review and post.
+- The owner reviews the three drafts named under "Troubleshooting records" and decides whether to post each.
 - Nothing else is planned.
   Deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
   it is not built,
