@@ -193,7 +193,7 @@ The module holds what each backend answers for the facts a guest step meets:
   whose commands run over SSH as the image's account;
 - where `mvm push` puts a file and where the guest reads it,
   which is the guest's `/mnt/shared` share on `libvirt`
-  and the account's `/home/ubuntu` on `ovh`;
+  and the account's home (`~`) on `ovh`;
 - whether a step may reboot the guest or cut its power,
   which `ovh` cannot do at all:
   `mvm` never stops,
@@ -811,7 +811,7 @@ The controls read these variables,
 which only this step sets:
 
 - `CLI_GIT_TEST_ROOT`:
- `/home/zfs-step-3-fixture/checkout`,
+ the `checkout` dataset under the fixture root,
  the fixture root the binary controls make their own directories in.
 - `CLI_GIT_ZFS_FIXTURE_GUEST`:
  the guest's hostname.
@@ -1067,8 +1067,8 @@ The combined `zfs-add` step also requires a guest that can be power-cycled.
 ### Which pools these commands can remove
 
 Both setup and cleanup inspect the existing pool before changing its files.
-For `zfsstep10` the only device must be `/home/zfs-step-10-fixture/pool.img`.
-For `zfsstep16` it must be `/home/zfs-step-16-batch-fixture/pool.img`.
+For `zfsstep10` the only device must be `pool.img` under its fixture root.
+For `zfsstep16` it must be `pool.img` under its fixture root.
 A symbolic link at the fixture directory,
 key or image stops the command.
 A missing pool with files still present could be an exported pool.

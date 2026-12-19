@@ -25,7 +25,7 @@ const THE_INTERPRETER = '/usr/bin/node';
 /**
  The path of this run's own copy of the entry, which is what a shell of the guard's names as a program's own path.
  */
-const THE_RUNS_OWN_ENTRY = '/home/user/temp/agent/pi-runs/4/stand-ins-for-the-system-manager/the-guards-source/system-manager-guard-of-a-run.ts';
+const THE_RUNS_OWN_ENTRY = '/fixture/homedir/temp/agent/pi-runs/4/stand-ins-for-the-system-manager/the-guards-source/system-manager-guard-of-a-run.ts';
 
 /**
  A call's own words, which every shape below must read whole: a `--user` call of the scope this run works in.
@@ -45,7 +45,7 @@ const A_CALL = ['--user', '--scope', '--', 'true',];
  ```
  */
 function linkOf(name: string,): string {
-  return `/home/user/temp/agent/pi-runs/4/stand-ins-for-the-system-manager/${name}`;
+  return `/fixture/homedir/temp/agent/pi-runs/4/stand-ins-for-the-system-manager/${name}`;
 }
 
 await describe({

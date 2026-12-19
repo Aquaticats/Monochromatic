@@ -98,7 +98,7 @@ export class DatasetUnreadableError extends Error {
 
  @example
  ```ts
- const datasets = datasetsOfTheReading({ homeFolder: '/home/a/temp/agent/a-probe', },);
+ const datasets = datasetsOfTheReading({ homeFolder: '~/temp/agent/a-probe', },);
  ```
  */
 export function datasetsOfTheReading({
@@ -176,7 +176,7 @@ function fieldIn({
 
  @example
  ```ts
- const found = findmntFilesystemOf({ shown, folder: '/home/a/.cargo/build', },);
+ const found = findmntFilesystemOf({ shown, folder: '~/.cargo/build', },);
  ```
  */
 function findmntFilesystemOf({

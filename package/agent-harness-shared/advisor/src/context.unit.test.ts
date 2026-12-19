@@ -104,7 +104,7 @@ const omitPriorAdvisorConfig: AdvisorConfig = {
   ...DEFAULT_CONFIG,
   includePriorAdvisorResults: false,
   source: {
-    globalPath: '/home/test/.pi/agent/extensions/pi-advisor.json',
+    globalPath: '/fixture/homedir/.pi/agent/extensions/pi-advisor.json',
     projectPath: '/repo/.pi/extensions/pi-advisor.json',
     globalLoaded: false,
     projectLoaded: false,

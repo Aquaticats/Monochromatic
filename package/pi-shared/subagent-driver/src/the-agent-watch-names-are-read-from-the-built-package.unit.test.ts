@@ -106,7 +106,7 @@ await describe({
           sessionFile: '/sessions/a.jsonl',
           turnCap: 583,
           sessionPath: '/bin',
-          home: '/home/a',
+          home: '/fixture/homedir',
           node: '/bin/node',
           launcherEntry: '/pkg/src/start-pi-run-in-a-worktree.ts',
         },);

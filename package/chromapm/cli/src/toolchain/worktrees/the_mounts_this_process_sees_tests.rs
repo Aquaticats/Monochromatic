@@ -18,6 +18,9 @@ use super::the_mount_points_named;
 /// Imports the borrowed path type the answer is held in.
 use std::path::PathBuf;
 
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
+
 /// A line of `/proc/self/mountinfo`,
 /// in the shape `proc_pid_mountinfo(5)` gives it.
 ///
@@ -37,11 +40,18 @@ fn the_mount_point_is_the_fifth_field_of_every_line() {
     //  "36" or "/mnt1" for the mount point.
     // Why: a wrong field is a folder the rule reads as mounted when nothing is there, which is the direction that
     //  removes.
-    let text: String = format!("{}\n{}\n", a_line("/"), a_line("/home/a-folder"));
+    let root = scratch();
+    let home = root.path().join("home");
+    let mount_point = home.join("a-folder");
+    let text: String = format!(
+        "{}\n{}\n",
+        a_line("/"),
+        a_line(&mount_point.display().to_string())
+    );
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
     assert!(points.contains(&PathBuf::from("/")), "{points:?}");
     assert!(
-        points.contains(&PathBuf::from("/home/a-folder")),
+        points.contains(&mount_point),
         "{points:?}"
     );
     assert!(
@@ -59,10 +69,18 @@ fn a_space_in_a_mount_points_name_is_read_back_as_the_space() {
     // What: both files write a space as `\040` and a tab as `\011` (`proc(5)`).
     // Why: a reader that compared the escaped spelling with a path would find no mount point at a folder whose name
     //  holds a space, so a lock below it would read as a lock that is not there.
-    let text: String = format!("{}\n", a_line("/home/a\\040folder\\011with\\040a\\040tab"));
+    let root = scratch();
+    let home = root.path().join("home");
+    let text: String = format!(
+        "{}\n",
+        a_line(&format!(
+            "{}/a\\040folder\\011with\\040a\\040tab",
+            home.display()
+        ))
+    );
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
     assert!(
-        points.contains(&PathBuf::from("/home/a folder\twith a tab")),
+        points.contains(&home.join("a folder\twith a tab")),
         "the escapes are undone: {points:?}"
     );
 }
@@ -84,10 +102,13 @@ fn a_line_that_names_no_mount_point_names_none() {
 fn an_escape_that_is_not_three_octal_digits_stays_as_it_was_written() {
     // What: `\04` is short and `\08` is no octal digit, so neither is an escape.
     // Why: undoing a sequence that is not an escape would name a folder that is not the one the table named.
-    let text: String = format!("{}\n", a_line("/home/a\\04b\\08c"));
+    let root = scratch();
+    let home = root.path().join("home");
+    let name = "a\\04b\\08c";
+    let text: String = format!("{}\n", a_line(&format!("{}/{name}", home.display())));
     let points: std::collections::BTreeSet<PathBuf> = the_mount_points_named(&text);
     assert!(
-        points.contains(&PathBuf::from("/home/a\\04b\\08c")),
+        points.contains(&home.join(name)),
         "a sequence that is not an escape is left alone: {points:?}"
     );
 }

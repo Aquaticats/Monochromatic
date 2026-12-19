@@ -7,7 +7,7 @@
 # Each round times the same 20 starts in each arm, alternating, and never mixes
 # them across rounds.
 set -u
-root=/home/user/temp/agent/shadow-identity-a-program-a-shadow-starts-shows-its-tools-name-where-the-kernel-shows-a-processs-name-scratch/cost-arms
+root=~/temp/agent/shadow-identity-a-program-a-shadow-starts-shows-its-tools-name-where-the-kernel-shows-a-processs-name-scratch/cost-arms
 export HOME="$root/home-named"
 export XDG_RUNTIME_DIR="$root/names"
 export TMPDIR="$root/tmp-named"

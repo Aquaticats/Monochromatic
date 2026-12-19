@@ -448,7 +448,7 @@ I agree for the first two arms and differ for the third.
   with the empty request mask the crate uses and with the full one,
   for `/`,
   `/home`,
-  `/home/user/.cargo/build`,
+  `~/.cargo/build`,
   `/boot` (vfat),
   `/var/mnt/encrypted` (btrfs),
   `/proc`,
@@ -462,8 +462,8 @@ I agree for the first two arms and differ for the third.
   `/var/lib/libvirt/images` and `/var/log` (zfs),
   and the automount `/proc/sys/fs/binfmt_misc`:
   every one reported the mount-root bit in the mask and answered "root of a mount" for a mount point,
-  and the plain folders `/home/user`,
-  `/home/user/.cargo` and `/home/user/Monochromatic` answered "not a mount root" with the mask set.
+  and the plain folders `~`,
+  `~/.cargo` and `~/Monochromatic` answered "not a mount root" with the mask set.
   So on kernel 7.3.6 the second arm is a kernel before 5.8 and nothing else I could find.
 - The automount arm:
   one fault,

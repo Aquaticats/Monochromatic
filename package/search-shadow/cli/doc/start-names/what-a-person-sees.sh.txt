@@ -7,7 +7,7 @@
 # Every folder this writes is made by this script and none is removed, so no
 # deletion path is computed here.
 set -u
-folder=/home/user/temp/agent/shadow-identity-a-program-a-shadow-starts-shows-its-tools-name-where-the-kernel-shows-a-processs-name-scratch/probe-6779
+folder=~/temp/agent/shadow-identity-a-program-a-shadow-starts-shows-its-tools-name-where-the-kernel-shows-a-processs-name-scratch/probe-6779
 export HOME="$folder/home"
 export XDG_RUNTIME_DIR="$folder/start-names"
 unset DBUS_SESSION_BUS_ADDRESS

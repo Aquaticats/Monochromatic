@@ -95,7 +95,7 @@ function reportTheGuard(): Promise<void> {
 
  @example
  ```ts
- armTheMainCheckoutGuard({ pi, guard, home: '/home/a' });
+ armTheMainCheckoutGuard({ pi, guard, home: '~' });
  ```
  */
 export function armTheMainCheckoutGuard({

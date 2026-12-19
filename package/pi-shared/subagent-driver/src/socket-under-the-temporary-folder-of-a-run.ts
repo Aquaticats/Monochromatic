@@ -89,7 +89,7 @@ export type BindAnswer =
 
  @example
  ```ts
- await using closed = probeFolderRemoved({ server, folder: '/home/a/temp/agent/temporary-folder-links/9f2c/org.chromium.Chromium.0' });
+ await using closed = probeFolderRemoved({ server, folder: '~/temp/agent/temporary-folder-links/9f2c/org.chromium.Chromium.0' });
  ```
  */
 function probeFolderRemoved({
@@ -130,7 +130,7 @@ function probeFolderRemoved({
 
  @example
  ```ts
- const socketPath = browserSocketPathUnder({ temporaryFolder: '/home/a/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
+ const socketPath = browserSocketPathUnder({ temporaryFolder: '~/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
  ```
  */
 export function browserSocketPathUnder({ temporaryFolder, }: { readonly temporaryFolder: string },): string {
@@ -150,7 +150,7 @@ export function browserSocketPathUnder({ temporaryFolder, }: { readonly temporar
 
  @example
  ```ts
- const answer = await bindsATemporaryFolderSocket({ folder: '/home/a/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
+ const answer = await bindsATemporaryFolderSocket({ folder: '~/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
  ```
  */
 export async function bindsATemporaryFolderSocket({ folder, }: { readonly folder: string },): Promise<BindAnswer> {

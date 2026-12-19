@@ -383,7 +383,7 @@ async function realParentOf({ pid, }: { readonly pid: number },): Promise<number
 
  @example
  ```ts
- await using other = await startARealProcess({ folder: '/home/user/temp/agent/x/worktree', },);
+ await using other = await startARealProcess({ folder: '~/temp/agent/x/worktree', },);
  ```
  */
 async function startARealProcess({ folder, }: { readonly folder: string },): Promise<{

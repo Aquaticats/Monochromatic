@@ -140,7 +140,7 @@ export type RemovalOfAnEntry = EntryTheRemovalTook | AnEntryThatStayed;
 
  @example
  ```ts
- const removal = await removeAnEntry({ entry: 'build', path: '/home/a/temp/agent/a-scratch/build', device: 2110, accountUid: 1000 });
+ const removal = await removeAnEntry({ entry: 'build', path: '~/temp/agent/a-scratch/build', device: 2110, accountUid: 1000 });
  ```
  */
 export async function removeAnEntry({
@@ -206,7 +206,7 @@ export async function removeAnEntry({
 
  @example
  ```ts
- const answer = await answerOfARemoval({ path: '/home/a/temp/agent/a-scratch/build' });
+ const answer = await answerOfARemoval({ path: '~/temp/agent/a-scratch/build' });
  ```
  */
 async function answerOfARemoval({ path, }: { readonly path: string },): Promise<AnAnswerToARemoval> {

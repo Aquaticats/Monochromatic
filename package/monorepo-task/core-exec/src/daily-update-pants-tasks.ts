@@ -363,7 +363,7 @@ async function peekTargets({
 
  @example
  ```ts
- const tasks = await listPantsTasks('/var/home/user/Monochromatic',);
+ const tasks = await listPantsTasks('~/Monochromatic',);
  ```
  */
 export async function listPantsTasks(repository: string,): Promise<readonly ListedTask[]> {

@@ -179,7 +179,7 @@ impl SourceScopes {
             // What: `text.contains(fragment)` asks whether the fragment appears anywhere in the path, which is how the fixed
             // fragments have always been read.
             // Why: A registry source is named by a path whose middle holds the fragment, whatever the tree root is.
-            // What it costs: a workspace under a directory whose own name holds one of the fragments (`/home/user/toolchains/x`)
+            // What it costs: a workspace under a directory whose own name holds one of the fragments (`~/toolchains/x`)
             // names no lead, so its tree is one nothing identifies and waits the longer period.
             // That errs toward keeping, and it is the reading the fragments have always had
             // (Low 11 of the alpha.21 read).

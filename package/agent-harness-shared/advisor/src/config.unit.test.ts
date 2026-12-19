@@ -294,7 +294,7 @@ await describe({
         /** HOME value restored after the environment check. */
         const originalHome = process.env.HOME;
         /** Environment home used for the first lookup. */
-        const environmentHome = '/home/from-environment';
+        const environmentHome = '/fixture/from-environment';
         {
           using restoreHome = {
             [Symbol.dispose]() {

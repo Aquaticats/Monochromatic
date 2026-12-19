@@ -145,8 +145,8 @@ export function flatpakFilesystemGrants({ printed, }: { readonly printed: string
 
  @example
  ```ts
- flatpakGrantReaches({ grant: 'home', home: '/home/somebody', path: '/home/somebody/.cache/mvm' }); // true
- flatpakGrantReaches({ grant: 'xdg-cache', home: '/home/somebody', path: '/home/somebody/.cache/mvm' }); // false
+ flatpakGrantReaches({ grant: 'home', home: '~', path: '~/.cache/mvm' }); // true
+ flatpakGrantReaches({ grant: 'xdg-cache', home: '~', path: '~/.cache/mvm' }); // false
  ```
  */
 export function flatpakGrantReaches({
@@ -261,8 +261,8 @@ async function permissionsOf({
  @example
  ```ts
  const said = await sayWhenTheFlatpakCannotSeeTheImages({
-   home: '/home/somebody',
-   imagesFolder: '/home/somebody/.cache/mvm/images',
+   home: '~',
+   imagesFolder: '~/.cache/mvm/images',
  });
  ```
  */

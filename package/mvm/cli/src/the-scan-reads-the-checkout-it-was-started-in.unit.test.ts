@@ -310,7 +310,7 @@ async function gitIn({
 
  @example
  ```ts
- await offersTheWrapper('/home/user/.local/bin');
+ await offersTheWrapper('~/.local/bin');
  ```
  */
 async function offersTheWrapper(folder: string,): Promise<boolean> {
