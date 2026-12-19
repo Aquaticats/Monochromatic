@@ -86,7 +86,7 @@ These read-only checks use the paths and names of that fixture.
 
 ```bash
 # Guest only. Read a parent, an unmounted slot and the records of both.
-checkout=/home/ubuntu/zed-release/checkout
+checkout=~/zed-release/checkout
 slots=/var/lib/monochromatic-git-policy-cli/git-worktree-clone-slot-identities
 slot=autostart71
 zpool get -H -o name,value guid zfsrelease
@@ -149,7 +149,7 @@ Do not export a workstation pool to try it.
 zpool import -N -d /opt/zfs-release-fixture -o cachefile=none "$(cat /root/disposable-before-export-guid)"
 zfs load-key zfsrelease/ROOT/home/monochromatic-git-checkout
 zfs mount zfsrelease/ROOT/home/monochromatic-git-checkout
-mount --make-rprivate /home/ubuntu/zed-release/checkout
+mount --make-rprivate ~/zed-release/checkout
 zfs mount zfsrelease/user-cache
 systemctl start reconcile-git-worktree-clone-mounts.service
 ```

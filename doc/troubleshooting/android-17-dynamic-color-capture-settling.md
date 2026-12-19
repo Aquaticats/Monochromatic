@@ -68,7 +68,7 @@ Measured environment:
 - AndroidX source artifact:
   `material3-android-1.5.0-alpha27-sources.jar` from Google's Maven repository.
 - AndroidX comparison clone:
-  `/home/user/temp/agent/androidx-2026-09-09`,
+  `~/temp/agent/androidx-2026-09-09`,
   commit `f6aa13de4610351b83575f0653ff1fccbef5600c`.
 
 The verified harness is preserved on prototype branch `prototype/music-player-theme-compose` in

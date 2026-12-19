@@ -6,7 +6,7 @@ reached through the `~/temp` link) and passed with the default fixture root on t
 
 ## Symptom
 
-With `CLI_GIT_TEST_ROOT=/var/home/user/temp/agent/svc056/f`,
+With `CLI_GIT_TEST_ROOT=~/temp/agent/svc056/f`,
 2780 of 2788 tests passed.
 The failing ones were:
 

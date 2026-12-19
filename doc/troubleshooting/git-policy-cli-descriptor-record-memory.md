@@ -63,7 +63,7 @@ allocating with `__kvmalloc_node`.
 
 A trace of the same command for twelve seconds,
 in a scope capped high enough to survive
-(`/var/home/user/temp/agent/probe-recover-hang/strace.txt`),
+(`~/temp/agent/probe-recover-hang/strace.txt`),
 holds 3,844 opens of `/proc/<pid>/fdinfo/<n>` and ends in one whose read never returned:
 
 ```text
@@ -251,7 +251,7 @@ Kernel under test:
 sources at tag `v7.3`
 (commit `c03c1a14507dfaf8b856c2608f9ac216021fc222` of `torvalds/linux`).
 `fs/seq_file.c` at that tag is byte-identical to the copy this investigation read at
-`/var/home/user/temp/agent/kernel-seq-file/seq_file.v7.3.c` (`diff` reported no difference).
+`~/temp/agent/kernel-seq-file/seq_file.v7.3.c` (`diff` reported no difference).
 
 Wrapper under test:
 `0.6.1-alpha.13` installed,

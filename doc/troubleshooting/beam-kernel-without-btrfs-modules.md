@@ -6,16 +6,16 @@ On a machine rented at Beam,
 `mise run //package/git-policy/cli:native:rented:test -- --backend beam <machine> btrfs` failed
 in every control that needs a btrfs fixture root.
 The preparation printed,
-from `/home/ubuntu/git-policy-cli-rented/btrfs-fixture` being a plain directory:
+from `~/git-policy-cli-rented/btrfs-fixture` being a plain directory:
 
 ```text
-RENTED-MACHINE: this kernel has no btrfs support, so /home/ubuntu/git-policy-cli-rented/btrfs-fixture is a plain directory and the controls that need btrfs will report it
+RENTED-MACHINE: this kernel has no btrfs support, so ~/git-policy-cli-rented/btrfs-fixture is a plain directory and the controls that need btrfs will report it
 ```
 
 The controls then failed with:
 
 ```text
-the control <name> needs a btrfs fixture root, but /home/ubuntu/git-policy-cli-rented/btrfs-fixture is on Ext4; set CLI_GIT_TEST_ROOT to a directory on btrfs, or set CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 to state that this run has none
+the control <name> needs a btrfs fixture root, but ~/git-policy-cli-rented/btrfs-fixture is on Ext4; set CLI_GIT_TEST_ROOT to a directory on btrfs, or set CLI_GIT_BTRFS_ABSENT_ACKNOWLEDGED=1 to state that this run has none
 ```
 
 `modprobe` alone did not help:

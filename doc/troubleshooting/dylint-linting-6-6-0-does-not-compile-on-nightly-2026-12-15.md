@@ -15,13 +15,13 @@ before any source of the closure rule is checked:
 
 ```text
 error: unexpected end of macro invocation
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69
+   --> ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69
     |
 322 |         $crate::declare_lint!($(#[$attr])* $vis $NAME, $Level, $desc);
     |                                                                     ^ missing tokens in macro arguments
     |
 note: while trying to match `,`
-   --> /home/user/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74
+   --> ~/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74
     |
 822 |     ($(#[$attr:meta])* $vis: vis $NAME: ident, $Level: ident, $desc: expr,
     |                                                                          ^
@@ -61,12 +61,12 @@ and no driver in `~/.dylint_drivers/nightly-2026-12-15-x86_64-unknown-linux-gnu`
 
 ```text
 error: unexpected end of macro invocation
-   --> /home/user/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69
+   --> ~/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/dylint_linting-6.6.0/src/lib.rs:322:69
 note: while trying to match `,`
-   --> /home/user/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74
+   --> ~/.rustup/toolchains/nightly-2026-12-15-x86_64-unknown-linux-gnu/lib/rustlib/rustc-src/rust/compiler/rustc_lint_defs/src/lib.rs:822:74
 error: could not compile `monochromatic-lint-closure` (lib) due to 1 previous error
 lint:monochromatic-lint: the Dylint driver warm step exited 1; the lint run continues, and the closure rule reports the gap it meets beside its findings
-{"message":"rust/avoidable-closure skipped package/wg/cli-quicker-exempt: the Dylint driver for toolchain `nightly-2026-12-15-x86_64-unknown-linux-gnu` at /home/user/.dylint_drivers/nightly-2026-12-15-x86_64-unknown-linux-gnu/dylint-driver is absent (cargo-dylint is 6.6.0), and `dylint_driver` 6.6.0 with its dependencies is not in the cargo cache, so `cargo dylint` would have to download it, which this linter does not do; run `env --unset=CARGO_NET_OFFLINE cargo dylint --path package/linter/monochromatic-lint-closure --manifest-path package/wg/cli-quicker-exempt/Cargo.toml -- --locked` once with network access (it writes the cargo registry and the Dylint driver directory, and is needed again after each cargo-dylint upgrade). Cargo's error: failed to download `dylint_driver v6.6.0`. Nothing in this package was checked by this rule, so a run without findings says nothing about its closures.","code":"rust/avoidable-closure","severity":"warn","causes":[],"filename":"package/wg/cli-quicker-exempt/Cargo.toml","labels":[{"span":{"offset":0,"length":0,"line":1,"column":1}}],"related":[]}
+{"message":"rust/avoidable-closure skipped package/wg/cli-quicker-exempt: the Dylint driver for toolchain `nightly-2026-12-15-x86_64-unknown-linux-gnu` at ~/.dylint_drivers/nightly-2026-12-15-x86_64-unknown-linux-gnu/dylint-driver is absent (cargo-dylint is 6.6.0), and `dylint_driver` 6.6.0 with its dependencies is not in the cargo cache, so `cargo dylint` would have to download it, which this linter does not do; run `env --unset=CARGO_NET_OFFLINE cargo dylint --path package/linter/monochromatic-lint-closure --manifest-path package/wg/cli-quicker-exempt/Cargo.toml -- --locked` once with network access (it writes the cargo registry and the Dylint driver directory, and is needed again after each cargo-dylint upgrade). Cargo's error: failed to download `dylint_driver v6.6.0`. Nothing in this package was checked by this rule, so a run without findings says nothing about its closures.","code":"rust/avoidable-closure","severity":"warn","causes":[],"filename":"package/wg/cli-quicker-exempt/Cargo.toml","labels":[{"span":{"offset":0,"length":0,"line":1,"column":1}}],"related":[]}
 ```
 
 The linter binary itself exits `3` for the missing driver,

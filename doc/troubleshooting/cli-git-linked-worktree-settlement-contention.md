@@ -11,15 +11,15 @@ its files were deleted on 2026-10-13 in `642b6d72cb`.
 ## Symptom
 
 During a debug-only Fold Search prototype,
-`git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check` exited `2` and emitted:
+`git -C ~/temp/agent/music-player-theme-compose-prototype diff --check` exited `2` and emitted:
 
 ```text
-cli-git: timed out waiting for active worktree-copy settlement under "/var/home/user/Monochromatic/.git".
+cli-git: timed out waiting for active worktree-copy settlement under "~/Monochromatic/.git".
 ```
 
 The linked prototype's `--git-dir` resolved to
-`/var/home/user/Monochromatic/.git/worktrees/music-player-theme-compose-prototype`;
-its common directory was `/var/home/user/Monochromatic/.git`.
+`~/Monochromatic/.git/worktrees/music-player-theme-compose-prototype`;
+its common directory was `~/Monochromatic/.git`.
 This is **not** the older main-worktree applicability bug described in
 [cli-git-worktree-copy-settlement-timeout.md](cli-git-worktree-copy-settlement-timeout.md).
 
@@ -88,7 +88,7 @@ throw new WorktreeCopyError(
 At this incident's inspection,
 `settlement.lock/owner.json` named PID `970928` and a birth identity.
 `ps --pid 970928 --format pid,ppid,etime,stat,args` showed a live cli-git
-`worktree add --detach /var/home/user/worktrees/ccc-premerge 5f513eb64` process.
+`worktree add --detach ~/worktrees/ccc-premerge 5f513eb64` process.
 The lock therefore had a **live concurrent owner**;
 no stale-lock inference or manual cleanup is justified.
 Whether that worktree-add took longer than expected and why it was running are separate questions not diagnosed here.
@@ -101,9 +101,9 @@ Use the following read-only checks while a different applicable linked
 worktree command demonstrably owns the same settlement lock:
 
 ```sh
-/usr/bin/git -C /home/user/temp/agent/music-player-theme-compose-prototype rev-parse --show-toplevel --git-dir --git-common-dir
-git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check
-/usr/bin/git -C /home/user/temp/agent/music-player-theme-compose-prototype diff --check
+/usr/bin/git -C ~/temp/agent/music-player-theme-compose-prototype rev-parse --show-toplevel --git-dir --git-common-dir
+git -C ~/temp/agent/music-player-theme-compose-prototype diff --check
+/usr/bin/git -C ~/temp/agent/music-player-theme-compose-prototype diff --check
 ```
 
 The wrapped linked `diff --check` failed with the quoted diagnostic and exit `2`;

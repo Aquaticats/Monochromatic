@@ -28,8 +28,9 @@ On this host `/home` is a symbolic link to `var/home`.
 When the application is started from a shell whose `PWD` spells the project through the link
 (for example `cd ~/project`),
 and the application makes the project its working directory with the resolved path
-(`/var/home/user/project`),
-Helix still spells its workspace through the link (`/home/user/project`).
+(`~/project`,
+resolved under `/var/home`),
+Helix still spells its workspace through the link (`~/project` under `/home`).
 A document passed to `Registry::get` with its resolved path
 then gets no LSP root:
 `initialize` carries `rootUri: null` and no workspace folders,
@@ -99,7 +100,7 @@ pub fn current_working_dir() -> PathBuf {
 ```
 
 `std::env::set_current_dir` does not change `PWD`,
-so a shell-exported `/home/user/project` survives a change to `/var/home/user/project`.
+so a shell-exported `~/project` under `/home` survives a change to the same `~/project` resolved under `/var/home`.
 `start_client` derives the workspace from that value (`helix-lsp/src/lib.rs:900`),
 and `find_lsp_workspace` compares the document path with it as text,
 without resolving links (`helix-lsp/src/lib.rs:996`):
@@ -111,7 +112,7 @@ if !file.starts_with(workspace) {
 }
 ```
 
-`/var/home/user/project/src` does not start with `/home/user/project`,
+the resolved `~/project/src` does not start with the `~/project` spelling under `/home`,
 so the root is `None` and `start_client` falls back to the workspace directory
 with no root address (`helix-lsp/src/lib.rs:914`).
 The `root_dirs` entries are compared the same way (`helix-lsp/src/lib.rs:1015`),

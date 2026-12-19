@@ -109,7 +109,7 @@ a throwaway `DSH_HOME` with a profile that activates the
 The historical failing plugin build is the parent of the fix commit `a9fd6a5851` in `Monochromatic`:
 
 ```sh // reproducer outline
-git -C /var/home/user/Monochromatic worktree add "${HOME}/temp/agent/dupdir-repro" a9fd6a5851^
+git -C ~/Monochromatic worktree add "${HOME}/temp/agent/dupdir-repro" a9fd6a5851^
 # build package/dsh-plugin/neuralwatt in that worktree, then link and run it:
 DSH_HOME="${HOME}/temp/agent/dsh-home-dupdir" dsh --profile dupdir --from-default-profile headless --dump-config
 DSH_HOME="${HOME}/temp/agent/dsh-home-dupdir" dsh plugin --profile dupdir add "${HOME}/temp/agent/dupdir-repro/package/dsh-plugin/neuralwatt"

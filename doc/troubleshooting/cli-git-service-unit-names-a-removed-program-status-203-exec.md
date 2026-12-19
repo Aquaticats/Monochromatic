@@ -37,7 +37,7 @@ The user journal (`journalctl --user --unit cli-git.service --unit cli-git.socke
 verbatim:
 
 ```text
-cli-git.service: Unable to locate executable '/var/home/user/.local/share/monochromatic-dev/toolchain/cargo/monochromatic-git-policy-cli/0.5.2/bin/cli-git-service': No such file or directory
+cli-git.service: Unable to locate executable '~/.local/share/monochromatic-dev/toolchain/cargo/monochromatic-git-policy-cli/0.5.2/bin/cli-git-service': No such file or directory
 cli-git.service: Main process exited, code=exited, status=203/EXEC
 cli-git.service: Scheduled restart job, restart counter is at 5.
 cli-git.service: Start request repeated too quickly.

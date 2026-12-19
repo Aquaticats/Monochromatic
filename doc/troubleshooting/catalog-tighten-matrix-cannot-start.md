@@ -59,14 +59,14 @@ Measured on this worktree:
 
 ```text
 $ readlink node_modules/nano-spawn
-../../../../../../../../home/user/.local/share/pnpm/store/v11/links/@/nano-spawn/2.1.0/fa541bc3676f8c6b600aff5dad14fbd08091f957042cd4ace834175d098073a6/node_modules/nano-spawn
+../../../../../../../../~/.local/share/pnpm/store/v11/links/@/nano-spawn/2.1.0/fa541bc3676f8c6b600aff5dad14fbd08091f957042cd4ace834175d098073a6/node_modules/nano-spawn
 ```
 
 The container mounts the monorepo read-only at `/repo` and nothing else
 (`buildPodmanArgs`,
 `package/dependency-catalog/cli-tighten.matrix/src/matrix.unit.matrix.test.ts`),
 so `/repo/node_modules/nano-spawn` resolves through that relative target to
-`/home/user/.local/share/pnpm/store/...` inside the container,
+`~/.local/share/pnpm/store/...` inside the container,
 where no such path exists.
 The same holds for every other dependency,
 the tool's `yaml` reader included,

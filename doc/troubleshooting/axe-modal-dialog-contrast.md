@@ -86,9 +86,9 @@ and compare closed and open states:
 
 ```console
 agent-browser --session music-player-md3 --cdp 9224 open \
-  'file:///var/home/user/Monochromatic/package/music-player/design/questions/current.html'
+  'file:///~/Monochromatic/package/music-player/design/questions/current.html'
 agent-browser --session music-player-md3 --cdp 9224 eval --stdin \
-  < /home/user/temp/agent/axe-core-4.13.0/axe.min.js
+  < ~/temp/agent/axe-core-4.13.0/axe.min.js
 agent-browser --session music-player-md3 --cdp 9224 eval \
   'axe.run(document).then(result => ({ violations: result.violations, incomplete: result.incomplete }))'
 agent-browser --session music-player-md3 --cdp 9224 eval \

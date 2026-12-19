@@ -201,7 +201,7 @@ Git file inventories had not described these empty directories.
 The measured `podman unshare` identity is UID `0` for the caller,
 and UID/GID `1:1` for those placeholders.
 The inspected Podman source documentation,
-`docs/source/markdown/podman-unshare.1.md:10` in `/var/home/user/temp/agent/podman-v5.8.4-20260903`,
+`docs/source/markdown/podman-unshare.1.md:10` in `~/temp/agent/podman-v5.8.4-20260903`,
 explains that mapping:
 
 ```text

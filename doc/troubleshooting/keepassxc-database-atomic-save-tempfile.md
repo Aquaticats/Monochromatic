@@ -16,7 +16,7 @@ The user reported:
 Permission denied."
 
 KeePassXC remained enforcing as `keepassxc (enforce)`.
-The selected database was `/home/user/Plain/main.kdbx`,
+The selected database was `~/Plain/main.kdbx`,
 owned by UID 1000 and mode `0644`.
 Its parent directory was owned by UID 1000 and mode `0755`.
 
@@ -24,7 +24,7 @@ The retained audit record identified a different path from the database itself:
 
 ```text
 apparmor="DENIED" operation="open" class="file" profile="keepassxc"
-name="/home/user/Plain/#14711592" pid=4823
+name="~/Plain/#14711592" pid=4823
 requested_mask="wr" denied_mask="wr" fsuid=1000 ouid=1000
 ```
 
@@ -128,7 +128,7 @@ and read it back.
 It failed at the same operation:
 
 ```text
-Error: EACCES: permission denied, open '/home/user/Plain/#14711592'
+Error: EACCES: permission denied, open '~/Plain/#14711592'
 confined_atomic_save_exit=1
 red_repro_left_no_files=yes
 ```
@@ -145,8 +145,8 @@ the same create-write-rename-readback sequence returned:
 
 ```text
 {
-  "temporaryPath": "/home/user/Plain/#14711592",
-  "finalPath": "/home/user/Plain/main.kdbx.apparmor-save-probe-2026-11-25",
+  "temporaryPath": "~/Plain/#14711592",
+  "finalPath": "~/Plain/main.kdbx.apparmor-save-probe-2026-11-25",
   "readback": "keepassxc-atomic-save-apparmor-probe\n"
 }
 independent_readback=keepassxc-atomic-save-apparmor-probe
@@ -190,7 +190,7 @@ and rollback preservation.
 ## Real application confirmation
 
 After the reload,
-real KeePassXC PID 4823 opened `/home/user/Plain/#10992481`;
+real KeePassXC PID 4823 opened `~/Plain/#10992481`;
 its paired `openat` returned descriptor 33 with `success=yes`.
 It then linked `main.kdbx.hdhXcz` to that temporary file
 and renamed the link over `main.kdbx`.

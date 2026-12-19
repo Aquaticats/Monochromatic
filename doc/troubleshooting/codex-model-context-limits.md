@@ -79,7 +79,7 @@ The user configuration references the catalog:
 
 ```toml
 # ~/.codex/config.toml
-model_catalog_json = "/home/user/.codex/model-context-catalog.json"
+model_catalog_json = "~/.codex/model-context-catalog.json"
 ```
 
 The catalog was copied from the current `models_cache.json` model list,

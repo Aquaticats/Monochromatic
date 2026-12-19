@@ -70,7 +70,7 @@ rule out a different hidden owner in another environment.
   emitted the quoted FATAL and returned code `1` before ADB connected.
 - **Passing case:**
   Both exact files were moved to private scratch rather than deleted:
-  `/home/user/temp/agent/fold-avd-lock-backup.zQiURuZu/`.
+  `~/temp/agent/fold-avd-lock-backup.zQiURuZu/`.
   Repeating the same bounded container command then reported `ADB_BOOT_READY emulator-5580`.
   Its guest reported AVD name `Fold_No_Hardware_Probe`,
   unfolded device state `2`,
@@ -135,7 +135,7 @@ process listing,
 `lsof`,
 `fuser` and `lslocks` found no owner of the disposable AVD's exact lock
 paths before they were jointly moved to private backup
-`/home/user/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
+`~/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
 The same bounded launch in `fold-search-talkback-review-avd-retry`
 then reached `ADB_BOOT_READY emulator-5580`.
 Inspection reported memory `6442450944` bytes and NanoCPUs `2000000000`.
@@ -149,7 +149,7 @@ and `accessibility_enabled=0` with `enabled_accessibility_services=null`.
 Shutdown used the owning container's ADB context:
 
 ```text
-podman exec fold-search-talkback-review-avd-retry /home/user/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
+podman exec fold-search-talkback-review-avd-retry ~/Android/Sdk/platform-tools/adb -s emulator-5580 emu kill
 OK: killing emulator, bye bye
 OK
 ```

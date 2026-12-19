@@ -37,7 +37,7 @@ The refusal names a program the round never ran,
 and the words it names are the call with its first word missing.
 One line of `<run folder>/system-manager-refusals.jsonl`,
 copied from
-`/home/user/temp/agent/pi-runs/git-policy-cli-alpha-58-read-a-copy-that-ended-always-leaves-its-record-and-a-person-can-have-it-made-without-losing-work-1/system-manager-refusals.jsonl`:
+`~/temp/agent/pi-runs/git-policy-cli-alpha-58-read-a-copy-that-ended-always-leaves-its-record-and-a-person-can-have-it-made-without-losing-work-1/system-manager-refusals.jsonl`:
 
 ```json
 {"at":"2026-11-30T12:21:31.664Z","program":"systemd-run","words":["show","app.slice","--property=ControlGroup","--property=Job"]}
@@ -47,11 +47,11 @@ The call that line answers is `systemctl --user show app.slice --property=Contro
 which the guard of `main` read as a call to the run's own manager and let through.
 
 What the logs hold,
-read on 2026-11-30 at about 13:00-05:00 from `/home/user/temp/agent/pi-runs`,
+read on 2026-11-30 at about 13:00-05:00 from `~/temp/agent/pi-runs`,
 with the commands and the answers they gave:
 
 ```sh
-cd /home/user/temp/agent/pi-runs
+cd ~/temp/agent/pi-runs
 # every entry in every log
 rg --no-filename -N '.' */system-manager-refusals.jsonl | wc --lines
 # 1919

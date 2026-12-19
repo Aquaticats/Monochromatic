@@ -175,7 +175,7 @@ def find(sid):
     for a in agents(True):
         if a.get('id') == sid: return a
     return None
-r = subprocess.run(['claude', '--bg', '--name', 'throwaway-ctrl-c-and-stop-check-clean', 'Reply with the single word ok and nothing else. Use no tools.'], capture_output=True, text=True, timeout=120, cwd='/home/user/Monochromatic')
+r = subprocess.run(['claude', '--bg', '--name', 'throwaway-ctrl-c-and-stop-check-clean', 'Reply with the single word ok and nothing else. Use no tools.'], capture_output=True, text=True, timeout=120, cwd='~/Monochromatic')
 out['bg_stdout'] = r.stdout[-800:]; out['bg_exit'] = r.returncode
 m = re.search(r'backgrounded\s*\S\s*([0-9a-f]{8})', r.stdout)
 if not m:

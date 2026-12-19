@@ -8,16 +8,16 @@ The real Android SDK could still list it:
 
 ```sh
 # doc/troubleshooting/intellij-idea-device-manager-avd-sdk-entry.md
-/var/home/user/Android/Sdk/emulator/emulator -list-avds
-/var/home/user/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
+~/Android/Sdk/emulator/emulator -list-avds
+~/Android/Sdk/cmdline-tools/latest/bin/avdmanager list avd
 ```
 
 The affected AVD was present under `~/.android/avd` and used Android 37.0:
 
 ```text
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.ini
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.avd/config.ini
-/var/home/user/.android/avd/Pixel_9_Pro_Fold.avd/hardware-qemu.ini
+~/.android/avd/Pixel_9_Pro_Fold.ini
+~/.android/avd/Pixel_9_Pro_Fold.avd/config.ini
+~/.android/avd/Pixel_9_Pro_Fold.avd/hardware-qemu.ini
 target=android-37.0
 image.sysdir.1=system-images/android-37.0/google_apis_playstore_ps16k/x86_64/
 hw.device.name=pixel_9_pro_fold
@@ -129,29 +129,29 @@ public static List<Sdk> getAllAndroidSdks() {
 ```
 
 The local `ProjectJdkTable` file was stale.
-`/var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml` had an Android SDK entry rooted at
-`/var/home/user/Android/Sdk`,
+`~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml` had an Android SDK entry rooted at
+`~/Android/Sdk`,
 but the class roots and additional data pointed at a missing API 36 platform:
 
 ```xml
-<!-- /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml -->
+<!-- ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml -->
 <name value="Android API 36.0, extension level 17 Platform" />
-<homePath value="/var/home/user/Android/Sdk" />
-<root url="jar:///var/home/user/Android/Sdk/platforms/android-36/android.jar!/" type="simple" />
-<root url="file:///var/home/user/Android/Sdk/sources/android-36" type="simple" />
+<homePath value="~/Android/Sdk" />
+<root url="jar:///~/Android/Sdk/platforms/android-36/android.jar!/" type="simple" />
+<root url="file:///~/Android/Sdk/sources/android-36" type="simple" />
 <additional sdk="android-36" />
 ```
 
 The SDK itself had no API 36 platform installed:
 
 ```text
-missing /var/home/user/Android/Sdk/platforms/android-36
-missing /var/home/user/Android/Sdk/sources/android-36
-exists /var/home/user/Android/Sdk/platforms/android-37.0
+missing ~/Android/Sdk/platforms/android-36
+missing ~/Android/Sdk/sources/android-36
+exists ~/Android/Sdk/platforms/android-37.0
 ```
 
 That stale SDK table entry explains why the CLI SDK could see the AVD while IntelliJ Device Manager could not.
-The CLI was given `/var/home/user/Android/Sdk` directly.
+The CLI was given `~/Android/Sdk` directly.
 IntelliJ Device Manager had to choose an SDK through its global Android SDK table,
 whose only Android platform entry referred to files that no longer existed.
 
@@ -163,8 +163,8 @@ Earlier hypotheses that were disproved or downgraded:
   and collapsed nodes.
 - The wrong-OS Android plugin directory was unlikely to be loaded.
   `lsof -p <idea-pid>` showed Android plugin jars mapped from
-  `/var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/android`,
-  not `/var/home/user/.config/JetBrains/IntelliJIdea2026.2/plugins/android`.
+  `~/.local/share/JetBrains/IntelliJIdea2026.2/android`,
+  not `~/.config/JetBrains/IntelliJIdea2026.2/plugins/android`.
 - AGP 9.2.1 incompatibility was real,
   but after the SDK table fix the AVD appeared even though the AGP warning remained.
 
@@ -175,7 +175,7 @@ Version under test:
 ```text
 IntelliJ IDEA Ultimate 2026.2 EAP IU-262.8377.35
 Android plugin 262.8377.35-linux-x86_64
-Real Android SDK /var/home/user/Android/Sdk
+Real Android SDK ~/Android/Sdk
 AVD Pixel_9_Pro_Fold
 ```
 
@@ -186,12 +186,12 @@ Failing catalog:
 grep --line-number --fixed-strings \
   -e 'Android API 36' \
   -e 'android-36' \
-  /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml
+  ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml
 
 for p in \
-  /var/home/user/Android/Sdk/platforms/android-36 \
-  /var/home/user/Android/Sdk/sources/android-36 \
-  /var/home/user/Android/Sdk/platforms/android-37.0; do
+  ~/Android/Sdk/platforms/android-36 \
+  ~/Android/Sdk/sources/android-36 \
+  ~/Android/Sdk/platforms/android-37.0; do
   if [ -e "$p" ]; then
     echo "exists $p"
   else
@@ -205,9 +205,9 @@ Failing evidence:
 ```text
 <name value="Android API 36.0, extension level 17 Platform" />
 <additional sdk="android-36" />
-missing /var/home/user/Android/Sdk/platforms/android-36
-missing /var/home/user/Android/Sdk/sources/android-36
-exists /var/home/user/Android/Sdk/platforms/android-37.0
+missing ~/Android/Sdk/platforms/android-36
+missing ~/Android/Sdk/sources/android-36
+exists ~/Android/Sdk/platforms/android-37.0
 ```
 
 Working catalog after the fix:
@@ -216,7 +216,7 @@ Working catalog after the fix:
 # doc/troubleshooting/intellij-idea-device-manager-avd-sdk-entry.md
 python3 - <<'PY'
 import xml.etree.ElementTree as ET
-ET.parse('/var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml')
+ET.parse('~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml')
 print('xml-ok')
 PY
 
@@ -224,13 +224,13 @@ grep --line-number --fixed-strings \
   -e 'Android API 37.0 Platform' \
   -e 'android-37.0' \
   -e 'android-36' \
-  /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml
+  ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml
 
 for p in \
-  /var/home/user/Android/Sdk/platforms/android-37.0/android.jar \
-  /var/home/user/Android/Sdk/platforms/android-37.0/data/annotations.zip \
-  /var/home/user/Android/Sdk/platforms/android-37.0/data/res \
-  /var/home/user/Android/Sdk/sources/android-37.0; do
+  ~/Android/Sdk/platforms/android-37.0/android.jar \
+  ~/Android/Sdk/platforms/android-37.0/data/annotations.zip \
+  ~/Android/Sdk/platforms/android-37.0/data/res \
+  ~/Android/Sdk/sources/android-37.0; do
   test -e "$p" && echo "ok $p"
 done
 ```
@@ -241,10 +241,10 @@ Working evidence:
 xml-ok
 Android API 37.0 Platform
 additional sdk="android-37.0"
-ok /var/home/user/Android/Sdk/platforms/android-37.0/android.jar
-ok /var/home/user/Android/Sdk/platforms/android-37.0/data/annotations.zip
-ok /var/home/user/Android/Sdk/platforms/android-37.0/data/res
-ok /var/home/user/Android/Sdk/sources/android-37.0
+ok ~/Android/Sdk/platforms/android-37.0/android.jar
+ok ~/Android/Sdk/platforms/android-37.0/data/annotations.zip
+ok ~/Android/Sdk/platforms/android-37.0/data/res
+ok ~/Android/Sdk/sources/android-37.0
 ```
 
 End-to-end result:
@@ -263,8 +263,8 @@ Back up the file first:
 ```sh
 # doc/troubleshooting/intellij-idea-device-manager-avd-sdk-entry.md
 cp --preserve=mode,timestamps \
-  /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml \
-  /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml.before-android-37-update-20260701
+  ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml \
+  ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml.before-android-37-update-20260701
 ```
 
 Then update the Android SDK entry so its name,
@@ -273,12 +273,12 @@ source root,
 and `<additional sdk="..." />` reference an installed platform:
 
 ```xml
-<!-- /var/home/user/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml -->
+<!-- ~/.config/JetBrains/IntelliJIdea2026.2/options/jdk.table.xml -->
 <name value="Android API 37.0 Platform" />
-<homePath value="/var/home/user/Android/Sdk" />
-<root url="jar:///var/home/user/Android/Sdk/platforms/android-37.0/android.jar!/" type="simple" />
-<root url="file:///var/home/user/Android/Sdk/platforms/android-37.0/data/res" type="simple" />
-<root url="file:///var/home/user/Android/Sdk/sources/android-37.0" type="simple" />
+<homePath value="~/Android/Sdk" />
+<root url="jar:///~/Android/Sdk/platforms/android-37.0/android.jar!/" type="simple" />
+<root url="file:///~/Android/Sdk/platforms/android-37.0/data/res" type="simple" />
+<root url="file:///~/Android/Sdk/sources/android-37.0" type="simple" />
 <additional sdk="android-37.0" />
 ```
 
@@ -296,8 +296,8 @@ install the exact platform it references:
 
 ```sh
 # doc/troubleshooting/intellij-idea-device-manager-avd-sdk-entry.md
-/var/home/user/Android/Sdk/cmdline-tools/latest/bin/sdkmanager \
-  --sdk_root=/var/home/user/Android/Sdk \
+~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager \
+  --sdk_root=~/Android/Sdk \
   'platforms;android-36'
 ```
 
@@ -314,7 +314,7 @@ That file stores table UI state,
 not the AVD inventory.
 
 Using the mise Android SDK for AVD validation is misleading here.
-The mise SDK at `/home/user/.local/share/mise/installs/android-sdk/13.0` lacks the emulator and has older
+The mise SDK at `~/.local/share/mise/installs/android-sdk/13.0` lacks the emulator and has older
 device profiles.
 Its `avdmanager` reported:
 

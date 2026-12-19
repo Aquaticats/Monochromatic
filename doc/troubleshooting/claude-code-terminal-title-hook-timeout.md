@@ -81,7 +81,7 @@ This incident produced the notice in "Symptom".
     Traced under a pseudo-terminal so `/dev/tty` opens like in a real session:
 
     ```text
-    mkdir("/var/home/user/Monochromatic/node_modules/.monochromatic", 0777) = -1 EEXIST (File exists)
+    mkdir("~/Monochromatic/node_modules/.monochromatic", 0777) = -1 EEXIST (File exists)
     openat(AT_FDCWD, "/dev/tty", O_WRONLY|O_CREAT|O_TRUNC|O_CLOEXEC, 0666) = 22
     openat(AT_FDCWD, ".../node_modules/.monochromatic/2026-09-27T04-39-15.782Z.log.jsonl",
            O_WRONLY|O_CREAT|O_APPEND|O_CLOEXEC, 0666 <unfinished ...>
@@ -313,7 +313,7 @@ below the current 12288 limits.
 ## Verification
 
 - Claude Code 2.1.283;
-  Node v26.10.0 (`/home/user/.local/share/mise/installs/node/26.10.0/bin/node`);
+  Node v26.10.0 (`~/.local/share/mise/installs/node/26.10.0/bin/node`);
   kernel 7.2.0-ogc6.1.fc44;
   repository HEAD `d2bb74ac4`;
   bundle last changed in `ece5b7553`.

@@ -12,7 +12,7 @@ A second,
 independent bug compounds the cost:
 on Fedora Silverblue and similar OSTree-based distros,
 `/home` is a relative symlink to `var/home`,
-and `npm install --prefix /home/user/...` writes `node_modules/<pkg>` paths into `package-lock.json` with one extra
+and `npm install --prefix ~/...` writes `node_modules/<pkg>` paths into `package-lock.json` with one extra
 `../var/` segment per run.
 The lockfile grows linearly across startups
 (observed:
@@ -143,7 +143,7 @@ only mis-placed.
 A one-time install during plugin install would suffice;
 an unconditional `npm install` on every fire of two distinct hook events is the bug.
 
-### Bug 2: `npm install --prefix /home/user/...` corrupts `package-lock.json` when `/home` is a relative symlink to `var/home`
+### Bug 2: `npm install --prefix ~/...` corrupts `package-lock.json` when `/home` is a relative symlink to `var/home`
 
 On OSTree-based distros,
 `/home` is a relative symlink:
@@ -153,11 +153,11 @@ $ ls -la /home
 lrwxrwxrwx. 1 root root 8 Dec 31  1969 /home -> var/home
 ```
 
-When `npm install --prefix /home/user/.claude/plugins/cache/morph/morph-compact/0.2.8` runs,
+When `npm install --prefix ~/.claude/plugins/cache/morph/morph-compact/0.2.8` runs,
 npm writes `node_modules/<pkg>` paths into `package-lock.json` relative to its own resolved working directory.
 The relative-symlink target (`var/home`) is interpreted relative to the parent of the symlink (`/`),
 which yields `/var/home`.
-npm produces a path of the form `../../../var/home/user/...` on the first run,
+npm produces a path of the form `../../../~/...` on the first run,
 and then on each subsequent run prepends one more `var/` segment because the previous
 run's already-written paths get re-resolved against the new run's resolved-prefix interpretation.
 The cumulative effect is observable as a linear lockfile growth across runs.
@@ -165,21 +165,21 @@ The cumulative effect is observable as a linear lockfile growth across runs.
 Reproduction (independent of morph-compact):
 
 ```text
-$ TEST=/var/home/user/tmp-npm-test
+$ TEST=~/tmp-npm-test
 $ rm -rf "$TEST" && mkdir -p "$TEST"
 $ cp morph-claude-code-plugin/package.json $TEST/
 $ cp morph-claude-code-plugin/package-lock.json $TEST/
 $ wc -l $TEST/package-lock.json    # 1237 lines, 43K
 
-$ npm install --silent --prefix /home/user/tmp-npm-test \
+$ npm install --silent --prefix ~/tmp-npm-test \
       --omit=dev --no-audit --no-fund  # via /home symlink
 $ wc -l $TEST/package-lock.json    # 1237 lines (no change first run)
 
-$ npm install --silent --prefix /home/user/tmp-npm-test \
+$ npm install --silent --prefix ~/tmp-npm-test \
       --omit=dev --no-audit --no-fund
 $ wc -l $TEST/package-lock.json    # 2642 lines, 99K
 
-$ npm install --silent --prefix /home/user/tmp-npm-test \
+$ npm install --silent --prefix ~/tmp-npm-test \
       --omit=dev --no-audit --no-fund
 $ wc -l $TEST/package-lock.json    # 4039 lines, 151K
 ```
@@ -187,9 +187,9 @@ $ wc -l $TEST/package-lock.json    # 4039 lines, 151K
 Sample of newly-added keys after run 3:
 
 ```text
-../../../var/var/var/home/user/tmp-npm-test/node_modules/wrappy
-../../../var/var/var/home/user/tmp-npm-test/node_modules/yauzl
-../../../var/var/var/home/user/tmp-npm-test/node_modules/zod
+../../../var/var/~/tmp-npm-test/node_modules/wrappy
+../../../var/var/~/tmp-npm-test/node_modules/yauzl
+../../../var/var/~/tmp-npm-test/node_modules/zod
 ```
 
 The same test with `--prefix /tmp/...` (no symlink in the path) leaves
@@ -201,7 +201,7 @@ the install of the ~95 actual packages is fast.
 
 ### Why the two bugs compound
 
-Bug 1 ensures `npm install --prefix /home/user/...` runs on every `SessionStart`.
+Bug 1 ensures `npm install --prefix ~/...` runs on every `SessionStart`.
 Bug 2 ensures each such run grows the lockfile by ~1400 lines and adds ~5-7 seconds to the next run's lockfile-walking
 time.
 The cumulative effect is the user's observed 5-minute startup.
@@ -254,11 +254,11 @@ real    3m55.413s    # run 2 (identical lockfile)
 Harness 3 - reproduce the lockfile bloat with a clean copy:
 
 ```text
-$ TEST=/var/home/user/tmp-npm-test
+$ TEST=~/tmp-npm-test
 $ rm -rf "$TEST" && mkdir -p "$TEST"
 $ cp /tmp/morph-upstream/{package.json,package-lock.json} "$TEST/"
 $ for i in 1 2 3; do
-    npm install --silent --prefix /home/user/tmp-npm-test \
+    npm install --silent --prefix ~/tmp-npm-test \
         --omit=dev --no-audit --no-fund >/dev/null 2>&1
     echo "run $i: $(wc -l < $TEST/package-lock.json) lines"
   done
@@ -292,7 +292,7 @@ $ echo $?
    Still wrong,
    still wasteful,
    but tolerable.
-- `morph-compact` enabled on Silverblue with `--prefix /var/home/user/...`
+- `morph-compact` enabled on Silverblue with `--prefix ~/...`
   passed directly (bypassing the `/home` symlink):
    no bloat.
    Not achievable through configuration;
@@ -505,7 +505,7 @@ The cost of an unnecessary `npm install` is non-trivial because npm
 walks the full `package-lock.json` on every invocation even when no
 work is needed. On OSTree-based distros (Fedora Silverblue, Bluefin,
 Bazzite, Aurora, uBlue, openSUSE MicroOS), `/home` is a symlink to
-`var/home`, and `npm install --prefix /home/user/...` corrupts the
+`var/home`, and `npm install --prefix ~/...` corrupts the
 lockfile by appending an extra `../var/` segment to every
 `node_modules/<pkg>` path on each run. Lockfile grows linearly across
 sessions; on the affected user's machine it reached 663 907 lines /
@@ -522,13 +522,13 @@ System: Fedora Silverblue or Bluefin (any distro where `/home` is a
 symlink to `var/home`).
 
 ```sh
-TEST=/var/home/user/tmp-morph-test
+TEST=~/tmp-morph-test
 rm -rf "$TEST" && mkdir -p "$TEST"
 git clone https://github.com/morphllm/morph-claude-code-plugin /tmp/morph
 cp /tmp/morph/package.json /tmp/morph/package-lock.json "$TEST/"
 
 for i in 1 2 3; do
-  npm install --silent --prefix /home/user/tmp-morph-test \
+  npm install --silent --prefix ~/tmp-morph-test \
       --omit=dev --no-audit --no-fund >/dev/null 2>&1
   echo "run $i: $(wc -l < $TEST/package-lock.json) lines"
 done

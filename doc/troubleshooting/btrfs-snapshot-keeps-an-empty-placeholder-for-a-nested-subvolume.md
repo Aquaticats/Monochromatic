@@ -21,7 +21,7 @@ The first-pass verification of the move to the 860
 `package/repository-move/cli/src/verify-pass.ts`) stopped on 2026-11-08T10:54:19Z with:
 
 ```text
-STOP: the copy s109 of /var/home/user/Monochromatic/.claude/worktrees/clear-stale-ref-locks differs from its snapshot (1 lines; the first 20 follow): cd+++++++++ .claude/worktrees/.cli-git-worktree-copy-844fe6ae-d350-49d2-950d-2b54480f7024/
+STOP: the copy s109 of ~/Monochromatic/.claude/worktrees/clear-stale-ref-locks differs from its snapshot (1 lines; the first 20 follow): cd+++++++++ .claude/worktrees/.cli-git-worktree-copy-844fe6ae-d350-49d2-950d-2b54480f7024/
 ```
 
 `rsync --itemize-changes` says it would create that folder in the received copy.
@@ -37,7 +37,7 @@ ERROR: Not a Btrfs subvolume: Invalid argument
 ```
 
 A census of the live checkout and the external worktrees on 2026-11-08
-(`find /var/home/user/Monochromatic /var/home/user/worktrees -inum 2 -type d`) found five such folders,
+(`find ~/Monochromatic ~/worktrees -inum 2 -type d`) found five such folders,
 all named `.claude/worktrees/.cli-git-worktree-copy-<id>` inside a worktree.
 The same search over the main checkout's snapshot found 267,
 one for each nested worktree,
@@ -172,12 +172,12 @@ dry run:
 
 ```bash
 sudo rsync --archive --dry-run --itemize-changes --delete --one-file-system --omit-dir-times \
-  /var/home/user/repository-move-snapshots/s109/ /var/mnt/encrypted/repository/received-read-only/s109/
+  ~/repository-move-snapshots/s109/ /var/mnt/encrypted/repository/received-read-only/s109/
 # cd+++++++++ .claude/worktrees/.cli-git-worktree-copy-844fe6ae-d350-49d2-950d-2b54480f7024/
 
 sudo rsync --archive --dry-run --itemize-changes --delete --one-file-system --omit-dir-times \
   '--exclude=/.claude/worktrees/.cli-git-worktree-copy-844fe6ae-d350-49d2-950d-2b54480f7024/' \
-  /var/home/user/repository-move-snapshots/s109/ /var/mnt/encrypted/repository/received-read-only/s109/
+  ~/repository-move-snapshots/s109/ /var/mnt/encrypted/repository/received-read-only/s109/
 # (nothing)
 ```
 

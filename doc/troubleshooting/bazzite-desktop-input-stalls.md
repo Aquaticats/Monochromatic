@@ -216,7 +216,7 @@ During the 05:43 recurrence:
   or memory-pressure event was emitted.
 
 The capture is preserved at
-`/var/home/user/temp/agent/plasma-stall-captures/2026-08-28T09-43-user-reported-all-app-stall`.
+`~/temp/agent/plasma-stall-captures/2026-08-28T09-43-user-reported-all-app-stall`.
 The later Snapper daemon crash is excluded from natural attribution.
 A diagnostic `snapper list` client was terminated after it remained blocked behind cleanup.
 The later crash is most consistent with Snapper handling that disconnected sender,
@@ -285,7 +285,7 @@ A concurrent Rust build discovered afterward began at 02:59:17,
 after the recurrence,
 so it cannot explain either August 29 incident.
 
-The evidence is preserved at `/var/home/user/temp/agent/plasma-stall-captures/2026-08-29T06-49-systemwide-pressure`.
+The evidence is preserved at `~/temp/agent/plasma-stall-captures/2026-08-29T06-49-systemwide-pressure`.
 
 ## Root cause
 
@@ -453,9 +453,9 @@ but one coincident audio-link failure does not establish the cause of either app
 
 The captures are:
 
-- `/var/home/user/temp/agent/plasma-stall-captures/2026-08-27T22-38-11.285Z`
-- `/var/home/user/temp/agent/plasma-stall-captures/2026-08-27T22-39-12.336Z`
-- `/var/home/user/temp/agent/plasma-stall-captures/2026-08-27T22-41-01.483Z`
+- `~/temp/agent/plasma-stall-captures/2026-08-27T22-38-11.285Z`
+- `~/temp/agent/plasma-stall-captures/2026-08-27T22-39-12.336Z`
+- `~/temp/agent/plasma-stall-captures/2026-08-27T22-41-01.483Z`
 
 Unlike the earlier all-thread stack capture,
 these captures used only DBus probes and procfs wait channels.
@@ -1037,13 +1037,13 @@ The first natural failure record was:
 The raw state is in scratch storage:
 
 ```text
-/var/home/user/temp/agent/plasma-stall-captures/2026-08-27T09-25-25.295Z
+~/temp/agent/plasma-stall-captures/2026-08-27T09-25-25.295Z
 ```
 
 The second observer-contaminated state is:
 
 ```text
-/var/home/user/temp/agent/plasma-stall-captures/2026-08-27T09-31-43.612Z
+~/temp/agent/plasma-stall-captures/2026-08-27T09-31-43.612Z
 ```
 
 KWin's DBus probes succeeded,
@@ -1109,7 +1109,7 @@ so its resource measurements provide no component attribution or remediation evi
 A temporary rollback copy was retained at:
 
 ```text
-/var/home/user/temp/agent/panel-colorizer-backup-before-uninstall-20260827
+~/temp/agent/panel-colorizer-backup-before-uninstall-20260827
 ```
 
 That is scratch storage,
@@ -1202,7 +1202,7 @@ Threshold and daemon scheduling rank last because neither has evidence of reduci
 
 The inactive cleanup service was confirmed before changing the configuration.
 The previous `/etc/snapper/configs/root` was preserved at
-`/var/home/user/temp/agent/snapper-root.before-free-limit-100GiB-20260828`.
+`~/temp/agent/snapper-root.before-free-limit-100GiB-20260828`.
 `snapper --config root set-config FREE_LIMIT=100GiB` updated the live configuration.
 Both `snapper get-config` and the configuration file reported `FREE_LIMIT=100GiB` afterward.
 Automatic creation and cleanup remained enabled on their existing hourly timers,

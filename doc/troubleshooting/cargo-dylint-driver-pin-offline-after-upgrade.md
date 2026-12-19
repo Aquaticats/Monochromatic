@@ -207,7 +207,7 @@ in the repository,
 with the host environment:
 
 ```text
-# cd /var/home/user/Monochromatic
+# cd ~/Monochromatic
 $ monochromatic-lint package/xml-edit/core-rust
 ... "code":"core/processing-failure" ...  (exit 2, twice)
 ```
@@ -301,7 +301,7 @@ Run one `cargo dylint` check without `CARGO_NET_OFFLINE`,
 for example:
 
 ```text
-# cd /var/home/user/Monochromatic
+# cd ~/Monochromatic
 $ env --unset=CARGO_NET_OFFLINE cargo dylint --path package/linter/monochromatic-lint-closure \
     --manifest-path package/xml-edit/core-rust/Cargo.toml -- --locked
 ```

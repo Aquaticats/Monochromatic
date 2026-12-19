@@ -13,7 +13,7 @@ owned by the account and mode `0700` before the move.
 
 ```text
 # Git wrapper 0.6.1-alpha.94, standard error
-zfs: staging-folder: finding: mode: /home/ubuntu/.cache/monochromatic-git-policy-cli-staging-6368050681624432241 is mode 0755 and the design makes a staging folder 0700
+zfs: staging-folder: finding: mode: ~/.cache/monochromatic-git-policy-cli-staging-6368050681624432241 is mode 0755 and the design makes a staging folder 0700
 zfs: staging-bind-propagation: pass: 2 staging bind(s) are private and bind their own folder
 ```
 

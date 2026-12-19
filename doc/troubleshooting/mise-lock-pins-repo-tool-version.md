@@ -301,7 +301,7 @@ every `monochromatic-lint` invocation that loads the root `monochromatic-lint.co
 exited 2 at startup and linted nothing:
 
 ```text
-monochromatic-lint: Configuration /var/home/user/Monochromatic/monochromatic-lint.config.jsonc: Unknown built-in rule rust/avoidable-closure.
+monochromatic-lint: Configuration ~/Monochromatic/monochromatic-lint.config.jsonc: Unknown built-in rule rust/avoidable-closure.
 ```
 
 The rule is registered in the shipped registry
@@ -344,7 +344,7 @@ Measured 2026-10-20 in the repository worktree:
 
 - Bare lookup resolves the stale binary:
   `command -v monochromatic-lint` prints
-  `/home/user/.local/share/mise/installs/cargo-monochromatic-lint/0.2.0/bin/monochromatic-lint`,
+  `~/.local/share/mise/installs/cargo-monochromatic-lint/0.2.0/bin/monochromatic-lint`,
   and that binary prints `monochromatic-lint 0.2.0`.
 - The same command context's `PATH` names that install directory explicitly,
   ahead of the mise shims directory,
