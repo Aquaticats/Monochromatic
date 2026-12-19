@@ -6,7 +6,8 @@ Pants owns every supported build,
 test,
 install,
 run,
-and lint command, and chromapm owns tool provisioning.
+and lint command,
+and chromapm owns tool provisioning.
 
 ## Architecture
 
