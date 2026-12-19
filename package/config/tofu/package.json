@@ -11,15 +11,21 @@
     "tasks": {
       "init": {
         "manual": true,
-        "session": true
+        "session": true,
+        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
       },
       "plan": {
         "manual": true,
-        "session": true
+        "session": true,
+        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
       },
       "apply": {
         "manual": true,
-        "session": true
+        "session": true,
+        "env": ["HCLOUD_TOKEN", "IPINFO_TOKEN"]
+      },
+      "test:external-caches": {
+        "env": ["IPINFO_TOKEN"]
       }
     }
   },
