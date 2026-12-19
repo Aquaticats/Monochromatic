@@ -101,7 +101,8 @@ fn cargo_script_commands_turn_colour_off() {
     let crate_target = target();
     let paths = entry_paths(&crate_target);
     let command: std::process::Command =
-        cargo_script_command(&crate_target, &paths).expect("the fixture paths are valid UTF-8");
+        crate::call_lockfile::cargo_script_command(&crate_target, &paths)
+            .expect("the fixture paths are valid UTF-8");
     let colour: Option<&std::ffi::OsStr> = command.get_envs().find_map(|(name, value)| {
         return if name == "CARGO_TERM_COLOR" {
             value

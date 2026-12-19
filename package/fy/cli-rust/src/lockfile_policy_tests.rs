@@ -271,13 +271,10 @@ fn the_locked_dependency_version_matches_its_requirement() {
     let two_versions: String = String::from(
         "version = 4\n\n[[package]]\nname = \"tokio\"\nversion = \"1.54.2\"\nsource = \"registry+x\"\n\n[[package]]\nname = \"tokio\"\nversion = \"1.55.0\"\nsource = \"registry+x\"\n",
     );
-    assert!(locked_dependency_version(
-        &two_versions,
-        Path::new("Cargo.lock"),
-        "tokio",
-        &matching
-    )
-    .is_err());
+    assert!(
+        locked_dependency_version(&two_versions, Path::new("Cargo.lock"), "tokio", &matching)
+            .is_err()
+    );
 }
 
 /// What:

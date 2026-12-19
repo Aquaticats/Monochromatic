@@ -133,7 +133,8 @@ const TOKIO_DEPENDENCY_MANIFEST: &str =
 /// What:
 ///     The manifest section that declares Tokio only as a development dependency.
 /// Why:
-///     A dev dependency never enters the library, so the generated program must use the standard executor.
+///     A dev dependency never enters the library,
+///     so the generated program must use the standard executor.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -191,7 +192,10 @@ fn generated_script_source(crate_root: &Path) -> String {
     let entry: PathBuf = generated_entry_directory(crate_root);
     for file in fs::read_dir(&entry).expect("list generated entry files") {
         let path: PathBuf = file.expect("read generated entry file").path();
-        if path.extension().is_some_and(|extension| return extension == "rs") {
+        if path
+            .extension()
+            .is_some_and(|extension| return extension == "rs")
+        {
             return fs::read_to_string(&path).expect("read the generated script");
         }
     }
@@ -279,7 +283,11 @@ fn locked_tokio_version(lock_text: &str) -> String {
             let value: &str = version_line
                 .strip_prefix("version = \"")
                 .expect("tokio version line uses TOML string syntax");
-            return String::from(value.strip_suffix('"').expect("the version string is closed"));
+            return String::from(
+                value
+                    .strip_suffix('"')
+                    .expect("the version string is closed"),
+            );
         }
     }
     panic!("the fixture lock pins tokio");
@@ -299,12 +307,7 @@ fn locked_tokio_version(lock_text: &str) -> String {
 /// ```
 #[test]
 fn an_async_function_without_tokio_is_awaited() {
-    let folder = make_standalone_crate(
-        "async-no-tokio",
-        "async-no-tokio",
-        None,
-        NO_TOKIO_SOURCE,
-    );
+    let folder = make_standalone_crate("async-no-tokio", "async-no-tokio", None, NO_TOKIO_SOURCE);
     let manifest: PathBuf = folder.path().join("Cargo.toml");
     let word_output: Output = run_tool(folder.path(), &[path_text(&manifest), "greet", "world"]);
     assert_eq!(
@@ -361,8 +364,7 @@ fn an_async_function_in_a_tokio_crate_uses_the_locked_tokio_runtime() {
         TOKIO_DEPENDENCY_MANIFEST,
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    for (function, expected_stdout) in [("wake_after_delay", "woke\n"), ("has_runtime", "true\n")]
-    {
+    for (function, expected_stdout) in [("wake_after_delay", "woke\n"), ("has_runtime", "true\n")] {
         let output: Output = run_tool(folder.path(), &[path_text(&manifest), function]);
         assert_eq!(
             output.status.code(),
@@ -373,8 +375,7 @@ fn an_async_function_in_a_tokio_crate_uses_the_locked_tokio_runtime() {
         assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
         assert_eq!(String::from_utf8_lossy(&output.stderr), "");
     }
-    let expression_output: Output =
-        run_expression(folder.path(), &manifest, "wake_after_delay()");
+    let expression_output: Output = run_expression(folder.path(), &manifest, "wake_after_delay()");
     assert_eq!(
         expression_output.status.code(),
         Some(SUCCESS_STATUS),
@@ -394,8 +395,9 @@ fn an_async_function_in_a_tokio_crate_uses_the_locked_tokio_runtime() {
         script.contains(&expected_dependency),
         "the generated script names the locked Tokio dependency: {script}"
     );
-    let entry_lock: String = fs::read_to_string(generated_entry_directory(folder.path()).join("Cargo.lock"))
-        .expect("read the generated entry Cargo.lock");
+    let entry_lock: String =
+        fs::read_to_string(generated_entry_directory(folder.path()).join("Cargo.lock"))
+            .expect("read the generated entry Cargo.lock");
     assert_eq!(
         lock_package_blocks(&entry_lock),
         lock_package_blocks(&source_lock),
@@ -423,8 +425,10 @@ fn a_plain_function_in_a_tokio_crate_runs_outside_any_runtime() {
         TOKIO_DEPENDENCY_MANIFEST,
     );
     let manifest: PathBuf = folder.path().join("Cargo.toml");
-    let word_output: Output =
-        run_tool(folder.path(), &[path_text(&manifest), "plain_runtime_state"]);
+    let word_output: Output = run_tool(
+        folder.path(),
+        &[path_text(&manifest), "plain_runtime_state"],
+    );
     assert_eq!(
         word_output.status.code(),
         Some(SUCCESS_STATUS),
@@ -441,7 +445,10 @@ fn a_plain_function_in_a_tokio_crate_runs_outside_any_runtime() {
         "expression call failed: {}",
         String::from_utf8_lossy(&expression_output.stderr)
     );
-    assert_eq!(String::from_utf8_lossy(&expression_output.stdout), "outside\n");
+    assert_eq!(
+        String::from_utf8_lossy(&expression_output.stdout),
+        "outside\n"
+    );
     assert_eq!(String::from_utf8_lossy(&expression_output.stderr), "");
 }
 
@@ -459,12 +466,7 @@ fn a_plain_function_in_a_tokio_crate_runs_outside_any_runtime() {
 /// ```
 #[test]
 fn an_awaited_result_keeps_its_exit_status() {
-    let folder = make_standalone_crate(
-        "async-result",
-        "async-result",
-        None,
-        ASYNC_RESULT_SOURCE,
-    );
+    let folder = make_standalone_crate("async-result", "async-result", None, ASYNC_RESULT_SOURCE);
     let manifest: PathBuf = folder.path().join("Cargo.toml");
     let accepted: Output = run_tool(folder.path(), &[path_text(&manifest), "accept"]);
     assert_eq!(accepted.status.code(), Some(SUCCESS_STATUS));

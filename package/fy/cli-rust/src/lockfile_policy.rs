@@ -278,10 +278,8 @@ pub(crate) fn lockfile_has_generated_root(
                         None => return false,
                     };
                     // Cargo writes a name alone or a name followed by its version and source.
-                    let dependency_name: &str = dependency_text
-                        .split_whitespace()
-                        .next()
-                        .unwrap_or("");
+                    let dependency_name: &str =
+                        dependency_text.split_whitespace().next().unwrap_or("");
                     locked_dependency_names.push(dependency_name);
                 }
             }

@@ -45,6 +45,8 @@
 //!   names the built binary,
 //!   starts it,
 //!   and explains Cargo build failures.
+//! - `call_lockfile.rs`:
+//!   resolves and verifies the copied call lockfile inside its entry folder.
 //! - `run_call.rs`:
 //!   runs one call from lookup through the build to the built program's exit status.
 //! - `run_list.rs`:
@@ -57,6 +59,17 @@
 //! // rust-cli-fy.ts: parse the command line, then run one call or listing.
 //! ```
 
+/// What:
+///     Checks and resolves the generated call's copied Cargo.lock inside its entry folder.
+/// Why:
+///     Lock resolution keeps the generated call inside the called crate's locked versions
+///     and pins a Tokio runtime to the crate's locked Tokio version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { ensureLockfile } from './call_lockfile.ts';
+/// ```
+mod call_lockfile;
 /// What:
 ///     The command line struct and clap's `Parser` trait.
 /// Why:
