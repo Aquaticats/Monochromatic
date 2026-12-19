@@ -19,7 +19,7 @@ description = "Minimal single-app nested Wayland compositor for GUI testing: hos
 
 # cargo-binstall's default URL is {repo}/releases/download/v{version}/{name}-{target}-v{version},
 # but this repository tags each crate's release monochromatic-nested-wayland-session-v<version> and names the
-# archive monochromatic-nested-wayland-session-<version>-<target>, so without this table mise falls back to
+# archive monochromatic-nested-wayland-session-<version>-<target>, so without this table cargo-binstall falls back to
 # compiling from source. Releases carry Linux archives only (x86_64 and aarch64, tar.gz).
 # doc/troubleshooting/mise-cargo-binstall-falls-back-to-compiling.md has the evidence.
 [package.metadata.binstall]

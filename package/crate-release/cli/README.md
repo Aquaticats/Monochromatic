@@ -49,12 +49,12 @@ and tests import the sources directly.
 
 ## How a release runs
 
-1.  The person runs the crate's `release` mise task with `<from> <to> <note>`.
+1.  The person runs the crate's `release` Pants target with `<from> <to> <note>`.
     It runs the dispatch command,
     which starts `.github/workflows/crate-release.yml` with `gh workflow run` and prints the run URL.
 2.  The `release` job of the workflow checks out `main`,
     installs Node,
-    pnpm and the Rust toolchain without mise,
+    pnpm and the Rust toolchain from the repository's tool setup,
     and runs the release command with `--host runner`.
     The job fails at once,
     naming the manifest,
@@ -366,7 +366,7 @@ moved verbatim on 2026-11-23:
 ## Starting a release
 
 ```bash
-# mise task of the crate: dispatches the workflow and prints the run URL
+# Pants target of the crate: dispatches the workflow and prints the run URL
 pants --no-pantsd run //package/forbidden-strings/cli:release -- 0.6.0 0.6.1 "what changed"
 
 # follows the release run, then the publish run it started, then crates.io and the GitHub release
@@ -1023,8 +1023,8 @@ Run one with `pants --no-pantsd export-codegen //package/crate-release/cli:<task
 `release:wait` follows a release,
 `release:run` and `release:push` run the release and push commands,
 and `release:wait:commit` waits for the publish run of a commit.
-The package's Pants declarations mark `test:unit` workspace and session and
-pass the repository Mise environment names to the release tasks.
+The package's Pants declarations mark `test.unit` workspace and session and
+pass the repository environment names to the release tasks.
 
 ## Owner answers of 2026-11-10
 

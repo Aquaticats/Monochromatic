@@ -101,7 +101,7 @@ pnpm install
 
 4. Initialize,
    plan,
-   and apply through mise:
+   and apply with Pants:
 
 ```bash
 pants --no-pantsd export-codegen //package/config/tofu:init
