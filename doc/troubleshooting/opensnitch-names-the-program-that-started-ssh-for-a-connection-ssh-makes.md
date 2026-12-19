@@ -3586,7 +3586,9 @@ and opened them from the `Aquaticat` account:
   the daemon names a forked child as the program that forked it".
 - Pull request [evilsocket/opensnitch#1728](https://github.com/evilsocket/opensnitch/pull/1728)
   from branch `fix/ebpf-exec-table-key-and-exit` of `Aquaticat/opensnitch`,
-  opened as a draft that names the issue by number and ends with "Fixes #1727".
+  opened as a draft that names the issue by number and ends with "Fixes #1727",
+  and marked ready for review at 18:29 after five minutes in which only Copilot answered,
+  saying it could not review for lack of quota.
 
 Each body was posted with one line per paragraph and list item,
 joined from the files beside this record,
