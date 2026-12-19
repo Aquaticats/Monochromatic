@@ -7,7 +7,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! type Cli = { crateArgument: string; function: string; words: string[]; release: boolean };
+//! type Cli = { crateArgument: string; list: boolean; function: string | undefined; words: string[]; release: boolean };
 //! ```
 
 #![cfg_attr(
@@ -46,7 +46,8 @@ use std::path::PathBuf;
 
 /// What:
 ///     The parsed command line:
-///     the crate to call,
+///     the crate to call or list,
+///     whether to list its public functions,
 ///     the function path,
 ///     the argument words,
 ///     and whether to build release.
@@ -55,7 +56,7 @@ use std::path::PathBuf;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type Cli = { crateArgument: string; function: string; words: string[]; release: boolean };
+/// type Cli = { crateArgument: string; list: boolean; function: string | undefined; words: string[]; release: boolean };
 /// ```
 #[derive(Debug, Parser)]
 #[command(
@@ -85,24 +86,47 @@ pub struct Cli {
     )]
     pub crate_argument: PathBuf,
     /// What:
-    ///     `pub function: String` is the function path inside the crate's library,
-    ///     such as `resolve_fs_id` or `module::function`.
-    ///     `String` owns its text,
-    ///     where `&str` would borrow from the process arguments.
+    ///     `pub list: bool` is true when `--list` is given.
+    ///     `bool` is either true or false;
+    ///     its sibling `Option<bool>` would also model a flag nobody gave.
     /// Why:
-    ///     The generated program calls the library path named here.
+    ///     Listing the crate's public functions needs only the crate,
+    ///     with no function name or argument words.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// // @option("--list")
+    /// list: boolean;
+    /// ```
+    #[arg(
+        long = "list",
+        help = "List the crate's public free functions instead of calling one",
+        long_help = None
+    )]
+    pub list: bool,
+    /// What:
+    ///     `pub function: Option<String>` is the function path inside the crate's library,
+    ///     such as `resolve_fs_id` or `module::function`,
+    ///     or None with `--list`.
+    ///     `Option` marks the absent case,
+    ///     while the sibling `String` cannot be absent.
+    /// Why:
+    ///     The generated program calls the library path named here,
+    ///     and `--list` takes no function name.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// // @positional()
-    /// function: string;
+    /// function: string | undefined;
     /// ```
     #[arg(
         value_name = "FUNCTION",
+        required_unless_present = "list",
+        conflicts_with = "list",
         help = "Function path inside the crate's library, for example resolve_fs_id or module::function",
         long_help = None
     )]
-    pub function: String,
+    pub function: Option<String>,
     /// What:
     ///     `pub words: Vec<String>` is the list of positional argument words,
     ///     each an owned string.
@@ -111,6 +135,7 @@ pub struct Cli {
     ///     The compiler infers each word's target type from the called function's signature.
     ///     A word may begin with `-`,
     ///     so negative numbers need no `--` separator.
+    ///     A listing takes no words.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -120,6 +145,7 @@ pub struct Cli {
     #[arg(
         value_name = "WORD",
         allow_hyphen_values = true,
+        conflicts_with = "list",
         help = "Argument word converted to the function's parameter type by the compiler",
         long_help = None
     )]
@@ -139,6 +165,7 @@ pub struct Cli {
     /// ```
     #[arg(
         long = "release",
+        conflicts_with = "list",
         help = "Build the generated call with Cargo's release profile",
         long_help = None
     )]

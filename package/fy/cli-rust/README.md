@@ -4,8 +4,8 @@ Calls a function of a local Rust library crate from the command line,
 by compiling a small Cargo script and running it.
 
 It is the Rust counterpart of [`cli-fy`](../cli/README.md).
-This piece implements the plain-word call only;
-an expression form and a function-listing form are not built yet.
+It implements the plain-word call and `--list`;
+an expression form is not built yet.
 
 ## Use
 
@@ -34,6 +34,7 @@ the called crate's own `[profile.*]` settings are not inherited because the gene
 
 ```text
 rust-cli-fy [--release] <CRATE> <FUNCTION> [WORD]...
+rust-cli-fy <CRATE> --list
 ```
 
 ### Finding the crate
@@ -62,6 +63,42 @@ anything else is refused before Cargo runs.
 A crate folder whose path contains `{` or `}` is refused with a message that names the character:
 Cargo expands braces in the config value that carries the lockfile path,
 and Cargo offers no lockfile-path option to bypass that expansion.
+
+### Listing a crate's public functions
+
+`--list` takes only `<CRATE>` and lists the crate's public free functions,
+one function path per line in sorted order,
+as a caller writes them inside that library.
+A function in a public module carries its module prefix,
+such as `public_module::nested`.
+Re-exports are followed,
+including renamed re-exports,
+module re-exports and glob re-exports,
+and a function re-exported from another crate is listed under its re-export name.
+Methods,
+associated functions,
+trait methods and underscore re-export names are not listed.
+An empty library prints no lines and exits successfully.
+
+`--list` builds rustdoc's JSON output on demand with
+`cargo rustdoc --locked --manifest-path <manifest> --lib -- -Z unstable-options --output-format json`,
+so it needs a nightly toolchain with rustdoc.
+It runs under the crate's entry lock and writes no generated script.
+`--release`,
+a function name and argument words are refused alongside `--list`.
+
+Before deserializing the whole document,
+the command reads the JSON's top-level `format_version`
+and compares it with `rustdoc_types::FORMAT_VERSION` from the `rustdoc-types` crate it was built with.
+On a mismatch it exits nonzero without printing a partial list,
+naming both versions and both fixes:
+update the `rustdoc-types` dependency floor and lock to a release with the JSON's format version,
+or select a nightly toolchain whose rustdoc emits the crate's format version.
+When the versions match but parsing still fails,
+the serde error is reported instead.
+A rustdoc build failure,
+such as invalid crate source,
+exits nonzero with Cargo's diagnostics and no list output.
 
 ### Argument words
 
@@ -251,14 +288,26 @@ lock cleanup and stale-lock messages,
 the snapshot fast path,
 `cargo-shadow`-free and in-repository paths,
 crate Cargo config and build directories,
-release builds and refusal paths.
+release builds,
+refusal paths,
+and `--list` over direct functions,
+module paths,
+aliases,
+glob re-exports,
+external re-exports,
+excluded methods and traits,
+a renamed library,
+an empty library,
+a broken rustdoc build,
+and format-version mismatch and parse-failure boundaries.
 
 ## Status
 
 Unapproved and non-final (rule `SGO`).
 Written by Pi on 2026-12-19;
 revised after a Claude Sonnet gate review on 2026-12-19;
-no cross-vendor reviewer has read this revision.
+`--list` added by Pi on 2026-12-19.
+No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
 macOS and Windows were not run here.

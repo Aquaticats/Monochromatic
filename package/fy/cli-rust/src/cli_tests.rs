@@ -44,7 +44,8 @@ fn the_positional_arguments_and_release_flag_are_read() {
     ])
     .expect("the listed arguments are valid");
     assert_eq!(parsed.crate_argument, PathBuf::from("crate/Cargo.toml"));
-    assert_eq!(parsed.function, "module::function");
+    assert!(!parsed.list);
+    assert_eq!(parsed.function, Some(String::from("module::function")));
     assert_eq!(
         parsed.words,
         vec![String::from("first"), String::from("second")]
@@ -92,4 +93,43 @@ fn a_crate_and_function_are_required_and_release_defaults_to_false() {
     assert!(parsed.words.is_empty());
     assert!(Cli::try_parse_from(["rust-cli-fy", "crate"]).is_err());
     assert!(Cli::try_parse_from(["rust-cli-fy"]).is_err());
+}
+
+/// What:
+///     Checks that `--list` reads the crate alone and leaves function and words absent.
+/// Why:
+///     Listing the public functions takes no function name or call arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list'])).toMatchObject({ list: true, function: undefined, words: [] });
+/// ```
+#[test]
+fn list_reads_only_the_crate() {
+    let parsed: Cli = Cli::try_parse_from(["rust-cli-fy", "crate", "--list"])
+        .expect("--list with a crate is valid");
+    assert!(parsed.list);
+    assert_eq!(parsed.crate_argument, PathBuf::from("crate"));
+    assert!(parsed.function.is_none());
+    assert!(parsed.words.is_empty());
+    assert!(!parsed.release);
+}
+
+/// What:
+///     Checks that `--list` refuses a function name,
+///     argument words and `--release`.
+/// Why:
+///     A listing has no function to call,
+///     no words to pass and no build profile to choose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list', 'function'])).toThrow();
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list', '--release'])).toThrow();
+/// ```
+#[test]
+fn list_refuses_function_words_and_release() {
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "function"]).is_err());
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "--release"]).is_err());
+    assert!(Cli::try_parse_from(["rust-cli-fy", "--list"]).is_err());
 }

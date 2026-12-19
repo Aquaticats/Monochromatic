@@ -191,8 +191,13 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     // ```ts
     // const value = step(); // throws CliError instead of returning early
     // ```
-    validate_function_path(&cli.function)?;
-    // `&cli.function` lends the parsed function path to the validator without moving it.
+    // `as_deref` borrows the optional function path as text; clap requires it unless `--list` is given.
+    let function: &str = cli
+        .function
+        .as_deref()
+        .expect("clap requires FUNCTION unless --list is given");
+    validate_function_path(function)?;
+    // `function` is borrowed from the parsed command line for the generated call.
     let target: CrateTarget = locate_crate(&cli.crate_argument)?;
     // The called crate's lock is read before any entry file is created,
     // so a missing lock refuses without leaving a guard file behind.
@@ -215,7 +220,7 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
         package_name: &target.package_name,
         library_name: &target.library_name,
         crate_directory,
-        function_path: &cli.function,
+        function_path: function,
         word_count: cli.words.len(),
     };
     let source: String = render_generated_program(&generated);
