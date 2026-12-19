@@ -349,6 +349,14 @@ The template holds the pinned toolchain,
 the checkout and its ignored build folders:
 a run boots from the template when it exists,
 then replaces it with the run's root before destroying its machine.
+The preparation links the static podman archive's binaries and its
+`usr/local/lib/podman` helpers
+(`conmon`,
+`netavark`,
+`aardvark-dns`,
+`rootlessport`,
+`catatonit`),
+so a package's container fallback finds a working `conmon`.
 When the command names Android or Gradle work,
 the preparation installs the locked Android SDK and JDK from `chromapm.lock.json`,
 checking each archive against the lock's SHA-256 digest,

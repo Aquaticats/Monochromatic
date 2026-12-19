@@ -645,8 +645,8 @@ files in its `pants-compare.json`.
 `package/nested-wayland-session/cli` is committed too:
 its normal comparison matched `task-run` on every emitted task in exit status and files,
 its build-context temporary files run on tmpfs for an overlay root,
-and its `release` and `release:wait` targets stay manual with probes matching the command and arguments
-while reporting only the runner environment difference.
+and its `release` and `release:wait` targets stay manual with probes matching command, arguments and environment
+with nothing created or published.
 `package/crate-release/cli` stays on `task-run`:
 its release tasks' probe differs in `PATH` and Git environment variables
 that the commands they spawn read,

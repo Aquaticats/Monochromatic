@@ -72,6 +72,7 @@ The gate's two image builds now call
 `podmanBuildEnvironment()` in `package/git-policy/cli/bin/native-verification-process.ts` from
 `buildDerivedImage` in `package/git-policy/cli/bin/native-test-base.ts` and `buildTheTestImage` in
 `package/git-policy/cli/bin/native-rented-gate-images.ts`.
+`package/nested-wayland-session/cli` sets it on its two `podman build` calls as well.
 
 Tradeoff:
 the build's temporary files use shared memory (8 GiB on the tested Beam machine),
