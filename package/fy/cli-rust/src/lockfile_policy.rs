@@ -28,7 +28,7 @@ use crate::error::CliError;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { Map } from 'std/collections';
+/// // Built in, so there is nothing to import: Map.
 /// ```
 use std::collections::BTreeMap;
 /// What:
@@ -52,7 +52,7 @@ use std::path::Path;
 /// ```ts
 /// type LockPackage = { name: string; version: string; source: string | undefined };
 /// ```
-#[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd)]
+#[derive(Debug, Eq, Ord, PartialEq, PartialOrd)]
 pub(crate) struct LockPackage {
     /// Cargo package name.
     name: String,
@@ -150,6 +150,36 @@ pub(crate) fn parse_lockfile(
 }
 
 /// What:
+///     `lockfile_has_generated_root` reports whether a lockfile holds the script's root package record.
+/// Why:
+///     The fast path must re-resolve when an old entry lock names a different script package.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function lockfileHasGeneratedRoot(text: string, rootName: string): boolean {
+///   try { return parseLockfile(text).some(p => p.name === rootName && p.version === '0.0.0' && p.source === undefined); }
+///   catch { return false; }
+/// }
+/// ```
+pub(crate) fn lockfile_has_generated_root(
+    text: &str,
+    path: &Path,
+    root_name: &str,
+) -> bool {
+    // A malformed entry lock is not trusted; the caller re-resolves it.
+    let packages = match parse_lockfile(text, path) {
+        Ok(packages) => packages,
+        Err(_) => return false,
+    };
+    for package in packages {
+        if package.name == root_name && package.version == "0.0.0" && package.source.is_none() {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
 ///     `verify_generated_lock_matches_source` accepts the generated root package and rejects any other difference.
 /// Why:
 ///     The copied lock governs every dependency version the generated call builds.
@@ -198,7 +228,7 @@ pub(crate) fn verify_generated_lock_matches_source(
             }
             _ => {
                 return Err(CliError::new(format!(
-                    "the generated Cargo.lock resolved {} {} ({}), which is not pinned in the called crate's Cargo.lock",
+                    "the generated Cargo.lock resolved {} {} ({}), which is not pinned in the called crate's Cargo.lock; update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, or restore the dependency it pins, then retry",
                     package.name,
                     package.version,
                     package.source.as_deref().unwrap_or("path package")

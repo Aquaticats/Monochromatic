@@ -25,6 +25,10 @@
 //!   parses Cargo.lock files and checks generated dependency versions against the crate's lock.
 //! - `entry_files.rs`:
 //!   names the entry files under the crate target and writes and locks them.
+//! - `run_program.rs`:
+//!   names the built binary,
+//!   starts it,
+//!   and explains Cargo build failures.
 //! - `run_call.rs`:
 //!   runs one call from lookup through the build to the built program's exit status.
 //! - `main.rs`:
@@ -118,6 +122,18 @@ mod lockfile_policy;
 /// import { runCall } from './run_call.ts';
 /// ```
 mod run_call;
+/// What:
+///     Names the generated binary,
+///     starts it while holding its entry lock,
+///     and explains build failures.
+/// Why:
+///     Starting the program and translating Cargo failures sit beside the call runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGeneratedBinary } from './run_program.ts';
+/// ```
+mod run_program;
 /// What:
 ///     Escapes paths for TOML strings.
 /// Why:

@@ -455,8 +455,8 @@ fn a_source_edit_takes_effect_on_the_next_call() {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(runTool(folder, ['--release', manifest, 'value']).stdout).toBe('9\n');
-/// expect(existsSync(join(folder, 'target/release/rust_cli_fy_call'))).toBe(true);
-/// expect(existsSync(join(folder, 'target/debug/rust_cli_fy_call'))).toBe(false);
+/// expect(profileHasGeneratedBinary('target/release')).toBe(true);
+/// expect(profileHasGeneratedBinary('target/debug')).toBe(false);
 /// ```
 #[test]
 fn release_builds_and_runs_the_release_profile() {
@@ -483,14 +483,42 @@ fn release_builds_and_runs_the_release_profile() {
     );
     assert_eq!(String::from_utf8_lossy(&output.stdout), "9\n");
     assert!(
-        folder
-            .path()
-            .join("target/release/rust_cli_fy_call")
-            .exists(),
+        profile_has_generated_binary(&folder.path().join("target/release")),
         "the release binary was built under the crate target"
     );
     assert!(
-        !folder.path().join("target/debug/rust_cli_fy_call").exists(),
+        !profile_has_generated_binary(&folder.path().join("target/debug")),
         "the debug profile was not used"
     );
+}
+
+/// What:
+///     Reports whether a profile folder holds a generated call binary.
+/// Why:
+///     The unique script stem includes the entry hash,
+///     so the release control looks for the prefix.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function profileHasGeneratedBinary(dir: string): boolean {
+///   return existsSync(dir) && readdirSync(dir).some(name => name.startsWith('rust_cli_fy_call_') && !name.endsWith('.d'));
+/// }
+/// ```
+fn profile_has_generated_binary(profile_folder: &Path) -> bool {
+    let entries = match fs::read_dir(profile_folder) {
+        Ok(entries) => entries,
+        Err(_) => return false,
+    };
+    for entry in entries {
+        let path = entry.expect("read profile entry").path();
+        let name: String = path
+            .file_name()
+            .expect("profile entry has a name")
+            .to_string_lossy()
+            .into_owned();
+        if name.starts_with("rust_cli_fy_call_") && !name.ends_with(".d") && path.is_file() {
+            return true;
+        }
+    }
+    return false;
 }

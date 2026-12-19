@@ -69,10 +69,14 @@ pub(crate) struct GeneratedCall<'a> {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function renderGeneratedProgram(call: GeneratedCall): string {
-///   return TEMPLATE
-///     .replace('__DEPENDENCY__', `${call.packageName} = { path = "${escapeTomlString(call.crateDirectory)}" }`)
-///     .replace('__ARGUMENTS__', argumentLines)
-///     .replace('__CALL__', callExpression);
+///   let output = '';
+///   let rest = TEMPLATE;
+///   for (const [marker, replacement] of REPLACEMENTS) {
+///     const [before, after] = rest.splitOnce(marker);
+///     output += before + replacement;
+///     rest = after;
+///   }
+///   return output + rest;
 /// }
 /// ```
 pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
@@ -103,11 +107,26 @@ pub(crate) fn render_generated_program(call: &GeneratedCall<'_>) -> String {
             argument_names.join(", ")
         )
     };
-    // `replace` fills each placeholder once; the template holds each marker once.
-    return PROGRAM_TEMPLATE
-        .replace("__RUST_CLI_FY_DEPENDENCY__", &dependency)
-        .replace("__RUST_CLI_FY_ARGUMENTS__", &argument_lines)
-        .replace("__RUST_CLI_FY_CALL__", &call_expression);
+    // Fill each placeholder in one pass over the template so a path containing a marker
+    // cannot be substituted a second time.
+    let mut output: String = String::new();
+    let mut remaining: &str = PROGRAM_TEMPLATE;
+    let replacements: [(&str, &str); 3] = [
+        ("__RUST_CLI_FY_DEPENDENCY__", dependency.as_str()),
+        ("__RUST_CLI_FY_ARGUMENTS__", argument_lines.as_str()),
+        ("__RUST_CLI_FY_CALL__", call_expression.as_str()),
+    ];
+    for (marker, replacement) in replacements {
+        // `split_once` finds the marker in the template only, never inside an inserted value.
+        let (before, after) = remaining
+            .split_once(marker)
+            .expect("the generated program template holds each placeholder once");
+        output.push_str(before);
+        output.push_str(replacement);
+        remaining = after;
+    }
+    output.push_str(remaining);
+    return output;
 }
 
 /// The controls of this file,

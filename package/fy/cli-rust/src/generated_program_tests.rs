@@ -91,3 +91,28 @@ fn a_crate_directory_with_quotes_and_backslashes_is_escaped() {
     });
     assert!(source.contains("path = \"/tmp/with\\\\slash\\\"quote\""));
 }
+
+/// What:
+///     Checks that placeholder text inside the crate folder is inserted literally,
+///     not replaced again.
+/// Why:
+///     A folder named like a template marker must not corrupt the generated manifest or call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const source = renderGeneratedProgram({ crateDirectory: '/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__', ... });
+/// expect(source).toContain('path = "/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__"');
+/// expect(source).toContain('let result = quoted::value();');
+/// ```
+#[test]
+fn marker_text_in_the_crate_folder_is_not_substituted_again() {
+    let source: String = render_generated_program(&GeneratedCall {
+        package_name: "quoted",
+        library_name: "quoted",
+        crate_directory: "/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__",
+        function_path: "value",
+        word_count: 0,
+    });
+    assert!(source.contains("path = \"/tmp/__RUST_CLI_FY_ARGUMENTS__/__RUST_CLI_FY_CALL__\""));
+    assert!(source.contains("let result = quoted::value();"));
+}

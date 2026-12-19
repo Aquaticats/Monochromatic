@@ -175,6 +175,37 @@ fn an_unpinned_or_changed_dependency_is_refused() {
 }
 
 /// What:
+///     Checks that the fast-path root check recognizes only a record with the script's name and version.
+/// Why:
+///     An old entry lock with a different script root must force Cargo resolution again.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(lockfileHasGeneratedRoot(rootLock, 'root')).toBe(true);
+/// expect(lockfileHasGeneratedRoot(oldRootLock, 'root')).toBe(false);
+/// ```
+#[test]
+fn the_fast_root_check_names_the_scripts_root_record() {
+    let root_lock: String =
+        String::from("version = 4\n\n[[package]]\nname = \"root\"\nversion = \"0.0.0\"\n");
+    assert!(lockfile_has_generated_root(
+        &root_lock,
+        Path::new("Cargo.lock"),
+        "root"
+    ));
+    assert!(!lockfile_has_generated_root(
+        &root_lock,
+        Path::new("Cargo.lock"),
+        "other_root"
+    ));
+    assert!(!lockfile_has_generated_root(
+        "version = 4\n",
+        Path::new("Cargo.lock"),
+        "root"
+    ));
+}
+
+/// What:
 ///     Checks that a generated lock without exactly one root record is refused.
 /// Why:
 ///     The verifier must know which generated record is the script's own package.

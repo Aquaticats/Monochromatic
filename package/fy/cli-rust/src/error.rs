@@ -98,14 +98,3 @@ impl Display for CliError {
         return formatter.write_str(&self.message);
     }
 }
-
-/// What:
-///     `impl std::error::Error` marks the failure as a standard error.
-/// Why:
-///     Callers can carry it through `Box<dyn Error>` and other error tooling.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Error already is the standard error class.
-/// ```
-impl std::error::Error for CliError {}

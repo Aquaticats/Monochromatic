@@ -45,16 +45,12 @@ pub(crate) fn validate_function_path(function: &str) -> Result<(), CliError> {
                 "invalid function path {function:?}: a `::` separator has an empty side"
             )));
         }
-        // `chars().next()` yields the segment's first character; the match handles an empty segment.
+        // `chars().next()` yields the segment's first character; the empty check above guarantees one.
         let mut characters = segment.chars();
-        let first: char = match characters.next() {
-            Some(first) => first,
-            None => {
-                return Err(CliError::new(format!(
-                    "invalid function path {function:?}: segment {segment:?} is empty"
-                )));
-            }
-        };
+        // `expect` states the invariant: a non-empty string has a first character.
+        let first: char = characters
+            .next()
+            .expect("a checked non-empty segment has a first character");
         // Rust identifiers start with a letter or underscore, never a digit.
         if !(first == '_' || first.is_alphabetic()) {
             return Err(CliError::new(format!(

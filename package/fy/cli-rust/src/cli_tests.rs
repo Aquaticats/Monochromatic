@@ -53,6 +53,27 @@ fn the_positional_arguments_and_release_flag_are_read() {
 }
 
 /// What:
+///     Checks that words beginning with `-`,
+///     including negative numbers,
+///     are parsed as words.
+/// Why:
+///     A caller must not need a `--` separator for a negative number or a dash-led string.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', 'f', '-5', '--odd']).words).toEqual(['-5', '--odd']);
+/// ```
+#[test]
+fn hyphen_led_words_and_negative_numbers_are_words() {
+    let parsed: Cli = Cli::try_parse_from(["rust-cli-fy", "crate", "function", "-5", "--odd"])
+        .expect("hyphen-led words are accepted as words");
+    assert_eq!(
+        parsed.words,
+        vec![String::from("-5"), String::from("--odd")]
+    );
+}
+
+/// What:
 ///     Checks that missing required arguments are refused and `--release` defaults to false.
 /// Why:
 ///     The command needs a crate and a function,

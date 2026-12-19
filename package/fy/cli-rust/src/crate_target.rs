@@ -93,17 +93,20 @@ pub(crate) struct CrateTarget {
 /// What:
 ///     `locate_crate` resolves the positional crate argument.
 /// Why:
-///     An existing path or path-looking word is a manifest or crate folder;
-///     any other word is a package name looked up in the current Cargo workspace.
+///     A path looks like a path by its shape;
+///     a bare word is tried in the current Cargo workspace first,
+///     and an existing folder falls back to path lookup when no package has that name.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function locateCrate(argument: string): CrateTarget {
-///   return looksLikePath(argument) ? locateByPath(argument) : locateInWorkspace(argument);
+///   if (looksLikePath(argument)) return locateByPath(argument);
+///   try { return locateInWorkspace(argument); }
+///   catch (error) { if (existsSync(argument)) return locateByPath(argument); throw error; }
 /// }
 /// ```
 pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
-    // Existing paths and words with separators are paths; a bare word is a package name.
+    // Words with path shape are paths immediately.
     if looks_like_path(argument) {
         return locate_by_path(argument);
     }
@@ -111,39 +114,54 @@ pub(crate) fn locate_crate(argument: &Path) -> Result<CrateTarget, CliError> {
     let package_name: &str = match argument.to_str() {
         Some(name) => name,
         None => {
+            if argument.exists() {
+                return locate_by_path(argument);
+            }
             return Err(CliError::new(format!(
                 "crate argument {} is not valid UTF-8",
                 argument.display()
             )));
         }
     };
-    return locate_in_current_workspace(package_name);
+    // A workspace package wins over a same-named folder in the current directory.
+    match locate_in_current_workspace(package_name) {
+        Ok(target) => return Ok(target),
+        Err(error) => {
+            if argument.exists() {
+                return locate_by_path(argument);
+            }
+            return Err(error);
+        }
+    }
 }
 
 /// What:
-///     `looks_like_path` says whether the crate word names a path on disk.
+///     `looks_like_path` says whether the crate word has path shape.
 /// Why:
-///     A bare package name may be looked up in the current workspace;
-///     everything else is treated as a path so mistakes name the missing path.
+///     A bare word may name a workspace package even when a same-named folder exists;
+///     separators,
+///     absolute paths,
+///     `.` and `..`,
+///     and `.toml` names always mean paths.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function looksLikePath(argument: string): boolean {
-///   return existsSync(argument) || argument.includes('/') || argument.endsWith('.toml');
+///   return isAbsolute(argument) || argument.includes('/') || argument.endsWith('.toml');
 /// }
 /// ```
 fn looks_like_path(argument: &Path) -> bool {
-    // An existing file, folder or link is always a path.
-    if argument.exists() {
+    // An absolute path always names a path on disk.
+    if argument.is_absolute() {
         return true;
     }
     // More than one component means a separator appeared in the word.
     if argument.components().count() > 1 {
         return true;
     }
-    // A `.toml` word is a manifest path even when the file is missing.
+    // `.`, `..` and a `.toml` word are path spellings even when the file is missing.
     if let Some(text) = argument.to_str()
-        && text.ends_with(".toml")
+        && (text == "." || text == ".." || text.ends_with(".toml"))
     {
         return true;
     }
@@ -303,6 +321,16 @@ fn crate_target_from_package(
             )));
         }
     };
+    // Cargo expands braces in a config value, so a path holding one cannot reach the lockfile option.
+    let crate_directory_text: String = crate_directory.to_string_lossy().into_owned();
+    for brace in ['{', '}'] {
+        if crate_directory_text.contains(brace) {
+            return Err(CliError::new(format!(
+                "the crate path {} contains `{brace}`, which Cargo expands in its config values and gives no way to pass to its lockfile option; move or rename the crate folder and retry",
+                crate_directory.display()
+            )));
+        }
+    }
     // A normal library target has kind `lib`; some manifests declare `rlib` directly.
     let mut found_library = None;
     for target in &package.targets {

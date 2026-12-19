@@ -12,14 +12,12 @@
 
 /// What:
 ///     `fs` writes fixture manifests and sources and creates fixture folders.
-///     `TempDir` is a disposable folder removed when it is dropped.
 /// Why:
 ///     Each test writes its own crates and leaves no fixture behind on failure.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { mkdirSync, writeFileSync } from 'node:fs';
-/// import { mkdtempSync } from 'node:fs';
 /// ```
 use std::fs;
 /// What:
@@ -36,9 +34,9 @@ use std::path::{
     PathBuf,
 };
 /// What:
-///     `Command` and `Output` start the built tool and read its streams and status.
-///     `Stdio` is not used here;
-///     the parent captures both streams.
+///     `Command` starts the built tool or Cargo,
+///     and `Output` holds the captured stdout,
+///     stderr and status.
 /// Why:
 ///     The tests are real invocations of the built command.
 ///
@@ -134,6 +132,27 @@ pub(crate) fn make_standalone_crate(
     source: &str,
 ) -> TempDir {
     let folder: TempDir = fixture_folder(label);
+    // Create the crate in the disposable fixture folder.
+    make_standalone_crate_at(folder.path(), package_name, library_name, source);
+    return folder;
+}
+
+/// What:
+///     Writes a standalone library crate's manifest and source at a chosen folder and generates its lock.
+/// Why:
+///     Controls for unusual folder names and crate config need a chosen crate directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeStandaloneCrateAt(folder: string, packageName: string, libName: string | undefined, source: string): string
+/// ```
+pub(crate) fn make_standalone_crate_at(
+    folder: &Path,
+    package_name: &str,
+    library_name: Option<&str>,
+    source: &str,
+) -> PathBuf {
+    fs::create_dir_all(folder).expect("create the fixture crate folder");
     let library_section: String = match library_name {
         Some(name) => format!("\n[lib]\nname = \"{name}\"\n"),
         None => String::new(),
@@ -141,11 +160,12 @@ pub(crate) fn make_standalone_crate(
     let manifest: String = format!(
         "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n{library_section}"
     );
-    fs::write(folder.path().join("Cargo.toml"), manifest).expect("write the fixture Cargo.toml");
-    fs::create_dir_all(folder.path().join("src")).expect("create the fixture src folder");
-    fs::write(folder.path().join("src/lib.rs"), source).expect("write the fixture library source");
-    generate_lockfile(&folder.path().join("Cargo.toml"));
-    return folder;
+    let manifest_path: PathBuf = folder.join("Cargo.toml");
+    fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
+    fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
+    fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
+    generate_lockfile(&manifest_path);
+    return manifest_path;
 }
 
 /// What:
@@ -184,18 +204,45 @@ pub(crate) fn make_workspace_with_member(
     package_name: &str,
     source: &str,
 ) -> TempDir {
+    return make_workspace_with_members(label, &[(package_name, source)]);
+}
+
+/// What:
+///     Writes a fixture workspace with named member library crates and generates its root Cargo.lock.
+/// Why:
+///     Controls for workspace lookup,
+///     unique member binaries and concurrent member calls need several members.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeWorkspaceWithMembers(label: string, members: [name: string, source: string][]): TempDir
+/// ```
+pub(crate) fn make_workspace_with_members(
+    label: &str,
+    members: &[(&str, &str)],
+) -> TempDir {
     let folder: TempDir = fixture_folder(label);
-    let workspace_manifest: String =
-        String::from("[workspace]\nmembers = [\"member\"]\nresolver = \"3\"\n");
+    let mut member_names: Vec<String> = Vec::new();
+    for (name, _) in members {
+        member_names.push(format!("\"{name}\""));
+    }
+    let workspace_manifest: String = format!(
+        "[workspace]\nmembers = [{}]\nresolver = \"3\"\n",
+        member_names.join(", ")
+    );
     fs::write(folder.path().join("Cargo.toml"), workspace_manifest)
         .expect("write the workspace Cargo.toml");
-    let member_folder: PathBuf = folder.path().join("member");
-    fs::create_dir_all(member_folder.join("src")).expect("create the member src folder");
-    let member_manifest: String =
-        format!("[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n");
-    fs::write(member_folder.join("Cargo.toml"), member_manifest)
-        .expect("write the member Cargo.toml");
-    fs::write(member_folder.join("src/lib.rs"), source).expect("write the member library source");
+    for (package_name, source) in members {
+        let member_folder: PathBuf = folder.path().join(package_name);
+        fs::create_dir_all(member_folder.join("src")).expect("create the member src folder");
+        let member_manifest: String = format!(
+            "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"
+        );
+        fs::write(member_folder.join("Cargo.toml"), member_manifest)
+            .expect("write the member Cargo.toml");
+        fs::write(member_folder.join("src/lib.rs"), source)
+            .expect("write the member library source");
+    }
     generate_lockfile(&folder.path().join("Cargo.toml"));
     return folder;
 }

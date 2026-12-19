@@ -315,7 +315,9 @@ fn an_invalid_function_path_is_refused_before_building() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(output.stderr).toContain('cannot read the called crate\'s Cargo.lock');
+/// expect(output.stderr).toContain('has no Cargo.lock');
+/// expect(output.stderr).toContain('cargo generate-lockfile');
+/// expect(existsSync(join(folder, 'target/rust-cli-fy'))).toBe(false);
 /// ```
 #[test]
 fn a_crate_without_a_cargo_lock_is_refused() {
@@ -336,8 +338,16 @@ fn a_crate_without_a_cargo_lock_is_refused() {
     assert_eq!(String::from_utf8_lossy(&output.stdout), "");
     let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
     assert!(
-        stderr.contains("cannot read the called crate's Cargo.lock"),
+        stderr.contains("has no Cargo.lock"),
         "the refusal names the missing lockfile: {stderr}"
+    );
+    assert!(
+        stderr.contains("cargo generate-lockfile"),
+        "the refusal gives the lockfile fix: {stderr}"
+    );
+    assert!(
+        !folder.path().join("target/rust-cli-fy").exists(),
+        "no entry guard was created before the lock check"
     );
 }
 

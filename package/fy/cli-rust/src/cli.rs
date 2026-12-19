@@ -57,7 +57,7 @@ use std::path::PathBuf;
 /// ```ts
 /// type Cli = { crateArgument: string; function: string; words: string[]; release: boolean };
 /// ```
-#[derive(Debug, Parser, PartialEq)]
+#[derive(Debug, Parser)]
 #[command(
     name = "rust-cli-fy",
     version,
@@ -109,6 +109,8 @@ pub struct Cli {
     ///     Its sibling `&[String]` would only borrow a list.
     /// Why:
     ///     The compiler infers each word's target type from the called function's signature.
+    ///     A word may begin with `-`,
+    ///     so negative numbers need no `--` separator.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -117,6 +119,7 @@ pub struct Cli {
     /// ```
     #[arg(
         value_name = "WORD",
+        allow_hyphen_values = true,
         help = "Argument word converted to the function's parameter type by the compiler",
         long_help = None
     )]

@@ -21,7 +21,7 @@
 use super::*;
 
 /// What:
-///     Checks that existing paths,
+///     Checks that absolute paths,
 ///     paths with separators and `.toml` names count as paths.
 /// Why:
 ///     A missing manifest must report the missing path,
@@ -31,12 +31,14 @@ use super::*;
 /// ```ts
 /// expect(looksLikePath('missing/Cargo.toml')).toBe(true);
 /// expect(looksLikePath('Cargo.toml')).toBe(true);
+/// expect(looksLikePath('missing/plain-folder')).toBe(true);
 /// ```
 #[test]
-fn existing_paths_separators_and_toml_names_are_paths() {
+fn absolute_paths_separators_and_toml_names_are_paths() {
     assert!(looks_like_path(Path::new(env!("CARGO_MANIFEST_DIR"))));
     assert!(looks_like_path(Path::new("missing/Cargo.toml")));
     assert!(looks_like_path(Path::new("Cargo.toml")));
+    assert!(looks_like_path(Path::new("missing/plain-folder")));
 }
 
 /// What:

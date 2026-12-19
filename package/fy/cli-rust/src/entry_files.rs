@@ -32,19 +32,6 @@ use crate::crate_target::CrateTarget;
 /// ```
 use crate::error::CliError;
 /// What:
-///     `flock` and `FlockOperation` take and name an advisory file lock.
-/// Why:
-///     Two calls on the same entry must not write or build over each other.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { flock, FlockOperation } from 'rustix/fs';
-/// ```
-use rustix::fs::{
-    FlockOperation,
-    flock,
-};
-/// What:
 ///     `Sha256` hashes the canonical manifest path into the entry folder name.
 ///     Its sibling `Sha512` is longer and equally collision resistant but not needed.
 /// Why:
@@ -87,10 +74,12 @@ use std::fs::{
     OpenOptions,
 };
 /// What:
-///     `ErrorKind` classifies a failed read as a missing file or another error.
+///     `io` is the standard input/output module,
+///     holding the `ErrorKind` values and the `Write` trait used here.
+///     Its sibling shape calls free functions such as `std::io::copy`.
 /// Why:
-///     A missing entry file is created;
-///     an unreadable one is an error.
+///     `io::ErrorKind::NotFound` tells a missing entry file apart from an unreadable one,
+///     and `Write` provides `write_all` and `flush`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -115,25 +104,16 @@ use std::path::{
 };
 
 /// What:
-///     `SCRIPT_FILE_NAME` is the generated Cargo script's file name.
+///     `SCRIPT_NAME_PREFIX` starts the generated script's unique file and package name.
 /// Why:
-///     Cargo script derives the root package and binary name from its file stem.
+///     Cargo script derives the root package and binary name from the file stem,
+///     and the entry hash in the stem keeps workspace members on different binaries.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const SCRIPT_FILE_NAME = 'rust_cli_fy_call.rs';
+/// const SCRIPT_NAME_PREFIX = 'rust_cli_fy_call_';
 /// ```
-pub(crate) const SCRIPT_FILE_NAME: &str = "rust_cli_fy_call.rs";
-/// What:
-///     `SCRIPT_PACKAGE_NAME` is the generated root package and binary name Cargo derives.
-/// Why:
-///     Lockfile checks skip exactly this root package and the built binary uses this name.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const SCRIPT_PACKAGE_NAME = 'rust_cli_fy_call';
-/// ```
-pub(crate) const SCRIPT_PACKAGE_NAME: &str = "rust_cli_fy_call";
+pub(crate) const SCRIPT_NAME_PREFIX: &str = "rust_cli_fy_call_";
 
 /// What:
 ///     The paths of one call entry.
@@ -144,6 +124,7 @@ pub(crate) const SCRIPT_PACKAGE_NAME: &str = "rust_cli_fy_call";
 /// ```ts
 /// type EntryPaths = {
 ///   entryDirectory: string;
+///   scriptPackageName: string;
 ///   scriptPath: string;
 ///   lockPath: string;
 ///   snapshotPath: string;
@@ -153,6 +134,8 @@ pub(crate) const SCRIPT_PACKAGE_NAME: &str = "rust_cli_fy_call";
 pub(crate) struct EntryPaths {
     /// Folder holding this crate's generated call.
     pub(crate) entry_directory: PathBuf,
+    /// Root package and binary name Cargo derives from the script stem.
+    pub(crate) script_package_name: String,
     /// Generated Cargo script.
     pub(crate) script_path: PathBuf,
     /// Copied and resolved Cargo.lock for the script.
@@ -171,21 +154,24 @@ pub(crate) struct EntryPaths {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function entryPaths(target: CrateTarget): EntryPaths {
-///   const hash = sha256(target.manifestPath).slice(0, 64);
+///   const hash = sha256(target.manifestPath);
+///   const scriptName = `rust_cli_fy_call_${hash}`;
 ///   const entry = join(target.targetDirectory, 'rust-cli-fy', hash);
-///   return { entryDirectory: entry, scriptPath: join(entry, 'rust_cli_fy_call.rs'), ... };
+///   return { entryDirectory: entry, scriptPackageName: scriptName, scriptPath: join(entry, `${scriptName}.rs`), ... };
 /// }
 /// ```
 pub(crate) fn entry_paths(target: &CrateTarget) -> EntryPaths {
     // The manifest path identifies the crate even when a workspace shares one target directory.
     let digest: String = sha256_hex(target.manifest_path.as_os_str().as_encoded_bytes());
-    let entry_directory: PathBuf = target.target_directory.join("rust-cli-fy").join(digest);
+    let script_package_name: String = format!("{SCRIPT_NAME_PREFIX}{digest}");
+    let entry_directory: PathBuf = target.target_directory.join("rust-cli-fy").join(&digest);
     return EntryPaths {
-        script_path: entry_directory.join(SCRIPT_FILE_NAME),
+        script_path: entry_directory.join(format!("{script_package_name}.rs")),
         lock_path: entry_directory.join("Cargo.lock"),
         snapshot_path: entry_directory.join("source-Cargo.lock"),
         guard_path: entry_directory.join(".lock"),
         entry_directory,
+        script_package_name,
     };
 }
 
@@ -242,7 +228,7 @@ pub(crate) fn create_entry_directory(paths: &EntryPaths) -> Result<(), CliError>
 /// ```ts
 /// function lockEntry(paths: EntryPaths): File {
 ///   const file = openSync(paths.guardPath, 'a+');
-///   flock(file, FlockOperation.LockExclusive);
+///   file.lock();
 ///   return file;
 /// }
 /// ```
@@ -263,8 +249,8 @@ pub(crate) fn lock_entry(paths: &EntryPaths) -> Result<File, CliError> {
             )));
         }
     };
-    // `LockExclusive` waits until this process is the only writer holding the lock.
-    if let Err(error) = flock(&guard_file, FlockOperation::LockExclusive) {
+    // `File::lock` waits until this process holds the exclusive operating-system file lock.
+    if let Err(error) = guard_file.lock() {
         return Err(CliError::new(format!(
             "cannot lock the call entry {}: {error}",
             paths.guard_path.display()
@@ -281,19 +267,18 @@ pub(crate) fn lock_entry(paths: &EntryPaths) -> Result<File, CliError> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeIfChanged(path: string, content: Uint8Array): boolean {
-///   try { if (readFileSync(path).equals(content)) return false; } catch {}
+/// function writeIfChanged(path: string, content: Uint8Array): void {
+///   try { if (readFileSync(path).equals(content)) return; } catch {}
 ///   writeAtomic(path, content);
-///   return true;
 /// }
 /// ```
 pub(crate) fn write_if_changed(
     path: &Path,
     content: &[u8],
-) -> Result<bool, CliError> {
+) -> Result<(), CliError> {
     // `fs::read` checks whether the existing bytes already match.
     match fs::read(path) {
-        Ok(existing) if existing == content => return Ok(false),
+        Ok(existing) if existing == content => return Ok(()),
         Ok(_) => {}
         Err(error) if error.kind() == io::ErrorKind::NotFound => {}
         Err(error) => {
@@ -304,7 +289,7 @@ pub(crate) fn write_if_changed(
         }
     }
     write_atomic(path, content)?;
-    return Ok(true);
+    return Ok(());
 }
 
 /// What:

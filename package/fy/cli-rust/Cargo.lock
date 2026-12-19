@@ -297,7 +297,6 @@ dependencies = [
  "cargo_metadata",
  "clap",
  "monochromatic-fs-id",
- "rustix",
  "sha2",
  "tempfile",
  "toml",

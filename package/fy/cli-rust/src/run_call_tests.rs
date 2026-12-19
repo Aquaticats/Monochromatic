@@ -1,7 +1,8 @@
 //! What:
 //!     Controls for the built binary's path and starting a missing binary.
 //! Why:
-//!     Debug and release builds sit in separate profile folders under the crate target.
+//!     Debug and release builds sit in separate profile folders under the crate target,
+//!     and each entry's script stem names its own binary.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -63,18 +64,25 @@ fn target() -> CrateTarget {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(binaryPathFor(t, false)).toBe('/target-root/debug/rust_cli_fy_call');
-/// expect(binaryPathFor(t, true)).toBe('/target-root/release/rust_cli_fy_call');
+/// expect(binaryPathFor(t, p, false)).toBe('/target-root/debug/rust_cli_fy_call_<hash>');
+/// expect(binaryPathFor(t, p, true)).toBe('/target-root/release/rust_cli_fy_call_<hash>');
 /// ```
 #[test]
 fn the_binary_path_follows_the_chosen_profile() {
-    assert_eq!(
-        binary_path_for(&target(), false),
-        PathBuf::from("/target-root/debug").join(SCRIPT_PACKAGE_NAME)
+    let crate_target = target();
+    let paths = entry_paths(&crate_target);
+    let binary_name: String = format!(
+        "{}{}",
+        paths.script_package_name,
+        std::env::consts::EXE_SUFFIX
     );
     assert_eq!(
-        binary_path_for(&target(), true),
-        PathBuf::from("/target-root/release").join(SCRIPT_PACKAGE_NAME)
+        binary_path_for(&crate_target, &paths, false),
+        PathBuf::from("/target-root/debug").join(&binary_name)
+    );
+    assert_eq!(
+        binary_path_for(&crate_target, &paths, true),
+        PathBuf::from("/target-root/release").join(binary_name)
     );
 }
 
@@ -85,7 +93,7 @@ fn the_binary_path_follows_the_chosen_profile() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// expect(() => runGeneratedBinary('/missing/bin', [])).toThrow('cannot run');
+/// expect(() => runGeneratedBinary('/missing/bin', [], guard)).toThrow('cannot run');
 /// ```
 #[test]
 fn starting_a_missing_binary_reports_its_path() {
@@ -96,7 +104,9 @@ fn starting_a_missing_binary_reports_its_path() {
         .tempdir_in(&target_directory)
         .expect("make the fixture folder");
     let missing: PathBuf = folder.path().join("missing-binary");
-    let error = run_generated_binary(&missing, &[]).expect_err("the binary does not exist");
+    let guard_path: PathBuf = folder.path().join("guard");
+    let guard = std::fs::File::create(&guard_path).expect("create the guard file");
+    let error = run_generated_binary(&missing, &[], guard).expect_err("the binary does not exist");
     assert!(
         error
             .to_string()

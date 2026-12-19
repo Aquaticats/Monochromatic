@@ -2,10 +2,11 @@
 //!     Runs one plain-word call from crate lookup through the generated program to its exit status.
 //! Why:
 //!     The steps share one entry lock and one sequence:
+//!     check the function path,
 //!     write the script,
 //!     pin its lock,
 //!     build it with Cargo,
-//!     then start the built binary.
+//!     then start the built binary while still holding the entry lock.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -44,11 +45,10 @@ use crate::crate_target::{
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { createEntryDirectory, entryPaths, lockEntry, writeAtomic, writeIfChanged, SCRIPT_PACKAGE_NAME, type EntryPaths } from './entry_files.ts';
+/// import { createEntryDirectory, entryPaths, lockEntry, writeAtomic, writeIfChanged, type EntryPaths } from './entry_files.ts';
 /// ```
 use crate::entry_files::{
     EntryPaths,
-    SCRIPT_PACKAGE_NAME,
     create_entry_directory,
     entry_paths,
     lock_entry,
@@ -100,8 +100,26 @@ use crate::generated_program::{
 /// import { parseLockfile, verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
 /// ```
 use crate::lockfile_policy::{
+    lockfile_has_generated_root,
     parse_lockfile,
     verify_generated_lock_matches_source,
+};
+/// What:
+///     `run_program` names the binary,
+///     starts it,
+///     and explains build failures.
+/// Why:
+///     Lock files and building stay here while program start and failure wording live beside it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { binaryPathFor, buildFailureMessage, nightlyRefusal, runGeneratedBinary } from './run_program.ts';
+/// ```
+use crate::run_program::{
+    binary_path_for,
+    build_failure_message,
+    nightly_cargo_refusal,
+    run_generated_binary,
 };
 /// What:
 ///     `escape_toml_string` protects the lock path inside Cargo's `--config` value.
@@ -114,15 +132,21 @@ use crate::lockfile_policy::{
 /// ```
 use crate::toml_string::escape_toml_string;
 /// What:
-///     `fs` reads the called crate's lockfile and `Path` borrows paths.
+///     `fs` reads the called crate's lockfile,
+///     removes refused entry files and borrows paths,
+///     while `File` is the open entry-lock descriptor kept until the program starts.
 /// Why:
-///     The lock bytes are copied into the entry and compared with the snapshot.
+///     The lock bytes are copied into the entry and compared with the snapshot,
+///     and the guard must stay open while Cargo builds and the binary starts.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFileSync } from 'node:fs';
+/// import { openSync, readFileSync, unlinkSync } from 'node:fs';
 /// ```
-use std::fs;
+use std::fs::{
+    self,
+    File,
+};
 /// What:
 ///     `Path` is a borrowed path and `PathBuf` owns one.
 /// Why:
@@ -161,12 +185,23 @@ use std::process::{
 /// function runCall(cli: Cli): number { ... }
 /// ```
 pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
-    let target: CrateTarget = locate_crate(&cli.crate_argument)?;
+    // What:     `?` returns early from `run_call` when the called step returns `Err`.
+    // Why:      Each failing step already built a plain message for standard error.
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // const value = step(); // throws CliError instead of returning early
+    // ```
     validate_function_path(&cli.function)?;
+    // `&cli.function` lends the parsed function path to the validator without moving it.
+    let target: CrateTarget = locate_crate(&cli.crate_argument)?;
+    // The called crate's lock is read before any entry file is created,
+    // so a missing lock refuses without leaving a guard file behind.
+    let source_lock: Vec<u8> = read_source_lock(&target)?;
+    // `&target` lends the crate facts to build the entry paths; `paths` owns the entry file paths.
     let paths: EntryPaths = entry_paths(&target);
     create_entry_directory(&paths)?;
-    // `lock_entry` returns the open file; the guard stays alive until dropped after the build.
-    let guard = lock_entry(&paths)?;
+    // `lock_entry` returns the open file; the guard stays held until the binary has started.
+    let guard: File = lock_entry(&paths)?;
     let crate_directory: &str = match target.crate_directory.to_str() {
         Some(text) => text,
         None => {
@@ -186,55 +221,132 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let source: String = render_generated_program(&generated);
     // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
     write_if_changed(&paths.script_path, source.as_bytes())?;
-    ensure_lockfile(&target, &paths)?;
+    // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
+    ensure_lockfile(&target, &paths, &source_lock)?;
+    // `&target` and `&paths` lend the build inputs; `?` returns a build error before starting.
     build_generated_call(&target, &paths, cli.release)?;
-    // Release the entry lock before the called program runs.
-    drop(guard);
-    let binary_path: PathBuf = binary_path_for(&target, cli.release);
-    return run_generated_binary(&binary_path, &cli.words);
+    // `&target` and `&paths` lend the path inputs; the returned binary path is owned.
+    let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
+    // The guard moves into the start helper, which releases it after `spawn` returns.
+    return run_generated_binary(&binary_path, &cli.words, guard);
+}
+
+/// What:
+///     `read_source_lock` reads the called crate's workspace Cargo.lock before entry setup.
+/// Why:
+///     A missing or unreadable lock is refused with a fix before any entry guard file is created.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function readSourceLock(target: CrateTarget): Uint8Array {
+///   try { return readFileSync(target.workspaceLockPath); }
+///   catch (error) { throw new Error(`... run \`cargo generate-lockfile\` ...`); }
+/// }
+/// ```
+fn read_source_lock(target: &CrateTarget) -> Result<Vec<u8>, CliError> {
+    // `fs::read` reads the whole lockfile or reports the operating system error.
+    match fs::read(&target.workspace_lock_path) {
+        Ok(bytes) => return Ok(bytes),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return Err(CliError::new(format!(
+                "the called crate at {} has no Cargo.lock; run `cargo generate-lockfile` there (or in its workspace root) and retry",
+                target.crate_directory.display()
+            )));
+        }
+        Err(error) => {
+            return Err(CliError::new(format!(
+                "cannot read the called crate's Cargo.lock at {}: {error}; check its permissions or run `cargo generate-lockfile` there and retry",
+                target.workspace_lock_path.display()
+            )));
+        }
+    }
 }
 
 /// What:
 ///     `ensure_lockfile` copies the called crate's lock and verifies Cargo resolved no other version.
 /// Why:
-///     The generated call stays inside the lock versions the crate's own policy already trusts.
+///     The generated call stays inside the lock versions the crate's own policy already trusts,
+///     and a refused verification leaves neither a copied lock nor a snapshot a later call could trust.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ensureLockfile(target: CrateTarget, paths: EntryPaths): void {
-///   const source = readFileSync(target.workspaceLockPath);
+/// function ensureLockfile(target: CrateTarget, paths: EntryPaths, source: Uint8Array): void {
 ///   if (readFileSync(paths.snapshotPath) equals source && exists(paths.lockPath)) return;
-///   writeAtomic(paths.lockPath, source);
-///   runMetadataUpdate(target, paths);
-///   verify(parse(source), parse(paths.lockPath));
-///   writeAtomic(paths.snapshotPath, source);
+///   const result = (() => {
+///     unlinkSync(paths.snapshotPath); // ignore missing
+///     writeAtomic(paths.lockPath, source);
+///     runMetadataUpdate(target, paths);
+///     verify(parse(source), parse(paths.lockPath));
+///     writeAtomic(paths.snapshotPath, source);
+///   })();
+///   if (result failed) { clearEntryLock(paths); throw result; }
 /// }
 /// ```
 fn ensure_lockfile(
     target: &CrateTarget,
     paths: &EntryPaths,
+    source_lock: &[u8],
 ) -> Result<(), CliError> {
-    let source_lock: Vec<u8> = match fs::read(&target.workspace_lock_path) {
-        Ok(bytes) => bytes,
-        Err(error) => {
-            return Err(CliError::new(format!(
-                "cannot read the called crate's Cargo.lock at {}: {error}",
-                target.workspace_lock_path.display()
-            )));
-        }
-    };
-    // A matching snapshot and an existing entry lock mean the pinned lock is already verified.
+    // A matching snapshot and an existing entry lock with this script's root record mean the lock is verified.
     let snapshot_matches: bool = match fs::read(&paths.snapshot_path) {
         Ok(snapshot) => snapshot == source_lock,
         Err(_) => false,
     };
-    if snapshot_matches && paths.lock_path.exists() {
+    let entry_lock_ready: bool = snapshot_matches
+        && paths.lock_path.exists()
+        && match fs::read_to_string(&paths.lock_path) {
+            Ok(text) => {
+                lockfile_has_generated_root(&text, &paths.lock_path, &paths.script_package_name)
+            }
+            Err(_) => false,
+        };
+    if entry_lock_ready {
         return Ok(());
     }
-    write_atomic(&paths.lock_path, &source_lock)?;
+    // Resolving a changed lock removes the old snapshot first, then removes the lock and snapshot on refusal.
+    match resolve_and_verify_lock(target, paths, source_lock) {
+        Ok(()) => return Ok(()),
+        Err(error) => {
+            // If cleanup fails too, keep both facts in the error message.
+            if let Err(cleanup_error) = clear_entry_lock(paths) {
+                return Err(CliError::new(format!(
+                    "{error}; additionally cannot remove the refused entry lock files: {cleanup_error}"
+                )));
+            }
+            return Err(error);
+        }
+    }
+}
+
+/// What:
+///     `resolve_and_verify_lock` writes the copied lock,
+///     resolves it with Cargo and verifies every version.
+/// Why:
+///     The snapshot is removed before resolution and written only after verification succeeds.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveAndVerifyLock(target: CrateTarget, paths: EntryPaths, source: Uint8Array): void {
+///   removeIfPresent(paths.snapshotPath);
+///   writeAtomic(paths.lockPath, source);
+///   runMetadataUpdate(target, paths);
+///   const sourceText = decodeUtf8(source);
+///   const generatedText = readTextFile(paths.lockPath);
+///   verify(parseLockfile(sourceText), parseLockfile(generatedText), paths.scriptPackageName);
+///   writeAtomic(paths.snapshotPath, source);
+/// }
+/// ```
+fn resolve_and_verify_lock(
+    target: &CrateTarget,
+    paths: &EntryPaths,
+    source_lock: &[u8],
+) -> Result<(), CliError> {
+    // Remove any old snapshot first so a crash during resolution never leaves a trusted-looking pair.
+    remove_file_if_present(&paths.snapshot_path)?;
+    write_atomic(&paths.lock_path, source_lock)?;
     run_metadata_lock_update(target, paths)?;
     // The source lock is UTF-8 text in Cargo's lockfile format.
-    let source_text: String = match String::from_utf8(source_lock) {
+    let source_text: &str = match std::str::from_utf8(source_lock) {
         Ok(text) => text,
         Err(error) => {
             return Err(CliError::new(format!(
@@ -252,16 +364,61 @@ fn ensure_lockfile(
             )));
         }
     };
-    let source_packages = parse_lockfile(&source_text, &target.workspace_lock_path)?;
+    let source_packages = parse_lockfile(source_text, &target.workspace_lock_path)?;
     let generated_packages = parse_lockfile(&generated_text, &paths.lock_path)?;
     verify_generated_lock_matches_source(
         &source_packages,
         &generated_packages,
-        SCRIPT_PACKAGE_NAME,
+        &paths.script_package_name,
     )?;
     // The snapshot is written only after verification so a refused entry is retried next time.
-    write_atomic(&paths.snapshot_path, source_text.as_bytes())?;
+    write_atomic(&paths.snapshot_path, source_lock)?;
     return Ok(());
+}
+
+/// What:
+///     `clear_entry_lock` removes the copied lock and snapshot of a refused resolution.
+/// Why:
+///     A later call must not trust a lock this call already refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function clearEntryLock(paths: EntryPaths): void {
+///   removeIfPresent(paths.lockPath);
+///   removeIfPresent(paths.snapshotPath);
+/// }
+/// ```
+fn clear_entry_lock(paths: &EntryPaths) -> Result<(), CliError> {
+    remove_file_if_present(&paths.lock_path)?;
+    remove_file_if_present(&paths.snapshot_path)?;
+    return Ok(());
+}
+
+/// What:
+///     `remove_file_if_present` removes one entry file,
+///     treating a missing file as already clean.
+/// Why:
+///     Cleanup runs on fresh entries too,
+///     where one of the files may not exist yet.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function removeIfPresent(path: string): void {
+///   try { unlinkSync(path); } catch (error) { if (error.code !== 'ENOENT') throw error; }
+/// }
+/// ```
+fn remove_file_if_present(path: &Path) -> Result<(), CliError> {
+    // `fs::remove_file` removes the file or reports why it could not.
+    match fs::remove_file(path) {
+        Ok(()) => return Ok(()),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
+        Err(error) => {
+            return Err(CliError::new(format!(
+                "cannot remove the refused entry lock file {}: {error}",
+                path.display()
+            )));
+        }
+    }
 }
 
 /// What:
@@ -275,7 +432,7 @@ fn ensure_lockfile(
 ///   const command = cargoScriptCommand(target, paths);
 ///   command.args(['--quiet', 'metadata', '--format-version', '1', '--manifest-path', paths.scriptPath]);
 ///   const output = spawnSync(...);
-///   if (output.status !== 0) throw new Error(output.stderr);
+///   if (output.status !== 0) throw cargoFailure(output.stderr);
 /// }
 /// ```
 fn run_metadata_lock_update(
@@ -301,6 +458,10 @@ fn run_metadata_lock_update(
     };
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
+        // A stable Cargo gives the -Zscript refusal a plain nightly explanation.
+        if let Some(error) = nightly_cargo_refusal(stderr.trim()) {
+            return Err(error);
+        }
         return Err(CliError::new(format!(
             "cargo metadata failed while updating the generated lockfile: {}",
             stderr.trim()
@@ -322,7 +483,7 @@ fn run_metadata_lock_update(
 ///   command.args(['--locked', '--quiet', 'build']);
 ///   if (release) command.arg('--release');
 ///   command.args(['--manifest-path', paths.scriptPath]);
-///   if (spawnSync(...).status !== 0) throw new Error('cargo build failed');
+///   if (spawnSync(...).status !== 0) throw buildFailure(output.status, output.stderr);
 /// }
 /// ```
 fn build_generated_call(
@@ -347,11 +508,7 @@ fn build_generated_call(
     };
     if !output.status.success() {
         let stderr = String::from_utf8_lossy(&output.stderr);
-        return Err(CliError::new(format!(
-            "cargo build failed for the generated call ({})\n{}",
-            output.status,
-            stderr.trim()
-        )));
+        return Err(build_failure_message(target, output.status, stderr.trim()));
     }
     return Ok(());
 }
@@ -360,7 +517,8 @@ fn build_generated_call(
 ///     `cargo_script_command` builds the common Cargo script invocation with the crate's directories.
 /// Why:
 ///     Both metadata resolution and building use the same lock path,
-///     target directory and build directory.
+///     target directory and build directory,
+///     and run from the called crate directory so its `.cargo/config.toml` applies.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -386,10 +544,13 @@ fn cargo_script_command(
         }
     };
     let mut command: Command = Command::new("cargo");
+    // `&target.crate_directory` lends the called crate folder so its Cargo config is read.
     command.current_dir(&target.crate_directory);
+    // The called crate's metadata target directory receives the built program and dependencies.
     command.env("CARGO_TARGET_DIR", &target.target_directory);
     // Metadata reports the build directory when the Cargo version knows that setting.
     if let Some(build_directory) = &target.build_directory {
+        // The called crate's build directory receives intermediate build output.
         command.env("CARGO_BUILD_BUILD_DIR", build_directory);
     }
     // Cargo script and the explicit lockfile path are nightly features.
@@ -402,71 +563,6 @@ fn cargo_script_command(
             escape_toml_string(lock_text)
         ));
     return Ok(command);
-}
-
-/// What:
-///     `binary_path_for` names the built script binary inside the crate's target directory.
-/// Why:
-///     Cargo writes debug and release binaries into their separate profile folders.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function binaryPathFor(target: CrateTarget, release: boolean): string {
-///   return join(target.targetDirectory, release ? 'release' : 'debug', 'rust_cli_fy_call');
-/// }
-/// ```
-fn binary_path_for(
-    target: &CrateTarget,
-    release: bool,
-) -> PathBuf {
-    let profile: &str = if release { "release" } else { "debug" };
-    return target
-        .target_directory
-        .join(profile)
-        .join(SCRIPT_PACKAGE_NAME);
-}
-
-/// What:
-///     `run_generated_binary` starts the built call and returns its exit status.
-/// Why:
-///     The called program prints its result or error and decides the command's status.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function runGeneratedBinary(path: string, words: string[]): number {
-///   const result = spawnSync(path, words, { stdio: 'inherit' });
-///   return result.status ?? 1;
-/// }
-/// ```
-fn run_generated_binary(
-    binary_path: &Path,
-    words: &[String],
-) -> Result<ExitCode, CliError> {
-    // `status` lets the program inherit standard input, output and error streams.
-    let status = match Command::new(binary_path).args(words).status() {
-        Ok(status) => status,
-        Err(error) => {
-            return Err(CliError::new(format!(
-                "cannot run the generated call binary {}: {error}",
-                binary_path.display()
-            )));
-        }
-    };
-    if status.success() {
-        return Ok(ExitCode::SUCCESS);
-    }
-    // `status.code` gives the numeric exit status, or None when a signal ended it.
-    match status.code() {
-        Some(code) => {
-            let bounded: u8 = if (0..=255).contains(&code) {
-                code as u8
-            } else {
-                1
-            };
-            return Ok(ExitCode::from(bounded));
-        }
-        None => return Ok(ExitCode::FAILURE),
-    }
 }
 
 /// The controls of this file,
