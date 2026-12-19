@@ -171,18 +171,6 @@ pub enum RuleConfig {
         /// Manifest globs.
         manifests: Vec<String>,
     },
-    /// Write a Mise config listing the existing non-empty directories that match the globs.
-    MisePathList {
-        /// Unique rule id.
-        id: String,
-        /// Repo-relative output path.
-        output: String,
-        /// Directory globs,
-        /// for example `package/*/*/node_modules/.bin`.
-        directories: Vec<String>,
-        /// Text written before the `[env]` table.
-        header: Option<ValueExpr>,
-    },
     /// Write a JSON array listing the existing non-empty directories that match the globs.
     DirectoryPathList {
         /// Unique rule id.
@@ -316,10 +304,6 @@ impl RuleConfig {
                 id,
                 ..
             } => return id,
-            RuleConfig::MisePathList {
-                id,
-                ..
-            } => return id,
             RuleConfig::DirectoryPathList {
                 id,
                 ..
@@ -375,9 +359,6 @@ impl RuleConfig {
             RuleConfig::PublishExports {
                 ..
             } => return "publish-exports",
-            RuleConfig::MisePathList {
-                ..
-            } => return "mise-path-list",
             RuleConfig::DirectoryPathList {
                 ..
             } => return "directory-path-list",
