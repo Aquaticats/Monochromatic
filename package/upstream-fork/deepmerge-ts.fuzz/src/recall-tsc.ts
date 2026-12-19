@@ -87,7 +87,7 @@ export class RecallTypesError extends Error {
 
  @example
  ```ts
- npmDir(); // '/home/user/temp/agent/deepmerge-ts-recall-npm'
+ npmDir(); // '~/temp/agent/deepmerge-ts-recall-npm'
  ```
  */
 export function npmDir(): string {
