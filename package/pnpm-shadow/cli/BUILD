@@ -173,14 +173,13 @@ adhoc_tool(
 )
 
 # mise task //package/pnpm-shadow/cli:release
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="release",
     runnable="//:node",
     args=["../../crate-release/cli/bin/dispatch-release.ts", "--crate", "monochromatic-pnpm-shadow"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mkfifo"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",
@@ -192,14 +191,13 @@ adhoc_tool(
 )
 
 # mise task //package/pnpm-shadow/cli:release:wait
-# Workspace: runs host programs or toolchains from the workspace
+# Workspace: reads host session variables or host state from the workspace
 adhoc_tool(
     name="release.wait",
     runnable="//:node",
     args=["../../crate-release/cli/bin/await-release.ts", "--crate", "monochromatic-pnpm-shadow", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-gnu.tar.gz", "--asset-template", "{crate}-{version}-x86_64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-aarch64-unknown-linux-musl.tar.gz", "--asset-template", "{crate}-{version}-sha256sums.txt"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:mkfifo"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

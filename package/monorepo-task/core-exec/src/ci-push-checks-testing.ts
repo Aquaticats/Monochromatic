@@ -58,6 +58,7 @@ export {
   buildDependencyFolders,
   buildTaskNameOf,
   hasBuildTask,
+  runBuildTask,
   type OxlintProgramAnswer,
   type OxlintProgramRunner,
   type OxlintTaskLookup,
