@@ -4,6 +4,13 @@
   "description": "Verification scripts of the repository-owned Rust, Markdown and MDX linter (the Rust crate monochromatic-lint).",
   "type": "module",
   "private": true,
+  "pants": {
+    "tasks": {
+      "test": {
+        "env": ["RUSTUP_TOOLCHAIN"]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-typescript": "workspace:*",
     "@monochromatic-dev/mutation-test-cli-cargo-mutants": "workspace:*",

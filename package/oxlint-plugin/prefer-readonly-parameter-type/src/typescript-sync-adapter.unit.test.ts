@@ -456,7 +456,7 @@ await describe({
             /** Source inside the configured project's include pattern. */
             const includedPath = join(project.path, 'src', 'index.ts',);
             /** Source beside the tsconfig that the include pattern excludes. */
-            const excludedPath = join(project.path, 'task.ts',);
+            const excludedPath = join(project.path, 'standalone.ts',);
             /** Included source text. */
             const includedSource = 'export const value: string = \'included\';\n';
             /** Excluded source text. */

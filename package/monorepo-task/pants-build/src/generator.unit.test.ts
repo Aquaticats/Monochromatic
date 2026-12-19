@@ -666,6 +666,17 @@ run = ["mise run build", "mise run forward:argv"]
           },
         },),
         it({
+          name: 'keeps the retired package task mirror out of sources and invalidation lists',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const retiredMirrorName = ['task', '.ts',].join('',);
+            await writeFixtureFile(fixture.root, `package/demo/ts/${retiredMirrorName}`, 'export default {};\n',);
+            const generation = generateRepository(fixture.root,);
+            const tsText = generation.files.get('package/demo/ts/BUILD',) ?? '';
+            expect(tsText,).not.toContain(`"${retiredMirrorName}"`,);
+          },
+        },),
+        it({
           name: 'excludes generated sources named by the root gitignore',
           fn: async () => {
             const fixture = await makeFixture();
@@ -1197,6 +1208,11 @@ execFileSync('podman', ['--version'])
               'package/demo/sequence/src/helper.ts',
               "import { spawn } from 'node:child_process'\nspawn('sudo', ['id'])\n",
             );
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/sequence/src/integration.ts',
+              "import './helper.ts';\n",
+            );
             await writeFixtureFile(fixture.root, 'package/demo/sequence/mise.toml', `
 [tasks.child]
 run = "podman ps"
@@ -1230,6 +1246,62 @@ run = ["sudo id"]
             }
             const middleStep = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="_middle_step_0"',),) ?? '';
             expect(middleStep,).toContain('cache_scope="session"',);
+          },
+        },),
+        it({
+          name: 'gives a task only the host programs its own script and its relative imports reach',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/scoped/package.json', JSON.stringify({
+              name: '@demo/scoped',
+            },),);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/scoped/src/entry.ts',
+              "import './helper.ts';\n",
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/scoped/src/helper.ts',
+              "import { spawn } from 'node:child_process'\nspawn('podman', ['ps'])\n",
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/scoped/src/unrelated.ts',
+              "import { spawn } from 'node:child_process'\nspawn('notify-send', ['title'])\n",
+            );
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/scoped/src/example.unit.test.ts',
+              'console.log("test");\n',
+            );
+            await writeFixtureFile(fixture.root, 'package/demo/scoped/mise.toml', `
+[tasks.entry]
+run = "node src/entry.ts"
+
+[tasks.unrelated]
+run = "node src/unrelated.ts"
+
+[tasks.tests]
+run = "node src/example.unit.test.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            for (const [taskName, expected,] of [
+              ['entry', ['podman',],],
+              ['unrelated', ['notify-send',],],
+              ['tests', [],],
+            ] as const) {
+              const plan = generation.packagePlans.get(`package/demo/scoped\0${taskName}`,);
+              expect(plan?.extraBinaries,).toEqual(expected,);
+            }
+            const text = generation.files.get('package/demo/scoped/BUILD',) ?? '';
+            const testsBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="tests"',),) ?? '';
+            expect(testsBlock,).not.toContain('runnable_dependencies=',);
+            const entryBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="entry"',),) ?? '';
+            expect(entryBlock,).toContain('runnable_dependencies=["//:podman"]',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="podman"',);
+            expect(rootBuild,).toContain('system_binary(name="notify-send"',);
           },
         },),
         it({

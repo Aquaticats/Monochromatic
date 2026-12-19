@@ -67,9 +67,9 @@ const ALWAYS_INCLUDED_PREFIXES: &[&[u8]] =
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const BUILD_CONFIGURATION_NAMES = ['task.ts', 'tsconfig.json'];
+/// const BUILD_CONFIGURATION_NAMES = ['mise.toml', 'tsconfig.json'];
 /// ```
-const BUILD_CONFIGURATION_NAMES: &[&[u8]] = &[b"task.ts", b"tsconfig.json"];
+const BUILD_CONFIGURATION_NAMES: &[&[u8]] = &[b"mise.toml", b"tsconfig.json"];
 
 /// What:
 ///  Whether a relative path starts with an always-included root file name.

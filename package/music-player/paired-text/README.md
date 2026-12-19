@@ -40,5 +40,5 @@ A shorter line can stop before the edge when filling the available space would s
 See the [approved examples](../design/questions/deck-heading-edges.html)
 and [research](../design/evidence/deck-heading-prior-art.md).
 
-Run `task-run //package/music-player/paired-text:test` and
-`task-run //package/music-player/paired-text:lint:clippy` from the repository root.
+Run `pants --no-pantsd export-codegen //package/music-player/paired-text:test` and
+`pants --no-pantsd export-codegen //package/music-player/paired-text:lint.clippy` from the repository root.

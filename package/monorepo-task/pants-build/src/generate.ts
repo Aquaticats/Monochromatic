@@ -16,25 +16,13 @@
    node package/monorepo-task/pants-build/src/generate.ts --write --root-build-only
    node package/monorepo-task/pants-build/src/generate.ts --check --all
    node package/monorepo-task/pants-build/src/generate.ts --report
-   node package/monorepo-task/pants-build/src/generate.ts compare --package package/logger/core
-   node package/monorepo-task/pants-build/src/generate.ts compare --root-tasks
  */
 
 
 import {
   runCli,
 } from './cli.ts';
-import {
-  runCompareCli,
-} from './compare.ts';
 
 if (import.meta.main) {
-  /**
-   Command-line words after the executable.
-   */
-  const args = process.argv
-    .slice(2,);
-  process.exitCode = args[0] === 'compare'
-    ? await runCompareCli(args.slice(1,),)
-    : runCli();
+  process.exitCode = runCli();
 }

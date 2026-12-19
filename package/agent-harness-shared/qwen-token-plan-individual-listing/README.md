@@ -252,5 +252,5 @@ its exported catalog module moved,
 or a row states no fact the table needs),
 the step exits with one plain line naming what to run,
 and never falls back to a typed number.
-`refresh-snapshot` stays out of `task.ts`
+`refresh-snapshot` stays in `mise.toml` alone
 so no CI path runs its live fetch.

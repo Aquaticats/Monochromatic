@@ -220,7 +220,7 @@ mod ui_search_ingest_tests;
 pub(crate) mod test_scratch;
 
 /// Tests that read this package's task definitions:
-/// the `mise.toml` environment mirrored into `task.ts`,
+/// the `mise.toml` environment mirrored into the task file,
 /// and the screenshot task's window sizing.
 #[cfg(test)]
 #[path = "task_definition_tests.rs"]

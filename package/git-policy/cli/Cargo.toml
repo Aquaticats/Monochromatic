@@ -37,7 +37,6 @@ exclude = [
   "/native-test-base.Containerfile",
   "/package.json",
   "/perf",
-  "/task.ts",
   "/tsconfig.json",
   # A fixture a control of this crate writes beside its subject is no source either: Git's own
   # three-way merge leaves these six kinds, and the three paths after them are read by controls of this

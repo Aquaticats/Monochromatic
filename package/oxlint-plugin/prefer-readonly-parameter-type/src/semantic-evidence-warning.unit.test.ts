@@ -9,8 +9,8 @@ import {
   semanticEvidenceWarning,
 } from '../dist/final/node/index.mjs';
 
-/** Source outside every configured TypeScript project, like a package task.ts. */
-const FILE = '/repo/package/example/task.ts';
+/** Source outside every configured TypeScript project, like a standalone script excluded by its tsconfig. */
+const FILE = '/repo/package/example/standalone.ts';
 
 await describe({
   name: semanticEvidenceWarning.name,

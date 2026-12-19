@@ -36,7 +36,7 @@ const files = [
   ],
 ] as const;
 
-// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in mise.toml and task.ts; one linear scan per line
+// oxlint-disable-next-line no-restricted-syntax/no-regex -- fixed source-line pattern that recognizes container clippy invocations in mise.toml and the task scripts; one linear scan per line
 const containerClippy = /containerCargo\(\[\s*'clippy'/u;
 
 await test('every container clippy invocation includes --all-targets', function everyContainerClippyHasAllTargets(): void {

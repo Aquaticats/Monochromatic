@@ -143,6 +143,11 @@ const IGNORED_PACKAGE_ENTRIES = new Set([
 ]);
 
 /**
+ Retired package task mirror file name, kept out of target sources and invalidation lists.
+ */
+const RETIRED_PACKAGE_TASK_FILE = /^task[.]ts$/u;
+
+/**
  Tell whether one Git ignore file names a path relative to its own folder.
 
  @param ignorePath - absolute Git ignore file path
@@ -275,6 +280,8 @@ function invalidationEntries({
        Package-relative path of the tracked file.
        */
       const rest = path.slice(prefix.length,);
+      if (RETIRED_PACKAGE_TASK_FILE.test(rest,))
+        continue;
       /**
        First slash separating top-level name from the rest of the path.
        */
@@ -315,7 +322,7 @@ function invalidationEntries({
   for (const name of readdirSync(packageRoot,)
     .toSorted()) {
     if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
-      || excludedOutputs.includes(name,)) {
+      || excludedOutputs.includes(name,) || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
       continue;
     }
     /**
@@ -542,8 +549,8 @@ const SCANNED_SKIPPED_DIRECTORIES = new Set([
 ]);
 
 /**
- Scan one package's tracked source files for external repository inputs and
- host programs called through child_process.
+ Scan one package's tracked source files for external repository inputs,
+ host programs called through child_process, and relative imports.
 
  @param repoRoot - repository root
 
@@ -551,7 +558,7 @@ const SCANNED_SKIPPED_DIRECTORIES = new Set([
 
  @param trackedPaths - tracked paths from Git, or null outside a Git checkout
 
- @returns external inputs and literal child_process commands
+ @returns external inputs and each file's commands and imports
  */
 function scanPackageSources({
   repoRoot,
@@ -563,7 +570,10 @@ function scanPackageSources({
   readonly trackedPaths: TrackedPaths;
 },): {
   readonly externalInputs: readonly string[];
-  readonly scriptCommands: readonly string[];
+  readonly sourceScriptFiles: Readonly<Record<string, {
+    readonly commands: readonly string[];
+    readonly imports: readonly string[];
+  }>>;
   readonly envNames: readonly string[];
 } {
   /**
@@ -571,9 +581,12 @@ function scanPackageSources({
    */
   const externalInputs = new Set<string>();
   /**
-   Child process program names found in non-test source files.
+   Child process program names and relative imports of each package-relative source file.
    */
-  const scriptCommands = new Set<string>();
+  const sourceScriptFiles: Record<string, {
+    commands: string[];
+    imports: string[];
+  }> = {};
   /**
    Upper-case environment variable names read by package sources.
    */
@@ -884,6 +897,30 @@ function scanPackageSources({
           : withoutTrailing,
       );
     }
+    /**
+     Package-relative path of this source file.
+     */
+    const packageRelativePath = relativePath.startsWith(`${packagePath}/`,)
+      ? relativePath.slice(`${packagePath}/`.length,)
+      : relativePath;
+    /**
+     Relative import specifiers the file names.
+     */
+    const imports = new Set<string>();
+    for (const match of text.matchAll(/(?:from\s+|import\s*\(\s*|import\s+|require\s*\(\s*)(?<quote>['"])(?<specifier>\.[^'"]*)\k<quote>/gu,)) {
+      /**
+       Relative module specifier.
+       */
+      const specifier = match.groups
+        ?.specifier;
+      if (specifier !== undefined) {
+        imports.add(specifier,);
+      }
+    }
+    /**
+     Literal child_process commands this file invokes.
+     */
+    const commands = new Set<string>();
     for (const match of text.matchAll(/process\.env\.(?<name>[A-Z][A-Z0-9_]+)/gu,)) {
       /**
        Environment variable name.
@@ -925,24 +962,27 @@ function scanPackageSources({
         envNames.add(name,);
       }
     }
-    if (isTestFile) {
-      continue;
-    }
-    for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
-      /**
-       Program name from a literal first argument.
-       */
-      const command = (match.groups
-        ?.command
-        ?? '').trim();
-      if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
-        scriptCommands.add(command,);
+    if (!isTestFile) {
+      for (const match of text.matchAll(/(?:execFileSync|execFile|spawnSync|spawn|execSync|exec)\(\s*(?<quote>['"`])(?<command>[^'"`$\\\n]+)\k<quote>/gu,)) {
+        /**
+         Program name from a literal first argument.
+         */
+        const command = (match.groups
+          ?.command
+          ?? '').trim();
+        if (/^[A-Za-z0-9][A-Za-z0-9_.+-]*$/u.test(command,)) {
+          commands.add(command,);
+        }
       }
     }
+    sourceScriptFiles[packageRelativePath] = {
+      commands: [...commands].toSorted(),
+      imports: [...imports].toSorted(),
+    };
   }
   return {
     externalInputs: [...externalInputs].toSorted(),
-    scriptCommands: [...scriptCommands].toSorted(),
+    sourceScriptFiles,
     envNames: [...envNames].toSorted(),
   };
 }
@@ -1505,7 +1545,7 @@ function packageInfosOf({
           ...scanned.externalInputs,
           ...declaredInputs,
         ],)].toSorted(),
-        scriptCommands: scanned.scriptCommands,
+        sourceScriptFiles: scanned.sourceScriptFiles,
         envNames: scanned.envNames,
         taskPlacements,
         taskOutputs,

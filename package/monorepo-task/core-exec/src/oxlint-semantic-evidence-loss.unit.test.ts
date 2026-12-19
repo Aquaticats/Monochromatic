@@ -15,10 +15,11 @@ const lostEvidenceLine = (file: string, reason: string,): string =>
   `[warn] [2026-12-16T03:48:20.949Z] [preference] semantic evidence unavailable for ${file}: ${reason}: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API stopped accepting requests`;
 
 /**
- Warning a healthy run prints for a package `task.ts` outside every configured project,
- copied from `package/pi-shared/subagent-driver/doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md`.
+ Warning a healthy run prints for a standalone script outside every configured project, shaped like the
+ capture in `package/pi-shared/subagent-driver/doc/lint/semantic-evidence-the-readonly-rule-could-not-read.md`
+ with the checkout path and source name replaced.
  */
-const KNOWN_GAP_LINE = '[warn] [2026-12-16T03:43:23.502Z] [preference] semantic evidence unavailable for /repo/package/pi-plugin/cost-dismissal/task.ts: project-not-found: SemanticBridgeError: TypeScript found no configured project for /repo/package/pi-plugin/cost-dismissal/task.ts.';
+const KNOWN_GAP_LINE = '[warn] [2026-12-16T03:43:23.502Z] [preference] semantic evidence unavailable for /repo/package/pi-plugin/cost-dismissal/standalone.ts: project-not-found: SemanticBridgeError: TypeScript found no configured project for /repo/package/pi-plugin/cost-dismissal/standalone.ts.';
 
 await describe({
   name: filesWithoutSemanticEvidence.name,

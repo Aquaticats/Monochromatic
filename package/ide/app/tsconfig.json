@@ -5,12 +5,11 @@
     // packages.
     "rootDir": "../..",
   },
-  // The Rust crate has no TypeScript under src; the maintenance scripts in bin and design and the package task file
-  // are the package's TypeScript.
+  // The Rust crate has no TypeScript under src; the maintenance scripts in bin and design and the task data are
+  // the package's TypeScript.
   "include": [
     "bin/**/*.ts",
     "design/**/*.ts",
-    "task.ts",
     "task.data.ts",
     "../../caught-value/core/src/index.ts",
     "../../container-limit/core/src/index.ts",

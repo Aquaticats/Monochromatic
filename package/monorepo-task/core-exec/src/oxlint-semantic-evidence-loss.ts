@@ -8,9 +8,10 @@
  counts only surviving diagnostics cannot tell that loss from a clean file.
 
  One such warning is a known state of a healthy run: `project-not-found` for a
- file outside every configured project, such as a package's `task.ts`. That file
- never had semantic evidence to lose, so this module names only the files whose
- evidence was lost because the bridge or project lookup failed.
+ file outside every configured project, such as a standalone script beside a
+ package's tsconfig. That file never had semantic evidence to lose, so this
+ module names only the files whose evidence was lost because the bridge or
+ project lookup failed.
 
  @module
  */
@@ -26,9 +27,9 @@ const WARNING_MARKER = 'semantic evidence unavailable for ';
  Reason the readonly rule reports for a file outside every configured project.
 
  This is a known state of a good run, not lost evidence: the package `tsconfig`
- includes `src/**\/*.ts` and `*.config.ts`, and a `task.ts` beside it matches
- neither. It is skipped so a package whose only semantic warning is this one
- stays green.
+ includes `src/**\/*.ts` and `*.config.ts`, and a standalone script beside it
+ matches neither. It is skipped so a package whose only semantic warning is this
+ one stays green.
  */
 const KNOWN_SEMANTIC_GAP_REASONS: ReadonlySet<string> = new Set(['project-not-found',],);
 
@@ -62,7 +63,7 @@ const NOT_FOUND = -1;
  @example
  ```ts
  filesWithoutSemanticEvidence({
-   stderr: '[warn] ... semantic evidence unavailable for /repo/task.ts: project-not-found: ...',
+   stderr: '[warn] ... semantic evidence unavailable for /repo/standalone.ts: project-not-found: ...',
  });
  // => []
  ```

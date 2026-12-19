@@ -177,7 +177,7 @@ single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
 `src/package-task-file-mirror.unit.test.ts` checks every package that has both a
-`mise.toml` and a `task.ts`:
+`mise.toml` and a package task file:
 each shared task reaches the same task references and
 dependencies in both files,
 an explicit test file list matches the files mise runs,
@@ -937,7 +937,7 @@ so the task fails and names every file whose evidence was lost.
 Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
 A warning whose reason is `project-not-found` is a known state of a good run,
-for example a package's `task.ts` outside every configured project,
+for example a standalone script outside every configured project,
 and is left out so that a package whose only semantic warning is that one stays green.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.
@@ -1652,6 +1652,8 @@ each folder once per run,
 and a dependency's failed build stops that package's lint.
 A package whose needed build declares no build task in its `mise.toml` is named by the check as not looked at,
 which fails the check and is neither a pass nor a finding of the package.
+A package with no generated `BUILD` file likewise has no Pants target to ask for its build,
+so the check names it as not looked at instead of failing a Pants resolution.
 A failed build fails the check without linting stale output,
 and the package is recorded red.
 The lint itself needs no task entry,
@@ -1669,7 +1671,7 @@ the summary reading,
 the red verdict,
 the build-before-lint order,
 the imported-dependency build order,
-the not-looked-at line,
+the not-looked-at line for a missing build task and a missing `BUILD` file,
 the recorded red list,
 and the preparation order;
 `src/ci-push-checks-oxlint-build-needs.unit.test.ts` controls the import scanner and the build-task choice.

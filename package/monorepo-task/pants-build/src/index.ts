@@ -20,34 +20,6 @@ export {
 } from './cli.ts';
 
 export {
-  classifyTextDifference,
-  compareRunners,
-  compareUsage,
-  createFreshCopy,
-  DEFAULT_WATCH_TIMEOUT_SECONDS,
-  formatCompareReport,
-  KILL_GRACE_MILLISECONDS,
-  normalizeTimestamps,
-  parseCompareCli,
-  removeFreshCopy,
-  runCompareCli,
-  selectCompareTasks,
-} from './compare.ts';
-
-export type {
-  CompareFieldMask,
-  CompareFieldMaskKind,
-  CompareFileDifference,
-  CompareMaskConfig,
-  CompareOptions,
-  CompareResult,
-  CompareTaskResult,
-  FileChangeState,
-  FileDifferenceClassification,
-  ParsedCompareCli,
-} from './compare.ts';
-
-export {
   findRepositoryRoot,
   generateRepository,
 } from './repository.ts';

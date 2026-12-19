@@ -276,12 +276,12 @@ await describe({
               pattern: 'doc/*/*.md',
             },),).toBe(true,);
             expect(pathMatches({
-              path: 'task.ts',
-              pattern: 'task.?s',
+              path: 'notes.ts',
+              pattern: 'notes.?s',
             },),).toBe(true,);
             expect(pathMatches({
-              path: 'task.ts',
-              pattern: 'task.???',
+              path: 'notes.ts',
+              pattern: 'notes.???',
             },),).toBe(false,);
           },
         },),
@@ -317,12 +317,12 @@ await describe({
           name: 'is true when any one pattern reads the path, and false when none does',
           fn: async () => {
             expect(anyPathMatches({
-              path: 'task.ts',
-              patterns: ['package/logger/core/', 'task.ts',],
+              path: 'notes.ts',
+              patterns: ['package/logger/core/', 'notes.ts',],
             },),).toBe(true,);
             expect(anyPathMatches({
               path: 'README.md',
-              patterns: ['package/logger/core/', 'task.ts',],
+              patterns: ['package/logger/core/', 'notes.ts',],
             },),).toBe(false,);
           },
         },),
@@ -1471,7 +1471,7 @@ await describe({
             expect(check.alwaysRun,).toBe(false,);
             for (const path of [
               'package/pi-plugin/bash-poke/src/tui.expensive.unit.test.ts',
-              'package/pi-plugin/bash-poke/task.ts',
+              'package/pi-plugin/bash-poke/package.json',
               'package/pi-plugin/bash-poke/README.md',
             ]) {
               expect(coverageOf({

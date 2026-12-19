@@ -1147,18 +1147,15 @@ and crash-reproduction guidance.
 
 ## Script linting
 
-The package's TypeScript is the crate's `bin` tooling,
-the pattern conversions in `src`,
-and the node-native tasks in `task.ts`.
+The package's TypeScript is the crate's `bin` tooling
+and the pattern conversions in `src`.
 The package `lint` task runs `cargo check`,
-then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list,
-which includes `task.ts`),
+then `lint:scripts:types` (`tsc --build` over the `tsconfig.json` include list),
 then `lint:scripts:oxlint` over `src` and `bin`.
 `mise run //package/forbidden-strings/cli:lint:types` runs the same type check directly;
 `lint:scripts:types` remains the script-lint alias.
 `mise run //package/forbidden-strings/cli:lint:scripts:oxlint -- <path>` narrows a one-off run to the path it is given.
-The Oxlint task keeps explicit roots `src` and `bin`;
-`task.ts` is covered by the package's type check through its `tsconfig.json` include.
+The Oxlint task keeps explicit roots `src` and `bin`.
 
 [native-scanner-evidence]: https://github.com/Aquaticats/Monochromatic/blob/main/doc/handover/scanner-native-verification.md
 [scan-program]: https://github.com/Aquaticats/Monochromatic/blob/main/package/monorepo-task/core-exec/src/forbidden-strings-cli-scan.ts

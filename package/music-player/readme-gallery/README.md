@@ -28,12 +28,15 @@ Use session names for capture and image names without extensions for encoding.
 Selected Android sessions share one launch per device.
 The capture tables determine the order.
 An unknown name stops the selection.
+Pants cannot forward arguments to a generated target,
+so `mise run` carries this selection;
+`pants --no-pantsd export-codegen //package/music-player/readme-gallery:gallery` runs the whole gallery.
 
 ```sh
 # Run from the repository root after preparing the apps and the generated library.
-task-run //package/music-player/readme-gallery:capture:desktop -- --only two-pane-light,two-pane-dark
-task-run //package/music-player/readme-gallery:capture:android -- --only fold-inner-light,fold-inner-dark
-task-run //package/music-player/readme-gallery:avif -- --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
+mise run //package/music-player/readme-gallery:capture:desktop -- --only two-pane-light,two-pane-dark
+mise run //package/music-player/readme-gallery:capture:android -- --only fold-inner-light,fold-inner-dark
+mise run //package/music-player/readme-gallery:avif -- --only desktop-menu-two-pane-light,desktop-menu-two-pane-dark
 ```
 
 Both full and named AVIF runs share one concurrency gate across all images and their widening cells,
@@ -68,12 +71,12 @@ as the library answer of 2026-12-02T20:26:37-05:00 asked.
 
 ```sh
 # the release build the desktop capture drives, and the debug build the Android one drives
-task-run //package/music-player/desktop-app:build
-task-run //package/music-player/android-app:notices
-task-run //package/music-player/android-app:build
+pants --no-pantsd export-codegen //package/music-player/desktop-app:build
+pants --no-pantsd export-codegen //package/music-player/android-app:notices
+pants --no-pantsd export-codegen //package/music-player/android-app:build
 
 # library, captures and AVIFs
-task-run //package/music-player/readme-gallery:gallery
+pants --no-pantsd export-codegen //package/music-player/readme-gallery:gallery
 ```
 
 `capture:android` wants a headful emulator it can start itself,

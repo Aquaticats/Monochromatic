@@ -273,7 +273,7 @@ function backOutOf({
 
  @example
  ```ts
- anyPathMatches({ path: 'task.ts', patterns: ['task.ts', 'package/logger/core/',], }); // true
+ anyPathMatches({ path: 'logger.ts', patterns: ['logger.ts', 'package/logger/core/',], }); // true
  ```
  */
 /**
@@ -287,7 +287,7 @@ function backOutOf({
 
  @example
  ```ts
- anyPathMatches({ path: 'task.ts', patterns: ['task.ts', 'package/logger/core/',], }); // true
+ anyPathMatches({ path: 'logger.ts', patterns: ['logger.ts', 'package/logger/core/',], }); // true
  ```
  */
 export function anyPathMatches({
