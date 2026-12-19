@@ -193,6 +193,12 @@ fixed by the same writer,
 and merged into `main` as `d88f1281ac5` after its tests,
 `clippy` and real calls passed on the merged tree.
 
+The repository-wide name search (`a5528eb3fcc`) and `--list` (`f96a8ac9cc1`) were each built by a fresh Pi writer,
+held by a gate review on Claude Sonnet,
+fixed by the same writer,
+and merged after their tests,
+`clippy` and real calls passed on the merged tree.
+
 A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
 a review on Claude Sonnet sent it back for a revision.

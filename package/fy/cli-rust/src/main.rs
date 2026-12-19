@@ -1,10 +1,10 @@
 //! What:
-//!     Calls a function of a local Rust library crate from the command line.
+//!     Calls a function of a local Rust library crate from the command line,
+//!     or lists the crate's public free functions.
 //! Why:
 //!     It is the Rust counterpart of `cli-fy`:
-//!     a call compiles a small Cargo script that names the crate and function,
-//!     runs it,
-//!     and prints the result or error.
+//!     a call compiles a small Cargo script that names the crate and function and runs it,
+//!     while `--list` builds rustdoc JSON on demand and prints callable function paths.
 //!
 //! Files in this folder,
 //! each using only files listed before it:
@@ -25,24 +25,33 @@
 //!   builds the not-found message naming every place searched and every skipped path.
 //! - `crate_target.rs`:
 //!   finds the crate and reads its library target and directories from Cargo metadata.
+//! - `source_lock.rs`:
+//!   reads the crate's lockfile and explains missing and stale lock failures.
 //! - `generated_program.rs`:
 //!   renders the Cargo script from its template.
 //! - `lockfile_policy.rs`:
 //!   parses Cargo.lock files and checks generated dependency versions against the crate's lock.
 //! - `entry_files.rs`:
 //!   names the entry files under the crate target and writes and locks them.
+//! - `public_function_paths.rs`:
+//!   collects public free function paths from parsed rustdoc JSON,
+//!   including re-exports.
+//! - `rustdoc_json.rs`:
+//!   runs cargo rustdoc on demand and reads its JSON with a format-version check.
 //! - `run_program.rs`:
 //!   names the built binary,
 //!   starts it,
 //!   and explains Cargo build failures.
 //! - `run_call.rs`:
 //!   runs one call from lookup through the build to the built program's exit status.
+//! - `run_list.rs`:
+//!   runs `--list` from crate lookup through rustdoc JSON to the printed function paths.
 //! - `main.rs`:
 //!   parses options and prints a tool failure before returning its exit status.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! // rust-cli-fy.ts: parse the command line, then run one call.
+//! // rust-cli-fy.ts: parse the command line, then run one call or listing.
 //! ```
 
 /// What:
@@ -139,6 +148,16 @@ mod lockfile_policy;
 /// ```
 mod package_argument;
 /// What:
+///     Collects public free function paths from rustdoc JSON.
+/// Why:
+///     `--list` follows modules and re-exports to the paths a caller writes.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { collectPublicFunctionPaths } from './public_function_paths.ts';
+/// ```
+mod public_function_paths;
+/// What:
 ///     Finds a bare package name in this repository's `package/*/*/Cargo.toml` manifests.
 /// Why:
 ///     The repository root has no Cargo workspace for Cargo metadata to search.
@@ -159,6 +178,16 @@ mod repository_crate_search;
 /// ```
 mod run_call;
 /// What:
+///     Runs `--list` end to end.
+/// Why:
+///     The entry point only chooses between a call and a listing and prints tool errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runList } from './run_list.ts';
+/// ```
+mod run_list;
+/// What:
 ///     Names the generated binary,
 ///     starts it while holding its entry lock,
 ///     and explains build failures.
@@ -170,6 +199,26 @@ mod run_call;
 /// import { runGeneratedBinary } from './run_program.ts';
 /// ```
 mod run_program;
+/// What:
+///     Runs cargo rustdoc on demand and reads its JSON with a format-version check.
+/// Why:
+///     `--list` refuses a mismatched rustdoc schema before printing any list.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readRustdocCrate, runRustdoc } from './rustdoc_json.ts';
+/// ```
+mod rustdoc_json;
+/// What:
+///     Reads the called crate's Cargo.lock and explains a stale lock refusal.
+/// Why:
+///     Calls and `--list` share the missing-lock and stale-lock messages.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { readSourceLock } from './source_lock.ts';
+/// ```
+mod source_lock;
 /// What:
 ///     Escapes paths for TOML strings.
 /// Why:
@@ -204,6 +253,16 @@ use crate::cli::Cli;
 /// ```
 use crate::run_call::run_call;
 /// What:
+///     `run_list` executes one `--list` request and returns the status to hand to the shell.
+/// Why:
+///     `main` only prints tool errors and exits with that status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runList } from './run_list.ts';
+/// ```
+use crate::run_list::run_list;
+/// What:
 ///     `Parser` is the trait behind `Cli::parse()`.
 /// Why:
 ///     Parsing,
@@ -227,7 +286,7 @@ use clap::Parser;
 use std::process::ExitCode;
 
 /// What:
-///     Parses the command line and runs one call.
+///     Parses the command line and runs one call or one listing.
 /// Why:
 ///     Returning `ExitCode` keeps both the tool's and the called program's status visible to a script.
 ///
@@ -235,14 +294,22 @@ use std::process::ExitCode;
 /// ```ts
 /// function main(): number {
 ///   const cli = parseCli(process.argv.slice(2));
-///   return runCall(cli);
+///   return cli.list ? runList(cli.crateArgument) : runCall(cli);
 /// }
 /// ```
 fn main() -> ExitCode {
     // `Cli::parse` prints help or usage errors and ends the program for those cases.
     let cli: Cli = Cli::parse();
+    // `if` chooses the listing path only when `--list` was given.
+    let result = if cli.list {
+        // `&` lends the crate argument to the listing runner.
+        run_list(&cli.crate_argument)
+    } else {
+        // A call consumes the parsed command line including its function and words.
+        run_call(cli)
+    };
     // `match` separates a returned status from a tool failure message.
-    match run_call(cli) {
+    match result {
         Ok(code) => return code,
         Err(error) => {
             eprintln!("rust-cli-fy: {error}");

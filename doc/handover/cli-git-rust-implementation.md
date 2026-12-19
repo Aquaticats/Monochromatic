@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T02:22:01-05:00)
+### The coordinating session's open work (2026-12-19T02:50:23-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -544,8 +544,15 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     Since the landing at 02:18:17 the generator builds `BUILD` files from `git ls-files` only,
     so ignored files such as `mutants.out/` and `tsconfig.tsbuildinfo` no longer change them,
     and after `10b8970dea2` regenerated `config/pnpr`'s file
-    `generate.ts --check` on `main` reads no differing file and only the 11 packages not cut over as missing.
-    `mutation-test/cli-cargo-mutants` (01:55:49) and `config/pnpr` (02:19:52) were cut over since 01:48.
+    `generate.ts --check` on `main` reads no differing file and only the packages not cut over as missing.
+    `mutation-test/cli-cargo-mutants` (01:55:49),
+    `config/pnpr` (02:19:52) and `pi-shared/subagent-driver` (02:50:00) were cut over since 01:48,
+    leaving 10 missing at 02:50.
+    `done/app` and `done/variant-postcss` declare their environment names but stay on task-run until the probe fix lands:
+    their `dev:site` probe reads `task-run 0 commands, pants 1 commands`.
+    With `config/pnpr` cut over,
+    the `npm-publish` and `pnpr-publish` half of step 24 was ready;
+    the agent `npm-and-pnpr-publish-workflows-call-pants` was queued at 02:48.
 3.  The pCloud client's log in `/tmp`:
     at 00:36 on 2026-12-19 `/tmp/psync_err.log` held 2.3 GiB of RAM,
     written since the client started on 2026-12-15.

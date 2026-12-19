@@ -5,8 +5,10 @@
 //! Every Cargo command on one machine shares `.package-cache`,
 //! so a build waits behind another agent's fetch or resolution.
 //! A Pi run is given a state folder of its own by the subagent driver,
-//! and its local Cargo commands enter a user and mount namespace where the package-cache lock files are private,
+//! and its local Cargo commands enter a user and mount namespace where a private tmpfs Cargo home keeps the
+//! package-cache lock files and the SQLite database and journal private,
 //! the shared registry and git trees are copy-on-write overlays,
+//! the shared build folder is bound live,
 //! and Cargo runs offline.
 //! The shared home's paths stay the ones Cargo sees,
 //! so the shared build folder keeps its fingerprints,
