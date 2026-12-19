@@ -18,10 +18,11 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { type Computer, thisComputer } from './asking_this_computer.ts';
+/// import { type Computer, type KernelFilesystem, thisComputer } from './asking_this_computer.ts';
 /// ```
 use crate::asking_this_computer::{
     Computer,
+    KernelFilesystem,
     ThisComputer,
 };
 /// What:
@@ -260,18 +261,30 @@ fn log_outcome(
 
 /// What:
 ///     Tries the stable mechanism of the operating system and then the one that lasts until a reboot.
+///     On Linux a ZFS dataset answers first,
+///     because `findmnt` has no UUID for it.
 /// Why:
 ///     Each failure is kept in words,
 ///     because it is either the reason a caller reads or half of the error.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// try { return stable(); } catch (stableFailure) { return runtime(stableFailure); }
+/// try { return zfsDataset() ?? stable(); } catch (stableFailure) { return runtime(stableFailure); }
 /// ```
 fn resolve_target(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<FsIdResolution, FsIdError> {
+    // `if let Some(value) = ...` runs the block only when the call gives a value, and names it.
+    if computer.operating_system() == "linux"
+        && let Some(value) = linux_zfs_dataset(computer, target)
+    {
+        return Ok(FsIdResolution {
+            value,
+            source: FsIdSource::ZfsFsid,
+            reason: None,
+        });
+    }
     // `(a, b)` is a tuple, a pair made and taken apart on the spot. `other` fits every name not listed before it.
     let (source, output): (FsIdSource, Result<String, AnyError>) = match computer.operating_system()
     {
@@ -314,6 +327,36 @@ fn resolve_target(
             });
         }
     }
+}
+
+/// What:
+///     The number ZFS stores on the dataset holding a path,
+///     or nothing when the filesystem is not ZFS or the kernel does not answer.
+///     `Option<FsId>` is an `FsId` (`Some`) or nothing (`None`);
+///     its sibling `Result` would also carry why.
+/// Why:
+///     OpenZFS reads this number from the dataset whenever it opens it,
+///     so it survives a reboot
+///     (`doc/decision/the-filesystem-identity-of-a-zfs-dataset-survives-a-reboot.md`).
+///     Nothing is lost by dropping a failure here:
+///     `findmnt` and the runtime number are asked next and report their own.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function zfsDataset(computer: Computer, path: string): FsId | undefined
+/// ```
+fn linux_zfs_dataset(
+    computer: &impl Computer,
+    target: &Path,
+) -> Option<FsId> {
+    // `.ok()` turns a failure into `None`, and `?` then returns that `None` at once.
+    let kernel: KernelFilesystem = computer.kernel_filesystem(target).ok()?;
+    // OpenZFS never hands out zero, so a zero is no number of a dataset.
+    if !kernel.is_zfs || kernel.f_fsid == "0" {
+        return None;
+    }
+    // A refused text becomes `None` the same way.
+    return FsId::from_output(FsIdSource::ZfsFsid, &kernel.f_fsid).ok();
 }
 
 /// What:
@@ -415,7 +458,8 @@ fn runtime_identity(
     target: &Path,
 ) -> Result<(FsId, FsIdSource), AnyError> {
     if computer.operating_system() == "linux" {
-        let f_fsid: String = computer.f_fsid(target)?;
+        // `.f_fsid` takes one field of the answer.
+        let f_fsid: String = computer.kernel_filesystem(target)?.f_fsid;
         if f_fsid != "0" {
             return Ok((
                 FsId::from_output(FsIdSource::FFsid, &f_fsid)?,

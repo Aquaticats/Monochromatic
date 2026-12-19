@@ -83,6 +83,53 @@ use std::process::{
 };
 
 /// What:
+///     What the Linux kernel says about the filesystem holding a path.
+///     `pub(crate)` shows the struct and its fields to the rest of this crate only.
+///     The `derive` line writes copying,
+///     printing for developers and comparing,
+///     which the tests use.
+/// Why:
+///     The type decides whether the number survives a reboot,
+///     so both travel together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KernelFilesystem = { isZfs: boolean; fFsid: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct KernelFilesystem {
+    /// Whether the kernel names the filesystem ZFS,
+    /// which stores the number on the dataset.
+    pub(crate) is_zfs: bool,
+    /// What:
+    ///     The `f_fsid`,
+    ///     spelled as GNU `stat --file-system --format=%i` spells it.
+    ///     `String` is owned text;
+    ///     its sibling `&str` borrows text and could not outlive the call that made it.
+    /// Why:
+    ///     It becomes the value of an identity.
+    pub(crate) f_fsid: String,
+}
+
+/// What:
+///     The type number the Linux kernel reports for a ZFS filesystem,
+///     `ZFS_SUPER_MAGIC` in OpenZFS's `include/sys/fs/zfs.h`.
+///     `i128` is a signed 128-bit number;
+///     its siblings `i64`,
+///     `u32` and `u64` are each the field's own type on some processor.
+/// Why:
+///     Every one of those fits in `i128` unchanged,
+///     so `i128::from` compares them on every processor without a conversion that could cut a number.
+///     `rustix` does not name the field's type outside itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZFS_SUPER_MAGIC = 0x2fc12fc1;
+/// ```
+#[cfg(target_os = "linux")]
+const ZFS_SUPER_MAGIC: i128 = 0x2fc1_2fc1;
+
+/// What:
 ///     The questions,
 ///     as a trait:
 ///     a list of methods a type promises to have,
@@ -116,12 +163,12 @@ pub(crate) trait Computer {
         arguments: &[&OsStr],
     ) -> io::Result<String>;
 
-    /// The `f_fsid` of the filesystem holding a path,
-    /// spelled as GNU `stat --file-system --format=%i` spells it.
-    fn f_fsid(
+    /// Whether the filesystem holding a path is ZFS,
+    /// and its `f_fsid`.
+    fn kernel_filesystem(
         &self,
         path: &Path,
-    ) -> io::Result<String>;
+    ) -> io::Result<KernelFilesystem>;
 
     /// The number of the device holding a path.
     fn device_number(
@@ -221,33 +268,46 @@ impl Computer for ThisComputer {
     }
 
     /// What:
-    ///     Asks the kernel and spells the number in hexadecimal.
+    ///     Asks the kernel twice about the path:
+    ///     `statfs` for the type of its filesystem and `statvfs` for the number,
+    ///     spelled in hexadecimal.
     ///     `rotate_left(32)` swaps the two halves of the 64-bit number.
     /// Why:
+    ///     `rustix` keeps the number `statfs` reads to itself and hands it out only through `statvfs`,
+    ///     which leaves the type out.
     ///     `rustix` puts the kernel's first half at the bottom and `stat` prints it on top;
     ///     a test compares the two.
+    /// Gotcha:
+    ///     Something mounted on the path between the two questions would mix two filesystems;
+    ///     the next call asks again.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// spawnSync('stat', ['--file-system', '--format=%i', path]).stdout.trim()
+    /// const [type, fFsid] = spawnSync('stat', ['--file-system', '--format=%t %i', path]).stdout.trim().split(' ');
+    /// return { isZfs: type === '2fc12fc1', fFsid };
     /// ```
     #[cfg(target_os = "linux")]
-    fn f_fsid(
+    fn kernel_filesystem(
         &self,
         path: &Path,
-    ) -> io::Result<String> {
-        return Ok(format!(
-            "{:x}",
-            rustix::fs::statvfs(path)?.f_fsid.rotate_left(32)
-        ));
+    ) -> io::Result<KernelFilesystem> {
+        // `?` hands an error back to the caller.
+        // `i128::from` widens the type field to `i128` without changing it.
+        let kind: i128 = i128::from(rustix::fs::statfs(path)?.f_type);
+        // `u64` is an unsigned 64-bit number, the type `rustix` gives this field.
+        let number: u64 = rustix::fs::statvfs(path)?.f_fsid;
+        return Ok(KernelFilesystem {
+            is_zfs: kind == ZFS_SUPER_MAGIC,
+            f_fsid: format!("{:x}", number.rotate_left(32)),
+        });
     }
 
     /// Other systems use the device number instead.
     #[cfg(not(target_os = "linux"))]
-    fn f_fsid(
+    fn kernel_filesystem(
         &self,
         _path: &Path,
-    ) -> io::Result<String> {
+    ) -> io::Result<KernelFilesystem> {
         return Err(io::Error::from(io::ErrorKind::Unsupported));
     }
 

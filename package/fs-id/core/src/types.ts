@@ -21,6 +21,7 @@ export const FS_ID_SOURCES = [
   'fs-uuid',
   'volume-uuid',
   'volume-serial',
+  'zfs-fsid',
   'f-fsid',
   'device-number',
 ] as const;

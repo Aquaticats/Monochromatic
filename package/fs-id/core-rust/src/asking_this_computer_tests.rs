@@ -70,16 +70,23 @@ fn a_missing_program_is_named() {
     );
 }
 
-/// The kernel's number is spelled as GNU `stat` spells it,
+/// The kernel's type and number are the ones GNU `stat` prints,
 /// on a disk and on filesystems that live in memory.
 #[cfg(target_os = "linux")]
 #[test]
-fn f_fsid_is_spelled_as_stat_spells_it() {
+fn the_kernel_answers_as_stat_does() {
     for path in [env!("CARGO_MANIFEST_DIR"), "/", "/proc", "/dev"].map(Path::new) {
-        let printed: String = stat_output(&["--file-system", "--format=%i"], path);
+        let printed: String = stat_output(&["--file-system", "--format=%t %i"], path);
+        // `split_once` cuts the text at the first space into a pair, or gives `None` without one.
+        let (kind, number): (&str, &str) = printed.split_once(' ').expect("a type and a number");
+        let kernel: KernelFilesystem = ThisComputer
+            .kernel_filesystem(path)
+            .expect("the kernel answers");
+        assert_eq!(kernel.f_fsid, number, "{}", path.display());
+        // `stat` prints the type in hexadecimal, as `{:x}` does.
         assert_eq!(
-            ThisComputer.f_fsid(path).expect("statvfs answers"),
-            printed,
+            kernel.is_zfs,
+            kind == format!("{ZFS_SUPER_MAGIC:x}"),
             "{}",
             path.display()
         );

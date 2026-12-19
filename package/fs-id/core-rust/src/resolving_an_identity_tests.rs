@@ -23,6 +23,8 @@ struct PlayedComputer {
     outputs: RefCell<VecDeque<Result<&'static str, &'static str>>>,
     /// The `f_fsid` of every path.
     f_fsid: Result<&'static str, &'static str>,
+    /// Whether the kernel names every path's filesystem ZFS.
+    is_zfs: bool,
     /// The device number of every path.
     device_number: Result<&'static str, &'static str>,
     /// Each command with its arguments,
@@ -42,6 +44,7 @@ impl PlayedComputer {
             // `iter()` walks the list, `copied()` copies each answer and `collect()` puts them into the queue.
             outputs: RefCell::new(outputs.iter().copied().collect()),
             f_fsid: Err("f_fsid failed"),
+            is_zfs: false,
             device_number: Err("stat failed"),
             commands: RefCell::new(Vec::new()),
         };
@@ -105,12 +108,15 @@ impl Computer for PlayedComputer {
         );
     }
 
-    /// The listed number.
-    fn f_fsid(
+    /// The listed type and number.
+    fn kernel_filesystem(
         &self,
         _path: &Path,
-    ) -> io::Result<String> {
-        return answer(self.f_fsid);
+    ) -> io::Result<KernelFilesystem> {
+        return Ok(KernelFilesystem {
+            is_zfs: self.is_zfs,
+            f_fsid: answer(self.f_fsid)?,
+        });
     }
 
     /// The listed number.
@@ -159,6 +165,43 @@ fn linux_falls_back_to_f_fsid() {
             return reason.starts_with("no fs-uuid: ");
         }));
     }
+}
+
+/// ZFS stores the number on the dataset,
+/// so it is stable and nothing is started for it.
+#[test]
+fn linux_takes_the_number_zfs_stores() {
+    let mut computer: PlayedComputer = PlayedComputer::new("linux", &[]);
+    computer.is_zfs = true;
+    computer.f_fsid = Ok("9979e8b900c1ddb3");
+    let resolution: FsIdResolution = computer.resolve("/repo").expect("a dataset number");
+    assert_eq!(resolution.value.as_str(), "zfs-fsid_9979e8b900c1ddb3");
+    assert!(resolution.is_stable());
+    assert_eq!(resolution.reason, None);
+    assert!(computer.commands.borrow().is_empty());
+}
+
+/// ZFS without a usable number goes on to `findmnt` and the runtime number,
+/// as any other filesystem does.
+#[test]
+fn linux_zfs_without_a_number_goes_on() {
+    let mut unreadable: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
+    unreadable.is_zfs = true;
+    assert_eq!(
+        unreadable
+            .resolve("/repo")
+            .expect("a UUID")
+            .value
+            .as_str(),
+        "fs-uuid_abcd"
+    );
+    let mut zero: PlayedComputer = PlayedComputer::new("linux", &[Ok("\n")]);
+    zero.is_zfs = true;
+    zero.f_fsid = Ok("0");
+    zero.device_number = Ok("71");
+    let resolution: FsIdResolution = zero.resolve("/repo").expect("a device number");
+    assert_eq!(resolution.value.as_str(), "device-number_71");
+    assert!(!resolution.is_stable());
 }
 
 /// Every FUSE mount has the `f_fsid` zero,
