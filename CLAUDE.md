@@ -1021,7 +1021,7 @@ root ones with `mise run`,
 never `pnpm exec`,
 package scripts or raw tools (`tsc`).
 None fits:
-add one to `mise.toml` and `task.ts`.
+add one to `mise.toml`.
 Tests may use `node <file>`.
 
 CM5:

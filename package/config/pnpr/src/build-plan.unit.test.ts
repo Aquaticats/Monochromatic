@@ -17,7 +17,6 @@ import {
   BuiltFilesWithoutBuildTaskError,
   isJsonRecord,
   MiseTomlParseError,
-  MissingCiBuildTaskError,
   planPackageBuild,
 } from '../dist/final/node/index.mjs';
 
@@ -27,16 +26,6 @@ import {
  Repository-relative directory used in diagnostics.
  */
 const DIRECTORY = 'package/example/core';
-
-/**
- `task.ts` that declares `build`, shaped like the repository's package task files.
- */
-const TASK_WITH_BUILD = 'export default { build: { extends: \'build\', }, lint: { extends: \'lint\', }, };\n';
-
-/**
- `task.ts` that declares tasks other than `build`.
- */
-const TASK_WITHOUT_BUILD = 'export default { lint: { extends: \'lint\', }, };\n';
 
 /**
  `mise.toml` that declares `build`.
@@ -125,7 +114,7 @@ type DisposablePackage = {
 
  @example
  ```ts
- await using fixture = await makePackage({ files: { 'task.ts': TASK_WITH_BUILD } });
+ await using fixture = await makePackage({ files: { 'mise.toml': MISE_WITH_BUILD } });
  ```
  */
 async function makePackage(
@@ -172,7 +161,7 @@ async function makePackage(
 
  @example
  ```ts
- await withPackage({ files: { 'task.ts': TASK_WITH_BUILD }, body: async (directory) => { void directory; } });
+ await withPackage({ files: { 'mise.toml': MISE_WITH_BUILD }, body: async (directory) => { void directory; } });
  ```
  */
 async function withPackage(
@@ -221,109 +210,43 @@ await describe({
   name: planPackageBuild.name,
   children: [
     it({
-      name: 'plans a task build when task.ts declares build',
-      fn: async () => {
-        await withPackage({
-          files: { 'task.ts': TASK_WITH_BUILD, },
-          body: async (packageDirectory,) => {
-            expect(await planPackageBuild({
-              packageDirectory,
-              directory: DIRECTORY,
-            },),).toEqual({ kind: 'task', },);
-          },
-        },);
-      },
-    },),
-    it({
-      name: 'plans a task build when task.ts and mise.toml both declare build',
-      fn: async () => {
-        await withPackage({
-          files: {
-            'task.ts': TASK_WITH_BUILD,
-            'mise.toml': MISE_WITH_BUILD,
-          },
-          body: async (packageDirectory,) => {
-            expect(await planPackageBuild({
-              packageDirectory,
-              directory: DIRECTORY,
-            },),).toEqual({ kind: 'task', },);
-          },
-        },);
-      },
-    },),
-    it({
-      name: 'refuses a package whose build exists only in mise.toml and names every way out',
+      name: 'plans a task build when mise.toml declares build',
       fn: async () => {
         await withPackage({
           files: { 'mise.toml': MISE_WITH_BUILD, },
           body: async (packageDirectory,) => {
-            const caught = await caughtBy(async () => {
-              await planPackageBuild({
-                packageDirectory,
-                directory: DIRECTORY,
-              },);
-            },);
-            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
-            if (!(caught instanceof MissingCiBuildTaskError))
-              throw new Error('rejection was not a MissingCiBuildTaskError',);
-            expect(caught.message,).toContain(`${DIRECTORY}/mise.toml declares a build task`,);
-            expect(caught.message,).toContain('doc/decision/mise-free-ci.md',);
-            expect(caught.message,).toContain(`add ${DIRECTORY}/task.ts`,);
-            expect(caught.message,).toContain('PNPR_EXCLUDED_PACKAGES',);
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'task', },);
           },
         },);
       },
     },),
     it({
-      name: 'refuses a package whose task.ts lacks build while mise.toml declares it',
-      fn: async () => {
-        await withPackage({
-          files: {
-            'task.ts': TASK_WITHOUT_BUILD,
-            'mise.toml': MISE_WITH_BUILD,
-          },
-          body: async (packageDirectory,) => {
-            const caught = await caughtBy(async () => {
-              await planPackageBuild({
-                packageDirectory,
-                directory: DIRECTORY,
-              },);
-            },);
-            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
-          },
-        },);
-      },
-    },),
-    it({
-      name: 'refuses a package whose build task is a dotted key',
+      name: 'plans a task build when mise.toml declares build as a dotted key',
       fn: async () => {
         await withPackage({
           files: { 'mise.toml': MISE_WITH_BUILD_DOTTED, },
           body: async (packageDirectory,) => {
-            const caught = await caughtBy(async () => {
-              await planPackageBuild({
-                packageDirectory,
-                directory: DIRECTORY,
-              },);
-            },);
-            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'task', },);
           },
         },);
       },
     },),
     it({
-      name: 'refuses a package whose build task header carries a comment',
+      name: 'plans a task build when mise.toml build header carries a comment',
       fn: async () => {
         await withPackage({
           files: { 'mise.toml': MISE_WITH_BUILD_COMMENTED, },
           body: async (packageDirectory,) => {
-            const caught = await caughtBy(async () => {
-              await planPackageBuild({
-                packageDirectory,
-                directory: DIRECTORY,
-              },);
-            },);
-            expect(caught instanceof MissingCiBuildTaskError,).toBe(true,);
+            expect(await planPackageBuild({
+              packageDirectory,
+              directory: DIRECTORY,
+            },),).toEqual({ kind: 'task', },);
           },
         },);
       },
@@ -398,7 +321,8 @@ await describe({
               throw new Error('rejection was not a BuiltFilesWithoutBuildTaskError',);
             expect(caught.message,).toContain(`${DIRECTORY}/package.json`,);
             expect(caught.message,).toContain('./dist/final/node/index.mjs',);
-            expect(caught.message,).toContain(`${DIRECTORY}/task.ts`,);
+            expect(caught.message,).toContain(`${DIRECTORY}/mise.toml`,);
+            expect(caught.message,).toContain('PNPR_EXCLUDED_PACKAGES',);
           },
         },);
       },
@@ -459,11 +383,10 @@ await describe({
       },
     },),
     it({
-      name: 'plans no build when neither file declares build',
+      name: 'plans no build when mise.toml declares no build',
       fn: async () => {
         await withPackage({
           files: {
-            'task.ts': TASK_WITHOUT_BUILD,
             'mise.toml': MISE_WITHOUT_BUILD,
           },
           body: async (packageDirectory,) => {

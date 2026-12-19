@@ -144,11 +144,11 @@ if (child.exitCode !== 0) throw new Error(`forbidden-strings exited ${String(chi
 # Run targets via `mise run //package/forbidden-strings/cli.fuzz:build` etc.
 
 [tasks."lint:scripts:types"]
-description = "Type-check the Rust crate's TypeScript: the bins in bin, the pattern conversions in src and task.ts"
+description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
 extends = "lint:types"
 
 [tasks."lint:types"]
-description = "Type-check the Rust crate's TypeScript: the bins in bin, the pattern conversions in src and task.ts"
+description = "Type-check the Rust crate's TypeScript: the bins in bin and the pattern conversions in src"
 extends = "lint:types"
 
 [tasks."buildAndLint:types"]

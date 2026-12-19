@@ -160,7 +160,7 @@ stand-in,
 while any other mise invocation is recorded and stops before it runs.
 The comparison installs the `mise` shim whenever the host holds `mise`,
 even when the planned task does not name it,
-because task-run hands a task its `task.ts` lacks over to `mise run`
+because task-run hands a task its task file lacks over to `mise run`
 and a child task body such as `dev:watch` can call `mise watch`.
 Commands that are only Pants' no-op wrapper (`node -e ''`),
 its Git config query
@@ -1070,7 +1070,7 @@ arms on their concurrency timing assertion in the comparison container.
 Each manual container task matched by probe with 1 probed and 0 mismatched:
 `test:mutation` on the two edit packages and `test:browser` on the test harness.
 Their declarations add the four Mise environment names the probe compares,
-and `package/toml-edit/core/task.ts` no longer declares `test:mutation`,
+and `package/toml-edit/core`'s task file no longer declares `test:mutation`,
 so task-run hands that task to mise and both arms expand one task body.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.

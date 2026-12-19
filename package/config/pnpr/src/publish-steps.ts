@@ -34,29 +34,13 @@ import {
 const moduleLogger = tagged({ tag: 'pnpr-publish-steps', },);
 
 /**
- Entry point of the repository's task CLI, the only task runner the mise-free CI has
- (`doc/decision/mise-free-ci.md`). Spawned through the current node, not through `task-run` on `PATH`,
- so a local dry run does not depend on the CI shim.
- */
-const TASK_CLI_ENTRY = join(
-  REPOSITORY_ROOT,
-  'package',
-  'monorepo-task',
-  'cli',
-  'src',
-  'run.ts',
-);
-
-/**
- Builds a package through its `task.ts` `build` task when it declares one.
+ Builds a package through its Pants `build` target when `mise.toml` declares one.
 
  @param entry - Workspace package to build.
 
- @throws {@link MissingCiBuildTaskError} when the package declares a build only in `mise.toml`, which CI cannot run.
-
  @throws {@link MiseTomlParseError} when the package's `mise.toml` is not valid TOML.
 
- @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and no file declares a build task.
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `mise.toml` declares no build task.
 
  @example
  ```ts
@@ -78,11 +62,12 @@ export async function buildIfDeclared({ entry, }: { readonly entry: WorkspaceEnt
     moduleLogger.info(`${entry.name}: no build task; packing sources as-is`,);
     return;
   }
-  moduleLogger.info(`${entry.name}: task-run //${entry.directory}:build`,);
+  moduleLogger.info(`${entry.name}: pants --no-pantsd export-codegen //${entry.directory}:build`,);
   await spawn(
-    process.execPath,
+    'pants',
     [
-      TASK_CLI_ENTRY,
+      '--no-pantsd',
+      'export-codegen',
       `//${entry.directory}:build`,
     ],
     {

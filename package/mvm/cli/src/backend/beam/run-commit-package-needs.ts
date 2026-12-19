@@ -25,7 +25,6 @@ const ANDROID_PACKAGE_FILE_NAMES: readonly string[] = [
   'mise.toml',
   'settings.gradle',
   'settings.gradle.kts',
-  'task.ts',
 ];
 
 /**

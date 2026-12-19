@@ -1,7 +1,7 @@
 // Chooses the clang resource directory bindgen passes to libclang on the host.
 // Why: Fedora installs libclang in /usr/lib64 and the resource headers under /usr/lib/clang/<major>,
-// so clang's derived resource dir misses stdbool.h; this single owner keeps the host build and its
-// task.ts mirror on one rule (see doc/troubleshooting/desktop-app-host-build.md).
+// so clang's derived resource dir misses stdbool.h; this single owner keeps the host build on one
+// rule (see doc/troubleshooting/desktop-app-host-build.md).
 
 import { glob, } from 'node:fs/promises';
 

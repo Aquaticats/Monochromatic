@@ -58,10 +58,11 @@ const SECOND_LOST_SOURCE_FILE = '/repo/package/pi-plugin/cost-dismissal/src/inde
 /**
  File outside every configured project, whose refusal is a known state in a good run.
  */
-const KNOWN_GAP_FILE = '/repo/package/pi-plugin/cost-dismissal/task.ts';
+const KNOWN_GAP_FILE = '/repo/package/pi-plugin/cost-dismissal/standalone.ts';
 /**
  Warning the plugin prints when the semantic bridge dies, copied from the capture in
- `doc/troubleshooting/typescript-7-config-registry-nil-panic.md` ("Symptom"), with the checkout path replaced.
+ `doc/troubleshooting/typescript-7-config-registry-nil-panic.md` ("Symptom"), with the checkout path and source
+ name replaced.
  */
 const LOST_EVIDENCE_WARNING = `[warn] [2026-12-16T03:48:20.949Z] [preference] semantic evidence unavailable for ${LOST_SOURCE_FILE}: api-unavailable: SemanticBridgeError: TypeScript 7.1.0-beta synchronous API stopped accepting requests: Error: Unexpected EOF while reading from child process (unknown reason)\n`;
 /**

@@ -5,9 +5,8 @@
   // rolldown configs, `publish/`, where the publish tasks and their suite live,
   // and `sweep/`, the program that drives a browser over a build and writes a
   // report. The base's `.astro` patterns are left out because this package has
-  // no Astro file. `task.ts` stays out too: it imports the task CLI's own type
-  // file, which is outside this project's `rootDir`, so `lint:types` refuses it
-  // (TS6059) exactly as it refuses every other package's `task.ts`.
+  // no Astro file. The package's task definitions stay out too, since they import
+  // the task CLI's own type file outside this project's `rootDir`.
   "include": [
     "${configDir}/src/**/*.ts",
     "${configDir}/src/**/*.mdx",

@@ -14,7 +14,7 @@
  artifact and run against a complete call and against the same call with one flag removed, which is what proves the
  reading below finds exactly what that parser enforces.
 
- The package's task definitions are read from its own `task.ts`, which mirrors the scripts the workflow runs and the
+ The package's task definitions are read from its own `mise.toml`, which holds the scripts the workflow runs and the
  task names its Pants target addresses spell with dots, so this suite reads both the package's task list and the
  workflow's invocations.
 
@@ -1217,17 +1217,7 @@ const TASK_PROGRAMS: ReadonlyMap<string, readonly ProgramNeed[]> = new Map([
 ]);
 
 /**
- The package's own task file, which holds the scripts and task names the workflow calls.
-
- Its declaration names no type: `task.ts` stands outside this package's TypeScript project, and the module a dynamic
- import of it answers is therefore untyped, so each reader states the shape it reads.
- */
-const taskFile: unknown = await import(
-  new URL('../task.ts', import.meta.url,).href
-);
-
-/**
- One task of the package, as its own `task.ts` declares it: only the fields this suite reads.
+ One task of the package, as its own `mise.toml` declares it: only the fields this suite reads.
  */
 type DeclaredTask = {
   readonly depends?: readonly string[];
@@ -1235,10 +1225,92 @@ type DeclaredTask = {
 };
 
 /**
- The tasks the package's `task.ts` declares.
+ Reads the task declarations a `mise.toml` text holds: task names, string `run` bodies and `depends` lists.
+
+ @param source - the package's mise.toml text
+
+ @returns each task declaration, as the fields this suite reads
  */
-const declaredTasks: Readonly<Record<string, DeclaredTask>> =
-  (taskFile as { readonly default: Readonly<Record<string, DeclaredTask>> }).default;
+function declaredTasksOf(source: string,): Readonly<Record<string, DeclaredTask>> {
+  /**
+   Declarations collected in file order.
+   */
+  const tasks: Record<string, { depends?: string[]; run?: string; }> = {};
+  /**
+   Task whose section is being read, absent outside a task section.
+   */
+  let current: string | undefined;
+  for (const rawLine of source.split('\n',)) {
+    /**
+     Trimmed line.
+     */
+    const line = rawLine.trim();
+    if (line.startsWith('[',)) {
+      current = undefined;
+      if ((!line.startsWith('[tasks.',)) || (!line.endsWith(']',))) continue;
+      /**
+       Section name inside `[tasks....]`.
+       */
+      let inner = line.slice('[tasks.'.length, (-1),)
+        .trim();
+      if (inner.startsWith('"',) && inner.endsWith('"',))
+        inner = inner.slice(1, (-1),);
+      else if (inner.includes('.',) || inner.includes(' ',))
+        continue;
+      current = inner;
+      tasks[current] = {};
+      continue;
+    }
+    if (current === undefined) continue;
+    /**
+     Declaration currently being filled.
+     */
+    const currentTask = tasks[current];
+    if (currentTask === undefined) continue;
+    if (line.startsWith('depends = [',) || line.includes('tasks = [',)) {
+      /**
+       Where the reference list starts in this line.
+       */
+      const listStart = line.startsWith('depends = [',)
+        ? line.indexOf('[',)
+        : line.indexOf('tasks = [',);
+      /**
+       Quoted task references in the list.
+       */
+      const list: string[] = [];
+      /**
+       Offset where the next quoted word may start.
+       */
+      let index = listStart + 1;
+      while (index < line.length) {
+        /**
+         Opening quote of the next reference.
+         */
+        const open = line.indexOf('"', index,);
+        if (open === (-1)) break;
+        /**
+         Closing quote of that reference.
+         */
+        const close = line.indexOf('"', open + 1,);
+        if (close === (-1)) break;
+        list.push(line.slice(open + 1, close,),);
+        index = close + 1;
+      }
+      currentTask.depends = [...(currentTask.depends ?? []), ...list,];
+      if (line.startsWith('depends = [',)) continue;
+    }
+    if (line.startsWith('run = "',) && line.endsWith('"',))
+      currentTask.run = line.slice('run = "'.length, (-1),);
+  }
+  return tasks;
+}
+
+/**
+ The tasks the package's `mise.toml` declares.
+ */
+const declaredTasks: Readonly<Record<string, DeclaredTask>> = declaredTasksOf(
+  await readFile(join(PACKAGE_FOLDER, 'mise.toml',), 'utf8',),
+);
 
 /**
  The task each package-relative node script belongs to, read from each task's own `run` text.
@@ -1267,8 +1339,8 @@ const invocations = invocationsOf({
 /**
  Every task one workflow call starts: the task itself, then every task its `depends` names, in order.
 
- A package task hands its work to other tasks through `depends` (`task.ts`, `build`), so a task whose own body starts no
- program can still need one that a task it depends on starts.
+ A package task hands its work to other tasks through `depends` (`mise.toml`, `build`), so a task whose own body starts
+ no program can still need one that a task it depends on starts.
 
  @param task - task name the workflow calls
 
@@ -1534,10 +1606,9 @@ await describe({
           name: 'naming tasks the package declares, so Pants can start every one',
           fn: async () => {
             /**
-             The task names that file declares.
+             The task names `mise.toml` declares.
              */
-            const declared = Object.keys((taskFile as { readonly default: Readonly<Record<string, unknown>> })
-              .default,);
+            const declared = Object.keys(declaredTasks,);
             /**
              The task names the workflow calls.
              */
@@ -1552,7 +1623,7 @@ await describe({
               requireIncludes({
                 list: declared,
                 item: task,
-                message: `the workflow calls ${task}, so package/ssg/aquati.cat/task.ts must declare it`,
+                message: `the workflow calls ${task}, so package/ssg/aquati.cat/mise.toml must declare it`,
               },);
             }
           },

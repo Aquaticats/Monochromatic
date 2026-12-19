@@ -1,7 +1,7 @@
 // Checks that the two task declarations use the same private agent scratch root for the inspect tasks.
 // What: both task files place the listview, layout, search-accessibility, and native scratch directories and the
 //       IDE_NATIVE_PROJECT boundary below homedir/temp/agent, and neither names tmpdir().
-// Why: mise.toml and task.ts are two runners of one task list; a check accepted under one runner and refused under
+// Why: mise.toml and task.data.ts are two declarations of one task list; a check accepted under one and refused under
 //      the other makes IDE_NATIVE_PROJECT behave differently for the same caller.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';

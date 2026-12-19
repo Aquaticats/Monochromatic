@@ -526,7 +526,7 @@ then checks that the project's program holds the source.
 It does not send the source through TypeScript's API open-file search (`openFiles`),
 because that search panics inside TypeScript 7.1.0-beta's native API server
 when a composite tsconfig excludes the opened file,
-which is the shape a package's `task.ts` has beside a tsconfig that includes only `src`.
+which is the shape a standalone script has beside a tsconfig that includes only `src`.
 A file outside that project still fails closed with `project-not-found`,
 and a file with no tsconfig.json in any ancestor still reaches the inferred-project check.
 The tradeoff is that project-reference and ancestor solution configs are not searched;

@@ -98,8 +98,7 @@ times out or maps to no serviceable model;
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks,
-and [`task.ts`](task.ts) mirrors them for the mise-free CI:
+[`mise.toml`](mise.toml) defines this package's tasks:
 `build`,
 `build:js:node`,
 `watch:build`,

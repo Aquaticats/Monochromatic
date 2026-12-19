@@ -3,7 +3,6 @@ import {
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
-import { pathToFileURL, } from 'node:url';
 
 import { caughtValueText, } from '@monochromatic-dev/caught-value-core/ts';
 import { tagged, } from '@monochromatic-dev/logger-core/ts';
@@ -14,7 +13,6 @@ import {
 } from '@monochromatic-dev/toml-edit-core/ts';
 
 import {
-  fieldOf,
   isJsonRecord,
 } from './json-shape.ts';
 
@@ -54,7 +52,7 @@ const MANIFEST_PATH_FIELDS = [
 export type BuildPlan =
   | {
     /**
-     The package declares `build` in its `task.ts`, so `task-run //<dir>:build` builds it.
+     The package declares `build` in its `mise.toml`, so `pants --no-pantsd export-codegen //<dir>:build` builds it.
      */
     readonly kind: 'task';
   }
@@ -131,42 +129,13 @@ export class BuiltFilesWithoutBuildTaskError extends Error {
     },
   ) {
     super(
-      `${directory}/package.json points at built files (${entries.join(', ',)}), but neither ${directory}/task.ts `
-        + `nor ${directory}/mise.toml declares a build task, so packing the sources would publish a tarball without them. `
-        + `Resolve it one way: add ${directory}/task.ts with the build tasks (package/logger/core/task.ts is a model), `
+      `${directory}/package.json points at built files (${entries.join(', ',)}), but ${directory}/mise.toml `
+        + 'declares no build task, so packing the sources would publish a tarball without them. '
+        + `Resolve it one way: add a build task to ${directory}/mise.toml (package/logger/core/mise.toml is a model), `
         + 'point the manifest at checked-in files if the package needs no build, '
         + 'or add the package to PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts.',
     );
     this.name = 'BuiltFilesWithoutBuildTaskError';
-  }
-}
-
-/**
- Error for a package whose build exists only in `mise.toml`, which the mise-free CI cannot run.
-
- Packing such a package without its build would publish a tarball whose `exports` point at a missing `dist`.
- */
-export class MissingCiBuildTaskError extends Error {
-  /**
-   Creates the error naming the package directory and every way to resolve it.
-
-   @param directory - Repository-relative package directory.
-
-   @example
-   ```ts
-   throw new MissingCiBuildTaskError({ directory: 'package/zip-writer/core' });
-   ```
-   */
-  constructor({ directory, }: { readonly directory: string; },) {
-    super(
-      `${directory}/mise.toml declares a build task, but pnpr-publish runs in CI without mise `
-        + `(doc/decision/mise-free-ci.md) and ${directory}/task.ts does not declare build, `
-        + 'so the build cannot run and packing the sources would publish a tarball without its dist. '
-        + `Resolve it one way: add ${directory}/task.ts with the build tasks (package/logger/core/task.ts is a model), `
-        + `remove the build task from ${directory}/mise.toml if the package needs none, `
-        + 'or add the package to PNPR_EXCLUDED_PACKAGES in package/config/pnpr/src/generated-config-settings.ts.',
-    );
-    this.name = 'MissingCiBuildTaskError';
   }
 }
 
@@ -256,7 +225,7 @@ function builtEntriesOfManifest(manifest: Readonly<Record<string, unknown>>,): r
 
  @example
  ```ts
- await fileExists({ path: '/repo/package/logger/core/task.ts' });
+ await fileExists({ path: '/repo/package/logger/core/mise.toml' });
  ```
  */
 async function fileExists({ path, }: { readonly path: string; },): Promise<boolean> {
@@ -269,46 +238,6 @@ async function fileExists({ path, }: { readonly path: string; },): Promise<boole
       return false;
     throw error;
   }
-}
-
-/**
- Whether the package's `task.ts` declares a `build` task.
-
- @param packageDirectory - Absolute package directory.
-
- @returns `true` when `task.ts` exists and its default export has a `build` key.
-
- @example
- ```ts
- await taskFileDeclaresBuild({ packageDirectory: '/repo/package/logger/core' });
- ```
- */
-async function taskFileDeclaresBuild({ packageDirectory, }: { readonly packageDirectory: string; },): Promise<boolean> {
-  /**
-   The package's CI task file.
-   */
-  const taskFile = join(
-    packageDirectory,
-    'task.ts',
-  );
-  if (!(await fileExists({ path: taskFile, },)))
-    return false;
-  /**
-   Task file module namespace.
-   */
-  const loaded: unknown = await import(pathToFileURL(taskFile,)
-    .href);
-  /**
-   Task definitions by name.
-   */
-  const tasks = fieldOf({
-    value: loaded,
-    key: 'default',
-  },);
-  return isJsonRecord(tasks,) && Object.hasOwn(
-    tasks,
-    'build',
-  );
 }
 
 /**
@@ -425,17 +354,15 @@ async function manifestBuiltEntries(
 /**
  Decides how a package builds before it is packed.
 
- The CI task file `task.ts` is the only build source CI can run; `mise.toml` is parsed as TOML, only to refuse a silent skip.
+ The package's `mise.toml` declares whether a build task exists; Pants runs the generated target for it.
 
  @param packageDirectory - Absolute package directory.
 
  @param directory - Repository-relative package directory, for diagnostics.
 
- @returns `task` when `task.ts` declares `build`, `none` when no file declares one and the manifest names no built files.
+ @returns `task` when `mise.toml` declares `build`, `none` when it declares none and the manifest names no built files.
 
- @throws {@link MissingCiBuildTaskError} when only `mise.toml` declares `build`.
-
- @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and no file declares a build task.
+ @throws {@link BuiltFilesWithoutBuildTaskError} when the manifest points at built files and `mise.toml` declares no build task.
 
  @throws {@link MiseTomlParseError} when `mise.toml` is not valid TOML.
 
@@ -453,15 +380,13 @@ export async function planPackageBuild(
     readonly directory: string;
   },
 ): Promise<BuildPlan> {
-  if (await taskFileDeclaresBuild({ packageDirectory, },)) {
-    moduleLogger.debug(`${directory}: task.ts declares build`,);
-    return { kind: 'task', };
-  }
   if (await miseFileDeclaresBuild({
     packageDirectory,
     directory,
-  },))
-    throw new MissingCiBuildTaskError({ directory, },);
+  },)) {
+    moduleLogger.debug(`${directory}: mise.toml declares build`,);
+    return { kind: 'task', };
+  }
   /**
    Manifest entries under built output directories, which need a build task.
    */
@@ -474,7 +399,7 @@ export async function planPackageBuild(
       directory,
       entries: builtEntries,
     },);
-  moduleLogger.debug(`${directory}: no build task in task.ts or mise.toml`,);
+  moduleLogger.debug(`${directory}: no build task in mise.toml`,);
   return { kind: 'none', };
 }
 

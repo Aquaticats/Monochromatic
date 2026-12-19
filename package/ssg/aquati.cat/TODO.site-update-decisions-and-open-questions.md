@@ -320,13 +320,13 @@ Fastly or the server.
   the release's three assets reach the `aws` job as the `site-release-assets` workflow artifact
   rather than a download of the builds repository's release,
   so the mirror job needs no token beyond its AWS role;
-  `package/ssg/aquati.cat/task.ts` is added,
+  the package's task file is added,
   because `task-run` loads a package's tasks from it and from no `mise.toml`
   (`doc/decision/mise-free-ci.md`),
   which is what makes every task the workflow calls startable;
   `publish:fastly` becomes `publish/fastly-task.ts`,
   one program running its three steps,
-  because `task.ts` cannot hold a mise `usage` body and the publisher's help forbids a cleanup beside a publish;
+  because that file cannot hold a mise `usage` body and the publisher's help forbids a cleanup beside a publish;
   and the workflow's artifact paths are `package/ssg/aquati.cat/dist` and `package/ssg/aquati.cat/sweep-report`,
   which are the folders the tasks themselves read and write.
   The control is `package/ssg/aquati.cat/publish/site-publish-workflow-task-invocations.unit.test.ts`.
@@ -813,9 +813,9 @@ Fastly or the server.
   Still open from the lint request:
   135 findings in 13 `src/content` MDX pages,
   which `monochromatic-lint` reports over the folder and the package's `lint` task does not run;
-  the lint plugin's warning that `task.ts` sits in no TypeScript project,
+  the lint plugin's warning that the package task file sits in no TypeScript project,
   so the readonly-parameter rule reads that file without types,
-  which is filed as issue 6918 because every package leaves its `task.ts` out the same way;
+  which is filed as issue 6918 because every package leaves its task file out the same way;
   the lint brief's test of "`monochromatic-lint <file>` exits 0" was wrong,
   because warnings leave the exit status at 0 by design unless `--max-warnings` is passed
   (`package/linter/monochromatic-lint/README.md`,

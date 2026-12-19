@@ -81,7 +81,7 @@ export function isNameCharacter(character?: string,): boolean {
 /**
  Whether a character continues a name that ends right before it.
 
- A letter after a backslash is the escaped character of a string (`\n` in a one-line `task.ts` script), not the tail of
+ A letter after a backslash is the escaped character of a string (`\n` in a one-line inline script), not the tail of
  a name, so a declaration that follows it still starts a word.
 
  @param characters - the file's characters

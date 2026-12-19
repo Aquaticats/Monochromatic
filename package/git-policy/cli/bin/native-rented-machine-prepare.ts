@@ -57,7 +57,7 @@ The packages that are here are the ones the crate's build and its controls use: 
 
  A **mise** is installed from the pinned release archive, into the machine's own prefix and linked where the action's
  search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge that rebuilds conflicted
- built files starts `mise run <task>` and a package task without a `task.ts` is handed to it. It is pinned here rather
+ built files starts `mise run <task>` and package tasks run through it too. It is pinned here rather
  than in the toolchain lock so this computer's own `mise` stays the only one on its path.
 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target

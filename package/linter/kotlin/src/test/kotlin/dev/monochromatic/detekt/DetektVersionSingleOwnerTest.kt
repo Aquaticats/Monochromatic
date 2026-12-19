@@ -18,10 +18,9 @@ class DetektVersionSingleOwnerTest {
 
     /**
      * Files that define the build or its tasks, so each may only consume the owned
-     * version. `task.ts` is listed beside `mise.toml` because either may hold the
-     * verification task while the package moves its task bodies between them.
+     * version.
      */
-    private val consumerFiles = listOf("build.gradle.kts", "mise.toml", "task.ts")
+    private val consumerFiles = listOf("build.gradle.kts", "mise.toml")
 
     /**
      * Declares the detekt version in `gradle.properties`, the file both the Gradle
