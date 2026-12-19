@@ -34,6 +34,7 @@ import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
 import {
   defaultScreenOf,
+  refuseReactosWithoutScreen,
   type ScreenMode,
 } from './screen-mode.ts';
 import { templateForCreate, } from './template.ts';
@@ -137,6 +138,10 @@ export async function create({
    Resolved image record from registry or custom-template lookup; drives the rest of the pipeline.
    */
   const resolved = await resolveImage(image,);
+  refuseReactosWithoutScreen({
+    osFamily: guestOfImage({ resolved, },).osFamily,
+    ...((screen === undefined) ? {} : { screen, }),
+  },);
   rl.info(`creating VM ${name} (image: ${image})`,);
   await mkdir(
     vmDir,

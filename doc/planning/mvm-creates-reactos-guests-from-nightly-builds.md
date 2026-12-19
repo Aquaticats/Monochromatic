@@ -505,6 +505,29 @@ and which template a create uses.
 
 - None for the owner.
 
+A fourth round,
+from 2026-12-19T04:09:54+00:00 to 2026-12-19T04:36:47+00:00,
+checked what the reviewer of the work asked:
+
+- The disk reader the template guards trust named the one guest whose real overlay is on the ReactOS template,
+  and no guest for a template not on the machine.
+- A default ReactOS guest (8 GiB) had no network:
+  `ipconfig` listed no adapter,
+  `ping 10.0.2.2` failed with error 1231,
+  and `nslookup` failed with `WSAENETUNREACH`.
+  A 3 GiB guest had `10.0.2.15` and its pings answered,
+  so the VirtIO network driver is there and the cause is the same buffers above 4 GiB.
+- A guest made with `--network none` or `--screen off` never had its agent answer:
+  without the video card,
+  the VirtIO serial controller moved from slot 5 to slot 4.
+  Each ReactOS device now carries the slot it had in a guest with every device
+  (`package/mvm/cli/src/reactos-device-slots.ts`).
+  With that,
+  `--network none` worked,
+  and `--screen off` still never answered,
+  so `--screen off` is now refused for ReactOS;
+  why a ReactOS guest without a video card never answers is not established.
+
 ## Troubleshooting records
 
 Written on 2026-12-19 by DeepSeek V4.1 Flash runs through Pi,

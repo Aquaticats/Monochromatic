@@ -2470,6 +2470,9 @@ and a program reads no input.
 - It cannot shut down or restart itself:
   ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
   `mvm destroy` ends the machine.
+- It cannot run without a screen:
+  `--screen off` is refused,
+  because one made without a video card never had its guest agent answer.
 - It cannot be cloned:
   `mvm create --from` and `mvm run --from` refuse a ReactOS source.
   mvm has no clean way to stop one,
@@ -2485,8 +2488,11 @@ and a program reads no input.
 ### A guest's screen
 
 `mvm create` and `mvm run` take `--screen on` or `--screen off`.
-A Windows or ReactOS guest gets a screen unless the create says `off`;
-a Linux guest gets none unless it says `on`.
+A Windows guest gets a screen unless the create says `off`,
+and a Linux guest gets none unless it says `on`.
+A ReactOS guest always has one:
+`--screen off` is refused for it,
+because a ReactOS guest made without a video card never had its guest agent answer.
 A screen is a VGA video card,
 and for Linux and Windows a USB tablet as its pointer.
 The setting is kept in the guest's `meta.json`.
