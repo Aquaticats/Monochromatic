@@ -363,12 +363,12 @@ function standInContextThatAges({
   /**
    Whether Pi has invalidated this context.
    */
-  let stale = false;
+  const state = { stale: false, };
   /**
    Throws as Pi's `assertActive()` does once this runtime is stale.
    */
   function assertLive(): void {
-    if (stale)
+    if (state.stale)
       throw new Error(STALE_CONTEXT_MESSAGE,);
   }
   return {
@@ -389,7 +389,7 @@ function standInContextThatAges({
       },
     },
     retire() {
-      stale = true;
+      state.stale = true;
     },
   };
 }
@@ -1087,7 +1087,7 @@ await describe({
           },
         },),
         it({
-          name: 'drops a pending refresh answer in --print mode after Pi shuts the session down and its context turns stale',
+          name: 'drops a pending refresh answer in --print mode when its context turns stale before Pi\'s next event',
           fn: async function testPrintDisposalDoesNotUseStaleContext() {
             const pi = standInPi();
             const shown: AShownLine[] = [];
@@ -1109,11 +1109,40 @@ await describe({
               pi,
               event: 'session_start',
             },)({ type: 'session_start', reason: 'startup', }, aged.context,);
+            aged.retire();
+            delayed.answer({ status: 0, stderr: `${A_REBUILD_LINE}\n`, },);
+            await waitForTheMicrotasks();
+
+            expect(shown,).toEqual([],);
+            expect(pi.sent,).toEqual([],);
+          },
+        },),
+        it({
+          name: 'forgets the live session on session_shutdown, so a later refresh answer is dropped',
+          fn: async function testSessionShutdownDropsTheAnswer() {
+            const pi = standInPi();
+            const shown: AShownLine[] = [];
+            const delayed = anAnswerThatArrivesLater();
+            const factory = factoryOf({
+              entryUrl: ENTRY_URL,
+              runRefresh: async function holdTheAnswer() {
+                return await delayed.promise;
+              },
+            },);
+            factory(pi.api,);
+            const context = standInContext({
+              shown,
+              idle: true,
+            },);
+
+            handlerOf({
+              pi,
+              event: 'session_start',
+            },)({ type: 'session_start', reason: 'startup', }, context,);
             handlerOf({
               pi,
               event: 'session_shutdown',
-            },)({ type: 'session_shutdown', reason: 'quit', }, aged.context,);
-            aged.retire();
+            },)({ type: 'session_shutdown', reason: 'quit', }, context,);
             delayed.answer({ status: 0, stderr: `${A_REBUILD_LINE}\n`, },);
             await waitForTheMicrotasks();
 

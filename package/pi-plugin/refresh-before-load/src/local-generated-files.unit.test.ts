@@ -338,12 +338,12 @@ function standInContextThatAgesForLocalFiles({
   /**
    Whether Pi has invalidated this context.
    */
-  let stale = false;
+  const state = { stale: false, };
   /**
    Throws as Pi's `assertActive()` does once this runtime is stale.
    */
   function assertLive(): void {
-    if (stale)
+    if (state.stale)
       throw new Error(STALE_CONTEXT_MESSAGE,);
   }
   return {
@@ -365,7 +365,7 @@ function standInContextThatAgesForLocalFiles({
       },
     },
     retire() {
-      stale = true;
+      state.stale = true;
     },
   };
 }
@@ -943,7 +943,7 @@ await describe({
           },
         },),
         it({
-          name: 'drops the local write warning in --print mode after Pi shuts the session down and its context turns stale',
+          name: 'drops the local write warning in --print mode when its context turns stale before Pi\'s next event',
           fn: async () => {
             await using workspace = await makeWorkspace();
             /**
@@ -976,10 +976,6 @@ await describe({
               event: 'session_start',
             },)({ type: 'session_start', reason: 'startup', }, aged.context,);
             await started.promise;
-            handlerOfForLocalFiles({
-              pi,
-              event: 'session_shutdown',
-            },)({ type: 'session_shutdown', reason: 'quit', }, aged.context,);
             aged.retire();
             delayed.resolve({ ran: false, problem: 'file-enforcer was not found on PATH', },);
             await new Promise(function later(resolve,) {
