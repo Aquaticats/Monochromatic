@@ -56,7 +56,9 @@ export function acceptedCargoShadowSuiteStatus({ status, }: { readonly status: n
 /**
  Runs the cargo-shadow test suite through the injected runner.
 
- @param options - the program runner and the request the check makes
+ @param runProgram - the program runner the check calls
+
+ @param request - the Pants request the check makes
 
  @returns the program's outcome, whose status {@link acceptedCargoShadowSuiteStatus} judges
 
@@ -65,7 +67,7 @@ export function acceptedCargoShadowSuiteStatus({ status, }: { readonly status: n
  const outcome = await runCargoShadowSuite({ runProgram, request });
  ```
  */
-export async function runCargoShadowSuite({
+export function runCargoShadowSuite({
   runProgram,
   request,
 }: {
