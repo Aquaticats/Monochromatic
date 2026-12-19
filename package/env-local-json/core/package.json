@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/env-local-json-core",
   "description": "Read requested keys from the repository's sops/age-encrypted .env.local.json without mutating process.env, plus an internal identity resolver, atomic value writer, and edit CLI.",
   "type": "module",
-  "version": "0.0.58",
+  "version": "0.0.60",
   "private": true,
   "module": "dist/final/node/index.mjs",
   "exports": {
@@ -20,6 +20,23 @@
   },
   "bin": {
     "env-local-json": "dist/final/node/bin.mjs"
+  },
+  "pants": {
+    "tasks": {
+      "test:unit": {
+        "binaries": [
+          "sops",
+          "age-keygen"
+        ]
+      },
+      "test:container": {
+        "workspace": true,
+        "session": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
   },
   "dependencies": {
     "@monochromatic-dev/caught-value-core": "workspace:*",

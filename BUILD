@@ -490,11 +490,13 @@ files(name="external_inputs_package_codex-plugin_bash-limit", sources=[".agents/
 
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
 
-files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/test-fixture/**"])
+files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/claude-code-plugin/hook-type/**", "package/mvm/cli/doc/what-the-mvm-command-runs.md", "package/test-fixture/**"])
 
 files(name="external_inputs_package_container-limit_core", sources=[".github/workflows/ide-release.yml", ".github/workflows/music-player-release.yml", ".github/workflows/pnpr-publish.yml", ".github/workflows/push-checks.yml", ".github/workflows/site-publish.yml"])
 
 files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
+
+files(name="external_inputs_package_dependency-catalog_cli-tighten.matrix", sources=["package/dependency-catalog/cli-tighten/**"])
 
 files(name="external_inputs_package_done_app", sources=["package/done/variant-postcss/src/**"])
 
@@ -566,8 +568,6 @@ system_binary(name="corepack", binary_name="corepack", fingerprint_args=["--vers
 system_binary(name="cosign", binary_name="cosign", fingerprint_args=["--version"])
 system_binary(name="cp", binary_name="cp", fingerprint_args=["--version"])
 system_binary(name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"])
-system_binary(name="dbus-monitor", binary_name="dbus-monitor", fingerprint_args=["--version"])
-system_binary(name="dbus-send", binary_name="dbus-send", fingerprint_args=["--version"])
 system_binary(name="dd", binary_name="dd", fingerprint_args=["--version"])
 system_binary(name="desktop-file-validate", binary_name="desktop-file-validate", fingerprint_args=["--version"])
 system_binary(name="dprint", binary_name="dprint", fingerprint_args=["--version"])
@@ -581,7 +581,6 @@ system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_arg
 system_binary(name="findmnt", binary_name="findmnt", fingerprint_args=["--version"])
 system_binary(name="flatpak", binary_name="flatpak", fingerprint_args=["--version"])
 system_binary(name="flock", binary_name="flock", fingerprint_args=["--version"])
-system_binary(name="gdbus", binary_name="gdbus", fingerprint_args=["--version"])
 system_binary(name="gh", binary_name="gh", fingerprint_args=["--version"])
 system_binary(name="gio", binary_name="gio", fingerprint_args=["--version"])
 system_binary(name="git", binary_name="git", fingerprint_args=["--version"])
@@ -630,7 +629,7 @@ system_binary(name="rustfmt", binary_name="rustfmt", fingerprint_args=["--versio
 system_binary(name="scp", binary_name="scp", fingerprint_args=["--version"])
 system_binary(name="setpriv", binary_name="setpriv", fingerprint_args=["--version"])
 system_binary(name="setsid", binary_name="setsid", fingerprint_args=["--version"])
-system_binary(name="sh", binary_name="sh", fingerprint_args=["--version"])
+system_binary(name="sh", binary_name="sh", fingerprint_args=["-c","true"])
 system_binary(name="slint-viewer", binary_name="slint-viewer", fingerprint_args=["--version"])
 system_binary(name="slopo", binary_name="slopo", fingerprint_args=["--version"])
 system_binary(name="sops", binary_name="sops", fingerprint_args=["--version"])

@@ -17,6 +17,7 @@ import {
   describeGuestAllocation,
   guestAllocation,
   guestOfImage,
+  reactosMemoryNotes,
 } from './guest-allocation.ts';
 import {
   diskBusOf,
@@ -34,6 +35,7 @@ import type { CreatedMachine, } from './backend/types.ts';
 import { qemuImg, } from './qemu-img.ts';
 import {
   defaultScreenOf,
+  refuseReactosWithoutScreen,
   type ScreenMode,
 } from './screen-mode.ts';
 import { templateForCreate, } from './template.ts';
@@ -137,6 +139,11 @@ export async function create({
    Resolved image record from registry or custom-template lookup; drives the rest of the pipeline.
    */
   const resolved = await resolveImage(image,);
+  refuseReactosWithoutScreen({
+    osFamily: guestOfImage({ resolved, },)
+      .osFamily,
+    ...((screen === undefined) ? {} : { screen, }),
+  },);
   rl.info(`creating VM ${name} (image: ${image})`,);
   await mkdir(
     vmDir,
@@ -196,6 +203,16 @@ export async function create({
     ...((vcpus === undefined) ? {} : { vcpus, }),
   });
   rl.info(`this guest gets ${describeGuestAllocation({ allocation, },)}`,);
+  /**
+   What the create says about a ReactOS guest given more memory than its devices reach.
+   */
+  const memoryNotes = reactosMemoryNotes({
+    allocation,
+    osFamily: guest.osFamily,
+  },);
+  for (const note of memoryNotes) {
+    rl.info(note,);
+  }
 
   rl.info('creating disk from template image...',);
   await qemuImg({
@@ -291,7 +308,10 @@ export async function create({
   },),);
   progress.ready = true;
   return {
-    notes: template.notes,
+    notes: [
+      ...template.notes,
+      ...memoryNotes,
+    ],
     sizeLine: describeGuestAllocation({ allocation, },),
   };
 }

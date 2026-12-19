@@ -7,6 +7,17 @@
   "exports": {
     "./ts": "./src/index.ts"
   },
+  "pants": {
+    "inputs": [
+      "package/mvm/cli/doc/what-the-mvm-command-runs.md",
+      "package/claude-code-plugin/hook-type"
+    ],
+    "tasks": {
+      "build:image": {
+        "manual": true
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/async-time-core": "workspace:*",
     "@monochromatic-dev/caught-value-core": "workspace:*",
