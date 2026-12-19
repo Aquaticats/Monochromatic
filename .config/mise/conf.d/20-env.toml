@@ -13,14 +13,6 @@
 # https://mise.jdx.dev/environments/secrets/sops.html
 _.file = [{ path = ".env.local.json", redact = true }]
 
-# pnpm 12.16.1 computes relative workspace links from the store's spelled path.
-# Resolve the existing home first: /home can point at /var/home, otherwise the
-# shared virtual store links reach /var/var/home and Advisor cannot import its
-# proper-lockfile shim. Keep the shared store chosen in pnpm-workspace.yaml.
-# Canonicalizing only home also works before the store exists on a fresh clone.
-# See doc/troubleshooting/pnpm-symlinked-store-path.md.
-PNPM_CONFIG_STORE_DIR = "{{ env.HOME | canonicalize }}/.local/share/pnpm/store"
-
 # Search, pnpm and Cargo shadows take precedence over the programs they run.
 # chromapm install creates those worktree links, the installed tools and the Git policy link.
 # The root workspace bin directory precedes the individual package bin directories.
@@ -57,11 +49,3 @@ SLINT_ENABLE_EXPERIMENTAL_FEATURES = "internal-types"
 # Setting it at the repo root covers every cargo/slint invocation mise
 # launches, not just the packages that previously set it per-task.
 SLINT_EMIT_DEBUG_INFO = "1"
-
-# Points the forbidden-strings scanner (and the cli-git forbidden-strings
-# policy adapter, which reads the same variable) at the two committed and
-# gitignored appendixes directly, as a comma-separated list; the trailing
-# question mark makes the gitignored sensitive appendix optional, so a clean
-# clone or CI scans with the shared one alone. {{config_root}} makes each path
-# absolute so scans started from any subdirectory resolve the same files.
-FORBIDDEN_STRINGS_RULES = "{{config_root}}/forbidden-strings.append.txt,{{config_root}}/forbidden-strings.append.local.txt?"
