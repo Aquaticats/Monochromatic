@@ -33,6 +33,10 @@ use crate::install_step::{
 use crate::policy::VersionRecord;
 use crate::registry::Registry;
 use crate::shadow_step::preflight_of;
+use crate::stamp::{
+    is_fresh,
+    stamp_file,
+};
 use crate::test_scratch::probe_test_in_a_child::{
     is_the_child,
     the_same_test_in_a_child,
@@ -939,7 +943,7 @@ fn refused_lock() -> String {
 fn step_with_base(
     start: &Path,
     frozen: bool,
-    runner: &FakeCargo,
+    runner: &dyn CargoRunner,
     registry: &FakeRegistry,
     base_text: &str,
     trust_base: &str,
@@ -1139,6 +1143,92 @@ fn a_fresh_stamp_under_a_new_base_rechecks_the_policy_without_rewriting_the_stam
         metadata_calls_after_first,
         "a policy recheck under a fresh stamp started cargo metadata again: {:?}",
         runner.commands.borrow()
+    );
+}
+
+/// A set-aside under a moved base rewrites the lockfile,
+/// so the pass records a fresh stamp for the new lockfile text.
+/// Why:
+/// Without the second operand,
+/// the next call does one extra full check before the stamp catches up.
+#[test]
+fn a_set_aside_under_a_moved_base_rewrites_the_stamp_for_the_changed_lockfile() {
+    let root = repository(&refused_lock());
+    fs::write(
+        root.path().join("rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\ntrustLockfile = true\nminimumReleaseAge = 0\n\n[catalog]\n",
+    )
+    .expect("catalog");
+    let old_lock: String = format!(
+        "# satisfied\nversion = 4\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = \"{REGISTRY}\"\n"
+    );
+    let commands: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    let runner = |cwd: &Path, args: &[String]| -> Result<CargoOutcome, String> {
+        commands.borrow_mut().push(args.join(" "));
+        if args.first().map(String::as_str) == Some("metadata") {
+            let manifest: String = cwd.join("Cargo.toml").display().to_string();
+            let body: String = format!(
+                "{{\"workspace_root\":\"{}\",\"packages\":[{{\"source\":null,\"manifest_path\":\"{}\"}}]}}",
+                cwd.display(),
+                manifest
+            );
+            return Ok(CargoOutcome {
+                ok: true,
+                output: body.clone(),
+                stdout: body,
+            });
+        }
+        if args.first().map(String::as_str) == Some("update")
+            && args.iter().any(|argument| {
+                return argument == "--precise";
+            })
+        {
+            fs::write(cwd.join("Cargo.lock"), &old_lock).map_err(|error| {
+                return error.to_string();
+            })?;
+        }
+        return Ok(CargoOutcome {
+            ok: true,
+            output: String::new(),
+            stdout: String::new(),
+        });
+    };
+    let start = root.path().join(CRATE_DIR);
+
+    assert_eq!(
+        step_with_base(
+            &start,
+            false,
+            &runner,
+            &downgrading_registry(),
+            &refused_lock(),
+            "base-one"
+        ),
+        StepOutcome::Passed
+    );
+    assert_eq!(
+        step_with_base(
+            &start,
+            false,
+            &runner,
+            &downgrading_registry(),
+            "",
+            "base-two"
+        ),
+        StepOutcome::Passed,
+        "a set-aside under a moved base did not pass: {:?}",
+        commands.borrow()
+    );
+    let lock: PathBuf = start.join("Cargo.lock");
+    assert_eq!(
+        fs::read_to_string(&lock).expect("the set-aside lock"),
+        old_lock,
+        "the set-aside move did not rewrite the lockfile"
+    );
+    assert!(
+        is_fresh(&stamp_file(root.path(), CRATE_DIR), &lock),
+        "the stamp was not rewritten for the set-aside lockfile: {:?}",
+        commands.borrow()
     );
 }
 

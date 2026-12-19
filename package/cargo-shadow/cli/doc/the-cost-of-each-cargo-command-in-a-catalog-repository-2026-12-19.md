@@ -62,20 +62,20 @@ with the minimum to maximum range in parentheses.
 ## Warm stamp, pinned base, after
 
 - After shadow:
-  median 22.81 ms,
-  range 21.40 to 24.29 ms.
+  median 22.66 ms,
+  range 20.90 to 23.57 ms.
 - Real cargo:
-  median 9.57 ms,
-  range 8.79 to 10.73 ms.
+  median 9.56 ms,
+  range 8.98 to 11.33 ms.
 - Same-binary control:
-  median 22.89 ms,
-  range 21.25 to 25.39 ms.
+  median 22.22 ms,
+  range 21.03 to 23.29 ms.
 - After shadow over real cargo:
-  2.404 (2.143 to 2.578).
+  2.352 (1.983 to 2.496).
 - After shadow over control:
-  0.991 (0.902 to 1.123).
+  1.017 (0.906 to 1.070).
 - Control over real cargo:
-  2.341 (2.160 to 2.727).
+  2.292 (1.945 to 2.559).
 
 ## Natural base, before
 
@@ -98,39 +98,45 @@ with the minimum to maximum range in parentheses.
 ## Natural base, after
 
 - After shadow:
-  median 23.18 ms,
-  range 20.84 to 24.60 ms.
+  median 22.72 ms,
+  range 21.09 to 23.81 ms.
 - Real cargo:
-  median 10.01 ms,
-  range 8.73 to 12.02 ms.
+  median 9.56 ms,
+  range 9.09 to 10.23 ms.
 - Same-binary control:
-  median 22.92 ms,
-  range 20.80 to 25.30 ms.
+  median 22.51 ms,
+  range 21.41 to 24.23 ms.
 - After shadow over real cargo:
-  2.321 (2.047 to 2.650).
+  2.375 (2.188 to 2.544).
 - After shadow over control:
-  1.000 (0.909 to 1.113).
+  1.006 (0.934 to 1.062).
 - Control over real cargo:
-  2.324 (2.033 to 2.470).
+  2.355 (2.121 to 2.647).
 
 ## Splitting the shadow's time by step
 
 An execution trace of the warm fast path on the installed shadow listed,
-in order:
+in order.
+Every time in the next list is a traced figure,
+inflated by the tracer,
+so the launcher and namespace figures cannot fit inside the untraced total of about 23 ms:
 
 1. The launcher exec of the shadow binary:
-   about 6 ms.
+   about 6 ms traced.
+   The untraced launcher hop was about 1.3 ms in the gate review's fifteen interleaved rounds
+   (15.08 against 13.80 ms median,
+   ratio 1.08).
 2. Entering the private Cargo namespace when `CARGO_SHADOW_PRIVATE_CARGO_STATE` is set:
-   about 20 to 30 ms,
+   about 20 to 30 ms traced,
    split across `unshare` and `setpriv`.
 3. One `git check-ignore --quiet -- package/xml-edit/core-rust` child,
    started by `prepare` through `is_git_ignored`:
-   under the tracer it ran from 07.787 to about 08.08,
-   about 300 ms,
+   traced from 07.787 to about 08.08,
+   about 300 ms traced,
    and the repository's Git wrapper spawned the real `/usr/bin/git` at 08.046.
    Without the tracer,
-   a direct `git check-ignore` took 138 to 245 ms on this host.
-4. The user's cargo started at 08.086.
+   a direct `git check-ignore` took 134 to 245 ms on this host.
+4. The user's cargo started at 08.086 traced.
    No cargo call was made by the install step:
    the stamp was fresh and the remembered policy pass existed.
 
@@ -142,6 +148,14 @@ Its time is within a few milliseconds,
 smaller than the launcher and private-namespace start.
 The added time measured before is the Git wrapper's answer to the ignore guard,
 not the stamp or lockfile comparison.
+The brief's 0.88 to 1.40 s was not reproduced for this no-op build on this host;
+the before fast path measured 144 to 185 ms against real cargo 10 ms.
+The gate review measured the host Git wrapper's `git check-ignore` in this repository at about 120 ms
+(116 to 126 ms) against about 15 ms for plain Git,
+and about 5 ms in a scratch repository;
+that supports the guard attribution at 138 to 245 ms above.
+The rest of the brief's figure is unexplained by these measurements,
+and host load or a crate with registry dependencies are possibilities its review did not verify.
 
 A fresh trust base took the full policy recheck instead.
 Before the change,
@@ -155,21 +169,21 @@ On five fresh base commits each for the before and after binaries,
 interleaved with the real cargo in the same rounds:
 
 - Before shadow:
-  median 602.60 ms (590.16 to 799.17),
+  median 672.00 ms (581.18 to 783.62),
   five of five full checks.
 - After shadow:
-  median 352.18 ms (227.70 to 438.84),
-  four of five full checks.
-- A second set on five further fresh commits,
-  all ten runs full checks:
-  before 586.50 ms (571.43 to 592.29),
-  after 351.50 ms (339.84 to 371.69),
-  real cargo 9.33 ms (8.91 to 12.83);
-  before over real 62.892 (44.990 to 64.763),
-  after over real 36.645 (27.405 to 40.735).
+  median 519.03 ms (502.98 to 532.97),
+  five of five full checks.
+- Real cargo:
+  median 9.41 ms (9.23 to 12.45);
+  before over real 68.117 (53.997 to 81.556),
+  after over real 54.019 (42.016 to 57.170).
 
-The after full check spends no check-ignore child and no stamp-rewriting `cargo metadata` child;
-what remains is the scoped base lockfile read,
+The after full check asks the ignore guard again,
+as a policy recheck must,
+and spends no stamp-rewriting `cargo metadata` child;
+what remains is the ignore guard,
+the scoped base lockfile read,
 the journal and verification work,
 and,
 when the Git program changes,
@@ -177,31 +191,40 @@ its cached system-configuration question.
 
 ## What changed
 
-- `prepare` asks Git whether a crate directory is ignored only when that crate's lockfile stamp is not fresh.
-  The stamp already names the lockfile and every manifest;
-  while those are unchanged,
-  the crate's accepted status as a repository crate is reused.
-  When the lockfile or a manifest changes,
-  the stamp is stale and the guard runs before the full install step.
+- `prepare` asks Git whether a crate directory is ignored whenever the call would do policy or lock-writing work:
+  stamp stale,
+  remembered policy pass missing
+  (including a moved base or changed settings),
+  or an update command.
+  Only the true fast path skips it:
+  an install-step command with a fresh stamp and a current remembered policy pass.
 - `run_install_step` keeps the existing stamp instead of spending `cargo metadata` to rewrite it when the stamp was
   fresh and still matches the lockfile after the pass.
-  A stale lockfile updated by the pass makes the stamp stale,
-  so it is written as before.
+  A stale lockfile updated by the pass,
+  or a policy set-aside under a moved base,
+  makes the stamp stale and writes it as before.
 
 ## Choices and what each one gives up
 
 - Chosen:
-  reuse the fresh stamp (the lockfile and manifest identities and digests,
-  paired with the remembered policy pass keyed by settings,
-  mode and resolved base) to skip both the Git ignore guard and the stamp rewrite.
-  It gives up noticing a change to Git's ignore rules for a crate whose lockfile and manifests are unchanged until one of those recorded files changes.
+  take the true fast path only when the stamp is fresh and the remembered policy pass is current for the mode,
+  settings and resolved base,
+  and skip the Git ignore guard and the stamp rewrite only there.
+  It gives up noticing a change to Git's ignore rules while a crate takes that true fast path with its lockfile,
+  manifests,
+  remembered pass and base unchanged,
+  until one of those changes or an update command runs.
   That limit is recorded beside the existing `.cargo/config.toml` `[patch]` and unrecorded-manifest limits in the README's fast path section.
   Policy checks still run for every new base or changed settings.
 - Not chosen:
   a separate ignore-verdict cache keyed only on the crate path.
-  It would give up correctness when `.gitignore`,
+  The chosen design has the same blindness to `.gitignore`,
   `.git/info/exclude`,
-  the index or Git configuration changes.
+  the index and Git configuration while the true fast path holds;
+  it differs by asking Git again whenever the lockfile,
+  manifests,
+  remembered pass or base changes or an update command runs,
+  where a path-only cache would skip on all of those too.
 - Not chosen:
   removing the ignore guard.
   A staged copy under an ignored directory would again be treated as a repository lockfile and have versions nobody added checked against the policy.
@@ -226,4 +249,7 @@ its cached system-configuration question.
   which is why each ratio comes from interleaved arms in the same round.
 - The measurement did not cover a lockfile stale at the start of the run.
   The install step's own tests cover a stale lockfile being updated,
-  and the new guard test covers the stamp becoming stale when a manifest or lockfile changes.
+  and the ignore-guard tests cover the stamp becoming stale when a manifest or lockfile changes,
+  a moved base,
+  a failed first ignore question,
+  and an update command.

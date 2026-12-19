@@ -193,17 +193,20 @@ use crate::git_base::{
 /// ```
 use crate::http::UreqFetcher;
 /// What:
-/// `use crate::install::{LockBaseReader, is_continuous_integration};` imports `is_continuous_integration` from another module of this crate so this file can name it unqualified.
+/// `use crate::install::{LockBaseReader, is_continuous_integration, verification_cached};` imports `is_continuous_integration`,
+/// `verification_cached` from another module of this crate so this file can name them unqualified.
 /// Why:
-/// `is_continuous_integration` is used by `prepare`.
+/// `is_continuous_integration` is used by `prepare`;
+/// `verification_cached` tells `prepare` when the remembered policy pass makes the true fast path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { is_continuous_integration } from 'crate/install';
+/// import { is_continuous_integration, verification_cached } from 'crate/install';
 /// ```
 use crate::install::{
     LockBaseReader,
     is_continuous_integration,
+    verification_cached,
 };
 /// What:
 /// `use crate::install_step::{StepOutcome, StepRequest, run_install_step};` imports `StepOutcome`,
@@ -270,7 +273,7 @@ use crate::registry::CratesIo;
 /// `use crate::stamp::{is_fresh, stamp_file};` imports `is_fresh`,
 /// `stamp_file` from another module of this crate so this file can name them unqualified.
 /// Why:
-/// `is_fresh` and `stamp_file` let `prepare` ask Git whether a crate directory is ignored only when the stamp is not fresh.
+/// `is_fresh` and `stamp_file` decide whether the true fast path may skip the Git ignore guard.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -290,6 +293,17 @@ use crate::stamp::{
 /// import { cargo_toolchain } from 'crate/toolchain';
 /// ```
 use crate::toolchain::cargo_toolchain;
+/// What:
+/// `use crate::verb::treatment_of;` imports `treatment_of` from another module of this crate so this file can name it unqualified.
+/// Why:
+/// `treatment_of` tells `prepare` whether the command is an install step or an update,
+/// which must always ask the ignore guard.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { treatment_of } from 'crate/verb';
+/// ```
+use crate::verb::treatment_of;
 /// What:
 /// `use crate::workspace::{find_cargo_root, find_catalog_root, relative_crate_dir};` imports `find_cargo_root`,
 /// `find_catalog_root`,
@@ -574,25 +588,6 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // ```
     // The workspace root is found once and used by both the ignore guard and the crate-dir name below.
     let cargo_root: Option<PathBuf> = find_cargo_root(&start);
-    // Typed binding: `program: PathBuf`.
-    // A crate in a directory that git ignores is no lockfile of this repository (a disposable copy a gate stages under `node_modules`
-    // is the case that found it): there is no base to compare with, so the command goes to cargo untouched like one outside any catalog.
-    // The answer is reused while the lockfile's stamp is fresh, so an unchanged crate does not start Git on every cargo call.
-    if let Some(found_cargo_root) = &cargo_root
-        && let Ok(relative) = found_cargo_root.strip_prefix(&catalog_root)
-        && !relative.as_os_str().is_empty()
-        && let Some(crate_dir) = relative_crate_dir(&catalog_root, found_cargo_root)
-        && !is_fresh(
-            &stamp_file(&catalog_root, &crate_dir),
-            &found_cargo_root.join(LOCKFILE_NAME),
-        )
-        && crate::git_base::is_git_ignored(
-            &catalog_root,
-            &relative.to_string_lossy().replace('\\', "/"),
-        )
-    {
-        return Ok(None);
-    }
     let program: PathBuf = find_real_cargo().ok_or_else(missing_cargo_message)?;
     // `.unwrap_or*`: takes the value out, or the fallback when it is absent or failed.
     // Typed binding: `explicit: String`.
@@ -667,6 +662,38 @@ pub fn prepare(arguments: &[OsString]) -> Result<Option<Prepared>, String> {
     // ```
     let (trust_base, lock_base): (String, Option<OwnedLockBaseFactory>) =
         trust_base_setup(&catalog_root, &document, in_ci);
+    // A crate in a directory that git ignores is no lockfile of this repository (a disposable copy a gate stages under `node_modules`
+    // is the case that found it): there is no base to compare with, so the command goes to cargo untouched like one outside any catalog.
+    if let Some(found_cargo_root) = &cargo_root
+        && let Ok(relative) = found_cargo_root.strip_prefix(&catalog_root)
+        && !relative.as_os_str().is_empty()
+    {
+        // A call that would run the policy check or rewrite lockfiles must ask Git again, even on a fresh stamp.
+        let fast_path: bool = treatment_of(arguments) == crate::verb::Treatment::InstallStep
+            && match &crate_dir {
+                Some(crate_dir_text) => {
+                    is_fresh(
+                        &stamp_file(&catalog_root, crate_dir_text),
+                        &found_cargo_root.join(LOCKFILE_NAME),
+                    ) && verification_cached(
+                        &catalog_root,
+                        std::slice::from_ref(crate_dir_text),
+                        &document.settings,
+                        frozen,
+                        &trust_base,
+                    )
+                }
+                None => false,
+            };
+        if !fast_path
+            && crate::git_base::is_git_ignored(
+                &catalog_root,
+                &relative.to_string_lossy().replace('\\', "/"),
+            )
+        {
+            return Ok(None);
+        }
+    }
     // `Ok(...)`: builds the success or the failure variant of a `Result`.
     // `Some`: the present or the absent value of an `Option`.
     return Ok(Some(Prepared {
@@ -956,11 +983,26 @@ pub fn warn_after_cargo(
 
 /// The `--locked` fallback for the user's command line,
 /// split out of this module and re-exported so callers keep their paths.
-pub use crate::shadow_step_locked_arguments::with_locked;
+pub use crate::shadow_step_offline_and_locked::with_locked;
 
 /// Whether the wrapper's own cargo calls carry `--offline`,
 /// split out of this module and re-exported so callers keep their paths.
-pub(crate) use crate::shadow_step_locked_arguments::wrapper_offline;
+pub(crate) use crate::shadow_step_offline_and_locked::wrapper_offline;
+
+/// What:
+/// `#[cfg(test)] mod shadow_step_ignore_guard_tests;` declares the tests in `src/shadow_step_ignore_guard_tests.rs`;
+/// the attribute compiles it only for test builds.
+/// Why:
+/// They pin when `prepare` asks Git whether a crate directory is ignored.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // shadow_step_ignore_guard_tests.test.ts, run by the test runner only
+/// ```
+/// `#[path]` keeps its file beside this one and named for what it holds.
+#[cfg(test)]
+#[path = "shadow_step_ignore_guard_tests.rs"]
+mod shadow_step_ignore_guard_tests;
 
 /// What:
 /// `#[cfg(test)] mod shadow_step_tests;` declares the tests in `src/shadow_step_tests.rs`;
