@@ -8,7 +8,8 @@
 //! and leaves a healthy,
 //! missing,
 //! locked,
-//! busy or journaled database alone.
+//! busy,
+//! recovering or unlocked database alone.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -47,21 +48,6 @@ use self::database_check::{
     assess_database,
 };
 /// What:
-/// `use self::verified_record::{matches, record_path, remove, write};` imports the healthy-check record helpers.
-/// Why:
-/// The record lets a repeat command skip the SQLite check and its lock while the database identity is unchanged.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { matches, recordPath, remove, write } from './global-cache-repair/verified-record.ts';
-/// ```
-use self::verified_record::{
-    matches,
-    record_path,
-    remove,
-    write,
-};
-/// What:
 /// `use self::removal::{journal_path_of, remove_database_with_journal};` imports the journal name and the deletion of
 /// the database and its journal.
 /// Why:
@@ -75,6 +61,21 @@ use self::verified_record::{
 use self::removal::{
     journal_path_of,
     remove_database_with_journal,
+};
+/// What:
+/// `use self::verified_record::{matches, record_path, remove, write};` imports the healthy-check record helpers.
+/// Why:
+/// The record lets a repeat command skip the SQLite check and its lock while the database identity is unchanged.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { matches, recordPath, remove, write } from './global-cache-repair/verified-record.ts';
+/// ```
+use self::verified_record::{
+    matches,
+    record_path,
+    remove,
+    write,
 };
 /// What:
 /// `use crate::lean_text::open_regular;` imports the open that never waits and refuses anything but a regular file.
@@ -140,6 +141,16 @@ use std::io::{
     Write,
 };
 /// What:
+/// `use std::os::unix::fs::MetadataExt;` imports the Unix device and inode fields.
+/// Why:
+/// A damaged database is removed only when its device and inode are the ones the check assessed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's statSync returns dev and ino.
+/// ```
+use std::os::unix::fs::MetadataExt;
+/// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
 /// The check works in a Cargo home and returns every path in its outcome.
@@ -175,8 +186,10 @@ const SQLITE_JOURNAL_SUFFIX: &str = "-journal";
 ///   | { kind: 'missing'; databasePath: string }
 ///   | { kind: 'healthy'; databasePath: string }
 ///   | { kind: 'removed'; databasePath: string; reason: string }
-///   | { kind: 'locked'; databasePath: string; lockPath: string }
+///   | { kind: 'locked'; databasePath: string }
+///   | { kind: 'recoveryPending'; databasePath: string }
 ///   | { kind: 'busy'; databasePath: string; reason: string }
+///   | { kind: 'damagedWithoutLock'; databasePath: string; reason: string }
 ///   | { kind: 'failed'; databasePath: string; reason: string };
 /// ```
 #[derive(Clone, Debug, Eq, PartialEq)]
@@ -206,15 +219,27 @@ pub enum GlobalCacheOutcome {
     Locked {
         /// The database that was left in place.
         database_path: PathBuf,
-        /// The lock file another program holds.
-        lock_path: PathBuf,
     },
-    /// SQLite reported the database busy or a non-empty journal sat beside it,
+    /// SQLite refused a read-only check because a journal waits for Cargo to roll it back,
+    /// so the database was left alone without a line.
+    RecoveryPending {
+        /// The database that was left in place.
+        database_path: PathBuf,
+    },
+    /// SQLite reported the database busy,
     /// so it was left alone.
     Busy {
         /// The database that was left in place.
         database_path: PathBuf,
-        /// SQLite's own words about the lock or the journal state.
+        /// SQLite's own words about the lock.
+        reason: String,
+    },
+    /// The database is damaged,
+    /// but no Cargo lock was held so it was left in place.
+    DamagedWithoutLock {
+        /// The database that was left in place.
+        database_path: PathBuf,
+        /// Why Cargo's lock was not held.
         reason: String,
     },
     /// The check or the deletion could not finish,
@@ -307,33 +332,30 @@ fn open_database_file(database_path: &Path) -> Result<Option<File>, String> {
 }
 
 /// What:
-/// `fn non_empty_journal_reason(journal_path: &Path) -> Option<String>` says whether a non-empty journal sits beside
-/// the database.
+/// `fn journal_is_regular(journal_path: &Path) -> Result<bool, String>` says whether the journal beside the database is
+/// absent or a regular file.
 /// Why:
-/// A non-empty journal may belong to another writer or be left from a private run,
-/// so the check leaves both files untouched this time and the next command checks again.
+/// SQLite opens the journal itself during its check,
+/// and a named pipe or device at that name must be refused before SQLite can wait on it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function nonEmptyJournalReason(path: string): string | undefined {
-///   try { return statSync(path).size > 0 ? 'non-empty journal' : undefined; }
-///   catch (e) { return e.code === 'ENOENT' ? undefined : 'could not inspect journal'; }
+/// function journalIsRegular(path: string): boolean {
+///   try { const s = lstatSync(path); return s.isFile(); }
+///   catch (e) { if (e.code === 'ENOENT') return true; throw e; }
 /// }
 /// ```
-fn non_empty_journal_reason(journal_path: &Path) -> Option<String> {
-    // `metadata` reads the journal's length without opening it; a pipe therefore cannot hold the check.
-    match fs::metadata(journal_path) {
-        Ok(metadata) if metadata.len() > 0 => {
-            return Some(String::from("a non-empty journal sits beside the database"));
-        }
-        Ok(_) => {
-            return None;
+fn journal_is_regular(journal_path: &Path) -> Result<bool, String> {
+    // `symlink_metadata` checks the entry itself without opening the journal or following a link.
+    match fs::symlink_metadata(journal_path) {
+        Ok(metadata) => {
+            return Ok(metadata.file_type().is_file());
         }
         Err(error) if error.kind() == ErrorKind::NotFound => {
-            return None;
+            return Ok(true);
         }
         Err(error) => {
-            return Some(format!("could not inspect the database journal: {error}"));
+            return Err(error.to_string());
         }
     }
 }
@@ -349,9 +371,9 @@ fn non_empty_journal_reason(journal_path: &Path) -> Option<String> {
 /// ```ts
 /// function repairCargoGlobalCache(cargoHome: string, recordPath: string): GlobalCacheOutcome {
 ///   if (!existsSync(join(cargoHome, '.global-cache'))) return { kind: 'missing', ... };
-///   if (journalNonEmpty) return { kind: 'busy', ... };
 ///   if (recordMatches(recordPath, metadata)) return { kind: 'healthy', ... };
 ///   const locks = takeCargoLock(cargoHome);
+///   // open under the lock, refuse a non-regular journal, assess read-only, then delete only under the lock
 ///   ...
 /// }
 /// ```
@@ -385,33 +407,24 @@ pub fn repair_cargo_global_cache(
             };
         }
     };
-    if let Some(reason) = non_empty_journal_reason(&journal_path) {
-        return GlobalCacheOutcome::Busy {
-            database_path,
-            reason,
-        };
-    }
     if matches(record, &first_metadata) {
         return GlobalCacheOutcome::Healthy {
             database_path,
         };
     }
     drop(first_file);
-    // What: `let _locks` keeps the held lock value in scope until this function returns.
-    // Why: dropping the open lock file releases Cargo's lock before the check and deletion are done.
+    // `locks` keeps the held lock value in scope until this function returns;
+    // dropping the open lock file releases Cargo's lock before the check and deletion are done.
     //
     // In TS you'd write (pseudocode):
     // ```
     // const locks = takeCargoLock(cargoHome);
     // ```
-    let _locks: CargoLocks = match take_cargo_lock(cargo_home) {
+    let locks: CargoLocks = match take_cargo_lock(cargo_home) {
         Ok(held) => held,
-        Err(LockRefusal::Held {
-            lock_path,
-        }) => {
+        Err(LockRefusal::Held) => {
             return GlobalCacheOutcome::Locked {
                 database_path,
-                lock_path,
             };
         }
         Err(LockRefusal::Failed {
@@ -451,16 +464,21 @@ pub fn repair_cargo_global_cache(
             };
         }
     };
-    if let Some(reason) = non_empty_journal_reason(&journal_path) {
-        return GlobalCacheOutcome::Busy {
-            database_path,
-            reason,
-        };
-    }
-    if matches(record, &locked_metadata) {
-        return GlobalCacheOutcome::Healthy {
-            database_path,
-        };
+    // `journal_is_regular` refuses a pipe or device at the journal name before SQLite can open it.
+    match journal_is_regular(&journal_path) {
+        Ok(true) => {}
+        Ok(false) => {
+            return GlobalCacheOutcome::Failed {
+                database_path,
+                reason: String::from("the database journal is not a regular file"),
+            };
+        }
+        Err(reason) => {
+            return GlobalCacheOutcome::Failed {
+                database_path,
+                reason: format!("could not inspect the database journal: {reason}"),
+            };
+        }
     }
     // What: `match` chooses the outcome arm by the assessment value.
     // Why: only SQLite's damaged verdict reaches deletion.
@@ -485,6 +503,11 @@ pub fn repair_cargo_global_cache(
                 reason,
             };
         }
+        DatabaseAssessment::RecoveryPending => {
+            return GlobalCacheOutcome::RecoveryPending {
+                database_path,
+            };
+        }
         DatabaseAssessment::Failed {
             reason,
         } => {
@@ -495,21 +518,38 @@ pub fn repair_cargo_global_cache(
         }
         DatabaseAssessment::Damaged {
             reason,
-        } => match remove_database_with_journal(&database_path) {
-            Ok(()) => {
-                remove(record);
-                return GlobalCacheOutcome::Removed {
-                    database_path,
-                    reason,
-                };
+        } => {
+            // `match` on the lock either removes the assessed file under the lock or leaves it in place.
+            match locks {
+                CargoLocks::Skipped(skip) => {
+                    return GlobalCacheOutcome::DamagedWithoutLock {
+                        database_path,
+                        reason: skip.description().to_string(),
+                    };
+                }
+                CargoLocks::Held(_held_file) => {
+                    match remove_database_with_journal(
+                        &database_path,
+                        locked_metadata.dev(),
+                        locked_metadata.ino(),
+                    ) {
+                        Ok(()) => {
+                            remove(record);
+                            return GlobalCacheOutcome::Removed {
+                                database_path,
+                                reason,
+                            };
+                        }
+                        Err(error) => {
+                            return GlobalCacheOutcome::Failed {
+                                database_path,
+                                reason: format!("could not remove the damaged database: {error}"),
+                            };
+                        }
+                    }
+                }
             }
-            Err(error) => {
-                return GlobalCacheOutcome::Failed {
-                    database_path,
-                    reason: format!("could not remove the damaged database: {error}"),
-                };
-            }
-        },
+        }
     }
 }
 

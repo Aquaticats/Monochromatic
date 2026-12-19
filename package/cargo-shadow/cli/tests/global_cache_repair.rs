@@ -274,7 +274,10 @@ fn shadow_command(world: &World) -> Command {
         .args(["metadata", "--no-deps"])
         .current_dir(&world.crate_directory)
         .env("CARGO_HOME", &world.cargo_home)
-        .env("CARGO_BUILD_BUILD_DIR", world._guard.path().join("cargo-build-dir"))
+        .env(
+            "CARGO_BUILD_BUILD_DIR",
+            world._guard.path().join("cargo-build-dir"),
+        )
         .env("CARGO_TARGET_DIR", world._guard.path().join("cargo-target"))
         .env("HOME", world._guard.path().join("home"))
         .env("PATH", path)
@@ -310,7 +313,9 @@ fn require_user_namespace() {
         .name()
         .map(str::to_string)
         .unwrap_or_else(|| {
-            return String::from("the_check_runs_before_the_private_namespace_and_deletes_the_shared_database");
+            return String::from(
+                "the_check_runs_before_the_private_namespace_and_deletes_the_shared_database",
+            );
         });
     panic!(
         "{NOT_RUN_PREFIX}{test}]: this host lets no unprivileged user and mount namespace for the private Cargo test"
@@ -443,7 +448,9 @@ fn writes_its_line_without_aborting_when_standard_error_is_closed() {
     let stderr_file: File = unsafe { File::from_raw_fd(write_fd) };
     command.stderr(Stdio::from(stderr_file));
 
-    let mut child = command.spawn().expect("start the shadow with closed stderr");
+    let mut child = command
+        .spawn()
+        .expect("start the shadow with closed stderr");
     let started: Instant = Instant::now();
     let status = loop {
         if let Some(found) = child.try_wait().expect("poll the shadow") {
@@ -458,7 +465,8 @@ fn writes_its_line_without_aborting_when_standard_error_is_closed() {
     };
     let mut stdout: String = String::new();
     if let Some(mut out) = child.stdout.take() {
-        out.read_to_string(&mut stdout).expect("read the shadow's stdout");
+        out.read_to_string(&mut stdout)
+            .expect("read the shadow's stdout");
     }
 
     assert!(

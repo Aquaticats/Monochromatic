@@ -7,6 +7,9 @@
 //! inode,
 //! size and times skip the read,
 //! while a write or replacement that changes one of those fields runs the check again.
+//! The record is read only when it is a regular file,
+//! within the length of the one identity line,
+//! and never written through a symbolic link.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
@@ -16,29 +19,54 @@
 //! ```
 
 /// What:
-/// `use std::fs;` imports the file-system calls that read,
-/// write and remove the record.
+/// `use crate::lean_text::read_unlinked_small_text;` imports the bounded reader that refuses a link and a non-regular file.
 /// Why:
-/// The record is one small text file beside the database whose bytes can be compared with the database's identity.
+/// A symbolic link or a named pipe at the record path must neither be followed nor held by the check.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { readFileSync, rmSync, writeFileSync } from 'node:fs';
+/// import { readUnlinkedSmallText } from './lean-text.ts';
 /// ```
-use std::fs;
+use crate::lean_text::read_unlinked_small_text;
 /// What:
-/// `use std::os::unix::fs::MetadataExt;` imports the Unix metadata fields that identify one file version.
+/// `use std::fs::{self, OpenOptions};` imports the file-system calls and the open builder.
 /// Why:
-/// Device,
-/// inode,
-/// size and change and modification times identify a file version;
-/// a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
+/// The record is read as a short regular file and written only to a regular file that is not a link.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// // Node's statSync returns dev, ino, size, mtimeMs and ctimeMs.
+/// import { openSync, rmSync } from 'node:fs';
 /// ```
-use std::os::unix::fs::MetadataExt;
+use std::fs::{
+    self,
+    OpenOptions,
+};
+/// What:
+/// `use std::io::Write;` imports the trait that writes the identity line.
+/// Why:
+/// The record is written through the open file after its kind is checked.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // writeFileSync after openSync
+/// ```
+use std::io::Write;
+/// What:
+/// `use std::os::unix::fs::{MetadataExt, OpenOptionsExt};` imports the Unix metadata fields and raw open flags.
+/// Why:
+/// The identity uses the file's device,
+/// inode,
+/// size and times,
+/// and the record open refuses a symbolic link.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Node's statSync and openSync flags
+/// ```
+use std::os::unix::fs::{
+    MetadataExt,
+    OpenOptionsExt,
+};
 /// What:
 /// `use std::path::{Path, PathBuf};` imports the borrowed and owned path types.
 /// Why:
@@ -95,30 +123,44 @@ fn identity_of(metadata: &fs::Metadata) -> String {
 }
 
 /// What:
+/// `fn expected_line(metadata: &fs::Metadata) -> String` is the identity line with its trailing newline.
+/// Why:
+/// Its length is the exact bound a matching record file may have,
+/// so a larger or non-regular record is refused instead of read whole.
+fn expected_line(metadata: &fs::Metadata) -> String {
+    return format!("{}\n", identity_of(metadata));
+}
+
+/// What:
 /// `pub(super) fn matches(path: &Path, metadata: &fs::Metadata) -> bool` says whether the record names this file version.
 /// Why:
 /// A missing,
-/// unreadable or different record answers false,
+/// unreadable,
+/// non-regular,
+/// linked or different record answers false,
 /// so the full SQLite check runs whenever the answer is uncertain.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function matches(path: string, metadata: Metadata): boolean {
-///   try { return readFileSync(path, 'utf8').trim() === identityOf(metadata); } catch { return false; }
+///   try { return readFileSync(path, { flag: 'r', noFollow: true }).toString() === expectedLine(metadata); } catch { return false; }
 /// }
 /// ```
 pub(super) fn matches(
     path: &Path,
     metadata: &fs::Metadata,
 ) -> bool {
-    // `read_to_string` answers the record's text or the failure that makes the record not match.
-    let recorded: String = match fs::read_to_string(path) {
+    // The expected identity line is the most bytes a matching record may hold.
+    let expected: String = expected_line(metadata);
+    // `read_unlinked_small_text` opens without following a link,
+    // refuses a non-regular file without waiting and reads at most the expected length.
+    let recorded: String = match read_unlinked_small_text(path, expected.len()) {
         Ok(text) => text,
         Err(_) => {
             return false;
         }
     };
-    return recorded.trim_end() == identity_of(metadata);
+    return recorded == expected;
 }
 
 /// What:
@@ -130,15 +172,49 @@ pub(super) fn matches(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function write(path: string, metadata: Metadata): void {
-///   try { writeFileSync(path, identityOf(metadata) + '\n'); } catch {}
+///   try {
+///     const fd = openSync(path, O_WRONLY | O_CREAT | O_TRUNC | O_NOFOLLOW | O_NONBLOCK, 0o666);
+///     if (!fstatSync(fd).isFile()) return;
+///     writeSync(fd, expectedLine(metadata));
+///   } catch {}
 /// }
 /// ```
 pub(super) fn write(
     path: &Path,
     metadata: &fs::Metadata,
 ) {
-    // `write` stores the identity line; its failure is ignored so a read-only Cargo home never stops cargo.
-    let _ = fs::write(path, format!("{}\n", identity_of(metadata)));
+    // `OpenOptions` refuses a symbolic link with `O_NOFOLLOW`, and `O_NONBLOCK` keeps a named pipe from holding the open.
+    let mut file = match OpenOptions::new()
+        .write(true)
+        .create(true)
+        .truncate(true)
+        .custom_flags(libc::O_NOFOLLOW | libc::O_NONBLOCK)
+        .open(path)
+    {
+        Ok(opened) => opened,
+        Err(_) => {
+            return;
+        }
+    };
+    // `metadata` checks the open file itself, so only a regular file receives the identity line.
+    if !file.metadata().map(is_regular_file).unwrap_or(false) {
+        return;
+    }
+    // `write_all` stores the identity line; its failure is ignored so a read-only Cargo home never stops cargo.
+    let _ = file.write_all(expected_line(metadata).as_bytes());
+}
+
+/// What:
+/// `fn is_regular_file(metadata: fs::Metadata) -> bool` reports whether an opened file is regular.
+/// Why:
+/// A named pipe or device at the record path must not receive the identity line.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const isRegularFile = (metadata: Stats): boolean => metadata.isFile();
+/// ```
+fn is_regular_file(metadata: fs::Metadata) -> bool {
+    return metadata.is_file();
 }
 
 /// What:
@@ -156,3 +232,18 @@ pub(super) fn remove(path: &Path) {
     // `remove_file` deletes the record when it exists; absence and failure are ignored.
     let _ = fs::remove_file(path);
 }
+
+/// What:
+/// `mod verified_record_tests;` declares the controls of the record's bounded read and link-safe write.
+/// Why:
+/// A link,
+/// pipe or oversized record must not be followed,
+/// held or read whole.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // verified-record.unit.test.ts
+/// ```
+#[cfg(test)]
+#[path = "verified_record_tests.rs"]
+mod verified_record_tests;

@@ -71,6 +71,8 @@ pub(super) enum DatabaseAssessment {
         /// SQLite's own words and code.
         reason: String,
     },
+    /// SQLite refused a read-only check because a journal needs rolling back.
+    RecoveryPending,
     /// SQLite or this process could not finish the check.
     Failed {
         /// What failed.
@@ -137,7 +139,6 @@ fn run_quick_check(
     let mut statement = connection.prepare("PRAGMA quick_check")?;
     // `query` runs the statement with no bound parameters and returns its rows.
     let mut rows = statement.query([])?;
-    let mut saw_row: bool = false;
     // `loop` reads rows until the statement ends or a row other than `ok` appears.
     loop {
         // `next` advances to the next row or the end of the statement.
@@ -147,7 +148,6 @@ fn run_quick_check(
                 break;
             }
         };
-        saw_row = true;
         // `get(0)` reads the first column of the row as owned text.
         let word: String = row.get(0)?;
         if word != "ok" {
@@ -155,11 +155,6 @@ fn run_quick_check(
                 reason: format!("quick_check returned: {word}"),
             });
         }
-    }
-    if !saw_row {
-        return Ok(DatabaseAssessment::Failed {
-            reason: String::from("PRAGMA quick_check returned no rows"),
-        });
     }
     return Ok(DatabaseAssessment::Healthy);
 }
@@ -204,6 +199,12 @@ pub(super) fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment {
                     reason,
                 };
             }
+            ErrorCode::ReadOnly
+                if failure.extended_code.get() == rusqlite::ffi::SQLITE_READONLY_ROLLBACK
+                    || failure.extended_code.get() == rusqlite::ffi::SQLITE_READONLY_RECOVERY =>
+            {
+                return DatabaseAssessment::RecoveryPending;
+            }
             _ => {
                 return DatabaseAssessment::Failed {
                     reason,
@@ -229,80 +230,30 @@ pub(super) fn classify_sqlite_error(error: SqliteError) -> DatabaseAssessment {
 fn sqlite_code_name(code: ErrorCode) -> &'static str {
     // `match` maps every primary code variant to its SQLite macro name.
     match code {
-        ErrorCode::InternalMalfunction => {
-            return "SQLITE_INTERNAL";
-        }
-        ErrorCode::PermissionDenied => {
-            return "SQLITE_PERM";
-        }
-        ErrorCode::OperationAborted => {
-            return "SQLITE_ABORT";
-        }
-        ErrorCode::DatabaseBusy => {
-            return "SQLITE_BUSY";
-        }
-        ErrorCode::DatabaseLocked => {
-            return "SQLITE_LOCKED";
-        }
-        ErrorCode::OutOfMemory => {
-            return "SQLITE_NOMEM";
-        }
-        ErrorCode::ReadOnly => {
-            return "SQLITE_READONLY";
-        }
-        ErrorCode::OperationInterrupted => {
-            return "SQLITE_INTERRUPT";
-        }
-        ErrorCode::SystemIoFailure => {
-            return "SQLITE_IOERR";
-        }
-        ErrorCode::DatabaseCorrupt => {
-            return "SQLITE_CORRUPT";
-        }
-        ErrorCode::NotFound => {
-            return "SQLITE_NOTFOUND";
-        }
-        ErrorCode::DiskFull => {
-            return "SQLITE_FULL";
-        }
-        ErrorCode::CannotOpen => {
-            return "SQLITE_CANTOPEN";
-        }
-        ErrorCode::FileLockingProtocolFailed => {
-            return "SQLITE_PROTOCOL";
-        }
-        ErrorCode::SchemaChanged => {
-            return "SQLITE_SCHEMA";
-        }
-        ErrorCode::TooBig => {
-            return "SQLITE_TOOBIG";
-        }
-        ErrorCode::ConstraintViolation => {
-            return "SQLITE_CONSTRAINT";
-        }
-        ErrorCode::TypeMismatch => {
-            return "SQLITE_MISMATCH";
-        }
-        ErrorCode::ApiMisuse => {
-            return "SQLITE_MISUSE";
-        }
-        ErrorCode::NoLargeFileSupport => {
-            return "SQLITE_NOLFS";
-        }
-        ErrorCode::AuthorizationForStatementDenied => {
-            return "SQLITE_AUTH";
-        }
-        ErrorCode::ParameterOutOfRange => {
-            return "SQLITE_RANGE";
-        }
-        ErrorCode::NotADatabase => {
-            return "SQLITE_NOTADB";
-        }
-        ErrorCode::Unknown => {
-            return "SQLITE_ERROR";
-        }
-        _ => {
-            return "SQLITE_UNKNOWN";
-        }
+        ErrorCode::InternalMalfunction => return "SQLITE_INTERNAL",
+        ErrorCode::PermissionDenied => return "SQLITE_PERM",
+        ErrorCode::OperationAborted => return "SQLITE_ABORT",
+        ErrorCode::DatabaseBusy => return "SQLITE_BUSY",
+        ErrorCode::DatabaseLocked => return "SQLITE_LOCKED",
+        ErrorCode::OutOfMemory => return "SQLITE_NOMEM",
+        ErrorCode::ReadOnly => return "SQLITE_READONLY",
+        ErrorCode::OperationInterrupted => return "SQLITE_INTERRUPT",
+        ErrorCode::SystemIoFailure => return "SQLITE_IOERR",
+        ErrorCode::DatabaseCorrupt => return "SQLITE_CORRUPT",
+        ErrorCode::NotFound => return "SQLITE_NOTFOUND",
+        ErrorCode::DiskFull => return "SQLITE_FULL",
+        ErrorCode::CannotOpen => return "SQLITE_CANTOPEN",
+        ErrorCode::FileLockingProtocolFailed => return "SQLITE_PROTOCOL",
+        ErrorCode::SchemaChanged => return "SQLITE_SCHEMA",
+        ErrorCode::TooBig => return "SQLITE_TOOBIG",
+        ErrorCode::ConstraintViolation => return "SQLITE_CONSTRAINT",
+        ErrorCode::TypeMismatch => return "SQLITE_MISMATCH",
+        ErrorCode::ApiMisuse => return "SQLITE_MISUSE",
+        ErrorCode::NoLargeFileSupport => return "SQLITE_NOLFS",
+        ErrorCode::AuthorizationForStatementDenied => return "SQLITE_AUTH",
+        ErrorCode::ParameterOutOfRange => return "SQLITE_RANGE",
+        ErrorCode::NotADatabase => return "SQLITE_NOTADB",
+        ErrorCode::Unknown => return "SQLITE_ERROR",
+        _ => return "SQLITE_UNKNOWN",
     }
 }

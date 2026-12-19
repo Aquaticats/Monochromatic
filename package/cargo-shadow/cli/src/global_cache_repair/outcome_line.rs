@@ -68,6 +68,9 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
         }
         | GlobalCacheOutcome::Locked {
             ..
+        }
+        | GlobalCacheOutcome::RecoveryPending {
+            ..
         } => {
             return None;
         }
@@ -89,6 +92,16 @@ pub fn outcome_line(outcome: &GlobalCacheOutcome) -> Option<String> {
         } => {
             return Some(format!(
                 "{WARNING_LEAD}left Cargo last-use database {} in place: SQLite said: {}",
+                database_path.display(),
+                one_line(reason)
+            ));
+        }
+        GlobalCacheOutcome::DamagedWithoutLock {
+            database_path,
+            reason,
+        } => {
+            return Some(format!(
+                "{WARNING_LEAD}left damaged Cargo last-use database {} in place: Cargo's lock was not taken ({})",
                 database_path.display(),
                 one_line(reason)
             ));

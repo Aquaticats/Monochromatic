@@ -1,13 +1,15 @@
 //! What:
-//! The unit tests of non-empty journals,
+//! The unit tests of journals,
 //! Cargo locks,
 //! regular-file opens,
 //! read-only Cargo homes and SQLite error classification.
 //! Why:
 //! Those cases guard the safety rules of the check:
-//! leave a journaled or locked database untouched,
+//! leave a locked,
+//! recovering or journaled database untouched,
 //! take only `.package-cache`,
-//! never wait on a non-regular file,
+//! never open a non-regular file,
+//! leave a damaged database in place when no lock was held,
 //! continue like Cargo on a read-only home,
 //! and delete only on SQLite damage.
 //!
@@ -18,6 +20,35 @@
 //! ```
 
 /// What:
+/// `use super::super::database_check::{DatabaseAssessment, assess_database, classify_sqlite_error};` imports the
+/// read-only check and SQLite error classifier.
+/// Why:
+/// A control calls the read-only check directly with a hot journal,
+/// and another checks every primary code class without a damaged SQLite file for each code.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { assessDatabase, classifySqliteError, DatabaseAssessment } from './database-check.ts';
+/// ```
+use super::super::database_check::{
+    DatabaseAssessment,
+    assess_database,
+    classify_sqlite_error,
+};
+/// What:
+/// `use super::super::removal::{journal_path_of, remove_database_with_journal};` imports the journal name and removal.
+/// Why:
+/// Controls call the removal directly with matching and mismatching identities.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { journalPathOf, removeDatabaseWithJournal } from './removal.ts';
+/// ```
+use super::super::removal::{
+    journal_path_of,
+    remove_database_with_journal,
+};
+/// What:
 /// `use super::*;` imports the parent test helpers and the check under test.
 /// Why:
 /// Every control reuses the healthy-database and damage fixtures beside this file.
@@ -27,6 +58,21 @@
 /// import * as support from './global-cache-repair.unit.test.ts';
 /// ```
 use super::*;
+/// What:
+/// `use crate::lean_test_support::{make_pipe, within};` imports the FIFO maker and bounded-call helper.
+/// Why:
+/// A pipe at the database,
+/// journal or record name must not hold the check,
+/// and `within` turns a hang into a test failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { makePipe, within } from './lean-test-support.ts';
+/// ```
+use crate::lean_test_support::{
+    make_pipe,
+    within,
+};
 /// What:
 /// `use rusqlite::Connection;` imports the SQLite connection used to leave a valid hot journal.
 /// Why:
@@ -71,42 +117,18 @@ use rustix::fs::{
 /// ```
 use std::fs::File;
 /// What:
-/// `use std::os::unix::fs::PermissionsExt;` imports the Unix mode helpers.
+/// `use std::os::unix::fs::{MetadataExt, PermissionsExt};` imports the Unix file identity and mode helpers.
 /// Why:
-/// One control makes the Cargo home directory read-only and restores its mode afterwards.
+/// The removal identity controls pass the file's device and inode,
+/// and one control makes the Cargo home directory read-only and restores its mode.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// import { chmodSync, statSync } from 'node:fs';
 /// ```
-use std::os::unix::fs::PermissionsExt;
-/// What:
-/// `use crate::lean_test_support::{make_pipe, within};` imports the FIFO maker and bounded-call helper.
-/// Why:
-/// A pipe at the database name must not hold the check,
-/// and `within` turns a hang into a test failure.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { makePipe, within } from './lean-test-support.ts';
-/// ```
-use crate::lean_test_support::{
-    make_pipe,
-    within,
-};
-/// What:
-/// `use super::super::database_check::{classify_sqlite_error, DatabaseAssessment};` imports the SQLite error
-/// classifier and its verdict type.
-/// Why:
-/// A control checks every primary code class without needing a damaged SQLite file for each code.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { classifySqliteError, DatabaseAssessment } from './database-check.ts';
-/// ```
-use super::super::database_check::{
-    DatabaseAssessment,
-    classify_sqlite_error,
+use std::os::unix::fs::{
+    MetadataExt,
+    PermissionsExt,
 };
 
 /// What:
@@ -170,6 +192,43 @@ fn hold_lock(
     return file;
 }
 
+/// What:
+/// `fn hot_journal_pair(root: &Path) -> (Vec<u8>, Vec<u8>)` returns a database and its valid hot journal from an
+/// interrupted transaction.
+/// Why:
+/// Copying both files out of an open transaction gives a hot-journal pair with no SQLite lock held,
+/// so a read-only open can be tested directly.
+fn hot_journal_pair(root: &Path) -> (Vec<u8>, Vec<u8>) {
+    let source_directory: PathBuf = root.join("source");
+    fs::create_dir_all(&source_directory).expect("make the source directory");
+    let source_database: PathBuf = source_directory.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&source_database);
+    let connection: Connection =
+        Connection::open(&source_database).expect("open the fixture database");
+    connection
+        .execute_batch("PRAGMA journal_mode=DELETE; PRAGMA cache_size=1; BEGIN IMMEDIATE;")
+        .expect("begin a transaction with a small cache");
+    let mut update = connection
+        .prepare("UPDATE tracked SET name = ?1 WHERE id = ?2")
+        .expect("prepare the update");
+    let mut index: i64 = 1;
+    while index <= ROWS_TO_SPAN_SEVERAL_PAGES {
+        let value: String = format!("changed-{index}-{}", "y".repeat(1000));
+        update
+            .execute((&value, index))
+            .expect("update a row to spill the journal");
+        index += 1;
+    }
+    drop(update);
+    let source_journal: PathBuf = journal_path_of(&source_database);
+    let hot_journal: Vec<u8> = fs::read(&source_journal).expect("read the hot journal");
+    assert!(!hot_journal.is_empty(), "the hot journal fixture is empty");
+    let hot_database: Vec<u8> =
+        fs::read(&source_database).expect("read the database with its hot journal");
+    drop(connection);
+    return (hot_database, hot_journal);
+}
+
 #[test]
 fn leaves_a_damaged_database_alone_silently_when_cargos_package_cache_lock_is_held() {
     for shared in [false, true] {
@@ -189,11 +248,13 @@ fn leaves_a_damaged_database_alone_silently_when_cargos_package_cache_lock_is_he
             outcome,
             GlobalCacheOutcome::Locked {
                 database_path: database_path.clone(),
-                lock_path: lock_path.clone(),
             },
             "shared={shared}"
         );
-        assert!(database_path.exists(), "shared={shared}: the database was deleted");
+        assert!(
+            database_path.exists(),
+            "shared={shared}: the database was deleted"
+        );
         assert!(
             journal_path_of(&database_path).exists(),
             "shared={shared}: the journal was deleted"
@@ -237,27 +298,20 @@ fn leaves_a_healthy_database_and_a_foreign_journal_untouched() {
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     write_healthy_database(&database_path);
-    let first: GlobalCacheOutcome = repair(cargo_home);
-    assert!(matches!(&first, GlobalCacheOutcome::Healthy { .. }), "{first:?}");
-    assert!(record_path(cargo_home).exists());
+    let (_, foreign_journal): (Vec<u8>, Vec<u8>) = hot_journal_pair(root.path());
     let journal_path: PathBuf = journal_path_of(&database_path);
-    fs::write(&journal_path, b"foreign journal bytes").expect("write a foreign journal");
-    let database_before: Vec<u8> = fs::read(&database_path).expect("read the database before the check");
-    let journal_before: Vec<u8> = fs::read(&journal_path).expect("read the journal before the check");
+    fs::write(&journal_path, &foreign_journal).expect("write a foreign journal");
+    let database_before: Vec<u8> =
+        fs::read(&database_path).expect("read the database before the check");
+    let journal_before: Vec<u8> =
+        fs::read(&journal_path).expect("read the journal before the check");
 
     let outcome: GlobalCacheOutcome = repair(cargo_home);
 
     assert!(
-        matches!(&outcome, GlobalCacheOutcome::Busy { .. }),
-        "a foreign journal was not left alone: {outcome:?}"
+        matches!(&outcome, GlobalCacheOutcome::RecoveryPending { .. }),
+        "a foreign journal was not left for recovery: {outcome:?}"
     );
-    if let GlobalCacheOutcome::Busy {
-        reason,
-        ..
-    } = &outcome
-    {
-        assert!(reason.contains("non-empty journal"), "{reason}");
-    }
     assert_eq!(
         fs::read(&database_path).expect("read the database after the check"),
         database_before,
@@ -268,38 +322,13 @@ fn leaves_a_healthy_database_and_a_foreign_journal_untouched() {
         journal_before,
         "the foreign journal was changed"
     );
-    assert_one_refusal_line(&outcome, &database_path);
+    assert_eq!(outcome_line(&outcome), None);
 }
 
 #[test]
 fn leaves_a_healthy_database_and_its_own_hot_journal_untouched() {
     let root = scratch();
-    let source_directory: PathBuf = root.path().join("source");
-    fs::create_dir_all(&source_directory).expect("make the source directory");
-    let source_database: PathBuf = source_directory.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
-    write_healthy_database(&source_database);
-    let connection: Connection = Connection::open(&source_database).expect("open the fixture database");
-    connection
-        .execute_batch("PRAGMA journal_mode=DELETE; PRAGMA cache_size=1; BEGIN IMMEDIATE;")
-        .expect("begin a transaction with a small cache");
-    let mut update = connection
-        .prepare("UPDATE tracked SET name = ?1 WHERE id = ?2")
-        .expect("prepare the update");
-    let mut index: i64 = 1;
-    while index <= ROWS_TO_SPAN_SEVERAL_PAGES {
-        let value: String = format!("changed-{index}-{}", "y".repeat(1000));
-        update
-            .execute((&value, index))
-            .expect("update a row to spill the journal");
-        index += 1;
-    }
-    drop(update);
-    let source_journal: PathBuf = journal_path_of(&source_database);
-    let hot_journal: Vec<u8> = fs::read(&source_journal).expect("read the hot journal");
-    assert!(!hot_journal.is_empty(), "the hot journal fixture is empty");
-    let hot_database: Vec<u8> = fs::read(&source_database).expect("read the database with its hot journal");
-    drop(connection);
-
+    let (hot_database, hot_journal): (Vec<u8>, Vec<u8>) = hot_journal_pair(root.path());
     let cargo_home: PathBuf = root.path().join("cargo-home");
     fs::create_dir_all(&cargo_home).expect("make the Cargo home");
     let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -307,23 +336,58 @@ fn leaves_a_healthy_database_and_its_own_hot_journal_untouched() {
     fs::write(&database_path, &hot_database).expect("copy the database with its hot journal");
     fs::write(&journal_path, &hot_journal).expect("copy the hot journal");
 
+    let assessment: DatabaseAssessment = assess_database(&database_path);
+    assert_eq!(
+        assessment,
+        DatabaseAssessment::RecoveryPending,
+        "the read-only check did not report a journal needing rollback"
+    );
+    assert_eq!(
+        fs::read(&database_path).expect("read the database after assess_database"),
+        hot_database,
+        "assess_database changed the database beside its hot journal"
+    );
+    assert_eq!(
+        fs::read(&journal_path).expect("read the journal after assess_database"),
+        hot_journal,
+        "assess_database changed the hot journal"
+    );
+
     let outcome: GlobalCacheOutcome = repair(&cargo_home);
 
     assert!(
-        matches!(&outcome, GlobalCacheOutcome::Busy { .. }),
-        "a hot journal was not left alone: {outcome:?}"
+        matches!(&outcome, GlobalCacheOutcome::RecoveryPending { .. }),
+        "a hot journal was not left for recovery: {outcome:?}"
     );
     assert_eq!(
         fs::read(&database_path).expect("read the database after the check"),
-        hot_database,
-        "the check changed the database beside its hot journal"
+        hot_database
     );
     assert_eq!(
         fs::read(&journal_path).expect("read the journal after the check"),
-        hot_journal,
-        "the check changed the hot journal"
+        hot_journal
     );
-    assert_one_refusal_line(&outcome, &database_path);
+    assert_eq!(outcome_line(&outcome), None);
+}
+
+#[test]
+fn deletes_a_damaged_database_beside_a_zero_header_journal() {
+    let root = scratch();
+    let cargo_home: &Path = root.path();
+    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    damage_second_page(&database_path);
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    fs::write(&journal_path, vec![0u8; 512]).expect("write a zero-header journal");
+
+    let outcome: GlobalCacheOutcome = repair(cargo_home);
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::Removed { .. }),
+        "a damaged database beside a zero-header journal was not removed: {outcome:?}"
+    );
+    assert!(!database_path.exists());
+    assert!(!journal_path.exists());
 }
 
 #[test]
@@ -331,12 +395,16 @@ fn keeps_the_database_when_the_journal_path_cannot_be_removed() {
     let root = scratch();
     let database_path: PathBuf = root.path().join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     fs::write(&database_path, b"database bytes").expect("write a database fixture");
+    let metadata = fs::metadata(&database_path).expect("read the database metadata");
     let journal_path: PathBuf = journal_path_of(&database_path);
     fs::create_dir(&journal_path).expect("put a directory at the journal name");
 
-    let result = super::super::removal::remove_database_with_journal(&database_path);
+    let result = remove_database_with_journal(&database_path, metadata.dev(), metadata.ino());
 
-    assert!(result.is_err(), "removing a directory as the journal did not fail");
+    assert!(
+        result.is_err(),
+        "removing a directory as the journal did not fail"
+    );
     assert!(
         database_path.exists(),
         "the database was deleted before its journal could be removed"
@@ -344,7 +412,29 @@ fn keeps_the_database_when_the_journal_path_cannot_be_removed() {
 }
 
 #[test]
+fn keeps_a_replaced_database_file_in_place() {
+    let root = scratch();
+    let database_path: PathBuf = root.path().join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    fs::write(&database_path, b"database bytes").expect("write a database fixture");
+    let metadata = fs::metadata(&database_path).expect("read the database metadata");
+
+    let result = remove_database_with_journal(&database_path, metadata.dev(), metadata.ino() + 1);
+
+    assert!(
+        result.is_err(),
+        "removing a database with another inode did not fail"
+    );
+    assert!(
+        database_path.exists(),
+        "a database that no longer matched the assessed inode was removed"
+    );
+}
+
+#[test]
 fn reports_a_failed_journal_removal_and_keeps_the_database() {
+    if skip_if_permissions_are_ignored("the failed journal removal control") {
+        return;
+    }
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -371,7 +461,10 @@ fn reports_a_failed_journal_removal_and_keeps_the_database() {
             "{reason}"
         );
     }
-    assert!(database_path.exists(), "the database was deleted before its journal");
+    assert!(
+        database_path.exists(),
+        "the database was deleted before its journal"
+    );
     assert!(journal_path_of(&database_path).exists());
     assert_one_refusal_line(&outcome, &database_path);
 }
@@ -383,12 +476,21 @@ fn skips_a_repeated_check_until_the_database_changes() {
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     write_healthy_database(&database_path);
     let first: GlobalCacheOutcome = repair(cargo_home);
-    assert!(matches!(&first, GlobalCacheOutcome::Healthy { .. }), "{first:?}");
-    assert!(record_path(cargo_home).exists(), "a healthy check left no record");
+    assert!(
+        matches!(&first, GlobalCacheOutcome::Healthy { .. }),
+        "{first:?}"
+    );
+    assert!(
+        record_path(cargo_home).exists(),
+        "a healthy check left no record"
+    );
     let lock_path = cargo_home.join(PACKAGE_CACHE_LOCK_FILE_NAME);
     let _ = fs::remove_file(&lock_path);
     let second: GlobalCacheOutcome = repair(cargo_home);
-    assert!(matches!(&second, GlobalCacheOutcome::Healthy { .. }), "{second:?}");
+    assert!(
+        matches!(&second, GlobalCacheOutcome::Healthy { .. }),
+        "{second:?}"
+    );
     assert!(
         !lock_path.exists(),
         "the record match took Cargo's lock and created its lock file"
@@ -417,6 +519,9 @@ fn skips_a_repeated_check_until_the_database_changes() {
 
 #[test]
 fn leaves_a_read_only_lock_file_or_cargo_home_without_a_lock_warning() {
+    if skip_if_permissions_are_ignored("the read-only lock control") {
+        return;
+    }
     let lock_root = scratch();
     let lock_home: &Path = lock_root.path();
     let lock_database = lock_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
@@ -451,6 +556,44 @@ fn leaves_a_read_only_lock_file_or_cargo_home_without_a_lock_warning() {
 }
 
 #[test]
+fn leaves_a_damaged_database_in_place_when_cargo_lock_is_skipped() {
+    if skip_if_permissions_are_ignored("the skipped lock deletion control") {
+        return;
+    }
+    let root = scratch();
+    let cargo_home: &Path = root.path();
+    let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    damage_second_page(&database_path);
+    write_empty_journal(&database_path);
+    let lock_path = cargo_home.join(PACKAGE_CACHE_LOCK_FILE_NAME);
+    fs::write(&lock_path, b"").expect("write the lock file");
+    fs::set_permissions(&lock_path, fs::Permissions::from_mode(0o444))
+        .expect("make the lock file read-only");
+
+    let outcome: GlobalCacheOutcome = repair(cargo_home);
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::DamagedWithoutLock { .. }),
+        "a damaged database was not left in place without a lock: {outcome:?}"
+    );
+    assert!(
+        database_path.exists(),
+        "the database was deleted without a lock"
+    );
+    assert!(
+        journal_path_of(&database_path).exists(),
+        "the journal was deleted without a lock"
+    );
+    let line: String =
+        outcome_line(&outcome).expect("a damaged database without a lock prints one line");
+    assert_eq!(line.lines().count(), 1, "{line}");
+    assert!(line.starts_with(WARNING_LEAD), "{line}");
+    assert!(line.contains("damaged Cargo last-use database"), "{line}");
+    assert!(line.contains("Cargo's lock was not taken"), "{line}");
+}
+
+#[test]
 fn leaves_a_named_pipe_at_the_database_alone_without_waiting() {
     let root = scratch();
     let cargo_home: PathBuf = root.path().to_path_buf();
@@ -473,8 +616,89 @@ fn leaves_a_named_pipe_at_the_database_alone_without_waiting() {
     {
         assert!(reason.contains("not a regular file"), "{reason}");
     }
-    assert!(database_path.exists(), "the named pipe at the database was removed");
+    assert!(
+        database_path.exists(),
+        "the named pipe at the database was removed"
+    );
     assert_one_refusal_line(&outcome, &database_path);
+}
+
+#[test]
+fn leaves_a_named_pipe_at_the_journal_alone_without_waiting() {
+    let root = scratch();
+    let cargo_home: PathBuf = root.path().to_path_buf();
+    let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    make_pipe(&journal_path);
+    let record: PathBuf = record_path(&cargo_home);
+    let check_home: PathBuf = cargo_home.clone();
+    let outcome: GlobalCacheOutcome = within(move || {
+        return repair_cargo_global_cache(&check_home, &record);
+    });
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::Failed { .. }),
+        "a named pipe at the journal was not refused: {outcome:?}"
+    );
+    if let GlobalCacheOutcome::Failed {
+        reason,
+        ..
+    } = &outcome
+    {
+        assert!(reason.contains("not a regular file"), "{reason}");
+    }
+    assert!(database_path.exists());
+    assert!(
+        journal_path.exists(),
+        "the named pipe at the journal was removed"
+    );
+    assert_one_refusal_line(&outcome, &database_path);
+}
+
+#[test]
+fn leaves_a_symbolic_link_at_the_journal_alone_without_following_it() {
+    let root = scratch();
+    let cargo_home: PathBuf = root.path().to_path_buf();
+    let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    let target = root.path().join("journal-target");
+    fs::write(&target, b"target bytes").expect("write the journal link target");
+    let journal_path: PathBuf = journal_path_of(&database_path);
+    std::os::unix::fs::symlink(&target, &journal_path).expect("link the journal to the target");
+    let record: PathBuf = record_path(&cargo_home);
+    let outcome: GlobalCacheOutcome = repair_cargo_global_cache(&cargo_home, &record);
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::Failed { .. }),
+        "a symbolic link at the journal was not refused: {outcome:?}"
+    );
+    assert_eq!(
+        fs::read(&target).expect("read the target after the check"),
+        b"target bytes"
+    );
+}
+
+#[test]
+fn leaves_a_named_pipe_at_the_record_alone_without_waiting() {
+    let root = scratch();
+    let cargo_home: PathBuf = root.path().to_path_buf();
+    let database_path: PathBuf = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
+    write_healthy_database(&database_path);
+    let record: PathBuf = record_path(&cargo_home);
+    make_pipe(&record);
+    let check_home: PathBuf = cargo_home.clone();
+    let check_record: PathBuf = record.clone();
+    let outcome: GlobalCacheOutcome = within(move || {
+        return repair_cargo_global_cache(&check_home, &check_record);
+    });
+
+    assert!(
+        matches!(&outcome, GlobalCacheOutcome::Healthy { .. }),
+        "a named pipe at the record stopped the check: {outcome:?}"
+    );
+    assert!(record.exists(), "the named pipe at the record was removed");
+    assert_eq!(outcome_line(&outcome), None);
 }
 
 #[test]
@@ -489,7 +713,24 @@ fn classifies_sqlite_errors_by_primary_code() {
             Some(String::from("not damage")),
         );
         assert!(
-            matches!(classify_sqlite_error(error), DatabaseAssessment::Failed { .. }),
+            matches!(
+                classify_sqlite_error(error),
+                DatabaseAssessment::Failed { .. }
+            ),
+            "{code}"
+        );
+    }
+    for code in [
+        rusqlite::ffi::SQLITE_READONLY_ROLLBACK,
+        rusqlite::ffi::SQLITE_READONLY_RECOVERY,
+    ] {
+        let error = SqliteError::SqliteFailure(
+            rusqlite::ffi::Error::new(code),
+            Some(String::from("attempt to write a readonly database")),
+        );
+        assert_eq!(
+            classify_sqlite_error(error),
+            DatabaseAssessment::RecoveryPending,
             "{code}"
         );
     }
@@ -499,7 +740,10 @@ fn classifies_sqlite_errors_by_primary_code() {
             Some(String::from("locked")),
         );
         assert!(
-            matches!(classify_sqlite_error(error), DatabaseAssessment::Busy { .. }),
+            matches!(
+                classify_sqlite_error(error),
+                DatabaseAssessment::Busy { .. }
+            ),
             "{code}"
         );
     }
@@ -509,7 +753,10 @@ fn classifies_sqlite_errors_by_primary_code() {
             Some(String::from("damaged")),
         );
         assert!(
-            matches!(classify_sqlite_error(error), DatabaseAssessment::Damaged { .. }),
+            matches!(
+                classify_sqlite_error(error),
+                DatabaseAssessment::Damaged { .. }
+            ),
             "{code}"
         );
     }

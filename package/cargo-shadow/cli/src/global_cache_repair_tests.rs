@@ -168,7 +168,41 @@ fn damage_second_page(path: &Path) {
     );
     bytes[offset] = POINTER_PAST_END[0];
     bytes[offset + 1] = POINTER_PAST_END[1];
-    fs::write(path, bytes).expect("write the damaged fixture database");
+    // Write the damaged file under a new name and rename it over the database,
+    // so the replacement has a new inode and no same-tick timestamp can leave the record matching.
+    let mut replacement_name = path.as_os_str().to_os_string();
+    replacement_name.push(".damaged");
+    let replacement: PathBuf = PathBuf::from(replacement_name);
+    fs::write(&replacement, bytes).expect("write the replacement damaged fixture database");
+    fs::rename(&replacement, path).expect("replace the database with the damaged fixture");
+}
+
+/// What:
+/// `fn ignores_permissions() -> bool` says whether this account ignores file permission bits,
+/// as root does.
+/// Why:
+/// Controls built on a mode that refuses access cannot be built for such an account.
+fn ignores_permissions() -> bool {
+    use std::os::unix::fs::MetadataExt;
+    return fs::metadata("/proc/self")
+        .map(|metadata| {
+            return metadata.uid() == 0;
+        })
+        .unwrap_or(true);
+}
+
+/// What:
+/// `fn skip_if_permissions_are_ignored(what: &str) -> bool` skips a control that needs a non-root account.
+/// Why:
+/// A test that cannot refuse an operation to root proves nothing there and reports the skip instead.
+fn skip_if_permissions_are_ignored(what: &str) -> bool {
+    if ignores_permissions() {
+        crate::test_scratch::skip_or_fail(&format!(
+            "{what} needs a non-root account that obeys file modes; this account ignores them"
+        ));
+        return true;
+    }
+    return false;
 }
 
 /// What:
@@ -234,7 +268,10 @@ fn leaves_a_healthy_database_byte_for_byte_as_it_was() {
         fs::read(cargo_home.join(PACKAGE_CACHE_LOCK_FILE_NAME)).expect("read the download lock"),
         b"lock-bytes"
     );
-    assert!(record_path(cargo_home).exists(), "no healthy record was written");
+    assert!(
+        record_path(cargo_home).exists(),
+        "no healthy record was written"
+    );
     assert_eq!(outcome_line(&outcome), None);
 }
 
@@ -245,7 +282,10 @@ fn deletes_a_damaged_database_and_its_journal_from_a_non_ok_quick_check_row() {
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     write_healthy_database(&database_path);
     let first: GlobalCacheOutcome = repair(cargo_home);
-    assert!(matches!(&first, GlobalCacheOutcome::Healthy { .. }), "{first:?}");
+    assert!(
+        matches!(&first, GlobalCacheOutcome::Healthy { .. }),
+        "{first:?}"
+    );
     assert!(record_path(cargo_home).exists());
     damage_second_page(&database_path);
     write_empty_journal(&database_path);
@@ -322,8 +362,15 @@ fn leaves_a_missing_database_missing_and_creates_no_lock_files() {
     );
     assert!(!cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME).exists());
     assert!(!cargo_home.join(PACKAGE_CACHE_LOCK_FILE_NAME).exists());
-    assert!(!cargo_home.join(PACKAGE_CACHE_MUTATE_LOCK_FILE_NAME).exists());
-    assert!(!record_path(cargo_home).exists(), "the stale record is still there");
+    assert!(
+        !cargo_home
+            .join(PACKAGE_CACHE_MUTATE_LOCK_FILE_NAME)
+            .exists()
+    );
+    assert!(
+        !record_path(cargo_home).exists(),
+        "the stale record is still there"
+    );
     assert_eq!(outcome_line(&outcome), None);
 }
 
@@ -359,12 +406,18 @@ fn leaves_a_busy_database_alone_and_reports_it_busy() {
 
 #[test]
 fn leaves_a_database_it_cannot_open_in_place() {
+    if skip_if_permissions_are_ignored("the unreadable database control") {
+        return;
+    }
     let root = scratch();
     let cargo_home: &Path = root.path();
     let database_path = cargo_home.join(GLOBAL_CACHE_DATABASE_FILE_NAME);
     write_healthy_database(&database_path);
-    fs::set_permissions(&database_path, std::os::unix::fs::PermissionsExt::from_mode(0o000))
-        .expect("make the database unreadable");
+    fs::set_permissions(
+        &database_path,
+        std::os::unix::fs::PermissionsExt::from_mode(0o000),
+    )
+    .expect("make the database unreadable");
     let outcome: GlobalCacheOutcome = repair(cargo_home);
     assert!(
         matches!(&outcome, GlobalCacheOutcome::Failed { .. }),
@@ -372,8 +425,11 @@ fn leaves_a_database_it_cannot_open_in_place() {
     );
     assert!(database_path.exists(), "an unreadable database was deleted");
     assert_one_refusal_line(&outcome, &database_path);
-    fs::set_permissions(&database_path, std::os::unix::fs::PermissionsExt::from_mode(0o644))
-        .expect("restore the database mode");
+    fs::set_permissions(
+        &database_path,
+        std::os::unix::fs::PermissionsExt::from_mode(0o644),
+    )
+    .expect("restore the database mode");
 }
 
 #[test]

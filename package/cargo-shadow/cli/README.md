@@ -148,10 +148,11 @@ without creating its lock file.
 An existing database is opened only when it is a regular file,
 without waiting,
 so a named pipe or device at `.global-cache` is left alone with a warning line.
-If a non-empty rollback journal sits beside the database,
-the check leaves both files untouched this time and prints a warning;
-the next command checks again.
-That keeps a journal left by another writer from being rolled into the shared database.
+A journal beside the database is opened by SQLite only when it is absent or a regular file;
+a named pipe or link at `.global-cache-journal` is refused with a warning before SQLite can open it.
+The read-only SQLite open leaves a journal and database byte-for-byte untouched;
+a database SQLite will not read because its journal needs rolling back is left alone with no line,
+and Cargo's next open rolls it back.
 
 Otherwise the check compares the database's device,
 inode,
@@ -167,7 +168,10 @@ A held lock is the normal state of a running Cargo and prints nothing.
 Unsupported locking,
 an NFS mount and a read-only Cargo home are treated as Cargo's own `src/util/flock.rs` and `src/util/cache_lock.rs`
 treat them:
-they do not fail the check and print no lock warning.
+the check runs without taking the lock and prints no lock warning.
+When such a skipped lock meets a healthy database it prints nothing;
+when it meets a damaged database it leaves the database in place and prints one warning line,
+because deletion happens only under the held lock.
 
 The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
 SQLite errors are never turned into a read-write open.
@@ -176,23 +180,26 @@ Only `SQLITE_CORRUPT`,
 or a `PRAGMA quick_check` row other than `ok` removes the database.
 When it is removed,
 the journal `.global-cache-journal` goes first and the database second,
-while the lock is held,
-so a stop between them leaves the damaged database for the next check.
+only while the lock is held and only when the path still names the assessed device and inode,
+so a replacement file is not deleted unseen and a stop between the removals leaves the damaged database
+for the next check.
 Neither a healthy,
 missing,
 locked,
-busy nor journaled database is deleted.
+busy nor recovering database is deleted.
 A database that cannot be opened,
 a non-damage SQLite error and a failed journal removal leave the database in place.
-The check never stops or delays cargo.
+The check does not stop cargo and does not wait on a pipe,
+a device or a held lock.
 
 The check prints one line on standard error when it removes a database,
 beginning `cargo-shadow: removed damaged Cargo last-use database`,
-and one warning line when it refuses with a non-empty journal,
-a non-damage failure or a failed deletion,
-beginning `cargo-shadow: warning: left Cargo last-use database`,
-and naming the condition or SQLite's words.
-A healthy or missing database and a held Cargo lock print nothing,
+and one warning line when it refuses with a non-damage failure,
+a failed deletion or a damaged database without a lock,
+beginning `cargo-shadow: warning: left`,
+naming the database path and the condition or SQLite's words.
+A healthy or missing database,
+a held Cargo lock and a journal waiting for rollback print nothing,
 and SQLite's multi-line report is joined into that single line.
 A closed standard error is ignored so writing the line cannot abort the shadow.
 
@@ -200,6 +207,9 @@ After a healthy check the shadow records the database's device,
 inode,
 size,
 modification time and change time in `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+The record is read only when it is a regular file,
+within the length of its identity line,
+and is written only to a regular file and never through a symbolic link.
 A later command whose database has the same identity skips the SQLite read and Cargo's lock.
 A write or replacement that changes any of those fields runs the check again;
 a same-size in-place write within the filesystem's timestamp quantum can keep them equal.
@@ -219,8 +229,7 @@ build-like verbs such as `build`,
 `metadata`,
 `nextest`,
 `rustc`,
-`rustdoc` and `dylint`
-re-execute inside a user and mount namespace under
+`rustdoc` and `dylint` re-execute inside a user and mount namespace under
 `unshare --user --map-current-user --keep-caps --mount --propagation unchanged`,
 then drop capabilities with `setpriv`.
 The shared Cargo home keeps its path,
