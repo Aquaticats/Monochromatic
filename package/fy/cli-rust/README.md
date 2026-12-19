@@ -279,6 +279,7 @@ as a plain `Result::Err` does.
 An expression that returns a future is awaited automatically;
 to use `.await` syntax inside the expression itself,
 write an async block such as `--expr 'async { fetch().await }'`.
+These statements rest on the package's real-call tests and the generated template source.
 
 ### Output and errors
 
@@ -491,6 +492,7 @@ so both arms measured a fresh build of the called crate and generated program.
 
 The absolute times include the command's Cargo metadata lookup and build overhead on this machine;
 the ratio is the paired comparison (rule `TVC`).
+These figures rest on the measured trials described here.
 
 ## Checks
 
