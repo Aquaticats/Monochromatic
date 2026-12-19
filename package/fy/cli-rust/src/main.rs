@@ -20,6 +20,12 @@
 //!   comment-only and unterminated-comment expressions before source generation.
 //! - `toml_string.rs`:
 //!   escapes paths for TOML strings in the manifest and Cargo config value.
+//! - `package_argument.rs`:
+//!   classifies the crate argument and checks whether a Cargo workspace can stand above a folder.
+//! - `repository_crate_search.rs`:
+//!   finds a package name in this repository's `package/*/*/Cargo.toml` manifests.
+//! - `crate_lookup_message.rs`:
+//!   builds the not-found message naming every place searched and every skipped path.
 //! - `crate_target.rs`:
 //!   finds the crate and reads its library target and directories from Cargo metadata.
 //! - `generated_program.rs`:
@@ -53,6 +59,16 @@
 /// import { type Cli } from './cli.ts';
 /// ```
 mod cli;
+/// What:
+///     Builds the not-found message for a bare package name that matched no crate.
+/// Why:
+///     The lookup passes the searched places and skipped manifests to one message builder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { packageNotFoundError } from './crate_lookup_message.ts';
+/// ```
+mod crate_lookup_message;
 /// What:
 ///     Finds the called crate through Cargo metadata.
 /// Why:
@@ -125,6 +141,26 @@ mod generated_program;
 /// import { verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
 /// ```
 mod lockfile_policy;
+/// What:
+///     Classifies the crate argument and checks for an ancestor Cargo manifest.
+/// Why:
+///     Path lookup and bare-name workspace lookup need those two questions separately.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { looksLikePath } from './package_argument.ts';
+/// ```
+mod package_argument;
+/// What:
+///     Finds a bare package name in this repository's `package/*/*/Cargo.toml` manifests.
+/// Why:
+///     The repository root has no Cargo workspace for Cargo metadata to search.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { searchRepositoryForPackage } from './repository_crate_search.ts';
+/// ```
+mod repository_crate_search;
 /// What:
 ///     Runs one call end to end.
 /// Why:

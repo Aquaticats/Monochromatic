@@ -1,14 +1,12 @@
 /**
- Building `sandbox-deps.json` from pnpm-lock.yaml and the installed node_modules
- links, and the root input metadata used by sandboxed Pants targets.
+ Building `sandbox-deps.json` from pnpm-lock.yaml, and the root input metadata
+ used by sandboxed Pants targets.
 
  @module
  */
 
-/* oxlint-disable eslint/max-lines -- scoped suppression justified in README.md */
 /* oxlint-disable no-restricted-syntax/no-sync -- scoped suppression justified in README.md */
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
-/* oxlint-disable typescript/no-unsafe-type-assertion -- scoped suppression justified in README.md */
 /* oxlint-disable no-restricted-syntax/no-regex -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/no-magic-numbers -- scoped suppression justified in README.md */
 /* oxlint-disable eslint/prefer-destructuring -- scoped suppression justified in README.md */
@@ -17,19 +15,17 @@
 import {
   existsSync,
   readFileSync,
-  realpathSync,
 } from 'node:fs';
 import {
-  homedir,
-} from 'node:os';
-import {
-  dirname,
-  isAbsolute,
   join,
-  relative,
   resolve,
 } from 'node:path';
 
+import {
+  NOT_A_GIT_CHECKOUT,
+  type TrackedPaths,
+  trackedPathKind,
+} from './tracked-files.ts';
 import type {
   SandboxConfig,
 } from './types.ts';
@@ -176,45 +172,6 @@ export function parseLockImporters(text: string): LockImporters {
 }
 
 /**
- Read the bin map of one installed package.
-
- @param packageDir - installed real directory
-
- @param name - package name
-
- @returns bin names to relative paths, when the package has bins
- */
-function binOf({
-  packageDir,
-  name,
-}: {
-  readonly packageDir: string;
-  readonly name: string;
-},): Record<string, string> | undefined {
-  /**
-   Value of packageJson.
-   */
-  const packageJson = JSON.parse(readFileSync(
-    join(
-      packageDir,
-      'package.json',
-    ),
-    'utf8',
-  ),) as {
-    bin?: string | Record<string, string>;
-  };
-  if (packageJson.bin === undefined) {
-    return undefined;
-  }
-  if ((typeof packageJson.bin) === 'string') {
-    return { [name.split('/',)
-      .at(-1,)
-      ?? name]: packageJson.bin, };
-  }
-  return packageJson.bin;
-}
-
-/**
  Normalize a POSIX path relative to the repository root.
 
  @param parts - path parts
@@ -238,94 +195,11 @@ function normalize(parts: readonly string[],): string {
 }
 
 /**
- Find the installed real directory of one external dependency.
-
- @param rootDir - repository root holding node_modules
-
- @param packagePath - importer path
-
- @param name - package name
-
- @param baseVersion - version without peer suffix
-
- @returns absolute real path
- */
-function findInstalled({
-  rootDir,
-  packagePath,
-  name,
-  baseVersion,
-}: {
-  readonly rootDir: string;
-  readonly packagePath: string;
-  readonly name: string;
-  readonly baseVersion: string;
-},): string {
-  /**
-   Value of dir.
-   */
-  /* oxlint-disable-next-line no-restricted-syntax/no-function-root-let -- upward directory walk updates the search directory */
-  let dir = packagePath === '.' ? '' : packagePath;
-  for (;;) {
-    const candidate = dir === '' ? join(
-      'node_modules',
-      name,
-    ) : join(
-      dir,
-      'node_modules',
-      name,
-    );
-    /**
-     Value of absolute.
-     */
-    const absolute = join(
-      rootDir,
-      candidate,
-    );
-    if (existsSync(absolute,)) {
-      /**
-       Value of real.
-       */
-      const real = realpathSync(absolute,);
-      /**
-       Value of packageJsonPath.
-       */
-      const packageJsonPath = join(
-        real,
-        'package.json',
-      );
-      if (!existsSync(packageJsonPath,)) {
-        throw new Error(`installed dependency ${name} from ${packagePath} has no package.json: ${real}`,);
-      }
-      /**
-       Value of installedVersion.
-       */
-      const installedVersion = (JSON.parse(readFileSync(
-        packageJsonPath,
-        'utf8',
-      ),) as { version?: string }).version;
-      if (installedVersion === baseVersion) {
-        return real;
-      }
-      throw new Error(`installed ${name} from ${packagePath} is ${String(installedVersion)}, lockfile asks ${baseVersion} at ${real}`,);
-    }
-    if (dir === '') {
-      throw new Error(`cannot find installed ${name}@${baseVersion} for ${packagePath}`,);
-    }
-    /**
-     Value of parent.
-     */
-    const parent = dirname(dir,);
-    dir = parent === '.' ? '' : parent;
-  }
-}
-
-/**
- Build the `sandbox-deps.json` object for a repository checkout.
+ Build the `sandbox-deps.json` object from pnpm-lock.yaml alone.
 
  @param rootDir - repository root
 
- @returns manifest object, or null when the checkout has no lockfile or node_modules
+ @returns manifest object, or null when the checkout has no lockfile
 
  @example
  ```ts
@@ -344,10 +218,7 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     repoRoot,
     'pnpm-lock.yaml',
   );
-  if ((!existsSync(lockPath,)) || (!existsSync(join(
-    repoRoot,
-    'node_modules',
-  ),))) {
+  if (!existsSync(lockPath,)) {
     return null;
   }
   /**
@@ -357,31 +228,6 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     lockPath,
     'utf8',
   ),);
-  /**
-   Value of storeRoot.
-   */
-  const storeRoot = process.env
-    .PNPM_STORE_DIR
-    ?? join(
-      homedir(),
-      '.local/share/pnpm/store/v11/links',
-    );
-  /**
-   Store root relative to the home folder, so a committed manifest holds no
-   machine path; a store outside the home folder stays absolute.
-   */
-  const relativeStoreRoot = relative(
-    homedir(),
-    storeRoot,
-  );
-  /**
-   Store root recorded in the manifest.
-   */
-  const recordedStoreRoot = ((relativeStoreRoot === '')
-    || relativeStoreRoot.startsWith('..',)
-    || isAbsolute(relativeStoreRoot,))
-    ? storeRoot
-    : relativeStoreRoot;
   /**
    Value of packages.
    */
@@ -397,16 +243,6 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     ],
   ) { return left[0]
     .localeCompare(right[0],); },)) {
-    /**
-     Value of packageRoot.
-     */
-    const packageRoot = packagePath === '.' ? repoRoot : join(
-      repoRoot,
-      packagePath,
-    );
-    if (!existsSync(packageRoot,)) {
-      continue;
-    }
     /**
      Collected values in output order.
      */
@@ -435,87 +271,40 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
           ...version.slice('link:'.length,)
             .split('/',),
         ],);
-        /**
-         Value of targetDir.
-         */
-        const targetDir = join(
-          repoRoot,
-          target,
-        );
-        /**
-         Value of bin.
-         */
-        const bin = existsSync(join(
-          targetDir,
-          'package.json',
-        ),) ? binOf({
-          packageDir: targetDir,
-          name,
-        },) : undefined;
         out[name] = {
           kind: 'workspace',
           path: target,
-          ...(bin === undefined ? {} : { bin, }),
         };
         continue;
       }
-      /**
-       Value of baseVersion.
-       */
-      const baseVersion = version.replace(
-        /\(.*$/u,
-        '',
-      );
-      /**
-       Value of real.
-       */
-      const real = findInstalled({
-        rootDir: repoRoot,
-        packagePath,
-        name,
-        baseVersion,
-      },);
-      /**
-       Value of relStore.
-       */
-      const relStore = relative(
-        storeRoot,
-        real,
-      );
-      if (relStore.startsWith('..',)) {
-        throw new Error(`${name} resolves outside the shared store: ${real}`,);
-      }
-      /**
-       Value of bin.
-       */
-      const bin = binOf({
-        packageDir: real,
-        name,
-      },);
       out[name] = {
         kind: 'store',
-        path: relStore,
-        ...(bin === undefined ? {} : { bin, }),
+        version,
       };
     }
     packages[packagePath] = out;
   }
-  return {
-    storeRoot: recordedStoreRoot,
-    packages,
-  };
+  return { packages, };
 }
 
 /**
- Root configuration files read by tasks, when they exist in the checkout.
+ Root configuration files Git tracks and tasks read.
 
  @param rootDir - repository root
 
- @returns existing repository-relative paths
+ @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
+
+ @returns repository-relative paths
  */
-export function existingRootInputs(rootDir: string,): string[] {
+export function existingRootInputs({
+  rootDir,
+  trackedPaths = NOT_A_GIT_CHECKOUT,
+}: {
+  readonly rootDir: string;
+  readonly trackedPaths?: TrackedPaths;
+},): string[] {
   /**
-   Value of candidates.
+   Fixed root configuration files the generator names, never discovered from an ignored path.
    */
   const candidates = [
     '.gitignore',
@@ -524,14 +313,16 @@ export function existingRootInputs(rootDir: string,): string[] {
     'pnpm-lock.yaml',
     'pnpm-workspace.yaml',
     '.browserslistrc',
-    '.browserslistrc.resolved.local.json',
     'browserslist-data.lock.json',
     'chromapm.lock.json',
     'chromapm.plan.jsonc',
     'mise.toml',
     'pants.toml',
   ];
-  return candidates.filter(function existsInRoot(path: string,) {
+  return candidates.filter(function isRootInput(path: string,) {
+    if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
+      return trackedPaths.has(path,);
+    }
     return existsSync(join(
       rootDir,
       path,
@@ -544,9 +335,17 @@ export function existingRootInputs(rootDir: string,): string[] {
 
  @param rootDir - repository root
 
+ @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
+
  @returns sandbox configuration
  */
-export function sandboxConfigFor(rootDir: string,): SandboxConfig {
+export function sandboxConfigFor({
+  rootDir,
+  trackedPaths = NOT_A_GIT_CHECKOUT,
+}: {
+  readonly rootDir: string;
+  readonly trackedPaths?: TrackedPaths;
+},): SandboxConfig {
   /**
    Value of setupPath.
    */
@@ -554,25 +353,26 @@ export function sandboxConfigFor(rootDir: string,): SandboxConfig {
   /**
    Value of extras.
    */
-  const extras = existingRootInputs(rootDir,);
+  const extras = existingRootInputs({
+    rootDir,
+    trackedPaths,
+  },);
   /**
    Value of hasManifest.
    */
-  const hasManifest = existsSync(join(
-    rootDir,
-    'pnpm-lock.yaml',
-  ),)
-    && existsSync(join(
-      rootDir,
-      'node_modules',
-    ),);
+  const hasManifest = trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: 'pnpm-lock.yaml',
+    trackedPaths,
+  },) === 'file';
   /**
    Value of hasSetup.
    */
-  const hasSetup = existsSync(join(
-    rootDir,
-    setupPath,
-  ),);
+  const hasSetup = trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: setupPath,
+    trackedPaths,
+  },) === 'file';
   /**
    Value of hasPrebuilt.
    */
@@ -580,14 +380,16 @@ export function sandboxConfigFor(rootDir: string,): SandboxConfig {
   /**
    Value of hasOxlintHelpers.
    */
-  const hasOxlintHelpers = existsSync(join(
-    rootDir,
-    'package/config/oxlint/src',
-  ),)
-    && existsSync(join(
-      rootDir,
-      'package/oxlint-plugin',
-    ),);
+  const hasOxlintHelpers = (trackedPathKind({
+    repoRoot: rootDir,
+    relativePath: 'package/config/oxlint/src',
+    trackedPaths,
+  },) === 'directory')
+    && (trackedPathKind({
+      repoRoot: rootDir,
+      relativePath: 'package/oxlint-plugin',
+      trackedPaths,
+    },) === 'directory');
   return {
     enabled: hasManifest && hasSetup,
     hasManifest,
