@@ -3056,7 +3056,8 @@ every `install` removes the older managed copies of this repository's tools:
 - A version a running process of this account executes or maps is kept,
   with one warning line naming its directory and how many processes hold it,
   while the other older copies still go and a later install removes it once no process uses it.
-  The root is then not emptied, so its `current` link stays as it is instead of forwarding.
+  The root is then not emptied,
+  so its `current` link stays as it is instead of forwarding.
 - The older copy is never the only working one:
   it is kept when the tool's own install failed in this run,
   or when the newest copy's program for a bin is missing or not executable.

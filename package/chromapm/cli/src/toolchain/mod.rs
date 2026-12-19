@@ -299,7 +299,8 @@ pub mod sync;
 pub mod sync_old_copies;
 
 /// The processes of this account that execute or map a copy an install would remove.
-/// Their paths keep a copy a running process still uses, and a later install removes it once none does.
+/// Their paths keep a copy a running process still uses,
+/// and a later install removes it once none does.
 mod the_processes_using_a_copy;
 
 /// The wording of what `install` prints for a sync.

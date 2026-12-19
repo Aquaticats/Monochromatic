@@ -301,7 +301,8 @@ pub fn finished_versions_of(
 /// and returns the paths deleted.
 /// Why:
 /// A repository-published tool is never kept in an older version once a newer one is installed,
-/// except one a running process still executes or maps, which a later install removes.
+/// except one a running process still executes or maps,
+/// which a later install removes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

@@ -4,7 +4,8 @@
 //! Why:
 //! Removing a managed tool copy that a running process executes or maps unlinks the file under it,
 //! so a child started through `process.execPath` fails with ENOENT.
-//! The owner wants the managed copies removed, so this read only postpones a removal:
+//! The owner wants the managed copies removed,
+//! so this read only postpones a removal:
 //! a copy whose path one of these processes names is kept now and a later install removes it once none does.
 //! Only processes of this account are read:
 //! another account's record is refused to this account by design.

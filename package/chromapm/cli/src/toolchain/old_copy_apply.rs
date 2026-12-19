@@ -249,7 +249,8 @@ fn loser_copy_kept_by_processes(
 /// and leaves the emptied root's `current` forwarding to the winner's.
 /// Why:
 /// The forwarding link is why a launcher record or a link that names the emptied root's `current` keeps running the winner.
-/// A version a running process executes or maps stays, and the root is then not emptied,
+/// A version a running process executes or maps stays,
+/// and the root is then not emptied,
 /// so its `current` is left where it is for a later install to judge.
 ///
 /// In TS you'd write (pseudocode):
