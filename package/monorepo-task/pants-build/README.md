@@ -1280,97 +1280,55 @@ Their declarations are committed:
   and either a comparison that ignores runner-scaffolding variables or a
   generator that passes the environment task-run gives.
 
-## The rented-machine packages still on `task-run`
+## The rented-machine packages cut over after the defined-environment probe
 
-These packages have their Pants declarations committed and no committed `BUILD` file,
-because their normal tasks matched `task-run` but each manual task's probe differs
-in runner and ambient environment names.
+The three packages below were left on `task-run` while the probe compared the
+machine's ambient environment.
+With the probe comparing the environment a task is defined with and each manual
+task declaring the four repository Mise environment names,
+their probes read
+0 mismatched and they are cut over:
 
 - `package/mvm/cli`:
-  its normal comparison read 0 mismatched for 15 tasks,
-  with `run`,
-  `test:unit` and `buildAndTest` exiting 1 in both arms,
-  `scan:branch` exiting 2 in both arms,
-  and the three watch tasks timing out in both arms;
-  the manual `test:hetzner` and `test:ovh` tasks were skipped.
-  The manifest declares `test:hetzner` and `test:ovh` manual with
-  `binaries: ["scp", "ssh", "ssh-keygen"]`,
-  and `scan:branch` workspace and session.
-  The two manual tasks' probes had 4 differences each:
-  the task-run arm's mise build dependency records its node fanout script
-  while Pants records `rolldown`,
-  and the arms differ in runner and ambient environment names,
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
+  its manual `test:hetzner` and `test:ovh` tasks probe at 0 mismatched after
+declaring `FORBIDDEN_STRINGS_RULES`,
   `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container` included.
-  It needs a comparison that compares only the selected task's command and the
-  variables it reads,
-  or a generator that passes the same environment and dependency commands for both.
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES` beside
+`binaries: ["scp", "ssh", "ssh-keygen"]` and `manual: true`.
+  The manual programs read `HCLOUD_TOKEN` and the five OVHcloud names from the
+encrypted `.env.local.json` through `@monochromatic-dev/env-local-json-core`
+when the environment lacks them,
+  keeping store values out of `process.env` and
+child processes;
+  a missing credential names the store failure when the store
+was tried and could not supply it.
+  `scan:branch` declares workspace and session placement.
 - `package/vm-builder/cli`:
-  its normal comparison read 0 mismatched for 13 tasks,
-  with the three watch tasks timing out in both arms
-  and the manual `run`,
+  its five manual tasks `run`,
   `image:build`,
   `image:check`,
-  `import` and `push` tasks skipped.
-  The manifest declares those five tasks manual,
-  workspace and session,
-  declares `run` binaries `flatpak`,
-  `podman`,
-  `sudo` and `virsh`,
-  `image:build` and `image:check` binaries `podman` and `sudo`,
-  `import` binaries `flatpak`,
-  `sudo` and `virsh`,
-  `push` binaries `cosign`,
-  `podman` and `sudo`,
-  and `pants.inputs` names `package/config/dotfiles/odytty`,
-  `package/config/dotfiles/kdeglobals` and
-  `package/config/dotfiles/xdg-terminals.list`,
+  `import` and `push`
+probe at 0 mismatched after declaring the same four environment names beside
+their binaries,
+  workspace and session placement.
+  The manifest also keeps `pants.inputs` naming
+`package/config/dotfiles/odytty`,
+  `package/config/dotfiles/kdeglobals` and `package/config/dotfiles/xdg-terminals.list`,
   which the image build copies.
-  All five manual probes matched on command and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `container` and,
-  for every task except `run`,
-  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
-  It needs the same comparison or generator change as `package/mvm/cli`.
 - `package/vmsync/cli`:
-  its normal comparison read 0 mismatched for 14 tasks,
-  with `run`,
-  `test:unit` and `buildAndTest` exiting 1 in both arms,
-  the three watch tasks timing out in both arms,
-  and the manual `test:e2e` task skipped.
-  The manifest declares `test:e2e` manual,
-  workspace and session,
-  with `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`.
-  Its probe matched on both commands,
-  `node src/lifecycle.expensive.unit.test.ts` and its `rolldown` build dependency,
-  and differed only in environment:
-  `FORBIDDEN_STRINGS_RULES`,
-  `HOSTNAME`,
-  the `MISE_*` names,
-  `PATH`,
-  `PNPM_CONFIG_STORE_DIR`,
-  `PNPM_STORE_DIR`,
-  the two `SLINT_*` names,
-  `_PANTS_SHIM_ROOT`,
-  `__MISE_DIFF`,
-  `container` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`.
-  It needs the same comparison or generator change as `package/mvm/cli`.
+  its manual `test:e2e` task probes at 0 mismatched after declaring the same
+four environment names beside `binaries: ["flatpak", "qemu-img", "systemd-run", "virsh"]`,
+workspace,
+  session and manual placement.
+
+The probes compare only the selected task's own command,
+so the earlier
+dependency-command difference no longer appears;
+the remaining runner and
+ambient names are reported on the ambient-only line and do not fail the probe.
+The normal comparisons match `task-run` in exit status and files for all three
+packages,
+and their `BUILD` files are committed.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
@@ -1483,7 +1441,8 @@ the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
 the test harness and edit libraries probe round of 2026-12-19,
-the configuration and catalog batch round of 2026-12-19
-and the aquati.cat probe-again round of 2026-12-19;
+the configuration and catalog batch round of 2026-12-19,
+the aquati.cat probe-again round of 2026-12-19
+and the rented-machine probe-again round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
