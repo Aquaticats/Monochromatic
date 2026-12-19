@@ -1206,7 +1206,7 @@ adhoc_tool(
     args=["src/land-a-finished-branch-onto-main-one-at-a-time.ts"],
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
-    runnable_dependencies=["//:dd", "//:gh", "//:git", "//:mise", "//:pi", "//:ps", "//:systemctl", "//:systemd-run", "//:task-run"],
+    runnable_dependencies=["//:dd", "//:gh", "//:git", "//:mise", "//:pants", "//:pi", "//:ps", "//:systemctl", "//:systemd-run"],
     environment="workspace",
     cache_scope="session",
     outputs_match_mode="allow_empty",

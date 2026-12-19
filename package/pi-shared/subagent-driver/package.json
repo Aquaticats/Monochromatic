@@ -160,11 +160,11 @@
           "git",
           "gh",
           "mise",
+          "pants",
           "pi",
           "ps",
           "systemctl",
-          "systemd-run",
-          "task-run"
+          "systemd-run"
         ],
         "env": [
           "FORBIDDEN_STRINGS_RULES",

@@ -206,7 +206,7 @@ function idListOf({
 
  @example
  ```ts
- const after = afterCommandsOf([['task-run', '//package/x:test',],],);
+ const after = afterCommandsOf([['pants', '--no-pantsd', 'export-codegen', '//package/x:test',],],);
  ```
  */
 function afterCommandsOf(value: unknown,): readonly (readonly string[])[] {
