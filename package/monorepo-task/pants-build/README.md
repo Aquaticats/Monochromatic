@@ -1459,7 +1459,7 @@ the test harness and edit libraries probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19,
 the aquati.cat probe-again round of 2026-12-19,
 the rented-machine probe-again round of 2026-12-19
-the ignored-file input round of 2026-12-19
+and the ignored-file input round of 2026-12-19
 and the second defined-environment probe round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
