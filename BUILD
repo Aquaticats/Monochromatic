@@ -526,6 +526,8 @@ files(name="external_inputs_package_music-player_readme-gallery", sources=["mono
 
 files(name="external_inputs_package_mutation-test_cli", sources=["package/mutation-test/cli.fixture/**"])
 
+files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libvirt-undefine-leaves-an-active-domain-running.md"])
+
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/git-policy/cli/README.md", "package/git-policy/cli/src/**", "package/test-fixture/oxlint-test-import/case/standard/package.json"])
