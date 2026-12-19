@@ -98,10 +98,11 @@ const streamed = async (args) => {
 }
 
 let ranSuite = false
+let invokedAsScriptFile = false
 
 const main = async () => {
-  const invokedAsFile = process.argv[1]?.endsWith('test-suite.ts') ?? false
-  const forwardedArguments = process.argv.slice(invokedAsFile ? 2 : 1)
+  invokedAsScriptFile = process.argv[1]?.endsWith('test-suite.ts') ?? false
+  const forwardedArguments = process.argv.slice(invokedAsScriptFile ? 2 : 1)
   if (forwardedArguments.length > 0) {
     console.error(`cargo-shadow test suite takes no arguments, but was given ${JSON.stringify(forwardedArguments.join(' '))} after --; none of its body ran. Remove the arguments.`)
     return 1
@@ -256,7 +257,7 @@ const removeScratchFallback = () => {
 try {
   process.exitCode = await main()
 } finally {
-  if (ranSuite) {
+  if (ranSuite && invokedAsScriptFile) {
     removeScratchFallback()
   }
 }

@@ -5508,21 +5508,20 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
 - The push-checks workflow runs this package's test suite on Linux
   through the `cargo-shadow-suite` check of `.github/workflows/push-checks.yml`,
   as the package task `//package/cargo-shadow/cli:test:push-check` in the heavy Linux job.
-  Nextest counts 202 skipped tests on the GitHub-hosted `ubuntu-latest` runner,
-  of which 172 are left out by the task because that host cannot give them a delegated control group,
-  and 30 are marked `#[ignore]`.
-  The job log puts the reason for the 172 as:
-  `this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is`
-  `(systemctl failed (Failed to connect to user scope bus via local transport: $DBUS_SESSION_BUS_ADDRESS and`
-  `$XDG_RUNTIME_DIR not defined (consider using --machine=<user>@.host --user to connect to bus of other user)));`
-  `no user manager can be reached (neither $XDG_RUNTIME_DIR nor $DBUS_SESSION_BUS_ADDRESS is set));`
-  `it runs where a user manager answers on a cgroup v2 mount, for example inside`
-  `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`.
-  The runner starts the job with no logind session bus or runtime directory,
-  and the workflow starts no user manager for it,
-  so no manager answers and a delegated scope cannot be made there;
-  those 172 therefore cannot run on the runner and the task leaves them out instead of counting them as passed.
-  They are the tests that call `delegated_route`,
+  The workflow gives the job a lingering user manager with `sudo loginctl enable-linger "$USER"`,
+  publishes its `XDG_RUNTIME_DIR` and `DBUS_SESSION_BUS_ADDRESS` to later steps,
+  and `test.push-check` forwards both variables.
+  With that manager the 172 tests that need a delegated control group run on the hosted runner;
+  165 of them pass,
+  and the other 7 print a `skipped:` line with their reason to the job log and return:
+  six controls in `control_group_stop::leftover_tests` cannot move a process into the scope's `cgroup.procs`
+  (`this host refuses writing a member's process number into the scope's cgroup.procs (Permission denied (os error 13))`),
+  and `inherited_limits::inherited_limits_tests::a_real_scope_carries_the_limits_of_its_route`
+  skips because its scope's `io.weight` file is empty,
+  so the runner's cgroup subtree does not enable the io controller.
+  The remaining 30 skipped tests are marked `#[ignore]`;
+  none of them is run on any host.
+  The tests that need the delegated control group are the ones that call `delegated_route`,
   `this_test_needs_a_delegated_scope` or `start_in_scope`:
   `cgroup_probe_tests`,
   `bounded_contain_tests`,
@@ -5550,21 +5549,18 @@ See the [path diagnosis][test-archive-paths] for missing source files or a refer
   `round_thirteen_tests`,
   `round_twentyone_tests`,
   and `scope_start_mark`.
-  Each prints `cargo-shadow tests: not run [<name>]: this host cannot give it a delegated control group ...`
-  and the task leaves it out of its totals instead of counting it as passed.
-  The other 30 skipped tests are marked `#[ignore]`:
-  29 are helper processes that a parent control starts as a child.
+  29 of the 30 `#[ignore]` tests are helper processes that a parent control starts as a child:
   27 say `the helper process of ...`,
   one is the armed reader of a recycled time namespace,
   and one starts as a child of the control beside it,
   so running any of them alone does nothing.
-  One test is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
+  The last is the manual measurement `the_listing_of_a_scope_with_this_many_threads_takes`,
   which starts thousands of threads and is run by hand.
-  None of the 30 is work the suite runs on any host.
   The push-check task also sets `CARGO_SHADOW_ALLOW_SKIPS=1` and `CARGO_SHADOW_PUSH_CHECK=1`,
   and nextest runs with `--success-output=final`,
   so a control whose schedule the runner cannot build prints its `skipped:` reason to the job log instead of failing or hiding it;
-  on the hosted runner the suite's `/var/tmp` scratch lets the huge sparse-length control run instead of skipping.
+  on the hosted runner `acceptance_rows_tests::kept_entries_with_huge_sparse_lengths_are_summed_exactly_and_never_refuse`
+  prints `skipped: this file system refuses a length of 9223372036854775807 bytes (File too large (os error 27))`.
   The private Cargo namespace tests in `tests/private_cargo_namespace.rs` need `strace`,
   `sqlite3` and an unprivileged user and mount namespace;
   the workflow keeps both programs installed (the Ubuntu 26.04 image already ships them)
