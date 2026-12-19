@@ -471,8 +471,10 @@ The workflow's `fastly` job supplies them from the environment secret
 so a GitHub Actions run has no stored copy in `.env.local.json` and passes
 the names through by name.
 
-`publish:aws` declares `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
-`AWS_SESSION_TOKEN`, `AWS_REGION` and `AWS_DEFAULT_REGION`.
+`publish:aws` declares `AWS_ACCESS_KEY_ID`,
+`AWS_SECRET_ACCESS_KEY`,
+`AWS_SESSION_TOKEN`,
+`AWS_REGION` and `AWS_DEFAULT_REGION`.
 `publish/aws-task.ts` reads them from its environment or the encrypted store
 and hands them only to each `aws` child process.
 The workflow's `configure-aws-credentials` step mints ephemeral OIDC credentials

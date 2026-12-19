@@ -938,7 +938,9 @@ Its 33 tasks probed with 0 mismatched under `--timeout 60`,
 the `format` task's probe and normal comparison matched 1 task with
 0 mismatched after its two run entries were separated,
 and its normal comparison matched 25 tasks with 0 mismatched and skipped
-its 8 manual targets (`dev`, `dev:watch`, `dev:serve` and the five
+its 8 manual targets (`dev`,
+`dev:watch`,
+`dev:serve` and the five
 `publish:*` targets).
 `format:fonts` sorts scanned source paths and icon names before subsetting,
 and `format` runs `format:fonts` then `format:images` in two run entries so mise
@@ -949,7 +951,8 @@ Every task declares the four repository Mise environment names in
 the five publish tasks declare their credential and configuration names,
 and `publish/fastly-task.ts` and `publish/aws-task.ts` fill missing values from
 the encrypted store through `@monochromatic-dev/env-local-json-core` for the
-child process only, as the package `README.md` records.
+child process only,
+as the package `README.md` records.
 The workflow sparse checkouts include the added store package closure.
 The task-run PATH adds only existing `node_modules/.bin` folders,
 the probe shim covers `mise` whenever the host holds it,
@@ -957,14 +960,19 @@ and a forwarding task's plan keeps the forwarding task's declared environment
 names.
 The normal comparison leaves these tasks failing in both arms with matching
 exit status and files:
-`build`, `build:site`, `build:site:clean` and `buildAndLint:types` exit 1
+`build`,
+`build:site`,
+`build:site:clean` and `buildAndLint:types` exit 1
 because the fresh copy is a shallow clone without a GitHub origin for the post
 dates;
-`build:search`, `build:postprocess` and `build:compress` fail on the missing
+`build:search`,
+`build:postprocess` and `build:compress` fail on the missing
 `dist/`;
 `format:images` exits 1 on sharp's unsupported image format;
 `audit:weight` exits 1 on the empty page set;
-`lint`, `lint:types`, `lint:oxlint` and `format:oxlint` exit 1 because type
+`lint`,
+`lint:types`,
+`lint:oxlint` and `format:oxlint` exit 1 because type
 checking reads the missing `dist/final/node/index.mjs`;
 and `test:sweep` exits 1 without `--dist` while `test:sweep:control` exits 1 on
 its own sweep assertions.
