@@ -2283,6 +2283,28 @@ Each item is dated 2026-12-19.
    nothing was posted,
    commented or filed.
 
+### Filed, 2026-12-19T18:11:10-05:00
+
+The coordinating session read both final bodies and the fork commit (one file,
+the account's noreply address as author and committer,
+based on `development`)
+and opened them from the `Aquaticat` account:
+
+- Issue [ivpn/desktop-app#719](https://github.com/ivpn/desktop-app/issues/719),
+  titled "Split tunnel (Linux,
+  inverse):
+  IPv6 rules are built without an interface when the IPv6 default route arrives after startup".
+- Pull request [ivpn/desktop-app#720](https://github.com/ivpn/desktop-app/pull/720),
+  opened as a draft with "Issue number:
+  Fixes #719" in place of the sentence naming the issue,
+  and marked ready for review at 18:17 after five minutes in which only Copilot answered,
+  saying it could not review for lack of quota.
+
+Each body was posted with one line per paragraph and list item,
+joined from the files beside this record,
+whose first heading became the title.
+A maintainer's reply is the owner's to answer.
+
 ### Draft issue, do not file as-is
 
 The final issue body for filing is

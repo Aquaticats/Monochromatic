@@ -3573,6 +3573,26 @@ The owner made the decision to file on 2026-12-19,
 and anyone who posts does it from the account with the risk above,
 after reading "Readiness check" item 7.
 
+### Filed, 2026-12-19T18:23:30-05:00
+
+The coordinating session read both final bodies and the fork commit
+(`ebpf_prog/opensnitch-procs.c` alone,
+70 insertions and 5 deletions on `master` at `a1353848`,
+the account's noreply address as author and committer)
+and opened them from the `Aquaticat` account:
+
+- Issue [evilsocket/opensnitch#1727](https://github.com/evilsocket/opensnitch/issues/1727),
+  titled "[Bug Report] eBPF exec table full:
+  the daemon names a forked child as the program that forked it".
+- Pull request [evilsocket/opensnitch#1728](https://github.com/evilsocket/opensnitch/pull/1728)
+  from branch `fix/ebpf-exec-table-key-and-exit` of `Aquaticat/opensnitch`,
+  opened as a draft that names the issue by number and ends with "Fixes #1727".
+
+Each body was posted with one line per paragraph and list item,
+joined from the files beside this record,
+whose first heading became the title.
+A maintainer's reply is the owner's to answer.
+
 ### Draft issue
 
 The form's own fields are answered in the draft from the runs and the machines that made them:
