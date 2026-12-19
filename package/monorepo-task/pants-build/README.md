@@ -1020,7 +1020,8 @@ the comparison probe,
 mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
 the task-comment host-scan round of 2026-12-18,
-the browser batch round of 2026-12-18
-and the host service install packages round of 2026-12-18;
+the browser batch round of 2026-12-18,
+the host service install packages round of 2026-12-18
+and the test harness and edit libraries round of 2026-12-18;
 no other-vendor review has read it,
 and it cites no owner acceptance.
