@@ -257,7 +257,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint/mise.toml',
     'package/monorepo-task/cli/src/task-script-prelude.ts',
     'package/music-player/desktop-app/mise.toml',
-    'package/music-player/desktop-app/task.ts',
     'package/mutation-test/cli-cargo-mutants/src/container-limits.ts',
     'package/mutation-test/cli/src/host/podman.ts',
     'package/nested-wayland-session/cli/mise.toml',
@@ -372,7 +371,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/git-policy/cli/bin/native-mutation-parallel.ts',
     // The pnpr image tasks call the two scripts above and name podman only in their descriptions.
     'package/config/pnpr/mise.toml',
-    'package/config/pnpr/task.ts',
     'package/git-policy/cli/bin/native-rented-gate-prepare.ts',
     'package/git-policy/cli/bin/native-rented-gate-snapshot.ts',
     'package/git-policy/cli/bin/native-rented-gate-timeline.ts',
@@ -501,7 +499,6 @@ const CONTAINER_LINT_CONFIG_SITES: readonly { readonly path: string; readonly ma
   { path: 'package/ide/app/mise.toml', markers: ['../../../clippy.toml',], },
   { path: 'package/ide/app/task.data.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/music-player/desktop-app/mise.toml', markers: ['../../../clippy.toml',], },
-  { path: 'package/music-player/desktop-app/task.ts', markers: ['../../../clippy.toml',], },
   { path: 'package/nested-wayland-session/cli/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
   { path: 'package/terminal/app/mise.toml', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
   { path: 'package/terminal/app/tasks_for_compiling_the_app.ts', markers: ['CLIPPY_CONF_DIR=/clippy-conf',], },
@@ -552,6 +549,11 @@ const SKIPPED_FRAGMENTS: readonly string[] = [
   '/tests/',
   '.test.ts',
 ];
+
+/**
+ The retired package task mirror file name, skipped until those files are deleted.
+ */
+const RETIRED_PACKAGE_TASK_FILE_NAME = ['task', '.ts',].join('',);
 
 /**
  Extensions of files that can hold a command: those whose comment syntax the scan knows.
@@ -605,6 +607,8 @@ function isSkipped(path: string,): boolean {
   if (SKIPPED_FOLDERS.some((folder,) => path.startsWith(folder,),))
     return true;
   if (SKIPPED_FRAGMENTS.some((fragment,) => path.includes(fragment,),))
+    return true;
+  if (basename(path,) === RETIRED_PACKAGE_TASK_FILE_NAME)
     return true;
   if ((path.split('/',).at(-1,) ?? '').startsWith('Containerfile',))
     return true;
@@ -954,7 +958,6 @@ function packageTaskFilesRunningAContainerLint(): readonly string[] {
   return ledger
     .map((entry,) => entry.path,)
     .filter((path,) => path.endsWith('/mise.toml',)
-      || path.endsWith('/task.ts',)
       || path.endsWith('/task.data.ts',)
       || (path.split('/',).at(-1,) ?? '').startsWith('tasks_for_',),)
     .filter((path,) => {

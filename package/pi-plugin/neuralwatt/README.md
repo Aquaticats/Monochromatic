@@ -169,8 +169,7 @@ as recorded in [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-back
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks,
-and [`task.ts`](task.ts) mirrors the build and type-check ones for the mise-free CI:
+[`mise.toml`](mise.toml) defines this package's tasks:
 
 - `build`,
  `lint`,

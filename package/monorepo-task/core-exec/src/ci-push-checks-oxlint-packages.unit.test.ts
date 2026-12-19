@@ -335,7 +335,7 @@ await describe({
               'package/a/core/src/two.ts',
               'package/b/core/src/three.ts',
               'doc/a.ts',
-              'task.ts',
+              'oxlint.config.ts',
             ], },),).toStrictEqual(['package/a/core', 'package/b/core',],);
             expect(packagesOfTypeScriptFiles({ files: [], },),).toStrictEqual([],);
           },

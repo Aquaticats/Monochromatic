@@ -634,7 +634,6 @@ system_binary(name="systemctl", binary_name="systemctl", fingerprint_args=["--ve
 system_binary(name="systemd-analyze", binary_name="systemd-analyze", fingerprint_args=["--version"])
 system_binary(name="systemd-run", binary_name="systemd-run", fingerprint_args=["--version"])
 system_binary(name="tofu", binary_name="tofu", fingerprint_args=["--version"])
-system_binary(name="tsc", binary_name="tsc", fingerprint_args=["--version"])
 system_binary(name="tsrs", binary_name="tsrs", fingerprint_args=["--version"])
 system_binary(name="unshare", binary_name="unshare", fingerprint_args=["--version"])
 system_binary(name="update-desktop-database", binary_name="update-desktop-database", fingerprint_args=["--version"])

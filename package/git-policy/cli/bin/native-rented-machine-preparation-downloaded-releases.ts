@@ -130,8 +130,8 @@ export const RENTED_PNPM_PREFIX: string = `${RENTED_MACHINE_ROOT}/pnpm`;
  Where the `mise` release a rented machine installs is unpacked, which `/usr/local/bin/mise` and `/usr/bin/mise` link.
 
  The checks are three tasks of the workspace (`native:ts-checks` runs `mise run` for each), and a merge's built-file
- task and a package task without a `task.ts` are started by `mise run` too, so the machine carries the task runner
- rather than a copy of what each task's line says. The release is the pinned release above, checked against the digest
+ task and a package task are started by `mise run` too, so the machine carries the task runner rather than a copy of
+ what each task's line says. The release is the pinned release above, checked against the digest
  of its own tarball, and is installed only on the rented machine rather than locked on this computer.
  */
 export const RENTED_MISE_PREFIX: string = `${RENTED_MACHINE_ROOT}/mise`;
@@ -303,8 +303,8 @@ export function pnpmLinesOf(release: PnpmRelease,): readonly string[] {
  */
 export function miseLinesOf(): readonly string[] {
   return [
-    // A merge that rebuilds conflicted built files starts `mise run <task>`, and a package task without a `task.ts`
-    // is handed to `mise` too. The release is the pinned one above, checked against its digest, and
+    // A merge that rebuilds conflicted built files starts `mise run <task>`, and package tasks run through
+    // `mise` too. The release is the pinned one above, checked against its digest, and
     // linked where both the action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it.
     `if test ! -x ${RENTED_MISE_PREFIX}/bin/mise; then`,
     `  echo "RENTED-MACHINE: installing mise ${RENTED_MISE_RELEASE}"`,

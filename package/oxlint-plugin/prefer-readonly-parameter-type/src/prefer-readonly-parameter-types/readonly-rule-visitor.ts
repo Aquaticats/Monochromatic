@@ -68,7 +68,7 @@ function isEnforcedTypeScriptSource(fileName: string,): boolean {
  @example
  ```ts
  semanticEvidenceWarning({
-   fileName: '/repo/package/example/task.ts',
+   fileName: '/repo/package/example/standalone.ts',
    error: new SemanticBridgeError({ reason: 'project-not-found', message: 'No project.' }),
  });
  ```

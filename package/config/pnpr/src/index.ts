@@ -4,7 +4,6 @@ export {
   type BuildPlan,
   BuiltFilesWithoutBuildTaskError,
   MiseTomlParseError,
-  MissingCiBuildTaskError,
   planPackageBuild,
 } from './build-plan.ts';
 export { renderPnprConfig, } from './generated-config-render.ts';

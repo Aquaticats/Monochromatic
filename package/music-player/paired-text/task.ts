@@ -16,13 +16,6 @@ export default {
     description: 'Lint the paired text library and its tests',
     run: 'cargo clippy --locked --all-targets -- -D warnings',
   },
-  'lint:types': {
-    description: 'Check the package task definitions',
-    run: 'tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts',
-  },
-  'buildAndLint:types': {
-    extends: 'buildAndLint:types',
-  },
   'format': {
     description: 'Format the paired text library',
     run: 'cargo fmt --all',

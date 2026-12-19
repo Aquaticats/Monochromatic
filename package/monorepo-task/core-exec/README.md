@@ -177,7 +177,7 @@ single-line inline table with a trailing comma,
 and keeps a doubled-comma case as the rejected control.
 
 `src/package-task-file-mirror.unit.test.ts` checks every package that has both a
-`mise.toml` and a `task.ts`:
+`mise.toml` and a package task file:
 each shared task reaches the same task references and
 dependencies in both files,
 an explicit test file list matches the files mise runs,
@@ -937,7 +937,7 @@ so the task fails and names every file whose evidence was lost.
 Recognition needs the crash header together with the Go runtime's goroutine dump or signal line,
 so output that merely mentions a panic is not treated as a crash.
 A warning whose reason is `project-not-found` is a known state of a good run,
-for example a package's `task.ts` outside every configured project,
+for example a standalone script outside every configured project,
 and is left out so that a package whose only semantic warning is that one stays green.
 Every pass forwards Oxlint's own output first,
 so the findings that did survive are still shown.

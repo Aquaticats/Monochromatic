@@ -31,7 +31,6 @@ export const BUILD_ROOT_INPUTS: readonly string[] = [
   'package.json',
   'pnpm-lock.yaml',
   'pnpm-workspace.yaml',
-  'task.ts',
   'tsconfig.json',
 ];
 

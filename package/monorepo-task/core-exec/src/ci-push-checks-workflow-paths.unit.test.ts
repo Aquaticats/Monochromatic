@@ -8,8 +8,9 @@
  (`git show 9acd8e7afe:.github/workflows/logger-fuzz.yml`). A path the catalogue forgot fails here instead of quietly
  stopping a check, which is the pin the files themselves used to give.
 
- Every list is carried exactly as the file spelled it, duplicates included: `env-local-json.yml` listed `pnpm-lock.yaml`
- and `pnpm-workspace.yaml` twice, which changes no answer and is not this control's to tidy.
+ Every list is carried as the file spelled it, duplicates included: `env-local-json.yml` listed `pnpm-lock.yaml`
+ and `pnpm-workspace.yaml` twice, which changes no answer and is not this control's to tidy. The retired package task
+ mirror file is left out of the carried lists because step 28 deletes it.
  The one misspelled folder whose package lives at the singular path, `ownership-markers` in
  `readonly-semantic-bridge.yml`, is carried at the existing `ownership-marker` path so this control pins the change
  that actually selects the semantic-bridge checks (issue 3615).
@@ -209,7 +210,6 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
       'package/search-fetch/pi-plugin/**',
       'package/search-fetch/cli/**',
       '.github/workflows/env-local-json.yml',
-      'task.ts',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
       'pnpm-lock.yaml',
@@ -223,7 +223,6 @@ const REPLACED_WORKFLOWS: readonly ReplacedWorkflow[] = [
       'package/search-fetch/pi-plugin/**',
       'package/search-fetch/cli/**',
       '.github/workflows/env-local-json.yml',
-      'task.ts',
       'pnpm-lock.yaml',
       'pnpm-workspace.yaml',
       'pnpm-lock.yaml',

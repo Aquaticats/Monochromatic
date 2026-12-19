@@ -533,9 +533,8 @@ when anything under this package,
 a crate it links by path,
 or a shared input changed,
 and on a day the scheduled run covers,),
-by running `lint:types` through the task CLI CI uses
-(`package/git-policy/cli.fuzz/task.ts` is its mise-free definition,
-`doc/decision/mise-free-ci.md`).
+by running `lint:types` through the Pants target CI uses
+(`//package/git-policy/cli.fuzz:lint:types`).
 So a stale lock and a subject change that moved a public type both fail CI before a campaign would have hit them;
 the failure was measured in `doc/planning/catching-a-stale-fuzz-sidecar-lockfile.md`,
 and the local path stays the root `lint` and this package's `lint`.

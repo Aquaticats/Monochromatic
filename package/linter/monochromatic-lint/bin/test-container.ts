@@ -46,17 +46,12 @@ const scratchBase = join(
 const copiedNames: readonly string[] = [
   'Cargo.toml',
   'Cargo.lock',
+  'mise.toml',
   'src',
   'fixtures',
   // Read at compile time by the control that the permitted-word list in `README.md` is the crate's.
   'README.md',
 ];
-
-/**
- The file only this package has and the snapshot needs: the control that the task file passes bare nextest filters reads it at
- compile time. The JSONC editing crate has no `task.ts`.
- */
-const TASK_FILE = 'task.ts';
 
 /**
  Build the snapshot image from the package sources and run the suite, or one nextest test-name filter, in it.
@@ -91,19 +86,8 @@ async function buildAndRun({
   readonly base: TestBaseImage;
   readonly filter?: string;
 }): Promise<void> {
-  await Promise.all([
-    cp(
-      join(
-        source,
-        TASK_FILE,
-      ),
-      join(
-        context,
-        'monochromatic-lint',
-        TASK_FILE,
-      ),
-    ),
-    ...copiedNames.flatMap(function copyOf(name) {
+  await Promise.all(
+    copiedNames.flatMap(function copyOf(name) {
       return [
         cp(
           join(
@@ -132,7 +116,7 @@ async function buildAndRun({
         ),
       ];
     }),
-  ]);
+  );
   /**
    Where `cargo vendor` places the dependency sources inside the context.
    */

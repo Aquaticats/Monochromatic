@@ -140,13 +140,11 @@ the latest run reads every manifest and publishes every missing version.
       the other missing versions publish first,
       and the refused name is retried until the redeploy window closes without building or packing
       it (a dry run has no credential and skips the probe),
-4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when the package's `task.ts` declares `build`;
-      the CI has no mise,
-      and `mise.toml` is read as TOML to decide that,
-      so a package that declares `build` only in `mise.toml` fails with a diagnostic
+4.   builds (`pants --no-pantsd export-codegen //<dir>:build` when `mise.toml` declares `build`;
+      `mise.toml` is read as TOML to decide that,
+      so a package whose `mise.toml` does not parse fails with a diagnostic
       instead of publishing a tarball without its `dist`,
-      as does a package whose `mise.toml` does not parse
-      and a package whose manifest points at built files while neither file declares a build task),
+      as does a package whose manifest points at built files while `mise.toml` declares no build task),
       packs with pnpm,
       rewrites the packed manifest for every missing version in dependency order
       (refusing before upload when every command in `bin` names TypeScript source and none would remain,

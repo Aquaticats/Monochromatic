@@ -818,7 +818,7 @@ arms on their concurrency timing assertion in the comparison container.
 Each manual container task matched by probe with 1 probed and 0 mismatched:
 `test:mutation` on the two edit packages and `test:browser` on the test harness.
 Their declarations add the four Mise environment names the probe compares,
-and `package/toml-edit/core/task.ts` no longer declares `test:mutation`,
+and `package/toml-edit/core`'s task file no longer declares `test:mutation`,
 so the task CLI hands that task to mise and both arms expand one task body.
 The other generated package `BUILD` files are not committed until their
 package is cut over and its tasks match under both runners.

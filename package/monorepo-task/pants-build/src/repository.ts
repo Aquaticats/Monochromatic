@@ -143,6 +143,11 @@ const IGNORED_PACKAGE_ENTRIES = new Set([
 ]);
 
 /**
+ Retired package task mirror file name, kept out of target sources and invalidation lists.
+ */
+const RETIRED_PACKAGE_TASK_FILE = /^task[.]ts$/u;
+
+/**
  Tell whether one Git ignore file names a path relative to its own folder.
 
  @param ignorePath - absolute Git ignore file path
@@ -275,6 +280,8 @@ function invalidationEntries({
        Package-relative path of the tracked file.
        */
       const rest = path.slice(prefix.length,);
+      if (RETIRED_PACKAGE_TASK_FILE.test(rest,))
+        continue;
       /**
        First slash separating top-level name from the rest of the path.
        */
@@ -315,7 +322,7 @@ function invalidationEntries({
   for (const name of readdirSync(packageRoot,)
     .toSorted()) {
     if (IGNORED_PACKAGE_ENTRIES.has(name,) || name.startsWith('.',)
-      || excludedOutputs.includes(name,)) {
+      || excludedOutputs.includes(name,) || RETIRED_PACKAGE_TASK_FILE.test(name,)) {
       continue;
     }
     /**
