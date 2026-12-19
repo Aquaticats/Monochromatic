@@ -90,13 +90,13 @@ await describe({
         await using directory = await mkdtempDisposable(join(scratchRoot(), 'e2e-compositor-path-',),);
         await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(directory.path,);
         await expect(installedCompositorPath({ searchPath: directory.path, },),).rejects.toThrow(
-          'mise run chromapm:install',
+          'pants --no-pantsd export-codegen //:chromapm.install',
         );
         await expect(installedCompositorPath({ searchPath: '', },),).rejects.toThrow('E2E_COMPOSITOR',);
       },
     },),
     it({
-      name: 'finds the toolchain\'s compositor on the PATH that mise run gives this run',
+      name: 'finds the toolchain\'s compositor on the PATH the repository environment gives this run',
       fn: async ({ expect, }) => {
         const path = await installedCompositorPath({ searchPath: process.env.PATH ?? '', },);
         expect(path.endsWith(`/${COMPOSITOR_EXECUTABLE}`,),).toBe(true,);

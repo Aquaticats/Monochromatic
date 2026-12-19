@@ -309,7 +309,7 @@ dependencies {
 
 // region Third-party license notices
 // Every APK carries assets/THIRD-PARTY-LICENSES.txt, which the Licenses row of Settings shows: the license notices of
-// the app, its Android libraries and its native Rust library. The android-app mise task `notices` writes the file
+// the app, its Android libraries and its native Rust library. The android-app `notices` task writes the file
 // into build/third-party-licenses/ (it runs licenseeAndroidRelease and collectAndroidLibraryNotices below, then
 // cargo-about over rust/); the build packages it. Decision and allow-list: doc/decision/music-player-third-party-licenses.md.
 
@@ -399,12 +399,12 @@ abstract class ThirdPartyLicensesAssetTask : DefaultTask() {
         if (source == null && required.get()) {
             throw GradleException(
                 "MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true, but ${notices.files.joinToString()} does not " +
-                    "exist. Write it with `mise run //package/music-player/android-app:notices` before building.",
+                    "exist. Write it with `pants --no-pantsd export-codegen //package/music-player/android-app:notices` before building.",
             )
         }
         val text = source?.readText() ?: (
             "This build of Music Player for Android carries no third-party license notices.\n" +
-                "Release builds include them: run `mise run //package/music-player/android-app:notices` before the\n" +
+                "Release builds include them: run `pants --no-pantsd export-codegen //package/music-player/android-app:notices` before the\n" +
                 "release build. Every release also ships them as a separate file next to the APK.\n"
             )
         if (source != null && !text.contains("Android libraries (")) {

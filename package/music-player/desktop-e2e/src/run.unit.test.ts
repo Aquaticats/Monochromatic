@@ -108,7 +108,8 @@ await describe({
       fn: async ({ expect, }) => {
         const { compositor, message, } = await preconditionMessage({ versionOutput: 'monochromatic-nested-wayland-session 0.3.0', },);
         expect(message,).toContain(`the compositor ${compositor} is 0.3.0`,);
-        expect(message,).toContain('mise run chromapm:update -- cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('node package/monorepo-task/core-exec/src/chromapm.ts update cargo:monochromatic-nested-wayland-session',);
+        expect(message,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
         expect(message,).toContain('E2E_COMPOSITOR',);
       },
     },),

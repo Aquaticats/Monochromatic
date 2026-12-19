@@ -266,7 +266,7 @@ pub(super) fn with_notice(
 ) -> Option<DiagnosticsSnapshot> {
     // The advisory (the toolchain lookup could not be used) belongs to every file that has servers, working or not.
     // It comes first: the display keeps only the first dozen lines of a long notice,
-    //  and the reasons of the servers that are missing (a shim for each) would push it out of sight.
+    //  and the reasons of the servers that are missing (a reason for each) would push it out of sight.
     let mut text: Vec<String> = Vec::new();
     if status.document == DocumentState::Attached && !status.servers.is_empty() {
         text.extend(advisory.iter().cloned());

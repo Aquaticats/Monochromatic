@@ -160,7 +160,7 @@ export const names: {
   lock: 'chromapm.lock.json',
   program: 'chromapm',
   command: 'chromapm bin --json',
-  install: 'chromapm:install'
+  install: 'pants --no-pantsd export-codegen //:chromapm.install'
 };
 /**
  The worktree's own program link and the pinned answer of the repository: where its provisioned tools are. The lookup is
@@ -175,7 +175,7 @@ const programGiven = join(
 if (!(await pathExists(programGiven))) throw new Error(`This check needs the installed ${  names.program
    } link at ${
    programGiven
-   }; run \`mise run ${
+   }; run \`${
    names.install
    }\` first`);
 /**
@@ -236,7 +236,7 @@ export const wanted: string[] = [
 ];
 for (const name of wanted) {
   if ((provisioned[name] ?? '') === '') throw new Error(`the provisioned toolchain has no ${  name
-     }; run \`mise run ${
+     }; run \`${
      names.install
      }\` first; this check never installs anything`);
 }

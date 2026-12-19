@@ -3,11 +3,8 @@
 //!
 //! The toolchain's directories come first,
 //!  then the application's own `PATH`.
-//!  A leftover shim of a retired tool manager is never accepted in a project the toolchain serves:
-//!  a shim is the tool manager itself,
-//!  which fails inside the sandbox with "No version is set for shim".
+//!  A program must be a regular file with an execute bit.
 
-/// A program must be a regular file with an execute bit.
 use crate::language::launch::{
     is_executable,
     resolve_executable,
@@ -33,72 +30,24 @@ use std::{
 };
 
 /// What:
-///  Why a program was not found,
-///  when something more specific than "not on PATH" is known.
-///  `Option<PathBuf>` is "a path,
-///  or nothing".
-/// Why:
-///  A shim found in place of a real program is a different cause with a different remedy than a
-///  program that is absent.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// type Missed = { shim?: string };
-/// ```
-#[derive(Clone, Debug, Default, PartialEq, Eq)]
-pub struct Missed {
-    /// The first leftover `mise` shim that carries the program's name,
-    ///  skipped because it cannot run inside the sandbox.
-    pub shim: Option<PathBuf>,
-}
-
-/// What:
-///  True for a symbolic link that resolves to the `mise` program itself.
-///  `canonicalize` follows every link and returns the final path.
-/// Why:
-///  On Linux a shim is a link named like the tool whose target is the `mise` executable;
-///  the file name of the final target is the whole test,
-///  so no shim directory is assumed.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const isShim = (path: string) => lstatSync(path).isSymbolicLink() && basename(realpathSync(path)) === 'mise';
-/// ```
-pub fn is_shim(path: &Path) -> bool {
-    let is_link = match std::fs::symlink_metadata(path) {
-        Ok(found) => found.is_symlink(),
-        Err(_) => false,
-    };
-    if !is_link {
-        return false;
-    }
-    if let Ok(real) = std::fs::canonicalize(path)
-        && let Some(name) = real.file_name()
-    {
-        return name == "mise";
-    }
-    return false;
-}
-
-/// What:
 ///  Find a server program for a project the toolchain serves:
 ///  a command with a path separator is taken relative to the project root,
 ///  a bare name is searched in `directories`,
 ///  then in the application's `PATH`.
-///  `Result<PathBuf, Missed>` is the program or the reason it was not found.
+///  `Option<PathBuf>` is the program,
+///  or nothing when it was not found.
 /// Why:
-///  The project's own tools win over the stale `PATH` of the desktop session,
-///  and a shim is skipped (and remembered) because it cannot run confined.
+///  The project's own tools win over the stale `PATH` of the desktop session.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findProgram(command: string, root: string, directories: string[]): string // throws Missed
+/// function findProgram(command: string, root: string, directories: string[]): string | undefined
 /// ```
 pub fn find_program(
     command: &str,
     root: &Path,
     directories: &[PathBuf],
-) -> Result<PathBuf, Missed> {
+) -> Option<PathBuf> {
     let inherited = std::env::var_os("PATH").unwrap_or_default();
     return find_program_in(
         command,
@@ -115,18 +64,17 @@ pub fn find_program(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function findProgramIn(command: string, root: string, directories: string[], inherited: string[]): string // throws Missed
+/// function findProgramIn(command: string, root: string, directories: string[], inherited: string[]): string | undefined
 /// ```
 pub fn find_program_in(
     command: &str,
     root: &Path,
     directories: &[PathBuf],
     inherited: &[PathBuf],
-) -> Result<PathBuf, Missed> {
+) -> Option<PathBuf> {
     if command.contains('/') {
-        return resolve_executable(command, root).ok_or_else(Missed::default);
+        return resolve_executable(command, root);
     }
-    let mut missed = Missed::default();
     // A relative entry would depend on the working directory; only absolute ones are trusted.
     for directory in directories.iter().chain(inherited.iter()) {
         if !directory.is_absolute() {
@@ -136,14 +84,9 @@ pub fn find_program_in(
         if !is_executable(&candidate) {
             continue;
         }
-        if is_shim(&candidate) {
-            tracing::debug!(candidate = %candidate.display(), "skipping a leftover mise shim: it cannot run inside the sandbox");
-            missed.shim.get_or_insert(candidate);
-            continue;
-        }
-        return Ok(candidate);
+        return Some(candidate);
     }
-    return Err(missed);
+    return None;
 }
 
 /// What:
@@ -184,8 +127,7 @@ pub fn search_path(
     return joined.into_string().ok();
 }
 
-/// Lookup order,
-///  shim refusal,
+/// Lookup order
 ///  and `PATH` construction on disposable directories.
 #[cfg(test)]
 #[path = "search_tests.rs"]

@@ -211,7 +211,7 @@ fn embedded_files(
     let text = match fs::read_to_string(&manifest) {
         Ok(read) => read,
         Err(error) => panic!(
-            "The application binary embeds its language runtime, but {} cannot be read ({error}). Prepare it with `mise run //package/ide/app:runtime` (the build, build:debug, lint, and test tasks run it first), then build again.",
+            "The application binary embeds its language runtime, but {} cannot be read ({error}). Prepare it with `pants --no-pantsd export-codegen //package/ide/app:runtime` (the build, build:debug, lint, and test tasks run it first), then build again.",
             manifest.display()
         ),
     };
@@ -231,7 +231,7 @@ fn embedded_files(
         // A listed library that is absent would otherwise fail later as a bare read error without a remedy.
         if !library_path.is_file() {
             panic!(
-                "The language manifest {} lists {library}, but {} is missing, so the runtime is incomplete. Prepare it again with `mise run //package/ide/app:runtime`, then build again.",
+                "The language manifest {} lists {library}, but {} is missing, so the runtime is incomplete. Prepare it again with `pants --no-pantsd export-codegen //package/ide/app:runtime`, then build again.",
                 manifest.display(),
                 library_path.display()
             );
@@ -265,7 +265,7 @@ fn embedded_files(
     // ```
     if !crate_licenses.is_file() {
         panic!(
-            "The application binary embeds the license texts of its Rust crates, but {} is missing. Write it with `mise run //package/ide/app:notices` (the build, build:debug, lint, and test:cli tasks run it first), or copy it into this target directory, then build again.",
+            "The application binary embeds the license texts of its Rust crates, but {} is missing. Write it with `pants --no-pantsd export-codegen //package/ide/app:notices` (the build, build:debug, lint, and test:cli tasks run it first), or copy it into this target directory, then build again.",
             crate_licenses.display()
         );
     }

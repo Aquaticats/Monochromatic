@@ -112,7 +112,7 @@ pub const EMBEDDED_REMEDY: &str = "Replace the executable with a fresh copy of t
 /// ```ts
 /// const DIRECTORY_REMEDY = 'Prepare the directory with the package runtime task ...';
 /// ```
-pub const DIRECTORY_REMEDY: &str = "Prepare the directory with the package runtime task (mise run //package/ide/app:runtime); only tests and development tools read a language runtime from a directory.";
+pub const DIRECTORY_REMEDY: &str = "Prepare the directory with the package runtime task (`pants --no-pantsd export-codegen //package/ide/app:runtime`); only tests and development tools read a language runtime from a directory.";
 
 /// What:
 ///  The source chosen for this process.
@@ -216,7 +216,7 @@ pub fn current() -> Result<&'static RuntimeSource> {
     }
     let Some(directory) = std::env::var_os("HELIX_RUNTIME") else {
         bail!(
-            "No language runtime is available to this program: it has no embedded language files and HELIX_RUNTIME names no directory. The application binary embeds its own; tests and development tools read the directory HELIX_RUNTIME names, which the package runtime task prepares (mise run //package/ide/app:runtime)."
+            "No language runtime is available to this program: it has no embedded language files and HELIX_RUNTIME names no directory. The application binary embeds its own; tests and development tools read the directory HELIX_RUNTIME names, which the package runtime task prepares (`pants --no-pantsd export-codegen //package/ide/app:runtime`)."
         );
     };
     // What: `set` stores the value unless one is present; `get` then reads the stored one.

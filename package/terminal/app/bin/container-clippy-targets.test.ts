@@ -1,5 +1,5 @@
 // Controls that every container clippy invocation checks the same targets as the host lint,
-// run by `mise run //package/terminal/app:test:bin`.
+// run by `pants --no-pantsd export-codegen //package/terminal/app:test.bin`.
 
 import assert from 'node:assert/strict';
 import { readFileSync, } from 'node:fs';

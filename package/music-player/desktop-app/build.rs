@@ -10,7 +10,7 @@
 const NOTICES_PLACEHOLDER: &str =
     "This build of Music Player carries no third-party license notices.
 Release builds embed them: the release workflow writes them with
-`mise run //package/music-player/desktop-app:notices` and builds with
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:notices` and builds with
 MUSIC_PLAYER_THIRD_PARTY_LICENSES set to that file (target/THIRD-PARTY-LICENSES.txt).
 Every release also ships them as a separate file next to the programs.
 ";
@@ -44,7 +44,7 @@ fn write_license_notices() {
         assert!(
             !required,
             "MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES is true, but MUSIC_PLAYER_THIRD_PARTY_LICENSES names no notice \
-             file. Write it with `mise run //package/music-player/desktop-app:notices` and set \
+             file. Write it with `pants --no-pantsd export-codegen //package/music-player/desktop-app:notices` and set \
              MUSIC_PLAYER_THIRD_PARTY_LICENSES to the absolute path of target/THIRD-PARTY-LICENSES.txt, or unset \
              MUSIC_PLAYER_REQUIRE_THIRD_PARTY_LICENSES for a development build without notices."
         );
@@ -58,7 +58,7 @@ fn write_license_notices() {
         Ok(text) => text,
         Err(error) => panic!(
             "MUSIC_PLAYER_THIRD_PARTY_LICENSES names {}, which cannot be read as UTF-8 text: {error}. Write it with \
-             `mise run //package/music-player/desktop-app:notices`.",
+             `pants --no-pantsd export-codegen //package/music-player/desktop-app:notices`.",
             source_path.display()
         ),
     };
@@ -86,7 +86,7 @@ fn main() {
     //           runs the build script, not the target. The shipped Windows
     //           binaries are built natively (host == target), so the icon is
     //           embedded. A cross-compile of the GNU target from Linux (the
-    //           `build:windows-gnu` mise task in a container) is a proof of the
+    //           `build:windows-gnu` task in a container) is a proof of the
     //           toolchain only: there the host is Linux, this statement is
     //           removed, and the resulting .exe carries no icon.
     // Why:      Embedding an icon resource into an executable is a Windows-only
@@ -135,7 +135,7 @@ fn embed_windows_icon() {
 
     // What:     `.set_icon(...)` is a method on the builder recording the path to
     //           the .ico to embed. The argument is the committed icon produced by
-    //           the `gen:icons` mise task.
+    //           the `gen:icons` task.
     // Why:      Tells winresource which icon the .exe should carry, shown by
     //           Explorer, the taskbar, and Alt-Tab on Windows.
     //

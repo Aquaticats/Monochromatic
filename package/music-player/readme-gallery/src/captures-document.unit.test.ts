@@ -3,7 +3,7 @@
  changes nothing else, a list that already holds its breaks comes back unchanged, and a finding its fix cannot repair is
  refused.
 
- These cases run the real `monochromatic-lint`, which `mise run` puts on the search path from the repository's
+ These cases run the real `monochromatic-lint`, which the package task puts on the search path from the repository's
  toolchain, because the rule they check is that program's.
 
  @module
