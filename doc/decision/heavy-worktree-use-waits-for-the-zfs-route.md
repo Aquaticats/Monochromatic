@@ -97,7 +97,7 @@ The route,
 in the wrapper's words:
 "Git checks the worktree out (no rung applies;
 snapshot:
-Some("/home/user/Monochromatic is not a btrfs subvolume");
+Some("~/Monochromatic is not a btrfs subvolume");
 clone:
 None)",
 from a checkout it found "snapshotted with 4 uncommitted paths".

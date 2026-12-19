@@ -1,6 +1,6 @@
 **Verdict:** one important finding, plus nits. No trust guarantee lapses. The change only ever adds checking: the guard exempts ignored crates, and skipping it never exempts a crate that should be checked. What is lost is "an ignored copy is left to cargo", and the README does not say so.
 
-In the paths below, `CLI` means `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-per-build-cost/package/cargo-shadow/cli`.
+In the paths below, `CLI` means `~/Monochromatic/.claude/worktrees/pi-cargo-shadow-per-build-cost/package/cargo-shadow/cli`.
 
 ## What the guard protects
 
@@ -101,6 +101,6 @@ The writer's commits carry no red/green evidence, so I produced it. I mutated a 
 
 ## Disclosure
 
-One orientation call, `.cache/cargo-shadow-bin/cargo --version`, ran before I set scratch environment variables. `CLI/src/shim.rs:345` shows the last-use check runs for any invocation. It reads `/home/user/.cargo/.global-cache` read-only and may rewrite `.cargo-shadow-global-cache-verified` in the real Cargo home. The marker's mtime (04:12:21 local) is after that call (about 03:51 local), so I cannot show whether my call wrote it.
+One orientation call, `.cache/cargo-shadow-bin/cargo --version`, ran before I set scratch environment variables. `CLI/src/shim.rs:345` shows the last-use check runs for any invocation. It reads `~/.cargo/.global-cache` read-only and may rewrite `.cargo-shadow-global-cache-verified` in the real Cargo home. The marker's mtime (04:12:21 local) is after that call (about 03:51 local), so I cannot show whether my call wrote it.
 
-Every later cargo, shadow, rustup and nextest call used scratch `CARGO_HOME`, build and target directories. The shadow runs also used a scratch `HOME`. One `ps` listing printed other sessions' process command lines to my output, with no environment. Scratch is at `/home/user/temp/agent/cargo-shadow-per-build-cost-gate-review-scratch`.
+Every later cargo, shadow, rustup and nextest call used scratch `CARGO_HOME`, build and target directories. The shadow runs also used a scratch `HOME`. One `ps` listing printed other sessions' process command lines to my output, with no environment. Scratch is at `~/temp/agent/cargo-shadow-per-build-cost-gate-review-scratch`.

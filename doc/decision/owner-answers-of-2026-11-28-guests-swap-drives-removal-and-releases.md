@@ -688,7 +688,7 @@ the same two with a third rule that stops the session before every lasting chang
 > please migrate the old 860 systemd setup on this system.
 
 And,
-naming the note `/home/user/Plain/Text/Notes/860-luks-auto-mount-at-user-login.md`:
+naming the note `~/Plain/Text/Notes/860-luks-auto-mount-at-user-login.md`:
 
 > This should also help - or be updated.
 
