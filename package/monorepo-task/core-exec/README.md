@@ -1292,11 +1292,8 @@ no reviewer from another vendor has read it.
   which needs only `quick`.
   No quick check and no heavy job waits behind the linter;
   the last job reads its outcome like any other heavy job.
-  The Oxlint package check is its own job,
-  `oxlint-packages`,
-  which needs only `quick`.
-  No quick check and no heavy job waits behind the linter;
-  the last job reads its outcome like any other heavy job.
+  Its matrix expands the shards the plan writes in `check-oxlint-packages-matrix`,
+  and the job's conclusion is the aggregate every shard reports to the last job.
   The four small Linux host-evidence checks,
   `env-local-json-host`,
   `env-local-json-container`,
@@ -1605,6 +1602,7 @@ Status:
 unapproved and non-final,
 written by the round of issue 6986 on 2026-12-15,
 amended by the round of 2026-12-16 that lints only what changed and what was red,
+amended by the round of 2026-12-19 that shards a large selection across a matrix,
 no review by another vendor has read it.
 
 `oxlint-packages` is a check of its own job,
@@ -1612,6 +1610,26 @@ no review by another vendor has read it.
 which needs only `quick`.
 
 No other check and no heavy job waits on it.
+
+One job runs one shard of the plan's matrix.
+The plan writes the matrix in `check-oxlint-packages-matrix`,
+which the workflow's `matrix.include` expands,
+and every shard reads the same `PACKAGES` plan value and takes its round-robin part of the sorted folders.
+
+`ci-push-checks-oxlint-shards.ts` sizes the shards from GitHub Actions job logs of 2026-12-19:
+run `50496832081` selected 206 packages and spent 1,680.5 seconds of package work between 14:12:44.762Z and
+14:40:45.212Z,
+with 81.8 seconds of job setup before its first package;
+run `50503325331` finished 189 of its 205 selected packages in 1,737.8 seconds before the 30-minute limit ended it.
+Round-robin over the first run's measured package list puts at most 508.1 seconds of package work in one of four shards,
+about 9.8 minutes including setup.
+The plan's target is ten minutes of wall time per shard,
+a third of the job's 30-minute limit,
+and a selection whose measured estimate fits one shard keeps the one-job behaviour.
+A manual dispatch,
+a schedule run,
+a push to another branch,
+and a push without a usable record select every package and therefore start four shards.
 
 `ci-push-checks-oxlint-package-selection.ts` decides which packages a push lints:
 the packages changed since the check's record commit,
@@ -1631,14 +1649,26 @@ so a package can never drop out unseen.
 
 The plan writes the selected package list in `check-oxlint-packages-packages`,
 or `*` when every package is selected,
-and the lint step reads `SINCE` and `PACKAGES` from the plan.
+and the lint step reads `SINCE` and `PACKAGES` from the plan,
+beside `SHARD` from its matrix leg.
 
-The check's marker is `ci-push-checks-oxlint-packages-v3`.
+The check's marker is `ci-push-checks-oxlint-packages-v4`.
 Its record step name carries a state token after the marker:
 `state=0` when no package is red,
 and `state=<count>:<folder>,...` when some are.
+When the matrix has more than one shard,
+each shard's record step also carries `part=<index>/<total>`.
+Each shard records the red packages it found even when its own lint step failed;
+a shard job then ends failure through its final gate step,
+while the check step keeps `continue-on-error` so its record step still runs.
+The plan reads an Oxlint record at a commit only when every shard part is present,
+joining the parts' states with `mergeOxlintRecordStates` into one sorted red list;
+a missing shard part makes the record partial,
+so the plan keeps reading older runs and the next push covers the work again.
 The record step runs even when a package is red,
 so the packages that passed are recorded at this head while the red ones stay selected for the next push.
+The last job reads the matrix job's aggregate result,
+so one red shard reddens the check while every other shard still finishes.
 
 The check fails while any selected package is red;
 its error lines name every red package,
@@ -1944,6 +1974,9 @@ so a workflow reads them with `steps.plan.outputs.<name>`:
   the package folders the Oxlint check lints,
   space-separated,
   or `*` for every package.
+- `check-oxlint-packages-matrix`:
+  the legs of the Oxlint job's shard matrix,
+  as one JSON array with `shard` and `shards` on each leg.
 - `check-<id>-record`:
   `on-success`,
   `always`,
@@ -2280,14 +2313,17 @@ and the id in the step's name is what tells their records apart:
   they change what a pass means.
   `v4` is the bump the workflow permission check took:
   the step now fails a workflow that asks for or inherits pull-request write access.
-- `ci-push-checks-oxlint-packages-v3`:
+- `ci-push-checks-oxlint-packages-v4`:
   `oxlint-packages`,
   the packages the plan selected or every package when the record is absent or unreadable,
-  and the state token the record step carries.
+  and the state token the record step carries,
+  with a `part=<index>/<total>` token when the check ran in matrix shards.
   `v2` is the bump the build-need rule took:
   a `v1` record was written by a check that built every changed package before linting.
   `v3` is the bump the per-package selection and its record state took:
   a `v2` record has no state token and its check linted the whole range.
+  `v4` is the bump the matrix shards took:
+  a `v3` record has no `part` token and its check ran as one job.
 - `ci-push-checks-committed-outputs-v1`:
   `committed-file-drift`.
 - `ci-push-checks-plan-lock-v1`:

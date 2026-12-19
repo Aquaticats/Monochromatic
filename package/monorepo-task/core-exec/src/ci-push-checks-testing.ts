@@ -114,6 +114,21 @@ export {
   type OxlintRecordStateRead,
 } from './ci-push-checks-oxlint-record-state.ts';
 export {
+  mergeOxlintRecordStates,
+  OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
+  OXLINT_MEASURED_PACKAGE_MILLISECONDS,
+  OXLINT_MEASURED_SETUP_MILLISECONDS,
+  OXLINT_SHARD_TARGET_MILLISECONDS,
+  oxlintShardMatrixOf,
+  OxlintShardError,
+  parseOxlintShard,
+  shardCountOf,
+  shardFoldersOf,
+  shardOfText,
+  shardTokenOf,
+  type OxlintShard,
+} from './ci-push-checks-oxlint-shards.ts';
+export {
   RECORDED_BASELINE_VARIABLE,
   recordedBaselineCandidateSource,
   WORKFLOW_FILE_PATH,

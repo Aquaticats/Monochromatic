@@ -5,6 +5,11 @@
  */
 
 import {
+  mergeOxlintRecordStates,
+  shardOfText,
+  type OxlintShard,
+} from './ci-push-checks-oxlint-shards.ts';
+import {
   NOTHING_FOUND,
   present,
   type Absence,
@@ -38,6 +43,10 @@ export type RecordMark = {
    The moment of the run that observed that pass, as seconds since the epoch.
    */
   readonly passedAt?: number;
+  /**
+   The matrix shard a record step carries after its marker.
+   */
+  readonly part?: OxlintShard;
 };
 
 /**
@@ -112,7 +121,8 @@ function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
   const marks: {
     state?: string;
     passed?: string;
-    passedAt?: number
+    passedAt?: number;
+    part?: OxlintShard
   } = {};
   /**
    Every token name already seen, so a duplicate is refused instead of one silently winning.
@@ -155,6 +165,15 @@ function marksOfTokens(tokens: readonly string[],): Absence<RecordMark> {
       const parsed = Number(value,);
       if ((!Number.isSafeInteger(parsed,)) || (parsed <= 0)) return NOTHING_FOUND;
       marks.passedAt = parsed;
+      continue;
+    }
+    if (key === 'part') {
+      /**
+       The shard the token names, or nothing when the token is malformed.
+       */
+      const part = shardOfText({ text: value, },);
+      if (!part.present) return NOTHING_FOUND;
+      marks.part = part.value;
       continue;
     }
     return NOTHING_FOUND;
@@ -274,6 +293,14 @@ export function recordEntriesInJobsOf({
    The checks this run recorded, with the marks each successful step carries.
    */
   const recorded = new Map<string, RecordMark>();
+  /**
+   Each sharded check's record steps by shard index, for the checks whose matrix legs write one record each.
+   */
+  const sharded = new Map<string, {
+    readonly total: number;
+    readonly steps: Map<number, RecordMark>;
+    broken: boolean;
+  }>();
   for (const steps of jobs) {
     for (const step of steps) {
       if (!step.succeeded) continue;
@@ -291,7 +318,38 @@ export function recordEntriesInJobsOf({
           ...(declared.state === undefined ? {} : { state: declared.state, }),
           ...(declared.passed === undefined ? {} : { passed: declared.passed, }),
           ...(declared.passedAt === undefined ? {} : { passedAt: declared.passedAt, }),
+          ...(declared.part === undefined ? {} : { part: declared.part, }),
         };
+        /**
+         The shard this record step names, when it names one.
+         */
+        const { part, } = declared;
+        if (part !== undefined) {
+          /**
+           What this run already holds for this check's shards.
+           */
+          const held = sharded.get(check.id,)
+            ?? {
+              total: part.total,
+              steps: new Map<number, RecordMark>(),
+              broken: false,
+            };
+          /**
+           The shards already recorded for this check in this run.
+           */
+          const stepsByIndex = held.steps;
+          if (held.total !== part.total) held.broken = true;
+          if (stepsByIndex.has(part.index,)) held.broken = true;
+          stepsByIndex.set(
+            part.index,
+            mark,
+          );
+          sharded.set(
+            check.id,
+            held,
+          );
+          continue;
+        }
         /**
          What an earlier step in this same run already declared for this check.
          */
@@ -306,6 +364,52 @@ export function recordEntriesInJobsOf({
         );
       }
     }
+  }
+  for (const [id, held,] of sharded) {
+    if (held.broken) continue;
+    /**
+     Every shard's state token, in shard index order.
+     */
+    const states: string[] = [];
+    /**
+     The shard marks already recorded for this check in this run.
+     */
+    const { steps: stepsByIndex, } = held;
+    /**
+     Whether every shard part of this record is present.
+     */
+    let complete = true;
+    for (let index = 1; index <= held.total; index += 1) {
+      /**
+       The record mark of this shard index, when the run holds it.
+       */
+      const shardMark = stepsByIndex.get(index,);
+      if (shardMark === undefined) {
+        complete = false;
+        break;
+      }
+      if (shardMark.state === undefined) {
+        complete = false;
+        break;
+      }
+      states.push(shardMark.state,);
+    }
+    if (!complete) continue;
+    /**
+     The combined record mark for this complete sharded check.
+     */
+    const mark: RecordMark = {
+      state: mergeOxlintRecordStates({ states, },),
+    };
+    /**
+     What an earlier whole record, such as the quick job's carried pass, declared for this check.
+     */
+    const earlier = recorded.get(id,);
+    if ((earlier !== undefined) && (earlier.passed === undefined)) continue;
+    recorded.set(
+      id,
+      mark,
+    );
   }
   return recorded;
 }
