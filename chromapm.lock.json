@@ -1528,6 +1528,10 @@
         "linux-x64": {
           "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz",
           "sha256": "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_darwin_arm64.tar.gz",
+          "sha256": "66b4ee570aeb0a8183503c89f39c5f619a526756ddc07ceaf67e7903754b7fce"
         }
       }
     },
@@ -1672,5 +1676,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:67ce3fa15f2f24bbc66bcf82170d9eac0d90ed8d9eaab6791e6b1065ffe41f00"
+  "digest": "sha256:0d7f6cc80969038af877d757d88c9bd90615f6d8a4120e67fbbd294a7a4c0107"
 }
