@@ -165,7 +165,10 @@ export async function machinesByBackingFile(): Promise<ReadonlyMap<string, reado
    Machines found so far, by the identity of the file their disks name.
    */
   const named = new Map<string, string[]>();
-  for (const { disk, machine, } of await disksUnderMachines()) {
+  for (const {
+    disk,
+    machine,
+  } of await disksUnderMachines()) {
     try {
       /**
        The file this disk names as its backing file.
@@ -182,7 +185,13 @@ export async function machinesByBackingFile(): Promise<ReadonlyMap<string, reado
         dirname(disk,),
         backing,
       ),);
-      named.set(identity, [...(named.get(identity,) ?? []), machine,],);
+      named.set(
+        identity,
+        [
+          ...(named.get(identity,) ?? []),
+          machine,
+        ],
+      );
     }
     catch (error) {
       rl.info(`${disk} could not be read, so every file a machine's disk may name is kept: ${String(error,)}`,);

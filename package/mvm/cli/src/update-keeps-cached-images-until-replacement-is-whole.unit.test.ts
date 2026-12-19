@@ -642,14 +642,18 @@ await describe({
               expect(String(caught,),).toContain(machine,);
             await Promise.all(FIXED_IMAGES
               .map(async function checkImage(spec,): Promise<void> {
-                expect(await contentOf(join(
-                  IMAGES_DIR,
-                  spec.templateFileName,
-                ),),).toBe(oldBytesOf(spec.templateFileName,),);
-                expect(await contentOf(join(
-                  IMAGES_DIR,
-                  spec.fileName,
-                ),),).toBe(newBytesOf(spec.fileName,),);
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.templateFileName,
+                  ),),
+                ).toBe(oldBytesOf(spec.templateFileName,),);
+                expect(
+                  await contentOf(join(
+                    IMAGES_DIR,
+                    spec.fileName,
+                  ),),
+                ).toBe(newBytesOf(spec.fileName,),);
               },),);
           },
         },),
