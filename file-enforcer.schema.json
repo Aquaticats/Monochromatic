@@ -346,6 +346,48 @@
           "properties": {
             "kind": {
               "type": "string",
+              "const": "shell-path"
+            },
+            "id": {
+              "type": "string",
+              "description": "Unique rule id."
+            },
+            "declaration": {
+              "type": "string",
+              "description": "Repo-relative path of the launcher declaration whose `pathEntries` are read."
+            },
+            "directories": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Directory globs for the package bin directories, for example `package/*/*/node_modules/.bin`."
+            },
+            "bashOutput": {
+              "type": "string",
+              "description": "Repo-relative output path of the bash file."
+            },
+            "fishOutput": {
+              "type": "string",
+              "description": "Repo-relative output path of the fish file."
+            }
+          },
+          "required": [
+            "kind",
+            "id",
+            "declaration",
+            "directories",
+            "bashOutput",
+            "fishOutput"
+          ],
+          "description": "Write a bash file and a fish file that append the checkout's tool directories to PATH, reading fixed entries from the launcher's repository declaration."
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "kind": {
+              "type": "string",
               "const": "split-lines"
             },
             "id": {

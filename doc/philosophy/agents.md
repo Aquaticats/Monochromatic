@@ -489,8 +489,8 @@ so destructive git is not actually blocked there.
 
 #### Command execution conventions: the bash-output path substitution
 
-`~` in Bash tool output is a display substitution for `/var/home/user`
-or `/home/user` applied by the `bash-output-filter` hook,
+`~` in Bash tool output is a display substitution for the account's home path,
+applied by the `bash-output-filter` hook,
 plus stripping of the current cwd prefix.
 It applies only at the start of a line,
 so paths inside JSON or error messages are unaffected.

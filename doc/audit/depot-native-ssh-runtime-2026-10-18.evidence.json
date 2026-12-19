@@ -83,7 +83,7 @@
       "markerSha256": "27087202b01432c5082232cd2c318cb9f536aa3e336f45695a491763ac264bd8",
       "remoteUid": 1001,
       "remoteGid": 117,
-      "remoteCwd": "/home/runner",
+      "remoteCwd": "~",
       "syntheticWorkflowEnvironment": null,
       "inputBytes": 2167,
       "inputSha256": "a7138195695709c7e93a89e1c55b46ce76e24b7c658033fcb042b0f9462b7bbf",

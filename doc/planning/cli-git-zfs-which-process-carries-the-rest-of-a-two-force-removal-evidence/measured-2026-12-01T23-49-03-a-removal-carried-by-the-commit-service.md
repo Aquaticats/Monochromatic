@@ -331,21 +331,21 @@ the begin phase, 2026-12-02T03:04:11+00:00:
   the standing-in unit:
    MainPID=<clock pid> ControlGroup=/user.slice/user-1000.slice/user@1000.service/app.slice/ud-removal-under-way.service
   the clock has written
-  3 /home/ubuntu/ud-clock.txt
+  3 ~/ud-clock.txt
   2026-12-02T03:04:13+00:00
 the begin phase ends, and this session with it, at 2026-12-02T03:04:13+00:00
 
 at 03:05:52, which is 99 seconds after the begin phase ended:
   the clock's last line, which says when the work stopped
-  13 /home/ubuntu/ud-clock.txt
+  13 ~/ud-clock.txt
   2026-12-02T03:04:21+00:00
   2026-12-02T03:04:22+00:00
   2026-12-02T03:04:23+00:00
   the journal about this account's manager since the begin phase
   Stopping monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper...
   exiting reason=signal-15 uptime_ms=12484 at_ms=…
-  Stopping ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh...
-  Stopped ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh.
+  Stopping ud-removal-under-way.service - /bin/sh ~/ud-clock.sh...
+  Stopped ud-removal-under-way.service - /bin/sh ~/ud-clock.sh.
   Removed slice session.slice - User Core Session Slice.
   Stopped monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper.
   Reached target shutdown.target - Shutdown.
@@ -378,7 +378,7 @@ the read phase, 2026-12-02T03:08:43+00:00, which is more than two minutes later:
   monochromatic-git-policy-cli@<digest>.socket  loaded active running
   active
   the clock's last line, which says when the work stopped
-  128 /home/ubuntu/ud-clock.txt
+  128 ~/ud-clock.txt
   2026-12-02T03:08:40+00:00
   2026-12-02T03:08:41+00:00
   2026-12-02T03:08:42+00:00

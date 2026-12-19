@@ -1372,7 +1372,7 @@ the key excerpts are inlined here).
 # run from ~/temp/agent/ide-confine.JNN2oC
 node make-fixtures.mjs
 node make-variants.mjs
-node make-ts7.mjs /var/home/user/Monochromatic
+node make-ts7.mjs ~/Monochromatic
 node session.mjs enum-rust-nolock enumerate rust '{"removeLock":true,"redirects":false,"probes":false,"strace":true}'
 node session.mjs enum-ts enumerate ts '{"redirects":false,"probes":false,"strace":true}'
 node session.mjs enum-ts7 enumerate ts7 '{"redirects":false,"probes":false,"strace":true,"settleMs":10000}'

@@ -97,7 +97,7 @@ which lists every file of this record.
   its suite and the file's root suite;
   log `~/temp/agent/mimo-trial/merge-check.log`).
   The trial branch `translation-repair-mimo-trial` is cut from that commit
-  and lives in its own checkout `/var/home/user/worktrees/translation-repair-mimo-trial`
+  and lives in its own checkout `~/worktrees/translation-repair-mimo-trial`
   (`git worktree add --no-track`),
   after cli-git policy `branch-worktree-only` rejected `git switch --create`
   and the owner chose the guard's own worktree form over `--no-enforce-worktree-branch`,

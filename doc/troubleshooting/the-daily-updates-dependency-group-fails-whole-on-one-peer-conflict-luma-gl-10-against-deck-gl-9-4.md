@@ -138,7 +138,7 @@ Three harnesses,
 each answering something the others cannot:
 
 1.  The real run's capture.
-    `/home/user/temp/agent/daily-update-of-2026-11-30-journal.txt` holds the run's journal:
+    `~/temp/agent/daily-update-of-2026-11-30-journal.txt` holds the run's journal:
     the block in section `Verification`,
     the `TIGHT` line,
     both step failures and the service's exit.

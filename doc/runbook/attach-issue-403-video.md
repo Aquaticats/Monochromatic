@@ -26,7 +26,7 @@ Obtain `ui-controls-scroll-sanitized.mp4` from the reporter.
 On the originating workstation it is stored at:
 
 ```text
-/var/home/user/Downloads/ui-controls-scroll-sanitized.mp4
+~/Downloads/ui-controls-scroll-sanitized.mp4
 ```
 
 Verify that the selected file has this SHA-256 digest:

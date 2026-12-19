@@ -85,6 +85,32 @@ export function lineAsTheAccount({ line }: { readonly line: string; }): string {
 
 //endregion The account the machine's own work belongs to
 
+/**
+ The Node program that prints the checkout search path the environment launcher computes for this tree.
+
+ It names the tree's root explicitly, so it runs before the launcher's Git-marker walk can fail on an unpacked archive
+ and before the launcher build writes `dist`, and it reads the same declarations the launcher command reads.
+ */
+export const LAUNCHER_PATH_NODE_SCRIPT: string =
+  'import { computeEnvironment } from "@monochromatic-dev/environment-launcher/ts"; const computed = await computeEnvironment({ cwd: process.cwd(), env: process.env, root: process.cwd() }); process.stdout.write(computed.path);';
+
+/**
+ The shell line that gives the script and every child the checkout search path the environment launcher computes.
+
+ The account has to run the Node program, because the launcher refuses a declaration owned by another user, and the
+ directory is the tree the account already installs into.
+
+ @returns the line, which `export`s `PATH` for the rest of the script
+
+ @example
+ ```ts
+ launcherPathLineOf(); // 'export PATH="$(runuser --user ubuntu -- node ... )"'
+ ```
+ */
+function launcherPathLineOf(): string {
+  return `export PATH="$(${lineAsTheAccount({ line: `node --input-type=module-typescript -e ${shellQuote(LAUNCHER_PATH_NODE_SCRIPT,)}`, }) })"`;
+}
+
 //region The words a rented gate repeats
 
 /**
@@ -432,6 +458,9 @@ export function gateScriptOf({
     // from the lockfile the tree carries; nothing is installed from a resolution this call made up. The install is the
     // account's, because the modules it writes are read and rebuilt by the account's checks.
     lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
+    // Pants finds its system binaries on the search path, so the tree's workspace bin folders must stand on it before
+    // the first Pants run: the launcher build below itself needs rolldown from `node_modules/.bin`.
+    launcherPathLineOf(),
     // The environment launcher is a workspace package built from this tree; its command delegates to the built entry
     // point, so the checks run with the checkout's search path and declarations.
     lineAsTheAccount({ line: 'pants --no-pantsd export-codegen //package/environment/launcher:build', }),
@@ -521,6 +550,7 @@ export function checksScriptOf({
     // the account's home in `HOME` makes root-owned folders under that home (`~/.local/share/pnpm/store`), which the
     // account's own tools then cannot write beside.
     lineAsTheAccount({ line: 'pnpm install --frozen-lockfile', }),
+    launcherPathLineOf(),
     lineAsTheAccount({ line: 'pants --no-pantsd export-codegen //package/environment/launcher:build', }),
     markLineOf({ mark: 'checks-start', },),
     ...checksStartLinesOf({

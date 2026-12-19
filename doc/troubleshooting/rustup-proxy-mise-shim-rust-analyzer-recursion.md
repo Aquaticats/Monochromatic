@@ -10,9 +10,9 @@ Running the proxy from any directory prints:
 
 ```text
 info: `rust-analyzer` is unavailable for the active toolchain
-info: falling back to "/home/user/.local/share/mise/shims/rust-analyzer"
+info: falling back to "~/.local/share/mise/shims/rust-analyzer"
 info: `rust-analyzer` is unavailable for the active toolchain
-info: falling back to "/home/user/.local/share/mise/shims/rust-analyzer"
+info: falling back to "~/.local/share/mise/shims/rust-analyzer"
 error: infinite recursion detected
 ```
 

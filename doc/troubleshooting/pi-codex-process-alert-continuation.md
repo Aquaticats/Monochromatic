@@ -143,7 +143,7 @@ Use this read-only JSONL scan to confirm the incident shape without sending a mo
 // Run from the repository root with `node --input-type=module -e '<script>'`.
 import { readFileSync } from "node:fs";
 
-const file = "/var/home/user/.pi/agent/sessions/--var-home-user-Monochromatic--/"
+const file = "~/.pi/agent/sessions/--var-home-user-Monochromatic--/"
   + "2026-07-09T22-31-45-304Z_019f4902-2598-7eb1-822e-239618ee2503.jsonl";
 const events = readFileSync(file, "utf8").trim().split("\n").map(JSON.parse);
 const diagnostics = events.filter((event) => event.type === "message"

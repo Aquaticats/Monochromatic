@@ -157,7 +157,7 @@ Version under test:
 - Oxc IntelliJ Plugin local JAR:
 
   ```text
-  /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/oxc-intellij-plugin/lib/oxc-intellij-plugin-0.0.35.jar
+  ~/.local/share/JetBrains/IntelliJIdea2026.2/oxc-intellij-plugin/lib/oxc-intellij-plugin-0.0.35.jar
   ```
 
 - Installed plugin metadata says version `0.0.35`,
@@ -172,9 +172,9 @@ Version under test:
 Installed plugin metadata was extracted with:
 
 ```shell
-cd /var/home/user/Monochromatic
+cd ~/Monochromatic
 unzip -p \
-  /var/home/user/.local/share/JetBrains/IntelliJIdea2026.2/oxc-intellij-plugin/lib/oxc-intellij-plugin-0.0.35.jar \
+  ~/.local/share/JetBrains/IntelliJIdea2026.2/oxc-intellij-plugin/lib/oxc-intellij-plugin-0.0.35.jar \
   META-INF/plugin.xml \
   > /tmp/agent/oxc-intellij-plugin-0.0.35-plugin.xml
 rg --line-number \

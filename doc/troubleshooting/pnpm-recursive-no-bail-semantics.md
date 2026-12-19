@@ -207,7 +207,7 @@ Versions under test:
 
 - pnpm 12.14.0,
   the Mise-managed install this repository resolves
-  (`/home/user/.local/share/mise/installs/pnpm/12.14.0/pnpm`),
+  (`~/.local/share/mise/installs/pnpm/12.14.0/pnpm`),
   Linux x64.
 - pnpm 12.16.1,
   the version `toolchain.lock.json` records for its `pnpm` entry

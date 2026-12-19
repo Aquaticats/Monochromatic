@@ -418,7 +418,7 @@ Any Luna leg over non-thinking text stays open.
 
 ## Scratch artifacts
 
-All in `/var/home/user/temp/agent/`,
+All in `~/temp/agent/`,
 uncommitted,
 and safe to delete:
 

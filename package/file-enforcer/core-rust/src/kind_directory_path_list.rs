@@ -81,6 +81,34 @@ fn json_string(text: &str) -> String {
 }
 
 /// What:
+///  Collect the non-empty directories matching the globs,
+/// sorted and deduplicated.
+/// Why:
+///  `directory-path-list` and `shell-path` list package bin directories the same way,
+/// so one helper keeps their order and emptiness filter equal.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function collectNonEmptyDirectories(view: View, directories: string[]): string[]
+/// ```
+pub(crate) fn collect_non_empty_directories(
+    view: &mut View,
+    directories: &[String],
+) -> Result<Vec<String>, Diagnostic> {
+    let mut found: Vec<String> = Vec::new();
+    for pattern in directories {
+        for directory in expand_glob(view, pattern, EntryKind::Directory)? {
+            if !view.list(&directory)?.is_empty() {
+                found.push(directory);
+            }
+        }
+    }
+    found.sort();
+    found.dedup();
+    return Ok(found);
+}
+
+/// What:
 ///   How the `directory-path-list` kind plugs into the engine:
 /// its id,
 /// its kind name and its plan.
@@ -119,16 +147,7 @@ impl Rule for DirectoryPathListRule {
         &self,
         view: &mut View,
     ) -> Result<RulePlan, Diagnostic> {
-        let mut found: Vec<String> = Vec::new();
-        for pattern in &self.directories {
-            for directory in expand_glob(view, pattern, EntryKind::Directory)? {
-                if !view.list(&directory)?.is_empty() {
-                    found.push(directory);
-                }
-            }
-        }
-        found.sort();
-        found.dedup();
+        let found = collect_non_empty_directories(view, &self.directories)?;
         let mut text = String::from("[");
         if !found.is_empty() {
             text.push('\n');

@@ -106,7 +106,7 @@ Fixed snapshot of every `.md`/`.mdx` the linter would process (gitignore-style e
 - Three git worktrees off HEAD `0c8f0d064`,
    node_modules symlinked to main
   (identical dep graph at the same commit):
-   `/var/home/user/mono-wt/{current, parser-swap,plugin-rewrite}`.
+   `~/mono-wt/{current, parser-swap,plugin-rewrite}`.
    Sätteri installed standalone in scratchpad `satteri-pkg/` (native `satteri-linux-x64-gnu` binary),
    imported by absolute path.
    Benchmark scripts and corpora live in the session scratchpad.
@@ -291,7 +291,7 @@ MDX table re-parse) that variant 2 sidesteps entirely.
 ## Artifacts and reproduction
 
 - Worktrees:
-   `/var/home/user/mono-wt/{current,parser-swap,plugin-rewrite}` (off HEAD `0c8f0d064`).
+   `~/mono-wt/{current,parser-swap,plugin-rewrite}` (off HEAD `0c8f0d064`).
    The parser-swap worktree holds the one-function `parse.ts` swap;
    the plugin-rewrite worktree holds the visitor driver.
    These are throwaway;

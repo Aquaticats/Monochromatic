@@ -4,7 +4,7 @@
   "purpose": "Record the current-source static, unit and build baseline before the rollout plan is revised, so existing failures are dispositions rather than assumed passing checks.",
   "repo": "Aquaticats/Monochromatic",
   "revision": "4f3d5a65a776355f55d32e1334109c05debfaa09",
-  "worktree": "/home/user/temp/agent/depot-grill/failure-baseline-20261019",
+  "worktree": "~/temp/agent/depot-grill/failure-baseline-20261019",
   "static": {
     "command": "mise run lint:monochromatic-lint",
     "exitCode": 1,

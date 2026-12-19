@@ -235,7 +235,7 @@ as the comment itself said it had not covered each path.
 
 - The repository's linter,
   from the worktree's root:
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
   on both files,
   with `--fix` for the line breaks its `markdown/semantic-line-breaks` rule asks for
   and a join of the pairs its `markdown/semantic-line-breaks-at-no-boundary` warnings named.

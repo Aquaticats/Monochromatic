@@ -118,7 +118,7 @@ pnpm `12.14.0` (measured with `pnpm --version` on 2026-10-20),
 The failing state is recorded in the lockfile replacement inside commit `27b1cf2eec`:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 git show 27b1cf2eec -- pnpm-lock.yaml
 ```
 

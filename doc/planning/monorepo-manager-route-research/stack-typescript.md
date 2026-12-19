@@ -18,7 +18,7 @@ Research date:
 Input design:
 `doc/planning/monorepo-manager-from-scratch-design.md`
 and `doc/planning/monorepo-manager-route-research/from-scratch-inputs.md`.
-Nothing under `/var/home/user/Monochromatic` was modified
+Nothing under `~/Monochromatic` was modified
 (`git status --short` still shows only the pre-existing `M mise.lock`).
 
 ## Conventions

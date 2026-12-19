@@ -1585,7 +1585,7 @@ a oneshot with `RemainAfterExit=yes`,
 whose `ExecStart` is `/usr/bin/zfs mount -a` (fact F3).
 There is no `.mount` unit for the checkout,
 because the checkout is not a dataset:
-`/home/user/Monochromatic` resolves to `zpcachyos/ROOT/cos/home`,
+`~/Monochromatic` resolves to `zpcachyos/ROOT/cos/home`,
 an inherited dataset (fact F6).
 `zfs-load-key.service` is masked and `/etc/default/zfs` sets `ZFS_LOAD_KEY='yes'`,
 while the pool's keystatus is `available`;
@@ -2400,7 +2400,7 @@ with concrete values:
 ```text
 clone zpcachyos/nosnap/monochromatic-git-worktree-clone-datasets/one
   intent   v1:6f1c0a9d8b7e5f4a3c2b1d0e9f8a7b6c:mount, source the clone
-  mount    absent at /home/user/Monochromatic/.claude/worktrees/one
+  mount    absent at ~/Monochromatic/.claude/worktrees/one
   receipt  1234567890123456789: none, so no pass has answered this request
   ready    boot 5d0f..., pool ready, checkout ready, sweep finished at 2026-11-22T17:29:58-05:00
   runs     no pass is running, as far as the account can read; a pass is due since 2026-11-22T17:30:05-05:00
@@ -3006,11 +3006,11 @@ Nothing here is new measurement on this host.
   `zfs list -d 2` shows the pool's `nosnap` children and no `monochromatic-git-*` name
   (`zfs list -o name,mountpoint,mounted,canmount -d 2`).
 - F6.
-  `/home/user/Monochromatic` is on `zpcachyos/ROOT/cos/home`,
+  `~/Monochromatic` is on `zpcachyos/ROOT/cos/home`,
   an inherited dataset,
   not a mount of its own
-  (`findmnt --target /home/user/Monochromatic`,
-  `findmnt --target /home/user`).
+  (`findmnt --target ~/Monochromatic`,
+  `findmnt --target ~`).
 - F7.
   None of `/usr/libexec/monochromatic-git-policy-cli`,
   `/etc/monochromatic-git-policy-cli`,

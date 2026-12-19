@@ -270,7 +270,7 @@ with no new color role and no new library component.
   inner `2076x1964+0+110`) with metadata stripped.
   Raws and unreviewed frames were deleted.
   Nothing was committed or uploaded;
-  the captures are in `/home/user/temp/agent/sp/kept`,
+  the captures are in `~/temp/agent/sp/kept`,
   and each difference under `Differences found` names its pair by file name.
 
 ### The stock reference

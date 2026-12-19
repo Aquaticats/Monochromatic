@@ -2,7 +2,7 @@
 
 ## Request and accepted scope
 
-The user requested fixes to `/var/home/user/Downloads/software_quality_scale_explorer (2).html`
+The user requested fixes to `~/Downloads/software_quality_scale_explorer (2).html`
 and invoked the grilling skill.
 
 The user confirmed the explorer primarily expresses and refines their software-quality philosophy.
@@ -192,7 +192,7 @@ custom algorithm and UX need fixes.
 Q3/Q4 are delegated and resolved through complete-product comparisons and explicit candidate ranges.
 The replacement is implemented within the requested standalone scope.
 No request to revise existing reference judgments or research a universal ranking is open.
-The finished copy is `/var/home/user/Downloads/software_quality_scale_explorer_fixed.html`.
+The finished copy is `~/Downloads/software_quality_scale_explorer_fixed.html`.
 It was compared byte-for-byte with the repository artifact.
 Both have SHA-256 `554f6516ccc33b5c7b329070566adf8e81509c54e2878e2361ee83e698e37103`.
 The supplied `(2).html` file is retained unchanged.

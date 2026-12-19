@@ -52,9 +52,9 @@ and SHA-256 over the exact UTF-8 bytes.
 
 ### Measured deployment
 
-- `/var/home/user/.pi/agent/settings.json` loads `npm:@narumitw/pi-subagents` globally.
+- `~/.pi/agent/settings.json` loads `npm:@narumitw/pi-subagents` globally.
 - The installed manifest at
-  `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-subagents/package.json` identifies version `0.13.0`,
+  `~/.pi/agent/npm/node_modules/@narumitw/pi-subagents/package.json` identifies version `0.13.0`,
    MIT licensing,
    one runtime dependency on `typebox`,
    and source repository
@@ -532,7 +532,7 @@ or negative-match filters beyond excluding dependency and Git metadata where sta
 - candidate reports under `doc/audit/`;
 - relevant decisions under `doc/decision/`;
 - parallel orchestration implementations under `package/pi-plugin/`;
-- installed package manifests and lock entries under `/var/home/user/.pi/agent/npm/`.
+- installed package manifests and lock entries under `~/.pi/agent/npm/`.
 
 ### Expansion round
 
@@ -739,7 +739,7 @@ The uncapped local searches produced:
    decision,
    and handover paths;
 - `854` orchestration-related matches under `package/pi-plugin/`;
-- `100` incumbent package and lock matches under `/var/home/user/.pi/agent/npm/`.
+- `100` incumbent package and lock matches under `~/.pi/agent/npm/`.
 
 The local source class is exhausted for the frozen paths.
 The existing implementation at `package/pi-plugin/spawn/`

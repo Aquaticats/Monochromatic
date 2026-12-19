@@ -1220,9 +1220,9 @@ The two runs' install step printed,
 in the first of them:
 
 ```text
-/home/runner/work/_temp/tool-eAwg2k/monochromatic-lint.tar.gz: OK
+~/work/_temp/tool-eAwg2k/monochromatic-lint.tar.gz: OK
 monochromatic-lint 0.5.2-alpha.31
-/home/runner/work/_temp/tool-YPefuA/cargo-binstall.tar.gz: OK
+~/work/_temp/tool-YPefuA/cargo-binstall.tar.gz: OK
 cargo-binstall:  INFO resolve: Resolving package: 'cargo-nextest@=0.9.152'
 cargo-binstall:  WARN The package cargo-nextest v0.9.152 (x86_64-unknown-linux-gnu, released 2026-11-13) has been downloaded from github.com
 cargo-binstall:  INFO This will install the following binaries:
@@ -1673,7 +1673,7 @@ and "The trial run of 2026-11-28" records each answer with the line it printed:
 - `cargo-shadow lean records target/verification` inside the worktree;
 - the cgroup read at `/sys/fs/cgroup/.../libpod-<id>.scope` on a runner whose user manager differs,
   which the peaks reader made for both containers;
-- container user `1000:1000` against the runner's user 1001 and its `/home/runner` workspace;
+- container user `1000:1000` against the runner's user 1001 and its `~` workspace;
 - the host seccomp profile edit,
   derived from `/usr/share/containers/seccomp.json` with no write to it;
 - the runner's kernel version,
@@ -1913,10 +1913,10 @@ because the number is whatever the failing step returns and a red suite returns 
 
 #### Both containers' `memory.peak`
 
-`bin/native-gate-container-peaks.ts` followed the gate's log,
+`bin/native-gate-container-peaks.ts` on the hosted runner followed the gate's log,
 read each container's own `libpod-*.scope` every 500 ms,
 and printed its own last line,
-`3079 samples of suite, clippy written to /home/runner/work/_temp/container-gate-peaks.jsonl; every container ended`.
+`3079 samples of suite, clippy written to ~/work/_temp/container-gate-peaks.jsonl; every container ended`.
 The file those samples went to held 3,081 lines,
 and the next step grouped 741 Clippy records and 2,340 suite ones
 (3,081 together),

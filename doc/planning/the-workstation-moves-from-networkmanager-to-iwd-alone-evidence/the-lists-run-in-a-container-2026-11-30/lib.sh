@@ -4,7 +4,7 @@
 set -eu
 
 C=${C:-iwd-alone-revision}
-S=/home/user/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
+S=~/temp/agent/planning-the-move-to-iwd-alone-is-revised-against-its-second-gate-read-so-no-order-of-its-steps-leaves-the-machine-without-a-network-scratch
 INC=$S/design-files
 FIX=$S/fixtures
 LOGS=$S/logs

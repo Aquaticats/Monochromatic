@@ -149,7 +149,7 @@ and ended `idle` with Pi exit 0.
 ### B. A user `.path` unit watching the branch's reflog
 
 How it works:
-`PathChanged=/home/user/Monochromatic/.git/logs/refs/heads/main`,
+`PathChanged=~/Monochromatic/.git/logs/refs/heads/main`,
 a file Git appends to at every move of `main`,
 starting a oneshot service that runs the same refresh command.
 Refs here are file-backed (no `reftable` folder),
@@ -384,7 +384,7 @@ mise run //package/pi-plugin/refresh-before-load:put-this-plugin-first-in-the-ac
 
 What it changes:
 the `extensions` array of `~/.pi/agent/settings.json` (or of the folder `PI_CODING_AGENT_DIR` names).
-It puts `/home/user/Monochromatic/package/pi-plugin/refresh-before-load` first and drops any earlier copy of that same path,
+It puts `~/Monochromatic/package/pi-plugin/refresh-before-load` first and drops any earlier copy of that same path,
 so every other entry keeps its order.
 It writes through `settings.json.refresh-before-load.tmp` and a rename.
 It prints the path and the count,
@@ -543,7 +543,7 @@ with the facts the gate read corrected:
 > Example:
 > you type `pi`;
 > the launcher prints "pi plugins:
-> 1 of 18 built files in /home/user/Monochromatic were older than main at <commit> and were rebuilt,
+> 1 of 18 built files in ~/Monochromatic were older than main at <commit> and were rebuilt,
 > so this start loads them:
 > rate-limit-fallback" and starts Pi.
 >

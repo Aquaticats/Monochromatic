@@ -244,7 +244,7 @@ Status:
 TODO for each new crate;
 done this way for `monochromatic-search-shadow` (config 29473),
 the previous package manager (config 29493) and `monochromatic-cargo-shadow` (config 30988,
-with `/var/home/user/temp/agent/trustpub-create.ts <crate>`,
+with `~/temp/agent/trustpub-create.ts <crate>`,
 which reads the token in-process and prints only statuses and publisher fields).
 
 After the publish,
@@ -602,7 +602,7 @@ as measured:
   built both archives,
   and created the immutable release `monochromatic-cargo-shadow-v0.1.0` with
   the x86_64 and aarch64 archives and `monochromatic-cargo-shadow-0.1.0-sha256sums.txt`.
-- Consumer checks in a disposable directory (`/var/home/user/temp/agent/cgs-consumer-check.ts`):
+- Consumer checks in a disposable directory (`~/temp/agent/cgs-consumer-check.ts`):
   `sha256sum --check` on the x86_64 archive passed;
   `gh attestation verify --format json` returned SLSA provenance v1 for the archive
   (sha256 `b4be3d8a28b62b9f0a4e8a52742a89504408845ae358fe14035c8c15a7b4ba4e`),

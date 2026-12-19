@@ -332,7 +332,7 @@ Targeted type-aware lint reported zero warnings and zero errors,
 types passed,
 and full `buildAndTest` reported 879 prefix-counted passing suites and zero failing suites.
 
-The final GFP harness is `/var/home/user/temp/agent/gfp-candidate-l-20260901.py`,
+The final GFP harness is `~/temp/agent/gfp-candidate-l-20260901.py`,
 with SHA-256 `55b86b58e681a455a580ef1a3505b0110b696bcb0c94e117d4e72afd0857a3ee`.
 It proved these mutations against the committed baseline,
 restoring and rebuilding after each:
@@ -363,7 +363,7 @@ restoring and rebuilding after each:
 The one authorized pinned-Carena calibration used harness SHA-256
 `6d050811e82a3156e1da5a0524b0bdb6a595d27fbfb814296ed854168b85a0fc`,
 manifest digest `14e5b100a5bddfc4426b7c0d5dbee89255e90d3a787644e5f115f08c6ed39fd3`,
-and output root `/var/home/user/temp/agent/prototype-Carena-L-lean-realization-20260901`.
+and output root `~/temp/agent/prototype-Carena-L-lean-realization-20260901`.
 No reasoning,
 thinking,
 effort,

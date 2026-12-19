@@ -7,7 +7,7 @@
     "routes": [
       {
         "kind": "native",
-        "root": "/home/user/temp/agent/depot-coherent-native-worktree",
+        "root": "~/temp/agent/depot-coherent-native-worktree",
         "taskPath": "package/dev-script/task-util/mise.toml",
         "workflow": ".github/workflows/music-player-windows.yml",
         "provisionalCasePaths": [
@@ -56,7 +56,7 @@
       },
       {
         "kind": "windows",
-        "root": "/home/user/temp/agent/depot-coherent-windows-worktree",
+        "root": "~/temp/agent/depot-coherent-windows-worktree",
         "taskPath": "package/dev-script/task-util/mise.toml",
         "workflow": ".github/workflows/music-player-windows.yml",
         "provisionalCasePaths": [
@@ -105,7 +105,7 @@
       },
       {
         "kind": "alpine",
-        "root": "/home/user/temp/agent/depot-coherent-alpine-worktree",
+        "root": "~/temp/agent/depot-coherent-alpine-worktree",
         "taskPath": "package/dev-script/task-util/mise.toml",
         "workflow": ".github/workflows/music-player-alpine.yml",
         "provisionalCasePaths": [
@@ -154,7 +154,7 @@
       },
       {
         "kind": "toml",
-        "root": "/home/user/temp/agent/depot-toml-continuation-worktree",
+        "root": "~/temp/agent/depot-toml-continuation-worktree",
         "taskPath": "package/dev-script/task-util/mise.toml",
         "workflow": ".depot/workflows/depot-complete-toml-bounded.yml",
         "provisionalCasePaths": [
@@ -195,17 +195,17 @@
   },
   "controls": {
     "observedAt": "2026-10-17T07:17:34.497Z",
-    "base": "/home/user/temp/agent/final-common-binding-EC7CXS",
+    "base": "~/temp/agent/final-common-binding-EC7CXS",
     "classification": "Disposable complete source/harness fixtures. Only the absent canonical Contents API response is stubbed; no fake common manifest was published and no provider binding acceptance is claimed.",
     "results": [
       {
         "kind": "native",
         "caseId": "native",
         "routeId": "native.hosts",
-        "fixtureHarness": "/home/user/temp/agent/final-common-binding-EC7CXS/harness-native",
+        "fixtureHarness": "~/temp/agent/final-common-binding-EC7CXS/harness-native",
         "fixtureHarnessRevision": "0f8ade82a6f0163e3894ad104b786e6cf849b728",
         "preparedHarnessRevision": "2032975cbad924e63ac98bc69e14a56b20288275",
-        "source": "/home/user/temp/agent/final-common-binding-EC7CXS/native/source",
+        "source": "~/temp/agent/final-common-binding-EC7CXS/native/source",
         "sourceRevision": "cb95cf6d785c3073c192b95f0632cdae7b910894",
         "localCaseSha256": "e17177632c744dee6f59ec223b90009574694948ce641e781c21f52828f291a5",
         "rows": [
@@ -527,10 +527,10 @@
         "kind": "native",
         "caseId": "desktop",
         "routeId": "desktop.macos",
-        "fixtureHarness": "/home/user/temp/agent/final-common-binding-EC7CXS/harness-native",
+        "fixtureHarness": "~/temp/agent/final-common-binding-EC7CXS/harness-native",
         "fixtureHarnessRevision": "0f8ade82a6f0163e3894ad104b786e6cf849b728",
         "preparedHarnessRevision": "2032975cbad924e63ac98bc69e14a56b20288275",
-        "source": "/home/user/temp/agent/final-common-binding-EC7CXS/desktop/source",
+        "source": "~/temp/agent/final-common-binding-EC7CXS/desktop/source",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "localCaseSha256": "3d07c76c32c4ffe69c1e1565e351392934b6b1941de745cbd483ed12b91fcf19",
         "rows": [
@@ -852,10 +852,10 @@
         "kind": "windows",
         "caseId": "desktop",
         "routeId": "desktop.windows",
-        "fixtureHarness": "/home/user/temp/agent/final-common-binding-EC7CXS/harness-windows",
+        "fixtureHarness": "~/temp/agent/final-common-binding-EC7CXS/harness-windows",
         "fixtureHarnessRevision": "50791700810ae32af3607a418e4d9249099620bb",
         "preparedHarnessRevision": "e70240dc7317124a0db5b37967c570cf2f3fb6f4",
-        "source": "/home/user/temp/agent/final-common-binding-EC7CXS/desktop/source",
+        "source": "~/temp/agent/final-common-binding-EC7CXS/desktop/source",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "localCaseSha256": "3d07c76c32c4ffe69c1e1565e351392934b6b1941de745cbd483ed12b91fcf19",
         "rows": [
@@ -1177,10 +1177,10 @@
         "kind": "alpine",
         "caseId": "desktop",
         "routeId": "desktop.alpine",
-        "fixtureHarness": "/home/user/temp/agent/final-common-binding-EC7CXS/harness-alpine",
+        "fixtureHarness": "~/temp/agent/final-common-binding-EC7CXS/harness-alpine",
         "fixtureHarnessRevision": "ec17df315952d3044d19a538c8e5932219db4077",
         "preparedHarnessRevision": "5152df4debd88f5e0b57802c7c8c958b1a5f6255",
-        "source": "/home/user/temp/agent/final-common-binding-EC7CXS/desktop/source",
+        "source": "~/temp/agent/final-common-binding-EC7CXS/desktop/source",
         "sourceRevision": "3434eaa455d569c18b52cf15100f77f9db251d21",
         "localCaseSha256": "3d07c76c32c4ffe69c1e1565e351392934b6b1941de745cbd483ed12b91fcf19",
         "rows": [
@@ -1502,10 +1502,10 @@
         "kind": "toml",
         "caseId": "toml",
         "routeId": "toml.bounded",
-        "fixtureHarness": "/home/user/temp/agent/final-common-binding-EC7CXS/harness-toml",
+        "fixtureHarness": "~/temp/agent/final-common-binding-EC7CXS/harness-toml",
         "fixtureHarnessRevision": "e23747cddebac769d33835dd312964cf0ffcd598",
         "preparedHarnessRevision": "d6c6e44e1ab67ba0206d0a5c03b570dbad6a1aca",
-        "source": "/home/user/temp/agent/final-common-binding-EC7CXS/toml/source",
+        "source": "~/temp/agent/final-common-binding-EC7CXS/toml/source",
         "sourceRevision": "525d2e09f8168a3bdd7e513e26d4c80b363123e5",
         "localCaseSha256": "e1b86c988f3e20d5e7d995dc2cd04fbc5a30b05bacb41e8073ea6dee1b3bfd9e",
         "rows": [
@@ -1871,7 +1871,7 @@
       "routes": [
         {
           "kind": "native",
-          "root": "/home/user/temp/agent/depot-coherent-native-worktree",
+          "root": "~/temp/agent/depot-coherent-native-worktree",
           "taskPath": "package/dev-script/task-util/mise.toml",
           "workflow": ".github/workflows/music-player-windows.yml",
           "provisionalCasePaths": [
@@ -1920,7 +1920,7 @@
         },
         {
           "kind": "windows",
-          "root": "/home/user/temp/agent/depot-coherent-windows-worktree",
+          "root": "~/temp/agent/depot-coherent-windows-worktree",
           "taskPath": "package/dev-script/task-util/mise.toml",
           "workflow": ".github/workflows/music-player-windows.yml",
           "provisionalCasePaths": [
@@ -1969,7 +1969,7 @@
         },
         {
           "kind": "alpine",
-          "root": "/home/user/temp/agent/depot-coherent-alpine-worktree",
+          "root": "~/temp/agent/depot-coherent-alpine-worktree",
           "taskPath": "package/dev-script/task-util/mise.toml",
           "workflow": ".github/workflows/music-player-alpine.yml",
           "provisionalCasePaths": [
@@ -2018,7 +2018,7 @@
         },
         {
           "kind": "toml",
-          "root": "/home/user/temp/agent/depot-toml-continuation-worktree",
+          "root": "~/temp/agent/depot-toml-continuation-worktree",
           "taskPath": "package/dev-script/task-util/mise.toml",
           "workflow": ".depot/workflows/depot-complete-toml-bounded.yml",
           "provisionalCasePaths": [
@@ -2102,7 +2102,7 @@
       {
         "kind": "native",
         "revision": "2032975cbad924e63ac98bc69e14a56b20288275",
-        "directory": "/home/user/temp/agent/depot-coherent-native-worktree",
+        "directory": "~/temp/agent/depot-coherent-native-worktree",
         "task": "trial:depot:coherent:provenance",
         "originalTemplate": "{{config_root}}/../../..",
         "resolvedDirectory": "/var/mnt/encrypted/temp/agent/depot-coherent-native-worktree/package/dev-script/task-util/../../..",
@@ -2175,7 +2175,7 @@
       {
         "kind": "windows",
         "revision": "e70240dc7317124a0db5b37967c570cf2f3fb6f4",
-        "directory": "/home/user/temp/agent/depot-coherent-windows-worktree",
+        "directory": "~/temp/agent/depot-coherent-windows-worktree",
         "task": "trial:depot:coherent:provenance",
         "originalTemplate": "{{config_root}}/../../..",
         "resolvedDirectory": "/var/mnt/encrypted/temp/agent/depot-coherent-windows-worktree/package/dev-script/task-util/../../..",
@@ -2248,7 +2248,7 @@
       {
         "kind": "alpine",
         "revision": "5152df4debd88f5e0b57802c7c8c958b1a5f6255",
-        "directory": "/home/user/temp/agent/depot-coherent-alpine-worktree",
+        "directory": "~/temp/agent/depot-coherent-alpine-worktree",
         "task": "trial:depot:coherent:provenance",
         "originalTemplate": "{{config_root}}/../../..",
         "resolvedDirectory": "/var/mnt/encrypted/temp/agent/depot-coherent-alpine-worktree/package/dev-script/task-util/../../..",
@@ -2321,7 +2321,7 @@
       {
         "kind": "toml",
         "revision": "0f1ef041a0de2ff6d2db6dd55210b1160c592648",
-        "directory": "/home/user/temp/agent/depot-toml-continuation-worktree",
+        "directory": "~/temp/agent/depot-toml-continuation-worktree",
         "task": "trial:depot:toml:identity",
         "originalTemplate": "{{config_root}}/../../..",
         "resolvedDirectory": "/var/mnt/encrypted/temp/agent/depot-toml-continuation-worktree/package/dev-script/task-util/../../..",

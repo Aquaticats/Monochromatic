@@ -960,7 +960,7 @@ Commands:
 `mise tasks --all --hidden --json`,
 `find`,
 `rg`,
-and `wc` from `/var/home/user/Monochromatic` on Linux x64.
+and `wc` from `~/Monochromatic` on Linux x64.
 
 Environment:
 current developer checkout;

@@ -1243,7 +1243,7 @@ as on main) ran 648 tests:
 16 skipped (the `#[ignore]` helper entries,
 three more than before for the syscall and notice helpers);
 `lint:clippy` with warnings denied is clean;
-logs `/home/user/temp/agent/r19-gate-final.log`,
+logs `~/temp/agent/r19-gate-final.log`,
 `r19-gate-busy.log` (the same gate under an I/O pressure of 31 to 38 percent:
 647 passed in 17 s),
 `r19-clippy.log`.
@@ -1254,7 +1254,7 @@ the debug run and the release gate each ran 634 tests:
 14 skipped (the thirteen `#[ignore]` helper entries of before and the helper of
 `each_missing_capability_class_prints_the_notice_on_the_real_standard_error`);
 `lint:clippy` with warnings denied is clean;
-logs `/home/user/temp/agent/r18-debug.log`,
+logs `~/temp/agent/r18-debug.log`,
 `r18-gate.log`,
 `r18-clippy.log`.
 Suite counts at the round 17 code tip `8e009bc256` (written 2026-11-04T14:50:00-05:00):
@@ -1263,7 +1263,7 @@ the debug run and the release gate each ran 618 tests:
 0 failed,
 13 skipped (the same thirteen `#[ignore]` helper entries);
 `lint:clippy` with warnings denied is clean;
-logs `/home/user/temp/agent/r17-debug.log`,
+logs `~/temp/agent/r17-debug.log`,
 `r17-gate.log`,
 `r17-clippy.log`.
 Suite counts at the round 16 code tip `9cbee37b52`:
@@ -1277,7 +1277,7 @@ The 13 skipped are the `#[ignore]` helper entries that thirteen other tests star
 attributes of the test files);
 they are not run on their own.
 Logs:
-`/var/home/user/temp/agent/cargo-shadow-r10/logs/r16-debug1.log`,
+`~/temp/agent/cargo-shadow-r10/logs/r16-debug1.log`,
 `r16-gate2.log`,
 `r16-clippy2.log`.
 The first full gate of round 16 failed once,

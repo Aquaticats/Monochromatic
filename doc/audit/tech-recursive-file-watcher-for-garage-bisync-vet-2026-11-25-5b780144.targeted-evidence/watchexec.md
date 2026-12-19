@@ -63,11 +63,11 @@ in a session that ran from 18:02 to 18:40 -05:00.
 The clone was made exactly as instructed:
 
 ```console
-gh repo clone watchexec/watchexec "/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2.8.0
+gh repo clone watchexec/watchexec "~/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25" -- --depth 1 --branch v2.8.0
 ```
 
 Clone path:
-`/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25`.
+`~/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25`.
 It is a shallow clone and is deleted when this run ends,
 so every path cited below is given relative to that clone root and can be re-created with the command above.
 
@@ -1700,9 +1700,8 @@ sockets and interactive stdin opt-in only (E23).
 - The vet report's "External execution gate",
   "Finalist validation",
   scoring and recommendation remain untouched and open.
-- The clone at `/home/user/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25` and the
-  scratch folder `/home/user/temp/agent/watcher-targeted-evidence-watchexec-scratch-2026-11-25`
-  are deleted when this run ends,
+- The clone at `~/temp/agent/watchexec-source-for-garage-watcher-vet-2026-11-25` and the
+  scratch folder `~/temp/agent/watcher-targeted-evidence-watchexec-scratch-2026-11-25` are deleted when this run ends,
   so every `path:line` above is meant to be read against a fresh
   clone made with the command in "Candidate identity and access".
 

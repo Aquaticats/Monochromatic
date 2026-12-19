@@ -51,7 +51,7 @@ The static link fails.
 and then fails at the final link:
 
 ```text
-// log excerpt: /home/user/temp/agent/alp/static-1.log, 2026-10-14
+// log excerpt: ~/temp/agent/alp/static-1.log, 2026-10-14
 ld: cannot find -lfontconfig: No such file or directory
 ld: cannot find -lfreetype: No such file or directory
 ld: cannot find -lpipewire-0.3: No such file or directory

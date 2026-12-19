@@ -130,7 +130,7 @@ What was checked:
   :1475 to :1488).
   The session narrowed it for hand-built templates at :1512 to :1518.
 - The folder the entry read still holds what it found:
-  `ls /home/user/.local/share/mvm/images | wc --lines` answered 12 entries at 2026-11-30T07:39:18,
+  `ls ~/.local/share/mvm/images | wc --lines` answered 12 entries at 2026-11-30T07:39:18,
   three of whose names hold "win" (the evaluation ISO,
   `winfsp.msi` and `virtio-win.iso`) and none of
   which is a Windows template (checked by that command).

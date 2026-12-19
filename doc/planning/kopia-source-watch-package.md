@@ -59,8 +59,8 @@ network listener or generating systemd units for every source.
 
 Current local Kopia sources discovered from `kopia snapshot list --json --max-results=1`:
 
-- `/home/user/Downloads`
-- `/home/user/Seafile/Plain`
+- `~/Downloads`
+- `~/Seafile/Plain`
 - `/var/mnt/encrypted/Archive`
 
 Current recursive watch cost estimate:

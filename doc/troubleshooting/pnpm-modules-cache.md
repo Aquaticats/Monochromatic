@@ -11,7 +11,7 @@ A project can have one active dependency version while `node_modules/.pnpm` stil
 Observed in this workspace:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm why --recursive @oxlint/plugins
 @oxlint/plugins@1.71.0
 ├── @monochromatic-dev/oxlint-plugin-no-restricted-syntax@0.0.1 (dependencies)
@@ -25,7 +25,7 @@ Found 1 version of @oxlint/plugins
 But the virtual store contained both versions:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 node_modules/.pnpm/@oxlint+plugins@1.70.0
 node_modules/.pnpm/@oxlint+plugins@1.71.0
 ```
@@ -33,14 +33,14 @@ node_modules/.pnpm/@oxlint+plugins@1.71.0
 The direct package symlink still pointed at the active version:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 node_modules/@oxlint/plugins -> ../.pnpm/@oxlint+plugins@1.71.0/node_modules/@oxlint/plugins
 ```
 
 `du` made the stale entries look like duplicate disk use:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 208K node_modules/.pnpm/@oxlint+plugins@1.70.0
 208K node_modules/.pnpm/@oxlint+plugins@1.71.0
 ```
@@ -49,7 +49,7 @@ On this Btrfs filesystem,
 identical file data was actually shared by copy-on-write extents:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 filefrag -v node_modules/.pnpm/@oxlint+plugins@1.70.0/node_modules/@oxlint/plugins/index.d.ts \
   node_modules/.pnpm/@oxlint+plugins@1.71.0/node_modules/@oxlint/plugins/index.d.ts
 
@@ -164,7 +164,7 @@ and says an option should control how frequently the virtual store is pruned.
 This workspace uses isolated pnpm linking and Btrfs clone-or-copy imports:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm config get node-linker
 isolated
 
@@ -179,7 +179,7 @@ Before this fix,
 no project-level `modulesCacheMaxAge` was configured:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm config get modules-cache-max-age
 undefined
 ```
@@ -238,7 +238,7 @@ True branch-switch `oxlint` benchmark:
 The branch-switch benchmark confirmed the visible-state difference:
 
 ```txt
-# /home/user/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.csv
+# ~/temp/pnpm-branch-switch-bench-20260629-121207/branch-results.csv
 "default-cache","1.71.0",55,888,942,718,"[\"@oxlint+plugins@1.70.0\",\"@oxlint+plugins@1.71.0\"]",12
 "zero-cache","1.71.0",56,871,927,710,"[\"@oxlint+plugins@1.71.0\"]",6
 ```
@@ -246,7 +246,7 @@ The branch-switch benchmark confirmed the visible-state difference:
 Btrfs exclusive data stayed effectively unchanged even when stale entries were visible:
 
 ```txt
-# /home/user/temp/pnpm-rolldown-bench-20260629-120805
+# ~/temp/pnpm-rolldown-bench-20260629-120805
 btrfs filesystem du -s default-cache/node_modules/.pnpm zero-cache/node_modules/.pnpm
      Total   Exclusive  Set shared  Filename
    1.15GiB   372.00KiB     1.12GiB  default-cache/node_modules/.pnpm
@@ -362,7 +362,7 @@ Relevant upstream threads already exist:
 Searches run:
 
 ```txt
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 gh search issues --repo pnpm/pnpm '"modules cache"' --state open --limit 20
 gh search issues --repo pnpm/pnpm '"modules cache"' --state closed --limit 20
 gh search prs --repo pnpm/pnpm '"modules cache"' --state closed --limit 20

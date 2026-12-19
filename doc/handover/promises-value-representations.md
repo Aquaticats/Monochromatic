@@ -35,9 +35,9 @@ Task 30 implemented contextual views.
 Task 31 completed integration verification and recorded the resulting teaching-discovery evidence.
 
 Research workspace:
-`/var/home/user/temp/agent/promises-value-inspection`.
+`~/temp/agent/promises-value-inspection`.
 Lesson authoring workspace:
-`/var/home/user/temp/agent/promises-revision`.
+`~/temp/agent/promises-revision`.
 The root devDependencies now consume `showify: 'catalog:'`,
 resolved to 0.2.8.
 `proc_d778` installed it with lifecycle scripts disabled;
