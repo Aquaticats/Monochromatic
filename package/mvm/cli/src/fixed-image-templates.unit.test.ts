@@ -373,6 +373,36 @@ await describe({
             expect(await contentOf(undatedPath,),).toContain('unreadable',);
           },
         },),
+        it({
+          name: 'is never a file a person named like one, which a bake also leaves alone',
+          fn: async () => {
+            await seedBaseImage(ubuntu,);
+            /**
+             A file in the images folder whose name only begins like a dated template.
+             */
+            const lookalikePath = join(
+              IMAGES_DIR,
+              'template-ubuntu-mine.qcow2',
+            );
+            await writeFile(lookalikePath, 'a person\'s own file',);
+            /**
+             Path of the undated template an earlier mvm baked.
+             */
+            const undatedPath = join(
+              IMAGES_DIR,
+              ubuntu.templateFileName,
+            );
+            await writeFile(undatedPath, 'old undated template',);
+
+            expect(await ensureTemplate(ubuntu,),).toBe(undatedPath,);
+
+            await writeScenario('virsh-state-lookalike-kept',);
+            await writeQemuImg();
+            await refreshTemplate(ubuntu,);
+
+            expect(await contentOf(lookalikePath,),).toBe('a person\'s own file',);
+          },
+        },),
       ],
     },),
     describe({

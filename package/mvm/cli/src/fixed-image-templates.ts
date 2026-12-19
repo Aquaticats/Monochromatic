@@ -126,15 +126,57 @@ export function datedTemplateFileName({
   readonly spec: FixedImageSpec;
   readonly when: Date;
 },): string {
-  /**
-   The clock reading in a file name without colons.
-   */
-  const stamp = when.toISOString()
+  return `${datedTemplatePrefixOf(spec,)}${bakeStampOf(when,)}${TEMPLATE_EXTENSION}`;
+}
+
+/**
+ A clock reading as a dated template name carries it: the ISO time with the
+ colons of its clock written as dashes, which a file name may hold everywhere.
+
+ @param when - the bake's clock reading
+
+ @returns the stamp
+
+ @example
+ ```ts
+ bakeStampOf(new Date('2026-12-19T04:09:54.123Z')); // => '2026-12-19T04-09-54.123Z'
+ ```
+ */
+function bakeStampOf(when: Date,): string {
+  return when.toISOString()
     .replaceAll(
-    ':',
-    '-',
+      ':',
+      '-',
     );
-  return `${datedTemplatePrefixOf(spec,)}${stamp}${TEMPLATE_EXTENSION}`;
+}
+
+/**
+ Whether a text is exactly a stamp `bakeStampOf` writes, so a file a person named
+ `template-ubuntu-mine.qcow2` is never read as one of mvm's templates and never
+ removed.
+
+ @param stamp - the text between a dated name's prefix and its extension
+
+ @returns whether it is a bake stamp
+
+ @example
+ ```ts
+ isBakeStamp('2026-12-19T04-09-54.123Z'); // => true
+ isBakeStamp('mine'); // => false
+ ```
+ */
+function isBakeStamp(stamp: string,): boolean {
+  /**
+   The stamp's day and its clock, split at the one `T` an ISO time has.
+   */
+  const [day = '', clock = '', ...rest] = stamp.split('T',);
+  if (rest.length > 0)
+    return false;
+  /**
+   The moment the stamp would name, with its clock's colons put back.
+   */
+  const moment = new Date(`${day}T${clock.replaceAll('-', ':',)}`,);
+  return (!Number.isNaN(moment.getTime(),)) && (bakeStampOf(moment,) === stamp);
 }
 
 /**
@@ -164,13 +206,12 @@ function isFixedImageTemplateName({
    Prefix every dated template name of this image begins with.
    */
   const prefix = datedTemplatePrefixOf(spec,);
-  /**
-   Where the extension starts in this name.
-   */
-  const extensionStart = name.length - TEMPLATE_EXTENSION.length;
-  return name.startsWith(prefix,)
-    && name.endsWith(TEMPLATE_EXTENSION,)
-    && (extensionStart > prefix.length);
+  if (!(name.startsWith(prefix,) && name.endsWith(TEMPLATE_EXTENSION,)))
+    return false;
+  return isBakeStamp(name.slice(
+    prefix.length,
+    -TEMPLATE_EXTENSION.length,
+  ),);
 }
 
 /**
