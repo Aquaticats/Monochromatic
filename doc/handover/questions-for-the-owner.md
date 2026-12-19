@@ -51,6 +51,25 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+## Shall `file-enforcer watch` run as a service at login, waiting until Pants is done (written 2026-12-19T08:35:00-05:00)
+
+The owner's answer of 2026-12-16 was "At session start for now.
+file-enforcer should have a watch mode - we'll enable it and run it as a service at login once we are more confident in it."
+(`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
+section "Generated files are brought up to date at session start for now").
+That record named two things standing before the service:
+a half-saved source emptied the copies for a moment,
+and a merge conflict copied its markers into them.
+The second overnight trial,
+recorded in `package/file-enforcer/core-rust/README.md`,
+section "Running watch all day",
+met both every hour for 18 hours and saw neither,
+with 0 faults in 209 rounds.
+The question is whether to start `file-enforcer watch` over the main checkout as a user service at login now,
+or to keep session start only.
+Pants is the priority,
+so it is asked when the last step of `doc/planning/the-end-of-task-run.md` lands.
+
 ## Eight design choices for the end of Mise, waiting until Pants is done (written 2026-12-18T23:07:00-05:00)
 
 `doc/planning/the-end-of-mise.md`,
@@ -3051,32 +3070,27 @@ Write "ask Git" here to change that.
 
 The policy exists so `git add` names the paths it stages
 (`package/git-policy/cli/src/native/command/rule_add_explicit.rs:1-20`).
-It reads the arguments alone and compares each positional pathspec with four
-byte strings,
+It reads the arguments alone and compares each positional pathspec with four byte strings,
 `.`,
 `./`,
 `*` and `:/`
 (`package/git-policy/cli/src/native/command/command_add.rs:113`).
-Five spellings that Git resolves to the whole tree pass that list and staged
-every file in a reproduction:
+Five spellings that Git resolves to the whole tree pass that list and staged every file in a reproduction:
 `:/*`,
 `:/**`,
 `:(top)`,
-`**` and
-`:(glob)**`
+`**` and `:(glob)**`
 (`doc/planning/cli-git-policy-and-candidate-route-findings-on-main.md`,
 finding 2).
 `:(top)` is the one a person writes expecting a scope rather than a sweep.
 A sixth,
 `:(top)/*`,
-fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as
-`content-unavailable`,
+fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as `content-unavailable`,
 which is Git's own failure and not this choice.
 
 Recommended:
 extend the list with those five and name them in the rejection text,
-because the decision stays argument-only and starts no process before Git
-does,
+because the decision stays argument-only and starts no process before Git does,
 and the accidents this policy is about are the common spellings.
 The alternative asks Git what the pathspec selects,
 which catches every form including ones added to Git later,
