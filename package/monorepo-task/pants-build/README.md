@@ -282,7 +282,16 @@ and a stopped run names the last task it started.
   except `ffplay`,
   which takes `-version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
-  exits non-zero.
+  exits non-zero;
+  `sh` is probed with `-c true`,
+  because Ubuntu's dash rejects `--version`.
+  A host program whose every probe invocation exits nonzero
+  (`dbus-monitor`,
+  `dbus-send`,
+  `gdbus`)
+  gets no `system_binary` target:
+  Pants skips every candidate whose probe fails,
+  and the workspace task finds the program on `PATH`.
 - Every target has `//:gitignore` in `execution_dependencies`.
   The root `BUILD`
   declares `files(name="gitignore", sources=[".gitignore"])`,
@@ -633,6 +642,12 @@ placement,
 keeps `install:global` manual,
 and masks the live listing's timestamp and order-changed generated and built
 files in its `pants-compare.json`.
+`package/nested-wayland-session/cli` is committed too:
+its normal comparison matched `task-run` on every emitted task in exit status and files,
+its build-context temporary files run on tmpfs for an overlay root,
+and its `release` and `release:wait` targets stay manual with probes matching command,
+arguments and environment
+with nothing created or published.
 `package/crate-release/cli` is committed too:
 its release programs resolve their tools from the checkout's `.cache/chromapm-bin`
 exposure directory and the system program directories instead of the runner's
@@ -1323,13 +1338,6 @@ Their `BUILD` files are not committed.
   the generator emits no `system_binary` target for either and runs the
   read-only tasks in the sandbox with `cache_scope="success"`,
   not in the browser route's workspace environment with session scope.
-- `package/nested-wayland-session/cli`:
-  the generator now expresses its relative commands and Slint host programs
-  and tags its release tasks manual,
-  but the word `cargo-mutants` in a comment of its `cargo_dispatch` variable
-  still makes the generator require a `//:cargo-mutants` system binary,
-  which no locked tool provides,
-  so its Cargo tasks fail before running under Pants.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
