@@ -18,6 +18,10 @@ import {
   type NetworkMode,
 } from './network-mode.ts';
 import type { OsFamily, } from './registry.ts';
+import {
+  defaultScreenOf,
+  type ScreenMode,
+} from './screen-mode.ts';
 
 //region CDROM type
 
@@ -42,6 +46,41 @@ export type CdromSpec = {
 
 //endregion CDROM type
 
+//region Disk bus
+
+/**
+ Bus the guest's disk sits on.
+
+ @example
+ ```ts
+ const bus: DiskBus = 'sata';
+ ```
+ */
+export type DiskBus = 'ide' | 'sata' | 'virtio';
+
+/**
+ A device the firmware may boot from. Several, in order, are tried in order: the
+ ReactOS install boots from its disk once setup has written it and from the CD
+ while the disk is still empty.
+
+ @example
+ ```ts
+ const order: readonly BootDevice[] = ['hd', 'cdrom'];
+ ```
+ */
+export type BootDevice = 'cdrom' | 'hd';
+
+/**
+ Name libvirt gives the first disk of each bus.
+ */
+const DISK_DEVICE_NAMES: Readonly<Record<DiskBus, string>> = {
+  ide: 'hda',
+  sata: 'sda',
+  virtio: 'vda',
+};
+
+//endregion Disk bus
+
 //region Domain XML generator
 
 /**
@@ -57,7 +96,7 @@ export type CdromSpec = {
  {@link ideCdromDevices} for installation media (Windows ISO, autounattend,
  virtio-win ISO).
  
- @param bootDev - Boot device: `hd` or `cdrom`
+ @param bootDev - Boot device, `hd` or `cdrom`, or several tried in order
  
  @param cdroms - Additional IDE CDROMs
  
@@ -113,18 +152,22 @@ export function domainXml(
     cdroms = [],
     diskBus = 'virtio',
     diskPath,
+    memoryBalloon = true,
     memoryMiB = DEFAULT_MEMORY_MIB,
     name,
     network = DEFAULT_NETWORK_MODE,
     osFamily = 'linux',
+    screen,
     seedIsoPath,
+    serialConsole = true,
     sharedDir,
     vcpus = DEFAULT_VCPUS,
   }: {
     /**
-     Boot device: `hd` for normal operation, `cdrom` for ISO-based installation.
+     Boot device: `hd` for normal operation, `cdrom` for ISO-based installation, or
+     several tried in order.
      */
-    readonly bootDev?: 'cdrom' | 'hd';
+    readonly bootDev?: BootDevice | readonly BootDevice[];
     /**
      Additional IDE CDROMs (Windows ISO, autounattend, virtio-win).
      */
@@ -135,12 +178,20 @@ export function domainXml(
      Use `sata` during Windows template creation to avoid the Server 2025
      SAN policy (policy 4: offline shared bus) which makes VirtIO disks
      appear offline in WinPE, blocking unattended installation.
+     Use `ide` for the ReactOS install, the bus its unattended setup was tried on;
+     its CDROMs then start on the second IDE channel.
      */
-    readonly diskBus?: 'sata' | 'virtio';
+    readonly diskBus?: DiskBus;
     /**
      Absolute path to the VM disk image.
      */
     readonly diskPath: string;
+    /**
+     Whether the domain gets the reporting memory balloon. The ReactOS install
+     machine leaves it out, so its first logon meets no device it has no answer
+     for yet.
+     */
+    readonly memoryBalloon?: boolean;
     /**
      Memory the guest gets, in mebibytes, which is the unit libvirt's domain XML
      states it in. A create that asked for a number of gibibytes converts once,
@@ -163,9 +214,20 @@ export function domainXml(
      */
     readonly osFamily?: OsFamily;
     /**
+     Whether the guest gets a video card; omitted, the family's own default
+     (`defaultScreenOf`).
+     */
+    readonly screen?: ScreenMode;
+    /**
      Absolute path to the cloud-init seed ISO (Linux only, omitted for Windows).
      */
     readonly seedIsoPath?: string;
+    /**
+     Whether the domain gets the serial port and console. The ReactOS install
+     machine leaves them out: a debug build of ReactOS waits for a kernel
+     debugger on the first serial port when one exists, and stops there.
+     */
+    readonly serialConsole?: boolean;
     /**
      Absolute path to a host directory shared via virtiofs.
      Omitted on a host where libvirt finds no `virtiofsd`: the domain then has
@@ -186,9 +248,9 @@ export function domainXml(
     features.push(hypervFeatures(),);
 
   /**
-   Device name prefix depends on bus type: vda for virtio, sda for sata.
+   Device name the bus takes for its first disk.
    */
-  const diskDev = diskBus === 'virtio' ? 'vda' : 'sda';
+  const diskDev = DISK_DEVICE_NAMES[diskBus];
 
   /**
    Mutable buffer because optional seed, virtiofs, and CDROM blocks extend the base disk.
@@ -262,12 +324,18 @@ export function domainXml(
     devices.push(virtiofsShare(sharedDir,),);
   }
 
-  // IDE CDROMs for Windows template creation (Windows ISO, autounattend, virtio-win)
+  // IDE CDROMs for template creation (installer ISOs and the files they read)
   devices.push(
-    ...ideCdromDevices(cdroms,),
+    ...ideCdromDevices({
+      cdroms,
+      diskOnIde: diskBus === 'ide',
+    },),
     ...commonDevices({
+      memoryBalloon,
       network,
       osFamily,
+      screen: screen ?? defaultScreenOf(osFamily,),
+      serialConsole,
     },)
   );
 
@@ -308,10 +376,14 @@ export function domainXml(
             attrs: { arch: 'x86_64', },
             text: 'hvm',
           },),
-          h({
-            tag: 'boot',
-            attrs: { dev: bootDev, },
-          },),
+          ...[bootDev,]
+            .flat()
+            .map(function bootElement(dev: BootDevice,) {
+              return h({
+                tag: 'boot',
+                attrs: { dev, },
+              },);
+            },),
         ],
       },),
       // Bun requires AVX

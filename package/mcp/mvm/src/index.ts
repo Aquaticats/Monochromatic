@@ -25,6 +25,7 @@ import {
   pullTool,
   pushTool,
 } from './tools-transfer.ts';
+import { screenshotTool, } from './tools-screenshot.ts';
 import { sizesTool, } from './tools-sizes.ts';
 
 
@@ -48,7 +49,9 @@ const server = createMcpServer({
         + 'same `backend` argument used at create time, and `list_vms` only ever shows one backend at a time. '
         + 'Prefer `run_in_vm` for one-shot commands: it creates, runs, and destroys in a single call, '
         + 'leaving no VM to track. Creating or updating Windows images on the libvirt backend takes '
-        + '15 to 30 minutes.',
+        + '15 to 30 minutes. The reactos image on libvirt is the newest 64-bit nightly build of ReactOS master, '
+        + 'installed the first time a create finds it, and its commands are cmd.exe command lines. '
+        + '`screenshot_vm` returns a picture of a libvirt guest\'s screen.',
   },
   tools: [
     listTool,
@@ -59,6 +62,7 @@ const server = createMcpServer({
     updateTool,
     pushTool,
     pullTool,
+    screenshotTool,
     sizesTool,
   ],
 },);

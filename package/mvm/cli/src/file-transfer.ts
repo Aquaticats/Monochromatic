@@ -94,7 +94,7 @@ export class GuestPathError extends Error {
       [
         `VM ${name} has no shared directory, because libvirt found no virtiofsd when it was created; its files move through the guest agent, which reads and writes the guest's own files.`,
         `The guest path must therefore be the file's full path in the guest, and "${guestPath}" is not.`,
-        osFamily === 'windows'
+        usesDriveLetters(osFamily,)
           ? `Give a path such as C:\\Windows\\Temp\\${basename(guestPath,)}; its directory must exist in the guest.`
           : `Give a path such as /tmp/${basename(guestPath,)}; its directory must exist in the guest.`,
       ].join('\n',),
@@ -122,8 +122,34 @@ function isAsciiLetter(c: string,): boolean {
 }
 
 /**
+ Whether a guest family names files with drive letters: Windows and ReactOS do,
+ Linux does not.
+
+ @param osFamily - Guest OS family
+
+ @returns whether the guest's paths start with a drive letter
+
+ @example
+ ```ts
+ usesDriveLetters('reactos'); // true
+ ```
+ */
+function usesDriveLetters(osFamily: OsFamily,): boolean {
+  return DRIVE_LETTERS_OF_FAMILY[osFamily];
+}
+
+/**
+ Whether each family names files with drive letters.
+ */
+const DRIVE_LETTERS_OF_FAMILY: Readonly<Record<OsFamily, boolean>> = {
+  linux: false,
+  reactos: true,
+  windows: true,
+};
+
+/**
  Checks whether a path names one file in the guest regardless of any working directory:
- `/...` on Linux; `X:\...`, `X:/...` or a `\\server\share` path on Windows.
+ `/...` on Linux; `X:\...`, `X:/...` or a `\\server\share` path on Windows and ReactOS.
 
  @param guestPath - Path given by the caller
 
@@ -144,7 +170,7 @@ function isAbsoluteGuestPath({
   readonly guestPath: string;
   readonly osFamily: OsFamily;
 },): boolean {
-  if (osFamily !== 'windows') {
+  if (!usesDriveLetters(osFamily,)) {
     return guestPath.startsWith('/',);
   }
   if (guestPath.startsWith(String.raw`\\`,)) {
@@ -298,8 +324,7 @@ export async function pushFile(
   /**
    Absolute path the guest will use to read the pushed file, branched on OS.
    */
-  const guestFilePath = meta.osFamily
-    === 'windows'
+  const guestFilePath = usesDriveLetters(meta.osFamily,)
     ? `${WINDOWS_GUEST_MOUNT_POINT}${filename}`
     : `${GUEST_MOUNT_POINT}/${filename}`;
 

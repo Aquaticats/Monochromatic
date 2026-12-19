@@ -44,6 +44,7 @@ import type {
   SubcommandParser,
 } from './index-parsers.ts';
 import { NETWORK_MODES, } from './network-mode.ts';
+import { SCREEN_MODES, } from './screen-mode.ts';
 
 //region Shared value parsers: reusable metavar-labeled string parsers
 
@@ -80,7 +81,7 @@ const imageOption = optional(
     string({ metavar: 'IMAGE', },),
     {
       description:
-        message`Image to use: ubuntu (default), fedora, alpine, windows, or a custom template name`,
+        message`Image to use: ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS's master branch, installed the first time a create finds it`,
     },
   ),
 );
@@ -171,20 +172,6 @@ const quotaWaitSecondsOption = optional(
   ),
 );
 
-/**
- TODO: deprecate Optique
- Option parser for `--prefix PREFIX`, the letters one round's machines begin with.
- */
-const prefixOption = optional(
-  option(
-    '--prefix',
-    string({ metavar: 'PREFIX', },),
-    {
-      description:
-        message`Show only the machines whose name begins this round's own prefix, as yd-, and count the machines of other rounds without naming them; a listing printed whole names machines other rounds rented`,
-    },
-  ),
-);
 
 /**
  TODO: deprecate Optique
@@ -205,6 +192,24 @@ const networkOption = optional(
     {
       description:
         message`Whether the guest gets a network device: user (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and none gives it no network device at all, so nothing inside it can reach a network while the guest agent, the serial console and the virtiofs share keep working; libvirt only, because a rented machine always has an interface the provider starts it with`,
+    },
+  ),
+);
+
+/**
+ Optional `--screen` for `create` and `run`: whether a local guest gets a video
+ card `mvm screenshot` reads.
+ */
+const screenOption = optional(
+  option(
+    '--screen',
+    choice(
+      SCREEN_MODES,
+      { metavar: 'MODE', },
+    ),
+    {
+      description:
+        message`Whether the guest gets a video card whose picture mvm screenshot saves: on by default for windows and reactos guests, off for Linux guests; libvirt only, and refused beside --from, because a clone keeps its source's setting`,
     },
   ),
 );
@@ -250,6 +255,7 @@ export const createCmd: SubcommandParser = command(
       location: locationOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
     },),
@@ -263,6 +269,7 @@ export const createCmd: SubcommandParser = command(
         ...(v.location !== undefined ? { location: v.location, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
+        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),
       };
@@ -318,41 +325,6 @@ export const shellCmd: SubcommandParser = command(
   { brief: message`Open a serial console to a running VM`, },
 );
 
-/**
- TODO: deprecate Optique
- Parser for `list [--prefix PREFIX]`
- */
-export const listCmd: SubcommandParser = command(
-  'list',
-  map(
-    object({ prefix: prefixOption, },),
-    function toListArgs(v,): MvmArgs {
-      return {
-        cmd: 'list',
-        ...(v.prefix !== undefined ? { prefix: v.prefix, } : {}),
-      };
-    },
-  ),
-  { brief: message`Show all VMs and their state; --prefix shows only one round's own machines and counts the others without naming them`, },
-);
-
-/**
- TODO: deprecate Optique
- Parser for `ls` (hidden alias of `list`)
- */
-export const lsCmd: SubcommandParser = command(
-  'ls',
-  map(
-    object({ prefix: prefixOption, },),
-    function toLsArgs(v,): MvmArgs {
-      return {
-        cmd: 'list',
-        ...(v.prefix !== undefined ? { prefix: v.prefix, } : {}),
-      };
-    },
-  ),
-  { hidden: true, },
-);
 
 /**
  TODO: deprecate Optique
@@ -387,7 +359,7 @@ export const execCmd: SubcommandParser = command(
 
 /**
  TODO: deprecate Optique
- Parser for `run [--from SOURCE] -- <words...>` -- ephemeral VM
+ Parser for `run [--from SOURCE | --image IMAGE] -- <words...>` -- ephemeral VM
 
  The words stay words here too, so both commands read a command of several words
  the same way.
@@ -397,8 +369,10 @@ export const runCmd: SubcommandParser = command(
   map(
     object({
       from: fromOption,
+      image: imageOption,
       network: networkOption,
       quotaWaitSeconds: quotaWaitSecondsOption,
+      screen: screenOption,
       vcpus: vcpusOption,
       memory: memoryOption,
       args: multiple(argument(commandToken,),),
@@ -408,7 +382,9 @@ export const runCmd: SubcommandParser = command(
         cmd: 'run',
         words: v.args,
         ...(v.from !== undefined ? { from: v.from, } : {}),
+        ...(v.image !== undefined ? { image: v.image, } : {}),
         ...(v.network !== undefined ? { network: v.network, } : {}),
+        ...(v.screen !== undefined ? { screen: v.screen, } : {}),
         ...(v.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: v.quotaWaitSeconds, } : {}),
         ...(v.vcpus !== undefined ? { vcpus: v.vcpus, } : {}),
         ...(v.memory !== undefined ? { memoryGiB: v.memory, } : {}),

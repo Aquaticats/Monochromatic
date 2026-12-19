@@ -23,8 +23,9 @@ import {
 } from './backend/size-request.ts';
 import { runDestroy, } from './destroy-command.ts';
 import { parser, } from './index-parsers.ts';
-import { machinesOfRound, } from './machines-of-round.ts';
+import { printListing, } from './list-command.ts';
 import { refuseNetworkNoneOnAClone, } from './network-mode.ts';
+import { refuseScreenOnAClone, } from './screen-mode.ts';
 import { runCommitInAMachine, } from './run-commit-command.ts';
 import { runOneShotInAMachine, } from './run-command.ts';
 import { machineFolder, } from './vm-folder.ts';
@@ -185,16 +186,23 @@ async function dispatch(): Promise<void> {
     },);
     if (args.from
       === undefined) {
-      await backend.create({
+      /**
+       What the create made; a ReactOS create's notes name the build it used.
+       */
+      const made = await backend.create({
         name: args.name,
         ...(args.image !== undefined ? { image: args.image, } : {}),
         ...(args.serverType !== undefined ? { serverType: args.serverType, } : {}),
         ...(args.location !== undefined ? { location: args.location, } : {}),
         ...(args.network !== undefined ? { network: args.network, } : {}),
         ...(args.quotaWaitSeconds !== undefined ? { quotaWaitSeconds: args.quotaWaitSeconds, } : {}),
+        ...(args.screen !== undefined ? { screen: args.screen, } : {}),
         ...(isEmptySizeRequest({ request, },) ? {} : request),
         overrideFlag: SERVER_TYPE_FLAG,
       },);
+      for (const note of made.notes ?? []) {
+        console.error(note,);
+      }
     }
     else {
       // A clone boots its source's own size, so a floor cannot be honoured by one.
@@ -210,6 +218,10 @@ async function dispatch(): Promise<void> {
       // switch is refused beside --from rather than dropped.
       refuseNetworkNoneOnAClone({
         ...(args.network === undefined ? {} : { network: args.network, }),
+        source: args.from,
+      },);
+      refuseScreenOnAClone({
+        ...(args.screen === undefined ? {} : { screen: args.screen, }),
         source: args.from,
       },);
       // A size named outright is passed on rather than dropped: a cloud backend
@@ -245,84 +257,10 @@ async function dispatch(): Promise<void> {
     await backend.shell({ name: args.name, },);
   else if (args.cmd
     === 'list') {
-    /**
-     All managed VMs queried from the selected backend.
-     */
-    const vms = await backend.list();
-    /**
-     This round's own machines and the count left out: a round that names its own
-     prefix reads only its own, and the count says how many machines of other
-     rounds shared the listing without naming one of them.
-     */
-    const listing = (args.prefix === undefined)
-      ? {
-        leftOut: 0,
-        shown: vms,
-      }
-      : machinesOfRound({
-        machines: vms,
-        prefix: args.prefix,
-      },);
-    /**
-     The machines this listing shows, which is every machine of the backend's when
-     the caller named no prefix.
-     */
-    const { shown, } = listing;
-    if (shown.length === 0)
-      console.error((args.prefix === undefined) ? 'no VMs found' : 'no VM begins this round\'s prefix',);
-    else {
-      /**
-       Column width for aligned output.
-       */
-      const NAME_COL_WIDTH = 24;
-      /**
-       How many rows of this listing carry each name, so a row whose name another
-       row also holds can say which machine it is and no other row does.
-       */
-      const rowsPerName = new Map<string, number>();
-      for (const vm of shown) {
-        rowsPerName.set(
-          vm.name,
-          (rowsPerName.get(vm.name,) ?? 0) + 1,
-        );
-      }
-      shown.forEach(function printVm(vm: ReadonlyDeep<(typeof shown)[number]>,) {
-        /**
-         The place the machine stands in, when the backend has more than one, so
-         one listing says where each machine is.
-         */
-        const region = (vm.region === undefined) ? '' : `  in ${vm.region}`;
-        /**
-         The size the machine was made with, as two clauses the terminal can
-         compare down the column, empty when the backend cannot tell.
-         */
-        const size = [
-          ...((vm.vcpus === undefined) ? [] : [`${String(vm.vcpus,)} vCPUs`,]),
-          ...((vm.memoryGiB === undefined) ? [] : [`${String(vm.memoryGiB,)} GiB`,]),
-        ].join(', ',);
-        /**
-         The provider's identifier, printed at the end of a row whose name another
-         row also holds and on no other row: that is the one listing where a person
-         has to tell two machines of a name apart.
-         */
-        const identifier = (
-          (vm.identifier === undefined) || ((rowsPerName.get(vm.name,) ?? 0) < 2)
-        )
-          ? ''
-          : `  ${vm.identifier}`;
-        console.log(
-          `${vm.name
-            .padEnd(NAME_COL_WIDTH,)} ${vm.state}${(size === '') ? '' : `  (${size})`}${region}${identifier}`,
-        );
-      },);
-      if (listing.leftOut > 0) {
-        console.error(
-          `other rounds' machines are not shown: their names do not begin this round's prefix (${String(
-            listing.leftOut,
-          )} left out)`,
-        );
-      }
-    }
+    await printListing({
+      backend,
+      ...((args.prefix === undefined) ? {} : { prefix: args.prefix, }),
+    },);
   }
   else if (args.cmd
     === 'leftovers') {
@@ -416,6 +354,18 @@ async function dispatch(): Promise<void> {
       content,
     );
     console.log(`pulled ${args.guestPath} -> ${args.hostPath} from VM ${args.name}`,);
+  }
+  else if (args.cmd
+    === 'screenshot') {
+    if (backend.screenshot === undefined) {
+      throw new Error(
+        `screenshots are taken only of guests on this machine (--backend libvirt): a rented machine's screen is not reachable from here, and ${args.name} was named on another backend`,
+      );
+    }
+    console.log(`saved the screen of VM ${args.name} to ${await backend.screenshot({
+      file: args.file,
+      name: args.name,
+    },)}`,);
   }
   else
     await runOneShotInAMachine({

@@ -23,6 +23,7 @@ import {
   type GuestConfig,
   resolveImage,
 } from './registry.ts';
+import type { ScreenMode, } from './screen-mode.ts';
 
 export type {
   FileTransferRoute,
@@ -53,6 +54,8 @@ const l = tagged({ tag: 'mvm', },);
 
  @param memoryGiB - Memory the guest was given, in gibibytes, when the create asked for a size
 
+ @param screen - whether the guest has a video card, recorded so `mvm screenshot` and a clone read it rather than guess it from the family
+
  @param vcpus - Virtual CPUs the guest was given, when the create asked for a size
 
  @param vmDir - VM directory to write metadata into
@@ -74,6 +77,7 @@ export async function writeVmMeta({
   guest,
   image,
   memoryGiB,
+  screen,
   vmDir,
   vcpus,
 }: {
@@ -81,6 +85,7 @@ export async function writeVmMeta({
   readonly guest: GuestConfig;
   readonly image: string;
   readonly memoryGiB?: number;
+  readonly screen?: ScreenMode;
   readonly vmDir: string;
   readonly vcpus?: number;
 },): Promise<void> {
@@ -101,6 +106,7 @@ export async function writeVmMeta({
     image,
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     osFamily: guest.osFamily,
+    ...((screen === undefined) ? {} : { screen, }),
     shell: guest.shell,
     ...((vcpus === undefined) ? {} : { vcpus, }),
   };
