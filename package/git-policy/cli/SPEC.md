@@ -4145,8 +4145,7 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
-A registered worktree whose index is absent
-is the state an add cut off before its index was written leaves:
+A registered worktree whose index is absent is the state an add cut off before its index was written leaves:
 no marked entry can hide an edit there,
 so the reading answers no hidden edit,
 and the removal serves the folder itself,

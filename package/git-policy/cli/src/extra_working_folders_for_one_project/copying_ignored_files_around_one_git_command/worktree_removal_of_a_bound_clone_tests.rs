@@ -1636,7 +1636,8 @@ fn a_clone_at_the_staging_folder_refuses_without_force_and_one_force_lets_the_re
 
 /// What:
 ///  A bound slot whose registration holds no index and whose checked-out files match `HEAD`
-///  is not refused by the cleanliness sentence, and reaches the removal's own reads.
+///  is not refused by the cleanliness sentence,
+///  and reaches the removal's own reads.
 /// Why:
 ///  The cleanliness proof runs before the removal on a mounted managed clone,
 ///  and an add cut off before its index was published leaves checked-out files without an index (issue 7002),

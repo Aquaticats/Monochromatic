@@ -6,7 +6,8 @@
 //!  and Git's own removal compares the missing index with the tree of `HEAD` and refuses it as if every tracked file
 //!  were deleted (issue 7002).
 //!  This proof asks Git itself against a temporary private index built from `HEAD`:
-//!  one `read-tree`, then one `status` whose empty listing is the clean answer,
+//!  one `read-tree`,
+//!  then one `status` whose empty listing is the clean answer,
 //!  so Git's own attributes and filters,
 //!  its ignore rules,
 //!  and its judgement of every tracked file stay one rule.
@@ -185,21 +186,26 @@ pub(crate) fn worktree_without_index_is_clean(
     if let Some(refusal) = entry_a_reset_cannot_undo_of(&[], tree.as_slice(), &[]) {
         return Err(refusal);
     }
-    let scratch: std::path::PathBuf = prepare_repository_scratch(common_dir, SCRATCH_PLACES)
-        .map_err(|error| {
-            return CleanRefusal::unreadable(format!(
+    let scratch: std::path::PathBuf = match prepare_repository_scratch(common_dir, SCRATCH_PLACES) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(CleanRefusal::unreadable(format!(
                 "the repository scratch directory cannot be prepared ({error})"
-            ));
-        })?;
-    let temporary: tempfile::TempDir = tempfile::Builder::new()
+            )));
+        }
+    };
+    let temporary: tempfile::TempDir = match tempfile::Builder::new()
         .prefix("indexless-clean-")
         .tempdir_in(scratch.as_path())
-        .map_err(|error| {
-            return CleanRefusal::unreadable(format!(
+    {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(CleanRefusal::unreadable(format!(
                 "a temporary index folder cannot be made in {} ({error})",
                 scratch.display()
-            ));
-        })?;
+            )));
+        }
+    };
     let index_path: std::path::PathBuf = temporary.path().join("index");
     let read_tree_words: [OsString; 2] = [OsString::from("read-tree"), OsString::from("HEAD")];
     let built: GitOutput = git_with_private_index(
@@ -280,41 +286,57 @@ fn read_the_head_tree(
     git_dir: &Path,
     common_dir: &Path,
 ) -> Result<Vec<FlatEntry>, CleanRefusal> {
-    let hash_length: usize = repository_hash_length(common_dir).ok_or_else(|| {
-        return CleanRefusal::unreadable("the repository configuration is unreadable");
-    })?;
+    let hash_length: usize = or_unreadable_head(
+        repository_hash_length(common_dir),
+        "the repository configuration is unreadable",
+    )?;
     let format: ObjectFormat = if hash_length == 32 {
         ObjectFormat::Sha256
     } else {
         ObjectFormat::Sha1
     };
-    let commit: String = head_commit(git_dir, common_dir, format).ok_or_else(|| {
-        return CleanRefusal::unreadable("HEAD is not a plain ref to a commit");
-    })?;
-    let database: ObjectDatabase = ObjectDatabase::open_of_the_repository_alone(
-        common_dir, None, format,
-    )
-    .ok_or_else(|| {
-        return CleanRefusal::unreadable(
-            "the object database has a layout the reader does not know",
-        );
-    })?;
-    let commit_name: Vec<u8> = from_hex(commit.as_bytes(), format).ok_or_else(|| {
-        return CleanRefusal::unreadable("HEAD names no object");
-    })?;
-    let commit_object = database
-        .read(commit_name.as_slice())
-        .ok_or_else(|| return CleanRefusal::unreadable("the commit of HEAD is unreadable"))?;
-    let commit_fields = parse_commit(commit_object.bytes.as_slice(), format).ok_or_else(|| {
-        return CleanRefusal::unreadable(
-            "the commit of HEAD has a layout the reader does not know",
-        );
-    })?;
-    let tree: Vec<FlatEntry> = flatten_tree(&database, commit_fields.tree.as_slice(), format)
-        .ok_or_else(|| {
-            return CleanRefusal::unreadable("the tree of HEAD is unreadable");
-        })?;
+    let commit: String = or_unreadable_head(
+        head_commit(git_dir, common_dir, format),
+        "HEAD is not a plain ref to a commit",
+    )?;
+    let database: ObjectDatabase = or_unreadable_head(
+        ObjectDatabase::open_of_the_repository_alone(common_dir, None, format),
+        "the object database has a layout the reader does not know",
+    )?;
+    let commit_name: Vec<u8> =
+        or_unreadable_head(from_hex(commit.as_bytes(), format), "HEAD names no object")?;
+    let commit_object = or_unreadable_head(
+        database.read(commit_name.as_slice()),
+        "the commit of HEAD is unreadable",
+    )?;
+    let commit_fields = or_unreadable_head(
+        parse_commit(commit_object.bytes.as_slice(), format),
+        "the commit of HEAD has a layout the reader does not know",
+    )?;
+    let tree: Vec<FlatEntry> = or_unreadable_head(
+        flatten_tree(&database, commit_fields.tree.as_slice(), format),
+        "the tree of HEAD is unreadable",
+    )?;
     return Ok(tree);
+}
+
+/// What:
+///  A value or the unreadable refusal naming the step that found nothing.
+/// Why:
+///  Every optional read of the head tree refuses with the indexed proof's words without repeating a closure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function orUnreadableHead(found, reason) { return found ?? throwUnreadable(reason); }
+/// ```
+fn or_unreadable_head<T>(
+    found: Option<T>,
+    reason: &'static str,
+) -> Result<T, CleanRefusal> {
+    return match found {
+        Some(value) => Ok(value),
+        None => Err(CleanRefusal::unreadable(reason)),
+    };
 }
 
 /// What:

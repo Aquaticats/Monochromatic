@@ -2098,8 +2098,7 @@ and a file that differs keeps the worktree,
 with the reason naming the file and the mark and the two ways forward:
 commit it,
 or remove the mark.
-A registered worktree whose index is absent
-is an add that was cut off before its index was written:
+A registered worktree whose index is absent is an add that was cut off before its index was written:
 real Git compares every tracked file of its branch with that missing index and refuses,
 so the wrapper removes the folder itself,
 entry by entry,
