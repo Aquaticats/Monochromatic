@@ -1326,6 +1326,10 @@
         "linux-x64": {
           "url": "https://github.com/docker/docker-language-server/releases/download/v0.20.2/docker-language-server-linux-amd64-v0.20.2",
           "sha256": "62001a70c364b37c91ffc64483ef9da8a38abd23b7bcda1a91379006a018830d"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/docker/docker-language-server/releases/download/v0.20.2/docker-language-server-darwin-arm64-v0.20.2",
+          "sha256": "1a3050ad5e2174f0213f90e16aee26b19c59e3d4ecdaf2acbfb083ee242e6694"
         }
       }
     },
@@ -1660,5 +1664,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:90f678cb92478169ebe65b9cac3231ea0f0d8f54af6a3300b6291c1e0d17d205"
+  "digest": "sha256:f662afb9f665d55b667f66ea4feb78011df550da630bc67119719e0a5324a6a5"
 }
