@@ -711,9 +711,18 @@ so dropping `/c:` is not portable to Windows when the pattern contains spaces or
 
 ## Upstream filing decision
 
-On 2026-12-19 the owner chose "Prepare the strongest" in the question tool.
-That option authorized preparing one report for the owner to post,
-including creating a public reproduction repository in the owner's GitHub account.
+On 2026-12-19 the owner chose the option "Prepare the strongest" in the question tool,
+whose text was:
+
+> I pick the drafts that pass the most checks (ReactOS accepts clearly labelled AI help) and prepare each with a public reproduction for you to review and post yourself.
+> Pro:
+> the bugs reach maintainers.
+> Con:
+> your time,
+> and your account is the one seen.
+
+That option authorized preparing one report with a public reproduction for the owner to review and post,
+including creating the public reproduction repository in the owner's GitHub account.
 This run posted nothing to Jira or GitHub issues;
 the owner posts the report.
 
@@ -787,6 +796,49 @@ Searches run on 2026-12-18:
 - Trust or blocklist search over the repository tree at
   `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21` found only the unrelated `boot/freeldr/freeldr/lib/cache/blocklist.c`,
   no VOUCH or contributor trust list.
+
+### Re-run of duplicate, work-in-progress and trust searches (2026-12-19)
+
+On 2026-12-19 the Jira REST search
+`project = CORE AND text ~ "exit /b"` returned 27 issues,
+inspected by key and summary;
+including CORE-10495,
+CORE-13672,
+CORE-14326,
+CORE-12597 and the open CORE-8002 metabug.
+None reports `cmd /c file.cmd` losing an explicit `exit /b N`.
+The Jira search
+`project = CORE AND (summary ~ "cmd" OR text ~ "cmd /c") AND text ~ "errorlevel"`
+returned six issues:
+CORE-13974,
+CORE-10495,
+CORE-5622,
+CORE-14261,
+CORE-13672 and CORE-1038;
+none covers this batch status path.
+
+GitHub PR searches on `reactos/reactos` on 2026-12-19 used the queries
+`exit /b`,
+`cmd errorlevel`,
+`errorlevel`,
+`batch exit`,
+`cmd /c`,
+`exit code batch` and `cmd exit`,
+and `gh pr list --state all --search` for
+`internal.c`,
+`cmd.c`,
+`batch.c`,
+`errorlevel`,
+`cmd exit` and `exit /b`;
+no open or merged PR changes this `cmd /c` batch exit-status path.
+Open PRs touching `base/shell/cmd` were PR 9832 (`[CMD] Tidy up docs`)
+and unrelated PR 9723.
+`gh api` for commits on `base/shell/cmd/internal.c` showed newest work in 2020,
+and CORE-15767 remains the duplicate for the findstr `/c:` defect.
+`gh search code 'VOUCHED' --owner reactos` returned nothing,
+and no contributor trust or blocklist file was found in the repository tree.
+The cited lines on `master` at `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`
+were re-read on 2026-12-19 and match `a9f9b6b`.
 
 ### The 6-constraint check
 
@@ -901,9 +953,10 @@ Reproduction: https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-repro
 The public workflow pins that archive by SHA-256, boots it under QEMU with KVM,
 installs ReactOS unattended, runs the command files with `cmd.exe /d /c <file>`,
 and fails on the step that asserts the expected status.
-Two red runs on that asserting step:
-- NIGHTLY_RUN_1_URL
-- NIGHTLY_RUN_2_URL
+Two red runs on that asserting step on repository commit `9ebed094ff6fe91f0e70d4da97373fe3335dc8f6`,
+with both the nightly job and the release job red on it:
+- Nightly job: https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876 and https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312
+- Release job: the same two runs, https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876 and https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312
 
 Minimal command file:
 
@@ -1032,81 +1085,139 @@ Note that uncommenting only the `case 'c'` block would set `literal_search = 1` 
 
 ### Readiness check
 
-Recorded on 2026-12-18 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) and current `master`
+Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) and current `master`
 `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`:
 
-1. Latest release and other maintained lines:
-   the GitHub release list was read on 2026-12-18;
+1. Latest release and other maintained lines (2026-12-19):
+   the GitHub release list was read;
    newest is [`0.4.16-release`][reactos-0-4-16] (2026-08-29),
+   whose asset is `ReactOS-0.4.16-i386.zip`,
    then `0.4.15-release` (2025-03-21).
-   Only nightly build `0.4.17-dev-1443-ga9f9b6b` was run;
-   ReactOS 0.4.16 and other release lines were not run.
-   Current `master` source matches the tested build in the four files cited in section `Verification`.
-2. Prior art:
+   The reproduction ran on nightly `0.4.17-dev-1443-ga9f9b6b` x64 debug and on
+   `0.4.16-release` i386;
+   both reproduced the bug in runs
+   [50481504876](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876)
+   and
+   [50484002312](https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312).
+   `0.4.15` and older lines were not run;
+   no maintained older line is listed on the release page.
+   Current `master` source matches the tested build in the four cited files.
+2. Prior art (2026-12-19):
    [CORE-15767][jira-15767],
    [CORE-10495][jira-10495],
    [CORE-13672][jira-13672],
    [CORE-8002][jira-8002] and PR 1447 plus its comments were read;
-   commit history of the two source paths was read as listed in section `Duplicate search and work in progress`.
+   the duplicate,
+   work-in-progress and trust searches were re-run as recorded in
+   section `Re-run of duplicate, work-in-progress and trust searches (2026-12-19)`.
    CORE-15767's attached patch was read for scope,
    not built.
-3. Intake:
+3. Intake (2026-12-19):
    GitHub issues are disabled on `reactos/reactos`;
    Jira is the tracker.
-   The [GitHub PR template][pr-template] repeats the human-written description rule,
-   and [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote block or `<details>`;
-   that allows an issue only with disclosure,
-   not an unlabeled AI draft.
+   The [GitHub PR template][pr-template] repeats the human-written description rule;
+   [CONTRIBUTING.md][policy-ai] requires AI-generated issue text to be labeled in a quote
+   block or `<details>` section,
+   and says PR descriptions and commit messages must be
+   written by the contributor;
+   [CONTRIBUTING.md][policy-ai] lines 66-67 also require the author's full legal name on
+   code commits.
    Jira custom fields observed on existing issues include Project,
    Issue type,
    Component/s and Module.
-4. Automation:
-   [`.github/workflows/stale.yml`][policy-stale] sets `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
-   so it warns and closes PRs only;
+   The final text below carries a marked owner-message placeholder and one `<details>`
+   block whose summary labels the AI-generated text;
+   no PR description or commit message is drafted.
+4. Automation (2026-12-19):
+   [`.github/workflows/stale.yml`][policy-stale] sets
+   `days-before-issue-stale: -1` and `days-before-issue-close: -1`,
+   so it warns and closes
+   PRs only;
    `.github/labeler.yml` labels PRs by changed files;
    no issue triage bot was found in the repository workflows.
    Jira automation was not inspected.
 5. Duplicate,
-   work-in-progress and trust-system searches:
-   run on 2026-12-18
-   as recorded in section `Duplicate search and work in progress`;
-   no VOUCH or contributor trust list was found in the repository tree.
-6. Draft reproduction run as written:
-   the commands in section `Harness` were run in guest `reactos-cm-a` on 2026-12-18 and their results are in
-   section `Catalogs`.
-   The draft comment's commands were among them.
-7. Runnable reproduction repository with a CI workflow:
-   not run.
-   Creating a repository in any account needs the owner's permission,
-   which this run does not have,
-   and the draft is not recommended for filing as-is.
-8. Verdict:
-   no recommendation to file.
-   Nothing was posted and no repository was created.
-   Both drafts stay marked do not file as-is because the minimal fix was not prototyped,
-   the readiness items in section `Readiness check` are partly not run,
-   and filing is the poster's decision.
+   work-in-progress and trust-system searches (2026-12-19):
+   re-run with the queries and results in section
+   `Re-run of duplicate, work-in-progress and trust searches (2026-12-19)`;
+   no duplicate of the cmd report,
+   no open fix,
+   and no VOUCH or contributor trust list
+   was found.
+6. Draft reproduction run as written (2026-12-19):
+   the workflow in the public repository ran twice on commit
+   `9ebed094ff6fe91f0e70d4da97373fe3335dc8f6`;
+   in runs 50481504876 and 50484002312
+   both the nightly job and the release job passed setup and control steps and failed
+   on the asserting step.
+   The prototype guest run in section `Patched cmd.exe prototype (2026-12-19)` produced
+   the before and after statuses.
+7. Runnable reproduction repository with a CI workflow (2026-12-19):
+   created private on 2026-12-19T06:42:27Z as
+   <https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction>;
+   every file,
+   commit message,
+   and commit author name and email was read before the
+   visibility change;
+   it holds only fresh scripts and reproduction files,
+   no local path,
+   no account name
+   beyond the owner's,
+   no token,
+   and every commit uses
+   `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`;
+   made public on 2026-12-19T11:56:12Z.
+8. Verdict (2026-12-19):
+   all six constraints hold,
+   the reproduction ran on the latest release line and the
+   nightly,
+   and two runs are red on the asserting step;
+   recommendation to file the cmd
+   report,
+   with the risk to the poster written next to it below.
+   Nothing was posted;
+   filing is the poster's decision.
+
+### Risk to the poster (2026-12-19)
+
+ReactOS requires disclosure for AI-generated issue text and says contributions that
+ignore its communication rules may be closed without review;
+the proposed text labels the AI-written details in a `<details>` block and leaves the
+short outer message to the owner.
+A public filing exposes the poster's account to maintainers,
+and any trust or blocklist
+system,
+though the 2026-12-19 search found none in the repository tree.
+The public reproduction repository carries the poster's account name.
+Filing is the poster's decision;
+the recommendation above names this risk.
 
 ## Status
 
 Unapproved and non-final:
-a Pi run wrote this on 2026-12-18T22:34:40-05:00,
+a Pi run wrote this on 2026-12-18T22:34:40-05:00 and updated it on 2026-12-19T06:56:12-05:00,
 and its report cites no owner acceptance.
+The owner chose "Prepare the strongest" in the question tool on 2026-12-19,
+which authorized preparing the cmd report and the public reproduction repository;
+it did not authorize posting.
 What is done:
 this record documents the two ReactOS 0.4.17-dev-1443-ga9f9b6b command line differences met by mvm,
 traces both to ReactOS source,
 records live guest reproductions,
 mvm's verified cmd wrapper,
 the findstr workaround,
+the patched `cmd.exe` prototype,
+the public reproduction with two red CI runs on both lines,
 and the upstream-filing audit.
 What is checked:
-ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a`,
+ReactOS build `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b6b`) in guest `reactos-cm-a` and the prototype guest,
+ReactOS `0.4.16-release` i386 and nightly `0.4.17-dev-1443-ga9f9b6b` in the public CI,
 current ReactOS `master` `d352c31` source comparison,
 the cited Jira issues and GitHub PR comment links,
-and the cited source lines in `agent-browser`.
+and the cited source lines.
 What is open:
-whether to file the cmd draft or the CORE-15767 comment,
-whether to prototype the ReactOS fixes,
+owner review and posting of the cmd report,
+whether to file the CORE-15767 comment later,
 and the owner's acceptance.
 The owner declares completion.
 
