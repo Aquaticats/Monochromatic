@@ -144,6 +144,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-apple-darwin.tar.gz",
+          "sha256": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
         }
       }
     },
@@ -1584,5 +1588,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:361aa25ea3420c4a356411760a3dc60165a3c2cc3364460fb87d9d8729f0b07a"
+  "digest": "sha256:e5b04d221850b1749f2dd521bfea70e581b4b7ec03939577602e90ae6a789dc2"
 }
