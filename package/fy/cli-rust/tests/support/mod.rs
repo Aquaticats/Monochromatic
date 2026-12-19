@@ -236,14 +236,14 @@ pub(crate) fn make_standalone_crate_with_dependencies(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeStandaloneCrateWithDependenciesAt(folder: string, packageName: string, source: string, extraManifest: string): string
+/// function writeStandaloneCrateWithDependenciesAt(folder: string, packageName: string, source: string, extraManifest: string): void
 /// ```
 fn write_standalone_crate_with_dependencies_at(
     folder: &Path,
     package_name: &str,
     source: &str,
     extra_manifest: &str,
-) -> PathBuf {
+) {
     fs::create_dir_all(folder).expect("create the fixture crate folder");
     let manifest: String = format!(
         "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n{extra_manifest}"
@@ -253,7 +253,6 @@ fn write_standalone_crate_with_dependencies_at(
     fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
     fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
     generate_lockfile(&manifest_path);
-    return manifest_path;
 }
 
 /// What:
