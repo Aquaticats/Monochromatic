@@ -24,4 +24,5 @@ so `test:unit` runs it as well.
 
 The package declares `@monochromatic-dev/jsonc-edit-core-rust` as a workspace dependency
 so Pants carries the Rust crate's copy of the shared fixture into its sandbox
-for `test:shared-fixtures`, which compares the two copies.
+for `test:shared-fixtures`,
+which compares the two copies.

@@ -86,7 +86,8 @@ What that means in practice:
   `watch:build:js:node`,
   `lint:oxlint`,
   `format:oxlint` and the bundling and lint tasks of both plugins name the generating task in their `depends`;
-  `lint:types` builds nothing, so a caller that needs the recording before a type check runs `buildAndLint:types`,
+  `lint:types` builds nothing,
+  so a caller that needs the recording before a type check runs `buildAndLint:types`,
   whose `build` reaches `build:js:node` and the generator;
   `check:listing-recording` fails with the same one line when a checkout has no recording,
   never with a resolved-import trace.
