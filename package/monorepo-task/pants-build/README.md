@@ -933,6 +933,42 @@ The probe ignores the Git config query Pants runs itself before a workspace task
 (`git config -lz --show-origin --no-includes --show-scope --name-only`),
 so the `dev` dependency target's probe compares the same commands in both arms.
 
+`package/ssg/aquati.cat` is committed too.
+Its 33 tasks probed with 0 mismatched under `--timeout 60`,
+the `format` task's probe and normal comparison matched 1 task with
+0 mismatched after its two run entries were separated,
+and its normal comparison matched 25 tasks with 0 mismatched and skipped
+its 8 manual targets (`dev`, `dev:watch`, `dev:serve` and the five
+`publish:*` targets).
+`format:fonts` sorts scanned source paths and icon names before subsetting,
+and `format` runs `format:fonts` then `format:images` in two run entries so mise
+does not kill the font writer when images fails.
+Its `lint` runs `lint:types` then `lint:oxlint`.
+Every task declares the four repository Mise environment names in
+`package.json`,
+the five publish tasks declare their credential and configuration names,
+and `publish/fastly-task.ts` and `publish/aws-task.ts` fill missing values from
+the encrypted store through `@monochromatic-dev/env-local-json-core` for the
+child process only, as the package `README.md` records.
+The workflow sparse checkouts include the added store package closure.
+The task-run PATH adds only existing `node_modules/.bin` folders,
+the probe shim covers `mise` whenever the host holds it,
+and a forwarding task's plan keeps the forwarding task's declared environment
+names.
+The normal comparison leaves these tasks failing in both arms with matching
+exit status and files:
+`build`, `build:site`, `build:site:clean` and `buildAndLint:types` exit 1
+because the fresh copy is a shallow clone without a GitHub origin for the post
+dates;
+`build:search`, `build:postprocess` and `build:compress` fail on the missing
+`dist/`;
+`format:images` exits 1 on sharp's unsupported image format;
+`audit:weight` exits 1 on the empty page set;
+`lint`, `lint:types`, `lint:oxlint` and `format:oxlint` exit 1 because type
+checking reads the missing `dist/final/node/index.mjs`;
+and `test:sweep` exits 1 without `--dist` while `test:sweep:control` exits 1 on
+its own sweep assertions.
+
 The package cut over by the second defined-environment probe run is committed
 too:
 `package/pi-shared/subagent-driver`.
@@ -1313,28 +1349,6 @@ The normal comparisons match `task-run` in exit status and files for all three
 packages,
 and their `BUILD` files are committed.
 
-## Packages of the second browser, emulator and media step still on `task-run`
-
-`package/ssg/aquati.cat` stays on `task-run`
-because the probe comparison of its publish targets still differs;
-the generator source is not this step's to change.
-Its `BUILD` file is not committed.
-
-- `package/ssg/aquati.cat`:
-  its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
-  skipped,
-  and its `publish:*` targets are manual.
-  The five publish targets declare the root Mise environment names in
-  `package.json`,
-  so the probe's defined environment agrees,
-  and `pants-compare.json` masks `dist/pagefind/**`.
-  `compare --probe --only 'publish:*'` on the five manual publish targets
-  records the same `node publish/<task>.ts` command in both arms and reports
-  5 probed and 5 mismatched,
-  each differing only in `PATH`:
-  task-run adds the package's ancestor `node_modules/.bin` directories,
-  including ones that do not exist.
-
 ## Why not file-enforcer
 
 `file-enforcer` is a generic rule engine (`concat`,
@@ -1425,7 +1439,8 @@ the second defined-environment probe round of 2026-12-19,
 the two Android packages probe round of 2026-12-19,
 the Android normal-comparison round of 2026-12-19,
 the comparison termination signal round of 2026-12-19,
-the probe shell and mise handover round of 2026-12-19
-and the Done packages probe-again round of 2026-12-19;
+the probe shell and mise handover round of 2026-12-19,
+the Done packages probe-again round of 2026-12-19
+and the aquati.cat cut-over round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
