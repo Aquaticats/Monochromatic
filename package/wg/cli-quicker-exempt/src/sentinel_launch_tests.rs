@@ -504,7 +504,7 @@ fn the_summary_says_where_the_sentinel_runs_and_whether_it_confirmed() {
 /// which does not go through `env`.
 #[test]
 fn a_program_path_with_an_equals_sign_is_refused_as_a_service_and_starts_beside_the_watcher() {
-    let executable = Path::new("/home/user/a=b/wg-quicker-exempt");
+    let executable = Path::new("/srv/user/a=b/wg-quicker-exempt");
     let fake = steps(false, false, vec![], vec![marker()]);
     let outcome = launch_sentinel(&fake, &request(executable));
     assert_eq!(outcome.placement, Some(Placement::BesideTheWatcher));
@@ -521,7 +521,7 @@ fn a_program_path_with_an_equals_sign_is_refused_as_a_service_and_starts_beside_
         outcome.reports
     );
     assert!(
-        outcome.reports[0].contains("/home/user/a=b/wg-quicker-exempt"),
+        outcome.reports[0].contains("/srv/user/a=b/wg-quicker-exempt"),
         "{:?}",
         outcome.reports
     );
@@ -539,7 +539,7 @@ fn a_program_path_with_an_equals_sign_is_refused_as_a_service_and_starts_beside_
     );
     assert!(
         events.iter().any(|event| return event
-            .starts_with("detached /home/user/a=b/wg-quicker-exempt __sentinel")),
+            .starts_with("detached /srv/user/a=b/wg-quicker-exempt __sentinel")),
         "{events:?}"
     );
 }

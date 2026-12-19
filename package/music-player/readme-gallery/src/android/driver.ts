@@ -375,7 +375,7 @@ export async function uiNodes({ target, }: { readonly target: AdbTarget },): Pro
 
  @example
  ```ts
- adbPath(); // '/home/user/Android/Sdk/platform-tools/adb'
+ adbPath(); // '~/Android/Sdk/platform-tools/adb'
  ```
  */
 export function adbPath(): string {

@@ -1626,7 +1626,7 @@ keep the app UI and camera cutout out of each other's safe areas,
 rerender all six candidates,
 and repeat verification.
 No theme answer has been recorded.
-The user then supplied `/var/home/user/Downloads/gsmarena_052.jpg`,
+The user then supplied `~/Downloads/gsmarena_052.jpg`,
 a 1024 × 682 JPEG showing the unfolded inner display head-on enough to verify the system UI.
 It visibly confirms a left-side time and notification group,
 right-side connectivity and battery icons immediately
@@ -1691,7 +1691,7 @@ the task now waits until the UI hierarchy contains `Camellia` before each screen
 After the first native Compose captures,
 the user said:
 “There isn't any reason to double-wrap the UI,”
-then identified the problem in `/var/home/user/Pictures/Screenshots/Screenshot_20260904_153211.png`.
+then identified the problem in `~/Pictures/Screenshots/Screenshot_20260904_153211.png`.
 The annotated screenshot marks the physical screen/window background as wrapper 1 and the
 full-height rounded track-pane card as wrapper 2.
 Remove wrapper 2:
@@ -1860,7 +1860,7 @@ and no theme answer has been recorded yet.
 The user then rejected the entire corrected set because none of its designs follows all applicable Android,
 Google,
 and Material Design 3 guidance.
-They supplied a local SingleFile archive rooted at `/var/home/user/Downloads/m3.material.io/` as the required source.
+They supplied a local SingleFile archive rooted at `~/Downloads/m3.material.io/` as the required source.
 Treat this as a cross-candidate compliance correction,
 not another visual-preference fork:
 audit the archive,
@@ -2389,7 +2389,7 @@ KWin reports the exact `Music player design: white divider clarification - Heliu
 as non-minimized at 1080 × 1880 on `HDMI-A-1`,
 internal ID `{a5f30058-687c-4d2a-940a-e9db0e6a0c30}`.
 
-The user answered with `/var/home/user/Pictures/Screenshots/Screenshot_20260904_191909.png`:
+The user answered with `~/Pictures/Screenshots/Screenshot_20260904_191909.png`:
 choose D2,
 and make the divider marked with red callout `1` white.
 The mark is unambiguous at the center of the horizontal 16dp strip between the folder picker and transport section,
@@ -3164,7 +3164,7 @@ outline,
 dimensions,
 and position stay unchanged in the default-scale matrix and are not questions.
 
-The user supplied `/var/home/user/Pictures/Screenshots/Screenshot_20260905_222143.png`,
+The user supplied `~/Pictures/Screenshots/Screenshot_20260905_222143.png`,
 circling the four radio rows in the 200% capture,
 and clarified:
 `These should be segmented buttons.` An initial response wrongly proposed keeping one horizontal segmented row inside a
@@ -4555,7 +4555,7 @@ preview decode and focus restoration,
 no clipboard/external resources,
 and dark/light panel roles.
 A fourteen-fault disposable-worktree mutation harness
-(`/home/user/temp/agent/verify-command-guards.mjs`) fails every fault with its intended
+(`~/temp/agent/verify-command-guards.mjs`) fails every fault with its intended
 diagnostic and restores to passing.
 Browser verification of the corrected form:
 0 overflow on desktop and 390 × 500px mobile in both schemes;
@@ -4665,7 +4665,7 @@ lint,
 unit validator,
 and historical cover validator pass.
 Fourteen faults in the disposable-worktree mutation harness
-(`/home/user/temp/agent/verify-command-guards.mjs`) each failed with the intended diagnostic;
+(`~/temp/agent/verify-command-guards.mjs`) each failed with the intended diagnostic;
 the fixture was removed.
 Browser verification of the new form:
 zero horizontal overflow at desktop and 390 × 500px in both schemes;
@@ -4746,7 +4746,7 @@ one free-text correction field prepares visible text for a chat reply.
 The native builder,
 package lint and unit validator pass;
 the historical cover validator also passes.
-Eighteen faults in `/home/user/temp/agent/verify-search-page-guards.mjs` failed
+Eighteen faults in `~/temp/agent/verify-search-page-guards.mjs` failed
 with their intended diagnostics in a disposable worktree,
 which was removed.
 Browser verification covered the five synchronized canned flow states and focus return,
@@ -4925,7 +4925,7 @@ measured 443 × 994dp-equivalent cover display and 852 × 883dp inner display,
 and reopened a 200% inner Search result at the top
 after scrolling an earlier preview.
 The corrected `questions/current.html` was launched with
-`gtk-launch helium file:///var/home/user/Monochromatic/package/music-player/design/questions/current.html`.
+`gtk-launch helium file://~/Monochromatic/package/music-player/design/questions/current.html`.
 No KWin automation was used;
 the launcher exit alone does not prove the user has inspected the tab.
 
@@ -5296,14 +5296,14 @@ font scale 1.0,
 framework hardware-keyboard setting 0,
 and selected Gboard were restored and verified.
 Investigation and commands are in `doc/troubleshooting/android-17-fold-emulator-ime-probe.md`.
-A fresh private Pixel 9 Pro Fold AVD now exists at `/home/user/temp/agent/fold-no-hardware-avd/`,
+A fresh private Pixel 9 Pro Fold AVD now exists at `~/temp/agent/fold-no-hardware-avd/`,
 with `hw.keyboard=no`.
 The capped Podman test did not reach Android:
 without a display its host-GL renderer failed;
 with container-local Xvfb the emulator raised its guest RAM request to
 4096MB and the kernel killed QEMU at the 2 GiB container memory limit.
 `mvm` cannot currently provision a local VM because `virsh` is absent.
-Do not use `/home/user/temp/agent/probe-fold-gboard.mjs` on the fixture:
+Do not use `~/temp/agent/probe-fold-gboard.mjs` on the fixture:
 it hard-codes `emulator-5554`.
 The scratch-only `probe-disposable-fold-gboard.mjs` pins `emulator-5580` and checks the
 AVD name before touching settings.
@@ -5456,7 +5456,7 @@ The original floating Gboard remains a distinct measured occlusion,
 now accepted by D53;
 platform visibility alone does not locate floating keys.
 
-The bounded Compose build ran in a 6 GiB/2 CPU Podman container using the actual `/home/user/Android/Sdk` toolchain.
+The bounded Compose build ran in a 6 GiB/2 CPU Podman container using the actual `~/Android/Sdk` toolchain.
 The first isolated build pointed at mise's command-line SDK without installed
 platform/build-tools licenses and failed at dependency resolution;
 the second found the SDK but caught an omitted `layoutDirection` argument in `WindowInsets.getRight`;
@@ -6431,7 +6431,7 @@ The retry completed the static keyboard-closed inner/cover,
 light/dark,
 100%/200% captures of empty query,
 no match and unavailable fixtures.
-Each raw PNG and hierarchy remains private in `/home/user/temp/agent/`;
+Each raw PNG and hierarchy remains private in `~/temp/agent/`;
 no sanitized capture is published yet.
 After capture,
 `podman stop --time 60 fold-search-empty-review-avd` warned that
@@ -6446,7 +6446,7 @@ The script now uses the verified direct `magick <image> -format ... info:` form 
 See `doc/troubleshooting/imagemagick-7-1-2-identify-subcommand-after-processing-options.md` for the failure and workaround.
 This failure was in the script's CLI invocation,
 not evidence of defective image decoding or a failed native capture.
-The private scratch capture script `/home/user/temp/agent/capture-search-empty-static.mjs` refuses the original AVD,
+The private scratch capture script `~/temp/agent/capture-search-empty-static.mjs` refuses the original AVD,
 checks each expected state and aborts if an input method appears.
 Raw status-bearing screenshots must stay private,
 with generic status-strip sanitization before any design publication.
@@ -6471,7 +6471,7 @@ The private ImageMagick sanitizer replaced the entire top status strip with the 
 verified unchanged app pixels,
 opaque output and no metadata.
 `questions/evidence/search-status-review-manifest.json` indexes the sanitized physical-pixel rasters;
-private raw images and UI hierarchies stay under `/home/user/temp/agent/`.
+private raw images and UI hierarchies stay under `~/temp/agent/`.
 The self-contained `questions/search-status-evidence.html` embeds only sanitized captures,
 was validated against all manifest hashes,
 and was exercised through every state,
@@ -6610,7 +6610,7 @@ Podman,
 `lsof`,
 `fuser` and `lslocks` found no owner of this disposable AVD.
 Only its exact `hardware-qemu.ini.lock` and `multiinstance.lock` were moved into private
-`/home/user/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
+`~/temp/agent/fold-search-talkback-lock-backup.ugdNRZd1/`.
 The second bounded boot reached `ADB_BOOT_READY emulator-5580` with
 `Fold_No_Hardware_Probe` unfolded and the container still capped at 6 GiB/2 CPUs.
 Installed APK SHA-256 remained `1caee7060acfb5bbcd9a02142b4c9bada6b5886517157d25fef4a48b9b1e9c05`.

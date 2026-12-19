@@ -34,8 +34,8 @@ fn words(items: &[&str]) -> Vec<Vec<u8>> {
 /// Roots for a fictional user whose home has two spellings.
 fn roots() -> Vec<PathBuf> {
     return install_roots(
-        Path::new("/home/tester"),
-        Some(Path::new("/var/home/tester")),
+        Path::new("/srv/tester"),
+        Some(Path::new("/mnt/srv/tester")),
     )
     .roots;
 }
@@ -223,7 +223,7 @@ fn the_real_executables_match_whatever_the_first_word_says() {
         Some(MatchReason::ChromapmVerb)
     );
     assert_eq!(
-        classify_line("/x/chromapm", &["/home/tester/.cargo/bin/chromapm", "list"]),
+        classify_line("/x/chromapm", &["/srv/tester/.cargo/bin/chromapm", "list"]),
         None
     );
     assert_eq!(
@@ -284,9 +284,9 @@ fn toolchain_scripts_run_by_node_match() {
 #[test]
 fn executables_under_the_install_roots_match() {
     for exe in [
-        "/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node",
-        "/home/tester/.local/share/monochromatic-dev/toolchain-global/uv/0.13.6/uv",
-        "/var/home/tester/.local/share/monochromatic-dev/toolchain/cargo/fd-find/10.4.2/bin/fd",
+        "/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node",
+        "/srv/tester/.local/share/monochromatic-dev/toolchain-global/uv/0.13.6/uv",
+        "/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/cargo/fd-find/10.4.2/bin/fd",
     ] {
         assert_eq!(
             classify_line(exe, &["tool"]),
@@ -296,12 +296,12 @@ fn executables_under_the_install_roots_match() {
     }
     for exe in [
         "/usr/bin/curl",
-        "/var/home/tester/.local/share/monochromatic-dev/toolchain-evil/bin/x",
-        "/var/home/tester/.local/share/monochromatic-dev/tool/x",
-        "/var/home/other/.local/share/monochromatic-dev/toolchain/bin/x",
-        "/var/home/tester/.local/share/mise/installs/node/26.10.0/bin/node",
-        "/tmp/var/home/tester/.local/share/monochromatic-dev/toolchain/bin/x",
-        "/var/home/tester/.cargo/bin/rustup",
+        "/mnt/srv/tester/.local/share/monochromatic-dev/toolchain-evil/bin/x",
+        "/mnt/srv/tester/.local/share/monochromatic-dev/tool/x",
+        "/mnt/srv/other/.local/share/monochromatic-dev/toolchain/bin/x",
+        "/mnt/srv/tester/.local/share/mise/installs/node/26.10.0/bin/node",
+        "/tmp/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/bin/x",
+        "/mnt/srv/tester/.cargo/bin/rustup",
     ] {
         assert_eq!(classify_line(exe, &["tool"]), None, "{exe}");
     }
@@ -332,7 +332,7 @@ const PI_CLI_TAIL: &str = "/pi-coding-agent/dist/bundle/cli.js";
 
 /// Path of Pi's CLI entry in a fixture store.
 fn pi_cli_path() -> String {
-    return format!("/home/tester/.local/share/pnpm/store/v11/links/@earendil-works{PI_CLI_TAIL}");
+    return format!("/srv/tester/.local/share/pnpm/store/v11/links/@earendil-works{PI_CLI_TAIL}");
 }
 
 /// Pi's own agent is recognized by the word it sets for itself and by the entry it runs,
@@ -361,8 +361,8 @@ fn pi_is_recognized_by_its_own_word_and_by_the_entry_it_runs() {
     for lookalike in [
         "/tmp/pi",
         "/tmp/bundle/cli.js",
-        "/home/tester/pi-coding-agent/dist/bundle/cli.js.bak",
-        "/home/tester/pi-coding-agent/dist/cli.js",
+        "/srv/tester/pi-coding-agent/dist/bundle/cli.js.bak",
+        "/srv/tester/pi-coding-agent/dist/cli.js",
     ] {
         assert_eq!(
             classify_line("/usr/bin/node", &["node", lookalike]),

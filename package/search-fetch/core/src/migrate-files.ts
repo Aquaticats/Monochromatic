@@ -252,7 +252,7 @@ export async function writeTextAtomic(
   
  @example
  ```ts
- const mode = await fileMode('/home/user/.bashrc');
+ const mode = await fileMode('~/.bashrc');
  ```
  */
 export async function fileMode(path: string,): Promise<number> {

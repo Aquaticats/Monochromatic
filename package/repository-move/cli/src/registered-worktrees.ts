@@ -36,10 +36,10 @@ const GIT = '/usr/bin/git';
  import { describeFolder, } from './registered-worktrees.ts';
 
  describeFolder({
-   spelled: { canonical: '/var/mnt/encrypted/temp/a', given: '/var/home/user/temp/a', },
+   spelled: { canonical: '/var/mnt/encrypted/temp/a', given: '~/temp/a', },
    label: 'listed as',
  },);
- // '/var/mnt/encrypted/temp/a (listed as /var/home/user/temp/a)'
+ // '/var/mnt/encrypted/temp/a (listed as ~/temp/a)'
  ```
  */
 export function describeFolder(
@@ -70,7 +70,7 @@ export function describeFolder(
  ```ts
  import { listRegisteredWorktreeSpellings, } from './registered-worktrees.ts';
 
- const worktrees = await listRegisteredWorktreeSpellings('/var/home/user/Monochromatic',);
+ const worktrees = await listRegisteredWorktreeSpellings('~/Monochromatic',);
  ```
  */
 export async function listRegisteredWorktreeSpellings(mainPath: string,): Promise<readonly SpelledPath[]> {

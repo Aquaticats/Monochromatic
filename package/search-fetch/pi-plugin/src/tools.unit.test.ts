@@ -4,6 +4,8 @@
  @module
  */
 
+import { join, } from 'node:path';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
   expect,
@@ -43,7 +45,7 @@ const CONFIG: LinkupConfig = {
   linkupApiKey: 'linkup-key',
   blocklist: [BLOCKED_HOST,],
   source: {
-    path: '/home/test/.pi/agent/extensions/pi-search-fetch.json',
+    path: join(scratchRoot(), 'pi-search-fetch-home', '.pi/agent/extensions/pi-search-fetch.json'),
     loaded: true,
   },
 };

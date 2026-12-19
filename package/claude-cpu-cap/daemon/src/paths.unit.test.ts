@@ -1,8 +1,10 @@
+import { join, } from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   DEFAULT_BOOST_OFF_MHZ,
   DEFAULT_BURST_STEP_WATTS,
@@ -12,6 +14,11 @@ import {
   resolvePaths,
   resolveThermalTuning,
 } from '../dist/final/node/index.mjs';
+
+/**
+ Fixture home folder the path controls resolve locations under.
+ */
+const FIXTURE_HOME = join(scratchRoot(), 'claude-cpu-cap-paths-home',);
 
 await describe({
   name: 'paths',
@@ -95,16 +102,16 @@ await describe({
         it({
           name: 'derives the documented locations from the home directory and user id',
           fn: async function defaultPaths() {
-            expect(resolvePaths({ env: {}, uid: 1_234, home: '/home/x', },),).toEqual({
-              capFile: '/home/x/.config/claude-cpu-cap/threads',
+            expect(resolvePaths({ env: {}, uid: 1_234, home: FIXTURE_HOME, },),).toEqual({
+              capFile: `${FIXTURE_HOME}/.config/claude-cpu-cap/threads`,
               cgroupFile: '/sys/fs/cgroup/user.slice/user-1234.slice/user@1234.service/app.slice/claude-code-bash/cpu.max',
               ioWeightFile: '/sys/fs/cgroup/user.slice/user-1234.slice/user@1234.service/app.slice/claude-code-bash/io.weight',
               ioBfqWeightFile:
                 '/sys/fs/cgroup/user.slice/user-1234.slice/user@1234.service/app.slice/claude-code-bash/io.bfq.weight',
               hwmonRoot: '/sys/class/hwmon',
               procRoot: '/proc',
-              sampleDir: '/home/x/.local/share/claude-cpu-cap/samples',
-              hookClaimsDir: '/home/x/.local/state/monochromatic/hook-run-claims',
+              sampleDir: `${FIXTURE_HOME}/.local/share/claude-cpu-cap/samples`,
+              hookClaimsDir: `${FIXTURE_HOME}/.local/state/monochromatic/hook-run-claims`,
             },);
           },
         },),
@@ -117,7 +124,7 @@ await describe({
             const resolved = resolvePaths({
               env: { XDG_RUNTIME_DIR: '/run/user/1234', },
               uid: 1_234,
-              home: '/home/x',
+              home: FIXTURE_HOME,
             },);
             expect(resolved.hookClaimsDir,).toBe('/run/user/1234/monochromatic/hook-run-claims',);
           },
@@ -131,9 +138,9 @@ await describe({
             const resolved = resolvePaths({
               env: { XDG_RUNTIME_DIR: '', },
               uid: 1_234,
-              home: '/home/x',
+              home: FIXTURE_HOME,
             },);
-            expect(resolved.hookClaimsDir,).toBe('/home/x/.local/state/monochromatic/hook-run-claims',);
+            expect(resolved.hookClaimsDir,).toBe(`${FIXTURE_HOME}/.local/state/monochromatic/hook-run-claims`,);
           },
         },),
         it({
@@ -151,7 +158,7 @@ await describe({
                 CPU_WATCH_HOOK_CLAIMS_DIR: '/h',
               },
               uid: 1,
-              home: '/home/x',
+              home: FIXTURE_HOME,
             },),).toEqual({
               capFile: '/a',
               cgroupFile: '/b',

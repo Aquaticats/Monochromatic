@@ -22,7 +22,7 @@ import {
  
  @example
  ```ts
- await cleanBashrc({ bashrcPath: '/home/user/.bashrc', storePath: '/repo/.env.local.json' });
+ await cleanBashrc({ bashrcPath: '~/.bashrc', storePath: '/repo/.env.local.json' });
  ```
  */
 export async function cleanBashrc(

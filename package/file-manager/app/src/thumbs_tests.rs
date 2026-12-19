@@ -14,7 +14,7 @@ fn a_failed_thumbnail_send_drops_the_waiting_pictures() {
     let (request_tx, request_rx) = async_channel::unbounded::<PathBuf>();
     drop(request_rx);
     let mut pending: HashMap<PathBuf, Vec<()>> = HashMap::new();
-    let path = Path::new("/home/user/photo.png");
+    let path = Path::new("/photos/photo.png");
     register_waiter(&mut pending, &request_tx, path, ());
     assert!(pending.get(path).is_none());
 }
@@ -23,7 +23,7 @@ fn a_failed_thumbnail_send_drops_the_waiting_pictures() {
 fn a_successful_thumbnail_send_keeps_the_waiters_and_sends_once() {
     let (request_tx, request_rx) = async_channel::unbounded::<PathBuf>();
     let mut pending: HashMap<PathBuf, Vec<()>> = HashMap::new();
-    let path = Path::new("/home/user/photo.png");
+    let path = Path::new("/photos/photo.png");
     register_waiter(&mut pending, &request_tx, path, ());
     register_waiter(&mut pending, &request_tx, path, ());
     assert_eq!(pending.get(path).map(Vec::len), Some(2));

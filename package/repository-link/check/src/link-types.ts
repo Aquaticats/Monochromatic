@@ -15,7 +15,7 @@ export type LinkPhase = 'after' | 'before';
  */
 export type LinkIdentity = {
   /**
-   The old repository path, for example `/var/home/user/Monochromatic`.
+   The old repository path, for example `~/Monochromatic`.
    */
   readonly linkPath: string;
 

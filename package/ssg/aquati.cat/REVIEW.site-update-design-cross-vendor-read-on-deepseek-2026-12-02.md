@@ -5,7 +5,7 @@
 Unapproved and non-final.
 Written 2026-12-03 by a Pi run on DeepSeek,
 in a worktree of `main` at
-`/home/user/Monochromatic/.claude/worktrees/ssg-aquati-cat-site-update-design-cross-vendor-review-2026-12-02`.
+`~/Monochromatic/.claude/worktrees/ssg-aquati-cat-site-update-design-cross-vendor-review-2026-12-02`.
 The owner has declared nothing here complete.
 This review edited no tracked file and made no commit,
 touched no live resource,
