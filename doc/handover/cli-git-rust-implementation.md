@@ -206,8 +206,10 @@ What is left runs in this order:
 
 1.  Step 12,
     agent `mise-step-12-active-mise-configuration-deleted`,
-    sent back at 14:57 after its turn cap with 599 files changed on its branch,
-    to finish its check and write its report.
+    finished at 15:08 with every check of the step but the clean checkout without Mise,
+    which belongs to step 13;
+    it lands after the `chromapm` macOS rows,
+    because the landing chain started at 14:57 starts each landing through `mise run`.
 2.  Step 13 on this workstation,
     after step 12 lands.
     Read at 15:02:
@@ -264,6 +266,24 @@ What is left runs in this order:
   on three lines naming the old `.cache/toolchain-bin`
   (a link to `chromapm-bin` on this machine).
 - The landing lock serves waiters in arrival order since 14:59:25.
+
+#### Running the driver's commands without Mise
+
+Step 12 deletes the `mise.toml` files that define the driver's Mise tasks,
+so from 15:12 on 2026-12-19 the coordinating session runs them directly:
+`PATH` is the launcher's declared entries
+(`package/environment/launcher/repository-declaration.json` without the old `toolchain-bin`)
+plus the 53 folders of `.cache/package-bin-dirs.json`,
+written to `mise-free-path.txt` in the state folder;
+`pi` resolves only through those package folders.
+From `package/pi-shared/subagent-driver`,
+`env PATH="$(cat <state folder>/mise-free-path.txt)" ../../../.cache/chromapm-bin/node src/<command>.ts <arguments>`
+runs the landing (`land-a-finished-branch-onto-main-one-at-a-time.ts`),
+the watch,
+the send-back and the report printer
+(`print-the-whole-final-message-of-a-run.ts`,
+whose output matched the Mise route's at 15:10).
+The launcher replaces this once `launcher` is a command.
 
 #### Measured at 14:58
 

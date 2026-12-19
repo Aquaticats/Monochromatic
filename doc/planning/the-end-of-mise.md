@@ -1148,8 +1148,14 @@ as soon as a chromapm release with macOS arm64 rows is out
 (the owner's "You do it over ssh (Recommended)" of 2026-12-19,
 quoted in the decision record):
 it installs that chromapm and the locked tools into the Mac's checkout,
+which it made on the Mac's data volume at the owner's word
+("Feel free to make mac have the checkout."),
 checks that node,
 pnpm and pants start from `.cache/chromapm-bin`,
+moves Claude Code,
+which the Mac's Mise also provides,
+to Homebrew's stable `claude-code` cask
+(the owner's "Homebrew claude-code (stable)" of 2026-12-19),
 then removes the Mise activation from the Mac's shell startup file and uninstalls Mise and its folders,
 keeping a copy of everything it removes.
 
