@@ -993,7 +993,7 @@ dependencies = [
 
 [[package]]
 name = "monochromatic-file-enforcer"
-version = "0.1.3-alpha.9"
+version = "0.1.3-alpha.10"
 dependencies = [
  "directories",
  "globset",
