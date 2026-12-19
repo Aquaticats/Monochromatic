@@ -1,50 +1,38 @@
 /**
- Writing and checking the generated Pants BUILD files.
+ Writing and checking `sandbox-deps.json`, the manifest Pants sandboxes read to
+ link node_modules.
 
  @module
  */
 
 /* oxlint-disable no-restricted-syntax/no-sync -- scoped suppression justified in README.md */
 /* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
-/* oxlint-disable no-restricted-syntax/no-function-root-let -- scoped suppression justified in README.md */
-/* oxlint-disable tsdoc/require-returns-check -- scoped suppression justified in README.md */
-/* oxlint-disable eslint/no-duplicate-imports -- scoped suppression justified in README.md */
 /* oxlint-disable tsdoc/require-example -- scoped suppression justified in README.md */
 
 import {
   existsSync,
-  mkdirSync,
   readFileSync,
   writeFileSync,
 } from 'node:fs';
 import {
-  dirname,
   join,
   resolve,
 } from 'node:path';
 
 import {
-  generateRepository,
-} from './repository.ts';
-import {
   buildSandboxManifest,
 } from './sandbox.ts';
-import type {
-  Generation,
-} from './repository.ts';
-
-//region Write and check
 
 /**
  Serialize `sandbox-deps.json` for one repository checkout.
 
  @param rootDir - repository root
 
- @returns manifest text, or null when the checkout has no lockfile or node_modules
+ @returns manifest text, or null when the checkout has no lockfile
  */
-function sandboxDepsText(rootDir: string,): string | null {
+export function sandboxDepsText(rootDir: string,): string | null {
   /**
-   Manifest value computed for this task.
+   Value used by this step.
    */
   const manifest = buildSandboxManifest(resolve(rootDir,),);
   if (manifest === null) {
@@ -59,20 +47,15 @@ function sandboxDepsText(rootDir: string,): string | null {
 }
 
 /**
- Write `sandbox-deps.json` without writing any BUILD file.
+ Write `sandbox-deps.json` from the repository lockfile.
 
  @param rootDir - repository root
 
  @returns true when a manifest was written
-
- @example
- ```ts
- writeSandboxDeps('/repo');
- ```
  */
 export function writeSandboxDeps(rootDir: string,): boolean {
   /**
-   Manifest text computed for this task.
+   Value used by this step.
    */
   const text = sandboxDepsText(rootDir,);
   if (text === null) {
@@ -89,176 +72,56 @@ export function writeSandboxDeps(rootDir: string,): boolean {
 }
 
 /**
- Write every generated BUILD file under a repository root.
+ Compare `sandbox-deps.json` with the manifest built from pnpm-lock.yaml.
 
  @param rootDir - repository root
 
- @returns generation summary
-
- @example
- ```ts
- writeBuilds({ rootDir: '/repo', },);
- ```
+ @returns whether a manifest was checked and each missing or differing file
  */
-export function writeBuilds({
+export function checkSandboxDeps({
   rootDir,
-  packagePath = null,
-  rootOnly = false,
-  rootBuildOnly = false,
 }: {
   readonly rootDir: string;
-  readonly packagePath?: string | null;
-  readonly rootOnly?: boolean;
-  readonly rootBuildOnly?: boolean;
-},): Generation {
-  /**
-   Generation value computed for this task.
-   */
-  const generation = generateRepository(rootDir,);
-  /**
-   RepoRoot value computed for this task.
-   */
-  const repoRoot = resolve(rootDir,);
-  /**
-   Whether only the root BUILD file is written.
-   */
-  const writesOnlyRootBuild = rootOnly || rootBuildOnly;
-  for (const [relativePath, text] of generation.files) {
-    if (writesOnlyRootBuild) {
-      if (relativePath !== 'BUILD') {
-        continue;
-      }
-    }
-    else if ((packagePath !== null) && (relativePath !== 'BUILD')
-      && (relativePath !== `${packagePath}/BUILD`)) {
-      continue;
-    }
-    /**
-     AbsolutePath value computed for this task.
-     */
-    const absolutePath = join(
-      repoRoot,
-      relativePath,
-    );
-    mkdirSync(
-      dirname(absolutePath,),
-      { recursive: true, },
-    );
-    writeFileSync(
-      absolutePath,
-      text,
-    );
-  }
-  if (!rootBuildOnly) {
-    writeSandboxDeps(repoRoot,);
-  }
-  return generation;
-}
-
-/**
- Compare every generated BUILD file with what stands on disk.
-
- @param rootDir - repository root
-
- @returns checked paths and differing paths
-
- @example
- ```ts
- checkBuilds({ rootDir: '/repo', },).differences;
- ```
- */
-export function checkBuilds({
-  rootDir,
-  packagePath = null,
-}: {
-  readonly rootDir: string;
-  readonly packagePath?: string | null;
 },): {
-  readonly generation: Generation;
   readonly checked: number;
   readonly differences: readonly string[];
 } {
   /**
-   Generation value computed for this task.
-   */
-  const generation = generateRepository(rootDir,);
-  /**
-   RepoRoot value computed for this task.
+   Value used by this step.
    */
   const repoRoot = resolve(rootDir,);
   /**
-   Differences value computed for this task.
+   Value used by this step.
+   */
+  const manifestText = sandboxDepsText(repoRoot,);
+  if (manifestText === null) {
+    return {
+      checked: 0,
+      differences: [],
+    };
+  }
+  /**
+   Value used by this step.
    */
   const differences: string[] = [];
   /**
-   Checked value computed for this task.
+   Value used by this step.
    */
-  let checked = 0;
-  for (const [relativePath, text] of generation.files) {
-    if ((packagePath !== null) && (relativePath !== 'BUILD')
-      && (relativePath !== `${packagePath}/BUILD`)) {
-      continue;
-    }
-    checked += 1;
-    /**
-     AbsolutePath value computed for this task.
-     */
-    const absolutePath = join(
-      repoRoot,
-      relativePath,
-    );
-    if (!existsSync(absolutePath,)) {
-      differences.push(`missing: ${relativePath}`,);
-      continue;
-    }
-    if (readFileSync(
-      absolutePath,
-      'utf8',
-    ) !== text) {
-      differences.push(`differs: ${relativePath}`,);
-    }
+  const manifestPath = join(
+    repoRoot,
+    'sandbox-deps.json',
+  );
+  if (!existsSync(manifestPath,)) {
+    differences.push('missing: sandbox-deps.json',);
   }
-  /**
-   Manifest text computed for this task.
-   */
-  const manifestText = sandboxDepsText(repoRoot,);
-  if (manifestText !== null) {
-    checked += 1;
-    /**
-     AbsolutePath value computed for this task.
-     */
-    const manifestPath = join(
-      repoRoot,
-      'sandbox-deps.json',
-    );
-    if (!existsSync(manifestPath,)) {
-      differences.push('missing: sandbox-deps.json',);
-    }
-    else if (readFileSync(
-      manifestPath,
-      'utf8',
-    ) !== manifestText) {
-      differences.push('differs: sandbox-deps.json',);
-    }
+  else if (readFileSync(
+    manifestPath,
+    'utf8',
+  ) !== manifestText) {
+    differences.push('differs: sandbox-deps.json',);
   }
   return {
-    generation,
-    checked,
+    checked: 1,
     differences,
   };
 }
-
-/**
- Print notices to standard error, one per line.
-
- @param notices - notices to print
-
- @returns nothing
- */
-export function printNotices(notices: readonly string[],): void {
-  for (const notice of notices) {
-    console.error(notice,);
-  }
-}
-
-//endregion Write and check

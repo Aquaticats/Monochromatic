@@ -1,13 +1,14 @@
 /**
- What `chromapm update` and `chromapm install` printed on the nights the daily update has to read, and the lines
- `mise` printed around them, kept apart from the tests that use them so the tests stay inside the file's line budget.
+ What `chromapm update` and `chromapm install` printed on the nights the daily update has to read, and the lines Pants
+ logged around them, kept apart from the tests that use them so the tests stay inside the file's line budget.
 
  These fixtures adapt reports captured in this worktree to the current program, task and lock names
  (`cargo build --release`), against a disposable folder holding a copy of this repository's `chromapm.plan.jsonc` and
  `chromapm.lock.json` (or a two-entry copy of them), with `HOME` and every `XDG` folder pointing inside that folder. The
  line beside each text says which run it was. Where a capture holds the plan's other lines, the text below keeps the ones
- that carry what a test needs and says so. The two `MISE_` texts are the exception to the `chromapm` rule: they are the
- lines `mise` itself printed around a task, and the doc of each names the `mise run` it was copied from.
+ that carry what a test needs and says so. The three Pants texts are the exception to the `chromapm` rule: they are the
+ lines Pants logged around a target, captured from a real run of `pants --no-pantsd export-codegen
+ //package/monorepo-task/core-exec:lint.types` on 2026-12-19, with its machine path replaced by the relative package path.
 
  @module
  */
@@ -101,25 +102,22 @@ export const INSTALL_REFUSED_PLAN_AHEAD: string = `chromapm: chromapm install co
   + `\`chromapm update <id>\` to see it on its own`;
 
 /**
- The line `mise` prints before a task's own output: the prefix it gives a task of the repository's root config, `//`, the
- task's name, and the command it runs, cut where the terminal it measured ran out of room.
-
- Adapted from a real `mise run chromapm:update` under mise 2026.11.14, the version installed on the machine the daily
- update runs on: a stand-in task of the same name, in a config holding `monorepo_root = true` as this repository's root
- config does, printed it uncut as `[//:chromapm:update] $ const { existsSync, readdirSync, statSync } = await
- import('node:fs');` on standard error, and the journal of the 2026-12-04 run holds the cut form below. The cut is mise's
- own: it shortens the echoed command to the width it measures, so both a cut line and an uncut one carry this prefix.
+ The line Pants logs when it starts a target, from the 2026-12-19 capture.
  */
-export const MISE_ECHO_OF_THE_UPDATE_COMMAND: string
-  = '[//:chromapm:update] $ const { existsSync, readdirSync, statSync } = await imp…';
+export const PANTS_LOG_START_OF_THE_UPDATE: string
+  = '11:02:54.41 [INFO] Starting: Running the `adhoc_tool` at package/monorepo-task/core-exec:lint.types';
 
 /**
- The sentence `mise` prints after that task, on standard error, when the task ended with a status other than 0: the
- update's own status `3` for a held tool reaches the step as this line and nothing else.
-
- Copied from the same two captures as `MISE_ECHO_OF_THE_UPDATE_COMMAND`; both hold it word for word.
+ The line Pants logs when it completes a target, from the 2026-12-19 capture.
  */
-export const MISE_SAYS_THE_UPDATE_TASK_FAILED: string = '[//:chromapm:update] ERROR task failed';
+export const PANTS_LOG_COMPLETED_UPDATE: string
+  = '11:02:55.41 [INFO] Completed: Running the `adhoc_tool` at package/monorepo-task/core-exec:lint.types (1.0s)';
+
+/**
+ The line Pants logs when it writes generated files, from the 2026-12-19 capture.
+ */
+export const PANTS_LOG_WRITING_GENERATED_FILES: string
+  = '11:02:55.41 [INFO] Writing generated files to dist/codegen';
 
 /**
  A refusal of the install step that is not the hold's echo: rows that could not be installed, verbatim from the same

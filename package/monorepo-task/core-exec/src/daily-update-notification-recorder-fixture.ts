@@ -30,7 +30,7 @@ export const RECORDER_VARIABLE = 'NESTED_WAYLAND_NOTIFICATION_RECORDER';
 const RECORDER_NAME = 'monochromatic-nested-wayland-session-notification-recorder';
 
 /**
- Where `mise run //package/nested-wayland-session/cli:build` (release) and the crate's tests (debug) leave it, under the
+ Where `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build` (release) and the crate's tests (debug) leave it, under the
  repository root, release first.
  */
 const RECORDER_BUILD_FOLDERS: readonly string[] = [
@@ -146,7 +146,7 @@ export async function findRecorder(repository: string,): Promise<string> {
   if (first === undefined) {
     throw new Error(
       `the notification recorder is not built (looked for ${candidates.join(', ',)}); build it with `
-        + `\`mise run //package/nested-wayland-session/cli:test\` or set ${
+        + `\`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:test\` or set ${
          RECORDER_VARIABLE}`,
     );
   }

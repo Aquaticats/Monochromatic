@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- Make-style dependency checker for mise tasks.
+ Make-style dependency checker for tasks.
  
  Checks staleness via file modification times and/or shell command probes,
  then runs the given command only when dependencies are stale.
@@ -23,16 +23,16 @@
  @example
  ```bash
  # File-based
- task-depends -s "src/*.ts" -o "dist/*.js" -- mise run build
+ task-depends -s "src/*.ts" -o "dist/*.js" -- node build.ts
  
  # Command-based output check (gate pattern)
  task-depends -o "sh:podman image exists img && echo Infinity || echo -Infinity" -- podman build .
  
  # Timestamp from command
- task-depends -s "sh:git log -1 --format=%ct" -o "dist/*.js" -- mise run build
+ task-depends -s "sh:git log -1 --format=%ct" -o "dist/*.js" -- node build.ts
  
  # Catch missing outputs in mixed lists with oldest strategy
- task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:..." -- mise run build
+ task-depends --output-time-strategy oldest -s "src/**" -o "dist/**" -o "sh:..." -- node build.ts
  ```
  */
 

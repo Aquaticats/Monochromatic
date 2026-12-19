@@ -23,22 +23,10 @@ extends = "format:oxlint"
 extends = "test:unit"
 depends = ["build"]
 
-[tasks."write:builds"]
-description = "Write or refresh Pants BUILD files for every package and the root"
-run = "node src/generate.ts --all --write"
-
-[tasks."write:root-builds"]
-description = "Write the root BUILD file and sandbox-deps.json without writing package BUILD files"
-run = "node src/generate.ts --write --root-only"
-
-[tasks."write:root-build"]
-description = "Write the root BUILD file without writing package BUILD files or sandbox-deps.json"
-run = "node src/generate.ts --write --root-build-only"
-
 [tasks."write:sandbox-deps"]
-description = "Write sandbox-deps.json from the lockfile without writing BUILD files"
+description = "Write sandbox-deps.json from the lockfile"
 run = "node src/generate.ts --write --sandbox-deps-only"
 
 [tasks."check:builds"]
-description = "Compare the Pants BUILD files with what the generator writes and fail naming each differing file"
-run = "node src/generate.ts --all --check"
+description = "Check sandbox-deps.json against pnpm-lock.yaml and fail naming a missing or differing file"
+run = "node src/generate.ts --check"

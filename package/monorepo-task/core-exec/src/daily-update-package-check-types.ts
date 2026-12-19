@@ -13,8 +13,8 @@
 export type CheckKind = 'rust' | 'typescript';
 
 /**
- One `mise` task as `mise tasks ls --all --json` lists it, reduced to the two things the checks are found by: its
- name and the commands it runs.
+ One Pants target as the task listing reads it, reduced to what the checks are found by: its task name, the command it
+ runs and the other tasks it depends on.
  */
 export type ListedTask = {
   /**
@@ -22,14 +22,17 @@ export type ListedTask = {
    */
   readonly name: string;
   /**
-   What the task runs: the shell it runs with and every line of its `run`, joined by newlines; empty for a task that
-   names none, such as one that only declares `depends`.
+   What the target runs, from its runnable and arguments joined together; empty for a target that names none.
    */
   readonly command: string;
+  /**
+   Task references of the other package targets this target depends on, each in the same task-name form as `name`.
+   */
+  readonly dependencies?: readonly string[];
 };
 
 /**
- One check of one package, run through the package's own `mise` task.
+ One check of one package, run through the package's own Pants target.
  */
 export type PackageCheck = {
   /**
@@ -41,7 +44,7 @@ export type PackageCheck = {
    */
   readonly kind: CheckKind;
   /**
-   Name of the package's `mise` task, for example `lint:clippy`.
+   Task name of the package's check, for example `lint:clippy`.
    */
   readonly task: string;
   /**
@@ -337,7 +340,7 @@ export type PackageSources = {
  */
 export type CheckEffects = {
   /**
-   Every task of every package, as `mise tasks ls --all --json` lists them (`//package/x/y:task`).
+   Every check and build target of every package, as the Pants target listing reads them (`//package/x/y:task`).
    */
   readonly listTasks: () => Promise<readonly ListedTask[]>;
   /**

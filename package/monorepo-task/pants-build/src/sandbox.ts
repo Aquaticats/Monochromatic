@@ -1,6 +1,5 @@
 /**
- Building `sandbox-deps.json` from pnpm-lock.yaml, and the root input metadata
- used by sandboxed Pants targets.
+ Builds `sandbox-deps.json` from pnpm-lock.yaml for the sandbox setup script.
 
  @module
  */
@@ -21,15 +20,6 @@ import {
   resolve,
 } from 'node:path';
 
-import {
-  NOT_A_GIT_CHECKOUT,
-  type TrackedPaths,
-  trackedPathKind,
-} from './tracked-files.ts';
-import type {
-  SandboxConfig,
-} from './types.ts';
-
 /**
  Direct dependencies of one pnpm-lock importer.
  */
@@ -49,9 +39,9 @@ type LockImporters = ReadonlyMap<string, ReadonlyMap<string, LockDependency>>;
 
  @returns unquoted value
  */
-function yamlScalar(raw: string): string {
+function yamlScalar(raw: string,): string {
   /**
-   Value of value.
+   Value used by this step.
    */
   const value = raw.trim();
   if ((value.startsWith("'",) && value.endsWith("'",))
@@ -64,7 +54,6 @@ function yamlScalar(raw: string): string {
   return value;
 }
 
-
 /**
  Parse the dependency names and versions of every importer in pnpm-lock.yaml.
 
@@ -75,29 +64,29 @@ function yamlScalar(raw: string): string {
 
  @returns importer dependencies keyed by importer path
  */
-export function parseLockImporters(text: string): LockImporters {
+export function parseLockImporters(text: string,): LockImporters {
   /**
-   Value of importers.
+   Value used by this step.
    */
   const importers = new Map<string, Map<string, LockDependency>>();
   /**
-   Value of importer.
+   Value used by this step.
    */
   let importer: string | null = null;
   /**
-   Value of inImporters.
+   Value used by this step.
    */
   let inImporters = false;
   /**
-   Value of kind.
+   Value used by this step.
    */
   let kind: string | null = null;
   /**
-   Value of dependency.
+   Value used by this step.
    */
   let dependency: string | null = null;
   for (const line of text.split('\n',)) {
-    if (line.startsWith('importers:')) {
+    if (line.startsWith('importers:',)) {
       inImporters = true;
       continue;
     }
@@ -108,13 +97,13 @@ export function parseLockImporters(text: string): LockImporters {
       break;
     }
     /**
-     Value of indent.
+     Value used by this step.
      */
     const indent = line.length
       - line.trimStart()
         .length;
     /**
-     Value of trimmed.
+     Value used by this step.
      */
     const trimmed = line.trim();
     if (trimmed === '') {
@@ -158,7 +147,7 @@ export function parseLockImporters(text: string): LockImporters {
     if ((indent === 8) && (dependency !== null)
       && trimmed.startsWith('version:',)) {
       /**
-       Version value computed for this task.
+       Value used by this step.
        */
       const version = yamlScalar(trimmed.slice('version:'.length,),);
       importers.get(importer,)
@@ -180,7 +169,7 @@ export function parseLockImporters(text: string): LockImporters {
  */
 function normalize(parts: readonly string[],): string {
   /**
-   Collected values in output order.
+   Value used by this step.
    */
   const out: string[] = [];
   for (const part of parts) {
@@ -200,19 +189,14 @@ function normalize(parts: readonly string[],): string {
  @param rootDir - repository root
 
  @returns manifest object, or null when the checkout has no lockfile
-
- @example
- ```ts
- buildSandboxManifest('/repo');
- ```
  */
 export function buildSandboxManifest(rootDir: string,): Record<string, unknown> | null {
   /**
-   Value of repoRoot.
+   Value used by this step.
    */
   const repoRoot = resolve(rootDir,);
   /**
-   Value of lockPath.
+   Value used by this step.
    */
   const lockPath = join(
     repoRoot,
@@ -222,14 +206,14 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     return null;
   }
   /**
-   Value of importers.
+   Value used by this step.
    */
   const importers = parseLockImporters(readFileSync(
     lockPath,
     'utf8',
   ),);
   /**
-   Value of packages.
+   Value used by this step.
    */
   const packages: Record<string, Record<string, unknown>> = {};
   for (const [packagePath, deps] of [...importers.entries()].toSorted(function compareImporters(
@@ -244,7 +228,7 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
   ) { return left[0]
     .localeCompare(right[0],); },)) {
     /**
-     Collected values in output order.
+     Value used by this step.
      */
     const out: Record<string, unknown> = {};
     for (const [name, info] of [...deps.entries()].toSorted(function compareDeps(
@@ -259,12 +243,12 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     ) { return left[0]
       .localeCompare(right[0],); },)) {
       /**
-       Value of version.
+       Value used by this step.
        */
       const version = info.version;
       if (version.startsWith('link:',)) {
         /**
-         Value of target.
+         Value used by this step.
          */
         const target = normalize([
           ...(packagePath === '.' ? [] : packagePath.split('/',)),
@@ -285,118 +269,4 @@ export function buildSandboxManifest(rootDir: string,): Record<string, unknown> 
     packages[packagePath] = out;
   }
   return { packages, };
-}
-
-/**
- Root configuration files Git tracks and tasks read.
-
- @param rootDir - repository root
-
- @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
-
- @returns repository-relative paths
- */
-export function existingRootInputs({
-  rootDir,
-  trackedPaths = NOT_A_GIT_CHECKOUT,
-}: {
-  readonly rootDir: string;
-  readonly trackedPaths?: TrackedPaths;
-},): string[] {
-  /**
-   Fixed root configuration files the generator names, never discovered from an ignored path.
-   */
-  const candidates = [
-    '.gitignore',
-    'oxlint.config.ts',
-    'unit_test_exempt_packages.json',
-    'pnpm-lock.yaml',
-    'pnpm-workspace.yaml',
-    '.browserslistrc',
-    'browserslist-data.lock.json',
-    'chromapm.lock.json',
-    'chromapm.plan.jsonc',
-    'mise.toml',
-    'pants.toml',
-  ];
-  return candidates.filter(function isRootInput(path: string,) {
-    if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
-      return trackedPaths.has(path,);
-    }
-    return existsSync(join(
-      rootDir,
-      path,
-    ),);
-  },);
-}
-
-/**
- Detect the root files and prebuilt tools sandboxed targets declare.
-
- @param rootDir - repository root
-
- @param trackedPaths - tracked paths from Git, or {@link NOT_A_GIT_CHECKOUT}
-
- @returns sandbox configuration
- */
-export function sandboxConfigFor({
-  rootDir,
-  trackedPaths = NOT_A_GIT_CHECKOUT,
-}: {
-  readonly rootDir: string;
-  readonly trackedPaths?: TrackedPaths;
-},): SandboxConfig {
-  /**
-   Value of setupPath.
-   */
-  const setupPath = 'package/monorepo-task/pants-build/src/sandbox-setup.ts';
-  /**
-   Value of extras.
-   */
-  const extras = existingRootInputs({
-    rootDir,
-    trackedPaths,
-  },);
-  /**
-   Value of hasManifest.
-   */
-  const hasManifest = trackedPathKind({
-    repoRoot: rootDir,
-    relativePath: 'pnpm-lock.yaml',
-    trackedPaths,
-  },) === 'file';
-  /**
-   Value of hasSetup.
-   */
-  const hasSetup = trackedPathKind({
-    repoRoot: rootDir,
-    relativePath: setupPath,
-    trackedPaths,
-  },) === 'file';
-  /**
-   Value of hasPrebuilt.
-   */
-  const hasPrebuilt = true;
-  /**
-   Value of hasOxlintHelpers.
-   */
-  const hasOxlintHelpers = (trackedPathKind({
-    repoRoot: rootDir,
-    relativePath: 'package/config/oxlint/src',
-    trackedPaths,
-  },) === 'directory')
-    && (trackedPathKind({
-      repoRoot: rootDir,
-      relativePath: 'package/oxlint-plugin',
-      trackedPaths,
-    },) === 'directory');
-  return {
-    enabled: hasManifest && hasSetup,
-    hasManifest,
-    hasSetup,
-    hasPrebuilt,
-    hasOxlintHelpers,
-    setupPath,
-    extras,
-  };
 }

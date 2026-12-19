@@ -5,10 +5,10 @@
  writing the shape again, so the control reads the file the packages inherit from: a template that stops running the
  build first, or that lets a failed build reach the type check, fails the control rather than passing a copy of it.
 
- mise's job count is left at its default here. `fixtureEnvironment` pins `MISE_JOBS=1`, which runs one task at a time and
- would let a template that starts both tasks at once record the build's steps first: measured on mise 2026.11.14,
- `run = [{ tasks = ["build", "lint:types"] }]` records both tasks' starts within a millisecond with mise's default job
- count, and records them one after the other under `MISE_JOBS=1`.
+ The task runner's job count is left at its default here. `fixtureEnvironment` pins its jobs variable to one, which
+ runs one task at a time and would let a template that starts both tasks at once record the build's steps first:
+ measured on the task runner 2026.11.14, `run = [{ tasks = ["build", "lint:types"] }]` records both tasks' starts
+ within a millisecond with the default job count, and records them one after the other under one job.
  @module
  */
 
@@ -57,7 +57,7 @@ export const GENERATING_TASK_NAME = 'generate';
 /**
  The exit status the fixture build ends with when a case asks for a failing build.
 
- A status no successful mise run shares, so a template that swallows the build's failure cannot look like a build that
+ A status no successful task run shares, so a template that swallows the build's failure cannot look like a build that
  succeeded.
  */
 export const BUILD_FAILURE_STATUS = 3;
@@ -377,7 +377,7 @@ export async function runBuildAndLintTypesFixture({
    */
   const root = await realpath(directory.path,);
   /**
-   The mise executable both the listing and the runs use, resolved once.
+   The task-runner executable both the listing and the runs use, resolved once.
    */
   const mise = await resolveMise();
   /**
@@ -430,15 +430,16 @@ export async function runBuildAndLintTypesFixture({
   /**
    The environment keeps mise's state, home and trust inside the fixture, so no outer configuration is read.
    */
+  /**
+   The environment keeps the task runner's state inside the fixture, without pins on its job count: the default job
+   count is what a caller gets, and one job runs the runs one after the other and would hide a template that starts
+   both tasks at once.
+   */
   const environment = fixtureEnvironment({
     root,
     mise,
+    pinRunnerJobs: false,
   },);
-  /**
-   mise's default job count is what a caller gets; one job runs the runs one after the other and would hide a template
-   that starts both tasks at once.
-   */
-  delete environment.MISE_JOBS;
   environment.FIXTURE_BUILD_WORK_MS = String(BUILD_WORK_MS,);
   if (buildFails) environment.FIXTURE_BUILD_STATUS = String(BUILD_FAILURE_STATUS,);
   /**

@@ -136,7 +136,7 @@ const HOLD_RECORD = `${REPOSITORY}/.cache/chromapm-daily-update-holds.json`;
  The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
  those steps left.
  */
-const TAIL_FIRST_COMMAND_LABEL = 'mise run catalog:tighten';
+const TAIL_FIRST_COMMAND_LABEL = 'pants --no-pantsd export-codegen //:catalog.tighten';
 
 //endregion The repository the night ran in
 
@@ -405,7 +405,7 @@ function scriptedNight({
       // What the group's tail found when its first command started, which is the lock the step before it left behind.
       if (command.label === TAIL_FIRST_COMMAND_LABEL)
         world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
-      if (command.label === 'mise run chromapm:update') {
+      if (command.label === 'pants --no-pantsd export-codegen //:chromapm.update') {
         world.files.set(`${REPOSITORY}/chromapm.lock.json`, 'lock-after',);
         return Promise.resolve({
           exitCode: 0,
@@ -415,7 +415,7 @@ function scriptedNight({
           outputTail: '',
         },);
       }
-      else if (command.label === 'mise run deps:update') {
+      else if (command.label === 'pants --no-pantsd export-codegen //:deps.update') {
           /**
            The resolution the update asks pnpm for: the newest the declarations allow, never the lock's version.
            */
@@ -428,7 +428,7 @@ function scriptedNight({
           outputTail: resolution.output,
         },);
       }
-      else if (command.label === 'mise exec -- cargo-shadow update') {
+      else if (command.label === 'launcher exec -- cargo-shadow update') {
         world.files.set(`${REPOSITORY}/package/a/Cargo.lock`, 'cargo-lock-after',);
         return Promise.resolve({
           exitCode: 0,
@@ -456,7 +456,7 @@ function scriptedNight({
           outputTail: '',
         },);
       }
-      else if (command.label === 'mise exec -- pnpm install') {
+      else if (command.label === 'launcher exec -- pnpm install') {
           /**
            The plain install: the lock's version stays when it satisfies the declarations, and the declarations are
            re-recorded next to it.
@@ -470,7 +470,7 @@ function scriptedNight({
           outputTail: resolution.output,
         },);
       }
-      else if (command.label === 'mise exec -- pnpm install --frozen-lockfile') {
+      else if (command.label === 'launcher exec -- pnpm install --frozen-lockfile') {
           /**
            The catalog value the lock records.
            */
@@ -564,7 +564,7 @@ function toldOf(world: World,): string {
 
  @example
  ```ts
- holdSentenceOf(world); // 'dependency locks: `mise run deps:update` met a version conflict, ...'
+ holdSentenceOf(world); // 'dependency locks: `pants --no-pantsd export-codegen //:deps.update` met a version conflict, ...'
  ```
  */
 function holdSentenceOf(world: World,): string {

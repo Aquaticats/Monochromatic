@@ -26,7 +26,7 @@ const OWNED_PACKAGE = 'package/fixture/owned';
 /**
  Valid TOML spellings of a package's own `test` task that the root aggregate must read as ownership.
  */
-const OWNED_MISE_TOML_SPELLINGS = [
+const OWNED_TASK_FILE_SPELLINGS = [
   {
     name: 'an inline table',
     toml: 'tasks.test = { run = "node owned-suite.ts" }\n',
@@ -42,7 +42,7 @@ await describe({
   concurrency: 1,
   timeout: 180_000,
   children: [
-    ...OWNED_MISE_TOML_SPELLINGS.map(function spellingCase(spelling,) {
+    ...OWNED_TASK_FILE_SPELLINGS.map(function spellingCase(spelling,) {
       return it({
         name: `keeps ownership of its unit files when mise.toml writes the test task as ${spelling.name}`,
         fn: async (): Promise<void> => {
