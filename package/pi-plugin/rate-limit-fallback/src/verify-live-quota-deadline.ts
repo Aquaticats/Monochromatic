@@ -17,7 +17,7 @@
  what it writes. Every line names a member, a round, the milliseconds it took and how the read ended: no header, key or token is
  read here or written anywhere.
 
- Run it with `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`.
+ Run it with `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:verify.quota-deadline`.
  */
 
 import { appendFile, } from 'node:fs/promises';

@@ -81,7 +81,7 @@ const PACKAGE_ROOT_HOPS = [
 /**
  The task a person runs to write this file.
  */
-const WRITING_TASK = 'mise run //package/pi-plugin/neuralwatt:generate:pi-default-limits';
+const WRITING_TASK = 'pants --no-pantsd export-codegen //package/pi-plugin/neuralwatt:generate.pi-default-limits';
 
 //endregion Layout
 

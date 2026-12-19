@@ -409,7 +409,7 @@ not a gap to fill.
 
 Record the duplicate in the doc:
 link the existing issue,
-and when there is additive content keep the drafted comment the same way the draft issue is kept (in a `~~~md` fence,
+and when there is additive content keep the drafted comment the same way the draft issue is kept (in a fenced block,
 ready to post).
 When there is nothing to add,
 say so explicitly so a future session does not re-derive the same empty comment.
@@ -800,7 +800,12 @@ Keep the draft whatever the decision:
 when all six constraints hold it is fileable as-is,
 and when they do not it stays as an auditable record a future session can re-evaluate if upstream signal changes.
 Mark it "do not file as-is" only in that second case.
-Wrap the draft body in a `~~~md` fence so the future filer can copy it cleanly.
+Wrap the draft body in a fence so the future filer can copy it cleanly.
+
+TKM:
+Write an upstream draft in the markup its tracker renders,
+as an issue already filed there shows,
+and fence it `~~~text` when that markup is not Markdown.
 
 DLK:
 Every source claim in the draft body carries its own selection link

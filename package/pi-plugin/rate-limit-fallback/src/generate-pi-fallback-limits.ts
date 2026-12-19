@@ -122,7 +122,7 @@ class PiFallbackLimitsError extends Error {
 /**
  What to run, which every refusal of this step ends with.
  */
-const RUN_THIS = `Run mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits from a checkout whose workspace dependencies are installed.`;
+const RUN_THIS = `Run pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:generate.pi-fallback-limits from a checkout whose workspace dependencies are installed.`;
 
 /**
  One refusal, worded so a reader knows what moved and what to run.

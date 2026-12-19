@@ -17,11 +17,18 @@ use crate::args::{
     Cli,
     Command,
     UserCommand,
+    WatchServiceCommand,
 };
 /// Imports `resolve_repository` from `crate::discover`.
 use crate::discover::resolve_repository;
 /// Imports `production_registry` from `crate::kinds`.
 use crate::kinds::production_registry;
+/// Imports the watch service install from `crate::watch_service`.
+use crate::watch_service::{
+    default_unit_directory,
+    install_and_report,
+    watch_binary,
+};
 /// Imports `ClientOptions`,
 /// `connect` from `monochromatic_file_enforcer::client`.
 use monochromatic_file_enforcer::client::{
@@ -320,6 +327,9 @@ pub fn dispatch(
         Ok(pair) => pair,
         Err(error) => return usage_failure(sink, &error),
     };
+    if let Command::WatchService(subcommand) = &cli.command {
+        return dispatch_watch_service(&root, subcommand, sink);
+    }
     let endpoint = match repository_endpoint(&root) {
         Ok(endpoint) => endpoint,
         Err(error) => return usage_failure(sink, &error),
@@ -383,6 +393,52 @@ pub fn dispatch(
             );
         }
         _ => return EXIT_USAGE,
+    }
+}
+
+/// What:
+///  Run a `watch-service` subcommand for the repository the config names.
+/// Why:
+///  The service unit names that repository and the checkout's installed executable;
+/// building no server endpoint keeps the install from touching the runtime directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function dispatchWatchService(repository: string, command: WatchServiceCommand, sink: EventSink): number
+/// ```
+fn dispatch_watch_service(
+    repository: &Path,
+    subcommand: &WatchServiceCommand,
+    sink: &mut dyn EventSink,
+) -> i32 {
+    match subcommand {
+        WatchServiceCommand::Install {
+            no_enable,
+            unit_directory,
+            binary,
+        } => {
+            let units = match unit_directory {
+                Some(chosen) => match absolute_path(chosen) {
+                    Ok(resolved) => resolved,
+                    Err(error) => return usage_failure(sink, &error),
+                },
+                None => default_unit_directory(),
+            };
+            let executable = match binary {
+                Some(chosen) => match absolute_path(chosen) {
+                    Ok(resolved) => resolved,
+                    Err(error) => return usage_failure(sink, &error),
+                },
+                None => watch_binary(repository),
+            };
+            return install_and_report(
+                repository,
+                &executable,
+                &units,
+                !*no_enable,
+                sink,
+            );
+        }
     }
 }
 

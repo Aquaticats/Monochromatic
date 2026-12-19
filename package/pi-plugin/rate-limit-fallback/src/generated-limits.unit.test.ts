@@ -389,7 +389,9 @@ await describe({
         ],);
         expect(run.exitCode,).toBe(1,);
         expect(run.stderr,).toContain('cannot ask the installed Pi',);
-        expect(run.stderr,).toContain('Run mise run //package/pi-plugin/rate-limit-fallback:generate:pi-fallback-limits',);
+        expect(run.stderr,).toContain(
+          'Run pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:generate.pi-fallback-limits',
+        );
         expect(run.stdout,).toBe('',);
         // One line: the step's own refusal carries no stack, and a defect would still show one.
         expect(run.stderr.trim()
