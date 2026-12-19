@@ -310,6 +310,14 @@ and a stopped run names the last task it started.
   Only the task body decides:
   a description or usage that names `--write` or `--fix`
   does not make a read-only default run a writer.
+  A task whose package manifest declares `pants.tasks.<task>.outputs`
+  is a writer too:
+  its declared paths or globs are excluded from the package `:sources`
+  and from the package invalidation entries,
+  the task runs in the workspace with session scope and no invalidation list,
+  and a sequence that runs a writer becomes a writer itself.
+  The declaration covers tracked files a task rewrites in the checkout
+  and a product file the task leaves in the package.
   Builds,
   watch builds,
   Cargo packages,
@@ -431,6 +439,14 @@ and a stopped run names the last task it started.
   while real commands and quoted text stay part of the scan.
   A package uses these declarations instead of adding to the generator's fixed
   root configuration list.
+  `outputs: ["questions/current.html", "questions/evidence/gboard-*"]`
+  declares package-relative paths or globs the task writes in the checkout,
+  marks the task as a writer,
+  excludes the declared outputs from package `sources` and package invalidation entries,
+  and refuses a non-list,
+  non-string,
+  absolute or parent-traversing entry with a message naming the task;
+  a trailing slash means the folder's `**` files.
 - `extra_env_vars` passes `PATH`,
   `HOME`,
   `CARGO_HOME` and `RUSTUP_HOME` from the
@@ -698,8 +714,12 @@ The four packages of the remaining host-tool retry are committed too:
 declares `bun` for `test:unit`,
 and `package/pi-plugin/openai-fast` keeps `install:global`,
 `verify:live` and `verify:installed` manual,
-with the leading environment assignment of `verify:installed` now expressed by
-the generator.
+declares the repository Mise environment names for those three tasks,
+and defines the live verification body once as the package
+`verify_live_script` variable that `verify:installed` runs directly with
+`PI_OPENAI_FAST_VERIFY_INSTALLED=1` in its task environment instead of a nested
+`mise run`,
+so all three manual probes match.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
@@ -788,6 +808,41 @@ and the GUI,
 host-tool and nested compositor targets use the host-tool route.
 `package/terminal/app` and `package/ide/app` now call `mise run` instead of
 `task-run` from their task mirrors.
+
+The package cut over by the declared workspace outputs step is committed too:
+`package/kwin/key-helper`.
+Its comparison matched 15 compared tasks with 0 unsupported and 0 mismatched:
+`build:generate` declares `kwin-script/contents/code/main.js` and `sea` declares
+`key-helper-service` as outputs,
+so both run as workspace session writers with those paths excluded from package
+sources and invalidation entries;
+`lint` runs `build:js:node`,
+`lint:oxlint` and `lint:types` in order in the
+workspace;
+`test:unit` runs from the root `.gitignore` without repository Git metadata;
+`sea` and `binary` leave the same `key-helper-service` product in the package
+with its path masked in `pants-compare.json`;
+the manual `run`,
+`run:dev` and `install` targets stay tagged manual.
+
+The package cut over by the declared outputs mechanism for the design pages
+is committed too:
+`package/music-player/design`.
+Its comparison matched 61 compared tasks with 0 unsupported and 0 mismatched:
+every generated question page and the Gboard evidence files are declared
+outputs of their build and verify tasks,
+so those tasks run as workspace session writers with the output paths excluded
+from package sources and invalidation entries;
+the browser and image tools resolve through
+`//:agent-browser`,
+`//:fc-match` and
+`//:magick` system binary targets;
+`evidence:gboard` exits 1 in both arms because
+`MUSIC_PLAYER_GBOARD_INPUT` is unset;
+and a focused rerun of `test:offline-pages:render` with a short home folder
+matched 1 compared task with 0 differing files,
+after the full run's long container home made its browser session socket path
+exceed the limit in both arms.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -940,21 +995,7 @@ non-deterministic:
   It needs `install` manual,
   workspace and session,
   and `check:installed` workspace and session.
-- `package/kwin/key-helper`:
-  `install`,
-  `run` and `run:dev` are manual;
-  `run` and `run:dev` declare `DBUS_SESSION_BUS_ADDRESS` passthrough,
-  and their probe differs in `PATH`,
-  `MISE_*` and ambient Beam variables,
-  and `run:dev` also records the task-run mise handover command,
-  `build` and tasks depending on it time out because the workspace step
-  rewrites `kwin-script/contents/code/main.js` and Pants retries
-  `Filesystem changed during run`,
-  its `test:unit` is declared workspace and session because it walks up to the
-  repository `.git`,
-  and `sea` and `binary` write `key-helper-service` without a declared output,
-  so the Pants sandbox discards it.
-- `package/mutation-test/cli-cargo-mutants`:
+- `package/mutation-test/cli-cargo-mutants`: 
   the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
   `MUT_ROOT`,
   `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
@@ -1304,21 +1345,11 @@ packages, and their `BUILD` files are committed.
 
 ## Packages of the second browser, emulator and media step still on `task-run`
 
-These packages stay on `task-run` because the generator cannot express the
-route of the plan's step 10 for them yet,
-or,
-for `package/ssg/aquati.cat`,
-because the probe comparison of its publish
-targets still differs;
+`package/ssg/aquati.cat` stays on `task-run`
+because the probe comparison of its publish targets still differs;
 the generator source is not this step's to change.
-Their `BUILD` files are not committed.
+Its `BUILD` file is not committed.
 
-- `package/music-player/design`:
-  `test:offline-pages:render` starts `agent-browser` and the cover validation
-  calls `magick` from Node bodies;
-  the generator emits no `system_binary` target for either and runs the
-  read-only tasks in the sandbox with `cache_scope="success"`,
-  not in the browser route's workspace environment with session scope.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,

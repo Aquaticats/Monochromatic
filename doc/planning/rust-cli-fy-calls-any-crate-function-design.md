@@ -2,15 +2,17 @@
 
 Status:
 design proposal revised 2026-12-19T04:42:13+00:00,
-unapproved and non-final.
-Nothing in this proposal is built.
+accepted by the owner on 2026-12-19,
+with the thirteen answers recorded in [the decision record][decision],
+in sections "The owner's answers on the Rust cli-fy design" and "Building it".
+Nothing in this proposal is built yet.
 The owner's earlier answer
 ([the decision record][decision]) accepted the shape and named two ways to compile a call,
 "on top of Cargo scripts or rust-script".
 This revision answers the reviewer's findings,
 keeps facts,
 assumptions and limits apart,
-and puts every user-facing choice to the owner in "Questions for the owner".
+and records the questions that the owner has since answered in "Questions for the owner".
 Pi writer wrote this revision;
 the checks it ran and their results are in "Measurements on this machine".
 
@@ -37,6 +39,13 @@ What this proposal recommends to the owner:
   and delete it only by an explicit user action or `--clear-cache`;
 - live at `package/fy/cli-rust` as Cargo package `monochromatic-rust-cli-fy` with binary `rust-cli-fy`.
 
+The owner's answers accepted the rest of this summary and overruled four details:
+answer 5 awaits async futures on the called crate's own locked Tokio when it depends on Tokio
+and on a standard-library executor otherwise,
+answer 7 also searches this repository for a bare crate name,
+answer 9 puts generated entries in the called crate's target directory,
+and answer 13 adds `cargo_metadata` and `rustdoc-types` to `rust-catalog.toml`.
+
 What this proposal does not recommend:
 - `rust-script` is one of the owner's named forms,
   but its cache freshness check ignores path-dependency source changes and
@@ -46,10 +55,11 @@ What this proposal does not recommend:
   and has an ordinary `Cargo.lock` beside its manifest,
   at a measured repeated-call cost of about 10 ms more than Cargo script.
 
-How the owner responds:
-answer each numbered question in "Questions for the owner" by naming the option chosen,
-or by quoting the sentence to veto.
-No implementation starts until the owner accepts the design.
+How the owner responded:
+on 2026-12-19 the owner answered every numbered question in "Questions for the owner" by naming the option chosen,
+recorded in [the decision record][decision],
+and chose "Build now" after those answers.
+The sections whose recommendation an answer overruled name that answer where they stand.
 The measurement harness and raw output are committed beside this proposal in
 [the measurement record][measurement-output].
 
@@ -68,6 +78,9 @@ rust-cli-fy package/fs-id/core-rust/Cargo.toml resolve_fs_id /
 ```
 The proposal leaves the called crate untouched.
 It writes only generated entries in a cache directory and build output inside those entries.
+The owner's answer 9 overruled that cache location:
+generated entries live in the called crate's target directory,
+the folder `cargo metadata` names.
 
 ## Concepts the design rests on
 
@@ -206,6 +219,13 @@ Facts from compiled probes on this machine:
   which breaks a path or string whose text is `42`.
   JSON for structs also needs a `serde` or `serde_json` dependency in every generated program.
 
+The owner's answer 5 overruled the standard-library-only recommendation for async functions:
+a future is awaited on a Tokio runtime from the called crate's own locked Tokio
+when Tokio is among its dependencies,
+and on a small standard-library executor otherwise;
+a function that is not async is called outside any runtime.
+That design is not prototyped yet.
+
 Limits and assumptions:
 - The word converter cannot call generic functions,
   methods,
@@ -256,6 +276,8 @@ Facts verified on this machine:
   (`package/cargo-shadow/cli/README.md:132-134`).
   A generated directory under a user cache is therefore outside the shadow's
   policy check unless the tool copies and checks the called crate's lock itself.
+  The owner's answer 9 puts the generated entry in the called crate's target directory instead of a user cache,
+  and the tool still copies and checks the called crate's lock itself.
 
 Design consequences:
 - Never trust a tool-computed source hash to decide freshness.
@@ -397,6 +419,12 @@ eviction and platform paths:
 - A per-entry file lock around writing and building avoids two callers overwriting the same generated source.
   Cargo already locks its target directory for build output.
 
+The owner's answer 9 overruled the per-user cache recommendation for this location:
+entries live in the called crate's target directory,
+the folder `cargo metadata` names;
+a crate already built there lends its compiled dependencies to the first call,
+and `cargo clean` removes the tool's entries with it.
+
 ### Where the package would live
 
 Facts and naming rules:
@@ -458,6 +486,13 @@ How it works:
   the tool should accept Cargo's network options rather than hard-code one.
 - Overwrite `call.rs` when the function or arguments' generated code changes;
   Cargo reuses the build artifacts of the called crate and its dependencies.
+
+The owner's answers modified this option in four places:
+generated entries live in the called crate's target directory (answer 9),
+an async future awaits on the called crate's own locked Tokio when it is a dependency
+and on a small standard-library executor otherwise (answer 5),
+a bare package name also searches this repository (answer 7),
+and the tool adds `cargo_metadata` and `rustdoc-types` to `rust-catalog.toml` (answer 13).
 
 Dependencies:
 - Tool:
@@ -549,6 +584,13 @@ How it works:
   and always invoke `cargo build --locked` before running the binary in `target/debug/cli_fy_call`.
   The measured prototype passed `--offline`.
 - Use the library target name from `cargo metadata`.
+
+The owner's answers overruled parts of this option too:
+answer 5 awaits async futures on the called crate's own locked Tokio when it is a dependency
+and on a small standard-library executor otherwise,
+answer 9 puts entries in the called crate's target directory,
+and answer 13 adds `cargo_metadata` and `rustdoc-types` to `rust-catalog.toml`.
+Answer 1 chose Option 1 over this option.
 
 Dependencies:
 - Tool:
@@ -677,6 +719,8 @@ Dependencies:
   nightly `cargo rustdoc` with `-Z unstable-options --output-format json`,
   and a rustdoc JSON parser (`serde_json` and local structs,
   or a new `rustdoc-types` crate).
+  The owner's answer 13 settled the parser choice by adding `rustdoc-types` and `cargo_metadata` to `rust-catalog.toml`,
+  and answer 1 chose Option 1 over this option.
 - Generated dispatcher:
   `std` plus the called crate and all conversion code generated for selected functions.
 - Toolchains:
@@ -1141,9 +1185,17 @@ Miri is absent:
 
 ## Questions for the owner
 
+All thirteen questions were answered by the owner on 2026-12-19 in the question tool;
+the answers are recorded in
+[the decision record][decision] under "The owner's answers on the Rust cli-fy design" and "Building it".
+The owner also chose "Build now" after those answers.
 Each question settles one choice.
 Options are ranked best first for the job,
 with the reason for each adjacent pair.
+Answers 5,
+7,
+9 and 13 chose an option other than the marked recommendation,
+and each of those sections names the answer where it stands.
 
 ### Question 1: How should a call be compiled
 
@@ -1332,6 +1384,14 @@ Options:
 
 ### Question 5: How should async functions be handled
 
+Answered by answer 5,
+which chose "Tokio if crate uses it (Recommended)" and overruled this proposal's recommendation of option 1:
+a future is awaited on a Tokio runtime from the called crate's own locked Tokio
+when Tokio is among its dependencies,
+and on a small standard-library executor otherwise;
+a function that is not async is called outside any runtime.
+That design is not prototyped yet.
+
 Options:
 
 1. Await futures with a standard-library executor (Recommended):
@@ -1393,6 +1453,11 @@ Options:
    It ranks last because its list can disagree with the compiler.
 
 ### Question 7: How should a call find its crate
+
+Answered by answer 7,
+which chose "Also search repo by name" and overruled this proposal's recommendation of option 1:
+a bare package name is found across this repository,
+a search the proposal measured at about 160.8 ms a call without an index.
 
 Options:
 
@@ -1456,6 +1521,12 @@ Options:
    It ranks last because the measured CLI call latency favors debug and the release cost was not measured.
 
 ### Question 9: Where should generated entries and builds be cached
+
+Answered by answer 9,
+which chose "Called crate's target" and overruled this proposal's recommendation of option 1:
+the folder is the one `cargo metadata` names,
+a crate already built there lends its compiled dependencies to the first call,
+and `cargo clean` removes the tool's entries with it.
 
 Options:
 
@@ -1585,6 +1656,11 @@ Options:
 
 ### Question 13: Which dependencies may the tool use
 
+Answered by answer 13,
+which chose "Add cargo_metadata + rustdoc-types" and overruled this proposal's recommendation of option 1:
+both crates enter `rust-catalog.toml` through the repository's dependency vetting,
+and `rustdoc-types` has to match the format version of the nightly rustdoc it reads.
+
 Options:
 
 1. Only crates already in `rust-catalog.toml` (Recommended):
@@ -1644,7 +1720,8 @@ they are details the tool owns unless the owner vetoes them.
 
 ## What remains open and what was not measured
 
-- The owner's answers to the questions in "Questions for the owner".
+- Implementation of the accepted answers,
+  built in pieces starting with the plain-word call end to end as the decision record's "Building it" records.
 - No implementation exists;
   generated sources,
   cache keys and diagnostics are proposed or prototyped,

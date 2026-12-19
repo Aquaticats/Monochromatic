@@ -157,13 +157,19 @@ A running guest is unaffected,
 but one opened again later,
 or copied while shut off,
 reads the new template's bytes under its old changes.
-Fixed in the merge `186cc0039c9` (2026-12-18T22:27:02-05:00):
-`mvm update` now keeps a template a guest's disk is an overlay on,
-renews everything else,
-and ends with an error naming each kept template and its guests,
-using the header check this design added
-(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`).
-Per-build names were not adopted for those images.
+That was first fixed in the merge `186cc0039c9` (2026-12-18T22:27:02-05:00)
+by keeping each template a guest's disk named and ending with an error.
+The owner replaced that on 2026-12-19 with dated template names:
+`mvm update` bakes a new dated template for every Linux and Windows image,
+new guests use the newest,
+and an old template is removed once no guest's disk names it,
+with the same header check
+(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`)
+keeping any template a disk names or may name,
+and keeping every old template when a disk cannot be read.
+An undated template an earlier mvm baked
+(`template-<image>.qcow2`) counts as the oldest and is removed the same way
+(`package/mvm/cli/src/fixed-image-templates.ts`).
 
 Correction:
 the first round of questions listed `run` among the commands Windows guests have.
@@ -504,6 +510,65 @@ and which template a create uses.
 ## Questions still open
 
 - None for the owner.
+
+## What the owner decided on 2026-12-19
+
+Answered in the question tool after the fourth round:
+
+- ReactOS memory:
+  "3 GiB by default (Recommended)".
+  A ReactOS guest made without `--memory` gets 3 GiB,
+  so its network works and it gets the USB tablet;
+  a create may still ask for more,
+  and mvm then says the network will not work.
+- ReactOS clone:
+  "Keep refusing (Recommended)".
+- `mvm update`:
+  "Dated template names (Recommended)".
+  Linux and Windows templates get dated names,
+  new guests use the newest,
+  and an old template is removed once no guest disk uses it,
+  replacing the keep-and-error behaviour merged on 2026-12-18.
+- Upstream drafts:
+  "Prepare the strongest".
+  The drafts that pass the most filing checks are prepared,
+  each with a public reproduction,
+  for the owner to review and post;
+  nothing is posted for the owner.
+
+A fourth round,
+from 2026-12-19T04:09:54+00:00 to 2026-12-19T04:36:47+00:00,
+checked what the reviewer of the work asked:
+
+- The disk reader the template guards trust named the one guest whose real overlay is on the ReactOS template,
+  and no guest for a template not on the machine.
+- A default ReactOS guest (8 GiB) had no network:
+  `ipconfig` listed no adapter,
+  `ping 10.0.2.2` failed with error 1231,
+  and `nslookup` failed with `WSAENETUNREACH`.
+  A 3 GiB guest had `10.0.2.15` and its pings answered,
+  so the VirtIO network driver is there and the cause is the same buffers above 4 GiB.
+- A guest made with `--network none` or `--screen off` never had its agent answer:
+  without the video card,
+  the VirtIO serial controller moved from slot 5 to slot 4.
+  Each ReactOS device now carries the slot it had in a guest with every device
+  (`package/mvm/cli/src/reactos-device-slots.ts`).
+  With that,
+  `--network none` worked,
+  and `--screen off` still never answered,
+  so `--screen off` is now refused for ReactOS;
+  why a ReactOS guest without a video card never answers is not established.
+
+A fifth round,
+from 2026-12-19T05:28:14+00:00 to 2026-12-19T05:30:20+00:00,
+checked the 3 GiB default the owner chose:
+a ReactOS guest made without `--memory` got 3072 MiB and the USB tablet,
+`ipconfig` showed `10.0.2.15`,
+the gateway answered,
+`nslookup example.com` resolved,
+and its screen showed the desktop with no hardware wizard;
+one made with `--memory 8` printed that its network and USB devices will not work
+and got no tablet.
 
 ## Troubleshooting records
 

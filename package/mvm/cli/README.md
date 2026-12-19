@@ -514,6 +514,10 @@ on every backend,
 for `mvm run`,
 and for the MCP tools,
 and that backend's own order picks among the sizes that fit.
+A ReactOS guest is the one exception:
+it is given 3 GiB,
+because its devices reach no memory above 4 GiB
+(see [ReactOS guests](#reactos-guests)).
 The owner decided that on 2026-11-28
 (`doc/decision/mvm-gains-an-ovhcloud-backend-billed-by-the-second.md`,
 "A create without the numbers gets 4 vCPUs and 8 GiB"):
@@ -2148,8 +2152,9 @@ which is why `mvm --backend libvirt exec dev-01 -- uname -a` needs no second tho
   and a command a signal ended reports 128 plus the signal number.
   The file is written when an image's template is baked,
   so a template baked by an earlier mvm keeps the default
-  until it is baked again with `mvm update`,
-  or by deleting `~/.cache/mvm/images/template-ubuntu.qcow2` once no running guest's disk is backed by it.
+  until a newer dated template is baked with `mvm update`,
+  which new guests use,
+  or an old template file is deleted once no running guest's disk is backed by it.
   `doc/troubleshooting/mvm-guest-agent-forgets-a-long-commands-result.md` in the repository root holds the readings,
   the source lines,
   and what the setting cannot do.
@@ -2305,7 +2310,10 @@ Each image is downloaded once and cached in `~/.cache/mvm/images/`,
 which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
 A per-image template with qemu-guest-agent pre-installed is baked on first use,
 beside the image it was made from,
-such as `template-ubuntu.qcow2` and `template-fedora.qcow2`.
+under a dated name such as `template-ubuntu-<date>.qcow2` and `template-fedora-<date>.qcow2`.
+A new guest uses the newest template of its image.
+An undated `template-ubuntu.qcow2` an earlier mvm baked is used when it is the only one,
+and it counts as the oldest beside dated ones.
 
 These are the files mvm can make again,
 so they sit in the account's cache folder:
@@ -2328,17 +2336,15 @@ name,
 and the next run downloads or bakes it again instead of taking a partial
 file for a complete image.
 `mvm update` applies that same rule to replacements:
-it downloads the new base
-image and bakes the new template beside the cached ones and renames each into
-place only when whole,
+it downloads the new base image and bakes a new dated template beside the cached
+ones and renames each into place only when whole,
 so an update that fails or is interrupted leaves the cached images and
 templates that were there working.
-A template a guest's disk is an overlay on is kept,
-because replacing it would change the data under that guest:
-`mvm update` renews everything else,
-then ends with an error naming each kept template and its guests,
-and the next `mvm update` after those guests are destroyed renews it.
-A disk under the machines folder that cannot be read keeps every template the same way.
+New guests use the newest dated template.
+An older template is removed once no guest's disk names it as its backing file,
+so an update renews every image even while guests use an older template,
+and a template a guest's disk names is kept without error.
+A disk under the machines folder that cannot be read keeps every older template.
 A Windows template bake also stops when an installer or service command in the
 guest exits with a failing status,
 rather than saving a template without
@@ -2360,16 +2366,20 @@ and the guest's SELinux stays enforcing.
 
 The drop-in lives in the template,
 so a template baked by an earlier mvm keeps the confined agent.
-Bake it again once no running guest's disk is backed by it:
+`mvm update` bakes a new dated `template-fedora-<date>.qcow2`,
+which new Fedora guests use at once;
+each older template is removed once no running guest's disk is backed by it.
+To bake only Fedora again, delete its template files once no running guest's disk
+is backed by any of them:
 
 ```sh
 # package/mvm/cli/README.md
-rm ~/.cache/mvm/images/template-fedora.qcow2
+rm --force ~/.cache/mvm/images/template-fedora-*.qcow2 ~/.cache/mvm/images/template-fedora.qcow2
 ```
 
-The next `mvm create --image fedora` bakes it again.
-Do not delete or replace that file while a Fedora guest created from it runs:
-those disks use it as their qcow2 backing file.
+The next `mvm create --image fedora` bakes a new dated one.
+Do not delete or replace a template while a Fedora guest created from it runs:
+its disk uses that file as its qcow2 backing file.
 A custom template of another SELinux distro needs the same drop-in by hand;
 see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
 
@@ -2423,6 +2433,14 @@ and none is removed when any such disk cannot be read.
 
 The guest runs 64-bit ReactOS,
 which runs 64-bit programs only.
+It gets 3 GiB of memory unless its create asks for more,
+a default the owner chose on 2026-12-19:
+with more,
+ReactOS hands its network,
+IDE and USB devices buffers above 4 GiB that they cannot reach,
+so its network does not work,
+and the create says so
+(`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md` in the repository root).
 Its disk is on SATA,
 because with mvm's default 8 GiB of memory ReactOS hands an IDE controller buffers above 4 GiB and crashes
 (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md` in the repository root).
@@ -2482,25 +2500,29 @@ and a program reads no input.
 - It cannot shut down or restart itself:
   ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
   `mvm destroy` ends the machine.
+- It cannot run without a screen:
+  `--screen off` is refused,
+  because one made without a video card never had its guest agent answer.
 - It cannot be cloned:
   `mvm create --from` and `mvm run --from` refuse a ReactOS source.
   mvm has no clean way to stop one,
   and a copy of one stopped by force soon after an `mvm exec` started with the agent's state file half written,
   so the agent never answered.
   Both are in `doc/troubleshooting/virtio-win-xp-vioser-crashes-reactos-at-shutdown-and-after.md`.
-- Its screen has a video card and no tablet:
-  with mvm's default 8 GiB of memory ReactOS reads every USB device as unknown,
-  so the picture is there and the pointer is not driven from outside;
-  a 3 GiB guest recognized the tablet
-  (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
+- With more than 3 GiB of memory its network does not work,
+  and its screen gets no tablet,
+  because ReactOS then reads every USB device as unknown.
 
 ### A guest's screen
 
 `mvm create` and `mvm run` take `--screen on` or `--screen off`.
-A Windows or ReactOS guest gets a screen unless the create says `off`;
-a Linux guest gets none unless it says `on`.
-A screen is a VGA video card,
-and for Linux and Windows a USB tablet as its pointer.
+A Windows guest gets a screen unless the create says `off`,
+and a Linux guest gets none unless it says `on`.
+A ReactOS guest always has one:
+`--screen off` is refused for it,
+because a ReactOS guest made without a video card never had its guest agent answer.
+A screen is a VGA video card and a USB tablet as its pointer;
+a ReactOS guest with more than 3 GiB gets no tablet.
 The setting is kept in the guest's `meta.json`.
 A clone keeps its source's setting,
 so `--screen` beside `--from` is refused.
@@ -3258,7 +3280,8 @@ and `doc/planning/mvm-guest-memory-held-for-a-rounds-life.md` holds the measurem
 
 - **Base images** are cached in `~/.cache/mvm/images/`
   (`$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path)
-- **Per-image templates** are stored alongside base images (e.g. `template-ubuntu.qcow2`)
+- **Per-image templates** are stored alongside base images as dated files
+  (e.g. `template-ubuntu-<date>.qcow2`), with an undated one from an earlier mvm as the oldest
 - **A template you build by hand** stays in `~/.local/share/mvm/images/`,
   which is where `--image <name>` looks for it,
   and `doc/where-mvm-keeps-images-and-guests.md` has the two folders and what a cache wipe costs
