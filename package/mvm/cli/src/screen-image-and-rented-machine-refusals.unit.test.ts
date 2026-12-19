@@ -18,6 +18,7 @@ import {
   isScreenMode,
   parser,
   refuseOnARentedMachine,
+  refuseReactosWithoutScreen,
 } from '../dist/final/node/index.mjs';
 
 /**
@@ -78,6 +79,21 @@ await describe({
           fn: async () => {
             expect(parsed(['screenshot', 'ros-box', 'ros-box.png',],),).toEqual({ cmd: 'screenshot', file: 'ros-box.png', name: 'ros-box', },);
             expect(parsed(['screenshot', 'ros-box',],),).toBe('refused',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: refuseReactosWithoutScreen.name,
+      children: [
+        it({
+          name: 'refuses a ReactOS guest without a screen, and nothing else',
+          fn: async () => {
+            expect(refusal(() => refuseReactosWithoutScreen({ osFamily: 'reactos', screen: 'off', },),),).toContain('a ReactOS guest needs its screen',);
+            expect(refusal(() => refuseReactosWithoutScreen({ osFamily: 'reactos', screen: 'on', },),),).toBe('none',);
+            expect(refusal(() => refuseReactosWithoutScreen({ osFamily: 'reactos', },),),).toBe('none',);
+            expect(refusal(() => refuseReactosWithoutScreen({ osFamily: 'linux', screen: 'off', },),),).toBe('none',);
+            expect(refusal(() => refuseReactosWithoutScreen({ osFamily: 'windows', screen: 'off', },),),).toBe('none',);
           },
         },),
       ],

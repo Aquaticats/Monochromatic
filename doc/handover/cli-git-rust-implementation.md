@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T23:54:32-05:00)
+### The coordinating session's open work (2026-12-19T00:21:49-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -314,6 +314,18 @@ Each is landed when it ends:
   `repository-link/check`'s last normal comparison read 1 mismatched only on `format:dprint`,
   which failed in both arms because the fresh Beam template had no `dprint`,
   and its earlier comparison with the tools installed read 0 mismatched.
+- `the-comparison-copies-only-the-build-outputs-it-needs`,
+  queued at 00:24 on 2026-12-19:
+  `createFreshCopy` in `package/monorepo-task/pants-build/src/compare.ts` copied every package's build outputs,
+  file by file,
+  into each fresh copy.
+  At 00:19 the `config/tofu` probe comparison sat 20 minutes without CPU,
+  waiting on ZFS writes with a file of `package/ide/app/target` open,
+  while eight other comparisons ran;
+  the main checkout's `target` folders alone hold about 5 GiB.
+  The fix copies only the compared package's own and dependencies' outputs,
+  with `COPYFILE_FICLONE`,
+  since the pool's `feature@block_cloning` is active.
 - Queued at 23:39 by `queue-probe-again-after-the-probe-fix-lands.py` in the state folder,
   the eight `probe-again-…` agents probe again,
   in parallel,

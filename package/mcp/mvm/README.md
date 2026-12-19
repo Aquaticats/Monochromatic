@@ -52,6 +52,7 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    whose clone is defined with the user-mode interface.
    `screen` (`on` or `off`) gives the guest a screen or takes it away;
    a Windows or ReactOS guest gets one and a Linux guest none when it is left out,
+   `off` is refused for a ReactOS guest, which needs its screen for its agent to answer,
    it is refused beside `from`,
    whose clone keeps its source's setting,
    and `on` is refused on hetzner and ovh.
