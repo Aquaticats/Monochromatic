@@ -174,10 +174,11 @@ pub(crate) fn wire_deck_labels(labels: DeckLabels<'_>) {
     labels.on_inter_clock(clock::inter_clock);
 }
 
-/// The clock font adapter is independent of title and folder measurement.
+/// The heading adapter lays out the title and folder names through Slint's shared Parley context.
 #[path = "ui_deck_heading.rs"]
 mod heading;
 
+/// The clock font adapter is independent of title and folder measurement.
 #[path = "ui_deck_clock.rs"]
 mod clock;
 
@@ -335,6 +336,19 @@ fn split_shuffle_label(
     };
 }
 
+/// What:
+/// `layout_text` shapes `text` as one unwrapped line in the given family,
+/// size,
+/// weight and letter spacing.
+/// Why:
+/// label measurement needs the same single-line shaping Slint draws,
+/// so the width it reads matches what appears on screen.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function layoutText(fontContext: FontContext, layoutContext: LayoutContext, text: string, fontSize: number,
+///   fontFamily: string, weight: FontWeight, spacing: number): Layout { ... }
+/// ```
 fn layout_text(
     font_context: &mut FontContext,
     layout_context: &mut parley::LayoutContext<()>,

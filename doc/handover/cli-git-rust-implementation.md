@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T21:00:41-05:00)
+### The coordinating session's open work (2026-12-18T22:06:57-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -218,18 +218,19 @@ Each is landed when it ends:
 
 - `route-the-application-container-batch-through-pants`,
 - `route-the-privileged-network-and-guest-batch-through-pants-again`
-  (step 16 after the generator's gaps landed),
-- `move-the-fork-site-and-gallery-packages-to-pants`
-  (`upstream-fork/conf`,
-  `ssg/aquati.cat`,
-  `music-player/readme-gallery`),
+  (step 16 after the generator's gaps landed).
+  Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
+  and a trial merge with the probe fix's branch conflicts there.
+  Both agents were told at 22:08 that the probe fix's branch owns that file:
+  the probe fix covers the two commits' cases,
+  and this branch is sent back to merge `main` once the probe fix lands,
 - `the-probe-compares-the-environment-a-task-is-defined-with`,
   started at about 20:51 without waiting for the runner comparison to land,
   since the hold prevented only a merge conflict in `src/compare.ts`.
   It fixes the probe and probes `crate-release/cli` and the five host service packages again.
   When it lands,
   run `queue-probe-again-after-the-probe-fix-lands.py` in the state folder:
-  four agents then probe again,
+  nine agents then probe again,
   in parallel,
   the other packages whose normal tasks read 0 mismatched
   (`test-harness/core`,
@@ -238,47 +239,64 @@ Each is landed when it ends:
   `config/tofu` and the Qwen listing,
   whose probe also differs in its command sequence;
   `linter/kotlin` and `music-player/android-app`;
-  `mutation-test/cli-cargo-mutants`).
+  `mutation-test/cli-cargo-mutants`;
+  `done/app`,
+  `done/variant-postcss` and `pi-shared/subagent-driver`;
+  `pi-plugin/openai-fast`,
+  already cut over,
+  whose `verify:installed` probe also shows a shell and nested-Mise wrapper;
+  `ssg/aquati.cat`;
+  `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli`).
   Both briefs carry the owner's rule of 2026-12-18
   (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
   section "A task's environment may be fixed in the program").
-- `the-watch-reports-every-end-of-a-reused-name`:
+- Landed at 21:03,
+  no longer running,
+  `the-watch-reports-every-end-of-a-reused-name`:
   `route-the-upstream-fork-mutation-batch-through-pants` ended its first run at 11:28:14,
   which wrote its key to `handled.txt`,
   so the end of its second run at about 20:10 was never reported,
   and its finished branch waited about forty minutes until a check of the slots found it.
-  Until this lands,
-  name a new agent so its first 40 characters differ from every earlier run's.
-- `landing-checks-read-only-the-merged-commit`,
-  sent back a second time at 21:00.
-  Its first change landed at 20:25:51 and runs a landing's checks in a fresh worktree of the merged commit,
-  with three defects the first real landing showed:
-  the worktree's `node_modules` links resolve one folder off,
-  so every check fails in under two seconds;
-  the verdict reads `DID NOT LAND` for a branch that reached `main`;
-  and the worktree stays,
-  because `//:check:files` leaves a `file-enforcer serve` that exits only after its 120-second idle time.
-  Its second pass fixed all three with tests shown red first,
-  but added 1,829 lines,
-  832 of them a socket client to shut the server down;
-  it now uses the setting `package/file-enforcer/cli/README.md` documents for this,
-  `FILE_ENFORCER_IDLE_SECONDS`,
-  instead.
-  Until it lands again,
-  a landing's verdict is read from `git merge-base --is-ancestor <branch> origin/main`,
-  the agent's own reported checks stand for the after-merge checks,
-  and each landing's `.claude/worktrees/landing-checks-*` is removed once its server exits.
+  A handled entry now names its run folder;
+  entries written before 21:03 are bare keys and keep the old rule,
+  so a new agent is still named so its first 40 characters differ from every earlier run's.
+- Landed at 21:47:47,
+  no longer running,
+  `merges-rebuild-the-root-pants-files`:
+  the Android,
+  development-server and container fuzz branches each failed to land only on the generated root `BUILD` and `sandbox-deps.json`;
+  the generator now has `--write --root-only` and `--write --root-build-only`,
+  and `builtFiles` entries in `monochromatic-git-policy-cli.config.jsonc` let the wrapper rebuild the two files in such a merge
+  (`package/git-policy/cli/README.md`,
+  around line 8305).
+- Landed at 21:18,
+  no longer running,
+  `landing-checks-read-only-the-merged-commit`:
+  a landing's checks run in a fresh worktree of the merged commit,
+  so another writer's uncommitted files in the main checkout no longer decide the verdict.
+  Its first version,
+  landed at 20:25:51,
+  failed every check on unresolved package links,
+  printed `DID NOT LAND` for merged branches
+  and left its worktree held by a `file-enforcer serve`;
+  the version landed at 21:18 waits for the wrapper's relink,
+  runs the checks with `FILE_ENFORCER_IDLE_SECONDS=1`,
+  the setting `package/file-enforcer/cli/README.md` documents,
+  and waits for the server's PID before removing the worktree.
+  The first landing on it,
+  at 21:30,
+  ran `pi-shared/subagent-driver:build`,
+  `:lint:types` and `//:check:files` in the worktree,
+  all exit 0,
+  read `LANDED`
+  and left no worktree.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - The retries of the packages earlier steps left on task-run,
   queued at 18:48,
   each brief naming the report that left its packages:
-  `move-the-configuration-packages-to-pants`,
-  `move-the-two-container-fuzz-packages-to-pants`,
-  `move-the-remaining-host-tool-packages-to-pants`,
-  `move-the-rented-machine-tools-to-pants`,
-  `move-the-development-servers-and-the-run-driver-to-pants`
-  and `move-the-live-listing-and-infrastructure-packages-to-pants`.
+  `move-the-configuration-packages-to-pants` is the last still running.
   Their briefs are made by `queue-pants-retries-of-the-packages-earlier-steps-left.py` in the state folder.
   The test harness and file-edit libraries retry landed its declarations at 20:03,
   and the Android retry at 20:14:13;
@@ -288,9 +306,6 @@ Each is landed when it ends:
   cutting over `hardware-error/watch` and `mutation-test/cli`;
   `kwin/key-helper`'s `test:unit` walks up to the repository's `.git`,
   which the Pants sandbox lacks.
-- `move-the-music-player-design-and-paired-text-to-pants`,
-  started at about 19:30 once no session of the other music-player writer ran on this machine
-  (its last commits were at about 17:30).
 - Landed tonight,
   no longer running:
   the seven `upstream-fork` mutation packages,
@@ -301,9 +316,42 @@ Each is landed when it ends:
   compares one frozen source copy
   and mends the `qwen-token-plan-individual` and `ask-user-question` regressions
   (the Qwen plugin's `lint` exits 1 under both runners);
+  `upstream-fork/conf` and `music-player/readme-gallery`,
+  cut over at 21:30
+  (`ssg/aquati.cat` differs only in its publish probes and is in the probe follow-ups);
+  `runtime-error/bun`,
+  `codex-plugin/bash-limit`,
+  `rgffplay/cli` and `pi-plugin/openai-fast`,
+  cut over at 21:33;
+  the declarations of `mvm/cli`,
+  `vm-builder/cli` and `vmsync/cli`,
+  at 21:39;
+  the declarations of `done/app`,
+  `done/variant-postcss` and `pi-shared/subagent-driver`,
+  at 21:44:18,
+  whose new driver declarations also regenerate the `forbidden-strings`,
+  `git-policy` and Qwen plugin `BUILD` files;
+  `music-player/paired-text`,
+  cut over at 21:44:49
+  (`music-player/design` stays on task-run:
+  its `build:*` tasks write tracked files in the workspace,
+  which the generator cannot express yet);
+  `upstream-fork/deepmerge-ts.fuzz` and `zfs/request-to-openzfs-kernel-device.fuzz`,
+  cut over at 21:49:18,
+  the zfs package proven with a C++ compiler in the Beam guest so its cargo lint tasks ran to their end;
   and the music player's Rust lint fix,
-  at 20:43,
-  whose push run at `083f4e25ea4` decides task 1148.
+  at 20:43.
+  The first push run holding that fix,
+  50429120432,
+  still read `"lint-outcome": "failure"` on nine errors elsewhere:
+  six in `ui_deck_labels.rs`,
+  `ui_deck_heading_render_tests.rs` and the paired-text `README.md`,
+  fixed in `7283b8a4f38`,
+  and three over-long shell steps the filesystem identity commit `991d71eaf89` added to `push-checks.yml`,
+  now one program,
+  `package/fs-id/core/bin/run-host-evidence.ts`,
+  in `7dc200030fa`.
+  The push run holding `7dc200030fa` decides task 1148.
 - Landed at 20:34:44 as `f9ac5647af8`,
   no longer running,
   `pants-tasks-declare-the-environment-names-they-pass-through`:

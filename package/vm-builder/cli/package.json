@@ -12,6 +12,64 @@
       "build-and-import": "dist/final/node/build-and-import.published.mjs"
     }
   },
+  "pants": {
+    "inputs": [
+      "package/config/dotfiles/odytty",
+      "package/config/dotfiles/kdeglobals",
+      "package/config/dotfiles/xdg-terminals.list"
+    ],
+    "tasks": {
+      "run": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "flatpak",
+          "podman",
+          "sudo",
+          "virsh"
+        ]
+      },
+      "image:build": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "podman",
+          "sudo"
+        ]
+      },
+      "image:check": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "podman",
+          "sudo"
+        ]
+      },
+      "import": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "flatpak",
+          "sudo",
+          "virsh"
+        ]
+      },
+      "push": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "cosign",
+          "podman",
+          "sudo"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
@@ -26,7 +84,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.60",
+  "version": "0.0.61",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",
