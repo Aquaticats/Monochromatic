@@ -236,8 +236,8 @@ struct SweepShared {
     visited: AtomicUsize,
     /// Handle the decisions are stored through.
     cache: CacheHandle,
-    /// Exact fingerprints present when the sweep started.
-    known: HashSet<u64>,
+    /// Exact paths present when the sweep started.
+    known: HashSet<PathBuf>,
     /// Where reports go,
     /// tagged with the generation.
     sink: SweepSink,
@@ -316,16 +316,17 @@ fn run_sweep(job: SweepJob) {
     // const shared = { tracks, cursor: 0, visited: 0, cache, known: cache.knownFingerprints(), sink, generation };
     // ```
     let total = measure_tracks.len();
+    let known = if job.listed {
+        HashSet::new()
+    } else {
+        job.cache.known_paths(&measure_tracks)
+    };
     let shared = Arc::new(SweepShared {
         tracks: measure_tracks.into(),
         cursor: AtomicUsize::new(0),
         visited: AtomicUsize::new(0),
         cache: job.cache.clone(),
-        known: if job.listed {
-            HashSet::new()
-        } else {
-            job.cache.known_fingerprints()
-        },
+        known,
         sink: Arc::clone(&job.sink),
         generation: job.generation,
         gate: Arc::clone(&job.gate),
@@ -394,6 +395,9 @@ fn run_sweep(job: SweepJob) {
         report_progress(&shared, total);
     }
     report_unreadable(&shared);
+    if !shared.tracks.is_empty() {
+        job.cache.relock_unit(&shared.tracks);
+    }
     tracing::info!(generation = job.generation, "warming sweep finished");
 }
 
@@ -594,7 +598,7 @@ fn measure_one(
     // ```ts
     // if (shared.known.has(key)) return;
     // ```
-    if already_exact(shared, key) {
+    if already_exact(shared, path, key) {
         tracing::debug!(key, "skip: already exact");
         return;
     }
@@ -643,7 +647,7 @@ fn measure_one(
             return;
         }
     };
-    shared.cache.upsert(key, decision);
+    shared.cache.upsert_path(path, decision);
     tracing::debug!(key, "measured; upsert queued");
     (shared.sink)(SweepReport::Measures {
         generation: shared.generation,
@@ -665,15 +669,16 @@ fn measure_one(
 /// ```
 fn already_exact(
     shared: &SweepShared,
-    key: u64,
+    path: &Path,
+    _key: u64,
 ) -> bool {
     if shared.listed {
-        return match shared.cache.get(key) {
+        return match shared.cache.get_path(path) {
             Some(decision) => decision.kind != DecisionKind::ProbeEstimate,
             None => false,
         };
     }
-    return shared.known.contains(&key);
+    return shared.known.contains(path);
 }
 
 /// What:

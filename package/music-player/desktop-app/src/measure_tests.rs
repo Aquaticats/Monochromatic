@@ -87,14 +87,9 @@ fn temp_cache(tag: &str) -> PathBuf {
 /// }
 /// ```
 fn remove_cache_and_sidecars(path: &std::path::Path) {
-    // What:     `let _ = std::fs::remove_file(path);`. Deletes the `.db` file and ignores a missing one.
-    // Why:      A test's cache file should not outlive the test.
+    let _ = std::fs::remove_dir_all(path);
     let _ = std::fs::remove_file(path);
-    // What:     removes the `.db-wal` sidecar Turso leaves beside an open database.
-    // Why:      A sweep test that skipped this left it behind in the scratch root.
     let _ = std::fs::remove_file(path.with_extension("db-wal"));
-    // What:     removes the `.db-shm` sidecar Turso leaves beside an open database.
-    // Why:      Both sidecars join the database file in every sweep test's cleanup.
     let _ = std::fs::remove_file(path.with_extension("db-shm"));
 }
 
@@ -146,26 +141,15 @@ fn spawn_queue_measurement_populates_cache() {
     // Why:      The behaviour under test.
     spawn_queue_measurement(sweep_job(vec![fixture.clone()], cache.clone()));
 
-    // What:     `let key = peakcache::fingerprint(&fixture).unwrap();`. The cache key.
-    // Why:      Poll for it.
-    let key = peakcache::fingerprint(&fixture).unwrap();
-    // What:     `let mut found: Option<Decision> = None;`. The decision once the sweep stores
-    //           it.
-    // Why:      Collected by polling.
     let mut found: Option<Decision> = None;
     // What:     `for _ in 0..100 { ... }`. Poll up to 100 times (~5s) for the entry.
     //           `_` ignores the loop counter.
     // Why:      The sweep runs on another thread; wait for it without hanging forever.
     for _ in 0..100 {
-        // What:     `if let Some(decision) = cache.get(key) { found = Some(decision); break; }`.
-        //           Check the shared cache; stop once present.
-        // Why:      Detect completion.
-        if let Some(decision) = cache.get(key) {
+        if let Some(decision) = cache.get_path(&fixture) {
             found = Some(decision);
             break;
         }
-        // What:     `thread::sleep(Duration::from_millis(50));`. Wait before re-checking.
-        // Why:      Give the sweep time without busy-spinning.
         thread::sleep(Duration::from_millis(50));
     }
 
@@ -221,10 +205,9 @@ fn parallel_sweep_measures_every_track() {
     // What:     every track's fingerprint must become cached within the poll window.
     // Why:      Confirm no worker dropped a track and every upsert landed.
     for track in &tracks {
-        let key = peakcache::fingerprint(track).unwrap();
         let mut found = false;
         for _ in 0..200 {
-            if cache.get(key).is_some() {
+            if cache.get_path(track).is_some() {
                 found = true;
                 break;
             }
@@ -327,9 +310,8 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
 
     thread::sleep(Duration::from_millis(600));
     for track in &tracks {
-        let key = peakcache::fingerprint(track).expect("fixture has a fingerprint");
         assert!(
-            cache.get(key).is_none(),
+            cache.get_path(track).is_none(),
             "a paused sweep measured {}",
             track.display()
         );
@@ -345,9 +327,8 @@ fn a_paused_sweep_claims_no_track_until_it_is_resumed() {
         "the resumed sweep never finished"
     );
     for track in &tracks {
-        let key = peakcache::fingerprint(track).expect("fixture has a fingerprint");
         assert!(
-            wait_for(10, || return cache.get(key).is_some()),
+            wait_for(10, || return cache.get_path(track).is_some()),
             "the resumed sweep skipped {}",
             track.display()
         );
@@ -388,9 +369,8 @@ fn closing_the_gate_while_paused_ends_the_sweep_without_hanging() {
         "the sweep hung after the gate closed"
     );
     for track in &tracks {
-        let key = peakcache::fingerprint(track).expect("fixture has a fingerprint");
         assert!(
-            cache.get(key).is_none(),
+            cache.get_path(track).is_none(),
             "a closed gate still let {} be measured",
             track.display()
         );
