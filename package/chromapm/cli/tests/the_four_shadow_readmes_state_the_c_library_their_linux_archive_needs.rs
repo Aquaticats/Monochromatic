@@ -14,6 +14,8 @@
 //! one names a floor another release raised,
 //! one keeps the claim that no archive of the tool runs on a `musl` machine,
 //! or one names a `musl` platform the other three do not.
+//! The chromapm matrix also builds the macOS arm64 archive, which has no glibc floor and is built on
+//! GitHub's arm64 macOS runner.
 //! Each matrix entry is read as a target and the runner it is built on,
 //! and the runner is compared as a whole value:
 //! `ubuntu-24.04-arm` holds `ubuntu-24.04` inside itself,
@@ -202,6 +204,19 @@ const THE_LINUX_ARCHIVES: [(&str, &str); 2] = [
 /// const THE_MUSL_TARGETS = ['x86_64-unknown-linux-musl', 'aarch64-unknown-linux-musl']
 /// ```
 const THE_MUSL_TARGETS: [&str; 2] = ["x86_64-unknown-linux-musl", "aarch64-unknown-linux-musl"];
+
+/// What:
+/// The macOS arm64 archive a build matrix may carry,
+/// as the target it is built for and the GitHub-hosted arm64 macOS runner it is built on.
+/// Why:
+/// The macOS archive carries no glibc floor, so its runner is not one of the two Linux runners,
+/// and Apple targets are arm64 only (`AGENTS.md` rule `IMB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const THE_MACOS_ARCHIVES = [{ target: 'aarch64-apple-darwin', runner: 'macos-latest' }]
+/// ```
+const THE_MACOS_ARCHIVES: [(&str, &str); 1] = [("aarch64-apple-darwin", "macos-latest")];
 
 /// What:
 /// The measurement `doc/decision/container-base-distro.md` records for the floor it names.
@@ -457,6 +472,19 @@ fn the_matrix_findings(matrix: &ABuildJobMatrix<'_>) -> Vec<String> {
                 matrix.job,
                 target = entry.target
             ));
+            continue;
+        }
+        let stated_macos_runner: Option<&str> = THE_MACOS_ARCHIVES
+            .iter()
+            .find(|archive| return archive.0 == entry.target)
+            .map(|archive| return archive.1);
+        if let Some(expected_runner) = stated_macos_runner {
+            if entry.runner != expected_runner {
+                findings.push(format!(
+                    "the `{}` matrix builds `{}` on the `{}` runner, and that macOS archive is built on the `{expected_runner}` runner",
+                    matrix.job, entry.target, entry.runner
+                ));
+            }
             continue;
         }
         let stated_runner: Option<&str> = THE_LINUX_ARCHIVES
@@ -960,6 +988,72 @@ fn the_control_accepts_a_matrix_that_carries_both_musl_targets() {
     assert!(
         findings.is_empty(),
         "a matrix of the two GNU archives and the two `musl` archives the READMEs name is no finding: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that a matrix carrying the macOS arm64 archive on GitHub's arm64 macOS runner is no finding.
+/// Why:
+/// `chromapm` releases its macOS arm64 archive beside the Linux ones, so its matrix gaining that row is the state
+/// the control has to accept;
+/// a check that could only go red on that addition would fail the release work for doing what was decided.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + `        - target: ${THE_MACOS_ARCHIVES[0][0]}\n          runner: ${THE_MACOS_ARCHIVES[0][1]}\n`
+/// expect(theMatrixFindings({ job, block })).toEqual([])
+/// ```
+#[test]
+fn the_control_accepts_a_matrix_that_carries_the_macos_arm64_archive() {
+    let matrix: String = format!(
+        "{}        - target: {}\n          runner: {}\n",
+        a_matrix_with(&the_two_runners_the_floor_rests_on()),
+        THE_MACOS_ARCHIVES[0].0,
+        THE_MACOS_ARCHIVES[0].1
+    );
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[1],
+        block: &matrix,
+    });
+    assert!(
+        findings.is_empty(),
+        "a matrix of the two GNU archives and the macOS arm64 archive on its arm64 runner is no finding: {findings:?}"
+    );
+}
+
+/// What:
+/// The control that the macOS arm64 archive built on a Linux runner is a finding.
+/// Why:
+/// The macOS archive has to come from GitHub's arm64 macOS runner; a matrix entry that put the target on another
+/// runner is the state this control reports by name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const block = aMatrixWith(theTwoRunnersTheFloorRestsOn()) + `        - target: ${THE_MACOS_ARCHIVES[0][0]}\n          runner: ${THE_LINUX_ARCHIVES[0][1]}\n`
+/// expect(theMatrixFindings({ job, block })).toHaveLength(1)
+/// ```
+#[test]
+fn the_floor_control_sees_the_macos_archive_on_another_runner() {
+    let matrix: String = format!(
+        "{}        - target: {}\n          runner: {}\n",
+        a_matrix_with(&the_two_runners_the_floor_rests_on()),
+        THE_MACOS_ARCHIVES[0].0,
+        THE_LINUX_ARCHIVES[0].1
+    );
+    let findings: Vec<String> = the_matrix_findings(&ABuildJobMatrix {
+        job: THE_FOUR_BUILD_JOBS[1],
+        block: &matrix,
+    });
+    assert_eq!(
+        findings.len(),
+        1,
+        "a matrix whose macOS archive uses a Linux runner is one finding: {findings:?}"
+    );
+    assert!(
+        findings[0].contains(THE_MACOS_ARCHIVES[0].0)
+            && findings[0].contains(THE_MACOS_ARCHIVES[0].1)
+            && findings[0].contains(THE_FOUR_BUILD_JOBS[1]),
+        "the finding names the target, the macOS runner and the job: {findings:?}"
     );
 }
 

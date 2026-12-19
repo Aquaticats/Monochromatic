@@ -2280,6 +2280,84 @@ fn an_exact_github_pin_gains_a_new_platform_row_and_keeps_the_rows_it_held() {
     );
 }
 
+/// What:
+/// The chooser asked about a `chromapm` release whose assets are named as `.github/workflows/cargo-publish.yml` names them
+/// picks the `aarch64-apple-darwin` archive for `macos-arm64`, leaves the checksums file and the Intel Mac archive out,
+/// and the resolver records that row beside the four Linux rows.
+/// Why:
+/// The release now ships the macOS arm64 archive, and the lock gains a `macos-arm64` row only when the resolver chooses
+/// that archive name;
+/// `AGENTS.md` rule `IMB` forbids an Intel Mac row.
+/// The release assets are named as the workflow names them; the fake network serves a stand-in release object.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const names = ['monochromatic-chromapm-0.3.0-alpha.8-...', ...];
+/// expect(pickAsset(names, 'macos-arm64')).toBe('monochromatic-chromapm-0.3.0-alpha.8-aarch64-apple-darwin.tar.gz');
+/// expect(resolveGithub(tagPrefix)).toContain('macos-arm64');
+/// ```
+#[test]
+fn the_chromapm_release_assets_choose_and_record_the_macos_arm64_archive() {
+    let tag: &str = "monochromatic-chromapm-v0.3.0-alpha.8";
+    let names: [&str; 7] = [
+        "monochromatic-chromapm-0.3.0-alpha.8-x86_64-unknown-linux-gnu.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-aarch64-unknown-linux-gnu.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-x86_64-unknown-linux-musl.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-aarch64-unknown-linux-musl.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-aarch64-apple-darwin.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-x86_64-apple-darwin.tar.gz",
+        "monochromatic-chromapm-0.3.0-alpha.8-sha256sums.txt",
+    ];
+    let assets = assets_of(&names);
+    let picked = pick_asset(
+        &assets,
+        "macos-arm64",
+        None,
+        "Aquaticats/Monochromatic",
+        tag,
+    )
+    .expect("no tie")
+    .expect("the macOS arm64 archive");
+    assert_eq!(picked["name"], names[4]);
+    let intel_only = assets_of(&[names[5], names[6], names[0]]);
+    assert!(
+        pick_asset(
+            &intel_only,
+            "macos-arm64",
+            None,
+            "Aquaticats/Monochromatic",
+            tag
+        )
+        .expect("no tie")
+        .is_none(),
+        "an Intel Mac archive and the checksums file give macos-arm64 no row"
+    );
+    let mut rig = Rig::new();
+    let mut declaration = github_declaration(&mut rig, None);
+    declaration.request =
+        Request::parse("github:Aquaticats/Monochromatic@latest").expect("the request parses");
+    declaration.options.tag_prefix = Some("monochromatic-chromapm-v".to_string());
+    rig.http.serve(
+        format!("https://api.github.com/repos/o/r/releases/tags/{tag}").as_str(),
+        release_json(tag, &names).as_bytes(),
+    );
+    let resolution = resolve_github(&rig.context(), &declaration, "o/r", Some("0.3.0-alpha.8"))
+        .expect("the release resolves");
+    assert_eq!(resolution.version, "0.3.0-alpha.8");
+    assert_eq!(platforms(&resolution.artifacts), PLATFORMS.to_vec());
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").url,
+        format!(
+            "https://github.com/o/r/releases/download/{tag}/{}",
+            names[4]
+        )
+    );
+    assert_eq!(
+        row(&resolution.artifacts, "macos-arm64").sha256,
+        sha256_hex(names[4].as_bytes())
+    );
+}
+
 #[test]
 fn the_chooser_adds_macos_arm64_and_refuses_intel_and_a_mac_name_with_no_cpu() {
     let names = [
