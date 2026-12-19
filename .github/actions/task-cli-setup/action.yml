@@ -3,8 +3,8 @@ description: >
   Mise-free CI bootstrap: installs the exact Node and pnpm versions the
   repository's `chromapm.lock.json` records, exposes `task-run`, the node-native
   task CLI that replaces `mise run` in every workflow, and puts the locked Pants
-  binary on PATH for Linux runners. Plain shell only, so running it never adds an
-  external action to the repository's allow-list.
+  binary and the workspace `node_modules/.bin` on PATH for Linux runners. Plain
+  shell only, so running it never adds an external action to the repository's allow-list.
 
 inputs:
   node-version:
@@ -180,6 +180,7 @@ runs:
         printf '%s  %s\n' "$PANTS_SHA256" "$install_dir/pants" | sha256sum --check --strict
         chmod +x "$install_dir/pants"
         echo "$install_dir" >> "$GITHUB_PATH"
+        echo "$GITHUB_WORKSPACE/node_modules/.bin" >> "$GITHUB_PATH"
         export PATH="$install_dir:$PATH"
         pants --version
 
