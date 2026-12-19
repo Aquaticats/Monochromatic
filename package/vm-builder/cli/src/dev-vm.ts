@@ -11,7 +11,7 @@ import { join, } from 'node:path';
 /**
  Libvirt domain name, and the base name of the qcow2 copy QEMU opens.
 
- Fixed because the `mise` tasks and the README address the domain by this name.
+ Fixed because the Pants tasks and the README address the domain by this name.
  */
 export const DEV_VM_NAME = 'monochromatic-dev';
 

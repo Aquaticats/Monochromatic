@@ -29,10 +29,7 @@ fn a_signal_killed_child_reports_a_nonzero_code() {
     let signal = status
         .signal()
         .expect("the fixture child was killed by a signal");
-    assert_eq!(
-        reported_exit_code(status),
-        SIGNAL_EXIT_CODE_OFFSET + signal
-    );
+    assert_eq!(reported_exit_code(status), SIGNAL_EXIT_CODE_OFFSET + signal);
     assert_ne!(reported_exit_code(status), 0);
 }
 

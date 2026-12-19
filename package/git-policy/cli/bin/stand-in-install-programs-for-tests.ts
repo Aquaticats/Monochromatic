@@ -1,5 +1,5 @@
 /**
- Stand-in `mise`, `git` and `journalctl` for the install command's tests, with a throwaway checkout to install into.
+ Stand-in `pants`, `git` and `journalctl` for the install command's tests, with a throwaway checkout to install into.
 
  The install is a command that writes a real lockfile, makes a real commit and reads a real Git directory, so its fixture is
  a real checkout under the scratch parent: the stand-in `git` answers `--version` with Git's line on standard output and
@@ -62,7 +62,7 @@ export const installStandInVersionNoticeStreamVariable = 'INSTALL_STAND_IN_VERSI
 export const installStandInFailStepVariable = 'INSTALL_STAND_IN_FAIL_STEP';
 
 /**
- Environment variable that, when it is `1`, makes the stand-in `mise` leave the lockfile as it was.
+ Environment variable that, when it is `1`, makes the stand-in `pants` leave the lockfile as it was.
  */
 export const installStandInLockUnchangedVariable = 'INSTALL_STAND_IN_LOCK_UNCHANGED';
 
@@ -101,19 +101,19 @@ const fixtureIdentity: readonly string[] = [
 ];
 
 /**
- The stand-in `mise`: records the call, moves the lockfile the way the repository's toolchain tasks do, and answers with
+ The stand-in `pants`: records the call, moves the lockfile the way the repository's toolchain tasks do, and answers with
  the summary lines the install prints.
  */
-const standInMise = `const fs = require('node:fs');
+const standInPants = `const fs = require('node:fs');
 const path = require('node:path');
 const directory = process.env.${installStandInDirectoryVariable};
 const version = process.env.${installStandInVersionVariable} ?? '';
 const args = process.argv.slice(2);
-fs.appendFileSync(path.join(directory, 'mise.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
+fs.appendFileSync(path.join(directory, 'pants.jsonl'), JSON.stringify({ args, cwd: process.cwd() }) + '\\n');
 const failing = process.env.${installStandInFailStepVariable} ?? '';
 const lock = path.join(process.cwd(), 'chromapm.lock.json');
 const record = '{"tools":{"cargo:monochromatic-git-policy-cli":"' + version + '"}}\\n';
-if (args.includes('chromapm:update')) {
+if (args.includes('//:chromapm.update')) {
   if (failing === 'update') {
     process.stderr.write('error: the registry refused the resolution\\n');
     process.exit(1);
@@ -124,7 +124,7 @@ if (args.includes('chromapm:update')) {
   }
   process.exit(0);
 }
-if (args.includes('chromapm:install')) {
+if (args.includes('//:chromapm.install')) {
   if (failing === 'install') {
     process.stderr.write('error: the archive could not be fetched\\n');
     process.exit(1);
@@ -132,7 +132,7 @@ if (args.includes('chromapm:install')) {
   process.stdout.write('installed cargo:monochromatic-git-policy-cli ' + version + ', 3 tools converged\\n');
   process.exit(0);
 }
-process.stderr.write('the stand-in mise was asked something it does not answer: ' + args.join(' ') + '\\n');
+process.stderr.write('the stand-in pants was asked something it does not answer: ' + args.join(' ') + '\\n');
 process.exit(2);
 `;
 
@@ -307,7 +307,7 @@ export async function createInstallFixture({
   await writeStandInNodePrograms({
     folder: programs,
     programs: {
-      mise: standInMise,
+      pants: standInPants,
       git: standInGit,
       journalctl: standInJournalctl,
     },

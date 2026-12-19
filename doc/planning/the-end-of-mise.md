@@ -935,6 +935,14 @@ This step depends on steps 2,
 it can run in parallel with steps 6,
 8,
 9 and 10.
+On 2026-12-19 at 10:49 steps 7,
+8 and 11 started beside step 5 rather than after it:
+step 5 changes how the `BUILD` files are produced,
+not the Pants target addresses these steps call,
+so each agent calls targets by their addresses on `main`,
+merges `main` often and follows any rename step 5 makes.
+Step 6 still waits for step 5,
+because the driver reads the task definitions step 5 changes.
 
 Check:
 the core-exec package build,

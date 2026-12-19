@@ -23,16 +23,17 @@ verifies its SHA-256,
 and seeds the existing OdyTTY preferences and KDE/XDG terminal defaults.
 The version matches the user's interim desktop choice;
 change the version and checksum together when updating it.
-It installs mise `2026.12.10` from that release's GitHub archive and verifies its SHA-256 against the upstream
-`SHASUMS256.txt`;
-change the version and checksum together when updating it too.
+It installs Pants `2.33.2` from that release's GitHub asset and verifies its SHA-256 against the value
+`chromapm.lock.json` records for linux-x64;
+change the version,
+URL and checksum together when updating it too.
 The Ghostty COPR is no longer configured.
 
 Build the image without replacing a VM:
 
 ```sh
 # package/vm-builder/cli
-mise run //package/vm-builder/cli:image:build
+pants --no-pantsd export-codegen //package/vm-builder/cli:image.build
 ```
 
 The optional `--build-arg FEDORA_DIRECT_MIRROR=true` uses Fedora's direct download endpoint
@@ -41,7 +42,7 @@ Package signature checks remain enabled.
 This opt-in also selects that endpoint for those repositories in the resulting VM image;
 the default build retains Fedora's metalink mirror selection.
 
-`mise run //package/vm-builder/cli:image:check` runs the installed OdyTTY as the image's `user`
+`pants --no-pantsd export-codegen //package/vm-builder/cli:image.check` runs the installed OdyTTY as the image's `user`
 in disposable containers with networking disabled,
 2 CPUs,
 2 GiB of memory,
@@ -65,7 +66,7 @@ and import task follows.
 It replaces an existing `monochromatic-dev` VM as described in Re-running.
 
 ```bash
-mise run //package/vm-builder/cli:run
+pants --no-pantsd export-codegen //package/vm-builder/cli:run
 ```
 
 The script runs five steps in sequence:
@@ -265,7 +266,7 @@ See the TODO comments in that file for ZFS encryption status.
    apps,
    dev tools,
    user,
-   mise,
+   Pants,
    dotfiles)
 - `disk_config/disk.toml`:
    bootc-image-builder disk layout

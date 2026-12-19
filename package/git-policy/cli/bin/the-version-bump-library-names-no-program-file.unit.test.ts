@@ -9,7 +9,7 @@
  that function needs, exactly as round 5 gathers them, and asserts on the paths whose use it names the program; the order
  the crates stand in is the command's `orderOf`. A brace list's entries are paths of their own, and a `super::` or `self::`
  path is read from the module the file stands inside, so this file cannot disagree with
- `mise run //package/git-policy/cli:split:left` about what a use is.
+ `pants --no-pantsd export-codegen //package/git-policy/cli:split.left` about what a use is.
 
  The lift took the version-bump library's files out of the program crate and into `package/<job>/core-rust/src`
  (`the-crate-split-rounds-left-sources-of-the-lifted-libraries.ts`), so this file reads that place for a library the plan

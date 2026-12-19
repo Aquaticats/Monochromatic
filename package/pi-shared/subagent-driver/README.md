@@ -6187,6 +6187,9 @@ before it makes anything
   that entry hands the command to the account's manager and refuses one that would reach a container another run owns
   (the section "The unit is started with the checkout read-only" states what it refuses and the status a refusal ends
   with).
+  The link's mode is left alone,
+  because `chmod` on its path would change the entry file's mode in the checkout,
+  and a symbolic link's own permission bits do not decide whether it runs.
   The launcher makes it just before it asks for the unit,
   so the driver's check for an earlier attempt's records leaves it out
   (`isARecordOfAnEarlierAttempt` in `src/write-summary.ts`).

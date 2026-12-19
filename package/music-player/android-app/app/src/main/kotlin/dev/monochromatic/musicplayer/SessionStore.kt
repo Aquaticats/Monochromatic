@@ -233,12 +233,17 @@ object SessionStore {
                 remove(LEGACY_KEY_REPEAT)
             }
         }
+        /** Base64 sealed selected-track text, or null when the store holds no sealed selection. */
         val sealedText: String? = preferences.getString(KEY_SELECTED_SEALED, null)
+        /** Selected track and display path, either from the sealed text or from the legacy keys. */
         val unsealedPair: Pair<String?, String?> = if (sealedText != null) {
             try {
+                /** Sealed selected-track bytes decoded from Base64. */
                 val sealedBytes = android.util.Base64.decode(sealedText, android.util.Base64.NO_WRAP)
+                /** Plain UTF-8 selected-track bytes after unsealing, or null when they cannot be opened. */
                 val plainBytes = openBytes(context, sealedBytes)
                 if (plainBytes != null) {
+                    /** Selected URI and display path split on the first newline. */
                     val parts = String(plainBytes, Charsets.UTF_8).split('\n', limit = 2)
                     parts.getOrNull(0)?.takeIf { it.isNotEmpty() } to parts.getOrNull(1)?.takeIf { it.isNotEmpty() }
                 } else {
@@ -261,7 +266,9 @@ object SessionStore {
 
     /** Persists current state using only the four-state playback schema and sealed selected-track fields. */
     fun save(context: Context, session: Session) {
+        /** Base64 sealed selected track and display path, or null when neither is set. */
         val sealedEncoded: String? = if (session.selected != null || session.selectedDisplay != null) {
+            /** Plain text of the selected URI and display path, one per line. */
             val payload = "${session.selected.orEmpty()}\n${session.selectedDisplay.orEmpty()}"
             sealBytes(context, payload.toByteArray(Charsets.UTF_8))
                 ?.let { bytes -> android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP) }

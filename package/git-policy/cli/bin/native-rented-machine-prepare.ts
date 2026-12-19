@@ -39,9 +39,9 @@ The packages that are here are the ones the crate's build and its controls use: 
 
  The programs and releases below do not come from the image's packages, because its own are older than what the
  controls compare against or are absent: a **current Git**, a **current git-lfs**, a **pnpm** the repair control
- starts, a **mise** the merge's built-file task starts, and an **OpenSSH** whose `sshd` reads the keyword the terminal
- controls write. Each is checked against a digest before it is used, and each is installed only when the machine does
- not already have it.
+ starts, and an **OpenSSH** whose `sshd` reads the keyword the terminal controls write. The locked **Pants** release and
+ the environment launcher's command are installed too. Each downloaded release is checked against a digest before it is
+ used, and each is installed only when the machine does not already have it.
 
  A **current Git** is built from its own release tarball, installed under `/opt/git`, and given to `/usr/bin/git` as
  one file, because Ubuntu 24.04 ships Git 2.43 and this crate's fixtures ask for what came later: `git init
@@ -55,10 +55,10 @@ The packages that are here are the ones the crate's build and its controls use: 
  to a script that prints a notice instead of a page; the preparation removes that local diversion so man-db's own `man`
  shows the pages, which both `man --where githooks` and `git merge --help` read.
 
- A **mise** is installed from the pinned release archive, into the machine's own prefix and linked where the action's
- search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because a merge that rebuilds conflicted
- built files starts `mise run <task>` and package tasks run through it too. It is pinned here rather
- than in the toolchain lock so this computer's own `mise` stays the only one on its path.
+ **Pants** is installed from the locked release executable, into the machine's own prefix and linked where the
+ action's search path (`/usr/local/bin`) and a fixture's PATH (`/usr/bin`) find it, because the tasks are Pants targets
+ and a rented gate runs them there. The **environment launcher** command points at the workspace package the unpacked
+ tree builds, so it carries the tree's declarations without a trust store.
 
  Node is still left out: pnpm's own release tarball carries the runtime it needs, and no other control of either target
  starts Node or the package manager's own runner.
@@ -77,8 +77,9 @@ import type { RentedMachinePins, } from './native-rented-machine-pins.ts';
 import {
   gitLfsLinesOf,
   gitManualPagesLinesOf,
-  miseLinesOf,
+  launcherLinesOf,
   opensshLinesOf,
+  pantsLinesOf,
   pnpmLinesOf,
   RENTED_GIT_RELEASE,
   RENTED_GIT_TARBALL_SHA256,
@@ -199,7 +200,7 @@ export const RENTED_NODE_PREFIX: string = `${RENTED_MACHINE_ROOT}/node`;
  Where the repository linter a gate's checks start by name is unpacked, which `/usr/local/bin/monochromatic-lint` links.
 
  `bin/the-crate-split-rounds-left-linter-reading.ts` starts the linter by the name `monochromatic-lint`, which this
- workstation resolves through the gitignored `.cache/chromapm-bin` its mise environment puts first on the search path.
+ workstation resolves through the gitignored `.cache/chromapm-bin` folder on the repository search path.
  A rented machine carries neither that folder nor a distribution package of the program, so the gate's own preparation
  installs the release this repository publishes there, and both of the gate's scripts hand the checks a search path that
  holds `/usr/local/bin`.
@@ -356,7 +357,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     '  modprobe btrfs || echo "RENTED-MACHINE: this kernel ships btrfs as a module, and modprobe could not load it" >&2',
     'fi',
     `if ! grep --quiet --word-regexp btrfs /proc/filesystems; then`,
-    '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> mise run //package/git-policy/cli:native:test:host:btrfs -- btrfs"',
+    '  BTRFS_TESTS_HINT="the btrfs tests did not run; run them on a machine whose kernel has btrfs with CLI_GIT_TEST_ROOT=<folder on btrfs> pants --no-pantsd export-codegen //package/git-policy/cli:native.test.host.btrfs"',
     '  KERNEL_RELEASE=$(uname -r)',
     `  BTRFS_MODULE_DIR=${RENTED_BTRFS_MODULES_ROOT}/$KERNEL_RELEASE`,
     '  if test ! -f $BTRFS_MODULE_DIR/btrfs.ko; then',
@@ -496,7 +497,8 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     ...gitManualPagesLinesOf(),
     ...gitLfsLinesOf(),
     ...pnpmLinesOf(pnpm,),
-    ...miseLinesOf(),
+    ...pantsLinesOf(pins.pants,),
+    ...launcherLinesOf(),
     ...opensshLinesOf(),
     `if test ! -x ${RENTED_ACCOUNT_HOME}/.cargo/bin/rustup; then`,
     `  echo "RENTED-MACHINE: installing the rustup install program ${RUSTUP_INIT_RELEASE}"`,
@@ -524,7 +526,7 @@ export function prepareScriptOf({ pins, }: { readonly pins: RentedMachinePins; }
     // Root ran everything before this line with the account's home as its own, so whatever those programs made there is
     // root's until it is handed over: the toolchain, whose registry cache `cargo fetch` writes, and the folders a program
     // makes by merely starting. The whole home is handed over rather than the folders known today. Measured on
-    // 2026-12-17: `mise --version` had made `.local/state` as root, the wrapper could make no scratch folder there, and
+    // 2026-12-17: a tool version query had made `.local/state` as root, the wrapper could make no scratch folder there, and
     // every test whose commit service asks Git a question failed with `named no commit in this repository`.
     `chown --recursive ${RENTED_MACHINE_ACCOUNT}:${RENTED_MACHINE_ACCOUNT} ${RENTED_ACCOUNT_HOME}`,
     'cargo --version',

@@ -6,9 +6,7 @@
   // the merged sources and the merge goes on (issue 7001).
   // Decision: doc/decision/cli-git-a-merge-in-conflict-is-parked-and-built-files-are-built-again.md.
   "builtFiles": [
-    // Each entry's task must write only that entry's pattern, so the root BUILD and sandbox-deps.json
-    // have one task each instead of sharing the combined root task.
-    { "pattern": "/BUILD", "task": "//package/monorepo-task/pants-build:write:root-build" },
+    // Each entry's task must write only that entry's pattern.
     { "pattern": "/sandbox-deps.json", "task": "//package/monorepo-task/pants-build:write:sandbox-deps" },
     { "pattern": "package/claude-code-plugin/bash-output-filter/bundle/**", "task": "//package/claude-code-plugin/bash-output-filter:build" },
     { "pattern": "package/claude-code-plugin/claude-spawn/bundle/**", "task": "//package/claude-code-plugin/claude-spawn:build" },

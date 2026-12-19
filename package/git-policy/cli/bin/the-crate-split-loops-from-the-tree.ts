@@ -12,8 +12,8 @@
 
  ```
  # package/git-policy/cli, from the repository's top level
- mise run //package/git-policy/cli:split:loops
- mise run //package/git-policy/cli:split:loops -- --json /a/path/the-loops.json
+ pants --no-pantsd export-codegen //package/git-policy/cli:split.loops
+ pants --no-pantsd run //package/git-policy/cli:split.loops -- --json /a/path/the-loops.json
  ```
  */
 import { writeFile, } from 'node:fs/promises';

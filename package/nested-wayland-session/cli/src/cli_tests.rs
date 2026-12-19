@@ -1,7 +1,5 @@
 //! Parser regressions independent of a running window system.
 
-/// Exercise the production parser and its preserved public configuration.
-use super::*;
 /// The inclusive CPU weight range clap must enforce.
 use super::command::{
     CPU_QUOTA_MAX_PERCENT,
@@ -9,6 +7,8 @@ use super::command::{
     CPU_WEIGHT_MAX,
     CPU_WEIGHT_MIN,
 };
+/// Exercise the production parser and its preserved public configuration.
+use super::*;
 /// The notification mode the new option selects.
 use crate::notification_mode::NotificationMode;
 /// The startup scale shares its value type with the runtime `scale` verb.

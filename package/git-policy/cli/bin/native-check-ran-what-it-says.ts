@@ -14,7 +14,7 @@
  names the tests that suite held, never for one test and never for one file: a file holds one or more suites.
 
  The count of unit test files a package holds is the harness's own discovery (`mise.toml`,
- `[task_templates."test:unit"]`): `**\/*.unit.test.ts` below the package, never a file under `node_modules`, and never a
+ `[task_templates."test.unit"]`): `**\/*.unit.test.ts` below the package, never a file under `node_modules`, and never a
  `*.expensive.*` file, which a run counts only when it is given `--all`. That count is read below the folder the task's
  path names, which is looked for in the folder the checks ran in and every folder above it up to the checkout, because
  mise gives a package's own task the package's folder as its working directory (`bin/native-ts-checks.ts` takes that
@@ -63,7 +63,7 @@ function refusalOf({ lines }: { readonly lines: readonly string[]; },): RanLines
 
  `tsc --build` prints one line when it passes, the `TSFILE: <path>` record that `listEmittedFiles` asks for
  (`package/config/typescript/tsconfig.options.json:132`), which names the build-info file it wrote and says nothing about
- the files it read. The count it can report is asked for with `--extendedDiagnostics`, which the repository's `lint:types`
+ the files it read. The count it can report is asked for with `--extendedDiagnostics`, which the repository's `lint.types`
  task does not pass; measured on 2026-11-27 in this package, `tsc --build --force --extendedDiagnostics` printed
  `Aggregate Files: 755` beside its `TSFILE:` line, and the same command without the flag printed the `TSFILE:` line alone.
 
@@ -73,19 +73,19 @@ function refusalOf({ lines }: { readonly lines: readonly string[]; },): RanLines
 
  @example
  ```ts
- typeCheckCountLines({ task: '//package/a:lint:types' });
+ typeCheckCountLines({ task: '//package/a:lint.types' });
  ```
  */
 function typeCheckCountLines({ task }: { readonly task: string; },): readonly string[] {
   return [
     `${task}: the type checker reports no count of the files it checked`,
     `${task}: a build that passes prints one TSFILE line, which listEmittedFiles asks for, naming the build-info file it wrote`,
-    `${task}: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint:types passes none`,
+    `${task}: --extendedDiagnostics is the flag that reports the count as Aggregate Files, and lint.types passes none`,
   ];
 }
 
 /**
- The lines a passing `test:unit` of one package prints, and the refusal when its output reports too few suites.
+ The lines a passing `test.unit` of one package prints, and the refusal when its output reports too few suites.
 
  @param task - the check, as the command line named it
 
@@ -97,7 +97,7 @@ function typeCheckCountLines({ task }: { readonly task: string; },): readonly st
 
  @example
  ```ts
- await packageUnitTestLines({ task: '//package/a:test:unit', output, packageDirectory: '/repo/package/a' });
+ await packageUnitTestLines({ task: '//package/a:test.unit', output, packageDirectory: '/repo/package/a' });
  ```
  */
 async function packageUnitTestLines({
@@ -165,7 +165,7 @@ async function packageUnitTestLines({
 }
 
 /**
- The lines a passing `test:unit` that names no package prints: the count of suites, and the file count this module cannot
+ The lines a passing `test.unit` that names no package prints: the count of suites, and the file count this module cannot
  derive for it.
 
  @param task - the check, as the command line named it
@@ -176,7 +176,7 @@ async function packageUnitTestLines({
 
  @example
  ```ts
- unitTestsOfNoPackageLines({ task: '//:test:unit', output });
+ unitTestsOfNoPackageLines({ task: '//:test.unit', output });
  ```
  */
 function unitTestsOfNoPackageLines({
@@ -225,7 +225,7 @@ function unitTestsOfNoPackageLines({
 
  @example
  ```ts
- const ran = await ranWhatItSaysOf({ task: '//package/a:test:unit', output, worktree: '/repo' });
+ const ran = await ranWhatItSaysOf({ task: '//package/a:test.unit', output, worktree: '/repo' });
  ```
  */
 export async function ranWhatItSaysOf({

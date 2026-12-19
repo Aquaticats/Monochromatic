@@ -13,7 +13,7 @@
  add beside the same install on the checkout's own dataset, the Cargo clean with its lock recovered across file systems,
  the mise launcher repair, the watch rebinding after a clone's fill, and the queued repair beside the inline one.
 
- Usage: mise exec -- node e2e/zfs-step-21-guest.ts <create|prepare|tools|build|run|destroy|all> [--name <guest>] [--log-dir <dir>]
+ Usage: env-local-json exec --keys OVH_ENDPOINT,OVH_APPLICATION_KEY,OVH_APPLICATION_SECRET,OVH_CONSUMER_KEY,MVM_OVH_PROJECT_ID -- node e2e/zfs-step-21-guest.ts <create|prepare|tools|build|run|destroy|all> [--name <guest>] [--log-dir <dir>]
  `create` refuses a name `mvm list` already reports, and `all` destroys only a guest its own `create` returned.
 
  The evidence of one run is `step-21-arms.log`, pulled back into the log directory, and a run passes only when it carries

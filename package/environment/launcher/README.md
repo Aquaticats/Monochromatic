@@ -44,6 +44,13 @@ with no directory hook,
 so entering a
 checkout changes no shell state.
 
+Run the Slint language server through the launcher so it receives the repository's Slint LSP variables,
+including from an editor plugin that configures only a program and its arguments:
+
+```sh
+launcher exec -- slint-lsp
+```
+
 ## What it reads
 
 The launcher finds the checkout root through the nearest Git repository marker,
