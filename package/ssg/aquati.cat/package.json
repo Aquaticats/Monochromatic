@@ -16,6 +16,10 @@
       },
       "dev:serve": {
         "manual": true
+      },
+      "test:unit": {
+        "workspace": true,
+        "session": true
       }
     }
   },
