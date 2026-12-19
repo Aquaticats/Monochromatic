@@ -26,7 +26,7 @@ config="$3"
 tool_directory="$4"
 driver_cache="$5"
 
-SCRATCH="${SCRATCH:-/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
+SCRATCH="${SCRATCH:-~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch}"
 scripts="$SCRATCH/scripts"
 package="package/wg/cli-quicker-exempt"
 manifest="$package/Cargo.toml"

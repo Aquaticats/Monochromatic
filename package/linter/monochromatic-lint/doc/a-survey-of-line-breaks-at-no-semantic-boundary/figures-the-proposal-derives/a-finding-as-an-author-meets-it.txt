@@ -3,7 +3,7 @@
 A real capture, not a stand-in.
 It was made on 2026-11-28 with the linter the toolchain installs,
 `monochromatic-lint 0.5.2-alpha.25`
-(`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --version`),
+(`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --version`),
 in a scratch folder outside the repository,
 each run in its own `systemd-run --user --scope --slice=agent-work.slice`
 scope (`MemoryMax=1G`, `CPUQuota=100%`, `TasksMax=32`, `IOWeight=1`, `RuntimeMaxSec=120`).
