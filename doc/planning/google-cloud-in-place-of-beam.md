@@ -55,7 +55,7 @@ with three qualifications that decide the ranking at the end.
 - For the same 4 vCPUs and 8 GiB,
   a spot machine on Google Cloud costs about one and a half to three times Beam's spot price,
   before disk,
-  and an uninterrupted machine costs about twice Beam's shared price.
+  and an uninterrupted machine costs about one and a third to twice Beam's shared price.
 - A prepared template exists,
   as a machine image,
   but Google limits creating instances from one machine image to six in sixty minutes,
@@ -433,9 +433,12 @@ excluding tax,
 read on 2026-12-19 from Google's Cloud Billing Catalog pricing API,
 which composes each machine type from a per-vCPU-hour SKU and a per-GiB-hour SKU.
 Spot prices change,
-at most once in thirty days by Google's pricing page,
+at most once in thirty days by Google's pricing page
+([passage](https://cloud.google.com/spot-vms/pricing#:~:text=The%20current%20Spot%20pricing)),
 so these figures are a dated reading,
 exactly as Beam's rates in `config.ts` carry their read date.
+On-demand SKUs for `us-central1` are catalogued as running in the Americas,
+and their composed `n2-standard-4` total of 0.1942 matches Google's `us-central1` pricing-page row for that type.
 
 For the default size,
 4 vCPUs and 8 GiB exactly,
@@ -467,6 +470,10 @@ as a custom type:
   standard,
   `us-central1`:
   **0.1162**.
+- Google E2 custom,
+  standard,
+  `northamerica-northeast1`:
+  **0.1279**.
 - Google N2 custom,
   standard,
   `us-central1`:
@@ -516,8 +523,8 @@ and a backend's printed hour must name them the way the OVH backend names its wh
   and shells" avoids one,
   which also avoids the `IN_USE_ADDRESSES` limit of 8 per region.
 - Network egress.
-  Toolchain and checkout fetches inside the guest are inbound to the guest and egress from Google's mirrors,
-  not egress from the guest,
+  Toolchain and checkout fetches inside the guest are inbound deliveries to the guest,
+  not egress charged to the VM,
   so a `run-commit` machine's own traffic stays mostly off the egress meter.
 
 ## Images, templates, and startup time
@@ -527,7 +534,7 @@ a run boots a fresh machine from it,
 updates it with built state,
 replaces it,
 and destroys the machine,
-with a measured template creation of 14.7 seconds in the records.
+with a measured template creation of 14.7 seconds in `package/mvm/cli/src/backend/beam/run-commit-template.ts`.
 
 Google's equivalent is a machine image:
 an unchangeable capture of an instance,
@@ -595,6 +602,25 @@ and gzip ranges carry files.
 Google Cloud has no exec API of that shape on Compute Engine.
 The channel is SSH,
 reached two ways.
+
+Two other guest paths exist and neither meets the exec contract `mvm` needs,
+exit code and both streams returned separately,
+stdin carried,
+and files movable:
+
+- The serial port,
+  through `gcloud compute connect-to-serial-port`,
+  reaches an interactive login console when the instance enables serial-port access,
+  which needs a guest login and gives no exit code,
+  no stdin channel,
+  and no file transfer.
+- A startup script in instance metadata runs once at boot,
+  before any exec channel exists for a caller to command,
+  so it can prepare a machine but cannot run the caller's command line,
+  stream its output,
+  or return its status.
+
+SSH is therefore the only channel a backend can build the contract on.
 
 - With an external IP address,
   plain SSH to the machine,
@@ -665,7 +691,8 @@ Restrictions decide which cheap shapes qualify:
 - AMD machines cannot,
   except the N4D series.
 - Memory-optimised machines cannot,
-  except M4 and M4N.
+  except M4 and M4N
+  ([passage](https://docs.cloud.google.com/compute/docs/instances/nested-virtualization/overview#:~:text=You%20can%27t%20use%20the%20following%20VMs)).
 - The only supported hypervisor inside is Linux KVM,
   with no VT-d or vIOMMU passthrough to nested guests,
   and Google warns nested workloads may lose ten percent or more of CPU performance
@@ -748,8 +775,10 @@ The differences a backend must handle:
   and call resume before the next exec,
   which is new code with the same shape as the TTL it replaces.
 - A Spot VM can be suspended,
-  but preemption during the suspend abandons it.
-- Ephemeral external addresses are released on suspend and stop.
+  but preemption during the suspend abandons it
+  ([passage](https://docs.cloud.google.com/compute/docs/instances/suspend-resume-instance#:~:text=You%20can%20suspend%20Spot%20VMs%20or%20preemptible%20instances)).
+- Ephemeral external addresses are released on suspend and stop
+  ([passage](https://docs.cloud.google.com/compute/docs/instances/suspend-stop-reset-instances-overview#:~:text=Ephemeral%20external%20IP%20addresses%20are%20released)).
 - Suspended state is billed at a storage rate for the preserved memory,
   where Beam's paused machine states no compute charge and its records state no storage line.
 
@@ -801,7 +830,12 @@ whose production source this run counted:
 - Beam:
   36 files,
   about 10,240 lines,
-  including the 5,150-line `run-commit` suite.
+  including about 5,150 lines across the `run-commit`,
+  commit,
+  toolchain,
+  clone,
+  update,
+  and exec files.
 - Hetzner:
   21 files,
   about 5,604 lines.
@@ -898,7 +932,7 @@ so the ranking can weigh them:
 - No more than 32 vCPUs run at once today,
   project-wide,
   whatever the regional quota of 200 suggests.
-- No exec channel without SSH,
+- No exec channel meeting `mvm`'s contract without SSH,
   keys,
   and either an external address or an IAP tunnel with a bulk-transfer warning.
 - No machine-image template that can be created from boundlessly,
@@ -1016,6 +1050,10 @@ separate decision,
 per the repository's technology-choice rules,
 and this page is the evaluation that precedes that decision,
 not the decision record.
+One hard gate applies to the options as ranked:
+a project-wide limit of 32 vCPUs today fails any option that must run the repository's concurrent work on Google Cloud alone,
+which is option C,
+while option B passes that gate because Beam remains the provider for work Google Cloud cannot yet hold.
 On the evidence here,
 the recommendation is option B,
 with the probe in option D as its first step,
