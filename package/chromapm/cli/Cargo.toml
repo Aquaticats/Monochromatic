@@ -50,6 +50,8 @@ shadow_unrelated = "deny"
 # `src/toolchain/the_process_table_this_run_reads.rs`, which answers the machine's own `/proc` without this feature;
 # the controls that name a table, and the gate that runs them, build with it, so the release and the controls are told
 # apart by the manifest and never by a variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+# The crate's dev-dependency on itself below enables this feature for every test build Cargo makes, the built program
+# included, so a control read `/proc` only if that dev-dependency is dropped; a release build ignores dev-dependencies.
 test-seams = []
 
 [lib]
@@ -99,6 +101,10 @@ toml = { workspace = true, features = ["preserve_order"] }
 tower-service = { workspace = true }
 
 [dev-dependencies]
+# A test build of this crate needs the process-table seam in every target, the built program included: a dev-dependency
+# on itself with the feature enables `test-seams` for `cargo test` and `cargo nextest`, while a release build ignores
+# dev-dependencies and carries no read of the variable (doc/decision/cli-git-test-only-switches-compiled-out-of-release.md).
+monochromatic-chromapm = { path = ".", features = ["test-seams"] }
 # Only tests of the notice writer use the pipe API.
 rustix = { workspace = true, features = ["pipe"] }
 # Disposable directories for the PATH, registry and install-record fixtures.
