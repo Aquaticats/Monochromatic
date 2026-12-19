@@ -36,7 +36,7 @@ The red command adds the mutated file as `<host file>=<file name under src/nativ
 
 ```sh
 # ~/temp/agent/survivors-service
-node run.ts m-review-clock-0 test '<same filter>' /var/home/user/temp/agent/survivors-service/mutated/review-clock-0.rs=service_review.rs
+node run.ts m-review-clock-0 test '<same filter>' ~/temp/agent/survivors-service/mutated/review-clock-0.rs=service_review.rs
 ```
 
 The logs are `~/temp/agent/survivors-service/m-<mutant>.log`.

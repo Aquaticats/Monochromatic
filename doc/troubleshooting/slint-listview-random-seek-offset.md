@@ -31,7 +31,7 @@ without an active drag or wheel gesture.
 
 The verified release is `v1.18.1`,
 commit `372cf0ee5577c3dfec309a45e7b778ba4e81b734`.
-The fresh prototype clone is `/home/user/temp/agent/slint-listview-prototype-KQSJ5gjn/upstream`.
+The fresh prototype clone is `~/temp/agent/slint-listview-prototype-KQSJ5gjn/upstream`.
 Its origin was verified as `https://github.com/slint-ui/slint.git` before editing.
 
 `internal/core/model/repeater.rs:745` delegates native ListView updates to `ensure_updated_listview_callback`,

@@ -4,8 +4,8 @@
 
 ## du --summarize over ~/temp/agent, capped
 2026-11-30T07:00:45-05:00
-du: cannot read directory '/home/user/temp/agent/handover-open-issues-of-the-pi-driver-from-6311-to-6742-are-triaged-and-a-brief-is-written-for-each-that-is-ready-scratch/probe-of-a-mode-0o100-folder/outer2/buildah2/mnt': Permission denied
-33288718848	/home/user/temp/agent
+du: cannot read directory '~/temp/agent/handover-open-issues-of-the-pi-driver-from-6311-to-6742-are-triaged-and-a-brief-is-written-for-each-that-is-ready-scratch/probe-of-a-mode-0o100-folder/outer2/buildah2/mnt': Permission denied
+33288718848	~/temp/agent
 
 ## top-level entries
 2026-11-30T07:03:36-05:00

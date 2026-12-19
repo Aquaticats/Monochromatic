@@ -66,7 +66,7 @@ inspect processes and artifacts before changing to a narrower or managed executi
 The disk-backed upstream clone remains at:
 
 ```text
-/var/home/user/temp/agent/pi-bash-result-loss-20260710-1329434
+~/temp/agent/pi-bash-result-loss-20260710-1329434
 ```
 
 It is tag `v0.80.6`,
@@ -83,7 +83,7 @@ Build       passed
 The deterministic external harness is:
 
 ```text
-/var/home/user/temp/agent/pi-output-write-failure-repro.mjs
+~/temp/agent/pi-output-write-failure-repro.mjs
 ```
 
 It points `TMPDIR` at a regular file and starts three overflowing Bash tools plus three direct executors.
@@ -140,7 +140,7 @@ and add the Linux `EDQUOT` evidence to that existing issue.
 Crash and monitor evidence remains below:
 
 ```text
-/var/home/user/temp/agent/pi-crash-monitor-*
+~/temp/agent/pi-crash-monitor-*
 ```
 
 The controlled PID `1309170` core remains available through `systemd-coredump` subject to host retention.

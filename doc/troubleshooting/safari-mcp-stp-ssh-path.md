@@ -22,7 +22,7 @@ The remote shell resolves `safaridriver` to the system Safari binary,
 which does not support `--mcp`:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 ssh -o BatchMode=yes -o ConnectTimeout=5 m1 'command -v safaridriver; safaridriver --mcp'
 ```
 
@@ -49,7 +49,7 @@ which is the system Safari driver.
 The `--mcp` option is only present on the Safari Technology Preview driver in this setup:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 ssh -o BatchMode=yes -o ConnectTimeout=5 m1 \
   '"/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver" --help | grep -- --mcp'
 ```
@@ -76,7 +76,7 @@ The pi MCP gateway then surfaces the child process exit as `Connection closed`.
 Version under test:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 ssh -o BatchMode=yes -o ConnectTimeout=5 m1 \
   '"/Applications/Safari Technology Preview.app/Contents/MacOS/safaridriver" --version'
 ```
@@ -88,7 +88,7 @@ Included with Safari Technology Preview (Release 247, 22625.1.22.19.1)
 A direct JSON-RPC handshake over the fixed SSH command returns the Safari MCP server info and tool list:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 python - <<'PY'
 import json
 import subprocess

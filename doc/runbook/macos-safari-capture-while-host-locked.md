@@ -175,7 +175,7 @@ It reconnects by itself after a guest reboot.
 On the Linux side:
 
 ```bash
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 systemd-run --user --unit=xinyanchen-vm-webdriver --collect --property=MemoryMax=64M \
   --property=Restart=always --property=RestartSec=10 \
   ssh -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 -N -L 4446:127.0.0.1:4447 m1
@@ -229,7 +229,7 @@ A Node script that pins the mode,
 opens a WebDriver session through local port 4446,
 sizes the window,
 and saves one PNG per page and scroll offset:
-`/home/user/temp/agent/xinyanchen-build/vm-safari-shot.mjs`
+`~/temp/agent/xinyanchen-build/vm-safari-shot.mjs`
 (`node vm-safari-shot.mjs <out-dir> 1920x1080@1 index.html@0 about.html@1500`).
 It uses only WebDriver's standard endpoints
 (`POST /session`,

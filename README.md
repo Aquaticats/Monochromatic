@@ -185,6 +185,10 @@ fetch the archive named by `chromapm.lock.json`.
 Choose `linux-x64` or `linux-arm64` for glibc.
 On musl,
 choose `linux-x64-musl` or `linux-arm64-musl`.
+On an Apple silicon Mac,
+choose `macos-arm64`;
+the `0.3.0-alpha.7` lock has Linux rows only,
+and the `macos-arm64` row arrives with the next `chromapm` release that carries its archive.
 Run the following from the repository root with the matching platform selected.
 
 ```sh
@@ -196,9 +200,12 @@ Run the following from the repository root with the matching platform selected.
   url="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].url' chromapm.lock.json)"
   sum="$(jq -er --arg p "$platform" '.tools.chromapm.artifacts[$p].sha256' chromapm.lock.json)"
   curl --fail --silent --show-error --location --output "$work/chromapm.tar.gz" "$url"
-  printf '%s  %s\n' "$sum" "$work/chromapm.tar.gz" | sha256sum --check
-  tar --extract --gzip --file "$work/chromapm.tar.gz" --wildcards --strip-components=1 \
-    --directory "$work" '*/chromapm'
+  if command -v sha256sum >/dev/null 2>&1; then
+    printf '%s  %s\n' "$sum" "$work/chromapm.tar.gz" | sha256sum --check
+  else
+    printf '%s  %s\n' "$sum" "$work/chromapm.tar.gz" | shasum --algorithm 256 --check
+  fi
+  tar --extract --gzip --file "$work/chromapm.tar.gz" --strip-components=1 --directory "$work"
   "$work/chromapm" install --frozen-lockfile
 )
 ```
@@ -438,7 +445,8 @@ package-deprecated/         Deprecated packages retained for reference
 Development targets Linux (Fedora).
 Use WSL2 on Windows:
 some tools (e.g. Zellij) have no native Windows support.
-The owner's Mac keeps Mise for now until `chromapm` records macOS tool rows.
+Apple silicon Macs use `chromapm` once the lock carries a `macos-arm64` row;
+no Intel Mac is supported (`doc/decision/no-intel-mac.md`).
 
 ## License
 

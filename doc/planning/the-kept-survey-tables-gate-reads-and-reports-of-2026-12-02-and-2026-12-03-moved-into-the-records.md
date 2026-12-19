@@ -367,15 +367,16 @@ are the last two of the branch and are not named here.
 One record cited a file this run moved,
 and it is a file this run may not edit.
 
-- `doc/handover/cli-git-rust-implementation.md`,
-  line 9501:
+- `doc/audit/cli-git-work-log-2026-11-27.md`,
+  line 9533 (this line stood in `doc/handover/cli-git-rust-implementation.md`
+  before the handover split of 2026-12-14):
   `its table is kept at `~/temp/agent/kept-survey-tables-2026-12-02/survey-of-issue-6383-table.md`,` wants
   `doc/planning/cli-git-the-open-issues-routed-on-2026-12-02-what-was-read-and-what-was-done-evidence/survey-of-issue-6383-table.md`
   in its place.
 - The same file,
-  line 9673,
+  line 9710,
   says the tables and reports are copied to `~/temp/agent/kept-survey-tables-2026-12-02/`,
-  and line 10207 says the two first writers' reports are kept in that folder.
+  and line 10251 says the two first writers' reports are kept in that folder.
   Both are true of what the session did and now point at scratch only;
   each wants a note naming where the files stand.
 
@@ -383,6 +384,8 @@ The round's rules forbid this run to edit anything under `doc/handover/`,
 so none of the three was changed,
 and the evidence folder's `README.md` carries the same three pointers with where each file now stands,
 so nothing is lost while the session decides.
+The run of 2026-12-19 mended all three pointers in that archive with notes saying the scratch is gone
+and naming the repository copies.
 
 No other record of the repository cites a file of the folder:
 `rg --fixed-strings` over `doc`,
@@ -398,7 +401,7 @@ so the hit is a coincidence of the words two of them share.
 ## The linter and the renderer
 
 Every Markdown file this run wrote passes the repository's linter:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
 over the twenty-three Markdown files of the two batches,
 run from the worktree's root,
 exits 0 and prints no finding.
@@ -491,8 +494,10 @@ as the rounds that wrote them meant.
   The two reports among the kinds were the exception and were named here,
   so the session could decide whether a later run carried them;
   the docs run of 2026-12-07 carried both.
-- The three pointers in the handover stand as they were,
-  and are open.
+- The three pointers in the handover's archive,
+  `doc/audit/cli-git-work-log-2026-11-27.md`,
+  were mended by the run of 2026-12-19 with notes naming the repository copies;
+  the scratch folder is gone.
 - No listing of rented machines was made,
   so one publication class rests on a reading.
 - Nothing of this run is left running:

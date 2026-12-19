@@ -227,7 +227,7 @@ cargo nextest run --release --locked --features test-only-switches --test native
 ```sh
 # the container build of the outside arm, under one of the two slots the coordinating session made
 flock --exclusive --nonblocking --conflict-exit-code 200 \
-  /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
+  ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
   systemd-run --user --scope --slice=agent-work.slice --expand-environment=no \
     --property=MemoryMax=12G --property=CPUQuota=400% --property=TasksMax=2048 \
     --property=IOWeight=1 --property=RuntimeMaxSec=3600 -- \

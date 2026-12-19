@@ -81,16 +81,16 @@ execve("/usr/sbin/git" : 3
 
 ## M5 skip probe: which skip was measured (rustc-dev, not driver gap)
 {"message":"rust/avoidable-closure skipped pkg: the active compiler lacks the rustc-dev component; add it with `rustup component add rustc-dev` or mise install. Nothing in this package was checked by 
-0 /home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m5-option-k-end-to-end/log/skip-quiet.jsonl
+0 ~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m5-option-k-end-to-end/log/skip-quiet.jsonl
 
 ## M5 script order: component add before the K run; RUSTUP_TOOLCHAIN export absent in m5, present in m1, m2, m3
 28:rustup component add rustc-dev llvm-tools-preview rust-src --toolchain nightly > "$log/component-add.txt" 2>&1
 29:echo "component add status $? after ${SECONDS}s"
 61:cp -a /work/repo/lint-closure /work/repo/lint-closure-k
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m5-in-container.sh:0
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m3-in-container.sh:1
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m2-in-container.sh:1
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m1-in-container.sh:1
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m5-in-container.sh:0
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m3-in-container.sh:1
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m2-in-container.sh:1
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/scripts/m1-in-container.sh:1
 
 ## M1 planted-driver arm: nothing was planted
 110:driver built: 
@@ -98,11 +98,11 @@ execve("/usr/sbin/git" : 3
 112:planted driver -V: /work/m1.sh: line 85: /root/.dylint_drivers/nightly-x86_64-unknown-linux-gnu/dylint-driver: No such file or directory
 
 ## file names the proposal cites that do not exist: m1-run.txt, m6-run.txt (the files are run.txt)
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m1-f1-nonproxy-cargo/:
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m1-f1-nonproxy-cargo/:
 log
 run.txt
 
-/home/user/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m6-clean-driver-and-probe/:
+~/temp/agent/gate-review-of-the-dylint-driver-proposal-second-read-2026-11-28/ev/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/m6-clean-driver-and-probe/:
 log
 run.txt
 

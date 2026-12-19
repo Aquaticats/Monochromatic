@@ -484,7 +484,7 @@ fn verdict_of(
 pub fn busy_reason(oid: &str) -> String {
     return format!(
         "the standards review of {oid} was not started because an earlier review, stopped at its ceiling, is still running and may hold the \
-         review log; review it again once that review has ended"
+         review log; review it again once that review has ended with `SHADOW_REVIEW_SHA={oid} pants --no-pantsd export-codegen //:shadow-review`"
     );
 }
 
@@ -505,7 +505,7 @@ pub fn ceiling_reason(
 ) -> String {
     return format!(
         "the standards review of {oid} ran for {} seconds, the longest the service waits for one review, and the service stopped waiting for it; \
-         review it again with `review it again when the service starts another review`",
+         review it again with `SHADOW_REVIEW_SHA={oid} pants --no-pantsd export-codegen //:shadow-review`",
         ceiling.as_secs()
     );
 }

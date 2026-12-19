@@ -5,7 +5,7 @@ import os
 import re
 import sys
 
-KEEP = "/home/user/temp/agent/troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space-scratch/keep"
+KEEP = "~/temp/agent/troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space-scratch/keep"
 GIB = 1073741824
 IMAGE = 3966238720
 
@@ -43,7 +43,7 @@ for label, stem in [("19:00", "00:00:00"), ("20:00", "01:00:30"), ("21:00", "02:
 print("== whole home du depth 3")
 for label, stem in [("20:00", "01:00:30"), ("00:00", "05:00:07")]:
     rows = du_lines(f"du-whole-home-depth3-at-autosnap_2026-11-30_{stem}_hourly.tsv")
-    by = {r[1].replace(f"/home/.zfs/snapshot/autosnap_2026-11-30_{stem}_hourly", ""): r[0] for r in rows}
+    by = {r[1].replace(f"~/.zfs/snapshot/autosnap_2026-11-30_{stem}_hourly", ""): r[0] for r in rows}
     total = by.get("/") or by.get("")
     user = by.get("/user")
     mono = by.get("/user/Monochromatic")

@@ -4,7 +4,7 @@
 # arm flag).  `make CC="clang -E -P ..." opensnitch-procs.bc` prints the translation
 # unit the build compiles for that cell.
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 LOG=$XP/logs
 printf 'tag\tvariant\tcell\tlines\tinserts_compiled\texec_key_uses\tpid_tgid_uses\n' > "$LOG/preprocessor2.tsv"
 

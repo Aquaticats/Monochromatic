@@ -61,15 +61,15 @@ print("== the whole of home, from the two reduced whole-home du files")
 whole = {}
 for label, stem in [("20:00", "01:00:30"), ("00:00", "05:00:07")]:
     rs = rows(f"du-whole-home-depth3-at-autosnap_2026-11-30_{stem.replace(':', '-')}_hourly.tsv")
-    by = {r[1].replace(f"/home/.zfs/snapshot/autosnap_2026-11-30_{stem}_hourly", ""): r[0] for r in rs}
+    by = {r[1].replace(f"~/.zfs/snapshot/autosnap_2026-11-30_{stem}_hourly", ""): r[0] for r in rs}
     whole[label] = by
-    other = by["/user"] - by["/user/Monochromatic"] - by["/user/temp"]
-    print(f"   {label}: home folder {by['/user']} = {gib(by['/user'])} GiB;"
-          f" Monochromatic {gib(by['/user/Monochromatic'])};"
-          f" temp {gib(by['/user/temp'])}; temp/agent {gib(by['/user/temp/agent'])};"
+    other = by["/@{HOME}"] - by["/@{HOME}/Monochromatic"] - by["/@{HOME}/temp"]
+    print(f"   {label}: home folder {by['/@{HOME}']} = {gib(by['/@{HOME}'])} GiB;"
+          f" Monochromatic {gib(by['/@{HOME}/Monochromatic'])};"
+          f" temp {gib(by['/@{HOME}/temp'])}; temp/agent {gib(by['/@{HOME}/temp/agent'])};"
           f" other folders {other} = {gib(other)} GiB")
-print(f"   the home folder's own content fell {whole['00:00']['/user'] - whole['20:00']['/user']} = "
-      f"{gib(whole['00:00']['/user'] - whole['20:00']['/user'])} GiB between 20:00 and 00:00")
+print(f"   the home folder's own content fell {whole['00:00']['/@{HOME}'] - whole['20:00']['/@{HOME}']} = "
+      f"{gib(whole['00:00']['/@{HOME}'] - whole['20:00']['/@{HOME}'])} GiB between 20:00 and 00:00")
 
 print("== the scratch place, summed per folder from the five scratch files")
 scratch = {}
@@ -80,7 +80,7 @@ for label, stem in zip(SCRATCH_LOCAL, SCRATCH):
 print(f"   growth 19:00 to 23:00: {sum(scratch['23:00'].values()) - sum(scratch['19:00'].values())} = "
       f"{gib(sum(scratch['23:00'].values()) - sum(scratch['19:00'].values()))} GiB")
 print(f"   at 00:00, from the whole-home file's temp/agent row: "
-      f"{gib(whole['00:00']['/user/temp/agent'])} GiB")
+      f"{gib(whole['00:00']['/@{HOME}/temp/agent'])} GiB")
 
 print("== what the evening's snapshots hold in scratch that the 23:00 tree does not, per folder")
 names = set().union(*[set(t) for t in scratch.values()])
@@ -96,8 +96,7 @@ for i in range(1, len(SCRATCH)):
             gross += d
 print(f"   held at the peak of a snapshot and absent or smaller at 23:00: {held} = {gib(held)} GiB"
       " (a floor: churn inside a folder that ends the window the same size is invisible)")
-print(f"   gross folder-hour growth 19:00 to 23:00: {gross} = {gib(gross)} GiB,"
-      f" {gross / GIB / 646.10 * 100:.2f} percent of the 646.10 GiB")
+print(f"   gross folder-hour growth 19:00 to 23:00: {gross} = {gib(gross)} GiB")
 print("   the five folders that held most:")
 for d, n in sorted(((max(t.get(n, 0) for t in scratch.values()) - last.get(n, 0), n) for n in names),
                    reverse=True)[:5]:
@@ -157,14 +156,7 @@ print(f"   the apparent size {IMAGE} bytes = {gib(IMAGE)} GiB = {IMAGE / GB:.2f}
 for n in (48, 95, 101):
     print(f"   {n} x the smaller measured cost = {n * COST_CONTROL} = {gib(n * COST_CONTROL)} GiB")
 print(f"   95 x the larger measured cost = {95 * COST_GATE_READ} = {gib(95 * COST_GATE_READ)} GiB")
-print(f"   48 x the apparent size = {48 * IMAGE} = {gib(48 * IMAGE)} GiB,"
-      f" {48 * IMAGE / GIB / 646.10 * 100:.1f} percent of 646.10")
-
-print("== the two shares this page can state, each gross against gross")
-print(f"   worktrees place growth / 646.10 = {338.71 / 646.10 * 100:.1f} percent")
-print(f"   scratch place growth / 646.10 = {4.37 / 646.10 * 100:.3f} percent")
-print(f"   held scratch / 646.10 = {gib(held)} / 646.10 = "
-      f"{float(gib(held)) / 646.10 * 100:.2f} percent")
+print(f"   48 x the apparent size = {48 * IMAGE} = {gib(48 * IMAGE)} GiB")
 
 print("== the pool identity, from the sampler's 02:12:19 row")
 sample = os.path.join(EVID, "dataset-and-pool-samples.tsv")
@@ -181,7 +173,7 @@ with open(sample, encoding="utf-8", errors="replace") as h:
 first = min(samples)
 row = samples[first]
 leaves = [d for (d, p) in row if p == "used" and
-          d not in ("zpcachyos", "zpcachyos/ROOT", "zpcachyos/ROOT/cos", "zpcachyos/nosnap")]
+          d not in ("zp…", "zp…/RO…", "zp…/RO…/co…", "zp…/no…")]
 all_sets = [d for (d, p) in row if p == "used"]
 leaf_sum = sum(row[(d, "used")] for d in leaves)
 all_sum = sum(row[(d, "used")] for d in all_sets)
@@ -204,11 +196,11 @@ for a, b in (("2026-11-30T02:34:42-05:00", "2026-11-30T02:40:43-05:00"),
     print(f"      allocated {delta[('POOL', 'allocated')]} = {gib(delta[('POOL', 'allocated')])} GiB;"
           f" bclonesaved {delta[('POOL', 'bclonesaved')]} = {gib(delta[('POOL', 'bclonesaved')])} GiB")
     for prop in ("used", "referenced", "usedbysnapshots"):
-        d = delta.get(("zpcachyos/ROOT/cos/home", prop))
+        d = delta.get(("zp…/RO…/co…/ho…", prop))
         print(f"      home {prop} {d} = {gib(d)} GiB")
-    d = delta.get(("zpcachyos/nosnap/cargo-build", "used"))
+    d = delta.get(("zp…/no…/cb…", "used"))
     print(f"      cargo-build used {d} = {gib(d)} GiB")
-    pair = delta[("zpcachyos/ROOT/cos/home", "used")] + d - delta[("POOL", "bclonesaved")]
+    pair = delta[("zp…/RO…/co…/ho…", "used")] + d - delta[("POOL", "bclonesaved")]
     print(f"      the two datasets' growth less bclonesaved growth = {gib(pair)} GiB")
 
 print("== the image files caught by the evening's snapshots, from the gate read's recount")

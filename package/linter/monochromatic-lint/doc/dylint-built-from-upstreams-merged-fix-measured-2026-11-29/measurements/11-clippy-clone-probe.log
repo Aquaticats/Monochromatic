@@ -4,7 +4,7 @@ the command the driver build makes: git clone https://github.com/rust-lang/rust-
 clone ends: 2026-11-29T19:43:53-05:00, status 0
 wall time: 31222 ms
 === du --summarize --human-readable ===
-100M	/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/clippy-clone-probe
+100M	~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/clippy-clone-probe
 === the checkout the clone leaves ===
 HEAD a7c663e56904313689262e451eaf81a0ba369470 2026-11-28T05:40:54Z Add `github_body_link_text` to our triagebot.toml (#18161)
 === the toolchain file at HEAD ===

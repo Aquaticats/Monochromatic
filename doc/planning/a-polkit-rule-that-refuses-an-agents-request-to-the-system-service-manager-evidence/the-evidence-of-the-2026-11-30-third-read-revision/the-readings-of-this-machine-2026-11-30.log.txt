@@ -76,7 +76,7 @@ lrwxrwxrwx 1 root root 9 Nov  5 08:36 /usr/sbin/reboot -> systemctl
 /usr/bin/nmcli
 + echo '--- guard names'
 --- guard names
-+ grep -n 'LINK_NAMES_OF_THE_GUARD\|PROGRAMS_THAT_END_THE_MACHINE' -A 12 /home/user/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck/package/pi-shared/subagent-driver/src/names-of-the-stand-ins.ts
++ grep -n 'LINK_NAMES_OF_THE_GUARD\|PROGRAMS_THAT_END_THE_MACHINE' -A 12 ~/Monochromatic/.claude/worktrees/pi-planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck/package/pi-shared/subagent-driver/src/names-of-the-stand-ins.ts
 + head -40
 55:export const PROGRAMS_THAT_END_THE_MACHINE: readonly MachineEndingProgram[] = [
 56-  'halt',

@@ -1,6 +1,6 @@
 started=2026-11-30T22:55:27+0000
 kernel=7.0.0-28-generic
-probe=/home/ubuntu/holders_probe.py
+probe=~/holders_probe.py
 pool_reused=zkpool
 dataset_reused=zkpool/clone
 dataset_mount_status=0

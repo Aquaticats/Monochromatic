@@ -372,7 +372,7 @@
           {
             "outcome": "PASS",
             "id": "row/ctrl-shift-e",
-            "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open /home/runner/temp/agent/music-player-e2e/run-MN3jrQ/library/Zzz Tones",
+            "detail": "Ctrl+Shift+E opens the file manager on the folder of the row :: xdg-open ~/temp/agent/music-player-e2e/run-MN3jrQ/library/Zzz Tones",
             "logLine": 2558
           },
           {
@@ -396,7 +396,7 @@
           {
             "outcome": "PASS",
             "id": "row/menu-access-key",
-            "detail": "the access letter D of File details runs that row and closes the menu :: the menu closed after one use of an access letter; /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/wide/shots/wide-access-key-notice.png",
+            "detail": "the access letter D of File details runs that row and closes the menu :: the menu closed after one use of an access letter; ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/wide/shots/wide-access-key-notice.png",
             "logLine": 2562
           },
           {
@@ -408,7 +408,7 @@
           {
             "outcome": "PASS",
             "id": "row/delete",
-            "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to /home/runner/temp/agent/music-player-e2e/run-MN3jrQ/wide-xdg/data/Trash/files/99 Trash me.wav",
+            "detail": "Delete moves the file of the row to the trash (scratch XDG trash), with an Undo message :: moved to ~/temp/agent/music-player-e2e/run-MN3jrQ/wide-xdg/data/Trash/files/99 Trash me.wav",
             "logLine": 2564
           },
           {
@@ -426,7 +426,7 @@
           {
             "outcome": "PASS",
             "id": "tooltip/search-shows-shortcut",
-            "detail": "hovering the Search button shows a tooltip that names Ctrl+F :: 5734 pixels changed, in {\"x\":46,\"y\":8,\"width\":954,\"height\":662}; the text is in /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/wide/shots/wide-tooltip-search.png",
+            "detail": "hovering the Search button shows a tooltip that names Ctrl+F :: 5734 pixels changed, in {\"x\":46,\"y\":8,\"width\":954,\"height\":662}; the text is in ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/wide/shots/wide-tooltip-search.png",
             "logLine": 2567
           },
           {
@@ -788,7 +788,7 @@
           {
             "outcome": "PASS",
             "id": "states/reading",
-            "detail": "while the folder is read the window says \"Reading your library\" and the deck is off, not \"No folder is open\" :: pane \"Reading your library\", deck_disabled true, shot /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/states/shots/states-main-states-reading.png",
+            "detail": "while the folder is read the window says \"Reading your library\" and the deck is off, not \"No folder is open\" :: pane \"Reading your library\", deck_disabled true, shot ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/states/shots/states-main-states-reading.png",
             "logLine": 2794
           },
           {
@@ -836,7 +836,7 @@
           {
             "outcome": "PASS",
             "id": "states/no-audio-folder",
-            "detail": "a folder without audio is named on its own line and the deck is off :: pane \"No audio found in | states-empty-library\", shot /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/states/shots/states-empty-states-no-audio.png",
+            "detail": "a folder without audio is named on its own line and the deck is off :: pane \"No audio found in | states-empty-library\", shot ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/states/shots/states-empty-states-no-audio.png",
             "logLine": 2804
           },
           {
@@ -882,25 +882,25 @@
           {
             "outcome": "PASS",
             "id": "visual/dark-3B82F6",
-            "detail": "focus ring and badges in dark with accent #3B82F6: ring and badges draw, and are gone after release :: ring pixels 528 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-dark-3B82F6-*.png",
+            "detail": "focus ring and badges in dark with accent #3B82F6: ring and badges draw, and are gone after release :: ring pixels 528 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-dark-3B82F6-*.png",
             "logLine": 2838
           },
           {
             "outcome": "PASS",
             "id": "visual/dark-22C55E",
-            "detail": "focus ring and badges in dark with accent #22C55E: ring and badges draw, and are gone after release :: ring pixels 526 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-dark-22C55E-*.png",
+            "detail": "focus ring and badges in dark with accent #22C55E: ring and badges draw, and are gone after release :: ring pixels 526 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-dark-22C55E-*.png",
             "logLine": 2840
           },
           {
             "outcome": "PASS",
             "id": "visual/light-3B82F6",
-            "detail": "focus ring and badges in light with accent #3B82F6: ring and badges draw, and are gone after release :: ring pixels 524 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-light-3B82F6-*.png",
+            "detail": "focus ring and badges in light with accent #3B82F6: ring and badges draw, and are gone after release :: ring pixels 524 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-light-3B82F6-*.png",
             "logLine": 2842
           },
           {
             "outcome": "PASS",
             "id": "visual/light-22C55E",
-            "detail": "focus ring and badges in light with accent #22C55E: ring and badges draw, and are gone after release :: ring pixels 522 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in /home/runner/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-light-22C55E-*.png",
+            "detail": "focus ring and badges in light with accent #22C55E: ring and badges draw, and are gone after release :: ring pixels 522 in {\"x\":227,\"y\":681,\"width\":46,\"height\":46}; shots in ~/work/Monochromatic/Monochromatic/package/music-player/desktop-app/target/e2e/visual/shots/visual-light-22C55E-*.png",
             "logLine": 2844
           },
           {

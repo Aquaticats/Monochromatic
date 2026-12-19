@@ -11,10 +11,10 @@ import time
 from datetime import datetime
 
 FICLONE = 0x40049409
-SOURCE = "/home/user/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2"
-COPY = "/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/disk.qcow2"
+SOURCE = "~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2"
+COPY = "~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/disk.qcow2"
 SETTLE_SECONDS = 15
-HOME_DATASET = "zpcachyos/ROOT/cos/home"
+HOME_DATASET = "zp…/RO…/co…/ho…"
 
 
 def stamp() -> str:
@@ -23,7 +23,7 @@ def stamp() -> str:
 
 def read(label: str) -> None:
     pool = subprocess.run(
-        ["zpool", "get", "-Hp", "-o", "property,value", "allocated,bcloneused,bclonesaved", "zpcachyos"],
+        ["zpool", "get", "-Hp", "-o", "property,value", "allocated,bcloneused,bclonesaved", "zp…"],
         capture_output=True, text=True, check=True).stdout.split()
     dataset = subprocess.run(
         ["zfs", "get", "-Hp", "-o", "property,value", "used,referenced,usedbysnapshots,written", HOME_DATASET],
@@ -66,7 +66,7 @@ print(f"{stamp()} COPY-FILE st_size {status.st_size} st_blocks*512 {status.st_bl
 time.sleep(SETTLE_SECONDS)
 read("after-copy-30s-settle")
 
-os.unlink("/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/disk.qcow2")
+os.unlink("~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/disk.qcow2")
 print(f"{stamp()} COPY removed", flush=True)
 time.sleep(SETTLE_SECONDS)
 read("after-removal-15s-settle")

@@ -791,7 +791,7 @@ after the last source change of this work.
 What the human must do:
 end and start again every Claude Code session that should use the `mvm` tools.
 Each session started its own server process,
-`node /home/user/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs`,
+`node ~/Monochromatic/package/mcp/mvm/dist/final/node/index.mjs`,
 before the rebuild,
 and that process keeps the old code in memory;
 four such processes were running when this was written.
@@ -1069,7 +1069,7 @@ and `mise run //package/cli/mvm:lint:oxlint` reports no warning and the 10 error
 
 Scratch directory,
 private to the user:
-`/home/user/temp/agent/mvm-flatpak-20261005/`.
+`~/temp/agent/mvm-flatpak-20261005/`.
 
 - `red-1.log`:
   the two defect tests failing against the old code.
@@ -1115,4 +1115,4 @@ private to the user:
 
 libvirt's source was read at tag `v12.4.0`,
 commit `eb0b2e768d22f951f251e6e2ed4f00da9d27f444`,
-cloned to `/home/user/temp/agent/libvirt-20261005`.
+cloned to `~/temp/agent/libvirt-20261005`.

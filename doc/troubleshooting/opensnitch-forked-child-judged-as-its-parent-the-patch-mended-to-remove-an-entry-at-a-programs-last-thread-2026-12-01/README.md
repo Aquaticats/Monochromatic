@@ -1,5 +1,10 @@
 # A mended program-table patch: an entry leaves only when a program's last thread ends
 
+Note 2026-12-19:
+the record's patch file is now the mended `patches/on-master-a1353848.patch` from this folder,
+and the record keeps this folder's measurements.
+The patch this folder measured as its starting patch is `patches/the-patch-as-it-stands/on-master-a1353848.patch`.
+
 Unapproved and non-final.
 The owner of this repository declares completion.
 Written 2026-12-01 by one Pi round on a rented machine of its own.
@@ -9,8 +14,11 @@ its clock readings are the guest's own.
 
 This folder answers one question the measurement of 2026-12-01 left open:
 whether OpenSnitch's kernel program can keep what the patch mends and stop what that measurement found.
-The patch under test is [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch`](../opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.patch),
-its record is [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`](../opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
+The patch under test starts from [`the patch as it stood`](patches/the-patch-as-it-stands/on-master-a1353848.patch),
+which was the record's patch file until 2026-12-19;
+the record's patch file is now this folder's [`patches/on-master-a1353848.patch`](patches/on-master-a1353848.patch),
+and the record carries its measurements.
+Its record is [`opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md`](../opensnitch-names-the-program-that-started-ssh-for-a-connection-ssh-makes.md),
 the measurement that found the defect is [the thread-exit folder](../opensnitch-forked-child-judged-as-its-parent-what-a-threads-exit-does-under-the-patch-2026-12-01/README.md),
 the build matrix is [the matrix folder](../opensnitch-forked-child-judged-as-its-parent-the-patch-built-across-upstreams-matrix-2026-12-01/README.md),
 and the public reproduction is [the reproduction folder](../opensnitch-forked-child-judged-as-its-parent-reproduction/README.md).

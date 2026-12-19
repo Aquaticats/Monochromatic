@@ -99,6 +99,5 @@ not by the harness:
 ## Machine-specific values
 
 - The work directory defaults to `${HOME}/temp/agent/regex-audit` and honours `REGEX_AUDIT_WORK`.
-- `scan.config.json` points `jsPlugins` at this clone's built plugin sidecar with an absolute `file://` URL.
-  Rewrite that one URL for a different clone location;
-  build it with `mise run //package/config/oxlint:build:js:node`.
+- `scan.config.json` points `jsPlugins` at this repository's built plugin sidecar with a path relative to the config file.
+  Build it with `mise run //package/config/oxlint:build:js:node`.

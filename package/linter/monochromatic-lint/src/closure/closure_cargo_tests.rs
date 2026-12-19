@@ -152,63 +152,106 @@ fn a_cargo_that_fails_without_saying_no_such_command_is_broken() {
     }
 }
 
-/// The answer of a package that has no `Cargo.lock` at all,
-///  under `--locked`.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/no-lockfile.stderr`,
-/// both lines,
-///  made with cargo 1.102.0-nightly (`ae8f06eb4`).
-/// The path inside it is the round's fixture folder and is part of the capture.
-const NO_LOCKFILE: &str = "error: cannot create the lock file /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-nolock/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
+/// The captured cargo answers whose paths lie under a test fixture home.
+struct CapturedAnswers {
+    /// The answer of a package that has no `Cargo.lock` at all,
+    ///  under `--locked`.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/no-lockfile.stderr`,
+    /// both lines,
+    ///  made with cargo 1.102.0-nightly (`ae8f06eb4`).
+    no_lockfile: String,
+    /// The answer of a lockfile the requirements raised past,
+    ///  where the needed version is available
+    /// and only the lockfile stands in the way.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/lock-would-change.stderr`,
+    /// both lines.
+    lock_would_change: String,
+    /// The answer of a git dependency whose database the cargo home does not hold.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
+    /// every line.
+    git_checkout_offline: String,
+    /// The answer of a git reference the warm database does not hold,
+    ///  which is the only state that prints the lookup phrase.
+    /// Copied from the capture this round made
+    /// (`doc/cargo-offline-failure-answers-2026-11-28/git-lookup-offline.stderr`),
+    /// every line,
+    ///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
+    git_lookup_offline_answer: String,
+    /// The answer of a lockfile that pins a version the cached index no longer lists,
+    ///  whose first line is the `(locked to <version>)` marker.
+    /// Copied from the capture this round made
+    /// (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`),
+    /// every line,
+    ///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
+    locked_to_a_missing_version: String,
+    /// The answer of a requirement raised past the vendored versions.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/raised-requirement.stderr`,
+    /// every line.
+    raised_requirement: String,
+    /// The same cold registry answer with `CARGO_TERM_COLOR=always`,
+    ///  so the `error` label stands behind two escape sequences.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/coloured-cold-registry.stderr`,
+    /// every line.
+    coloured_cold_registry: String,
+    /// The answer of a package that sits below a workspace it is no member of.
+    /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/workspace-outsider.stderr`,
+    /// every line.
+    workspace_outsider: String,
+    /// The answer of a crate name no index holds,
+    ///  which is the same sentence cargo prints for a name the cold index has no entry for.
+    /// Copied from the answer this round measured 2026-11-29 in a throwaway home whose index held `libc`
+    ///  and whose manifest asked for `libcc`
+    ///  (`doc/cargo-offline-failure-answers-2026-11-28/a-name-no-index-holds.stderr`),
+    ///  every line,
+    ///  with cargo 1.102.0-nightly (`39eba940b`).
+    a_name_no_index_holds: String,
+}
 
-/// The answer of a lockfile the requirements raised past,
-///  where the needed version is available
-/// and only the lockfile stands in the way.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/lock-would-change.stderr`,
-/// both lines.
-const LOCK_WOULD_CHANGE: &str = "error: cannot update the lock file /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-index/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n";
-
-/// The answer of a git dependency whose database the cargo home does not hold.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/git-checkout-offline.stderr`,
-/// every line.
-const GIT_CHECKOUT_OFFLINE: &str = "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9\n\nCaused by:\n  can't checkout from 'file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)\n";
-
-/// The answer of a git reference the warm database does not hold,
-///  which is the only state that prints the lookup phrase.
-/// Copied from the capture this round made
-/// (`doc/cargo-offline-failure-answers-2026-11-28/git-lookup-offline.stderr`),
-/// every line,
-///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
-/// The paths inside it are the round's fixture folder and are part of the capture.
-const GIT_LOOKUP_OFFLINE_ANSWER: &str = "error: failed to get `gdep` as a dependency of package `app-branch-git v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-branch-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file:///home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?branch=side\n\nCaused by:\n  failed to lookup reference in preexisting repository, and can't check for updates in offline mode (--offline)\n\nCaused by:\n  failed to find branch `side`\n\nCaused by:\n  cannot locate remote-tracking branch 'origin/side'; class=Reference (4); code=NotFound (-3)\n";
-
-/// The answer of a lockfile that pins a version the cached index no longer lists,
-///  whose first line is the `(locked to <version>)` marker.
-/// Copied from the capture this round made
-/// (`doc/cargo-offline-failure-answers-2026-11-28/locked-to-a-missing-version.stderr`),
-/// every line,
-///  made with cargo 1.102.0-nightly (`39eba940b`) on 2026-11-29.
-const LOCKED_TO_A_MISSING_VERSION: &str = "error: failed to select a version for the requirement `libc = \"^0.2\"` (locked to 0.2.191)\ncandidate versions found which didn't match: 1.0.0-alpha.5, 1.0.0-alpha.4, 1.0.0-alpha.3, ...\nlocation searched: crates.io index\nrequired by package `app-index v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-index)`\nhelp: if you are looking for the prerelease package it needs to be specified explicitly\n    libc = { version = \"1.0.0-alpha.5\" }\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
-
-/// The answer of a requirement raised past the vendored versions.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/raised-requirement.stderr`,
-/// every line.
-const RAISED_REQUIREMENT: &str = "error: failed to select a version for the requirement `foo = \">=1.5\"`\ncandidate versions found which didn't match: 1.0.0\nlocation searched: directory source `/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend/vendor` (which is replacing registry `crates-io`)\nrequired by package `app-vend v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend)`\nnote: perhaps a crate was updated and forgotten to be re-vendored?\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
+impl CapturedAnswers {
+    /// Build every captured answer with its paths under the given fixture home.
+    /// What:
+    ///  Replace only the captured account home with the disposable home the test makes.
+    /// Why:
+    ///  The path is input text the parser reads,
+    /// and a test may not name a real account home.
+    fn under(home: &Path) -> CapturedAnswers {
+        let home_text = home.display();
+        return CapturedAnswers {
+            no_lockfile: format!(
+                "error: cannot create the lock file {home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-nolock/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n"
+            ),
+            lock_would_change: format!(
+                "error: cannot update the lock file {home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-index/Cargo.lock because --locked was passed to prevent this\nhelp: to generate the lock file without accessing the network, remove the --locked flag and use --offline instead.\n"
+            ),
+            git_checkout_offline: format!(
+                "error: failed to get `gdep` as a dependency of package `app-git v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file://{home_text}/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev={GIT_SOURCE_REVISION}\n\nCaused by:\n  can't checkout from 'file://{home_text}/temp/agent/alpha29-scratch/cargo-fixtures/gitdep': you are in the offline mode (--offline)\n"
+            ),
+            git_lookup_offline_answer: format!(
+                "error: failed to get `gdep` as a dependency of package `app-branch-git v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-branch-git)`\n\nCaused by:\n  failed to load source for dependency `gdep`\n\nCaused by:\n  unable to update file://{home_text}/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/gitdep?branch=side\n\nCaused by:\n  failed to lookup reference in preexisting repository, and can't check for updates in offline mode (--offline)\n\nCaused by:\n  failed to find branch `side`\n\nCaused by:\n  cannot locate remote-tracking branch 'origin/side'; class=Reference (4); code=NotFound (-3)\n"
+            ),
+            locked_to_a_missing_version: format!(
+                "error: failed to select a version for the requirement `libc = \"^0.2\"` (locked to 0.2.191)\ncandidate versions found which didn't match: 1.0.0-alpha.5, 1.0.0-alpha.4, 1.0.0-alpha.3, ...\nlocation searched: crates.io index\nrequired by package `app-index v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/work/app-index)`\nhelp: if you are looking for the prerelease package it needs to be specified explicitly\n    libc = {{ version = \"1.0.0-alpha.5\" }}\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n"
+            ),
+            raised_requirement: format!(
+                "error: failed to select a version for the requirement `foo = \">=1.5\"`\ncandidate versions found which didn't match: 1.0.0\nlocation searched: directory source `{home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend/vendor` (which is replacing registry `crates-io`)\nrequired by package `app-vend v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-vend)`\nnote: perhaps a crate was updated and forgotten to be re-vendored?\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n"
+            ),
+            coloured_cold_registry: format!(
+                "\u{1b}[1m\u{1b}[91merror\u{1b}[0m: no matching package named `libc` found\nlocation searched: crates.io index\nrequired by package `app-reg v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-reg)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n"
+            ),
+            workspace_outsider: format!(
+                "error: current package believes it's in a workspace when it's not:\ncurrent:   {home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/outsider/Cargo.toml\nworkspace: {home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\n\nthis may be fixable by adding `outsider` to the `workspace.members` array of the manifest located at: {home_text}/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\nAlternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest.\n"
+            ),
+            a_name_no_index_holds: format!(
+                "error: no matching package named `libcc` found\nlocation searched: crates.io index\nrequired by package `app-typo v0.1.0 ({home_text}/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/typo-work)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n"
+            ),
+        };
+    }
+}
 
 /// The answer of a crate whose index entry the cache holds and whose archive it does not.
 /// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/failed-to-download.stderr`,
 /// every line.
 const ARCHIVE_ABSENT: &str = "error: failed to download `libc v0.2.191`\n\nCaused by:\n  attempting to make an HTTP request, but --offline was specified\n";
-
-/// The same cold registry answer with `CARGO_TERM_COLOR=always`,
-///  so the `error` label stands behind two escape sequences.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/coloured-cold-registry.stderr`,
-/// every line.
-const COLOURED_COLD_REGISTRY: &str = "\u{1b}[1m\u{1b}[91merror\u{1b}[0m: no matching package named `libc` found\nlocation searched: crates.io index\nrequired by package `app-reg v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/app-reg)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
-
-/// The answer of a package that sits below a workspace it is no member of.
-/// Copied from the capture `doc/cargo-offline-failure-answers-2026-11-28/workspace-outsider.stderr`,
-/// every line.
-const WORKSPACE_OUTSIDER: &str = "error: current package believes it's in a workspace when it's not:\ncurrent:   /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/outsider/Cargo.toml\nworkspace: /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\n\nthis may be fixable by adding `outsider` to the `workspace.members` array of the manifest located at: /home/user/temp/agent/monochromatic-lint-alpha-29-read-a-cold-git-source-is-a-cold-cache-and-a-check-that-could-not-be-made-names-its-remedy-scratch/cargo-fixtures/ws/Cargo.toml\nAlternatively, to keep it out of the workspace, add the package to the `workspace.exclude` array, or add an empty `[workspace]` table to the package's manifest.\n";
 
 /// A cold registry names the directory and the fetch command,
 /// and runs offline and locked.
@@ -263,15 +306,17 @@ fn a_cold_cache_names_the_fetch_command_and_the_directory() {
 /// whose `help:` line is cargo's own remedy.
 #[test]
 fn a_lockfile_state_names_the_command_that_writes_it() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let cases: [(&str, &str, &str); 2] = [
         (
             "no lockfile",
-            NO_LOCKFILE,
+            answers.no_lockfile.as_str(),
             "cargo generate-lockfile --offline",
         ),
         (
             "lockfile the requirements outgrew",
-            LOCK_WOULD_CHANGE,
+            answers.lock_would_change.as_str(),
             "cargo metadata --offline",
         ),
     ];
@@ -347,9 +392,11 @@ fn a_manifest_cargo_cannot_parse_is_a_check_that_could_not_be_made() {
 /// and the remedy cargo printed below its error is kept.
 #[test]
 fn a_workspace_error_keeps_the_remedy_cargo_printed() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", WORKSPACE_OUTSIDER),
+        ("metadata.stderr", answers.workspace_outsider.as_str()),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -372,13 +419,15 @@ fn a_workspace_error_keeps_the_remedy_cargo_printed() {
 /// and the line that says so is the checkout line and not the answer's first line.
 #[test]
 fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
+    let url: String = git_source_url(fixture.path.as_path(), GIT_SOURCE_REVISION);
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        ("metadata.stderr", answers.git_checkout_offline.as_str()),
         (
             "Cargo.lock",
-            lock_with_source(git_lock_source(GIT_SOURCE_URL, GIT_SOURCE_REVISION).as_str())
-                .as_str(),
+            lock_with_source(git_lock_source(url.as_str(), GIT_SOURCE_REVISION).as_str()).as_str(),
         ),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
@@ -412,13 +461,13 @@ fn a_git_checkout_a_lock_pins_stays_a_cold_cache() {
 ///  and `cargo fetch` without it exited 0).
 #[test]
 fn a_git_checkout_a_lock_pins_another_revision_is_no_cold_cache() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let other: String = String::from("1").repeat(GIT_SOURCE_REVISION.len());
-    let other_url: String =
-        String::from("file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=")
-            + other.as_str();
+    let other_url: String = git_source_url(fixture.path.as_path(), other.as_str());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        ("metadata.stderr", answers.git_checkout_offline.as_str()),
         (
             "Cargo.lock",
             lock_with_source(git_lock_source(other_url.as_str(), other.as_str()).as_str()).as_str(),
@@ -451,9 +500,11 @@ fn a_git_checkout_a_lock_pins_another_revision_is_no_cold_cache() {
 ///  and it is the same check that could not be made.
 #[test]
 fn a_git_checkout_a_lock_without_the_source_is_no_cold_cache() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        ("metadata.stderr", answers.git_checkout_offline.as_str()),
         (
             "Cargo.lock",
             "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-git\"\nversion = \"0.1.0\"\n",
@@ -471,9 +522,11 @@ fn a_git_checkout_a_lock_without_the_source_is_no_cold_cache() {
 ///  and it names the file to write rather than a bigger cache.
 #[test]
 fn a_git_checkout_with_no_lockfile_is_no_cold_cache() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", GIT_CHECKOUT_OFFLINE),
+        ("metadata.stderr", answers.git_checkout_offline.as_str()),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Unreadable(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -488,9 +541,14 @@ fn a_git_checkout_with_no_lockfile_is_no_cold_cache() {
 ///  is the same check that could not be made.
 #[test]
 fn a_git_reference_a_lock_does_not_pin_is_no_cold_cache() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", GIT_LOOKUP_OFFLINE_ANSWER),
+        (
+            "metadata.stderr",
+            answers.git_lookup_offline_answer.as_str(),
+        ),
         (
             "Cargo.lock",
             "# This file is automatically @generated by Cargo.\nversion = 4\n\n[[package]]\nname = \"app-branch-git\"\nversion = \"0.1.0\"\n",
@@ -528,21 +586,20 @@ fn lock_with_source(source: &str) -> String {
     );
 }
 
-/// The url of `GIT_CHECKOUT_OFFLINE`'s git source,
-/// as cargo printed it in the answer.
-const GIT_SOURCE_URL: &str = "file:///home/user/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev=2a7cf9e04dfea971316a2ec9512b015eaad074b9";
+/// The url of the captured git source,
+///  with the test's fixture home in place of the account home.
+fn git_source_url(
+    home: &Path,
+    revision: &str,
+) -> String {
+    return format!(
+        "file://{}/temp/agent/alpha29-scratch/cargo-fixtures/gitdep?rev={revision}",
+        home.display()
+    );
+}
 
 /// The revision that url pins in the capture the answer was made against.
 const GIT_SOURCE_REVISION: &str = "2a7cf9e04dfea971316a2ec9512b015eaad074b9";
-
-/// The answer of a crate name no index holds,
-///  which is the same sentence cargo prints for a name the cold index has no entry for.
-/// Copied from the answer this round measured 2026-11-29 in a throwaway home whose index held `libc`
-///  and whose manifest asked for `libcc`
-///  (`doc/cargo-offline-failure-answers-2026-11-28/a-name-no-index-holds.stderr`),
-///  every line,
-///  with cargo 1.102.0-nightly (`39eba940b`).
-const A_NAME_NO_INDEX_HOLDS: &str = "error: no matching package named `libcc` found\nlocation searched: crates.io index\nrequired by package `app-typo v0.1.0 (/home/user/temp/agent/monochromatic-lint-alpha-31-read-a-skip-names-a-command-that-can-finish-it-and-every-finding-is-fixed-or-answered-scratch/cap/typo-work)`\nnote: offline mode (via `--offline`) can sometimes cause surprising resolution failures\nhelp: if this error is too confusing you may wish to retry without `--offline`\n";
 
 /// A mistyped crate name answers with the cold-index sentence,
 ///  which no classifier can tell apart from a cold index,
@@ -550,9 +607,11 @@ const A_NAME_NO_INDEX_HOLDS: &str = "error: no matching package named `libcc` fo
 ///  and that a name no index holds is a state a fetch cannot end.
 #[test]
 fn a_name_no_index_holds_is_named_beside_the_cold_index() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", A_NAME_NO_INDEX_HOLDS),
+        ("metadata.stderr", answers.a_name_no_index_holds.as_str()),
     ]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -596,9 +655,11 @@ fn an_archive_the_cache_lacks_is_a_cold_cache() {
 ///  because that answer does not say which one it is.
 #[test]
 fn a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_commands() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", RAISED_REQUIREMENT),
+        ("metadata.stderr", answers.raised_requirement.as_str()),
     ]);
     let manifest: PathBuf = stub.directory.join("pkg").join("Cargo.toml");
     let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -621,9 +682,14 @@ fn a_requirement_the_offline_copy_has_no_version_for_names_both_causes_and_both_
 ///  so only the command that fills a cache is named.
 #[test]
 fn a_locked_version_the_cache_lacks_names_the_cache_arm_alone() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let stub = scenario(&[
         ("metadata.status", "101"),
-        ("metadata.stderr", LOCKED_TO_A_MISSING_VERSION),
+        (
+            "metadata.stderr",
+            answers.locked_to_a_missing_version.as_str(),
+        ),
     ]);
     let manifest: PathBuf = stub.directory.join("pkg").join("Cargo.toml");
     let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
@@ -730,11 +796,14 @@ fn a_cold_phrase_in_a_path_is_no_cold_cache() {
 /// and a `cargo` wrapper's warning line before it does not become the cause.
 #[test]
 fn a_coloured_answer_is_read_like_a_plain_one() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
+    let coloured: &str = answers.coloured_cold_registry.as_str();
     assert_eq!(
         without_ansi_escapes("\u{1b}[1m\u{1b}[91merror\u{1b}[0m: no"),
         "error: no"
     );
-    let plain: OfflineStop = offline_stop(COLOURED_COLD_REGISTRY);
+    let plain: OfflineStop = offline_stop(coloured);
     assert_eq!(plain.cause, OfflineCause::Missing, "{plain:?}");
     assert_eq!(plain.line, "no matching package named `libc` found");
     assert_eq!(
@@ -743,10 +812,7 @@ fn a_coloured_answer_is_read_like_a_plain_one() {
         ),
         "no matching package named `libc` found"
     );
-    let stub = scenario(&[
-        ("metadata.status", "101"),
-        ("metadata.stderr", COLOURED_COLD_REGISTRY),
-    ]);
+    let stub = scenario(&[("metadata.status", "101"), ("metadata.stderr", coloured)]);
     let manifest: PathBuf = stub.directory.join("Cargo.toml");
     let Dependencies::Cold(reason) = dependencies_missing(&stub.cargo, &manifest) else {
         panic!("a coloured cold answer is the same cold answer");
@@ -762,25 +828,35 @@ fn a_coloured_answer_is_read_like_a_plain_one() {
 ///  read from the answer that names it.
 #[test]
 fn each_cause_is_read_from_its_own_answer() {
+    let fixture: Fixture = Fixture::new();
+    let answers: CapturedAnswers = CapturedAnswers::under(fixture.path.as_path());
     let cases: [(&str, OfflineCause); 5] = [
-        (NO_LOCKFILE, OfflineCause::LockFileAbsent),
-        (LOCK_WOULD_CHANGE, OfflineCause::LockFileStale),
+        (answers.no_lockfile.as_str(), OfflineCause::LockFileAbsent),
+        (
+            answers.lock_would_change.as_str(),
+            OfflineCause::LockFileStale,
+        ),
         (ARCHIVE_ABSENT, OfflineCause::Missing),
-        (RAISED_REQUIREMENT, OfflineCause::NoVersionMatches),
-        (WORKSPACE_OUTSIDER, OfflineCause::Other),
+        (
+            answers.raised_requirement.as_str(),
+            OfflineCause::NoVersionMatches,
+        ),
+        (answers.workspace_outsider.as_str(), OfflineCause::Other),
     ];
     for (answer, cause) in cases {
         assert_eq!(offline_stop(answer).cause, cause, "{answer}");
     }
     assert_eq!(
-        offline_stop(GIT_CHECKOUT_OFFLINE).cause,
+        offline_stop(answers.git_checkout_offline.as_str()).cause,
         OfflineCause::Missing
     );
     // What: the coloured answer behind a wrapper's own line, which is the state the strip exists for.
     // Why: alpha.30 and alpha.31 both read a line before cargo's unless the escapes come off first,
     // and no control held that until this round.
-    let wrapped: String =
-        format!("cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\n{COLOURED_COLD_REGISTRY}");
+    let wrapped: String = format!(
+        "cargo-shadow: warning: ignoring RUSTUP_TOOLCHAIN=/x\n{}",
+        answers.coloured_cold_registry
+    );
     let stopped: OfflineStop = offline_stop(wrapped.as_str());
     assert_eq!(stopped.cause, OfflineCause::Missing, "{stopped:?}");
     assert_eq!(
@@ -790,7 +866,7 @@ fn each_cause_is_read_from_its_own_answer() {
     // What: the lookup phrase alone, which only a reference no lockfile pins prints.
     // Why: removing it from the classifier would leave every other control green.
     assert_eq!(
-        offline_stop(GIT_LOOKUP_OFFLINE_ANSWER).cause,
+        offline_stop(answers.git_lookup_offline_answer.as_str()).cause,
         OfflineCause::Missing
     );
 }

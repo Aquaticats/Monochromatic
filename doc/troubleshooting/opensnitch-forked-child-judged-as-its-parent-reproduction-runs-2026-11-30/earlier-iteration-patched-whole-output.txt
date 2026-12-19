@@ -1,7 +1,7 @@
 Running as unit: run-p3027659-i23936610.scope; invocation ID: c605ca9fe203441aac018cba2ce33bea
-pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
-pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
-pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+pushed <local path> -> ~/reproduction.tar in VM <machine>
+pushed <local path> -> ~/guest-step.sh in VM <machine>
+pushed <local path> -> ~/machine-setup.sh in VM <machine>
 total 40
 drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
 drwxr-x--- 6 runner runner  4096 Nov 30 23:33 ..
@@ -70,7 +70,7 @@ Use 'sudo apt autoremove' to remove it.
 install exit status: 0
 Ubuntu clang version 21.1.8 (6ubuntu1)
 go version go1.26.8 linux/amd64
-/home/runner/go/bin/protoc-gen-go##[exit] install 0
+~/go/bin/protoc-gen-go##[exit] install 0
 
 ##[step] build
 protoc -I. ui.proto --go_out=../daemon/ui/protocol/ --go-grpc_out=../daemon/ui/protocol/ --go_opt=paths=source_relative --go-grpc_opt=paths=source_relative

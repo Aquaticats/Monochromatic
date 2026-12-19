@@ -1,7 +1,7 @@
 Running as unit: run-p3121851-i24102598.scope; invocation ID: 25055549180647dcab218d4659e4d3a8
-pushed <local path> -> /home/ubuntu/reproduction.tar in VM <machine>
-pushed <local path> -> /home/ubuntu/guest-step.sh in VM <machine>
-pushed <local path> -> /home/ubuntu/machine-setup.sh in VM <machine>
+pushed <local path> -> ~/reproduction.tar in VM <machine>
+pushed <local path> -> ~/guest-step.sh in VM <machine>
+pushed <local path> -> ~/machine-setup.sh in VM <machine>
 total 40
 drwxr-xr-x 7 runner runner  4096 Nov 30 23:13 .
 drwxr-x--- 3 runner runner  4096 Nov 30 23:49 ..
@@ -534,7 +534,7 @@ Processing triggers for libc-bin (2.43-2ubuntu2.3) ...
 install exit status: 0
 Ubuntu clang version 21.1.8 (6ubuntu1)
 go version go1.26.8 linux/amd64
-/home/runner/go/bin/protoc-gen-godebconf: unable to initialize frontend: Dialog
+~/go/bin/protoc-gen-godebconf: unable to initialize frontend: Dialog
 debconf: (Dialog frontend will not work on a dumb terminal, an emacs shell buffer, or without a controlling terminal.)
 debconf: falling back to frontend: Readline
 debconf: unable to initialize frontend: Readline

@@ -29,7 +29,7 @@ Lint and the type check are clean.
 ## Repository state
 
 - Worktree:
-  `/var/home/user/worktrees/translation-repair`.
+  `~/worktrees/translation-repair`.
 - Branch:
   `translation-repair-rebased`,
   auto-push on.

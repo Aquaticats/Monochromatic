@@ -58,7 +58,7 @@ The pass's fallback stays `1` until the measurement says otherwise.
 
 ## What has landed
 
-Both commits are on branch `translation-repair-rebased` in worktree `/var/home/user/worktrees/translation-repair`,
+Both commits are on branch `translation-repair-rebased` in worktree `~/worktrees/translation-repair`,
 and auto-push is on.
 
 -   `5ad32cc5d`:

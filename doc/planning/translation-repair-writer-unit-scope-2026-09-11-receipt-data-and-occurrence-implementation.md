@@ -66,7 +66,7 @@ This is a fixture correction,
 not evidence of a production receipt defect.
 
 After the owner ran `mise upgrade` in the worktree and restarted the terminal/session,
-the agent's own Bash probe resolves `/home/user/.local/share/mise/installs/node/26.8.2/bin/node`
+the agent's own Bash probe resolves `~/.local/share/mise/installs/node/26.8.2/bin/node`
 and returns `v26.8.2`.
 The R5 runner's `/proc` executable link confirms Node 26.8.2.
 R5 passes build,

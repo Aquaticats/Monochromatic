@@ -26,7 +26,7 @@ and the Biome JSON crates need three exact pins rather than seven.
    and "Rewrite scope".
 - Scope addition relayed by the coordinator:
    "XML comments must also be properly preserved."
-- Nothing under `/var/home/user/Monochromatic` was modified,
+- Nothing under `~/Monochromatic` was modified,
    installed,
    or committed.
 - Every option was designed until disqualifying problems surfaced (rule `YKZ`);

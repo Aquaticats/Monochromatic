@@ -406,7 +406,7 @@ after the fourth cross-vendor run
 - A journal argument is compared by the folder it names (device and inode),
   not by spelling:
   on this machine `/home` is a link to `/var/home`,
-  so a helper started with `--journal /home/user/...` is the same service as the folder `/var/home/user/...`
+  so a helper started with `--journal ~/...` is the same service as the folder `~/...`
   the service derives.
   A relative argument is resolved in the working directory of the inspected process (`/proc/<pid>/cwd`);
   an argument that cannot be resolved counts as "may be running";

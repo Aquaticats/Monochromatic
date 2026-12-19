@@ -162,8 +162,8 @@ What it ran,
 all of it read-only on this host:
 `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION` for `/`,
 `/home`,
-`/home/user`,
-`/home/user/Monochromatic` and `/home/user/.cache`;
+`~`,
+`~/Monochromatic` and `~/.cache`;
 `systemctl --version`;
 `ls /run/systemd/generator`;
 `ls /etc/zfs/zfs-list.cache`;
@@ -507,10 +507,10 @@ and none is a measurement of behaviour.
 
 - F1.
   On this host `/` is `zpcachyos/ROOT/cos/root`,
-  `/home` and `/home/user` are `zpcachyos/ROOT/cos/home`,
+  `/home` and `~` are `zpcachyos/ROOT/cos/home`,
   and `~/.cache` is `zpcachyos/nosnap/user-cache`;
   all three carry `PROPAGATION shared`.
-  The checkout path `/home/user/Monochromatic` is on no mount of its own:
+  The checkout path `~/Monochromatic` is on no mount of its own:
   `findmnt --target` answers the `/home` row for it.
   Read 2026-11-22 with `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target <path>`.
   The measurement record's host inventory agrees for the same three mounts
@@ -1900,7 +1900,7 @@ snapshot,
 clone or registration is written,
 so nothing managed is left behind:
 
-> `/home/user/Monochromatic` is mounted with the `shared` propagation tag,
+> `~/Monochromatic` is mounted with the `shared` propagation tag,
 > so a clone mounted under it would be delivered to another mount namespace,
 > and this wrapper does not change propagation because it has no authority over mounts.
 > Nothing was claimed,
@@ -2450,11 +2450,11 @@ They are additions to the record the build already owes ([measurements][measurem
 - M1.
   What a replacement mount's propagation is,
   and what a private parent changes.
-  Create `tank/chk` with `zfs create -o mountpoint=/home/guest/chk tank/chk`;
-  read `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target /home/guest/chk`;
-  then `mount --make-private /home/guest/chk` and read again;
+  Create `tank/chk` with `zfs create -o mountpoint=~/chk tank/chk`;
+  read `findmnt --output TARGET,SOURCE,FSTYPE,PROPAGATION --target ~/chk`;
+  then `mount --make-private ~/chk` and read again;
   then `zfs unmount tank/chk` and `zfs mount tank/chk` and read again;
-  then `mount --make-private /home/guest` and repeat.
+  then `mount --make-private ~` and repeat.
   Would show:
   a replacement under a shared parent comes back `shared` (F3),
   and under a private parent `private` (F4).
@@ -2465,11 +2465,11 @@ They are additions to the record the build already owes ([measurements][measurem
   That `mount_setattr` on a descriptor changes the instance that descriptor names,
   and refuses a detached one.
   With the checkout shared,
-  `exec 9</home/guest/chk`;
+  `exec 9<~/chk`;
   call `mount_setattr(9, "", AT_EMPTY_PATH, {propagation: MS_PRIVATE}, sizeof)`;
   read `statmount(9, STATMOUNT_BY_FD)` before and after,
   comparing `mnt_id` and `mnt_propagation`;
-  then `umount --lazy /home/guest/chk` and call it again on descriptor 9,
+  then `umount --lazy ~/chk` and call it again on descriptor 9,
   recording the errno;
   then `zfs mount tank/chk` and repeat on a fresh descriptor.
   A plain unmount would answer `EBUSY` while descriptor 9 holds the mount (F9),
@@ -2569,10 +2569,10 @@ They are additions to the record the build already owes ([measurements][measurem
   What a lazy unmount does to a clone,
   and whether a second mount of its dataset succeeds.
   With a clone attached under the checkout,
-  `umount /home/guest/chk` (expect `EBUSY`,
+  `umount ~/chk` (expect `EBUSY`,
   F9);
-  `umount --lazy /home/guest/chk`;
-  then `zfs mount <the clone's dataset> /home/guest/chk/clone` and record whether it mounts,
+  `umount --lazy ~/chk`;
+  then `zfs mount <the clone's dataset> ~/chk/clone` and record whether it mounts,
   what `findmnt --output TARGET,PROPAGATION` says for it,
   and whether the detached mount is still there in `mountinfo`;
   then have the handler attach the same clone and compare.
@@ -2666,10 +2666,10 @@ They are additions to the record the build already owes ([measurements][measurem
   The report beneath the checkout,
   which is the second half of the fourth answer.
   In one guest,
-  with `/home/guest` shared,
-  make the checkout shared first (`mount --make-shared /home/guest/chk`,
+  with `~` shared,
+  make the checkout shared first (`mount --make-shared ~/chk`,
   or replace it so that it comes up shared by F3),
-  mount `tank/nested` at `/home/guest/chk/nested` while the checkout is still shared,
+  mount `tank/nested` at `~/chk/nested` while the checkout is still shared,
   which is what makes the child shared (F3),
   and only then run the step,
   which makes the checkout private and leaves the child as it is;
@@ -2678,15 +2678,15 @@ They are additions to the record the build already owes ([measurements][measurem
   F33).
   Then read `/run/git-worktree-clone-mount-propagation/result` for `beneath` and its `beneath-path` lines,
   the step's summary line and `doctor`'s line,
-  and `findmnt --output TARGET,PROPAGATION --target /home/guest/chk/nested`.
+  and `findmnt --output TARGET,PROPAGATION --target ~/chk/nested`.
   Then make the child private with `mount --make-private`,
   run the step again,
   and read the same four places.
   Then the bound,
   as a builder can script it:
-  the state before is the checkout private and `/home/guest` shared;
+  the state before is the checkout private and `~` shared;
   the one setup is three steps in this order:
-  `mount --make-shared /home/guest/chk`,
+  `mount --make-shared ~/chk`,
   which makes the checkout shared again,
   then mounting five datasets under it,
   each of which comes up shared under a shared destination (F3,

@@ -1051,7 +1051,7 @@ as `gate-read-of-2026-11-30-a-second-pass-read.md` beside this file.
 Nothing else of this read is annotated.
 
 The earlier read:
-`/home/user/temp/agent/gate-read-of-the-holders-an-account-cannot-see-proposal-2026-11-30/keep/review.md`.
+`~/temp/agent/gate-read-of-the-holders-an-account-cannot-see-proposal-2026-11-30/keep/review.md`.
 "Made" means the page body or the questions do what the finding asked.
 
 - Finding 1 (second question asked about an unreachable state):

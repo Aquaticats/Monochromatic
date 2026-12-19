@@ -1694,7 +1694,7 @@ The process and its child are stopped and no stray browser session remains.
 The user took the troubleshooting write-up for that hang themselves,
 so no `doc/troubleshooting/` entry was created here.
 Scratch evidence:
-`/home/user/temp/agent/promise-lesson-astra-review{,-output,-stderr}.local.*`.
+`~/temp/agent/promise-lesson-astra-review{,-output,-stderr}.local.*`.
 No final `SKILL.md` exists.
 Do not reopen the learner-observation veto or treat a working artifact as mastery.
 

@@ -47,7 +47,7 @@ and no candidate is a hard-gate-confirmed finalist.
 - Compatibility fingerprint,
    RFC 8785 canonical form,
   schema version 1,
-  built by `/var/home/user/temp/agent/xmlvet/scripts/fingerprint.ts`:
+  built by `~/temp/agent/xmlvet/scripts/fingerprint.ts`:
    `19b5e6d4d87bf1d5b2d3c67b35e089db81625f1624164fe208c1c1255ac15eac`.
 - Prior compatible report:
    none.
@@ -57,7 +57,7 @@ and no candidate is a hard-gate-confirmed finalist.
    the September research (`doc/planning/monorepo-manager-route-research/rust-structured-edits.md`) is design research,
   not a vet report.
 - Report lock:
-   `/var/home/user/temp/agent/technology-vet-locks/var-home-user-Monochromatic-doc-audit-tech-file-enforcer-xml-editor-vet-2026-10-29.md.lock`
+   `~/temp/agent/technology-vet-locks/var-home-user-Monochromatic-doc-audit-tech-file-enforcer-xml-editor-vet-2026-10-29.md.lock`
    (a directory holding `owner.json`) was created with create-new semantics at 23:44:51Z and is released at halt.
   The next agent re-acquires it before editing this file.
 
@@ -241,10 +241,10 @@ arithmetic and the sensitivity matrix are pending.
 ## Query schedule and discovery ledger
 
 Scripts and raw output:
-`/var/home/user/temp/agent/xmlvet/scripts/crates-discovery.ts`,
+`~/temp/agent/xmlvet/scripts/crates-discovery.ts`,
 `gh-discovery.ts`,
 `disc-summary.ts`,
-`/var/home/user/temp/agent/xmlvet/crates-discovery.jsonl` (every page:
+`~/temp/agent/xmlvet/crates-discovery.jsonl` (every page:
 query,
 sort,
 page,
@@ -522,7 +522,7 @@ and that `package/music-player/desktop-app/Cargo.lock` locks both transitively.
 ## Candidate ledger (screening, metadata only)
 
 Metadata fetched 2026-10-29 from the crates.io API by `scripts/meta.ts`,
-output in `/var/home/user/temp/agent/xmlvet/meta-1.json`.
+output in `~/temp/agent/xmlvet/meta-1.json`.
 "Past year" counts non-yanked releases since 2025-10-29.
 Every row below is metadata evidence only;
 no source has been read in this session and no clone exists yet.
@@ -847,7 +847,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
       `lib.rs` keyword and category browse.
     - Manually review the 372 heuristic survivors (list:
       `node scripts/survivor-list.ts`,
-      `node scripts/top-xml.ts <regex> <n>` in `/var/home/user/temp/agent/xmlvet`) and the unscreened GitHub names;
+      `node scripts/top-xml.ts <regex> <n>` in `~/temp/agent/xmlvet`) and the unscreened GitHub names;
       record terminal discovery result.
 3.  Screening hard gates for every survivor with evidence:
     license (record the `docxtpl-xml` LGPL-2.1-only and `draviavemal-xml_rs` AGPL reasoning),
@@ -859,7 +859,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     `xml-rs`,
     `xmltree`,
     `xot` against the troubleshooting doc before exiting them.
-4.  Clone every serious alternative and finalist under `/var/home/user/temp/agent/<name>-2026-10-29` with
+4.  Clone every serious alternative and finalist under `~/temp/agent/<name>-2026-10-29` with
     `gh repo clone <repo> <path> -- --depth 1`;
     likely finalists:
     `roxmltree`,
@@ -900,7 +900,7 @@ X1 `roxmltree` > X2 `quick-xml` > X3 > `twig-doc`
     exit status,
     elapsed time.
 7.  Consumer-boundary probe (rebuild;
-    the September harness is gone) under `/var/home/user/temp/agent`:
+    the September harness is gone) under `~/temp/agent`:
     one crate with each finalist behind the same splice editor and `monochromatic-jsonc-edit` as a path dependency.
     Fixtures:
     the TypeScript `LANGUAGE_XML`,
@@ -958,7 +958,7 @@ whether to add a strict-JSON emit mode to
 
 ## Scratch paths created
 
-- `/var/home/user/temp/agent/xmlvet/` with `scripts/` (`fingerprint.ts`,
+- `~/temp/agent/xmlvet/` with `scripts/` (`fingerprint.ts`,
   `crates-discovery.ts`,
   `gh-discovery.ts`,
   `disc-summary.ts`,
@@ -972,7 +972,7 @@ whether to add a strict-JSON emit mode to
   `gh-seen.json`,
   `meta-1.json`,
   and 112 `crates-raw-*.json` page dumps.
-- `/var/home/user/temp/agent/technology-vet-locks/` (created by this session;
+- `~/temp/agent/technology-vet-locks/` (created by this session;
   holds a sibling TOML vet lock owned by another session,
   which must be left alone).
    (scratch,

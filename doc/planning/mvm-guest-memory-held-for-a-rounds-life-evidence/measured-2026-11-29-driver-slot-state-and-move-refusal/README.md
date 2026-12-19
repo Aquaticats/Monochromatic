@@ -206,11 +206,11 @@ if test -f /mnt/shared/subject.tar.gz; then cp /mnt/shared/subject.tar.gz /root/
 rm --recursive --force /opt/git-policy-cli-slot-state
 mkdir --parents /opt/git-policy-cli-slot-state
 tar --extract --gzip --file /root/subject.tar.gz --directory /opt/git-policy-cli-slot-state
-mkdir --parents /home/git-policy-cli-slot-state-fixture
+mkdir --parents ~
 if ! /opt/openzfs-2.4.4/sbin/zpool list -H -o name git-policy-cli-slot-state > /dev/null 2>&1; then
-  truncate --size 1G /home/git-policy-cli-slot-state-fixture/pool.img
+  truncate --size 1G ~/pool.img
   /opt/openzfs-2.4.4/sbin/zpool create -f -O mountpoint=none git-policy-cli-slot-state \
-    /home/git-policy-cli-slot-state-fixture/pool.img
+    ~/pool.img
 fi
 mkdir --parents /root/slot-state-checkout
 cd /opt/git-policy-cli-slot-state/package/git-policy/cli
@@ -245,7 +245,7 @@ which holds the slot for its whole life:
 ```sh
 # the build, as the slot file's own command; the image stood in the store
 flock --exclusive --nonblocking --conflict-exit-code 200 \
-  /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-<one|two> \
+  ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-<one|two> \
   sh <log folder>/container/container-build.sh
 # and what that shell runs
 systemd-run --user --scope --slice=agent-work.slice --quiet --expand-environment=no \
@@ -788,7 +788,7 @@ because the repository ignores `*.log` and a log that never reached the commit i
   which ends `steps.tsv: 55 lines, every column filled; 0 lines whose seconds disagree with their start and end`
   and `summary.tsv: 6 lines, every column filled`.
 - The repository's linter ran over this file with no finding on it:
-  `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this file>` printed nothing.
+  `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <this file>` printed nothing.
 - `pandoc --from=gfm --to=html5` rendered this file,
   and it was read as rendered:
   its headings,

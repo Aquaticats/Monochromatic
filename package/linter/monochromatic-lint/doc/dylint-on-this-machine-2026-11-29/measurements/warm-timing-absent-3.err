@@ -70,10 +70,10 @@ Building driver for toolchain `nightly-2026-11-16-x86_64-unknown-linux-gnu`
    Compiling env_filter v2.1.0
    Compiling libloading v0.9.1
    Compiling env_logger v0.11.12
-   Compiling dylint_driver-nightly-2026-11-16-x86_64-unknown-linux-gnu v0.1.0 (/home/user/temp/agent/pi-runs/monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task-1/temporary-files-pi-wrote/.tmpE9skZi)
+   Compiling dylint_driver-nightly-2026-11-16-x86_64-unknown-linux-gnu v0.1.0 (~/temp/agent/pi-runs/monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task-1/temporary-files-pi-wrote/.tmpE9skZi)
     Finished `dev` profile [unoptimized + debuginfo] target(s) in 35.68s
 Checking with toolchain `nightly-2026-11-16-x86_64-unknown-linux-gnu`
-    Checking wg-quicker-exempt v0.0.1 (/home/user/Monochromatic/.claude/worktrees/pi-monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task/package/wg/cli-quicker-exempt)
+    Checking wg-quicker-exempt v0.0.1 (~/Monochromatic/.claude/worktrees/pi-monochromatic-lint-the-closure-rule-runs-on-this-machine-its-library-built-with-the-locks-nightly-and-its-driver-warmed-by-the-lint-task/package/wg/cli-quicker-exempt)
 warning: this closure captures `directory`, `application`, but the callee parameter it is passed to is not required to be `'static`, so the callee does not keep it after the call
    --> src/application_targets.rs:202:33
     |

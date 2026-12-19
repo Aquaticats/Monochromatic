@@ -275,7 +275,7 @@ Identical to `package/pnpm-override/shim-node-domexception/mise.toml`.
 
 Read from the installed packages on disk.
 
-`/home/user/Monochromatic/node_modules/.pnpm/readable-stream@3.6.2/node_modules/readable-stream/package.json`:
+`~/Monochromatic/node_modules/.pnpm/readable-stream@3.6.2/node_modules/readable-stream/package.json`:
 
 ```json
 {
@@ -296,7 +296,7 @@ resolution is classic `main` + filesystem subpaths.
 The `browser` field maps node-only modules to `false` (a webpack convention);
 it has no effect under the workspace's Bun/Node runtime.
 
-`/home/user/Monochromatic/node_modules/.pnpm/readable-stream@4.7.0/node_modules/readable-stream/package.json`:
+`~/Monochromatic/node_modules/.pnpm/readable-stream@4.7.0/node_modules/readable-stream/package.json`:
 
 - `main`:
    `"lib/ours/index.js"`.
@@ -393,7 +393,7 @@ shim package created,
 `pnpm install` run outside sandbox per project convention):
 
 1. Confirm the override took effect.
-   - `find /var/home/user/Monochromatic/node_modules/.pnpm -maxdepth 3 -name 'readable-stream' -type l` should list
+   - `find ~/Monochromatic/node_modules/.pnpm -maxdepth 3 -name 'readable-stream' -type l` should list
    - three symlinks (one per consumer:
       `winston@3.15.0`,
       `winston-transport@4.9.0`,

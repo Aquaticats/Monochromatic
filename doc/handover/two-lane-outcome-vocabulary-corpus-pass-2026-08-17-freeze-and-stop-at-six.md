@@ -240,7 +240,7 @@ Genuinely new from the evening data:
 -   Pass PID `3768707`,
     alive,
     cwd `package/module/translation-repair` (moved on 2026-10-18 to the packages under `package/translation-repair`),
-    runs dir `/home/user/translation-repair-runs-20260817` via `TRANSLATION_REPAIR_RUNS_DIR`.
+    runs dir `~/translation-repair-runs-20260817` via `TRANSLATION_REPAIR_RUNS_DIR`.
 -   Watcher PID `3953196` polls that artifacts dir every 60 s and kills the pass at 6 entries.
     VERIFIED to watch the same path the pass writes to.
 -   4 artifacts settled,

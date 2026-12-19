@@ -19,7 +19,7 @@
    at 00:00, from the whole-home file's temp/agent row: 33.90 GiB
 == what the evening's snapshots hold in scratch that the 23:00 tree does not, per folder
    held at the peak of a snapshot and absent or smaller at 23:00: 9832809472 = 9.16 GiB (a floor: churn inside a folder that ends the window the same size is invisible)
-   gross folder-hour growth 19:00 to 23:00: 14525074944 = 13.53 GiB, 2.09 percent of the 646.10 GiB
+   gross folder-hour growth 19:00 to 23:00: 14525074944 = 13.53 GiB
    the five folders that held most:
          2.69 GiB  monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch
          1.71 GiB  guest-build-measurement-the-sanoid-coverage-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size-scratch
@@ -55,11 +55,7 @@
    95 x the smaller measured cost = 355310919680 = 330.91 GiB
    101 x the smaller measured cost = 377751609344 = 351.81 GiB
    95 x the larger measured cost = 355694592000 = 331.27 GiB
-   48 x the apparent size = 190379458560 = 177.30 GiB, 27.4 percent of 646.10
-== the two shares this page can state, each gross against gross
-   worktrees place growth / 646.10 = 52.4 percent
-   scratch place growth / 646.10 = 0.676 percent
-   held scratch / 646.10 = 9.16 / 646.10 = 1.42 percent
+   48 x the apparent size = 190379458560 = 177.30 GiB
 == the pool identity, from the sampler's 02:12:19 row
    the first sample is 2026-11-30T02:12:19-05:00; it holds 14 datasets, 10 of them leaves
    leaf sum of used 5819470192640; sum over all 14 datasets 18996732518400

@@ -1037,7 +1037,7 @@ those are not part of this work.
    The build fingerprint spoofs stock Google (GrapheneOS behavior).
    Other sessions may attach devices:
    guard adb with `flock "${HOME}/temp/agent/adb-phone.lock"` and target `-s 1C171FDF600KWW`.
-- Library (host `/home/user/Seafile/Plain/Music`,
+- Library (host `~/Seafile/Plain/Music`,
    3857 files):
    Opus 2584,
    FLAC 852,
@@ -1231,7 +1231,7 @@ so a future session may need to re-point or re-install):
    the vet-jc SDK already had android-37.0 installed,
    so use it.
 - JDK:
-   Temurin 21 via mise (`/home/user/.local/share/mise/installs/java/temurin-21.0.11+10.0.LTS`).
+   Temurin 21 via mise (`~/.local/share/mise/installs/java/temurin-21.0.11+10.0.LTS`).
    The package `mise.toml` pins `java = "temurin-21"`,
    so `mise run //package/music-player/android-app:<task>` sets JAVA_HOME automatically;
    Gradle reads the SDK from `local.properties`,
@@ -1239,7 +1239,7 @@ so a future session may need to re-point or re-install):
 - Gradle:
    the committed wrapper (9.5.1) drives all builds;
    it was generated with the standalone `/var/tmp/vet-jc/gradle-9.5.1`.
-- `cargo-ndk` 4.1.2 (`/home/user/.cargo/bin/cargo-ndk`,
+- `cargo-ndk` 4.1.2 (`~/.cargo/bin/cargo-ndk`,
    via `cargo binstall`;
    invoke as `cargo ndk`,
    never the binary directly,
@@ -1287,7 +1287,7 @@ so a future session may need to re-point or re-install):
   `/tmp/claude-1000/-var-home-user-Monochromatic/17b04683-9e7b-4fa8-84d1-e2c4fc9a363c/tasks/w8cj0v5yb.output` (may
   be reaped).
    Regenerate by re-running the saved script at
-  `/home/user/.claude/projects/-var-home-user-Monochromatic/17b04683-9e7b-4fa8-84d1-e2c4fc9a363c/workflows/scripts/music-player-desktop-survey-wf_e71b903d-8d8.js`.
+  `~/.claude/projects/-var-home-user-Monochromatic/17b04683-9e7b-4fa8-84d1-e2c4fc9a363c/workflows/scripts/music-player-desktop-survey-wf_e71b903d-8d8.js`.
   The durable source of truth is the desktop source itself.
 - Desktop source:
    `package/music-player/desktop-app/src/*.rs` and `ui/app.slint`;
@@ -1320,7 +1320,7 @@ so a future session may need to re-point or re-install):
    the old path is gone.
 - Verified the target path with a real invocation of the identical `directories = "5"` crate and the app's exact
   triple:
-   `config_dir = /home/user/.config/musicplayer`,
+   `config_dir = ~/.config/musicplayer`,
    so a current-source desktop build finds the migrated data.
 - Caveat for a future session:
    the installed binary `~/.local/bin/music-player` (Jun 11,

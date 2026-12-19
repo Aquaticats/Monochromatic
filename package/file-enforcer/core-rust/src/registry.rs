@@ -31,6 +31,8 @@ use crate::kind_publish_exports::PublishExportsRule;
 use crate::kind_mirror::MirrorRule;
 /// Imports `DirectoryPathListRule` from `crate::kind_directory_path_list`.
 use crate::kind_directory_path_list::DirectoryPathListRule;
+/// Imports `ShellPathRule` from `crate::kind_shell_path`.
+use crate::kind_shell_path::ShellPathRule;
 /// Imports `ModeOnlyRule` from `crate::kind_mode_only`.
 use crate::kind_mode_only::ModeOnlyRule;
 /// Imports `PackageLicensesRule` from `crate::kind_package_licenses`.
@@ -55,7 +57,7 @@ use std::collections::BTreeMap;
 /// What:
 ///  Builds the rule kinds this crate implements itself.
 /// Why:
-///  One builder covers the eight built-in kinds by matching the decoded variant.
+///  One builder covers the nine built-in kinds by matching the decoded variant.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -67,7 +69,7 @@ pub struct BuiltinBuilder;
 ///   How the built-in kinds are built:
 /// one match over the config variants.
 /// Why:
-///   The eight kinds this crate implements need no external crate,
+///   The nine kinds this crate implements need no external crate,
 /// so one builder serves them all.
 ///
 /// In TS you'd write (pseudocode):
@@ -186,6 +188,21 @@ impl RuleBuilder for BuiltinBuilder {
                     id: id.clone(),
                     output: output.clone(),
                     directories: directories.clone(),
+                }));
+            }
+            RuleConfig::ShellPath {
+                id,
+                declaration,
+                directories,
+                bash_output,
+                fish_output,
+            } => {
+                return Ok(Box::new(ShellPathRule {
+                    id: id.clone(),
+                    declaration: declaration.clone(),
+                    directories: directories.clone(),
+                    bash_output: bash_output.clone(),
+                    fish_output: fish_output.clone(),
                 }));
             }
             RuleConfig::SplitLines {
@@ -353,7 +370,7 @@ pub struct RuleRegistry {
 /// ```
 impl RuleRegistry {
     /// What:
-    ///  The registry with the eight built-in kinds and placeholders for `rust-catalog`,
+    ///  The registry with the nine built-in kinds and placeholders for `rust-catalog`,
     /// `browserslist` and `jetbrains-harper`.
     /// Why:
     ///  This is what the command line uses until the other libraries are linked.
@@ -375,6 +392,7 @@ impl RuleRegistry {
             "json-keys",
             "publish-exports",
             "directory-path-list",
+            "shell-path",
             "split-lines",
         ] {
             registry.register(kind, Box::new(BuiltinBuilder));

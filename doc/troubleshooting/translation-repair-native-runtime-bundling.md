@@ -74,7 +74,7 @@ The generated loader nevertheless contains a `0.8.1` version-check literal.
 That literal does not identify the installed package version and is not the cause of the observed missing-file failure.
 No version-enforcement override was supplied to these containers.
 
-The readonly upstream clone is `/var/home/user/temp/agent/satteri-runtime-source-20260913`,
+The readonly upstream clone is `~/temp/agent/satteri-runtime-source-20260913`,
 commit `4171b78ae86ed815c7e6040715e96e49e7b74969`.
 Its package is already `0.10.5`,
 so it is architectural corroboration,
@@ -118,11 +118,11 @@ Refused catalog:
 
 Retained standalone evidence:
 
-- `/var/home/user/temp/agent/runtime-closure-standalone-YOM2iV`:
+- `~/temp/agent/runtime-closure-standalone-YOM2iV`:
   original dependency-absence control.
-- `/var/home/user/temp/agent/runtime-closure-standalone-2Oy55F`:
+- `~/temp/agent/runtime-closure-standalone-2Oy55F`:
   copied native-asset consumer.
-- `/var/home/user/temp/agent/runtime-closure-standalone-ImrE1u`:
+- `~/temp/agent/runtime-closure-standalone-ImrE1u`:
   native-asset removal control.
 
 Each launch records copied file hashes,
@@ -279,7 +279,7 @@ A child environment allowlist must account for that explicit platform behavior r
 ### Verified launch catalog
 
 `preparation-launch-contract-probe-r3-20260913.out` and
-`/home/user/temp/agent/preparation-launch-probe-SyU6K2/report.json` record the controls:
+`~/temp/agent/preparation-launch-probe-SyU6K2/report.json` record the controls:
 
 - Fixed entrypoint without environment clearing:
   the image preload executes before the inspection script,
@@ -356,7 +356,7 @@ quote,
 equals sign and newline.
 CSV quoting each whole field and doubling embedded quotes preserves the file identity.
 The child reads its exact expected contents and prints `MOUNT_ENCODING_OK`.
-`/home/user/temp/agent/preparation-mount-probe-gfyjLA/report.json` retains arguments and results.
+`~/temp/agent/preparation-mount-probe-gfyjLA/report.json` retains arguments and results.
 This verifies that native `--mount` argument construction,
 not a colon-joined `--volume` string or shell escaping,
 covers the tested filename.
@@ -441,7 +441,7 @@ host hook discovery is not accepted as an unrecorded application input.
 The first disposable config control incorrectly uses volume-style syntax in `containers.conf.mounts`.
 Podman exits `125`.
 Its diagnostic starts with `Error: parsing containers.conf mounts:` and ends with `invalid mount option`.
-The affected host file is `/var/home/user/temp/agent/preparation-defaults-probe-Q4Dcmt/payload`,
+The affected host file is `~/temp/agent/preparation-defaults-probe-Q4Dcmt/payload`,
 encoded as a colon-joined volume string rather than a CSV mount record.
 The complete diagnostic remains in `preparation-podman-defaults-probe-20260913.out`.
 
@@ -451,7 +451,7 @@ allows the controls to execute.
 This is a fixture syntax error,
 not evidence that ambient mounts are absent or that Podman's parser is faulty.
 
-`/var/home/user/temp/agent/preparation-defaults-probe-kR0hyS/report.json` records:
+`~/temp/agent/preparation-defaults-probe-kR0hyS/report.json` records:
 
 - A disposable `CONTAINERS_CONF_OVERRIDE` injects `/ambient-config` despite the explicit application mount flags.
 - A disposable default mount file independently injects `/ambient-subscription`.
@@ -469,8 +469,8 @@ The retained scripts are runnable with the measured Node executable:
 
 ```sh
 # Private reproduction harnesses; each creates fresh owned fixtures.
-NODE=/var/home/user/.local/share/mise/installs/node/26.8.2/bin/node
-ROOT=/var/home/user/temp/agent
+NODE=~/.local/share/mise/installs/node/26.8.2/bin/node
+ROOT=~/temp/agent
 "$NODE" "$ROOT/probe-preparation-mount-encoding-20260913.mts"
 "$NODE" "$ROOT/probe-preparation-podman-defaults-20260913.mts"
 ```

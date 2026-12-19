@@ -82,7 +82,7 @@ and the design's own sentences follow from it.
   which describe `Requires=`,
   and that what the gate does when the provider fails was unmeasured.
 - **V3:
-  `RequiresMountsFor=/home/user/Monochromatic`.**
+  `RequiresMountsFor=~/Monochromatic`.**
   The gate carries the one line.
 - **V4 and V9:
   `canmount=noauto` on `zpcachyos/nosnap/vm-builder-output`,
@@ -776,15 +776,15 @@ the whole output is in this round's `keep/host-reads.log`.
 - `home.mount` is learned from the mount table (`FragmentPath=` empty,
   `SourcePath=/proc/self/mountinfo`),
   and the checkout's own unit name
-  (`systemd-escape --suffix=mount --path /home/user/Monochromatic`) is `not-found`.
+  (`systemd-escape --suffix=mount --path ~/Monochromatic`) is `not-found`.
 
 The path the covered entry sits in,
 read the same way:
 
 ```text
 /home                      root:root     0755
-/home/user                 user:user     0700
-/home/user/Monochromatic   user:user     0755
+~                 user:user     0700
+~/Monochromatic   user:user     0755
 ```
 
 ## What decides the provider on another machine
@@ -1004,7 +1004,7 @@ and the two that belong to another design are these:
 Every unit line in this document holds under any answer to those choices:
 the root-modes design drops the words when the start is the hook's own name and reads them otherwise,
 and this design spells both the file and the words.
-The placeholders this design owns are the checkout path (`/home/user/Monochromatic`,
+The placeholders this design owns are the checkout path (`~/Monochromatic`,
 V3),
 the nested dataset and its mountpoint (V4 and V9),
 the escaped encryption root behind the two key lines,
@@ -1026,7 +1026,7 @@ Requires=zfs-load-key@<escaped encryption root>.service
 After=zfs-load-key@<escaped encryption root>.service
 Wants=zfs-mount.service
 After=zfs-mount.service zfs-import.target
-RequiresMountsFor=/home/user/Monochromatic
+RequiresMountsFor=~/Monochromatic
 Before=umount.target
 Conflicts=umount.target
 
@@ -1052,7 +1052,7 @@ each owned where it says:
   escaped as `systemctl` prints it;
   the two key lines are present only on a machine that has such a unit,
   as the next block shows.
-- `/home/user/Monochromatic` is the checkout path,
+- `~/Monochromatic` is the checkout path,
   which V3's line names as this host's.
 - `<root-file>` is the root-owned regular file the modes are installed as,
   fixed by the root-modes design's choice 3 (one file under the ZED hook's own name,
@@ -1090,7 +1090,7 @@ where the gate refused the checkout by its own rule
 Description=Reconcile the managed worktree clone mounts
 Wants=zfs-mount.service
 After=zfs-mount.service zfs-import.target
-RequiresMountsFor=/home/user/Monochromatic
+RequiresMountsFor=~/Monochromatic
 Before=umount.target
 Conflicts=umount.target
 
@@ -1412,7 +1412,7 @@ ordered after the gate,
 which runs `/usr/bin/zfs mount` now and the wrapper's `mount-path-descendant` mode once it exists.
 On this host the list is one dataset,
 `zpcachyos/nosnap/vm-builder-output`,
-mounted at `/home/user/Monochromatic/package/vm-builder/cli/output` (this round's host read,
+mounted at `~/Monochromatic/package/vm-builder/cli/output` (this round's host read,
 and V4's).
 
 ```ini
@@ -1456,7 +1456,7 @@ Measured three ways in this round's guest:
   the unit is skipped and its consumer still runs
 
   ```text
-  1795546081.684890 zfs-step-19-chosen-2026-11-24 systemd[1]: git-worktree-nested-output-mount.service - Mount zfsstep19/nosnap/vm-builder-output under the verified checkout skipped, unmet condition check ConditionPathIsMountPoint=!/srv/zfs-step-19-fixture/home/account/Monochromatic/package/vm-builder/cli/output
+  1795546081.684890 zfs-step-19-chosen-2026-11-24 systemd[1]: git-worktree-nested-output-mount.service - Mount zfsstep19/nosnap/vm-builder-output under the verified checkout skipped, unmet condition check ConditionPathIsMountPoint=!/srv/zfs-step-19-fixture/~/Monochromatic/package/vm-builder/cli/output
   ```
 
   with `ActiveState=inactive`,
@@ -1867,7 +1867,7 @@ in addition to what the profile carries:
   and the `zfs` profile's `mount fstype=zfs` belongs to the `zfs` program's own profile,
   not to the hook's process;
 - `capability dac_read_search`,
-  to read and to search `/home/user`,
+  to read and to search `~`,
   which is the account's,
   mode `0700` (F8).
   The file's owner can traverse it;
@@ -1953,7 +1953,7 @@ capability dac_read_search,
 # The holder scan reads other processes' /proc entries, which the kernel checks as a ptrace read.
 ptrace (read),
 # Where the pass writes: the clone slot under the checkout, the readiness record, its own state.
-owner /home/user/Monochromatic/.claude/worktrees/** rwlk,
+owner ~/Monochromatic/.claude/worktrees/** rwlk,
 owner /var/lib/monochromatic-git-policy-cli/** rwlk,
 owner /run/monochromatic-git-policy-cli/** rwlk,
 ```
@@ -1977,7 +1977,7 @@ and what it rests on:
   `zfs` line 18,
   `mount-zfs` lines 26 to 32).
 - **`capability dac_read_search`.**
-  `/home/user` is the account's,
+  `~` is the account's,
   mode `0700` (F8);
   the file's owner can traverse it,
   root only through the capability,
@@ -2053,15 +2053,15 @@ The condition the design needs:
 A looser wording,
 "every directory between it and the home dataset's root is one the account cannot write",
 fails at this host's own path,
-because `/home/user` is the account's directory
+because `~` is the account's directory
 (mode `0700`,
 owner `user:user`,
 read from the host),
 and that wording would then claim the condition fails there.
-What holds at `/home/user/Monochromatic` is the corrected condition:
+What holds at `~/Monochromatic` is the corrected condition:
 `/home` is root's,
 the entry is the account's,
-and the account cannot rename `/home/user` because that needs write on `/home`.
+and the account cannot rename `~` because that needs write on `/home`.
 At a deeper path the account owns,
 such as `~/projects/Monochromatic`,
 the account renames `~/projects` and the flag on the entry protects nothing,
@@ -2250,7 +2250,7 @@ on the same image and the same stand-ins.**
 
   ```text
   1795522243.168284 zfs-step-19-fourth-2026-11-24 systemd[1]: Starting zfs-mount.service - Mount ZFS filesystems...
-  1795522243.192568 zfs-step-19-fourth-2026-11-24 zfs[818]: cannot mount '/srv/zfs-step-19-fixture/home/account/Monochromatic/package/vm-builder/cli/output': failed to create mountpoint: Operation not permitted
+  1795522243.192568 zfs-step-19-fourth-2026-11-24 zfs[818]: cannot mount '/srv/zfs-step-19-fixture/~/Monochromatic/package/vm-builder/cli/output': failed to create mountpoint: Operation not permitted
   1795522243.193788 zfs-step-19-fourth-2026-11-24 systemd[1]: zfs-mount.service: Main process exited, code=exited, status=1/FAILURE
   1795522243.193878 zfs-step-19-fourth-2026-11-24 systemd[1]: zfs-mount.service: Failed with result 'exit-code'.
   1795522243.194032 zfs-step-19-fourth-2026-11-24 systemd[1]: Failed to start zfs-mount.service - Mount ZFS filesystems.
@@ -3077,7 +3077,7 @@ and this design does not claim more.
 Record:
 "V3:
 `RequiresMountsFor=<checkout>`",
-and the gate carries `RequiresMountsFor=/home/user/Monochromatic`.
+and the gate carries `RequiresMountsFor=~/Monochromatic`.
 
 What it settles:
 the one line in the boot unit,
@@ -3106,7 +3106,7 @@ Record:
 zfs-mount unit now,
 mode later (Recommended)",
 with its own detail:
-the dataset is `zpcachyos/nosnap/vm-builder-output` at `/home/user/Monochromatic/package/vm-builder/cli/output`,
+the dataset is `zpcachyos/nosnap/vm-builder-output` at `~/Monochromatic/package/vm-builder/cli/output`,
 set to `canmount=noauto`,
 which the record names as "the owner's act on an existing dataset",
 and mounted by a unit that runs `/usr/bin/zfs mount zpcachyos/nosnap/vm-builder-output` ordered after the gate,
@@ -3673,9 +3673,9 @@ regardless of the entry's owner" needs the ancestor condition:
 > so
 > the protection holds only while the account cannot write any directory from the entry's parent up to the home
 > dataset's root.
-> At `/home/user/Monochromatic` that holds:
+> At `~/Monochromatic` that holds:
 > `/home` is root's,
-> and `/home/user` is the account's
+> and `~` is the account's
 > but its own parent is not.
 > At a deeper account-owned path such as `~/projects/Monochromatic` it does not hold,
 > and
@@ -3791,7 +3791,7 @@ and the wrapper needs no new mode at all.
   `systemctl show` for both names in `keep/host-reads.log`.
 - F8.
   `/home` is root's `0755`,
-  `/home/user` is the account's `0700`,
+  `~` is the account's `0700`,
   the checkout path is the account's `0755`.
   Basis:
   host read.
@@ -4200,7 +4200,7 @@ and the wrapper needs no new mode at all.
   `zpcachyos/nosnap/vm-builder-output`,
   at `canmount=on`,
   `mounted yes`,
-  mountpoint `/home/user/Monochromatic/package/vm-builder/cli/output`,
+  mountpoint `~/Monochromatic/package/vm-builder/cli/output`,
   propagation `shared`.
   Basis:
   host read,

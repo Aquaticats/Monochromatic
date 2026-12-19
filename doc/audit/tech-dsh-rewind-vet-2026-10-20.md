@@ -70,7 +70,7 @@ Measured deployment facts:
 - runtime in service:
   `dsh --version` prints `0.2.1-alpha.4`,
   installed from the npm `alpha` channel at
-  `/var/home/user/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0`;
+  `~/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0`;
 - target profile:
   `web`
   (the DeepSeek Harness Web GUI at `http://127.0.0.1:3080`);
@@ -484,8 +484,7 @@ pass after the named prerequisite.
   fail on the current runtime.
 - Commands:
   `grep` of the container-built `lib/client.js` for external requires;
-  `ls` of
-  `/var/home/user/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0/node_modules/.pnpm`
+  `ls` of `~/.local/share/mise/installs/npm-deepseek-ai-dsh/alpha/v11/7256-18df34f15ddc07b6-0/node_modules/.pnpm`
   filtered for `primitives` and `slots`.
 - Output excerpt:
 

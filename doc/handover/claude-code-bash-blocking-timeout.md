@@ -58,7 +58,7 @@ The plugin is not installed through `claude plugin list`.
 
 ## Live configuration
 
-`/home/user/.claude/settings.json` now registers the rebuilt bundle for both `PreToolUse Bash`
+`~/.claude/settings.json` now registers the rebuilt bundle for both `PreToolUse Bash`
 and startup-only `SessionStart`.
 With `CLAUDE_CODE_DISABLE_BACKGROUND_TASKS=1`,
 a fresh normal `claude --print` session emitted the full warning exactly once

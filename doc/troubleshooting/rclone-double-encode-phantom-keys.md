@@ -39,7 +39,7 @@ seen earlier on the desktop during a normal (non-resync) bisync,
 when the double-encoded name had also been written to the local tree:
 
 ```text
-ERROR : Text/Books/self help/示例‛‛：第1卷.pdf: Failed to copy: failed to open source object: lstat /home/user/Seafile/Plain/Text/Books/self help/示例‛‛：第1卷.pdf: no such file or directory
+ERROR : Text/Books/self help/示例‛‛：第1卷.pdf: Failed to copy: failed to open source object: lstat ~/Seafile/Plain/Text/Books/self help/示例‛‛：第1卷.pdf: no such file or directory
 Bisync critical error: ...
 Bisync aborted. Must run --resync to recover.
 ```

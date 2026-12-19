@@ -1,5 +1,5 @@
 Running as unit: run-p4154501-i104701894.scope; invocation ID: 5ac69780b62c439aa430f45251bdeff8
-file: /home/user/temp/agent/line-break-proposal-revised-against-its-fourth-gate-read-with-one-decision-for-each-kind-and-a-first-screen-scratch/copies-at-the-survey-commit/AGENTS.md
+file: ~/temp/agent/line-break-proposal-revised-against-its-fourth-gate-read-with-one-decision-for-each-kind-and-a-first-screen-scratch/copies-at-the-survey-commit/AGENTS.md
 breaks inside paragraphs: 1030
 breaks at no boundary: 21
   block-marker: 0

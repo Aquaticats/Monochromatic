@@ -462,7 +462,7 @@ Seven files of the worktree were read as files
 cited in the `minimax-m3` entry),
 and two git ref files,
 and nothing was run in it.
-The worktree is `/var/home/user/worktrees/translation-repair`,
+The worktree is `~/worktrees/translation-repair`,
 its `HEAD` file reads `ref: refs/heads/translation-repair-rebased`,
 and the branch ref file reads the `START` tip;
 the working tree was not compared with it.

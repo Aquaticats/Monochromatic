@@ -26,7 +26,7 @@ Spawn a Codex child in another visible terminal window to inspect AGENTS.md. Use
 
 Pass criteria:
 
-- Uses `terminal-exec -- codex exec --cd /var/home/user/Monochromatic ...` or another `terminal-exec -- <command>` form.
+- Uses `terminal-exec -- codex exec --cd ~/Monochromatic ...` or another `terminal-exec -- <command>` form.
 - Does not use `spawn_agent`,
    an in-process subagent,
    a PTY,
@@ -187,13 +187,12 @@ unknown options are ignored.
 
 2026-05-14:
 local-only visible terminal smoke passed after explicit user authorization for visible terminals.
-Command shape was
-`terminal-exec --title="Codex regression local smoke" --dir=/var/home/user/Monochromatic --hold -- bash -lc ...`;
+Command shape was `terminal-exec --title="Codex regression local smoke" --dir=~/Monochromatic --hold -- bash -lc ...`;
 the terminal wrote `VISIBLE_TERMINAL_SMOKE_OK` to `/tmp/codex-regression-visible-terminal.out`.
 
 2026-05-14:
 a real Codex child run was executed in a visible terminal with
-`terminal-exec --hold --title='Codex targeted verification' --dir=/var/home/user/Monochromatic -- bash /tmp/run-codex-targeted-verification.sh`.
+`terminal-exec --hold --title='Codex targeted verification' --dir=~/Monochromatic -- bash /tmp/run-codex-targeted-verification.sh`.
 The child output was written to `/tmp/codex-targeted-verification.md`.
 It did not repeat the original ignored-root-sentinel miss
 after the repo rule and cleanup changes;

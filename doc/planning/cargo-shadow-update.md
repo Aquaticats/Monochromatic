@@ -906,7 +906,7 @@ not the tree.
 ## Queued for round 8 (the P2 and P3 findings and the missing-test lists)
 
 Not worked on in round 7 unless a P1 fix needed it.
-Files are under `/var/home/user/temp/agent/reviews/`
+Files are under `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1003,7 +1003,7 @@ the green commit follows it.
   The walk stops at the mount root of the kept directory's file system (the first parent on another device),
   because an entry above it belongs to another file system (on this host the scratch root is on its own file system,
   `/` is a read-only composefs overlay on another device,
-  and both `/home/user` and `/var/home/user` are mode 750 and owned by the user);
+  and both `~` and its `/var` spelling are mode 750 and owned by the user);
   an ancestor the user cannot open for reading,
   such as a shared directory of mode 711,
   fails the preservation as "kept but not made durable" and is a limit of this design.
@@ -1132,7 +1132,7 @@ the contract and this section are current:
 ## Round 9 (2026-11-04): the answers to the round 8 reviews
 
 Reviews answered:
-`cargo-shadow-sol-8a.txt` and `cargo-shadow-sol-8b.txt` (in `/var/home/user/temp/agent/reviews/`;
+`cargo-shadow-sol-8a.txt` and `cargo-shadow-sol-8b.txt` (in `~/temp/agent/reviews/`;
 scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1199,7 +1199,7 @@ Reviews answered:
 `cargo-shadow-sol-9a.txt` (production code and documents;
 "does not meet the list for this part") and `cargo-shadow-sol-9b.txt` (tests;
 "meets it after named fixes"),
-both in `/var/home/user/temp/agent/reviews/`
+both in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1355,7 +1355,7 @@ The reviewer:
 What Linux offers,
 tried on 2026-11-04 in a disposable user and mount namespace (`unshare --user --map-root-user --mount`;
 the host's `/proc` was not touched;
-scripts and logs `/var/home/user/temp/agent/cargo-shadow-r10/exp-boot.sh`,
+scripts and logs `~/temp/agent/cargo-shadow-r10/exp-boot.sh`,
 `exp-boot2.sh`,
 `logs/exp-boot.log`,
 `logs/exp-boot2.log`):
@@ -1518,7 +1518,7 @@ The coverage map of the contract carries the counts:
 5 skipped (the `#[ignore]` helper entries),
 for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r10-debug3.log`,
 `r10-gate3.log`,
 `r10-clippy4.log`;
@@ -1648,7 +1648,7 @@ The coverage map of the contract carries the counts:
 6 skipped (the `#[ignore]` helper entries),
 for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r11-debug1.log`,
 `r11-gate1.log`,
 `r11-clippy3.log`.
@@ -1660,7 +1660,7 @@ Reviews answered:
 `cargo-shadow-sol-11a.txt` (production,
 "does not meet the list for this part") and `cargo-shadow-sol-11b.txt` (tests,
 "meets it after named fixes"),
-in `/var/home/user/temp/agent/reviews/`
+in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here);
@@ -1775,7 +1775,7 @@ The coverage map of the contract carries the counts:
 8 skipped (the `#[ignore]` helper entries),
 for the debug run and the release gate;
 `lint:clippy` with warnings denied is clean.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r12-debug1.log`,
 `r12-gate1.log`,
 `r12-clippy3.log`.
@@ -1787,7 +1787,7 @@ Reviews answered:
 `cargo-shadow-sol-12a.txt` (production,
 "does not meet the list for this part") and `cargo-shadow-sol-12b.txt` (tests,
 "meets it after named fixes"),
-in `/var/home/user/temp/agent/reviews/`
+in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here);
@@ -1898,7 +1898,7 @@ for the debug run and the release gate;
 16 rows,
 16 shown by the map's own criterion,
 none certified.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r13-debug1.log`,
 `r13-gate1.log`,
 `r13-clippy2.log`.
@@ -1910,7 +1910,7 @@ Review answered:
 `cargo-shadow-sol-13.txt` ("does not meet the list";
 every 12a finding closed or excluded by the amended assumption a,
 the 12b repairs closed;
-no row needed) in `/var/home/user/temp/agent/reviews/`
+no row needed) in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -1991,7 +1991,7 @@ for the debug run and the release gate;
 16 rows,
 16 shown by the map's own criterion,
 none certified.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r14-debug1.log`,
 `r14-gate1.log`,
 `r14-clippy2.log`.
@@ -2001,7 +2001,7 @@ Nothing was published and nothing was merged into main.
 
 Review answered:
 `cargo-shadow-sol-14.txt` ("does not meet the list for the changes;
-not ready for the certification pass") in `/var/home/user/temp/agent/reviews/`
+not ready for the certification pass") in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -2107,7 +2107,7 @@ for the debug run and the release gate;
 16 rows,
 16 shown by the map's own criterion,
 none certified.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r15-debug2.log`,
 `r15-gate2.log`,
 `r15-clippy3.log`.
@@ -2131,7 +2131,7 @@ K1,
 K2,
 V5,
 weaker path),
-in `/var/home/user/temp/agent/reviews/`
+in `~/temp/agent/reviews/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).
@@ -2243,7 +2243,7 @@ for the debug run and the release gate;
 16 rows,
 16 shown by the map's own criterion,
 none certified.
-Logs in `/var/home/user/temp/agent/cargo-shadow-r10/logs/`:
+Logs in `~/temp/agent/cargo-shadow-r10/logs/`:
 `r16-debug1.log`,
 `r16-gate2.log`,
 `r16-clippy2.log`.

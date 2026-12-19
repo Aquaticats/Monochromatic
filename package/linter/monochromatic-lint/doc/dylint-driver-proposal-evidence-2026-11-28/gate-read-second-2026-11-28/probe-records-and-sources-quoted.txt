@@ -295,15 +295,15 @@ sed: -e expression #1, char 5: unknown command: '4'
 
 ## machine state 2026-11-28 from the evidence folder: type -a cargo and readlink
 $ type -a cargo
-cargo is /home/user/Monochromatic/.cache/cargo-shadow-bin/cargo
-cargo is /home/user/Monochromatic/.cache/toolchain-bin/cargo
+cargo is ~/Monochromatic/.cache/cargo-shadow-bin/cargo
+cargo is ~/Monochromatic/.cache/toolchain-bin/cargo
 cargo is /usr/bin/cargo
 $ readlink -f /usr/bin/cargo
 /usr/bin/rustup
-$ readlink -f /home/user/Monochromatic/.cache/toolchain-bin/cargo
-/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo
-$ readlink -f /home/user/Monochromatic/.cache/toolchain-bin/rustc
-/home/user/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc
-$ readlink -f /home/user/Monochromatic/.cache/cargo-shadow-bin/cargo
-/home/user/Monochromatic/.cache/toolchain-launchers/cargo-shadow
-$ ls -d /home/user/.dylint_drivers
+$ readlink -f ~/Monochromatic/.cache/toolchain-bin/cargo
+~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/cargo
+$ readlink -f ~/Monochromatic/.cache/toolchain-bin/rustc
+~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu/bin/rustc
+$ readlink -f ~/Monochromatic/.cache/cargo-shadow-bin/cargo
+~/Monochromatic/.cache/toolchain-launchers/cargo-shadow
+$ ls -d ~/.dylint_drivers

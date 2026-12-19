@@ -8,7 +8,7 @@ Read at `origin/main` commit `4b2110551cf455b8620bc854ea01cb50d4a6395c` (committ
 `git rev-parse HEAD origin/main` printed that one hash twice).
 The page is `doc/planning/cli-git-zfs-a-two-force-removal-ends-what-stops-the-clones-unmount-before-the-plan-design.md` (1,980 lines, read whole),
 with its evidence folder `...-plan-evidence/` (README read whole; run 6, the checker and its run read; the copy of the earlier gate read read for its headings).
-The saved question is `/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/two-force-removal-page-fourth-revision-one-question.txt`;
+The saved question is `~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/two-force-removal-page-fourth-revision-one-question.txt`;
 a `diff` against page lines 1471 to 1823 printed only the file's two heading lines and a final blank line, so the page's own question section is the same text.
 Its line numbers below are the page's.
 The decision record sections "The order of a two-force removal (issue 6793)" (lines 4167 to 4211) and "A correction to what the second question said the build does today" (4213 to 4261) were read whole,

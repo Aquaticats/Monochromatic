@@ -37,10 +37,10 @@ monochromatic-lint: debug: pkg/src/application_watch_service_child_run.rs: selec
 monochromatic-lint: debug: pkg/src/application_watch_service_start.rs: selected for linting
 
 ## sizes of the arm A logs (bytes)
-0 /home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter.jsonl
-0 /home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter.err
-0 /home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-record.txt
-0 /home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter-debug.jsonl
+0 ~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter.jsonl
+0 ~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter.err
+0 ~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-record.txt
+0 ~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/m14/log/a-linter-debug.jsonl
 0 total
 
 ## the --debug stderr without the file-selection lines

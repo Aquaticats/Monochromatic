@@ -506,8 +506,8 @@ and `#108` now records this as a second reason to run.
 RE-READING ANY RUN COSTS NOTHING:
 
 ```sh
-cd /var/home/user/worktrees/translation-repair
-R=/var/home/user/worktrees/translation-repair/node_modules/.monochromatic/translation-repair-runs/rendering-audit-settled
+cd ~/worktrees/translation-repair
+R=~/worktrees/translation-repair/node_modules/.monochromatic/translation-repair-runs/rendering-audit-settled
 mise run //package/module/translation-repair:rendering-audit-settled-report -- \
   --run $R/2026-08-17T15-44-00.750Z-eeda8b9b.json \
   --against $R/2026-08-17T15-06-37.885Z-c157db5b.json
@@ -578,8 +578,8 @@ Run 2 against run 3 supplies forty.
 WHEN RUN 3 LANDS:
 
 ```sh
-cd /var/home/user/worktrees/translation-repair
-R=/var/home/user/worktrees/translation-repair/node_modules/.monochromatic/translation-repair-runs/rendering-audit-settled
+cd ~/worktrees/translation-repair
+R=~/worktrees/translation-repair/node_modules/.monochromatic/translation-repair-runs/rendering-audit-settled
 mise run //package/module/translation-repair:rendering-audit-settled-report -- \
   --run $R/<run3>.json --against $R/<run2>.json
 ```

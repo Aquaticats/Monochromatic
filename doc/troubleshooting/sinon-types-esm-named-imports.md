@@ -328,7 +328,7 @@ Verification command and result:
 
 ```text
 $ node <repo>/node_modules/typescript/bin/tsc --project .
-TSFILE: /home/user/temp/agent/sinon-probe/.cache/typescript/tsbuildinfo
+TSFILE: ~/temp/agent/sinon-probe/.cache/typescript/tsbuildinfo
 ```
 
 with `named.ts` (all named imports),
