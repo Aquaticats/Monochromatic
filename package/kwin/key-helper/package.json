@@ -17,6 +17,16 @@
   },
   "pants": {
     "tasks": {
+      "build:generate": {
+        "outputs": [
+          "kwin-script/contents/code/main.js"
+        ]
+      },
+      "sea": {
+        "outputs": [
+          "key-helper-service"
+        ]
+      },
       "install": {
         "workspace": true,
         "session": true,
@@ -44,10 +54,6 @@
         "env": [
           "DBUS_SESSION_BUS_ADDRESS"
         ]
-      },
-      "test:unit": {
-        "workspace": true,
-        "session": true
       }
     }
   },

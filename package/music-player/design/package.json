@@ -1,4 +1,74 @@
 {
   "name": "@monochromatic-dev/music-player-design",
-  "private": true
+  "private": true,
+  "pants": {
+    "tasks": {
+      "build": {
+        "outputs": ["questions/current.html"]
+      },
+      "build:search:status-evidence": {
+        "outputs": ["questions/search-status-evidence.html"]
+      },
+      "build:search:filename-comparison": {
+        "outputs": ["questions/search-filename-comparison.html"]
+      },
+      "verify:search:filename-comparison": {
+        "outputs": ["questions/search-filename-comparison.html"]
+      },
+      "build:first-run:access": {
+        "outputs": ["questions/first-run-access.html"]
+      },
+      "verify:first-run:access": {
+        "outputs": ["questions/first-run-access.html"]
+      },
+      "build:feedback:overlay": {
+        "outputs": ["questions/feedback-overlay.html"]
+      },
+      "build:track-menu": {
+        "outputs": ["questions/track-menu.html"]
+      },
+      "build:scan-indicator": {
+        "outputs": ["questions/scan-indicator.html"]
+      },
+      "build:settings-pane": {
+        "outputs": ["questions/settings-pane.html"]
+      },
+      "build:template-editor": {
+        "outputs": ["questions/template-editor.html"]
+      },
+      "verify:template-editor": {
+        "outputs": ["questions/template-editor.html"]
+      },
+      "build:search:ranking": {
+        "outputs": ["questions/archive/search-ranking-before-dm.html"]
+      },
+      "build:search:word-boundary": {
+        "outputs": ["questions/archive/search-word-boundary-deferred.html"]
+      },
+      "evidence:gboard": {
+        "outputs": ["questions/evidence/gboard-*"]
+      },
+      "build:search:cover-viewport": {
+        "outputs": ["questions/cover-viewport-review.html"]
+      },
+      "build:search:floating-results": {
+        "outputs": ["questions/floating-results-review.html"]
+      },
+      "build:crease:floor": {
+        "outputs": ["questions/crease-floor-review.html"]
+      },
+      "build:search:historical": {
+        "outputs": ["questions/archive/search-rejected-fold-review.html"]
+      },
+      "build:cover": {
+        "outputs": ["questions/archive/cover-p.html"]
+      },
+      "build:cover-picker:revisit": {
+        "outputs": ["questions/cover-picker-revisit.html"]
+      },
+      "verify:cover-picker:revisit": {
+        "outputs": ["questions/cover-picker-revisit.html"]
+      }
+    }
+  }
 }
