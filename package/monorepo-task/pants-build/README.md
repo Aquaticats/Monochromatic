@@ -807,8 +807,21 @@ Both task mirrors now carry the expanded `mise.toml` bodies,
 both declare the repository environment names for every task,
 and their Gradle wrappers read the locked JDK from `chromapm.lock.json` when
 `JAVA_HOME` is unset or invalid.
-Their probe comparisons matched with 0 mismatched,
-and their normal comparisons are recorded below.
+Their probe comparisons matched with 0 mismatched:
+`package/linter/kotlin` probed 8 tasks and
+`package/music-player/android-app` probed 16 tasks.
+Normal comparisons matched with 0 mismatched as well:
+`package/linter/kotlin` compared 4 tasks and skipped 4 manual targets,
+and `package/music-player/android-app` compared 11 tasks and skipped 5 manual
+targets.
+The Android package masks its Gradle caches and build outputs and the generated
+`jniLibs` binaries, whose bytes embed the fresh copy root,
+ignores the Gradle build folders and `jniLibs` in `pants.toml`,
+does not load package script commands for an external script path,
+points its detekt input at `app/src` relative to the shared linter project,
+and purges the nested Cargo `opusic-sys` build-script CMake cache when a
+checkout moves.
+The Kotlin package masks its Gradle caches, build outputs and test reports.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -1421,6 +1434,7 @@ the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
 the defined-environment probe round of 2026-12-19,
 the configuration and catalog batch round of 2026-12-19
-and the two Android packages probe round of 2026-12-19;
+the two Android packages probe round of 2026-12-19
+and the Android normal-comparison round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
