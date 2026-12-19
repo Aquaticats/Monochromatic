@@ -253,7 +253,7 @@ or destructive disk-repair commands to push past a stop condition.
 - Wall-clock stop:
   cancel only before partitioning starts if the installer makes no progress for 15 minutes.
   After partitioning starts,
-  preserve `/home/liveuser/calamares.install.log` and reboot the live ISO before another attempt.
+  preserve the live ISO's `~/calamares.install.log` and reboot the live ISO before another attempt.
 - Success:
   Calamares completes,
   ZFSBootMenu launches,
@@ -351,7 +351,7 @@ TODO | DONE
 1.  Confirm the independent Kopia repository is connected:
 
     ```bash
-    /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+    ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
       repository status --json \
       | jq -r '.storage.type, .storage.config.path'
     ```
@@ -407,7 +407,7 @@ TODO | DONE
       --numeric-ids \
       --one-file-system \
       --info=progress2 \
-      /var/home/user/ \
+      ~/ \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/
     ```
 
@@ -426,7 +426,7 @@ TODO | DONE
       --one-file-system \
       --delete \
       --info=progress2 \
-      /var/home/user/ \
+      ~/ \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/
     ```
 
@@ -446,7 +446,7 @@ TODO | DONE
       --checksum \
       --dry-run \
       --itemize-changes \
-      /var/home/user/ \
+      ~/ \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/
     ```
 
@@ -610,18 +610,18 @@ TODO | DONE
 1.  Create fresh independent Kopia snapshots of critical home sources:
 
      ```bash
-     /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+     ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
        snapshot create \
        --description='pre-CachyOS-ZFS migration 2026-08-29' \
-       /home/user/.config \
-       /home/user/.ssh \
-       /home/user/.gnupg \
-       /home/user/.claude \
-       /home/user/.pi \
-       /home/user/Monochromatic \
-       /home/user/labwc-vm-test \
-       /home/user/Downloads \
-       /home/user/Seafile/Plain
+       ~/.config \
+       ~/.ssh \
+       ~/.gnupg \
+       ~/.claude \
+       ~/.pi \
+       ~/Monochromatic \
+       ~/labwc-vm-test \
+       ~/Downloads \
+       ~/Seafile/Plain
      ```
 
      Expect each source to report a completed snapshot with zero errors.
@@ -629,7 +629,7 @@ TODO | DONE
 1.  Create a fresh independent Kopia snapshot of `Archive`:
 
      ```bash
-     /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+     ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
        snapshot create \
        --description='pre-CachyOS-ZFS migration 2026-08-29' \
        /var/mnt/encrypted/Archive
@@ -640,7 +640,7 @@ TODO | DONE
 1.  Create a fresh independent Kopia snapshot of `low`:
 
      ```bash
-     /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+     ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
        snapshot create \
        --description='pre-CachyOS-ZFS migration 2026-08-29' \
        /var/mnt/encrypted/low
@@ -653,18 +653,18 @@ TODO | DONE
      ```bash
      restore_root="$(mktemp --directory)" \
        && object_id="$(
-         /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+         ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
            snapshot list \
            --json \
-           /home/user/Monochromatic \
+           ~/Monochromatic \
          | jq -r 'last.rootEntry.obj'
        )" \
-       && /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+       && ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
          snapshot restore \
          "$object_id/AGENTS.md" \
          "$restore_root/AGENTS.md" \
        && cmp \
-         /home/user/Monochromatic/AGENTS.md \
+         ~/Monochromatic/AGENTS.md \
          "$restore_root/AGENTS.md" \
        && rm --recursive -- "$restore_root" \
        && echo 'Kopia restore drill: identical'
@@ -675,7 +675,7 @@ TODO | DONE
 1.  Verify stored files for the protected data sources:
 
      ```bash
-     /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+     ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
        snapshot verify \
        --sources=/var/mnt/encrypted/Archive \
        --sources=/var/mnt/encrypted/low \
@@ -707,7 +707,7 @@ TODO | DONE
 1.  Create a private download directory:
 
     ```bash
-    install --directory --mode=0700 /home/user/Downloads/cachyos-zfs-260809
+    install --directory --mode=0700 ~/Downloads/cachyos-zfs-260809
     ```
 
     Expect the directory to exist.
@@ -718,7 +718,7 @@ TODO | DONE
     curl \
       --fail \
       --location \
-      --output /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
+      --output ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
       https://cdn77.cachyos.org/ISO/desktop/260809/cachyos-desktop-linux-260809.iso
     ```
 
@@ -730,7 +730,7 @@ TODO | DONE
     curl \
       --fail \
       --location \
-      --output /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sha256 \
+      --output ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sha256 \
       https://mirror.cachyos.org/ISO/desktop/260809/cachyos-desktop-linux-260809.iso.sha256
     ```
 
@@ -742,7 +742,7 @@ TODO | DONE
     curl \
       --fail \
       --location \
-      --output /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sig \
+      --output ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sig \
       https://cdn77.cachyos.org/ISO/desktop/260809/cachyos-desktop-linux-260809.iso.sig
     ```
 
@@ -751,7 +751,7 @@ TODO | DONE
 1.  Verify the ISO checksum:
 
     ```bash
-    cd /home/user/Downloads/cachyos-zfs-260809 \
+    cd ~/Downloads/cachyos-zfs-260809 \
       && sha256sum --check cachyos-desktop-linux-260809.iso.sha256
     ```
 
@@ -764,7 +764,7 @@ TODO | DONE
 1.  Create an isolated GnuPG home:
 
     ```bash
-    install --directory --mode=0700 /home/user/Downloads/cachyos-zfs-260809/gnupg
+    install --directory --mode=0700 ~/Downloads/cachyos-zfs-260809/gnupg
     ```
 
     Expect the directory to exist with mode `0700`.
@@ -773,7 +773,7 @@ TODO | DONE
 
     ```bash
     gpg \
-      --homedir /home/user/Downloads/cachyos-zfs-260809/gnupg \
+      --homedir ~/Downloads/cachyos-zfs-260809/gnupg \
       --keyserver hkps://keys.openpgp.org \
       --recv-key F3B607488DB35A47
     ```
@@ -784,7 +784,7 @@ TODO | DONE
 
     ```bash
     gpg \
-      --homedir /home/user/Downloads/cachyos-zfs-260809/gnupg \
+      --homedir ~/Downloads/cachyos-zfs-260809/gnupg \
       --with-colons \
       --fingerprint F3B607488DB35A47 \
       | awk -F: '$1=="fpr" {print $10; exit}'
@@ -799,7 +799,7 @@ TODO | DONE
 1.  Verify the ISO signature:
 
     ```bash
-    cd /home/user/Downloads/cachyos-zfs-260809 \
+    cd ~/Downloads/cachyos-zfs-260809 \
       && gpg \
         --homedir gnupg \
         --verify \
@@ -820,7 +820,7 @@ TODO | DONE
      curl \
        --fail \
        --location \
-       --output /home/user/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
+       --output ~/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
        https://github.com/fnichol/cachyos-zfs-installer/archive/9d587de2d34a35ea33094735002d8599afed7eac.tar.gz
      ```
 
@@ -831,7 +831,7 @@ TODO | DONE
      ```bash
      printf '%s  %s\n' \
        f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c \
-       /home/user/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
+       ~/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
        | sha256sum --check
      ```
 
@@ -842,10 +842,10 @@ TODO | DONE
      ```bash
      cp \
        --reflink=auto \
-       /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
-       /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sha256 \
-       /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sig \
-       /home/user/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
+       ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
+       ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sha256 \
+       ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso.sig \
+       ~/Downloads/cachyos-zfs-260809/cachyos-zfs-installer-9d587de2.tar.gz \
        /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/
      ```
 
@@ -870,7 +870,7 @@ TODO | DONE
 1.  Create the validation directory:
 
     ```bash
-    install --directory --mode=0700 /home/user/cachyos-zfs-validation
+    install --directory --mode=0700 ~/cachyos-zfs-validation
     ```
 
     Expect the directory to exist.
@@ -880,10 +880,10 @@ TODO | DONE
     ```bash
     truncate \
       --size=128M \
-      /home/user/cachyos-zfs-validation/labwc-configs.img \
+      ~/cachyos-zfs-validation/labwc-configs.img \
       && mkfs.vfat \
         -n LABWCCFG \
-        /home/user/cachyos-zfs-validation/labwc-configs.img
+        ~/cachyos-zfs-validation/labwc-configs.img
     ```
 
     Expect `mkfs.fat` to report successful filesystem creation.
@@ -893,11 +893,11 @@ TODO | DONE
     ```bash
     mcopy \
       -s \
-      -i /home/user/cachyos-zfs-validation/labwc-configs.img \
-      /home/user/labwc-vm-test/final-configs \
-      /home/user/labwc-vm-test/HANDOVER.md \
-      /home/user/labwc-vm-test/YOUR-SETUP.md \
-      /home/user/labwc-vm-test/MIGRATION-PLAN.md \
+      -i ~/cachyos-zfs-validation/labwc-configs.img \
+      ~/labwc-vm-test/final-configs \
+      ~/labwc-vm-test/HANDOVER.md \
+      ~/labwc-vm-test/YOUR-SETUP.md \
+      ~/labwc-vm-test/MIGRATION-PLAN.md \
       ::/
     ```
 
@@ -908,10 +908,10 @@ TODO | DONE
     ```bash
     truncate \
       --size=256M \
-      /home/user/cachyos-zfs-validation/installer-evidence.img \
+      ~/cachyos-zfs-validation/installer-evidence.img \
       && mkfs.vfat \
         -n ZFSEVID \
-        /home/user/cachyos-zfs-validation/installer-evidence.img
+        ~/cachyos-zfs-validation/installer-evidence.img
     ```
 
     Expect `mkfs.fat` to report successful filesystem creation.
@@ -926,10 +926,10 @@ TODO | DONE
       --name cachyos-zfs-validation \
       --memory 8192 \
       --vcpus 4 \
-      --disk path=/home/user/cachyos-zfs-validation/disk.qcow2,size=128,bus=virtio,format=qcow2,sparse=yes \
-      --disk path=/home/user/cachyos-zfs-validation/labwc-configs.img,device=disk,bus=virtio,readonly=on \
-      --disk path=/home/user/cachyos-zfs-validation/installer-evidence.img,device=disk,bus=virtio \
-      --cdrom /home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
+      --disk path=~/cachyos-zfs-validation/disk.qcow2,size=128,bus=virtio,format=qcow2,sparse=yes \
+      --disk path=~/cachyos-zfs-validation/labwc-configs.img,device=disk,bus=virtio,readonly=on \
+      --disk path=~/cachyos-zfs-validation/installer-evidence.img,device=disk,bus=virtio \
+      --cdrom ~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso \
       --boot uefi \
       --graphics spice,gl=on \
       --video virtio,accel3d=on \
@@ -996,7 +996,7 @@ TODO | DONE
      curl \
        --fail \
        --location \
-       --output /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
+       --output ~/cachyos-zfs-installer-9d587de2.tar.gz \
        https://github.com/fnichol/cachyos-zfs-installer/archive/9d587de2d34a35ea33094735002d8599afed7eac.tar.gz
      ```
 
@@ -1007,7 +1007,7 @@ TODO | DONE
      ```bash
      printf '%s  %s\n' \
        f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c \
-       /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
+       ~/cachyos-zfs-installer-9d587de2.tar.gz \
        | sha256sum --check
      ```
 
@@ -1019,12 +1019,12 @@ TODO | DONE
      install \
        --directory \
        --mode=0700 \
-       /home/liveuser/cachyos-zfs-installer \
+       ~/cachyos-zfs-installer \
        && bsdtar \
          --extract \
          --strip-components=1 \
-         --file /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
-         --directory /home/liveuser/cachyos-zfs-installer
+         --file ~/cachyos-zfs-installer-9d587de2.tar.gz \
+         --directory ~/cachyos-zfs-installer
      ```
 
      Expect the command to exit zero.
@@ -1032,7 +1032,7 @@ TODO | DONE
 1.  Launch the pinned installer inside the VM with debug output retained:
 
      ```bash
-     cd /home/liveuser/cachyos-zfs-installer \
+     cd ~/cachyos-zfs-installer \
        && bash \
          -o pipefail \
          -c 'sudo -E env DEBUG=1 ./bin/install 2>&1 | tee /mnt/zfs-evidence/bin-install.log'
@@ -1131,14 +1131,14 @@ TODO | DONE
      Expect installation progress to begin.
 
 1.  Wait for Calamares to report successful completion.
-     Expect no failed job and a nonempty log at `/home/liveuser/.cache/calamares/session.log`.
+     Expect no failed job and a nonempty log at the live ISO's `~/.cache/calamares/session.log`.
 
 1.  Before closing or rebooting the live environment,
      preserve the Calamares log and flush the evidence image:
 
      ```bash
      cp \
-       /home/liveuser/.cache/calamares/session.log \
+       ~/.cache/calamares/session.log \
        /mnt/zfs-evidence/calamares.install.log \
        && sync \
        && test -s /mnt/zfs-evidence/calamares.install.log
@@ -1752,7 +1752,7 @@ do not change the account's login shell.
     ```bash
     git clone \
       https://aur.archlinux.org/sfwbar.git \
-      /home/user/sfwbar-aur
+      ~/sfwbar-aur
     ```
 
     Expect a new Git checkout.
@@ -1761,7 +1761,7 @@ do not change the account's login shell.
 
     ```bash
     git \
-      -C /home/user/sfwbar-aur \
+      -C ~/sfwbar-aur \
       checkout 46996951521a2b1d721382fa6db7164f25cbcd98
     ```
 
@@ -1773,7 +1773,7 @@ do not change the account's login shell.
     grep \
       --fixed-strings \
       a4915bc7dd0873c45d0d6b01b070e39a91fd16cfadf730d6a9e48db68a8cd09e \
-      /home/user/sfwbar-aur/PKGBUILD
+      ~/sfwbar-aur/PKGBUILD
     ```
 
     Expect one matching `sha256sums` line.
@@ -1781,7 +1781,7 @@ do not change the account's login shell.
 1.  Build and install sfwbar as `user`:
 
     ```bash
-    cd /home/user/sfwbar-aur \
+    cd ~/sfwbar-aur \
       && makepkg --syncdeps --install --needed
     ```
 
@@ -1804,11 +1804,11 @@ do not change the account's login shell.
     ```bash
     install \
       --directory \
-      /home/user/.config/labwc \
+      ~/.config/labwc \
       && install \
         --mode=0644 \
         /mnt/labwc-configs/final-configs/rc.xml \
-        /home/user/.config/labwc/rc.xml
+        ~/.config/labwc/rc.xml
     ```
 
     Expect `rc.xml` to exist.
@@ -1818,11 +1818,11 @@ do not change the account's login shell.
     ```bash
     install \
       --directory \
-      /home/user/.local/share/themes/PureBlack/openbox-3 \
+      ~/.local/share/themes/PureBlack/openbox-3 \
       && install \
         --mode=0644 \
         /mnt/labwc-configs/final-configs/themerc \
-        /home/user/.local/share/themes/PureBlack/openbox-3/themerc
+        ~/.local/share/themes/PureBlack/openbox-3/themerc
     ```
 
     Expect `themerc` to exist.
@@ -1832,7 +1832,7 @@ do not change the account's login shell.
     ```bash
     install \
       --directory \
-      /home/user/.local/bin \
+      ~/.local/bin \
       && install \
         --mode=0755 \
         /mnt/labwc-configs/final-configs/fuzzel-toggle \
@@ -1842,7 +1842,7 @@ do not change the account's login shell.
         /mnt/labwc-configs/final-configs/panel-menu \
         /mnt/labwc-configs/final-configs/toggle-shortcut-guard \
         /mnt/labwc-configs/final-configs/wlr-pager \
-        /home/user/.local/bin/
+        ~/.local/bin/
     ```
 
     Expect each installed file to be executable.
@@ -1852,28 +1852,28 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/sfwbar \
+       ~/.config/sfwbar \
        && install \
          --mode=0644 \
          /mnt/labwc-configs/final-configs/sfwbar.config \
          /mnt/labwc-configs/final-configs/cal.widget \
          /mnt/labwc-configs/final-configs/cell-focused.svg \
          /mnt/labwc-configs/final-configs/cell-normal.svg \
-         /home/user/.config/sfwbar/
+         ~/.config/sfwbar/
      ```
 
-     Expect the four files under `/home/user/.config/sfwbar`.
+     Expect the four files under `~/.config/sfwbar`.
 
 1.  Install fuzzel configuration:
 
      ```bash
      install \
        --directory \
-       /home/user/.config/fuzzel \
+       ~/.config/fuzzel \
        && install \
          --mode=0644 \
          /mnt/labwc-configs/final-configs/fuzzel.ini \
-         /home/user/.config/fuzzel/fuzzel.ini
+         ~/.config/fuzzel/fuzzel.ini
      ```
 
      Expect `fuzzel.ini`.
@@ -1883,11 +1883,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/swaync \
+       ~/.config/swaync \
        && install \
          --mode=0644 \
          /mnt/labwc-configs/final-configs/swaync-style.css \
-         /home/user/.config/swaync/style.css
+         ~/.config/swaync/style.css
      ```
 
      Expect `style.css`.
@@ -1895,11 +1895,11 @@ do not change the account's login shell.
 1.  Install GTK decoration overrides without replacing existing GTK CSS:
 
      ```bash
-     install --directory /home/user/.config/gtk-3.0 /home/user/.config/gtk-4.0 \
+     install --directory ~/.config/gtk-3.0 ~/.config/gtk-4.0 \
        && cat /mnt/labwc-configs/final-configs/gtk3.css \
-         >> /home/user/.config/gtk-3.0/gtk.css \
+         >> ~/.config/gtk-3.0/gtk.css \
        && cat /mnt/labwc-configs/final-configs/gtk4.css \
-         >> /home/user/.config/gtk-4.0/gtk.css
+         >> ~/.config/gtk-4.0/gtk.css
      ```
 
      Expect both CSS files to contain `border-radius: 0`.
@@ -1919,11 +1919,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.local/share/fonts \
+       ~/.local/share/fonts \
        && install \
          --mode=0644 \
          /mnt/labwc-configs/final-configs/fonts/MaterialSymbolsOutlined.ttf \
-         /home/user/.local/share/fonts/MaterialSymbolsOutlined.ttf \
+         ~/.local/share/fonts/MaterialSymbolsOutlined.ttf \
        && fc-cache --force
      ```
 
@@ -1932,9 +1932,9 @@ do not change the account's login shell.
 1.  Configure UWSM environment:
 
      ```bash
-     install --directory /home/user/.config/uwsm \
-       && cat > /home/user/.config/uwsm/env <<'EOF'
-     # /home/user/.config/uwsm/env
+     install --directory ~/.config/uwsm \
+       && cat > ~/.config/uwsm/env <<'EOF'
+     # ~/.config/uwsm/env
      export QT_QPA_PLATFORMTHEME=kde
      export DISPLAY=:12
      export _JAVA_AWT_WM_NONREPARENTING=1
@@ -1950,11 +1950,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/systemd/user/xwayland-satellite.service.d \
+       ~/.config/systemd/user/xwayland-satellite.service.d \
        && install \
          --mode=0644 \
          /mnt/labwc-configs/final-configs/xwayland-satellite-override.conf \
-         /home/user/.config/systemd/user/xwayland-satellite.service.d/override.conf
+         ~/.config/systemd/user/xwayland-satellite.service.d/override.conf
      ```
 
      Expect `ExecStart=/usr/bin/xwayland-satellite :12`.
@@ -1970,12 +1970,12 @@ do not change the account's login shell.
 1.  Create labwc autostart configuration:
 
      ```bash
-     cat > /home/user/.config/labwc/autostart <<'EOF'
-     # /home/user/.config/labwc/autostart
+     cat > ~/.config/labwc/autostart <<'EOF'
+     # ~/.config/labwc/autostart
      uwsm app -t service -- sfwbar &
      uwsm app -t service -- swaync &
      uwsm app -t service -- wl-paste --type text --watch cliphist store &
-     uwsm app -t service -- /home/user/.local/bin/meta-tap-launcher &
+     uwsm app -t service -- ~/.local/bin/meta-tap-launcher &
      uwsm app -t service -- nm-applet --indicator &
      uwsm app -t service -- /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
      EOF
@@ -2078,7 +2078,7 @@ do not change the account's login shell.
        /etc/user-rollback/user/config/labwc \
        && sudo rsync \
          --archive \
-         /home/user/.config/labwc/ \
+         ~/.config/labwc/ \
          /etc/user-rollback/user/config/labwc/
      ```
 
@@ -2088,12 +2088,12 @@ do not change the account's login shell.
 
      ```bash
      mv \
-       /home/user/.config/labwc \
-       /home/user/.config/labwc.persistent-before-root-link \
+       ~/.config/labwc \
+       ~/.config/labwc.persistent-before-root-link \
        && ln \
          --symbolic \
          /etc/user-rollback/user/config/labwc \
-         /home/user/.config/labwc
+         ~/.config/labwc
      ```
 
      Expect `.config/labwc` to resolve under `/etc/user-rollback/user`.
@@ -2136,12 +2136,12 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/fish/conf.d \
+       ~/.config/fish/conf.d \
        && printf '%s\n' \
          'if test -r /etc/user-rollback/user/start-labwc.fish' \
          '    source /etc/user-rollback/user/start-labwc.fish' \
          'end' \
-         > /home/user/.config/fish/conf.d/uwsm.fish
+         > ~/.config/fish/conf.d/uwsm.fish
      ```
 
      Expect the bridge to source the root-backed snippet.
@@ -2151,7 +2151,7 @@ do not change the account's login shell.
      ```bash
      fish --no-execute \
        /etc/user-rollback/user/start-labwc.fish \
-       /home/user/.config/fish/conf.d/uwsm.fish
+       ~/.config/fish/conf.d/uwsm.fish
      ```
 
      Expect no output and exit status zero.
@@ -2202,7 +2202,7 @@ do not change the account's login shell.
        sudo zfs list -H -o name,mounted,mountpoint \
        | awk '$2=="yes" && $3=="/" {print $1}'
      )" \
-       && labwc_config="$(readlink --canonicalize /home/user/.config/labwc)" \
+       && labwc_config="$(readlink --canonicalize ~/.config/labwc)" \
        && test "$current_be" = 'zroot/ROOT/known-good-validation' \
        && test "$labwc_config" = '/etc/user-rollback/user/config/labwc' \
        && echo 'known-good root-backed configuration: verified'
@@ -2263,7 +2263,7 @@ do not change the account's login shell.
 1.  Click **Select .iso file**.
     Expect a file chooser.
 
-1.  Select **`/home/user/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso`**.
+1.  Select **`~/Downloads/cachyos-zfs-260809/cachyos-desktop-linux-260809.iso`**.
     Expect **Custom image** and the selected filename.
 
 1.  Click **Next**.
@@ -2373,7 +2373,7 @@ do not change the account's login shell.
     curl \
       --fail \
       --location \
-      --output /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
+      --output ~/cachyos-zfs-installer-9d587de2.tar.gz \
       https://github.com/fnichol/cachyos-zfs-installer/archive/9d587de2d34a35ea33094735002d8599afed7eac.tar.gz
     ```
 
@@ -2384,7 +2384,7 @@ do not change the account's login shell.
      ```bash
      printf '%s  %s\n' \
        f83565958f5d32054c2a6dbb7bc0295eedc69b21de47d18bcdd1d65ee3d2073c \
-       /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
+       ~/cachyos-zfs-installer-9d587de2.tar.gz \
        | sha256sum --check
      ```
 
@@ -2396,12 +2396,12 @@ do not change the account's login shell.
      install \
        --directory \
        --mode=0700 \
-       /home/liveuser/cachyos-zfs-installer \
+       ~/cachyos-zfs-installer \
        && bsdtar \
          --extract \
          --strip-components=1 \
-         --file /home/liveuser/cachyos-zfs-installer-9d587de2.tar.gz \
-         --directory /home/liveuser/cachyos-zfs-installer
+         --file ~/cachyos-zfs-installer-9d587de2.tar.gz \
+         --directory ~/cachyos-zfs-installer
      ```
 
      Expect the command to exit zero.
@@ -2409,7 +2409,7 @@ do not change the account's login shell.
 1.  Launch the pinned installer:
 
      ```bash
-     cd /home/liveuser/cachyos-zfs-installer \
+     cd ~/cachyos-zfs-installer \
        && sudo -E ./bin/install
      ```
 
@@ -2490,7 +2490,7 @@ do not change the account's login shell.
      Expect partitioning and installation progress.
 
 1.  Wait for successful completion.
-     Expect no failed job and a nonempty log at `/home/liveuser/.cache/calamares/session.log`.
+     Expect no failed job and a nonempty log at the live ISO's `~/.cache/calamares/session.log`.
 
 1.  Preserve that log outside the target NVMe before closing Calamares.
      Expect the copied evidence to remain available after leaving the live environment.
@@ -3089,7 +3089,7 @@ do not change the account's login shell.
 1.  Clone the reviewed sfwbar AUR recipe:
 
     ```bash
-    git clone https://aur.archlinux.org/sfwbar.git /home/user/sfwbar-aur
+    git clone https://aur.archlinux.org/sfwbar.git ~/sfwbar-aur
     ```
 
     Expect a new Git checkout.
@@ -3098,7 +3098,7 @@ do not change the account's login shell.
 
     ```bash
     git \
-      -C /home/user/sfwbar-aur \
+      -C ~/sfwbar-aur \
       checkout 46996951521a2b1d721382fa6db7164f25cbcd98
     ```
 
@@ -3110,7 +3110,7 @@ do not change the account's login shell.
     grep \
       --fixed-strings \
       a4915bc7dd0873c45d0d6b01b070e39a91fd16cfadf730d6a9e48db68a8cd09e \
-      /home/user/sfwbar-aur/PKGBUILD
+      ~/sfwbar-aur/PKGBUILD
     ```
 
     Expect one matching `sha256sums` line.
@@ -3118,7 +3118,7 @@ do not change the account's login shell.
 1.  Build and install sfwbar as `user`:
 
     ```bash
-    cd /home/user/sfwbar-aur \
+    cd ~/sfwbar-aur \
       && makepkg --syncdeps --install --needed
     ```
 
@@ -3133,7 +3133,7 @@ do not change the account's login shell.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/labwc-vm-test/ \
-      /home/user/labwc-vm-test/
+      ~/labwc-vm-test/
     ```
 
     Expect rsync to exit zero.
@@ -3143,11 +3143,11 @@ do not change the account's login shell.
     ```bash
     install \
       --directory \
-      /home/user/.config/labwc \
+      ~/.config/labwc \
       && install \
         --mode=0644 \
-        /home/user/labwc-vm-test/final-configs/rc.xml \
-        /home/user/.config/labwc/rc.xml
+        ~/labwc-vm-test/final-configs/rc.xml \
+        ~/.config/labwc/rc.xml
     ```
 
     Expect `rc.xml`.
@@ -3157,11 +3157,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.local/share/themes/PureBlack/openbox-3 \
+       ~/.local/share/themes/PureBlack/openbox-3 \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/themerc \
-         /home/user/.local/share/themes/PureBlack/openbox-3/themerc
+         ~/labwc-vm-test/final-configs/themerc \
+         ~/.local/share/themes/PureBlack/openbox-3/themerc
      ```
 
      Expect `themerc`.
@@ -3171,17 +3171,17 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.local/bin \
+       ~/.local/bin \
        && install \
          --mode=0755 \
-         /home/user/labwc-vm-test/final-configs/fuzzel-toggle \
-         /home/user/labwc-vm-test/final-configs/launch-feedback \
-         /home/user/labwc-vm-test/final-configs/launch-new \
-         /home/user/labwc-vm-test/final-configs/meta-tap-launcher \
-         /home/user/labwc-vm-test/final-configs/panel-menu \
-         /home/user/labwc-vm-test/final-configs/toggle-shortcut-guard \
-         /home/user/labwc-vm-test/final-configs/wlr-pager \
-         /home/user/.local/bin/
+         ~/labwc-vm-test/final-configs/fuzzel-toggle \
+         ~/labwc-vm-test/final-configs/launch-feedback \
+         ~/labwc-vm-test/final-configs/launch-new \
+         ~/labwc-vm-test/final-configs/meta-tap-launcher \
+         ~/labwc-vm-test/final-configs/panel-menu \
+         ~/labwc-vm-test/final-configs/toggle-shortcut-guard \
+         ~/labwc-vm-test/final-configs/wlr-pager \
+         ~/.local/bin/
      ```
 
      Expect each helper to be executable.
@@ -3191,14 +3191,14 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/sfwbar \
+       ~/.config/sfwbar \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/sfwbar.config \
-         /home/user/labwc-vm-test/final-configs/cal.widget \
-         /home/user/labwc-vm-test/final-configs/cell-focused.svg \
-         /home/user/labwc-vm-test/final-configs/cell-normal.svg \
-         /home/user/.config/sfwbar/
+         ~/labwc-vm-test/final-configs/sfwbar.config \
+         ~/labwc-vm-test/final-configs/cal.widget \
+         ~/labwc-vm-test/final-configs/cell-focused.svg \
+         ~/labwc-vm-test/final-configs/cell-normal.svg \
+         ~/.config/sfwbar/
      ```
 
      Expect the four files under `.config/sfwbar`.
@@ -3208,11 +3208,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/fuzzel \
+       ~/.config/fuzzel \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/fuzzel.ini \
-         /home/user/.config/fuzzel/fuzzel.ini
+         ~/labwc-vm-test/final-configs/fuzzel.ini \
+         ~/.config/fuzzel/fuzzel.ini
      ```
 
      Expect `fuzzel.ini`.
@@ -3222,11 +3222,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/swaync \
+       ~/.config/swaync \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/swaync-style.css \
-         /home/user/.config/swaync/style.css
+         ~/labwc-vm-test/final-configs/swaync-style.css \
+         ~/.config/swaync/style.css
      ```
 
      Expect `style.css`.
@@ -3234,11 +3234,11 @@ do not change the account's login shell.
 1.  Append the GTK decoration overrides:
 
      ```bash
-     install --directory /home/user/.config/gtk-3.0 /home/user/.config/gtk-4.0 \
-       && cat /home/user/labwc-vm-test/final-configs/gtk3.css \
-         >> /home/user/.config/gtk-3.0/gtk.css \
-       && cat /home/user/labwc-vm-test/final-configs/gtk4.css \
-         >> /home/user/.config/gtk-4.0/gtk.css
+     install --directory ~/.config/gtk-3.0 ~/.config/gtk-4.0 \
+       && cat ~/labwc-vm-test/final-configs/gtk3.css \
+         >> ~/.config/gtk-3.0/gtk.css \
+       && cat ~/labwc-vm-test/final-configs/gtk4.css \
+         >> ~/.config/gtk-4.0/gtk.css
      ```
 
      Expect both CSS files to contain `border-radius: 0`.
@@ -3269,11 +3269,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.local/share/fonts \
+       ~/.local/share/fonts \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/fonts/MaterialSymbolsOutlined.ttf \
-         /home/user/.local/share/fonts/MaterialSymbolsOutlined.ttf \
+         ~/labwc-vm-test/final-configs/fonts/MaterialSymbolsOutlined.ttf \
+         ~/.local/share/fonts/MaterialSymbolsOutlined.ttf \
        && fc-cache --force
      ```
 
@@ -3282,9 +3282,9 @@ do not change the account's login shell.
 1.  Configure UWSM environment:
 
      ```bash
-     install --directory /home/user/.config/uwsm \
-       && cat > /home/user/.config/uwsm/env <<'EOF'
-     # /home/user/.config/uwsm/env
+     install --directory ~/.config/uwsm \
+       && cat > ~/.config/uwsm/env <<'EOF'
+     # ~/.config/uwsm/env
      export QT_QPA_PLATFORMTHEME=kde
      export DISPLAY=:12
      export _JAVA_AWT_WM_NONREPARENTING=1
@@ -3300,11 +3300,11 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/systemd/user/xwayland-satellite.service.d \
+       ~/.config/systemd/user/xwayland-satellite.service.d \
        && install \
          --mode=0644 \
-         /home/user/labwc-vm-test/final-configs/xwayland-satellite-override.conf \
-         /home/user/.config/systemd/user/xwayland-satellite.service.d/override.conf
+         ~/labwc-vm-test/final-configs/xwayland-satellite-override.conf \
+         ~/.config/systemd/user/xwayland-satellite.service.d/override.conf
      ```
 
      Expect `ExecStart=/usr/bin/xwayland-satellite :12`.
@@ -3320,12 +3320,12 @@ do not change the account's login shell.
 1.  Create labwc autostart configuration:
 
      ```bash
-     cat > /home/user/.config/labwc/autostart <<'EOF'
-     # /home/user/.config/labwc/autostart
+     cat > ~/.config/labwc/autostart <<'EOF'
+     # ~/.config/labwc/autostart
      uwsm app -t service -- sfwbar &
      uwsm app -t service -- swaync &
      uwsm app -t service -- wl-paste --type text --watch cliphist store &
-     uwsm app -t service -- /home/user/.local/bin/meta-tap-launcher &
+     uwsm app -t service -- ~/.local/bin/meta-tap-launcher &
      uwsm app -t service -- nm-applet --indicator &
      uwsm app -t service -- /usr/lib/polkit-gnome/polkit-gnome-authentication-agent-1 &
      EOF
@@ -3432,12 +3432,12 @@ do not change the account's login shell.
      ```bash
      install \
        --directory \
-       /home/user/.config/fish/conf.d \
+       ~/.config/fish/conf.d \
        && printf '%s\n' \
          'if test -r /etc/user-rollback/user/start-labwc.fish' \
          '    source /etc/user-rollback/user/start-labwc.fish' \
          'end' \
-         > /home/user/.config/fish/conf.d/uwsm.fish
+         > ~/.config/fish/conf.d/uwsm.fish
      ```
 
      Expect the bridge to source the root-backed snippet.
@@ -3447,7 +3447,7 @@ do not change the account's login shell.
      ```bash
      fish --no-execute \
        /etc/user-rollback/user/start-labwc.fish \
-       /home/user/.config/fish/conf.d/uwsm.fish
+       ~/.config/fish/conf.d/uwsm.fish
      ```
 
      Expect no output and exit status zero.
@@ -3510,7 +3510,7 @@ do not change the account's login shell.
     for name in labwc uwsm sfwbar fuzzel swaync; do
       sudo rsync \
         --archive \
-        "/home/user/.config/$name/" \
+        "~/.config/$name/" \
         "/etc/user-rollback/user/config/$name/"
     done
     ```
@@ -3522,12 +3522,12 @@ do not change the account's login shell.
     ```bash
     for name in labwc uwsm sfwbar fuzzel swaync; do
       mv \
-        "/home/user/.config/$name" \
-        "/home/user/.config/$name.persistent-before-root-link"
+        "~/.config/$name" \
+        "~/.config/$name.persistent-before-root-link"
       ln \
         --symbolic \
         "/etc/user-rollback/user/config/$name" \
-        "/home/user/.config/$name"
+        "~/.config/$name"
     done
     ```
 
@@ -3548,7 +3548,7 @@ do not change the account's login shell.
         --mode=0755 \
         --owner=user \
         --group=user \
-        "/home/user/.local/bin/$name" \
+        "~/.local/bin/$name" \
         "/etc/user-rollback/user/local-bin/$name"
     done
     ```
@@ -3567,12 +3567,12 @@ do not change the account's login shell.
       toggle-shortcut-guard \
       wlr-pager; do
       mv \
-        "/home/user/.local/bin/$name" \
-        "/home/user/.local/bin/$name.persistent-before-root-link"
+        "~/.local/bin/$name" \
+        "~/.local/bin/$name.persistent-before-root-link"
       ln \
         --symbolic \
         "/etc/user-rollback/user/local-bin/$name" \
-        "/home/user/.local/bin/$name"
+        "~/.local/bin/$name"
     done
     ```
 
@@ -3583,7 +3583,7 @@ do not change the account's login shell.
     ```bash
     sudo rsync \
       --archive \
-      /home/user/.config/systemd/user/xwayland-satellite.service.d/ \
+      ~/.config/systemd/user/xwayland-satellite.service.d/ \
       /etc/user-rollback/user/systemd-user/xwayland-satellite.service.d/
     ```
 
@@ -3593,12 +3593,12 @@ do not change the account's login shell.
 
     ```bash
     mv \
-      /home/user/.config/systemd/user/xwayland-satellite.service.d \
-      /home/user/.config/systemd/user/xwayland-satellite.service.d.persistent-before-root-link \
+      ~/.config/systemd/user/xwayland-satellite.service.d \
+      ~/.config/systemd/user/xwayland-satellite.service.d.persistent-before-root-link \
       && ln \
         --symbolic \
         /etc/user-rollback/user/systemd-user/xwayland-satellite.service.d \
-        /home/user/.config/systemd/user/xwayland-satellite.service.d
+        ~/.config/systemd/user/xwayland-satellite.service.d
     ```
 
     Expect the service drop-in path to be a symlink.
@@ -3608,7 +3608,7 @@ do not change the account's login shell.
     ```bash
     sudo rsync \
       --archive \
-      /home/user/.local/share/themes/PureBlack/ \
+      ~/.local/share/themes/PureBlack/ \
       /etc/user-rollback/user/themes/PureBlack/
     ```
 
@@ -3618,12 +3618,12 @@ do not change the account's login shell.
 
     ```bash
     mv \
-      /home/user/.local/share/themes/PureBlack \
-      /home/user/.local/share/themes/PureBlack.persistent-before-root-link \
+      ~/.local/share/themes/PureBlack \
+      ~/.local/share/themes/PureBlack.persistent-before-root-link \
       && ln \
         --symbolic \
         /etc/user-rollback/user/themes/PureBlack \
-        /home/user/.local/share/themes/PureBlack
+        ~/.local/share/themes/PureBlack
     ```
 
     Expect `PureBlack` to be a symlink.
@@ -3640,13 +3640,13 @@ do not change the account's login shell.
 
      ```bash
      readlink --canonicalize \
-       /home/user/.config/labwc \
-       /home/user/.config/uwsm \
-       /home/user/.config/sfwbar \
-       /home/user/.config/fuzzel \
-       /home/user/.config/swaync \
-       /home/user/.local/bin/wlr-pager \
-       /home/user/.local/share/themes/PureBlack
+       ~/.config/labwc \
+       ~/.config/uwsm \
+       ~/.config/sfwbar \
+       ~/.config/fuzzel \
+       ~/.config/swaync \
+       ~/.local/bin/wlr-pager \
+       ~/.local/share/themes/PureBlack
      ```
 
      Expect every output path to begin `/etc/user-rollback/user/`.
@@ -3741,14 +3741,14 @@ selected.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.config/pcloud/ \
-      /home/user/.config/pcloud/ \
+      ~/.config/pcloud/ \
       && install \
         --directory \
-        /home/user/.config/systemd/user \
+        ~/.config/systemd/user \
       && install \
         --mode=0600 \
         /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.config/systemd/user/pcloud.service \
-        /home/user/.config/systemd/user/pcloud.service
+        ~/.config/systemd/user/pcloud.service
     ```
 
     Expect no error.
@@ -3762,14 +3762,14 @@ selected.
       --no-dereference \
       --symbolic \
       /var/mnt/encrypted/pcloud \
-      /home/user/.pcloud \
+      ~/.pcloud \
       && sudo install \
         --directory \
         --mode=0755 \
         /mnt/pcloud
     ```
 
-    Expect `/home/user/.pcloud` to resolve to `/var/mnt/encrypted/pcloud`.
+    Expect `~/.pcloud` to resolve to `/var/mnt/encrypted/pcloud`.
 
 1.  Start the restored pCloud service for the current boot without enabling a boot-time failure loop:
 
@@ -3788,20 +3788,20 @@ selected.
     ```bash
     install \
       --directory \
-      /home/user/.local/share/mise/installs \
-      /home/user/.config/kopia \
+      ~/.local/share/mise/installs \
+      ~/.config/kopia \
       && rsync \
         --archive \
         --acls \
         --xattrs \
         /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.local/share/mise/installs/kopia/ \
-        /home/user/.local/share/mise/installs/kopia/ \
+        ~/.local/share/mise/installs/kopia/ \
       && rsync \
         --archive \
         --acls \
         --xattrs \
         /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.config/kopia/ \
-        /home/user/.config/kopia/
+        ~/.config/kopia/
     ```
 
     Expect no error.
@@ -3819,7 +3819,7 @@ selected.
 1.  Confirm the restored Kopia repository connection:
 
     ```bash
-    /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+    ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
       repository status --json \
       | jq -r '.storage.type, .storage.config.path'
     ```
@@ -3884,7 +3884,7 @@ selected.
 1.  Create the Flatpak per-user state parent before any application is launched:
 
     ```bash
-    install --directory /home/user/.var/app
+    install --directory ~/.var/app
     ```
 
     Expect the directory to exist.
@@ -3898,7 +3898,7 @@ selected.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.var/app/ \
-      /home/user/.var/app/
+      ~/.var/app/
     ```
 
     Expect rsync to exit zero.
@@ -3911,7 +3911,7 @@ selected.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.ssh/ \
-      /home/user/.ssh/
+      ~/.ssh/
     ```
 
     Expect rsync to exit zero and private keys to remain mode `0600` or stricter.
@@ -3924,7 +3924,7 @@ selected.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.gnupg/ \
-      /home/user/.gnupg/
+      ~/.gnupg/
     ```
 
     Expect rsync to exit zero and `.gnupg` to remain mode `0700`.
@@ -3938,7 +3938,7 @@ selected.
       --acls \
       --xattrs \
       /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/Monochromatic/ \
-      /home/user/Monochromatic/
+      ~/Monochromatic/
     ```
 
     Expect the repository and `.git` directory.
@@ -3967,7 +3967,7 @@ selected.
           --acls \
           --xattrs \
           "/var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/$name/" \
-          "/home/user/$name/"
+          "~/$name/"
       fi
     done
     ```
@@ -4047,14 +4047,14 @@ selected.
 1.  Restore Steam state while native Steam is closed:
 
     ```bash
-    install --directory /home/user/.local/share/Steam \
+    install --directory ~/.local/share/Steam \
       && rsync \
         --archive \
         --hard-links \
         --acls \
         --xattrs \
         /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/.local/share/Steam/ \
-        /home/user/.local/share/Steam/
+        ~/.local/share/Steam/
     ```
 
     Expect rsync to exit zero when the source exists.
@@ -4063,11 +4063,11 @@ selected.
 1.  Verify Steam’s primary compatibility link:
 
     ```bash
-    readlink --canonicalize /home/user/.steam/root \
-      | grep --line-regexp '/home/user/.local/share/Steam'
+    readlink --canonicalize ~/.steam/root \
+      | grep --line-regexp '~/.local/share/Steam'
     ```
 
-    Expect exactly `/home/user/.local/share/Steam`.
+    Expect exactly `~/.local/share/Steam`.
 
 1.  Create a post-migration home snapshot with delegated user permission:
 
@@ -4326,11 +4326,11 @@ Run the following checks from the physical `default` environment.
 
      ```bash
      readlink --canonicalize \
-       /home/user/.config/labwc \
-       /home/user/.config/uwsm \
-       /home/user/.config/sfwbar \
-       /home/user/.local/bin/wlr-pager \
-       /home/user/.local/share/themes/PureBlack
+       ~/.config/labwc \
+       ~/.config/uwsm \
+       ~/.config/sfwbar \
+       ~/.local/bin/wlr-pager \
+       ~/.local/share/themes/PureBlack
      ```
 
      Expect every path to begin `/etc/user-rollback/user/`.
@@ -4339,7 +4339,7 @@ Run the following checks from the physical `default` environment.
 
      ```bash
      findmnt --noheadings --output SOURCE,TARGET,FSTYPE /home/user \
-       && test ! -L /home/user/Documents \
+       && test ! -L ~/Documents \
        && echo 'persistent home boundary: verified'
      ```
 
@@ -4379,7 +4379,7 @@ Run the following checks from the physical `default` environment.
 
      ```bash
      cmp \
-       /home/user/Monochromatic/AGENTS.md \
+       ~/Monochromatic/AGENTS.md \
        /var/mnt/encrypted/Migration/bazzite-to-cachyos-zfs/home-final/Monochromatic/AGENTS.md \
        && echo 'local migration backup: readable'
      ```
@@ -4389,7 +4389,7 @@ Run the following checks from the physical `default` environment.
 1.  Verify the independent repository after migration when pCloud is mounted:
 
      ```bash
-     /home/user/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
+     ~/.local/share/mise/installs/kopia/latest/kopia-0.23.1-linux-x64/kopia \
        repository status --json \
        | jq -r '.storage.type, .storage.config.path'
      ```
@@ -5053,11 +5053,11 @@ The current user instruction forbids cleanup without later explicit authorizatio
 1.  Reboot the CachyOS USB after any failed Calamares attempt.
     Expect a fresh live environment rather than reused mounts from the failed attempt.
 
-1.  Save the failed installer log to another USB or a network destination before another attempt:
+1.  Save the live ISO's failed installer log to another USB or a network destination before another attempt:
 
     ```bash
     cp \
-      /home/liveuser/calamares.install.log \
+      ~/calamares.install.log \
       /path/to/other-mounted-media/calamares.install.log
     ```
 
@@ -5214,7 +5214,7 @@ The current user instruction forbids cleanup without later explicit authorizatio
     ```bash
     rm \
       --force \
-      /home/user/.config/fish/conf.d/uwsm.fish
+      ~/.config/fish/conf.d/uwsm.fish
     ```
 
     Expect the bridge file to be absent.
@@ -5239,11 +5239,11 @@ The current user instruction forbids cleanup without later explicit authorizatio
 1.  Remove a selected configuration symlink only after confirming its persistent backup exists:
 
     ```bash
-    test -d /home/user/.config/labwc.persistent-before-root-link \
-      && rm /home/user/.config/labwc \
+    test -d ~/.config/labwc.persistent-before-root-link \
+      && rm ~/.config/labwc \
       && mv \
-        /home/user/.config/labwc.persistent-before-root-link \
-        /home/user/.config/labwc
+        ~/.config/labwc.persistent-before-root-link \
+        ~/.config/labwc
     ```
 
     Expect `.config/labwc` to be a normal directory.

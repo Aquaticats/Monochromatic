@@ -40,7 +40,7 @@ and `doc/decision/cli-git-zfs-checkout-propagation-repair.md`.
 
 ## Workstation cutover on 2026-12-13
 
-The checkout is live at `/home/user/Monochromatic` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`.
+The checkout is live at `~/Monochromatic` on `zpcachyos/ROOT/cos/home/monochromatic-git-checkout`.
 The clone parent is `zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets`.
 The private maintenance record is at `~/.local/state/monochromatic-dev/zfs-cutover-20261213T205526Z/`.
 Its README gives the original directory,
@@ -782,9 +782,9 @@ The [host setup decision][who] records the division of work.
     ```bash
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
     set -o pipefail
-    git -C /home/user/Monochromatic worktree list --porcelain
+    git -C ~/Monochromatic worktree list --porcelain
     findmnt --list --json --output TARGET,SOURCE,FSTYPE |
-      jq --arg root /home/user/Monochromatic \
+      jq --arg root ~/Monochromatic \
         '[.filesystems[] | select(.target == $root or (.target | startswith($root + "/")))]'
     zfs list -H -o name,mountpoint,used,avail -r zpcachyos/ROOT/cos/home
     ```
@@ -810,7 +810,7 @@ The [host setup decision][who] records the division of work.
 
     ```bash
     # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-    du --one-file-system --summarize --apparent-size --block-size=1 /home/user/Monochromatic
+    du --one-file-system --summarize --apparent-size --block-size=1 ~/Monochromatic
     ```
 
     Check for errors and compare the result with the destination's available space and quotas.
@@ -1026,7 +1026,7 @@ make the checkout and any clone mounted beneath it shared with one command:
 
 ```bash
 # doc/runbook/zfs-checkout-migration-and-boot-setup.md
-sudo --non-interactive mount --make-rshared /home/user/Monochromatic
+sudo --non-interactive mount --make-rshared ~/Monochromatic
 ```
 
 Repeat status,
@@ -1316,7 +1316,7 @@ Two files carry the route's names for a person and for root:
 
     ```bash
     sudo --non-interactive /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-      monochromatic-git-policy-cli zfs-root record-checkout --checkout /home/user/Monochromatic
+      monochromatic-git-policy-cli zfs-root record-checkout --checkout ~/Monochromatic
     ```
 
   The mode proves the checkout's path,
@@ -1452,7 +1452,7 @@ Preserve other entries and verify each name against the migration inventory.
 // /etc/monochromatic-git-policy-cli/git-worktree-clone-mounts.jsonc
 {
   "cloneMounts": {
-    "checkout": "/home/user/Monochromatic",
+    "checkout": "~/Monochromatic",
     "checkoutDataset": "zpcachyos/ROOT/cos/home/monochromatic-git-checkout",
     "parent": "zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets"
   }
@@ -1633,7 +1633,7 @@ because it writes inside `/etc/systemd/system`:
 
 ```bash
 sudo --non-interactive /usr/libexec/monochromatic-git-policy-cli/history_event-mount_git_worktree_clone_datasets \
-  monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic
+  monochromatic-git-policy-cli zfs-root write-boot-units --checkout ~/Monochromatic
 ```
 
 Its `--print` answers the same texts and writes nothing,
@@ -2019,7 +2019,7 @@ and it needs a line that allows the unmount at the worktree:
 
 ```apparmor
 # /etc/apparmor.d/local/zed
-  umount fstype=zfs /home/user/Monochromatic/.claude/worktrees/[a-z0-9]*/,
+  umount fstype=zfs ~/Monochromatic/.claude/worktrees/[a-z0-9]*/,
 ```
 
 Load it with `sudo --non-interactive apparmor_parser --replace --skip-read-cache --write-cache /etc/apparmor.d/zed`.
@@ -2060,7 +2060,7 @@ and the ordinary removal works after that.
     undoing the mount change below,
     and a removal still finds the checkout private.
 3.  Rewrite the installed boot units as root:
-    `sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace`.
+    `sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout ~/Monochromatic --replace`.
     The mode needs root:
     as an account it exits 2 and writes nothing.
     It rewrites only the files whose text differs from this build's plan;
@@ -2079,7 +2079,7 @@ and the ordinary removal works after that.
     the manager keeps the old unit text loaded until the next reload or boot;
     the running gate and propagation service keep working.
 5.  Make the checkout and every mounted clone beneath it shared:
-    `sudo --non-interactive mount --make-rshared /home/user/Monochromatic`.
+    `sudo --non-interactive mount --make-rshared ~/Monochromatic`.
     This changes one mount subtree,
     the checkout and about twenty clone mounts,
     in one call.
@@ -2107,9 +2107,9 @@ sudo --non-interactive install --mode=0755 --owner=root --group=root "$old" "$ex
 sudo --non-interactive cmp "$old" "$exchange"
 sudo --non-interactive mv --force "$exchange" "$handler"
 "$handler" monochromatic-git-policy-cli zfs-root --version
-sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout /home/user/Monochromatic --replace
+sudo --non-interactive "$handler" monochromatic-git-policy-cli zfs-root write-boot-units --checkout ~/Monochromatic --replace
 sudo --non-interactive systemctl daemon-reload
-sudo --non-interactive mount --make-rprivate /home/user/Monochromatic
+sudo --non-interactive mount --make-rprivate ~/Monochromatic
 ```
 
 In the guest rehearsal the way back restored the old five unit files byte for byte,
