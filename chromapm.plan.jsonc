@@ -443,11 +443,15 @@
         "tagPrefix": "monochromatic-file-enforcer-cli-v"
       }
     },
+    // Linux only: the release names Linux archives only and the session needs Wayland.
     "cargo:monochromatic-nested-wayland-session": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
       "bins": [
         "monochromatic-nested-wayland-session"
+      ],
+      "os": [
+        "linux"
       ],
       "options": {
         "tagPrefix": "monochromatic-nested-wayland-session-v"

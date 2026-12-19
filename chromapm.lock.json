@@ -828,6 +828,9 @@
       "bins": [
         "monochromatic-nested-wayland-session"
       ],
+      "os": [
+        "linux"
+      ],
       "env": {},
       "options": {
         "tagPrefix": "monochromatic-nested-wayland-session-v"
@@ -1565,5 +1568,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:b79ed0e2b2d6d32b37d6e044e9dcbce3d3786d1b169bfe6e3ea0e2fb3e8989e1"
+  "digest": "sha256:3d937e96f192e247e2186d54ab5dd89f30e5d314e158e264ccdff49e92d1231f"
 }
