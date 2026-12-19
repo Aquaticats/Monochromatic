@@ -54,7 +54,8 @@ so both have the SHA-256 `566e1553d5d3f253f4d4c9d77bfccbf16e03f35525fc6b063bd22a
 and `patches/on-v1.8.0.patch` applies to either:
 one patch serves both,
 and a run of either line checks the file against that one checksum before it builds anything.
-No separate `v1.7.2` patch exists or is needed: its file is byte-identical to `v1.8.0`'s,
+No separate `v1.7.2` patch exists or is needed:
+its file is byte-identical to `v1.8.0`'s,
 so both lines carry the same mended patch file.
 `master`'s copy,
 at the newest commit on its default branch,
@@ -65,7 +66,8 @@ and the patch that applies there is `patches/on-a1353848ba1b660320e90cefea782c3f
 the patch the analysis of this fault keeps beside its prototype.
 The release's patch does not apply there,
 because `master`'s copy differs in the architecture guards of the two `execve` handlers
-and has moved lines some of the hunks sit on, so `git apply --check` stops on them.
+and has moved lines some of the hunks sit on,
+so `git apply --check` stops on them.
 
 Both patch files are the mended patch the analysis reached on 2026-12-01.
 The earlier two-change patch (the table type and the process-id key alone)
@@ -250,7 +252,8 @@ and 70 lines added and 5 removed in each:
   used at the four places that read or write the table.
   So the insert and the exit tracepoint agree,
   and a program that execs from a thread no longer leaves an entry behind;
-- the exit handler checks `ends_thread_group(ctx)` before it looks up, reports or deletes an entry,
+- the exit handler checks `ends_thread_group(ctx)` before it looks up,
+  reports or deletes an entry,
   so an entry leaves and an exit event is sent only when the exiting task is its thread group's last.
   Above `6.16.0` the check reads the `group_dead` field the tracepoint carries in a struct declared in the file;
   before `6.16` it reads `current`'s `signal->live` through two `bpf_probe_read` calls.
@@ -270,8 +273,11 @@ and which file" gives those.
 
 The release's patch was applied to `v1.8.0` and `v1.7.2` in the record's build matrix,
 and the master patch to `master` at `a1353848`;
-the matrix built the stock, the earlier patch and the mended patch side by side in 72 cells
-(three refs, eight processor cells), and no cell failed for the mended file and not for the stock file.
+the matrix built the stock,
+the earlier patch and the mended patch side by side in 72 cells
+(three refs,
+eight processor cells),
+and no cell failed for the mended file and not for the stock file.
 `loongarch64` failed in the kernel tree's own header for all three variants;
 the `i386` cells built against a 32-bit tree.
 The tracepoint form was compiled in every building cell with a stand-in `6.16.0` version header,
@@ -279,8 +285,11 @@ while the task-side form is what the `6.0` cells compiled.
 Every machine that loaded the patch ran a kernel from `6.16` on,
 so only the tracepoint form was loaded,
 and the task-side form was compiled and never run.
-On rented machines at `v1.8.0` and at `master`, four shapes
-(thread exit, leader exit, single process, `execve` from a thread) kept a live process's entry
+On rented machines at `v1.8.0` and at `master`,
+four shapes (thread exit,
+leader exit,
+single process,
+`execve` from a thread) kept a live process's entry
 and sent the event of a thread's `execve`;
 the public reproduction's own steps at `v1.8.0` misjudged the child on 10 of 10 tries with the stock file
 and on 0 of 10 with the mended file (table 848 entries).
@@ -290,7 +299,8 @@ and it has not been reviewed upstream or filed anywhere.
 What it gives up is written beside the analysis it came from:
 an entry can be evicted while its program is alive;
 a program whose entry was evicted is attributed by reading `/proc` when it connects;
-and the condition adds a compile-time version test, one struct declaration and two forms a reader has to keep in step.
+and the condition adds a compile-time version test,
+one struct declaration and two forms a reader has to keep in step.
 
 ## Running it by hand on a machine of your own
 
@@ -409,9 +419,11 @@ and every log line its counts rest on is collected,
 run by run,
 in `run-log-lines-the-counts-rest-on.txt`.
 
-The runs counted below, and the log lines in that file,
+The runs counted below,
+and the log lines in that file,
 were made with the earlier two-change patch this folder carried before 2026-12-19;
-the mended patches now in `patches/` were measured separately, on rented machines of their own,
+the mended patches now in `patches/` were measured separately,
+on rented machines of their own,
 as "What the patches change" says.
 As of 2026-12-19 no push of this repository has yet run the mended patches;
 a push will run `v1.8.0` with them.

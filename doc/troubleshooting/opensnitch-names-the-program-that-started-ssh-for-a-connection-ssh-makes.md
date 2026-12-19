@@ -86,12 +86,14 @@ and filed nothing upstream.
 A seventh Pi round on 2026-12-19 prepared the public reproduction repository to carry the mended patches:
 its clone's commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f` replaces both patch files,
 updates the README to say which patch each line carries and why,
-and is not pushed, because the coordinating session publishes it.
+and is not pushed,
+because the coordinating session publishes it.
 It copied the two mended patches and that README into the staging folder,
 re-walked the readiness check below on 2026-12-19,
 and put the daemon's requirement check into the draft's "Post error logs" section.
 It built and installed no kernel program on the workstation,
-changed no firewall rule, and filed nothing upstream.
+changed no firewall rule,
+and filed nothing upstream.
 
 The first session measured the prompts,
 traced which process connects,
@@ -1969,9 +1971,11 @@ the watch would then be started again from its script.
 - The mended patch has not been built or installed on the workstation;
   the installed package holds the earlier two-change patch.
 - The public reproduction repository's commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
-  prepared on its clone, carries the two mended patches and an updated README,
+  prepared on its clone,
+  carries the two mended patches and an updated README,
   and the staging folder matches it;
-  the commit is not pushed, and the coordinating session publishes it.
+  the commit is not pushed,
+  and the coordinating session publishes it.
   Until then the public repository at `1449a1037426279dea03cb94bb2951fd036b9977`
   still holds the earlier two-change patch,
   and no public workflow run has used the mended patch.
@@ -3142,40 +3146,54 @@ marked with what holds on 2026-12-19.
     `v1.7.2` and `master` at `a1353848`;
     the mended patch was built in the matrix for all three refs
     and measured in four shapes at `v1.8.0` and `master`.
-    Not run or not claimed: `v1.7.1` and the 1.6.0 line, whose newest tag is `v1.6.8`,
+    Not run or not claimed:
+    `v1.7.1` and the 1.6.0 line,
+    whose newest tag is `v1.6.8`,
     and a rate another machine will meet.
 2.  Prior art read in the code the bug touches.
-    2026-12-19: the prior-art readings and the threads of 2026-11-30 and 2026-12-01 stand as recorded;
+    2026-12-19:
+    the prior-art readings and the threads of 2026-11-30 and 2026-12-01 stand as recorded;
     no new tracker search was run on 2026-12-19.
 3.  Fit the target's intake.
-    2026-12-19: the form's fields and order stand as read on 2026-12-01;
+    2026-12-19:
+    the form's fields and order stand as read on 2026-12-01;
     the form's `opensnitchd -check-requirements` output,
     run on the clean rented machine and kept in the mended folder's
     `outputs/the-machine/check-requirements-plain.txt`,
     is now in the draft's "Post error logs" section.
 4.  What automation does to a new filing.
-    2026-12-19: stands as read on 2026-11-30 from the three workflow files;
+    2026-12-19:
+    stands as read on 2026-11-30 from the three workflow files;
     no new workflow was read and no filing is made.
-5.  The duplicate search, the work-in-progress check and the trust search, again on the day.
-    2026-12-19: not re-run as a posting-day check;
+5.  The duplicate search,
+    the work-in-progress check and the trust search,
+    again on the day.
+    2026-12-19:
+    not re-run as a posting-day check;
     the checks of 2026-12-01 stand and no filing is made.
     A poster re-runs them on the day they post.
 6.  The draft's reproduction run exactly as written.
-    2026-12-19: the draft's steps were last run as written on 2026-11-30;
+    2026-12-19:
+    the draft's steps were last run as written on 2026-11-30;
     the public workflow runs of 2026-11-30 and 2026-12-01 used the earlier two-change patch,
     and no run of the mended patches has been made by this round,
     because it built and installed no kernel program here.
 7.  A reproduction repository with a CI workflow.
-    2026-12-19: the public repository at `1449a1037426279dea03cb94bb2951fd036b9977` is its earlier state;
-    commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`, prepared on its clone,
+    2026-12-19:
+    the public repository at `1449a1037426279dea03cb94bb2951fd036b9977` is its earlier state;
+    commit `6cacdc920e6e92b7a29708117e7ef614cc2d436f`,
+    prepared on its clone,
     replaces both patch files with the mended patches and updates the README,
-    and its changed files, commit message and author line were read
+    and its changed files,
+    commit message and author line were read
     and hold none of the forbidden content.
     The commit is not pushed and the staging folder matches it.
     The two workflow runs that must fail on the asserting step with the mended patch have not been made,
-    because publication and dispatch belong to the coordinating session; the workflow will run on a push.
+    because publication and dispatch belong to the coordinating session;
+    the workflow will run on a push.
 8.  Verdict.
-    2026-12-19: no recommendation to file;
+    2026-12-19:
+    no recommendation to file;
     filing is the owner's decision,
     with the risk in "Risk to the poster" beside it.
     The draft stays marked do not file as-is.
