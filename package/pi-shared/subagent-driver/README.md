@@ -2411,6 +2411,9 @@ The hand-over reads that record before it falls back to the `PATH` it was starte
 so a hand-over started with no `PATH`, as Pants fingerprints a `system_binary` candidate,
 still answers through the account's podman,
 and it still refuses any candidate that resolves to the hand-over itself.
+When its environment lacks `XDG_RUNTIME_DIR`, the hand-over adds the account's `/run/user/<uid>` folder
+when the manager's own socket is there,
+so `systemd-run` reaches the manager from the empty environment Pants fingerprints with.
 A container is not in the run's unit either,
 and its `conmon` runs under the account manager's pause process,
 so stopping the service or its `RuntimeMaxSec` alone left the container running

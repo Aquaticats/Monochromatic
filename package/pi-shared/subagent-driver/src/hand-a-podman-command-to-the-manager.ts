@@ -60,6 +60,7 @@ import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-po
 import { PODMAN_GUARD_REFUSAL_EXIT_STATUS, } from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
 import { accountPodmanOf, } from './the-account-podman-of-a-run.ts';
+import { runtimeDirectoryTheManagerKeepsItsSocketIn, } from './the-user-manager-this-machine-has.ts';
 
 export * from './the-account-podman-of-a-run.ts';
 
@@ -242,6 +243,36 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
 }
 
 /**
+ Adds the user manager's runtime directory to an environment that lacks one, when the account's standard runtime folder holds
+ the manager's own socket.
+
+ Why: Pants fingerprints a `system_binary` candidate with no `PATH`, `XDG_RUNTIME_DIR` or `DBUS_SESSION_BUS_ADDRESS`, so
+ `systemd-run` would find no manager to ask without the folder its socket lives in.
+
+ @param environment - this program's own environment
+
+ @returns that environment, with `XDG_RUNTIME_DIR` added when it names the manager's socket
+ */
+async function managerEnvironmentOf({ environment }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): Promise<Readonly<NodeJS.ProcessEnv>> {
+  if ((environment.XDG_RUNTIME_DIR !== undefined) && (environment.XDG_RUNTIME_DIR !== '')) {
+    return environment;
+  }
+  /**
+   What the account manager's standard runtime folder holds.
+   */
+  const standard = await runtimeDirectoryTheManagerKeepsItsSocketIn({
+    runtimeDirectory: `/run/user/${String(process.geteuid?.() ?? 0,)}`,
+  },);
+  if (standard.runtimeDirectory === undefined) {
+    return environment;
+  }
+  return {
+    ...environment,
+    XDG_RUNTIME_DIR: standard.runtimeDirectory,
+  };
+}
+
+/**
  Turns the environment a child program is started with into its string map, leaving out an empty `PATH` so the operating
  system's default search can find the manager's own `systemd-run`.
 
@@ -316,10 +347,15 @@ export async function handTheCommandToTheManager(request: {
       NAME_IDENTIFIER_CHARACTERS,
     )}`;
   /**
+   The environment the manager is asked with, carrying `XDG_RUNTIME_DIR` when the account's standard runtime folder holds its
+   socket.
+   */
+  const managerEnvironment = await managerEnvironmentOf({ environment: request.environment, },);
+  /**
    The account's own `podman`, and the search path that finds it rather than this program.
    */
   const account = await accountPodmanOf({
-    path: request.environment
+    path: managerEnvironment
       .PATH
       ?? '',
     ownFolder: dirname(process.argv[1] ?? '',),
@@ -348,7 +384,7 @@ export async function handTheCommandToTheManager(request: {
         // The listing needs no worktree, and a Podman whose pause process cannot see a worktree mounted later still answers ps.
         workingFolder: '/',
         environment: {
-          ...request.environment,
+          ...managerEnvironment,
           PATH: account.path,
         },
         unitName: queryUnitName,
@@ -357,7 +393,7 @@ export async function handTheCommandToTheManager(request: {
       return runCommandWithChildProcess({
         command: queryHandOver.command,
         words: queryHandOver.words,
-        environment: childEnvironmentOf({ environment: request.environment, },),
+        environment: childEnvironmentOf({ environment: managerEnvironment, },),
       },);
     },
   },);
@@ -376,7 +412,7 @@ export async function handTheCommandToTheManager(request: {
     words: request.words,
     workingFolder: request.workingFolder,
     environment: {
-      ...request.environment,
+      ...managerEnvironment,
       PATH: account.path,
     },
     unitName,
@@ -390,7 +426,7 @@ export async function handTheCommandToTheManager(request: {
     [...handOver.words,],
     {
       stdio: 'inherit',
-      env: childEnvironmentOf({ environment: request.environment, },),
+      env: childEnvironmentOf({ environment: managerEnvironment, },),
     },
   );
   // The manager is asked once; a question that never answers is not retried here, because the run's unit bounds this program.

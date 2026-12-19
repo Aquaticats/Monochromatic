@@ -227,17 +227,10 @@ async function accountPodmanOnPath({ path, }: { readonly path: string },): Promi
  */
 async function fingerprintTheHandOver({ handOver, }: { readonly handOver: string },): Promise<CommandOutput> {
   /**
-   The environment without `PATH`, as Pants starts a candidate binary to fingerprint it.
+   The empty environment Pants starts a candidate binary with to fingerprint it, which carries no `PATH`, no
+   `XDG_RUNTIME_DIR` and no `DBUS_SESSION_BUS_ADDRESS`.
    */
   const environment: Record<string, string> = {};
-  for (const [
-    name,
-    value,
-  ] of Object.entries(process.env,)) {
-    if ((value !== undefined) && (name !== 'PATH')) {
-      environment[name] = value;
-    }
-  }
   return await new Promise(function runFingerprint(resolve,) {
     // execFile keeps the link path as the child's own name, so the hand-over finds the record beside it and Pants sees the same
     // invocation.
