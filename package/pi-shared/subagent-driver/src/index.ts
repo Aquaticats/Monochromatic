@@ -472,3 +472,14 @@ export * from './index-of-the-pnpm-lock-a-run-owes.ts';
  The library surface of the agent watch and the send-back of an ended agent, kept in a file of its own for the same reason.
  */
 export * from './index-of-the-agent-watch-and-send-back.ts';
+
+export {
+  acquireLandingLock,
+  DEFAULT_LOCK_WAIT_SECONDS,
+  defaultLandingLockOf,
+  type HeldLandingLock,
+  LANDING_LOCK_NAME,
+  LandingLockTimeoutError,
+  landingLockTicketsFolderOf,
+  withLandingLock,
+} from './lock-of-a-landing.ts';

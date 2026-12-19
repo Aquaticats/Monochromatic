@@ -129,6 +129,22 @@ export function defaultLandingLockOf({ checkoutFolder, }: { readonly checkoutFol
 }
 
 /**
+ The folder of the tickets waiters take in arrival order, beside the lock directory.
+
+ @param request - the lock directory its tickets sit beside
+
+ @returns the tickets folder's path
+
+ @example
+ ```ts
+ const tickets = landingLockTicketsFolderOf({ lockFolder: '/repo/.git/land.lock', });
+ ```
+ */
+export function landingLockTicketsFolderOf({ lockFolder, }: { readonly lockFolder: string },): string {
+  return `${lockFolder}.tickets`;
+}
+
+/**
  Reads the process number written in a lock's owner file.
 
  @param lockFolder - the lock directory
