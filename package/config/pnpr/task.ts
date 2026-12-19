@@ -151,4 +151,13 @@ export default {
     description: 'Show which pnpr versions a publish would send',
     run: nodeScriptStep('src/publish-missing-versions.ts', ['--dry-run',],),
   },
+  'build:image': {
+    description: 'Build the pnpr container image with podman under bounded resources',
+    run: nodeScriptStep('src/build-image.ts', [],),
+  },
+  'start:image': {
+    description: 'Run the pnpr container image under bounded resources',
+    depends: ['build:image',],
+    run: nodeScriptStep('src/start-image.ts', [],),
+  },
 } satisfies PackageTaskFile;
