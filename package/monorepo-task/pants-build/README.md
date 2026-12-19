@@ -683,8 +683,11 @@ The four packages of the remaining host-tool retry are committed too:
 declares `bun` for `test:unit`,
 and `package/pi-plugin/openai-fast` keeps `install:global`,
 `verify:live` and `verify:installed` manual,
-with the leading environment assignment of `verify:installed` now expressed by
-the generator.
+declares the repository Mise environment names for those three tasks,
+and defines the live verification body once as the package
+`verify_live_script` variable that `verify:installed` runs directly with
+`PI_OPENAI_FAST_VERIFY_INSTALLED=1` in its task environment instead of a nested
+`mise run`, so all three manual probes match.
 
 The six packages of the browser and GUI batch are committed too:
 `package/browser-selector/desktop-app`,
@@ -1420,7 +1423,8 @@ the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
-the rented-machine batch round of 2026-12-19
-and the defined-environment probe round of 2026-12-19;
+the rented-machine batch round of 2026-12-19,
+the defined-environment probe round of 2026-12-19
+and the openai-fast manual probe round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
