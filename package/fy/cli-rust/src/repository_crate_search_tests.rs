@@ -147,7 +147,8 @@ fn set_mode(
 /// What:
 ///     Checks that root discovery skips a directory named like the marker and returns the nearest marker file.
 /// Why:
-///     The marker is a regular file, so a nearer directory of that name belongs to another folder and must be walked past.
+///     The marker is a regular file,
+///     so a nearer directory of that name belongs to another folder and must be walked past.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
