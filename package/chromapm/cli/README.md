@@ -442,7 +442,7 @@ or a Java major line such as `21`).
   and no formatter does;
   this repository's own tasks run both
   (`cargo fmt`,
-  and `format:processors` in `package/linter/monochromatic-lint/mise.toml` runs a bare `rustfmt`),
+  and `format.processors` in `package/linter/monochromatic-lint/BUILD` runs a bare `rustfmt`),
   which is why the row declares `rustfmt` (issue 6630).
   The row's `rust-src`,
   `llvm-tools` and `rustc-dev` components put no program in the toolchain's `bin` directory.
@@ -2932,8 +2932,8 @@ the newest finished copy wins wherever it is.
   single-quoted when it holds anything other than letters,
   digits and `@%+=:,./_-`,
   so the command can be pasted as it is.
-  It names no mise task,
-  because the repository is moving away from mise.
+  It names no task runner,
+  because the repository uses Pants.
 - The machine-global sentence names `chromapm`,
   the program every sentence prints.
   A shell outside every checkout finds it through that scope's exposure farm,
@@ -3322,10 +3322,10 @@ and its postinstall links (`.cache/monochromatic-git-policy-cli-bin/git`) point 
   because a start that ends with another status needs a sentence of its own.
 - The launcher never reads `PATH` or the working directory,
   so which tree's launcher runs depends only on the path it was started by.
-  Mise puts the tree's own `.cache/*-bin` directories first on `PATH` for `mise run`,
-  `mise exec` and an activated shell in it,
+  The environment launcher puts the tree's own `.cache/*-bin` directories first on `PATH` for `launcher exec`,
+  `launcher shell` and every program it starts,
   so a task started that way runs the tree's own launchers,
-  and a process started from another checkout's shell without mise (an agent session begun in the main checkout,
+  and a process started from another checkout's shell without the environment launcher (an agent session begun in the main checkout,
   for one) finds that checkout's `.cache/*-bin` first.
   Both run the same newest copy;
   they differ only in which lock the older-lock warning compares,
@@ -5274,11 +5274,11 @@ and each section's "first shipped" line names a release at or before the one bei
 
 ```bash
 pants --no-pantsd run //package/chromapm/cli:format.rust
-mise run //package/chromapm/cli:lint
-mise run //package/chromapm/cli:lint:types
-mise run //package/chromapm/cli:lint:clippy
-mise run //package/chromapm/cli:test
-mise run //package/chromapm/cli:test:debug
+pants --no-pantsd export-codegen //package/chromapm/cli:lint
+pants --no-pantsd export-codegen //package/chromapm/cli:lint.types
+pants --no-pantsd export-codegen //package/chromapm/cli:lint.clippy
+pants --no-pantsd export-codegen //package/chromapm/cli:test
+pants --no-pantsd export-codegen //package/chromapm/cli:test.debug
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,

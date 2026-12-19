@@ -136,8 +136,8 @@ hold embargoed security findings until upstream publishes an advisory.
 
 ## Running
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/upstream-fork/deepmerge-ts.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:<task>`.
 The unit suite runs each property 400 times from one fixed seed,
 and the coverage gate measures that bounded layer.
 Regenerate the type-level soundness corpus with `generate:type-cases` after a generator or version change.
@@ -150,18 +150,18 @@ every run is capped at 2 GiB / 2 CPUs with the checkout and this repo read-only 
 
 ```bash
 # Stryker over the checkout with upstream's own Vitest suite; writes dist/mutation/mutation.json
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation --checkout /absolute/path/to/deepmerge-ts
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation -- --checkout /absolute/path/to/deepmerge-ts
 
 # Control: every sidecar file passes against the unmutated esbuild bundle
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.sweep --checkout /absolute/path/to/deepmerge-ts --baseline
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.sweep -- --checkout /absolute/path/to/deepmerge-ts --baseline
 
 # Run each Survived and NoCoverage mutant (or the listed ids) through every sidecar file;
 # one line per mutant in dist/mutation/sweep.jsonl
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.sweep --checkout /absolute/path/to/deepmerge-ts
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.sweep -- --checkout /absolute/path/to/deepmerge-ts
 
 # Compare swept bundles with the baseline on fixed-seed generated cases;
 # fails unless the baseline matches itself and the control mutant differs
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.differential --control 34 283 449
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:mutation.differential -- --control 34 283 449
 ```
 
 Historical recall
@@ -173,7 +173,7 @@ with this repo read-only and only its `dist/recall/<area>/` writable):
 
 ```bash
 # Every npm release and the upstream trees the ledger names (host; downloads and git archive only)
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:recall.setup --clone /absolute/path/to/full-history/deepmerge-ts
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:recall.setup -- --clone /absolute/path/to/full-history/deepmerge-ts
 
 # Runtime rows: control per row, then every sidecar file on the buggy and fixed bundles;
 # one line per row in dist/recall/runtime/runtime.jsonl
@@ -198,17 +198,17 @@ every run is capped at 2 GiB / 2 CPUs with this repo read-only and only `dist/su
 
 ```bash
 # TypeScript 4.7 to 7.0 and probe tools
-mise run //package/upstream-fork/deepmerge-ts.fuzz:surface:install
+pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:surface.install
 
 # Type tests per release and flag set
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.types --configs base,isolated,no-strict-null ts60 ts70
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.types -- --configs base,isolated,no-strict-null ts60 ts70
 
 # Instantiations and check time per case family; measure the band with --repeat first
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.cost --alias ts60 --prefix wide --repeat 7
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.cost -- --alias ts60 --prefix wide --repeat 7
 
 # Every sidecar unit file under Bun or Deno (DEEPMERGE_FUZZ_TARGET passes through)
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime --runtime bun
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime --runtime deno
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime -- --runtime bun
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:surface.runtime -- --runtime deno
 ```
 
 Replay a campaign record on the host:
@@ -231,7 +231,7 @@ and `fuzz:coverage` then reports coverage per `src/*.ts` file with uncovered lin
 instead of gating the npm baseline:
 
 ```bash
-pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fork.build --checkout /absolute/path/to/deepmerge-ts
-DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs mise run //package/upstream-fork/deepmerge-ts.fuzz:test:unit
+pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fork.build -- --checkout /absolute/path/to/deepmerge-ts
+DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd export-codegen //package/upstream-fork/deepmerge-ts.fuzz:test.unit
 DEEPMERGE_FUZZ_TARGET=dist/fork-build/index.mjs pants --no-pantsd run //package/upstream-fork/deepmerge-ts.fuzz:fuzz.coverage
 ```

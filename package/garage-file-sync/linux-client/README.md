@@ -147,13 +147,13 @@ because the user manager reads a unit while loading it
 and a copy stays loadable whatever happens to the checkout.
 
 ```bash
-mise run //package/garage-file-sync/linux-client:install
+pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:install
 systemctl --user daemon-reload
 systemctl --user enable --now rclone-bisync-garage.timer
 systemctl --user enable --now rclone-bisync-garage-watch.service
 ```
 
-`mise run //package/garage-file-sync/linux-client:check:installed` compares every
+`pants --no-pantsd export-codegen //package/garage-file-sync/linux-client:check.installed` compares every
 installed copy with its source and fails,
 naming the file,
 when a copy is missing,

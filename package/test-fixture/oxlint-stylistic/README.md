@@ -33,7 +33,7 @@ The fixture has valid and invalid TypeScript source trees.
 
 The default fixture config `.oxlintrc.fixture.json` enables all stylistic rules;
 it selects `never` TSDoc asterisk-prefix mode.
-`mise run //package/test-fixture/oxlint-stylistic:lint-fixture` lints `src/` with it.
+`pants --no-pantsd export-codegen //package/test-fixture/oxlint-stylistic:lint-fixture` lints `src/` with it.
 The dedicated configs are loaded by `package/oxlint-plugin/stylistic/src/oxlint-stylistic.unit.test.ts`:
 `.oxlintrc.asterisk-prefix-always.fixture.json`,
 `.oxlintrc.asterisk-prefix-missing.fixture.json`,

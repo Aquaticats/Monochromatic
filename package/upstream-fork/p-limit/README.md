@@ -116,10 +116,10 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/p-limit/mise.toml
+# package/upstream-fork/p-limit/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/p-limit:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/p-limit:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
 pants --no-pantsd run //package/upstream-fork/p-limit.fuzz:fuzz

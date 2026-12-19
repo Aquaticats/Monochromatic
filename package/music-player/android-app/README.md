@@ -36,7 +36,7 @@ Application and native entry points:
 - [`rust/src/lib.rs`](rust/src/lib.rs) is the nested Rust crate root and exports the JNI entry points.
 - [`rust/Cargo.toml`](rust/Cargo.toml) defines the standalone `musicplayer-native` `cdylib` crate.
 
-[`mise.toml`](mise.toml) is the command interface for the package.
+The committed [`BUILD`](BUILD) file is the command interface for the package.
 Its native build uses `cargo-ndk` to compile `arm64-v8a` for physical devices and `x86_64` for emulators,
 then places both shared libraries under `app/src/main/jniLibs` for Gradle packaging.
 [`app/build.gradle.kts`](app/build.gradle.kts) defines the single Android application module and its debug and
@@ -52,8 +52,7 @@ and `cargo-ndk`,
 then install this app's SDK and NDK components:
 
 ```bash
-mise install
-mise run prepare:android
+pants --no-pantsd export-codegen //:prepare.android
 ```
 
 `prepare:android` accepts Android licenses and installs platform `android-37.2`,
@@ -63,7 +62,7 @@ platform tools,
 and the `aarch64-linux-android` and `x86_64-linux-android` Rust targets.
 The root `prepare` task also runs `prepare:android`,
 but includes unrelated workspace preparation.
-Mise exports `ANDROID_HOME` and `ANDROID_SDK_ROOT`,
+The environment launcher exports `ANDROID_HOME` and `ANDROID_SDK_ROOT`,
 so no machine-local `local.properties` is required.
 The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when `JAVA_HOME` is unset or invalid,
 so Gradle finds the JDK `chromapm` installed without a runner exporting it.
@@ -71,11 +70,11 @@ so Gradle finds the JDK `chromapm` installed without a runner exporting it.
 ## Build, install, and run
 
 ```bash
-mise run //package/music-player/android-app:build:native
-mise run //package/music-player/android-app:build
-mise run //package/music-player/android-app:build:release
-mise run //package/music-player/android-app:install
-mise run //package/music-player/android-app:run:release
+pants --no-pantsd export-codegen //package/music-player/android-app:build.native
+pants --no-pantsd export-codegen //package/music-player/android-app:build
+pants --no-pantsd export-codegen //package/music-player/android-app:build.release
+pants --no-pantsd export-codegen //package/music-player/android-app:install
+pants --no-pantsd export-codegen //package/music-player/android-app:run.release
 ```
 
 - `build:native` compiles only the release-mode Rust shared libraries for both supported ABIs.
@@ -106,9 +105,9 @@ mise run //package/music-player/android-app:run:release
 ## Test
 
 ```bash
-mise run //package/music-player/android-app:test:unit
-mise run //package/music-player/android-app:test:instrumented:build
-mise run //package/music-player/android-app:test:instrumented
+pants --no-pantsd export-codegen //package/music-player/android-app:test.unit
+pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented.build
+pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented
 pants --no-pantsd run //package/music-player/android-app:test.instrumented.device
 ```
 
@@ -281,14 +280,14 @@ The wiring cases add about 13 s to the full unit run (measured from the result f
 ## Lint and clean
 
 ```bash
-mise run //package/music-player/android-app:lint
-mise run //package/music-player/android-app:lint:detekt
-mise run //package/music-player/android-app:clean
+pants --no-pantsd export-codegen //package/music-player/android-app:lint
+pants --no-pantsd export-codegen //package/music-player/android-app:lint.detekt
+pants --no-pantsd export-codegen //package/music-player/android-app:clean
 ```
 
 - `lint` runs Android Lint against the debug variant and enforces the repository's Kotlin documentation rules.
 - `lint:detekt` enforces the repository's Kotlin documentation rules on their own.
-- The root `mise run lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate,
+- The root `pants --no-pantsd export-codegen //:lint` runs the repository's Rust line-budget and rustdoc checks over the nested crate,
   and this app's Kotlin documentation check.
 - `clean` removes Gradle build outputs.
   It does not remove the Rust target directory or generated JNI libraries.
@@ -315,7 +314,7 @@ Text stays at the system size.
 Settings ends with an About group whose Licenses row opens the license notices of the app.
 The text is the APK asset `THIRD-PARTY-LICENSES.txt`.
 `ThirdPartyLicensesAssetTask` in [`app/build.gradle.kts`](app/build.gradle.kts) packs it into every variant:
-the file from `mise run //package/music-player/android-app:notices` when
+the file from `pants --no-pantsd export-codegen //package/music-player/android-app:notices` when
 `app/build/third-party-licenses/THIRD-PARTY-LICENSES.txt` exists,
 else a short note,
 so `build` and the instrumented tests work without cargo-about.

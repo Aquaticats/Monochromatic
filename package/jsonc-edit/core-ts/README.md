@@ -145,7 +145,7 @@ The Rust port answers the same way for that address.
 
 ## Performance
 
-The `mise run //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
+The `pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.bench:bench` task compares parsing against
 microsoft `jsonc-parser` and `jsonc-eslint-parser`.
 On a representative run (300 entries,
 3000 iterations,

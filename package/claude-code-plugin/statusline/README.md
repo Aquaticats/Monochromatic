@@ -422,7 +422,7 @@ such as a home directory without a settings file.
 
 ## Installation
 
-Build the package with `mise run //package/claude-code-plugin/statusline:build`,
+Build the package with `pants --no-pantsd export-codegen //package/claude-code-plugin/statusline:build`,
 then add the built command to `~/.claude/settings.json`:
 
 ```json

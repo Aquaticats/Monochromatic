@@ -358,7 +358,7 @@ See [Choosing the GPU](#choosing-the-gpu) for the other choices,
 the software rasterizer,
 and what happens on a machine with no usable GPU.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:headless` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.headless` to verify the built release binary.
 The task removes every parent display variable from the compositor's environment,
 hosts a Slint client with the `winit-femtovg` renderer,
 and checks the screenshots,
@@ -481,7 +481,7 @@ Clients connected to the nested socket can exchange text and other MIME payloads
 Primary selection is not advertised,
 and clipboard data is not persisted after its owner exits.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:clipboard` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.clipboard` to verify the built release binary.
 The task requires `wl-copy` and `wl-paste`,
 launches a separate nested session,
 checks text and binary round-trips,
@@ -563,7 +563,7 @@ even when `--launcher-log` started the private bus or `--accent-color` started t
 so the command answers `err` and names the option to add;
 it never falls back to the session bus the compositor itself inherited.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:color-scheme` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.color-scheme` to verify the built release binary.
 The task requires `gdbus`,
 `dbus-daemon`,
 `dbus-monitor`,
@@ -615,7 +615,7 @@ as it always did,
 and `accent-color` answers `err` naming `--accent-color RRGGBB`.
 Neither verb falls back to the session bus the compositor itself inherited.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:accent-color` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.accent-color` to verify the built release binary.
 It requires `gdbus`,
 `dbus-daemon`,
 `dbus-monitor`,
@@ -763,7 +763,7 @@ is logged as a warning and is no longer an error.
 The host output's own scale never becomes the nested scale,
 so captures do not depend on which host output shows the window.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:scale` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.scale` to verify the built release binary.
 The task needs `slint-viewer`.
 It hosts a Slint scene that reports the scale Slint applies,
 its logical size,
@@ -785,7 +785,7 @@ It also requires that no scale switch resized the client,
 and that a frame recorded after a switch made during a recording has the new size and the client's drawing.
 It prints the directory holding its evidence.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:resize-callbacks` to verify the early callbacks
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.resize-callbacks` to verify the early callbacks
 on the built release binary.
 The task needs `slint-viewer`.
 It hosts an animating Slint scene,
@@ -858,7 +858,7 @@ so `ok 2 t=10 progress=0.1000 visible=true; t=20 progress=0.2000 visible=true` l
 All three answer `err no private session bus (start with --launcher-log or --color-scheme)`
 when the session has no private bus.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:launcher` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.launcher` to verify the built release binary.
 It hosts a Slint client that emits these updates from inside the session and checks each answer
 against the values it sent,
 in order.
@@ -1032,7 +1032,7 @@ printf 'notification-log\n' | nc -U /tmp/nws.sock
 # => ok 3 t=119 notify id=1 replaces=0 app=My%20App ... expire=5000; t=124 action-invoked id=1 key=default; t=126 closed id=1 reason=1
 ```
 
-Use `mise run //package/nested-wayland-session/cli:inspect:notifications` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.notifications` to verify the built release binary.
 It requires `busctl`,
 `gdbus`,
 `dbus-daemon`,
@@ -1196,7 +1196,7 @@ printf 'job-log\n' | nc -U /tmp/nws.sock
 # => ok 3 t=137 request-view id=1 api=2 entry=org.example.inspect capabilities=3 hints=transient:b:true; t=219 update id=1 no-reply=true properties=percent:u:10,title:s:Analysing; t=521 signal id=1 name=suspendRequested
 ```
 
-Use `mise run //package/nested-wayland-session/cli:inspect:plasma-jobs` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.plasma-jobs` to verify the built release binary.
 It plays a Qt-style client with `busctl` and watches the signals with `gdbus`,
 behind the same decoy session bus.
 
@@ -1222,7 +1222,7 @@ The XML's `NoReply` annotation on `update` and `terminate` is not part of zbus's
 so the test checks that the fixtures carry it and the job tests check the no-reply flag at run time.
 
 The same comparison against a live Plasma session is read-only:
-`mise run //package/nested-wayland-session/cli:inspect:plasma-host-contract` introspects the host's
+`pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.plasma-host-contract` introspects the host's
 `org.kde.kuiserver` at `/JobViewServer` and `org.freedesktop.Notifications` with `busctl --user introspect`,
 introspects the fake the same way,
 and requires every member of the fake to exist on the host with the same signature.
@@ -1716,7 +1716,7 @@ or `err <message>`.
 - `app-id` answers `ok <app_id>` in the same form as `title`,
    for the app ID the client set.
 
-Use `mise run //package/nested-wayland-session/cli:inspect:pointer-title` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.pointer-title` to verify the built release binary.
 It hosts a Slint client,
 sends `move`,
 `button down`,
@@ -1923,7 +1923,7 @@ both arrive with the same timestamp.
 
 ### Checking the stall fallback
 
-Use `mise run //package/nested-wayland-session/cli:inspect:stalled-parent` to verify the built release binary.
+Use `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.stalled-parent` to verify the built release binary.
 The task hosts one session inside another and starts a very slow recording in the outer one,
 which withholds frame notices from the inner one exactly as a hidden window would.
 It then requires that inner screenshots follow three appearance switches.
@@ -2002,13 +2002,13 @@ so both the BFQ and the other I/O schedulers see it).
 It mounts the repository-root `clippy.toml` read-only at `/clippy-conf` and `rustfmt.toml` read-only at `/rustfmt.toml`,
 so clippy and `cargo fmt` in it read the same repository configuration as the host.
 
-- `mise run //package/nested-wayland-session/cli:build` builds the release binary.
-- `mise run //package/nested-wayland-session/cli:test` runs the unit tests.
-- `mise run //package/nested-wayland-session/cli:test:all` runs them without stopping at the first failure.
-- `mise run //package/nested-wayland-session/cli:lint:clippy` runs clippy with warnings denied.
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:build` builds the release binary.
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:test` runs the unit tests.
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:test.all` runs them without stopping at the first failure.
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:lint.clippy` runs clippy with warnings denied.
 - `pants --no-pantsd run //:lint.monochromatic-lint -- package/nested-wayland-session/cli` runs the repo's Rust linter
   (`rust/max-lines` plus `rust/require-rustdoc`) from the repository root.
-- `mise run //package/nested-wayland-session/cli:inspect:input` drives a real session through the control socket:
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.input` drives a real session through the control socket:
   key names,
   chords,
   holds with the client's key repeat,
@@ -2028,7 +2028,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
   It needs `slint-viewer` and `python3` with GTK 4,
   takes the binary from `NWS_BINARY` (default `./target/release/monochromatic-nested-wayland-session`),
   and runs only the checks whose names match the regular expression in `NWS_CHECKS` when it is set.
-- `mise run //package/nested-wayland-session/cli:inspect:headless` runs a Slint client with `--headless` and no parent
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.headless` runs a Slint client with `--headless` and no parent
   display variable in the compositor's environment:
   two identical screenshots,
   a click that changes the third,
@@ -2038,7 +2038,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
   a decoy parent socket that must receive no connection,
   and the failure message of a start with no display and no flag.
   It needs `slint-viewer` and takes the binary from `NWS_BINARY` like `inspect:input`.
-- `mise run //package/nested-wayland-session/cli:inspect:headless-gpu` runs a hosted Slint session once per device
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.headless-gpu` runs a hosted Slint session once per device
   that `--list-gpus` reports (each render node and `software` on this host).
   For each it checks that the client's frames reach the screenshot,
   that a click changes the screenshot,
@@ -2052,7 +2052,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
   that a start with no usable device lists every attempt,
   and that bad `--gpu` values fail with messages that name the way forward.
   It needs `slint-viewer` and `bwrap`.
-- `mise run //package/nested-wayland-session/cli:verify:container` is the reference build
+- `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:verify.container` is the reference build
   that builds,
    clippys,
    and tests inside the container.

@@ -52,7 +52,7 @@ It enforces the repo's per-file code-line budget (`rust/max-lines`),
 rustdoc coverage (`rust/require-rustdoc`),
 and the Markdown rules across the whole tree,
 under the root `monochromatic-lint.config.jsonc`,
-from `mise run lint` and `mise run format`.
+from `pants --no-pantsd export-codegen //:lint` and `//:format`.
 A sibling Gradle-based Kotlin linter lives in [`linter/kotlin`](package/linter/kotlin/).
 
 **Policy-aware git tooling**:
@@ -138,8 +138,7 @@ with statistical threshold detection (mean - 2*stddev) flagging model degradatio
 
 ### Prerequisites
 
-Install [Mise][mise-home] as the task runner,
-`curl`,
+Install `curl`,
 `jq` and `tar`.
 Install [rustup](https://rustup.rs/) as well,
 with the minimal profile and no default toolchain,
@@ -163,7 +162,7 @@ rm --recursive --force "${work}"
 
 The initial install needs rustup and `cargo binstall`.
 The `rust` entry installs the locked nightly and selects it for `cargo` and `rustc`.
-Mise runs the tasks.
+Pants runs the tasks from the committed `BUILD` files.
 [chromapm](package/chromapm/cli/README.md) provisions the tools in `chromapm.lock.json`,
 including Node,
 pnpm,
@@ -180,17 +179,6 @@ A GitHub login lets the installer use the authenticated API quota while resolvin
 git clone https://github.com/Aquaticats/Monochromatic.git
 cd Monochromatic
 ```
-
-Trust the configuration so Mise evaluates environment variables,
-templates,
-and tasks:
-
-```sh
-mise trust
-```
-
-Trusting the monorepo root implicitly trusts all descendant `mise.toml` files under `package/`.
-See [mise trust docs](https://mise.jdx.dev/cli/trust.html) for details on what this enables and why it is required.
 
 On a fresh Linux machine,
 fetch the archive named by `chromapm.lock.json`.
@@ -216,9 +204,12 @@ Run the following from the repository root with the matching platform selected.
 ```
 
 The initial install provides Node,
-`file-enforcer` and the managed `chromapm` executable.
+`file-enforcer`,
+Pants and the managed `chromapm` executable.
 Its checkout link lives in `.cache/chromapm-bin`.
-The root tasks can now run the Node bootstrap.
+Put that folder on `PATH` for the checkout's tools,
+or run one program through the environment launcher,
+`launcher exec -- <program>`.
 In an existing checkout,
 run the following command to install the locked versions.
 
@@ -234,7 +225,7 @@ it verifies the archive against the lock before installing it.
 Then install dependencies and build all packages:
 
 ```sh
-mise run prepareAndBuild
+pants --no-pantsd export-codegen //:prepareAndBuild
 ```
 
 ### Tool inventory and drift
@@ -265,7 +256,9 @@ installation routes and cleanup previews.
 
 ## Essential commands
 
-All builds and tasks use `mise run`.
+All builds and tasks use Pants over the committed `BUILD` files.
+Run one program with the checkout's computed `PATH` and variables through the environment launcher:
+`launcher exec -- <program>`.
 Never invoke raw tools (`tsc`,
 `tsdown`,
 `bun test`,
@@ -275,7 +268,7 @@ Never invoke raw tools (`tsc`,
 
 ```sh
 # Build all packages
-mise run build
+pants --no-pantsd export-codegen //:build
 
 # Run all tests (unit + browser + e2e)
 pants --no-pantsd run //:test
@@ -283,28 +276,28 @@ pants --no-pantsd run //:test
 # Build then test (use this after editing source)
 pants --no-pantsd run //:buildAndTest
 
-# Build and test a specific file
+# Build and test one package
 pants --no-pantsd run //:buildAndTest -- package/async-time/core/src/wait.unit.test.ts
 
 # Lint all files (oxlint, dprint, markdown, rust, detekt)
-mise run lint
+pants --no-pantsd export-codegen //:lint
 
 # Format all files
-mise run format
+pants --no-pantsd export-codegen //:format
 
 # Full validation: format, build, test
-mise run validate
+pants --no-pantsd export-codegen //:validate
 
 # Watch mode
-mise run watch:build
+pants --no-pantsd export-codegen //:watch.build
 pants --no-pantsd run //:watch.test
 ```
 
-Run a task in a specific package with the monorepo path prefix:
+Run a target in a specific package with its `BUILD` address:
 
 ```sh
-mise run //package/async-time/core:test:unit
-mise run //package/done/app:build
+pants --no-pantsd export-codegen //package/async-time/core:test.unit
+pants --no-pantsd export-codegen //package/done/app:build
 ```
 
 ## Project structure
@@ -363,8 +356,9 @@ package-deprecated/         Deprecated packages retained for reference
 ## Technical stack
 
 - **Task runner**:
-  [Mise][mise-home] with Node
-  (`shell = "node --input-type=module-typescript -e"`) for cross-platform task logic
+  [Pants](doc/runbook/pants.md) over the committed `BUILD` files,
+  with Node inline scripts for cross-platform task logic,
+  and the environment launcher (`package/environment/launcher`) for the checkout's `PATH` and variables
 - **Toolchain manager** [chromapm](package/chromapm/cli/README.md) manages the project plan,
   locked tool versions,
   per-worktree links and account-wide installations.
@@ -391,7 +385,7 @@ package-deprecated/         Deprecated packages retained for reference
 - **Formatter**:
   dprint (orchestrates all formatters including oxlint auto-fix)
 - **Testing**:
-  `@monochromatic-dev/test-harness-core` unit files executed through Node-based `mise run` tasks,
+  `@monochromatic-dev/test-harness-core` unit files executed through Pants targets,
   Playwright in Podman for browser and e2e tests,
   `cargo-fuzz` for coverage-guided fuzzing
 - **HTTP framework**:
@@ -411,11 +405,10 @@ package-deprecated/         Deprecated packages retained for reference
 Development targets Linux (Fedora).
 Use WSL2 on Windows:
 some tools (e.g. Zellij) have no native Windows support.
+The owner's Mac keeps Mise for now until `chromapm` records macOS tool rows.
 
 ## License
 
 [LGPL-3.0-or-later](LICENSE) for code,
 with root package metadata also declaring
 [CC-BY-SA-4.0](LICENSES/CC-BY-SA-4.0.txt) for shareable documentation and content.
-
-[mise-home]: https://mise.jdx.dev/

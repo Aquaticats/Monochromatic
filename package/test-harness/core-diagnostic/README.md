@@ -43,8 +43,8 @@ while keeping browser imports free of Node filesystem initialization.
 
 ```bash
 # From the repository root.
-mise run //package/test-harness/core-diagnostic:buildAndTest
-mise run //package/test-harness/core-diagnostic:lint
+pants --no-pantsd export-codegen //package/test-harness/core-diagnostic:buildAndTest
+pants --no-pantsd export-codegen //package/test-harness/core-diagnostic:lint
 ```
 
 Example and property tests exercise the built diagnostic artifact.

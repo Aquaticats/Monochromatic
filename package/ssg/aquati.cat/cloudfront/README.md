@@ -109,7 +109,7 @@ never typed:
 `clean-url-rewrite.template.js` holds the logic and a placeholder,
 `pants --no-pantsd run //package/ssg/aquati.cat:publish.cloudfront-function` renders
 `clean-url-rewrite.js` from it and the languages the content tree holds,
-and `mise run //package/ssg/aquati.cat:test:cloudfront-function` fails when the two disagree.
+and `pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.cloudfront-function` fails when the two disagree.
 So adding a language to the content changes the function in the same publish.
 
 The open risk is the origin request policy:

@@ -1,7 +1,7 @@
 // file-enforcer.config.jsonc
 // Rules run in this order; a rule may read what an earlier rule planned. Design: doc/decision/file-enforcer-rust-rewrite.md.
 // Regenerate with `file-enforcer write`, check with `file-enforcer check`. The schema is derived from the Rust types:
-// package/file-enforcer/core-rust (`mise run //package/file-enforcer/core-rust:schema:write`).
+// package/file-enforcer/core-rust (`pants --no-pantsd export-codegen //package/file-enforcer/core-rust:schema.write`).
 {
   "$schema": "./file-enforcer.schema.json",
   "rules": [

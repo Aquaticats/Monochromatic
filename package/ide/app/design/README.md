@@ -811,7 +811,7 @@ with `-2x` for the scale 2 frames.
 
 ### Build and copy
 
-`mise run //package/ide/app:bundle` assembled `dist/monochromatic-ide` from the application sources of `aab809c54`.
+`pants --no-pantsd export-codegen //package/ide/app:bundle` assembled `dist/monochromatic-ide` from the application sources of `aab809c54`.
 The binary's SHA-256 starts with `522415c723cc2156`.
 It was built with a 10 s safety sweep,
 a 150 ms quiet time for an open write,
@@ -1200,7 +1200,7 @@ IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 pants --no-pantsd run //packa
 
 ### Build and copy
 
-`mise run //package/ide/app:bundle` copied the release binary of the branch `feat/ide-single-file`
+`pants --no-pantsd export-codegen //package/ide/app:bundle` copied the release binary of the branch `feat/ide-single-file`
 to `dist/monochromatic-ide`,
 one 81,743,984-byte executable whose SHA-256 starts with `abe24454268bca01`.
 It embeds its language runtime and license texts
@@ -1788,7 +1788,7 @@ It takes each screenshot once two captures in a row are identical and the window
 The hints and diagnostics come from the debug-only inspection path (`IDE_INSPECT_ANNOTATIONS`,
 `src/native/inspect.rs`),
 which release builds do not contain,
-so the application must be a debug build (`mise run //package/ide/app:build:debug`).
+so the application must be a debug build (`pants --no-pantsd export-codegen //package/ide/app:build.debug`).
 The script needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session:
 
 ```sh

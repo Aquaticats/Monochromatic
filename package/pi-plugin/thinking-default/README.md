@@ -98,8 +98,8 @@ src/
 Run package validation from the repository root:
 
 ```sh
-mise run //package/pi-plugin/thinking-default:build
-mise run //package/pi-plugin/thinking-default:test:unit
-mise run //package/pi-plugin/thinking-default:lint
-mise run //package/pi-plugin/thinking-default:verify:extension
+pants --no-pantsd export-codegen //package/pi-plugin/thinking-default:build
+pants --no-pantsd export-codegen //package/pi-plugin/thinking-default:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/thinking-default:lint
+pants --no-pantsd export-codegen //package/pi-plugin/thinking-default:verify.extension
 ```

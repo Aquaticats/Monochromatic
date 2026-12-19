@@ -253,10 +253,10 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/p-memoize/mise.toml
+# package/upstream-fork/p-memoize/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/p-memoize:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/p-memoize:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
 pants --no-pantsd run //package/upstream-fork/p-memoize.fuzz:fuzz

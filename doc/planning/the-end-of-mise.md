@@ -30,7 +30,11 @@ so free places go to the Pants and Mise work.
 On 2026-12-19 the coordinating session misread this line's earlier wording ("every old review issue")
 and started issues 7022 and 7030,
 both filed on 2026-12-17;
-both landed before the misreading was found.
+both landed before the misreading was found,
+and the owner chose to keep both fixes
+("Keep both (Recommended)",
+2026-12-19,
+recorded in `doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`).
 
 The plan for removing `task-run` is [`the-end-of-task-run.md`](the-end-of-task-run.md).
 This page lists what Mise still does after that plan's last step,

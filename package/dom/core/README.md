@@ -19,7 +19,7 @@ Public exports:
 `.` resolves to the built bundle under `dist/final/neutral/` (listed in `files`),
 `./ts` resolves to `./src/index.ts` (the barrel),
 and `./ts/*` resolves to individual modules for consumers that only need one helper.
-The browser-target build is produced by `mise run //package/dom/core:build:js:browser`
+The browser-target build is produced by `pants --no-pantsd export-codegen //package/dom/core:build.js.browser`
 and also backs the local Playwright e2e fixtures.
 Run that build before `pants --no-pantsd run //:test.e2e`;
 the e2e harness names the build to run when the bundle is missing.

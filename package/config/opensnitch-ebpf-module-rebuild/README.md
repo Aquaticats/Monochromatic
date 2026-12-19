@@ -101,11 +101,11 @@ The container control checks `pacman --query --owns` and reports the altered-fil
 From the repository root:
 
 ```bash
-mise run //package/config/opensnitch-ebpf-module-rebuild:build
-mise run //package/config/opensnitch-ebpf-module-rebuild:test:unit
-mise run //package/config/opensnitch-ebpf-module-rebuild:lint:types
-mise run //package/config/opensnitch-ebpf-module-rebuild:lint:oxlint
-mise run //package/config/opensnitch-ebpf-module-rebuild:control:container
+pants --no-pantsd export-codegen //package/config/opensnitch-ebpf-module-rebuild:build
+pants --no-pantsd export-codegen //package/config/opensnitch-ebpf-module-rebuild:test.unit
+pants --no-pantsd export-codegen //package/config/opensnitch-ebpf-module-rebuild:lint.types
+pants --no-pantsd export-codegen //package/config/opensnitch-ebpf-module-rebuild:lint.oxlint
+pants --no-pantsd export-codegen //package/config/opensnitch-ebpf-module-rebuild:control.container
 ```
 
 The unit tests use a throwaway recipe,

@@ -43,7 +43,7 @@ See `example.dprint.json` for a working reference.
 
 ## Why `dprint` is not a package dependency
 
-The `dprint` binary is managed by [mise](https://mise.jdx.dev/) (pinned in the workspace's `mise.toml`),
+The `dprint` binary is managed by [chromapm](../../chromapm/cli/README.md) (pinned in `chromapm.lock.json`),
 not by pnpm.
 This package therefore does **not** declare `dprint` as a `peerDependency` or `dependency`,
 and the root `package.json` does not depend on it either.
@@ -82,7 +82,7 @@ Point the extension at the mise-managed binary in `.vscode/settings.json`:
 
 Or,
 if you prefer a workspace-relative override,
-run `mise which dprint` and paste the absolute path.
+run `launcher exec -- sh -c 'command -v dprint'` and paste the absolute path.
 Reload the VSCode window after editing.
 
 See

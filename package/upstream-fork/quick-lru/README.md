@@ -169,10 +169,10 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/quick-lru/mise.toml
+# package/upstream-fork/quick-lru/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/quick-lru:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/quick-lru:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
 pants --no-pantsd run //package/upstream-fork/quick-lru.fuzz:fuzz

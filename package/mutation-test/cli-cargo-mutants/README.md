@@ -23,7 +23,7 @@ pants --no-pantsd run //package/mutation-test/cli-cargo-mutants:campaign.paralle
 ```
 
 The launcher starts one capped `systemd-run --user` unit per file and returns at once.
-Each unit runs `mise run <task> -- --timeout <seconds> <scope flag> <scope prefix><file>` through the slot limiter
+Each unit runs its campaign target through the slot limiter
 (plus `--build-timeout <seconds>` and one `--examine <regex>` per pattern when given,
 see the options),
 with the image tag in the variable named by `--tag-env`,
@@ -858,8 +858,8 @@ never by a test.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/mutation-test/cli-cargo-mutants:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/mutation-test/cli-cargo-mutants:<task>`.
 
 Products give `campaign:parallel` its values in a task of their own,
 for example `native:mutation:parallel` in the git-policy package.

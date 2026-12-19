@@ -244,7 +244,7 @@ SLINT_EMIT_DEBUG_INFO=1 SLINT_ENABLE_EXPERIMENTAL_FEATURES=internal-types cargo 
 
 ### Checking the Alpine build
 
-`mise run //package/music-player/desktop-app:test:alpine` builds `Containerfile.alpine` with podman,
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.alpine` builds `Containerfile.alpine` with podman,
 runs the unit tests,
 builds the app and the repository's nested compositor,
 and runs the app inside that compositor in three scenarios (no sound,
@@ -699,7 +699,7 @@ rustc finds the Visual Studio installation through vswhere.
   and `cmake` (4.x is fine).
 - No LLVM and no PATH change are needed;
   earlier versions of this package required LLVM's `bin` on PATH for `lld-link.exe`.
-- Run `mise run //package/music-player/desktop-app:build` (release) or `:test` (needs `cargo-nextest`).
+- Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:build` (release) or `:test` (needs `cargo-nextest`).
   The output is `target\release\music-player.exe`.
 
 ### GNU build (`x86_64-pc-windows-gnu`)
@@ -723,7 +723,7 @@ it needs no MinGW runtime DLL next to it.
   and make it the default or set `RUSTUP_TOOLCHAIN` to it.
 - Install `cmake` and `ninja` (the Windows builds of both work with the MSYS2 gcc);
   `opusic-sys` uses the Ninja generator whenever `ninja` runs.
-- Run `mise run //package/music-player/desktop-app:build:windows-gnu` or `:test:windows-gnu`.
+- Run `pants --no-pantsd export-codegen //package/music-player/desktop-app:build.windows-gnu` or `:test:windows-gnu`.
   The output is `target\x86_64-pc-windows-gnu\release\music-player.exe`.
 
 UCRT64 is the MSYS2 environment its documentation recommends,
@@ -736,7 +736,7 @@ see the decision record.
 
 ### Building the GNU target on Linux
 
-`mise run //package/music-player/desktop-app:image:windows-gnu` builds a CachyOS image with mingw-w64 and Wine
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:image.windows-gnu` builds a CachyOS image with mingw-w64 and Wine
 (`Containerfile.windows-gnu`,
 unpinned like every container base image of the repository).
 `:build:windows-gnu` then cross-compiles the program,
@@ -829,7 +829,7 @@ A transparent accent (alpha 0) means none is available,
 and the root is then the Fold capture baseline `#4E5E8B`.
 `SlintInternal` needs Slint's experimental-features list (`SLINT_ENABLE_EXPERIMENTAL_FEATURES`)
 to name `internal-types`,
-which the package `mise.toml` and the repo `.cargo/config.toml` already do.
+which the package `BUILD` and the repo `.cargo/config.toml` already do.
 
 Every other colour is derived from the root in OKLCH by `src/theme_roles.rs` (math in `src/oklch.rs`):
 each role has a lightness target,
@@ -1428,7 +1428,7 @@ they are drawn from `Theme` roles.
 
 ### End-to-end run
 
-`mise run //package/music-player/desktop-app:test:e2e` builds the release binary,
+`pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e` builds the release binary,
 then hosts it in the nested compositor that mise has installed,
 headless unless a person asks for a window (0.6.0 or newer for the headless default,
 0.4.0 or newer for a visible window;

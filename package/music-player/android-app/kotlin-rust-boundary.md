@@ -96,7 +96,7 @@ or every Compose state update.
 
 The current build is already a single full Rust engine app.
 `app/build.gradle.kts` says the Media3 and hybrid flavors are gone,
-and `mise.toml` drives one debug/release variant after `build:native` builds the `.so` files.
+and `BUILD` drives one debug/release variant after `build.native` builds the `.so` files.
 `EngineFactory.kt` returns `RustEngine(context)`.
 
 Source comments now describe that current shape:

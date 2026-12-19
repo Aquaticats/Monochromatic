@@ -53,7 +53,7 @@ so Pi had loaded nothing),
 and `pi --list-models rate-limit-fallback` then listed `writer` and `reviewer` (128K window,
 16.4K output before a session binds).
 Pi loads the built `dist/`,
-so each later change in `main` needs `mise run //package/pi-plugin/rate-limit-fallback:build` again.
+so each later change in `main` needs `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:build` again.
 The README's precondition,
 a live check of the quota read's deadline,
 is still open.
@@ -64,7 +64,7 @@ from a started Pi session's own registry,
 and a control arm showed the deadline abandoning a transport that never answers.
 Every live read returned evidence and none came near the bound:
 the highest took 330 ms of the 2,000 ms allowed.
-It is shipped as `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline`,
+It is shipped as `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:verify.quota-deadline`,
 which fails unless the record shows every member's answer inside the deadline and the control abandoned at it.
 [`doc/quota-read-latency.md`](doc/quota-read-latency.md) records the method,
 the figures and what the check leaves undecided,
@@ -1081,7 +1081,7 @@ a member's own non-size error still ends the turn at that member either way.
 
 ## Verification
 
-- `mise run //package/pi-plugin/rate-limit-fallback:test:unit` runs the
+- `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:test.unit` runs the
   unit suites against the built entry with stand-in providers and quota endpoints.
   It also checks the installed adapters' refusal strings through an in-memory transport,
   including the recorded OpenAI policy stop,
@@ -1189,7 +1189,7 @@ a member's own non-size error still ends the turn at that member either way.
   the window that ends first;
   what the pool reports when its budget cannot reach it;
   and that Pi's own defaults are read when the settings name no retry policy.
-- `mise run //package/pi-plugin/rate-limit-fallback:verify:extension` compares the registrations the
+- `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:verify.extension` compares the registrations the
   built extension makes,
   then runs two verifiers in one disposable,
   offline home.
@@ -1236,7 +1236,7 @@ a member's own non-size error still ends the turn at that member either way.
   (`@monochromatic-dev/pi-shared-extension-verification`).
   It runs first because it costs milliseconds and needs no model,
   so a registration nobody reviewed fails the task before a session starts.
-- `mise run //package/pi-plugin/rate-limit-fallback:verify:quota-deadline` reads every
+- `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:verify.quota-deadline` reads every
   pool member's live quota endpoint through the shipped `readQuotaWithinDeadline`,
   shows the deadline abandoning a transport that never answers,
   prints the record it made,
@@ -1245,10 +1245,10 @@ a member's own non-size error still ends the turn at that member either way.
   so it reads the members' live endpoints and needs their credentials in the place Pi keeps them;
   `--record=<file>` names the file it writes,
   and a file already there is never overwritten.
-- `mise run //package/pi-plugin/rate-limit-fallback:lint:types` and
-  `mise run //package/pi-plugin/rate-limit-fallback:lint:oxlint` check the package.
+- `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:lint.types` and
+  `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:lint.oxlint` check the package.
   The type check reads `src/pi-fallback-limits.generated.ts`,
-  which no checkout carries and `mise run //package/pi-plugin/rate-limit-fallback:build` writes,
+  which no checkout carries and `pants --no-pantsd export-codegen //package/pi-plugin/rate-limit-fallback:build` writes,
   so on a checkout with no generated module,
   the first fails to resolve that import,
   and the linter's `depends` writes the module.

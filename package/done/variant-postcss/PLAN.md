@@ -35,13 +35,13 @@ unified by Node and tsdown.
 - **Build:
   ** `build-css` compiles global CSS and tsdown bundles client TypeScript as separate mise build tasks.
    Server startup compiles CSS,
-   but client JS bundles are built separately by `mise run build:js:client`.
+   but client JS bundles are built separately by `pants --no-pantsd export-codegen //package/done/variant-postcss:build.js.client`.
 - **CSS:
   ** CSS files use `@mixin`/`@apply` syntax processed by `@monochromatic-dev/build-css`.
    Processed CSS is imported as text in client TS and injected at runtime;
    no separate `<link>` tags needed.
 - **Dev:
-  ** `mise watch -w src -r -- node src/server.ts` restarts the server process on source changes.
+  ** `pants --no-pantsd export-codegen //package/done/variant-postcss:dev.site` restarts the server process on source changes.
 - **Operational advantage:
   ** The orchestrator spawns per-user Node processes.
    Each process runs the build pipeline at startup,
@@ -57,7 +57,7 @@ or Web Components frameworks.
 
 - (0.25h) Initialize project at `package/done/variant-postcss/`
    with `package.json` (`workspace:*` references to monorepo packages)
-- (0.25h) Add `mise.toml` with `dev`,
+- (0.25h) Add a `BUILD` file with `dev`,
    `build`,
    and `start` tasks
 - (0.25h) Create `src/server.ts`:

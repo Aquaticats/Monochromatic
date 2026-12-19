@@ -14,7 +14,7 @@ height (`floor(gridThickness / (22 + 4)) >= 2`) before wrapping to two rows.
 Remove this package once Plasma 6.9 ships native tray row configuration:
 
 ```sh
-mise run //package/plasma/systemtray-two-rows:uninstall
+pants --no-pantsd export-codegen //package/plasma/systemtray-two-rows:uninstall
 ```
 
 ## How it works
@@ -49,8 +49,8 @@ same horizontal panel as `org.kde.plasma.systemtray`:
 
 ```sh
 # Symlink into ~/.local/share/plasma/plasmoids and add to System Tray panels.
-mise run //package/plasma/systemtray-two-rows:install
+pants --no-pantsd export-codegen //package/plasma/systemtray-two-rows:install
 
 # Remove from all panels and delete the symlink.
-mise run //package/plasma/systemtray-two-rows:uninstall
+pants --no-pantsd export-codegen //package/plasma/systemtray-two-rows:uninstall
 ```

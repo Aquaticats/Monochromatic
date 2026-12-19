@@ -1176,7 +1176,7 @@ never a copy of the program:
 a `node_modules/.bin/mvm` shim written by an install older than this manifest names that path,
 so the build writes a file there that runs the source beside it.
 `pnpm install` in a checkout writes a shim naming the source directly,
-and `mise run //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
+and `pants --no-pantsd export-codegen //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
 The ways weighed,
 their costs and the measurements:
 [`doc/what-the-mvm-command-runs.md`](doc/what-the-mvm-command-runs.md).
@@ -1193,7 +1193,7 @@ what the previous build left,
 or what this build just put there.
 
 What a person running `mvm` in a checkout can rely on,
-while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
+while `pants --no-pantsd export-codegen //package/mvm/cli:build` or `:test:unit` runs beside them:
 
 - A command that starts keeps running:
   the launcher imports `src/cli.ts`,
@@ -1223,7 +1223,7 @@ and two read the built launcher `dist/final/node/cli.mjs`.
 A fixture they import,
 `src/backend/ovh/fixture.ovh-api-stand-in.ts`,
 imports it too.
-So every task that reads that copy declares the build in `mise.toml`:
+So every target that reads that copy declares the build in its `BUILD` file:
 `test:unit` depends on `build`,
 the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
 and `lint:types`,
@@ -1250,7 +1250,7 @@ the one part it reports itself is rolldown's own line,
 0.10 to 0.17 s across those eight runs.
 A `build:js:node` run on its own took 1.99 to 2.57 s in five runs,
 almost all of it mise's start-up rather than the build,
-and the check does not pay that a second time because mise runs the dependency in its own process.
+and the check does not pay that a second time because the task runner runs the dependency in its own process.
 `buildAndTest` still builds before it calls `test:unit`,
 which now builds a second time;
 the second build rewrites the same artifact.
@@ -2551,7 +2551,7 @@ billed Hetzner servers,
 so an `HCLOUD_TOKEN` must be available in the environment or the repository's
 encrypted `.env.local.json`.
 
-Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
+Store `HCLOUD_TOKEN` through `pants --no-pantsd export-codegen //:secrets.edit`.
 mvm reads it from the environment first and,
 when that lacks it,
 from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
@@ -2651,7 +2651,7 @@ It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
 `HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
 
 ```sh
-mise run //package/mvm/cli:test:hetzner
+pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
 ```
 
 ## OVHcloud Public Cloud backend
@@ -2726,7 +2726,7 @@ the application secret (`AS`) and the consumer key (`CK`).
 
 ### Storing the keys
 
-Store the five names with `mise run --raw secrets:edit`:
+Store the five names with `pants --no-pantsd export-codegen //:secrets.edit`:
 
 - `OVH_ENDPOINT`:
   the API host,
@@ -3226,7 +3226,7 @@ destroys the instance,
 and fails if any mvm-owned machine is left:
 
 ```sh
-mise run //package/mvm/cli:test:ovh
+pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 ```
 
 [billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing

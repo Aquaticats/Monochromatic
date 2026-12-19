@@ -350,7 +350,7 @@ and a create that works.
 [`running-the-create-step.ts`](running-the-create-step.ts) writes each run's controls and drives the step,
 with a `PATH` that holds the stand-in and the `node` its shebang needs and nothing else,
 so a missing stand-in fails instead of reaching a real `mvm`.
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` runs it with the other host-side checks,
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling` runs it with the other host-side checks,
 and `pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:oxlint.paths -- <files>` lints the TypeScript beside this
 crate by path.
 
@@ -451,7 +451,7 @@ Each of those drivers is in `package/git-policy/cli/e2e/`.
 The sixth is `stand-in-failing-build`,
 which names no file of that folder.
 No check of this package names a machine after any of them,
-and the word `stand-in` appears in no `mise.toml` of this repository but this one,
+and the word `stand-in` appears in no `BUILD` file of this repository but this one,
 in a comment.
 So the round that made them drove those drivers,
 whose host side of a guest's shared folder is a join on `homedir()`
@@ -533,7 +533,7 @@ The step 10 arms and the two module-changing gate arms call the same step before
 so none of them goes on with a module other than the one this recipe built:
 each either loads it or ends in the words above.
 
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` holds that step's
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling` holds that step's
 shell on the host without a guest,
 against stand-in trees and stand-in `modinfo`,
 `modprobe` and `insmod`,

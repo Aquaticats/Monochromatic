@@ -185,8 +185,8 @@ it helps over-64-state table patterns and is fastest when the caller already fee
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/forbidden-strings/core:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/forbidden-strings/core:<task>`.
 The repository linter runs from the repository root:
 `pants --no-pantsd run //:lint.monochromatic-lint -- package/forbidden-strings/core`.
 

@@ -355,7 +355,7 @@ or refuses with the loaded version,
 the built version and the mounted datasets and imported pools the kernel reports,
 because a mounted dataset is what keeps the loaded module from going.
 `e2e/README.md` states each state and the words it prints,
-and `mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling`
+and `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling`
 checks that step on the host without a guest.
 
 ### `prepare` in a guest made from a custom template
@@ -534,6 +534,6 @@ A crate that only builds requests calls `snapshot`,
 `clone` and the other constructors and reads the same fields without a device,
 which is what the device-free tests do.
 
-The device-free tests run through `mise run //package/zfs/request-to-openzfs-kernel-device:test` on the host,
+The device-free tests run through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test` on the host,
 while this step's gate runs the same commands inside the wrapper's gate container image,
-and the bounded fuzz smoke through `mise run //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke`.
+and the bounded fuzz smoke through `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device.fuzz:smoke`.

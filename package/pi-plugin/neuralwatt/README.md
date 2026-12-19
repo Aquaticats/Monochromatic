@@ -169,7 +169,7 @@ as recorded in [`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-back
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks:
+The committed [`BUILD`](BUILD) file defines this package's tasks:
 
 - `build`,
  `lint`,

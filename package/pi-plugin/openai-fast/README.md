@@ -128,13 +128,13 @@ From the repository root:
 
 ```sh
 # Repository root
-mise run //package/pi-plugin/openai-fast:build:js:node
-mise run //package/pi-plugin/openai-fast:lint:types
-mise run //package/pi-plugin/openai-fast:lint:oxlint
-mise run //package/pi-plugin/openai-fast:test:unit
-mise run //package/pi-plugin/openai-fast:verify:extension
-mise run //package/pi-plugin/openai-fast:verify:live
-mise run //package/pi-plugin/openai-fast:verify:installed
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:build.js.node
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:lint.types
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:lint.oxlint
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:verify.live
+pants --no-pantsd export-codegen //package/pi-plugin/openai-fast:verify.installed
 ```
 
 Tests use built artifacts,

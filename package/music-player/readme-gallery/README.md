@@ -29,7 +29,7 @@ Selected Android sessions share one launch per device.
 The capture tables determine the order.
 An unknown name stops the selection.
 Pants cannot forward arguments to a generated target,
-so `mise run` carries this selection;
+so a partial run names the package's CLI through the runnable root `//:node`;
 `pants --no-pantsd export-codegen //package/music-player/readme-gallery:gallery` runs the whole gallery.
 
 ```sh

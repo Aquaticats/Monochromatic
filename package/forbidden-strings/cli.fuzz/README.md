@@ -127,17 +127,17 @@ All commands run on nightly automatically:
 the `RUSTUP_TOOLCHAIN` that `chromapm install` writes from
 [`chromapm.lock.json`](../../../chromapm.lock.json) applies its nightly toolchain to every task.
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/forbidden-strings/cli.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:<task>`.
 
 ## Bounded embedding campaign
 
 Run the embedding task through its owning container runner:
 
 ```sh
-# package/forbidden-strings/cli.fuzz/mise.toml
-mise run //package/forbidden-strings/cli.fuzz:smoke:embedding:container
-mise run //package/forbidden-strings/cli.fuzz:lint:clippy:container
+# package/forbidden-strings/cli.fuzz/BUILD
+pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:smoke.embedding.container
+pants --no-pantsd export-codegen //package/forbidden-strings/cli.fuzz:lint.clippy.container
 ```
 
 The runner bakes source,

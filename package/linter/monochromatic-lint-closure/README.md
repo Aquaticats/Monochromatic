@@ -194,7 +194,7 @@ and it builds the library with the `cargo` the directory resolves.
 `cargo-dylint` and `dylint-link` come from the lock's own rows.
 
 The file is generated and owned.
-`mise run chromapm:rust-toolchain-file` writes it from the lock.
+`pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file` writes it from the lock.
 `chromapm:update:daily` runs that in the same commit as a nightly move.
 `package/monorepo-task/core-exec/src/rust-toolchain-file.unit.test.ts` fails when the file and the lock disagree,
 including when the file names an older nightly,
@@ -284,8 +284,8 @@ The package's `bless` and `run` targets spawn the same wrapper.
 
 ### Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/linter/monochromatic-lint-closure:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/linter/monochromatic-lint-closure:<task>`.
 The `run` task lints another package with every target compiled;
 `monochromatic-lint` itself checks only the library and the binaries,
 so `run` shows what that exemption of tests,
@@ -294,8 +294,7 @@ examples and benchmarks leaves out.
 The aggregate tasks carry the names `build` and `lint`,
 as in the sibling packages,
 so the root `build` and `lint` tasks fan out to them in every session.
-A session whose tools are not installed yet runs `mise install` first
-(`auto_install` does it on the first `mise run`).
+A session whose tools are not installed yet runs `pants --no-pantsd export-codegen //:chromapm.install` first.
 
 ### Building the target with the library's toolchain
 

@@ -221,9 +221,9 @@ and the frozen record stays a record.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one from this directory with `mise run <task>`,
-or from the repository root as `mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen <target>`,
+or from the repository root as `pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:<task>`.
 
 Unit tests import package behavior from the built `dist` entry,
 so run `build`
@@ -252,5 +252,5 @@ its exported catalog module moved,
 or a row states no fact the table needs),
 the step exits with one plain line naming what to run,
 and never falls back to a typed number.
-`refresh-snapshot` stays in `mise.toml` alone
+`refresh-snapshot` stays in `BUILD` alone
 so no CI path runs its live fetch.

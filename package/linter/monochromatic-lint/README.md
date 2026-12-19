@@ -879,7 +879,7 @@ The kinds:
   `true`;
   `target/ghostty-offline/ready`,
   `target/ghostty-offline/source/build.zig` and the directory `target/ghostty-offline/packages` must exist.
-  They are what `mise run //package/terminal/app:fetch:ghostty-offline-inputs` leaves behind,
+  They are what `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs` leaves behind,
   the marker last.
   The linter sets `GHOSTTY_SOURCE_DIR` and `GHOSTTY_ZIG_SYSTEM_DIR` to the source tree and the package directory,
   which `libghostty-vt-sys` reads instead of cloning Ghostty and letting `zig build` download packages.
@@ -2875,14 +2875,14 @@ The layout rules themselves find modules by following `mod` lines and read only 
 `uses` folder,
 never the files behind them.
 
-`mise run //package/linter/monochromatic-lint:test:layout` runs the layout tests alone;
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.layout` runs the layout tests alone;
 `test:layout:container` runs them in the bounded container.
 
 ### Where the rules run for `package/git-policy/cli`
 
 The package's own `lint:monochromatic-lint` task runs the repository linter over `package/git-policy/cli`
 with the root `monochromatic-lint.config.jsonc`,
-so `mise run //package/git-policy/cli:lint` and the repository's `mise run lint`
+so `pants --no-pantsd export-codegen //package/git-policy/cli:lint` and the repository's `pants --no-pantsd export-codegen //:lint`
 check whatever that configuration selects.
 It selects the layout rules for `package/zfs/request-to-openzfs-kernel-device`,
 and its `layout-git-policy-cli` block selects them for `package/git-policy/cli` with the crate's two lists,
@@ -2893,7 +2893,7 @@ which merged on 2026-11-26 (`a1b9b1e850`,
 The package's container gate (`native:test:container`) runs neither rule,
 because it runs Clippy and the test suite and never the repository linter,
 so a round that only runs the gate does not meet the layout rules;
-`mise run //package/git-policy/cli:lint:monochromatic-lint` is the command that does.
+`pants --no-pantsd export-codegen //package/git-policy/cli:lint.monochromatic-lint` is the command that does.
 That task runs the installed `cargo:monochromatic-lint`,
 and a list must be read by a release at least as new as the one that wrote it:
 a release newer than the list prints keys the list cannot hold,
@@ -3604,7 +3604,7 @@ the explicit-type rule and the manifest lookup;
 `mutation:syntax-only` for the router of a build without the `semantic` feature,
 built without the default features against its own test target
 (`src/syntax_only_engine_tests.rs`,
-which `mise run test:syntax-only` also runs);
+which `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.syntax-only` also runs);
 and `mutation:processors:files` for the processor modules.
 The router's source file is compiled only without the `semantic` feature,
 so a campaign built with the default features never compiles it,
@@ -3667,7 +3667,7 @@ the prerequisite probes,
 the report parsing and the mapping to findings,
 and `src/closure/closure_binary_tests.rs` drives the built executable for the skip,
 failure and severity cases.
-`mise run //package/linter/monochromatic-lint:test:host` runs the one test that needs the real tools
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint:test.host` runs the one test that needs the real tools
 (`cargo-dylint`,
 the `rustc-dev` nightly and a warm cargo cache) over `package/wg/cli-quicker-exempt`,
 and compares it with an `--all-targets` run of the same library so that the absence of test findings is shown by a
@@ -3727,8 +3727,8 @@ A work counter that the sidecar names (`super::counted_work`) stays in the origi
 
 The verification scripts in `bin`,
 the package task file and the evidence scripts under `doc` are TypeScript and belong to this package's `tsconfig.json` project.
-`mise run //package/linter/monochromatic-lint:lint:types:tooling` type-checks them,
-and `mise run //package/linter/monochromatic-lint:lint:oxlint` lints the whole package.
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint:lint.types.tooling` type-checks them,
+and `pants --no-pantsd export-codegen //package/linter/monochromatic-lint:lint.oxlint` lints the whole package.
 
 ## License
 

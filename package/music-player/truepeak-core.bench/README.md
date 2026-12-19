@@ -163,6 +163,6 @@ and `variants.mjs`.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/music-player/truepeak-core.bench:<task>`.
-The repository's Rust rules run from the root `mise run lint`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/music-player/truepeak-core.bench:<task>`.
+The repository's Rust rules run from the root `pants --no-pantsd export-codegen //:lint`.

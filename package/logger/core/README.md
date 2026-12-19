@@ -487,11 +487,11 @@ See the repository file `DECISIONS.md` for rationale on:
 
 ## Browser tests
 
-After `mise run //package/logger/core:build`,
+After `pants --no-pantsd export-codegen //package/logger/core:build`,
 the storage-sink browser tests run in the Playwright container:
 
 ```sh
-mise run //package/logger/core:build
+pants --no-pantsd export-codegen //package/logger/core:build
 pants --no-pantsd run //:test.browser -- \
   package/logger/core/src/sink/indexed-db.browser.test.ts \
   package/logger/core/src/sink/local-storage.browser.test.ts \

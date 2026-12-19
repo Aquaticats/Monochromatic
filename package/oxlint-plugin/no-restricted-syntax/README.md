@@ -487,7 +487,7 @@ export default defineConfig({
 ```
 
 The package default export resolves to the prebuilt,
-self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/no-restricted-syntax:build` first).
+self-contained `dist/final/node/index.mjs` (run `pants --no-pantsd export-codegen //package/oxlint-plugin/no-restricted-syntax:build` first).
 TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Tests

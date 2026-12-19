@@ -149,8 +149,8 @@ then delivers the formatted result as a `spawn-pi` custom message with `triggerT
 ## Development
 
 ```bash
-mise run //package/pi-plugin/spawn:build
-mise run //package/pi-plugin/spawn:test:unit
-mise run //package/pi-plugin/spawn:lint
-mise run //package/pi-plugin/spawn:verify:extension
+pants --no-pantsd export-codegen //package/pi-plugin/spawn:build
+pants --no-pantsd export-codegen //package/pi-plugin/spawn:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/spawn:lint
+pants --no-pantsd export-codegen //package/pi-plugin/spawn:verify.extension
 ```

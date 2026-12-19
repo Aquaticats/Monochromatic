@@ -309,7 +309,7 @@ not credentials or real stores.
 
 Unit tests generate real age identities and sops ciphertext in `mktemp`
 directories and cannot pass without `sops` and `age-keygen`;
-a missing tool fails with the `mise install sops age` remediation.
+a missing tool fails with a remediation naming `sops` and `age`.
 The repository's own store is never read or written.
 A container matrix test exercises the built artifact under Ubuntu as root and as a non-root user;
 it also checks that the mounted checkout is read-only and a tracked source file cannot be opened for writing.
@@ -318,9 +318,9 @@ Run,
 from the repository root:
 
 ```bash
-mise run //package/env-local-json/core:build
-mise run //package/env-local-json/core:lint:types
-mise run //package/env-local-json/core:lint:oxlint
-mise run //package/env-local-json/core:test:unit
-mise run //package/env-local-json/core:test:container
+pants --no-pantsd export-codegen //package/env-local-json/core:build
+pants --no-pantsd export-codegen //package/env-local-json/core:lint.types
+pants --no-pantsd export-codegen //package/env-local-json/core:lint.oxlint
+pants --no-pantsd export-codegen //package/env-local-json/core:test.unit
+pants --no-pantsd export-codegen //package/env-local-json/core:test.container
 ```

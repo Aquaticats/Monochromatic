@@ -37,7 +37,7 @@ cxx-qt-build locates Qt by running `qmake`:
 qt-build-utils runs `QMAKE` when it is set and otherwise searches `qmake6`,
 `qmake-qt5` and `qmake` on PATH.
 Fedora ships only `qmake6` (there is no bare `qmake` for Qt6),
-and that PATH search finds it without a machine-specific path in `mise.toml`.
+and that PATH search finds it without a machine-specific path in `BUILD`.
 Set `QMAKE` in the environment to pin a nonstandard Qt installation,
 such as Homebrew Qt on macOS.
 The already-layered clang and cmake supply the C++ toolchain cxx-qt needs.
@@ -58,9 +58,9 @@ or `ld.gold`) on `PATH` silences it and usually links faster.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/file-manager/variant-qt:<task>`.
-The root `mise run lint` checks `rust/require-rustdoc` plus `rust/max-lines` here
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/file-manager/variant-qt:<task>`.
+The root `pants --no-pantsd export-codegen //:lint` checks `rust/require-rustdoc` plus `rust/max-lines` here
 (this package is a cxx-qt file,
 so `rust/require-rustdoc` exempts its `use` imports and trait-impl methods).
 

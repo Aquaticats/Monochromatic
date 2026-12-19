@@ -229,10 +229,10 @@ and encryption fixtures.
 ### Testing
 
 ```bash
-# package/upstream-fork/conf/mise.toml
+# package/upstream-fork/conf/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/conf:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/conf:buildAndTest
 
 # Same suite inside a capped podman container with a disposable HOME
 pants --no-pantsd run //package/upstream-fork/conf:test.container

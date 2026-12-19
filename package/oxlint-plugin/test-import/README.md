@@ -97,7 +97,7 @@ and none are test-only;
 the suffix describes what a module does,
 not who may load it.
 
-A package declaring no build task in its `mise.toml` is exempt entirely.
+A package whose committed `BUILD` declares no `build` target is exempt entirely.
 Such a package ships no artifact,
 so the rule is vacuous there rather than merely inconvenient.
 The exemption self-heals:

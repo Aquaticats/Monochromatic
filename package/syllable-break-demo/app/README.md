@@ -45,7 +45,7 @@ the slider rewrites `element.style.inlineSize` on each column.
 ## Build
 
 ```sh
-mise run //package/syllable-break-demo/app:build
+pants --no-pantsd export-codegen //package/syllable-break-demo/app:build
 ```
 
 This runs `build:js:client` first to bundle `src/client/main.ts` into `dist/client/main.js`,
@@ -60,7 +60,7 @@ After the page is built,
 the strategy-layout test runs in the Playwright container:
 
 ```sh
-mise run //package/syllable-break-demo/app:build
+pants --no-pantsd export-codegen //package/syllable-break-demo/app:build
 pants --no-pantsd run //:test.browser -- package/syllable-break-demo/app/src/page.browser.test.ts
 ```
 

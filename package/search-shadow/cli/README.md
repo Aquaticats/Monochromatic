@@ -1602,9 +1602,9 @@ which holds the locked ripgrep.
 
 ```bash
 pants --no-pantsd run //package/search-shadow/cli:format.rust
-mise run //package/search-shadow/cli:lint
-mise run //package/search-shadow/cli:lint:clippy
-mise run //package/search-shadow/cli:test
+pants --no-pantsd export-codegen //package/search-shadow/cli:lint
+pants --no-pantsd export-codegen //package/search-shadow/cli:lint.clippy
+pants --no-pantsd export-codegen //package/search-shadow/cli:test
 # Installs the tools this host lacks inside a podman container (no network at run time, 2 GiB, 2 CPUs, the lowest
 # disk weight: --blkio-weight=10 and --cgroup-conf=io.weight=10) and checks what the links and the shim do there:
 # every shadowed name but fdfind is linked, a lone --version prints the real tool's output on standard output and
@@ -1612,7 +1612,7 @@ mise run //package/search-shadow/cli:test
 # find run at best-effort level 7, at a
 # repository root each refusal exits 2 while the tools that are only throttled are not refused, and a small mounted file
 # system answers a summarized du total from statvfs while a folder holding it adds the walked remainder.
-mise run //package/search-shadow/cli:test:container
+pants --no-pantsd export-codegen //package/search-shadow/cli:test.container
 ```
 
 The container checks keep `grep` and `find` waiting on an open pipe while reading their disk priority.

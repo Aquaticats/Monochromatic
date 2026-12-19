@@ -104,7 +104,7 @@ run = "node src/build.ts"
 [tasks.expensive-prep]
 sources = ["../sibling-pkg/src/**/*"]
 outputs = ["../sibling-pkg/dist/**/*"]
-run = "mise run //package/sibling-pkg:build"
+run = "pants --no-pantsd export-codegen //package/<category>/<name>:build"
 ```
 
 On the first run,

@@ -213,11 +213,11 @@ independent logger instance.
 
 ## Browser tests
 
-After `mise run //package/fs-path/core:build`,
+After `pants --no-pantsd export-codegen //package/fs-path/core:build`,
 run the OPFS root-discovery browser test in the Playwright container:
 
 ```sh
-mise run //package/fs-path/core:build
+pants --no-pantsd export-codegen //package/fs-path/core:build
 pants --no-pantsd run //:test.browser -- package/fs-path/core/src/opfs-root-discovery.browser.test.ts
 ```
 

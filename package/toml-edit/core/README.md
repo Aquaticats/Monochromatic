@@ -63,7 +63,7 @@ import {
   tomlStringify,
 } from '@monochromatic-dev/toml-edit-core';
 
-const source = await Bun.file('mise.toml',).text();
+const source = await Bun.file('example.toml',).text();
 const edit = parseTomlEdit({ source, },);
 const text = tomlStringify({ edit, },);
 // text === source (for LF input; CRLF input round-trips as LF, see Newlines)
@@ -91,7 +91,7 @@ import {
 
 const e0 = parseTomlEdit({ source, },);
 const e1 = tomlSet({ edit: e0, path: ['tools', 'bun',], value: 'latest', },);
-await Bun.write('mise.toml', tomlStringify({ edit: e1, },),);
+await Bun.write('example.toml', tomlStringify({ edit: e1, },),);
 ```
 
 Build a TOML file from scratch (canonical mode):

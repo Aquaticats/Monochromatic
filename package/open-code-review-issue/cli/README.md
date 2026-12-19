@@ -169,9 +169,9 @@ A subdirectory or non-worktree directory requires `--repo`.
 ## Development
 
 ```bash
-mise run //package/open-code-review-issue/cli:buildAndTest
-mise run //package/open-code-review-issue/cli:lint
-mise run //package/open-code-review-issue/cli:lint:types
+pants --no-pantsd export-codegen //package/open-code-review-issue/cli:buildAndTest
+pants --no-pantsd export-codegen //package/open-code-review-issue/cli:lint
+pants --no-pantsd export-codegen //package/open-code-review-issue/cli:lint.types
 ```
 
 The integration suite invokes the built binary with disposable fixtures and a fake `gh` executable.

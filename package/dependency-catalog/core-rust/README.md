@@ -77,4 +77,4 @@ Invalid TOML throws `TomlEditError` from `@monochromatic-dev/toml-edit-core`.
 
 ## Tests
 
-`mise run //package/dependency-catalog/core-rust:buildAndTest` builds the Node bundle and runs the unit tests against it.
+`pants --no-pantsd export-codegen //package/dependency-catalog/core-rust:buildAndTest` builds the Node bundle and runs the unit tests against it.

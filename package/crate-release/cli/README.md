@@ -36,7 +36,7 @@ and tests import the sources directly.
   the dispatch command and the await command on the developer machine,
   and the `crate` choices of the workflow,
   which a unit test compares with the file.
-  The alternatives were to read the arguments out of each package's `mise.toml` release task,
+  The alternatives were to read the arguments out of each package's former task file,
   and to keep a data file in each package.
   The first parses a shell command line out of TOML,
   and stops working once the local task only dispatches.
@@ -1017,8 +1017,8 @@ the hash is never placed in a `gh --jq` program.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/crate-release/cli:<task>`:
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/crate-release/cli:<task>`:
 `release` dispatches,
 `release:wait` follows a release,
 `release:run` and `release:push` run the release and push commands,
@@ -1034,8 +1034,8 @@ pass the repository Mise environment names to the release tasks.
   So branch `fix/pnpr-open-issues` stays unmerged and issue 1658 stays open.
 - Asked how the publish job should tell that a package has a build (issue 1267),
   the owner answered at 2026-11-10T08:13:03-05:00:
-  "Parse mise.toml properly".
-  So the job reads `mise.toml` with the repository's TOML parser rather than matching text.
+  "Parse the task file properly".
+  So the job reads the task file with the repository's parser rather than matching text.
 
 
 [token-trigger-rule]: https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/trigger-a-workflow#:~:text=events%20triggered%20by%20the%20GITHUB_TOKEN%20will%20not%20create%20a%20new%20workflow%20run

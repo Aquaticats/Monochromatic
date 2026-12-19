@@ -74,8 +74,8 @@ so the edit campaign tests edits rather than not-found errors.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines the tasks.
-Run one from this directory with `mise run <task>`.
+The committed [`BUILD`](BUILD) file defines the tasks.
+Run one with `pants --no-pantsd export-codegen <target>`.
 
 The unit tests include negative controls:
 each invariant is shown to panic on a deliberately broken input,
