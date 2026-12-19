@@ -608,6 +608,9 @@ which ReactOS Jira renders in place of Markdown:
   with a one-line `cmd.exe` fix tested in a guest
   and a public reproduction red on both the nightly and the 0.4.16 release.
 
+Each reproduction runs the x64 nightly under QEMU TCG,
+because KVM on some GitHub AMD runners stops it at an unrelated kernel assertion;
+the 0.4.16 release jobs stay on KVM.
 The coordinating session checked each run's CI runs,
 repository pushes and drafts,
 and corrected the stop address the CORE-20869 run had copied from OCR text.
