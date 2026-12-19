@@ -693,6 +693,8 @@ or `package/fs-id/core-rust`.
 Before it starts,
 the workflow runs `cargo fetch` on `tests/runner-registry-prefetch/Cargo.toml`
 so the offline fixture lockfiles resolve the Tokio versions they name.
+The package's `pants-tasks.json` forwards `RUSTUP_TOOLCHAIN` into its Pants test target,
+so the tool's child Cargo calls use the nightly toolchain the job installed.
 The test helper removes an inherited `CARGO_TARGET_DIR` from every fixture call,
 so each fixture writes its generated entry and binary under its own `target` folder.
 
