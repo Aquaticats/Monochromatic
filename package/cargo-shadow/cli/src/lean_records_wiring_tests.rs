@@ -172,7 +172,8 @@ fn repository_root() -> PathBuf {
     return crate::test_scratch::crate_folder().join("../../..");
 }
 
-/// Quoted strings in one text slice, in order.
+/// Quoted strings in one text slice,
+/// in order.
 fn quoted_strings(text: &str) -> Vec<String> {
     let mut values: Vec<String> = Vec::new();
     let mut characters = text.chars();

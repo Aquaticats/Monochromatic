@@ -1119,7 +1119,8 @@ This is account work,
 not a repository commit:
 remove the Mise binary and its state and trust folders,
 remove any `mise.local.toml` left in existing checkouts
-(ignored, so `git status` does not show it;
+(ignored,
+so `git status` does not show it;
 the copy in this worktree went in step 12),
 remove the `mise activate` line from `~/.bashrc`,
 reinstall the daily-update unit and the Pi plugin refresh unit from their updated templates,
