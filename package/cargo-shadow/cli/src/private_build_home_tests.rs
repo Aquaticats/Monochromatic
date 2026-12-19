@@ -13,8 +13,6 @@ use crate::private_build_home_mount_rows::{
 };
 /// Imports the borrowed path type for the mount targets.
 use std::path::Path;
-/// Imports the owned path type for expected selections.
-use std::path::PathBuf;
 /// Imports the scratch directories.
 use crate::test_scratch::scratch;
 
