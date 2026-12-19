@@ -60,7 +60,8 @@ never reach the copies or appear as differences:
 node package/monorepo-task/pants-build/src/generate.ts compare --package package/logger/core
 
 # compares the root aggregates the generator emits
-node package/monorepo-task/pants-build/src/generate.ts compare --root-tasks --only build --only test --only lint --only 'watch:*'
+node package/monorepo-task/pants-build/src/generate.ts compare --root-tasks \
+  --only build --only test --only lint --only 'watch:*'
 ```
 
 It writes the generated `BUILD` files and `sandbox-deps.json` in both copies,
