@@ -5,7 +5,7 @@ import {
 } from 'node:fs/promises';
 import {
   homedir,
-  } from 'node:os';
+} from 'node:os';
 import {
   dirname,
   isAbsolute,
@@ -39,7 +39,10 @@ async function isExecutableFile(path: string,): Promise<boolean> {
     );
     return true;
   }
-  catch {
+  catch (error) {
+    if (!Error.isError(error,)) {
+      throw error;
+    }
     return false;
   }
 }
@@ -50,13 +53,19 @@ async function isExecutableFile(path: string,): Promise<boolean> {
  @returns absolute candidate directories
  */
 function systemProgramDirectories(): string[] {
+  /**
+   Directories searched on every platform.
+   */
   const directories = [
     '/usr/local/bin',
     '/usr/bin',
     '/bin',
   ];
   if (process.platform === 'darwin') {
-    directories.push('/opt/homebrew/bin', '/opt/local/bin',);
+    directories.push(
+      '/opt/homebrew/bin',
+      '/opt/local/bin',
+    );
   }
   return directories;
 }
@@ -72,6 +81,11 @@ function systemProgramDirectories(): string[] {
  @returns absolute executable path
 
  @throws CrateReleaseError when no candidate is executable
+
+ @example
+ ```ts
+ await resolveProgramExecutable({ program: 'cargo', cwd: '/repo/package/a' });
+ ```
  */
 export async function resolveProgramExecutable({
   program,
@@ -87,40 +101,58 @@ export async function resolveProgramExecutable({
   if (program === 'node') {
     return process.execPath;
   }
-  const candidates: string[] = [];
   /**
-   Current directory while walking to the checkout root.
+   Candidate executable paths in lookup order.
    */
-  let directory = resolve(cwd,);
-  for (;;) {
-    candidates.push(join(
-      directory,
-      '.cache',
-      'chromapm-bin',
-      program,
-    ),);
+  const candidates: string[] = (function checkoutCandidates(): string[] {
     /**
-     Parent directory of the current one.
+     Paths walked from the working directory to the checkout root.
      */
-    const parent = dirname(directory,);
-    if (parent === directory) {
-      break;
+    const directories: string[] = [];
+    /**
+     Current directory while walking to the checkout root.
+     */
+    let directory = resolve(cwd,);
+    for (;;) {
+      directories.push(directory,);
+      /**
+       Parent directory of the current one.
+       */
+      const parent = dirname(directory,);
+      if (parent === directory) {
+        break;
+      }
+      directory = parent;
     }
-    directory = parent;
-  }
+    return directories.map(function candidate(folder: string,): string {
+      return join(
+        folder,
+        '.cache',
+        'chromapm-bin',
+        program,
+      );
+    },);
+  })();
   if (program === 'cargo') {
     /**
-     Cargo home the toolchain declares.
+     Environment that names the Cargo home folder.
      */
-    const cargoHome = process.env.CARGO_HOME ?? join(
-      homedir(),
-      '.cargo',
-    );
-    candidates.push(join(
-      cargoHome,
-      'bin',
-      'cargo',
-    ),);
+    const { CARGO_HOME, } = process.env;
+    if (CARGO_HOME === undefined) {
+      candidates.push(join(
+        homedir(),
+        '.cargo',
+        'bin',
+        'cargo',
+      ),);
+    }
+    else {
+      candidates.push(join(
+        CARGO_HOME,
+        'bin',
+        'cargo',
+      ),);
+    }
   }
   for (const systemDirectory of systemProgramDirectories()) {
     candidates.push(join(
@@ -128,9 +160,23 @@ export async function resolveProgramExecutable({
       program,
     ),);
   }
-  for (const candidate of candidates) {
-    if (await isExecutableFile(candidate,)) {
-      return candidate;
+  /**
+   Whether each candidate is executable, in candidate order.
+   */
+  const answers = await Promise.all(candidates.map(async function checkCandidate(candidate: string,) {
+    return await isExecutableFile(candidate,);
+  },),);
+  /**
+   Index of the first executable candidate.
+   */
+  const foundIndex = answers.indexOf(true,);
+  if (foundIndex !== (-1)) {
+    /**
+     Executable path found among the candidates.
+     */
+    const executable = candidates[foundIndex];
+    if (executable !== undefined) {
+      return executable;
     }
   }
   throw new CrateReleaseError(

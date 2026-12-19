@@ -1113,8 +1113,11 @@ await describe({
             expect(probeDifferences.some(function namesRegion(line) {
               return line.includes('--region',);
             },),).toBe(true,);
-            expect(differed.tasks[0]?.probeAmbientDifferences?.some(function namesVariable(line) {
+            expect(probeDifferences.some(function namesDefinedVariable(line) {
               return line.includes('PROBE_DIFFERENCE',);
+            },),).toBe(true,);
+            expect(differed.tasks[0]?.probeAmbientDifferences?.some(function namesAmbientVariable(line) {
+              return line.includes('UNDECLARED_HOST_VARIABLE',);
             },),).toBe(true,);
             expect(existsSync(fixture.publishOutput,),).toBe(false,);
             const differedReport = formatCompareReport(differed,);

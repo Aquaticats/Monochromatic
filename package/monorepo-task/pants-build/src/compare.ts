@@ -3180,13 +3180,20 @@ async function readOptionalTomlTable(path: string,): Promise<TomlTable | null> {
  */
 async function canonicalHomeDirectory(): Promise<string> {
   /**
+   Environment that spells the home folder.
+   */
+  const { HOME, } = process.env;
+  /**
    Home folder as the environment spells it.
    */
-  const home = process.env.HOME ?? homedir();
+  const home = HOME ?? homedir();
   try {
     return await realpath(home,);
   }
-  catch {
+  catch (error) {
+    if (!Error.isError(error,)) {
+      throw error;
+    }
     return home;
   }
 }
@@ -3215,16 +3222,24 @@ function expandMiseEnvironmentTemplate({
   readonly home: string;
   readonly canonicalHome: string;
 },): string {
-  return text
-    .replaceAll('{{config_root}}', configRoot,)
-    .replace(
+  /**
+   Template with the config root expanded.
+   */
+  const expandedRoot = text.replaceAll(
+    '{{config_root}}',
+    configRoot,
+  );
+  /**
+   Template with the canonical home expanded.
+   */
+  const expandedCanonical = expandedRoot.replaceAll(
     /\{\{\s*env\.HOME\s*\|\s*canonicalize\s*\}\}/gu,
     canonicalHome,
-    )
-    .replace(
+  );
+  return expandedCanonical.replaceAll(
     /\{\{\s*env\.HOME\s*\}\}/gu,
     home,
-    );
+  );
 }
 
 /**
@@ -3260,9 +3275,13 @@ async function miseEnvironmentOf({
    */
   const names = new Set<string>();
   /**
+   Environment that spells the home folder.
+   */
+  const { HOME, } = process.env;
+  /**
    Home folder spelled by the environment.
    */
-  const home = process.env.HOME ?? homedir();
+  const home = HOME ?? homedir();
   /**
    Canonical home folder.
    */
@@ -3334,13 +3353,18 @@ async function miseEnvironmentOf({
         names.add(key,);
       }
     }
-    if (includeTaskEnv && (taskName !== undefined)
-      && ((typeof table.tasks) === 'object') && (table.tasks !== null)) {
+    if (includeTaskEnv
+      && (taskName !== undefined)
+      && ((typeof table.tasks) === 'object')
+      && (table.tasks !== null)) {
       /**
        Task tables declared by the file.
        */
       const tasks = table.tasks as TomlTable;
-      if (Object.hasOwn(tasks, taskName,)) {
+      if (Object.hasOwn(
+        tasks,
+        taskName,
+      )) {
         /**
          Selected task's own table.
          */
@@ -3378,21 +3402,36 @@ async function miseEnvironmentOf({
       throw error;
     }
   }
-  for (const entry of confEntries
-    .filter(function isToml(entry: Dirent,): boolean {
-      return entry.isFile() && entry.name.endsWith('.toml',);
+  for (const configEntry of confEntries
+    .filter(function isToml(candidate: Dirent,): boolean {
+      if (!candidate.isFile()) {
+        return false;
+      }
+      /**
+       Candidate entry name.
+       */
+      const { name, } = candidate;
+      return name.endsWith('.toml',);
     },)
     .toSorted(function byName(
       left: Dirent,
       right: Dirent,
     ): number {
-      return left.name.localeCompare(right.name,);
+      /**
+       Left entry name.
+       */
+      const leftName = left.name;
+      /**
+       Right entry name.
+       */
+      const rightName = right.name;
+      return leftName.localeCompare(rightName,);
     },)) {
     await addConfigFile({
       path: join(
         rootDir,
         MISE_CONF_DIRECTORY,
-        entry.name,
+        configEntry.name,
       ),
       configRoot: rootDir,
       includeTaskEnv: false,
@@ -3435,6 +3474,9 @@ async function miseEnvironmentOf({
  @returns declared environment variable names
  */
 function pantsDefinedEnvironmentNames(plan: TaskPlan,): Set<string> {
+  /**
+   Declared environment names, including nested planned steps.
+   */
   const names = new Set([
     ...PANTS_BASE_ENV_NAMES,
     ...Object.keys(plan.extraEnv,),
@@ -4180,15 +4222,24 @@ function probePlanCommands(plan: TaskPlan,): {
   readonly command: string;
   readonly args: readonly string[];
 }[] {
+  /**
+   Commands the plan itself starts.
+   */
   const commands: {
     readonly command: string;
     readonly args: readonly string[];
   }[] = [];
-  if ((plan.kind === 'argv') && (plan.argv?.[0] !== undefined)) {
-    commands.push({
-      command: plan.argv[0],
-      args: plan.argv.slice(1,),
-    },);
+  if (plan.kind === 'argv') {
+    /**
+     Planned argv words.
+     */
+    const { argv, } = plan;
+    if (argv?.[0] !== undefined) {
+      commands.push({
+        command: argv[0],
+        args: argv.slice(1,),
+      },);
+    }
   }
   else if (plan.kind === 'node-inline') {
     commands.push({
@@ -4198,19 +4249,29 @@ function probePlanCommands(plan: TaskPlan,): {
   }
   else if (plan.kind === 'sequence') {
     for (const step of plan.steps ?? []) {
-      if ((step.kind === 'argv') && (step.argv?.[0] !== undefined)) {
-        commands.push({
-          command: step.argv[0],
-          args: step.argv.slice(1,),
-        },);
+      if (step.kind === 'argv') {
+        /**
+         Step argv words.
+         */
+        const { argv, } = step;
+        if (argv?.[0] !== undefined) {
+          commands.push({
+            command: argv[0],
+            args: argv.slice(1,),
+          },);
+        }
       }
       else if (step.plan !== undefined) {
         commands.push(...probePlanCommands(step.plan,),);
       }
       else if ((step.kind === 'node-inline') && (step.argv?.[0] !== undefined)) {
+        /**
+         Step argv words.
+         */
+        const { argv, } = step;
         commands.push({
           command: 'node',
-          args: step.argv.slice(1,),
+          args: argv.slice(1,),
         },);
       }
     }
@@ -4237,7 +4298,7 @@ function normalizeProbeInvocation({
   /**
    Pants shim directory prepended to PATH, which is runner scaffolding.
    */
-  const pantsShimRoot = invocation.env._PANTS_SHIM_ROOT;
+  const { _PANTS_SHIM_ROOT: pantsShimRoot, } = invocation.env;
   /**
    Copy cache directory Mise adds to PATH, which is runner scaffolding.
    */
@@ -4270,11 +4331,15 @@ function normalizeProbeInvocation({
       env[key] = value
         .split(delimiter,)
         .filter(function notRunnerPath(entry: string,): boolean {
-          return (pantsShimRoot === undefined
-            || ((entry !== pantsShimRoot)
-              && (!entry.startsWith(`${pantsShimRoot}${sep}`,))))
-            && (entry !== copyCacheRoot)
-            && (!entry.startsWith(`${copyCacheRoot}${sep}`,));
+          if ((pantsShimRoot !== undefined)
+            && ((entry === pantsShimRoot)
+              || entry.startsWith(`${pantsShimRoot}${sep}`,))) {
+            return false;
+          }
+          if (entry === copyCacheRoot) {
+            return false;
+          }
+          return !entry.startsWith(`${copyCacheRoot}${sep}`,);
         },)
         .map(function normalizePathEntry(entry: string,): string {
           return replaceRoot({
@@ -4346,12 +4411,16 @@ function normalizedPathEntries(value: string,): string[] {
   return [...new Set(value
     .split(':',)
     .map(function withoutTrailingSeparator(entry: string,): string {
-      return entry.length > 1 && entry.endsWith('/',)
-        ? entry.slice(
+      if (
+        (entry.length > 1)
+          && entry.endsWith('/',)
+      ) {
+        return entry.slice(
           0,
           -1,
-        )
-        : entry;
+        );
+      }
+      return entry;
     },)
     .filter(function nonEmpty(entry: string,): boolean {
       return entry !== '';
@@ -4402,21 +4471,59 @@ function compareProbeInvocations({
    */
   const expectedCommands = probePlanCommands(plan,);
   /**
+   Whether one invocation matches one planned command.
+
+   @param invocation - captured invocation
+
+   @param command - planned command words
+
+   @returns true when command and arguments match
+   */
+  function invocationMatchesCommand({
+    invocation,
+    command,
+  }: {
+    readonly invocation: ProbeInvocation;
+    readonly command: {
+      readonly command: string;
+      readonly args: readonly string[];
+    };
+  },): boolean {
+    /**
+     Arguments of the captured invocation.
+     */
+    const { args: invocationArgs, } = invocation;
+    /**
+     Arguments of the planned command.
+     */
+    const { args: commandArgs, } = command;
+    if (invocation.command !== command.command) {
+      return false;
+    }
+    if (invocationArgs.length !== commandArgs.length) {
+      return false;
+    }
+    return invocationArgs.every(function sameArg(
+      arg: string,
+      index: number,
+    ): boolean {
+      return arg === commandArgs[index];
+    },);
+  }
+  /**
    Whether any captured invocation matches one of the task's own planned commands.
    */
-  const hasPlannedInvocation = [...taskRunInvocations, ...pantsInvocations,]
-    .some(function planned(invocation: ProbeInvocation,): boolean {
-      return expectedCommands.some(function matches(command,) {
-        return (invocation.command === command.command)
-          && (invocation.args.length === command.args.length)
-          && invocation.args.every(function sameArg(
-            arg: string,
-            index: number,
-          ): boolean {
-            return arg === command.args[index];
-          },);
+  const hasPlannedInvocation = [
+    ...taskRunInvocations,
+    ...pantsInvocations,
+  ].some(function planned(invocation: ProbeInvocation,): boolean {
+    return expectedCommands.some(function matches(command,) {
+      return invocationMatchesCommand({
+        invocation,
+        command,
       },);
     },);
+  },);
   /**
    Whether one invocation is one of the task's own commands rather than a
    dependency task or a runner wrapper.
@@ -4430,14 +4537,10 @@ function compareProbeInvocations({
       return true;
     }
     return expectedCommands.some(function matches(command,) {
-      return (invocation.command === command.command)
-        && (invocation.args.length === command.args.length)
-        && invocation.args.every(function sameArg(
-          arg: string,
-          index: number,
-        ): boolean {
-          return arg === command.args[index];
-        },);
+      return invocationMatchesCommand({
+        invocation,
+        command,
+      },);
     },);
   }
   /**
@@ -4458,8 +4561,13 @@ function compareProbeInvocations({
   },): ProbeInvocation[] {
     return invocations
       .filter(function notNoise(invocation: ProbeInvocation,): boolean {
-        return !probeInvocationIsNoise(invocation,)
-          && ((!hasPlannedInvocation) || commandIsOwn(invocation,));
+        if (probeInvocationIsNoise(invocation,)) {
+          return false;
+        }
+        if (!hasPlannedInvocation) {
+          return true;
+        }
+        return commandIsOwn(invocation,);
       },)
       .map(function normalize(invocation: ProbeInvocation,): ProbeInvocation {
         return normalizeProbeInvocation({
@@ -4588,7 +4696,10 @@ function compareProbeInvocations({
         /**
          Whether the Pants invocation carries this variable.
          */
-        const pantsHas = Object.hasOwn(rightInvocation.env, key,);
+        const pantsHas = Object.hasOwn(
+          rightInvocation.env,
+          key,
+        );
         /**
          Whether the Pants target's extra_env_vars declares this variable.
          */
@@ -4616,13 +4727,15 @@ function compareProbeInvocations({
            Sorted unique Pants PATH entries.
            */
           const rightEntries = normalizedPathEntries(rightValue,);
-          return leftEntries.length !== rightEntries.length
-            || leftEntries.some(function entryDiffers(
-              entry: string,
-              entryIndex: number,
-            ): boolean {
-              return entry !== rightEntries[entryIndex];
-            },);
+          if (leftEntries.length !== rightEntries.length) {
+            return true;
+          }
+          return leftEntries.some(function entryDiffers(
+            entry: string,
+            entryIndex: number,
+          ): boolean {
+            return entry !== rightEntries[entryIndex];
+          },);
         }
         return leftValue !== rightValue;
       },)
