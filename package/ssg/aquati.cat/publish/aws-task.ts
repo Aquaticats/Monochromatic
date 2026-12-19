@@ -25,6 +25,9 @@ import {
   awsPublishOptions,
   runAwsPublish,
 } from './aws-publish.ts';
+import {
+  environmentWithStoredValues,
+} from './task-environment.ts';
 
 //region Names
 
@@ -48,11 +51,19 @@ const PACKAGE_ROOT = resolve(
 
  @param argv - the argument vector, whose first word is the program
 
+ @param env - child environment carrying the region and credentials
+
  @returns the command's standard output
 
  @throws Error when the CLI exits nonzero, with its own message as the cause
  */
-async function awsRunner(argv: readonly string[],): Promise<string> {
+async function awsRunner({
+  argv,
+  env,
+}: {
+  readonly argv: readonly string[];
+  readonly env: NodeJS.ProcessEnv;
+},): Promise<string> {
   /**
    The CLI's answer, or the failure it raised.
    */
@@ -60,9 +71,8 @@ async function awsRunner(argv: readonly string[],): Promise<string> {
     argv[0] ?? 'aws',
     argv.slice(1,),
     {
-      // The CLI reads its region and its credential chain from the environment
-      // the workflow set up; nothing here adds a credential of its own.
       cwd: PACKAGE_ROOT,
+      env,
     },
   );
   return answer.stdout;
@@ -73,6 +83,35 @@ async function awsRunner(argv: readonly string[],): Promise<string> {
  */
 const options = awsPublishOptions({ argv: process.argv
   .slice(2,), },);
+
+/**
+ Child environment holding the region and credentials from the task environment
+ or the encrypted store when the task environment lacks them.
+ */
+const publishEnvironment = await environmentWithStoredValues({
+  keys: [
+    'AWS_ACCESS_KEY_ID',
+    'AWS_DEFAULT_REGION',
+    'AWS_REGION',
+    'AWS_SECRET_ACCESS_KEY',
+    'AWS_SESSION_TOKEN',
+  ],
+  env: process.env,
+},);
+
+/**
+ Runs one aws invocation with the publish child environment.
+
+ @param argv - the argument vector, whose first word is the program
+
+ @returns the command's standard output
+ */
+function runAwsWithPublishEnvironment(argv: readonly string[],): Promise<string> {
+  return awsRunner({
+    argv,
+    env: publishEnvironment,
+  },);
+}
 
 /**
  Every command the publish sent, in order, printed as one line each so a failed
@@ -97,7 +136,7 @@ const sent = await runAwsPublish({
   // prefix"
   // (https://docs.aws.amazon.com/AmazonS3/latest/userguide/optimizing-performance.html#:~:text=3%2C500%20PUT%2FCOPY%2FPOST%2FDELETE).
   commandsAtOnce: availableParallelism(),
-  run: awsRunner,
+  run: runAwsWithPublishEnvironment,
 },);
 
 for (const argv of sent) {

@@ -6,65 +6,80 @@
   "type": "module",
   "pants": {
     "tasks": {
+      "audit:weight": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:clean": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:compress": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:js": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:js:client": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:js:node": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:postprocess": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:search": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:site": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "build:site:clean": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "buildAndLint:types": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
       "dev": {
-        "manual": true
+        "manual": true,
+        "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
+      },
+      "dev:serve": {
+        "manual": true,
+        "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
       },
       "dev:watch": {
         "workspace": true,
         "session": true,
-        "manual": true
+        "manual": true,
+        "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
       },
-      "dev:serve": {
-        "manual": true
-      },
+      "format": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "format:fonts": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "format:images": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "format:oxlint": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "generate:favicons": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "lint": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "lint:oxlint": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "lint:types": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
       "publish:aws": {
         "env": [
+          "AWS_ACCESS_KEY_ID",
+          "AWS_DEFAULT_REGION",
+          "AWS_REGION",
+          "AWS_SECRET_ACCESS_KEY",
+          "AWS_SESSION_TOKEN",
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",
           "SLINT_EMIT_DEBUG_INFO",
           "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
-      "publish:cloudfront-function": {
-        "env": [
-          "FORBIDDEN_STRINGS_RULES",
-          "PNPM_CONFIG_STORE_DIR",
-          "SLINT_EMIT_DEBUG_INFO",
-          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
-        ]
-      },
+      "publish:cloudfront-function": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
       "publish:fastly": {
         "env": [
+          "FASTLY_API_TOKEN",
+          "FASTLY_SERVICE",
           "FORBIDDEN_STRINGS_RULES",
           "PNPM_CONFIG_STORE_DIR",
           "SLINT_EMIT_DEBUG_INFO",
           "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
-      "publish:manifest": {
-        "env": [
-          "FORBIDDEN_STRINGS_RULES",
-          "PNPM_CONFIG_STORE_DIR",
-          "SLINT_EMIT_DEBUG_INFO",
-          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
-        ]
-      },
-      "publish:verify": {
-        "env": [
-          "FORBIDDEN_STRINGS_RULES",
-          "PNPM_CONFIG_STORE_DIR",
-          "SLINT_EMIT_DEBUG_INFO",
-          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
-        ]
-      },
+      "publish:manifest": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "publish:verify": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "test:caddy-block": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "test:cloudfront-function": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "test:sweep": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
+      "test:sweep:control": { "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"] },
       "test:unit": {
         "workspace": true,
-        "session": true
+        "session": true,
+        "env": ["FORBIDDEN_STRINGS_RULES", "PNPM_CONFIG_STORE_DIR", "SLINT_EMIT_DEBUG_INFO", "SLINT_ENABLE_EXPERIMENTAL_FEATURES"]
       }
     }
   },
   "dependencies": {
     "@mdx-js/mdx": "catalog:",
+    "@monochromatic-dev/env-local-json-core": "workspace:*",
     "@monochromatic-dev/logger-core": "workspace:*",
     "@monochromatic-dev/fs-path-core": "workspace:*",
     "@monochromatic-dev/hyperscript-core": "workspace:*",
