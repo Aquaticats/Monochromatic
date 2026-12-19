@@ -23,6 +23,10 @@
         "linux-x64": {
           "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_linux_amd64",
           "sha256": "5fb80bf9741d7b7c01f3ac6768494c13067ccb215c6d5cdf2d0173b8ca111411"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_darwin_arm64",
+          "sha256": "d520366407b33cd5053f4b46e506a8edc5643ef56af3af8a1ca1fcc06e60b835"
         }
       }
     },
@@ -1572,5 +1576,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:a7e3e87daa3e914023b120217e74a4e572985c67a9741a733cbaae245a95eb47"
+  "digest": "sha256:67b33d01fff1c028133b5af7ffd43ef05184cfa083c74a5fc9d6889ec40f30f5"
 }
