@@ -910,6 +910,22 @@ checkout moves.
 The Kotlin package masks its Gradle caches,
 build outputs and test reports.
 
+The two Done packages are committed too:
+`package/done/app` and `package/done/variant-postcss`.
+Their four manual tasks (`serve:site`, `dev:site`, `dev` and `dev:llama`)
+probed with 0 mismatched under `--timeout 60`;
+`dev` and its watcher ended at the comparison deadline in both arms,
+with `task-run` and Pants exit 124.
+Their normal comparisons matched with 0 mismatched:
+`package/done/app` compared 14 tasks and skipped 4 manual targets,
+and `package/done/variant-postcss` compared 15 tasks and skipped 4 manual
+targets,
+with `watch:build*` ending at the comparison deadline in both arms
+and `test:unit` passing in both.
+The probe ignores the Git config query Pants runs itself before a workspace task
+(`git config -lz --show-origin --no-includes --show-scope --name-only`),
+so the `dev` dependency target's probe compares the same commands in both arms.
+
 The package cut over by the second defined-environment probe run is committed
 too:
 `package/pi-shared/subagent-driver`.
@@ -1068,54 +1084,6 @@ non-deterministic:
 - `package/cloudflare-worker/rand`:
   `deploy` and `deploy:dry-run` start Wrangler;
   `deploy` needs a Cloudflare login.
-- `package/done/app`:
-  `dev` runs `dev:llama`,
-  which starts `llama-server`,
-  and `dev:site`;
-  `serve:site` starts the site server.
-  Its four server and llama tasks
-  (`serve:site`,
-  `dev:site`,
-  `dev` and `dev:llama`)
-  are declared manual,
-  workspace and session with `timeout = "24h"`,
-  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
-  and the address-source unit test reads
-  `package/done/variant-postcss/src` declared in `pants.inputs`.
-  Its four manual probes declare the four root Mise environment names,
-  and its normal comparison read 0 mismatched,
-  with `watch:build*` ending at the comparison deadline in both arms
-  and `test:unit` passing in both.
-  Its `serve:site`,
-  `dev:llama` and `dev` probes read 0 mismatched,
-  and `dev:site` remains at 1 mismatched:
-  the command count differs,
-  with no command in the `task-run` arm and `mise watch --watch src --restart serve:site`
-  only in the Pants arm,
-  because the `task-run` arm hands `dev:site` to `mise` and the probe shims
-  `mise`,
-  so it records that handover instead of the task's own command.
-  It stays on `task-run` until that command comparison is settled.
-- `package/done/variant-postcss`:
-  `dev`,
-  `dev:llama` and `dev:site` start `llama-server` or the site server,
-  and `serve:site` starts the site server.
-  Its four server and llama tasks are declared manual,
-  workspace and session with `timeout = "24h"`,
-  `dev:site` declares `mise` and `dev:llama` declares `llama-server`,
-  and the address-source unit test reads
-  `package/done/app/src` declared in `pants.inputs`.
-  Its four manual probes declare the same four root Mise environment names
-  as `package/done/app`,
-  and its normal comparison read 0 mismatched,
-  with `watch:build*` ending at the comparison deadline in both arms
-  and `test:unit` passing in both.
-  Its `serve:site`,
-  `dev:llama` and `dev` probes read 0 mismatched,
-  and `dev:site` remains at 1 mismatched with the same command count and
-  `mise watch --watch src --restart serve:site` difference as
-  `package/done/app`.
-  It stays on `task-run` for the same reason.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
   Its normal comparison read 0 mismatched,
@@ -1449,7 +1417,8 @@ the ignored-file input round of 2026-12-19,
 the second defined-environment probe round of 2026-12-19,
 the two Android packages probe round of 2026-12-19,
 the Android normal-comparison round of 2026-12-19,
-the comparison termination signal round of 2026-12-19
-and the probe shell and mise handover round of 2026-12-19;
+the comparison termination signal round of 2026-12-19,
+the probe shell and mise handover round of 2026-12-19
+and the Done packages probe-again round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
