@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T04:00:16-05:00)
+### The coordinating session's open work (2026-12-19T04:11:23-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -583,6 +583,13 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `ide-release.yml` and `music-player-release.yml` hold none);
     the agent `kotlin-linter-publish-workflow-calls-pants` was queued at 04:01,
     briefed that the step's two signing secrets need declaring and a written reason under Pants.
+    It landed at 04:11:02 (the README gives the reason;
+    `JAVA_HOME` needs no passing).
+    The `task-run` lines left in CI then were `site-publish.yml` (11,
+    waits for `aquati.cat`),
+    `push-checks.yml` (5,
+    step 23) and `.github/actions/task-cli-setup/action.yml` (5,
+    step 22).
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
