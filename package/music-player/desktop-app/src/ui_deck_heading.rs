@@ -204,13 +204,19 @@ impl Metrics for FontMetrics<'_> {
                         continue;
                     }
                     let bytes = if mask.content == Content::Mask { 1 } else { 4 };
+                    let pixel_byte = bytes - 1;
                     for row in mask.data.chunks_exact(width * bytes) {
-                        let pixel = |part: &[u8]| return part[bytes - 1] >= alpha;
-                        if let Some(first) = row.chunks_exact(bytes).position(pixel) {
-                            left = left.min(start + first as i32);
+                        for (index, part) in row.chunks_exact(bytes).enumerate() {
+                            if part[pixel_byte] >= alpha {
+                                left = left.min(start + index as i32);
+                                break;
+                            }
                         }
-                        if let Some(last) = row.chunks_exact(bytes).rposition(pixel) {
-                            right = right.max(start + last as i32 + 1);
+                        for (index, part) in row.chunks_exact(bytes).enumerate().rev() {
+                            if part[pixel_byte] >= alpha {
+                                right = right.max(start + index as i32 + 1);
+                                break;
+                            }
                         }
                     }
                 }
