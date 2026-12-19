@@ -79,6 +79,39 @@ Within each run the with-check build is within the spread of the without-check b
 record exists,
 and the large-database cost of the full check is gone from repeat commands.
 
+## After the gate review at 2026-12-19T01:49:33-05:00
+
+The check was measured again after the record comparison moved before Cargo's lock and the check stopped taking
+`.package-cache-mutate`.
+The same built binary ran in five arms interleaved in rotating order,
+sixty rounds per arm after five warm-up runs:
+`skipped` with the private-namespace marker so the check did nothing,
+`no_database` with no database file,
+`stamped` with a current verified record,
+`cold_full_check` with the record removed,
+and `skipped_control` as a same-binary control of `skipped`.
+Each run started the shadow as `cargo metadata --no-deps` with a stand-in cargo,
+a disposable `CARGO_HOME`,
+`CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR` under scratch.
+
+- `skipped`:
+  median 2.405 ms.
+- `no_database`:
+  median 2.384 ms;
+  ratio to `skipped` median 1.048 (0.557 to 1.756).
+- `stamped`:
+  median 2.265 ms;
+  ratio to `skipped` median 1.006 (0.542 to 2.093).
+- `cold_full_check` of the 57344-byte database:
+  median 2.892 ms;
+  ratio to `skipped` median 1.211 (0.592 to 2.994).
+- `skipped_control`:
+  median 2.297 ms;
+  ratio to `skipped` median 0.997 (0.509 to 1.581).
+
+The stamped arm is within the spread of the skipped base and its same-binary control;
+the full check of the 57344-byte database adds about half a millisecond when the record is absent or stale.
+
 ## Probe evidence behind the record
 
 A real Cargo run on this machine,
@@ -96,9 +129,13 @@ which is the state the verified record covers.
   inode,
   size,
   modification time or change time is not seen until the next change to any of those fields.
-  Ordinary writes by Cargo or another program change them,
-  and the next write then runs the full check.
+  On this host's ZFS a stat between two same-size in-place writes saw identical modification and change times in
+  1989 of 2000 pairs,
+  and two back-to-back writes between stats saw identical times in 1980 of 2000 pairs;
+  the filesystem's timestamp quantum is about one millisecond.
+  Ordinary writes by Cargo or another program change the size or a timestamp,
+  and the next such change runs the full check.
 - The measurements used a stand-in cargo that does no work,
   so they isolate the shadow's added time and do not measure a whole cargo build.
-- The record file adds one dot file beside the database only after a healthy check through the shadow;
-  the library check used by the tests does not write a record.
+- The record file adds one dot file beside the database only after a healthy check through the shim;
+  the shipped repair function writes no other file besides the record it is given.
