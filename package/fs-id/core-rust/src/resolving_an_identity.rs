@@ -182,6 +182,7 @@ pub fn resolve_fs_id_with(
     path: &Path,
     options: ResolveOptions,
 ) -> Result<FsIdResolution, FsIdError> {
+    // `&` lends a value without giving it away.
     return resolve_on(&ThisComputer, path, options);
 }
 
@@ -236,6 +237,8 @@ fn log_outcome(
     outcome: &Result<FsIdResolution, FsIdError>,
 ) {
     let path: std::path::Display<'_> = target.display();
+    // The arms are tried from the top. The first fits only an answer with a reason, and `..` skips its other fields.
+    // The names ending in `!` are macros: they read `{path}` and `{reason}` from the variables around them.
     match outcome {
         Ok(FsIdResolution {
             reason: Some(reason),
@@ -269,6 +272,7 @@ fn resolve_target(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<FsIdResolution, FsIdError> {
+    // `(a, b)` is a tuple, a pair made and taken apart on the spot. `other` fits every name not listed before it.
     let (source, output): (FsIdSource, Result<String, AnyError>) = match computer.operating_system()
     {
         "linux" => (FsIdSource::FsUuid, linux_filesystem_uuid(computer, target)),
@@ -328,6 +332,8 @@ fn linux_filesystem_uuid(
     computer: &impl Computer,
     target: &Path,
 ) -> Result<String, AnyError> {
+    // `&[...]` lends a list made on the spot.
+    // `?` returns a file error as `AnyError`, and `Ok(...)` wraps the text it let through.
     return Ok(computer.command_output(
         "findmnt",
         &[

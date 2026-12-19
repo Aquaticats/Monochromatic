@@ -167,6 +167,7 @@ impl Computer for ThisComputer {
     ) -> io::Result<PathBuf> {
         // `?` hands an error straight back to the caller; on success it gives the value.
         let canonical: PathBuf = std::fs::canonicalize(path)?;
+        // `#[cfg(windows)]` keeps the next statement out of every build but the Windows one.
         #[cfg(windows)]
         // `to_str` gives `None` for a path that is not Unicode, which then keeps its prefix.
         if let Some(text) = canonical.to_str() {
@@ -215,6 +216,7 @@ impl Computer for ThisComputer {
                 output.status
             )));
         }
+        // `&` lends the bytes, and `into_owned` gives a text of its own that outlives them.
         return Ok(String::from_utf8_lossy(&output.stdout).into_owned());
     }
 

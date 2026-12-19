@@ -39,6 +39,7 @@ impl PlayedComputer {
     ) -> PlayedComputer {
         return PlayedComputer {
             operating_system,
+            // `iter()` walks the list, `copied()` copies each answer and `collect()` puts them into the queue.
             outputs: RefCell::new(outputs.iter().copied().collect()),
             f_fsid: Err("f_fsid failed"),
             device_number: Err("stat failed"),
@@ -57,6 +58,7 @@ impl PlayedComputer {
 
 /// An owned answer from a listed one.
 fn answer(listed: Result<&'static str, &'static str>) -> io::Result<String> {
+    // `map` changes a success and `map_err` a failure; each leaves the other side alone.
     return listed.map(String::from).map_err(io::Error::other);
 }
 
@@ -88,10 +90,12 @@ impl Computer for PlayedComputer {
         program: &str,
         arguments: &[&OsStr],
     ) -> io::Result<String> {
+        // `vec![...]` is a growable list, and `mut` lets it change. `|argument| { ... }` is an arrow function.
         let mut words: Vec<String> = vec![program.to_string()];
         words.extend(arguments.iter().map(|argument: &&OsStr| {
             return argument.to_string_lossy().into_owned();
         }));
+        // `borrow_mut()` opens the cell for writing until the end of the line.
         self.commands.borrow_mut().push(words.join(" "));
         return answer(
             self.outputs
@@ -120,6 +124,7 @@ impl Computer for PlayedComputer {
 
 /// Linux asks `findmnt` once,
 /// about the resolved path.
+// `#[test]` hands the function to the test runner, and a failing `assert!` or `expect` fails it.
 #[test]
 fn linux_takes_the_uuid_of_findmnt() {
     let computer: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD-1234\n")]);
@@ -127,6 +132,7 @@ fn linux_takes_the_uuid_of_findmnt() {
     assert_eq!(resolution.value.as_str(), "fs-uuid_abcd-1234");
     assert!(resolution.is_stable());
     assert_eq!(resolution.reason, None);
+    // `borrow()` opens the cell for reading, and `*` reaches the list inside.
     assert_eq!(
         *computer.commands.borrow(),
         ["findmnt --target /repo --output=UUID --noheadings"]
@@ -285,6 +291,7 @@ fn a_missing_path_is_its_own_error() {
 #[test]
 fn a_preserved_path_is_not_resolved() {
     let computer: PlayedComputer = PlayedComputer::new("linux", &[Ok("ABCD\n")]);
+    // `..` takes the fields not named here from another value, like `{ ...defaults, preserveTargetPath: true }`.
     let options: ResolveOptions = ResolveOptions {
         preserve_target_path: true,
         ..ResolveOptions::default()

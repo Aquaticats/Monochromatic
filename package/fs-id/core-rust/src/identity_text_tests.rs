@@ -8,6 +8,7 @@ use super::*;
 /// What a mechanism prints is trimmed and lowercased before it becomes an identity.
 #[test]
 fn output_is_trimmed_and_lowercased() {
+    // `map` changes the value inside a success and leaves an error as it is.
     assert_eq!(
         FsId::from_output(FsIdSource::VolumeSerial, " 1A2B-3C4D\r\n").map(|id: FsId| {
             return id.to_string();

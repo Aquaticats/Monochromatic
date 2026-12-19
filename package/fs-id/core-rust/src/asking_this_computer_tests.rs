@@ -21,6 +21,7 @@ fn stat_output(
     options: &[&str],
     path: &Path,
 ) -> String {
+    // `map(OsStr::new)` turns each option into the system's text form, and `collect()` makes a list that can grow.
     let mut arguments: Vec<&OsStr> = options.iter().map(OsStr::new).collect();
     arguments.push(path.as_os_str());
     return ThisComputer
