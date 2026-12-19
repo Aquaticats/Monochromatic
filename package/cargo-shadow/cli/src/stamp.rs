@@ -39,12 +39,14 @@ pub const STAMP_DIR: &str = ".cache/cargo-shadow/stamps";
 
 /// What:
 ///     `fn stamp_name(crate_dir: &str) -> String` turns a crate directory into the file name of its stamp.
-///     `String` is an owned growable text, unlike the borrowed `&str` argument; the name must outlive this
-///     call because `format!` adds the extension to it.
+///     `String` is an owned growable text,
+///     unlike the borrowed `&str` argument;
+///     the name must outlive this call because `format!` adds the extension to it.
 /// Why:
 ///     One crate directory must map to one file name that no other crate directory shares.
-///     Replacing `/` with `__` was not reversible: `package/a/b` and `package/a__b` both became
-///     `package__a__b`. Escaping `%` first and then `/` keeps every crate directory distinct.
+///     Replacing `/` with `__` was not reversible:
+///     `package/a/b` and `package/a__b` both became `package__a__b`.
+///     Escaping `%` first and then `/` keeps every crate directory distinct.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

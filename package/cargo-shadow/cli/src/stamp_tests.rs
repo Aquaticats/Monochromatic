@@ -261,10 +261,12 @@ fn a_stamp_without_identity_requires_one_recheck() {
 
 /// What:
 ///     `fn distinct_crate_paths_get_distinct_stamp_files()` checks that crate directories whose old names
-///     collided each get a different stamp file, and that escaping `%` does not create a new collision.
+///     collided each get a different stamp file,
+///     and that escaping `%` does not create a new collision.
 /// Why:
-///     Sharing one stamp file made each cargo call in either crate overwrite the other's stamp and take the
-///     authoritative check, so the fast path was lost.
+///     Sharing one stamp file made each cargo call in either crate overwrite the other's stamp
+///     and take the authoritative check,
+///     so the fast path was lost.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
