@@ -290,7 +290,7 @@ fn a_manifest_edit_invalidates_the_cached_tokio_runtime_decision() {
     assert!(generated_script_source(&outer_folder).contains("new_current_thread"));
     fs::write(
         inner_folder.join("Cargo.toml"),
-        "[package]\nname = \"inner-fixture\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
+        "[package]\nname = \"inner-fixture\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
     )
     .expect("edit inner manifest");
     let second: Output = run_tool(root.path(), &[path_text(&manifest), "wrapped"]);
@@ -630,7 +630,7 @@ fn a_proc_macro_path_dependency_manifest_edit_invalidates_the_cached_tokio_decis
     let pm_manifest: PathBuf = pm_folder.join("Cargo.toml");
     fs::write(
         &pm_manifest,
-        "[package]\nname = \"fx-pm\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
+        "[package]\nname = \"fx-pm\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[lib]\nproc-macro = true\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
     )
     .expect("write proc-macro manifest");
     fs::write(
@@ -662,7 +662,7 @@ fn a_proc_macro_path_dependency_manifest_edit_invalidates_the_cached_tokio_decis
     // The proc-macro manifest becomes a normal library using the same locked Tokio dependency.
     fs::write(
         &pm_manifest,
-        "[package]\nname = \"fx-pm\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
+        "[package]\nname = \"fx-pm\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"rt-multi-thread\", \"time\"] }\n",
     )
     .expect("rewrite proc-macro manifest as normal library");
     fs::write(

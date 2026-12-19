@@ -218,10 +218,12 @@ impl UnplayableNotifier {
     /// A real peak proves that a track decoded.
     /// A duration alone is available even for a broken file.
     pub fn measured(&self, measures: &[(PathBuf, crate::track_measure::TrackMeasure)]) {
-        let recovered: Vec<_> = measures.iter()
-            .filter(|(_, measure)| return measure.peak_dbtp.is_some())
-            .map(|(path, _)| return path.clone())
-            .collect();
+        let mut recovered = Vec::new();
+        for (path, measure) in measures {
+            if measure.peak_dbtp.is_some() {
+                recovered.push(path.clone());
+            }
+        }
         if !recovered.is_empty() && self.shared.sender.send(Input::Recovered(recovered)).is_err() {
             tracing::debug!("unplayable notifier stopped before the recovery report");
         }

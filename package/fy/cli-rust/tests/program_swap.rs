@@ -83,17 +83,19 @@ use std::time::{
 };
 /// What:
 ///     The shared fixture builder,
-///     tool runner and program path.
+///     tool runner,
+///     program path and inherited-target helper.
 /// Why:
 ///     The control uses the built command and a disposable fixture crate.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// import { BIN, makeStandaloneCrate, runTool, SUCCESS_STATUS } from './support/mod.ts';
+/// import { BIN, clearInheritedTargetDirectory, makeStandaloneCrate, runTool, SUCCESS_STATUS } from './support/mod.ts';
 /// ```
 use support::{
     BIN,
     SUCCESS_STATUS,
+    clear_inherited_target_directory,
     make_standalone_crate,
     run_tool,
 };
@@ -205,7 +207,9 @@ fn two_concurrent_calls_on_one_crate_cannot_swap_programs() {
     let folder_for_thread: PathBuf = folder_path.clone();
     let injected: String = format!("--inject=execve:delay_enter={SWAP_DELAY}");
     let first = thread::spawn(move || {
-        return Command::new("strace")
+        // `command` starts strace around the built tool so the delayed call is the one traced.
+        let mut command = Command::new("strace");
+        command
             .args([
                 "-f",
                 "-o",
@@ -218,7 +222,11 @@ fn two_concurrent_calls_on_one_crate_cannot_swap_programs() {
                 "alpha",
             ])
             .current_dir(&folder_for_thread)
-            .env("CARGO_NET_OFFLINE", "true")
+            .env("CARGO_NET_OFFLINE", "true");
+        // What: remove an inherited target folder so the fixture keeps its own.
+        // Why: the test finds the generated script and binary under the fixture's own `target` folder.
+        clear_inherited_target_directory(&mut command);
+        return command
             .output()
             .expect("start the delayed rust-cli-fy call");
     });
