@@ -103,9 +103,13 @@ export function writeSandboxDeps(rootDir: string,): boolean {
 export function writeBuilds({
   rootDir,
   packagePath = null,
+  rootOnly = false,
+  rootBuildOnly = false,
 }: {
   readonly rootDir: string;
   readonly packagePath?: string | null;
+  readonly rootOnly?: boolean;
+  readonly rootBuildOnly?: boolean;
 },): Generation {
   /**
    Generation value computed for this task.
@@ -115,8 +119,17 @@ export function writeBuilds({
    RepoRoot value computed for this task.
    */
   const repoRoot = resolve(rootDir,);
+  /**
+   Whether only the root BUILD file is written.
+   */
+  const writesOnlyRootBuild = rootOnly || rootBuildOnly;
   for (const [relativePath, text] of generation.files) {
-    if ((packagePath !== null) && (relativePath !== 'BUILD')
+    if (writesOnlyRootBuild) {
+      if (relativePath !== 'BUILD') {
+        continue;
+      }
+    }
+    else if ((packagePath !== null) && (relativePath !== 'BUILD')
       && (relativePath !== `${packagePath}/BUILD`)) {
       continue;
     }
@@ -136,7 +149,9 @@ export function writeBuilds({
       text,
     );
   }
-  writeSandboxDeps(repoRoot,);
+  if (!rootBuildOnly) {
+    writeSandboxDeps(repoRoot,);
+  }
   return generation;
 }
 
