@@ -14,13 +14,19 @@
 
 import {
   mkdir,
+  realpath,
   stat,
 } from 'node:fs/promises';
-import { homedir, } from 'node:os';
+import {
+  homedir,
+  // oxlint-disable-next-line no-restricted-syntax/no-system-tmpdir -- this package reads the system temporary directory only to keep the scratch parent outside it; see README.md.
+  tmpdir,
+} from 'node:os';
 import {
   dirname,
   isAbsolute,
   join,
+  relative,
 } from 'node:path';
 
 import {
@@ -69,9 +75,43 @@ function userCacheDirectory({
 }
 
 /**
+ Whether a directory lies inside the system temporary directory.
+
+ Reads the system temporary directory only to keep scratch out of it; see
+ README.md for why the import carries a lint disable comment.
+
+ @param path - absolute directory path to test
+
+ @returns true when `path` equals or lies below the system temporary directory
+
+ @example
+ ```ts
+ await liesInSystemTemporaryDirectory('/tmp/pants-sandbox-a'); // true
+ ```
+ */
+async function liesInSystemTemporaryDirectory(path: string,): Promise<boolean> {
+  /**
+   Canonical paths of the system temporary directory and the candidate.
+   */
+  const [temporary, candidate] = await Promise.all([
+    realpath(tmpdir(),),
+    realpath(path,),
+  ],);
+  /**
+   Candidate relative to the system temporary directory.
+   */
+  const rest = relative(
+    temporary,
+    candidate,
+  );
+  return (rest === '') || ((!rest.startsWith('..')) && (!isAbsolute(rest,)));
+}
+
+/**
  Directory that holds one tool's scratch: `name` under the nearest ancestor
  `node_modules/.monochromatic`, or under the user cache directory when the
- working directory is outside any project.
+ working directory is outside any project or that `node_modules` lies inside
+ the system temporary directory.
  Never the system temporary directory,
  whose backing device is unknowable.
 
@@ -106,16 +146,22 @@ export async function scratchParent({
   },);
   /**
    User cache directory, the fallback when no enclosing project names a
-   `node_modules`.
+   usable `node_modules`.
    */
   const cacheHome = userCacheDirectory({
     home: homedir(),
     environment: process.env,
   },);
   /**
+   Whether the project's `node_modules` is itself inside the system temporary
+   directory, as in a Pants sandbox rooted there.
+   */
+  const projectLiesInSystemTemporary = (nodeModules !== NO_NODE_MODULES_FOUND)
+    && await liesInSystemTemporaryDirectory(nodeModules,);
+  /**
    Directory under which every monochromatic tool keeps its scratch.
    */
-  const base = nodeModules === NO_NODE_MODULES_FOUND
+  const base = (nodeModules === NO_NODE_MODULES_FOUND) || projectLiesInSystemTemporary
     ? join(
       cacheHome,
       'monochromatic-dev',

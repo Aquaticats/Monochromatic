@@ -48,12 +48,19 @@ await describe({
     },),
 
     it({
-      name: 'CREATES THE DIRECTORY UNDER THE PROJECT node_modules/.monochromatic, the gitignored place every '
-        + 'tool of this repository keeps its scratch',
-      fn: async function livesUnderTheProjectScratchDirectory() {
+      name: 'CREATES THE DIRECTORY UNDER THE PROJECT node_modules/.monochromatic, or under the user cache when the '
+        + 'project lies inside the system temporary directory',
+      fn: async function livesUnderTheProjectScratchDirectoryOrUserCache() {
         await using directory = await makeTempDir({ prefix: 'gcs-test-', },);
-
-        expect(directory.path.includes('/node_modules/.monochromatic/git-clone-size/',),).toBe(true,);
+        const projectRealPath = realpathSync(process.cwd(),);
+        const systemTemporaryRealPath = realpathSync(tmpdir(),);
+        if (projectRealPath.startsWith(systemTemporaryRealPath,)) {
+          expect(directory.path.includes('/monochromatic-dev/git-clone-size/',),).toBe(true,);
+          expect(realpathSync(directory.path,).startsWith(systemTemporaryRealPath,),).toBe(false,);
+        }
+        else {
+          expect(directory.path.includes('/node_modules/.monochromatic/git-clone-size/',),).toBe(true,);
+        }
       },
     },),
 

@@ -155,7 +155,8 @@ fn deprecated_read_wraps_the_setting_in_a_second_variant() -> anyhow::Result<()>
     // const readOne = proxy.call('ReadOne', [NAMESPACE, KEY]);
     // ```
     let read: OwnedVariant = proxy.call("Read", &(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY))?;
-    let read_one: OwnedVariant = proxy.call("ReadOne", &(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY))?;
+    let read_one: OwnedVariant =
+        proxy.call("ReadOne", &(APPEARANCE_NAMESPACE, COLOR_SCHEME_KEY))?;
     // What:     The setting, with no variant around it inside the reply.
     // Why:      A layer count of zero here is the control: the counter does see a bare setting, so
     //           the one below is the extra wrapper and not a counter that always finds one.
@@ -164,7 +165,11 @@ fn deprecated_read_wraps_the_setting_in_a_second_variant() -> anyhow::Result<()>
     // ```ts
     // assert.equal(countVariants(readOne), 0);
     // ```
-    assert_eq!(variant_layers(&read_one), 0, "ReadOne answered {read_one:?}");
+    assert_eq!(
+        variant_layers(&read_one),
+        0,
+        "ReadOne answered {read_one:?}"
+    );
     // What:     The reply of the deprecated `Read`: the setting inside one more variant. The third
     //           argument shows both replies when the count differs.
     // Why:      This is the layer libadwaita's second unwrap expects, and the reason a GTK 4 client
