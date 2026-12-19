@@ -8242,7 +8242,8 @@ A landing:
    and runs each check the settings name there,
    adding a package's `build` task before its first check when that worktree's `mise.toml` declares one,
    and always runs the root `//:check:files` task;
-   the worktree is removed once the checks end, whether they passed or failed,
+   the worktree is removed once the checks end,
+   whether they passed or failed,
    so another writer's uncommitted files in the main checkout neither decide a verdict nor get touched or read.
    Package tasks run through `task-run` and root tasks through `mise run`;
    each line says its exit and elapsed seconds,
