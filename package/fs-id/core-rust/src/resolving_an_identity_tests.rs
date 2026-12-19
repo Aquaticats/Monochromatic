@@ -25,6 +25,8 @@ struct PlayedComputer {
     f_fsid: Result<&'static str, &'static str>,
     /// Whether the kernel names every path's filesystem ZFS.
     is_zfs: bool,
+    /// The Windows volume serial of every path.
+    volume_serial: Result<&'static str, &'static str>,
     /// The device number of every path.
     device_number: Result<&'static str, &'static str>,
     /// Each command with its arguments,
@@ -45,6 +47,7 @@ impl PlayedComputer {
             outputs: RefCell::new(outputs.iter().copied().collect()),
             f_fsid: Err("f_fsid failed"),
             is_zfs: false,
+            volume_serial: Err("no serial"),
             device_number: Err("stat failed"),
             commands: RefCell::new(Vec::new()),
         };
@@ -125,6 +128,14 @@ impl Computer for PlayedComputer {
         _path: &Path,
     ) -> io::Result<String> {
         return answer(self.device_number);
+    }
+
+    /// The listed serial.
+    fn volume_serial(
+        &self,
+        _path: &Path,
+    ) -> io::Result<String> {
+        return answer(self.volume_serial);
     }
 }
 
@@ -254,21 +265,19 @@ fn macos_falls_back_to_the_device_number() {
     }
 }
 
-/// Windows asks PowerShell for the serial of the drive,
-/// and nothing but the drive enters the command.
+/// Windows reads the serial of the volume that holds the path itself,
+/// also for a volume mounted in a folder of another drive,
+/// and starts no program for it.
 #[test]
-fn windows_takes_the_volume_serial_of_the_drive() {
-    let computer: PlayedComputer = PlayedComputer::new("windows", &[Ok("1A2B3C4D\r\n")]);
-    let resolution: FsIdResolution = computer.resolve(r"c:\repo' & calc").expect("a serial");
-    assert_eq!(resolution.value.as_str(), "volume-serial_1a2b3c4d");
-    assert!(resolution.is_stable());
-    assert_eq!(
-        *computer.commands.borrow(),
-        [
-            "powershell.exe -NoLogo -NoProfile -NonInteractive -Command \
-          (Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='C:'\").VolumeSerialNumber"
-        ]
-    );
+fn windows_takes_the_volume_serial_of_the_path() {
+    for path in [r"c:\repo' & calc", r"C:\mnt\volume\repo"] {
+        let mut computer: PlayedComputer = PlayedComputer::new("windows", &[]);
+        computer.volume_serial = Ok("2a794519");
+        let resolution: FsIdResolution = computer.resolve(path).expect("a serial");
+        assert_eq!(resolution.value.as_str(), "volume-serial_2a794519");
+        assert!(resolution.is_stable());
+        assert!(computer.commands.borrow().is_empty());
+    }
 }
 
 /// A network share has no drive,
@@ -293,6 +302,7 @@ fn a_total_failure_names_both_attempts() {
             PlayedComputer::new(operating_system, &[Err("the program failed")]);
         computer.f_fsid = Ok("0");
         computer.device_number = Ok("0");
+        computer.volume_serial = Err("the program failed");
         let message: String = computer
             .resolve(r"C:\repo")
             .expect_err("nothing usable")

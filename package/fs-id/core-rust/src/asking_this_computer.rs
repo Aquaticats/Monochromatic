@@ -175,6 +175,14 @@ pub(crate) trait Computer {
         &self,
         path: &Path,
     ) -> io::Result<String>;
+
+    /// The serial number of the volume holding a path,
+    /// in hexadecimal,
+    /// on Windows.
+    fn volume_serial(
+        &self,
+        path: &Path,
+    ) -> io::Result<String>;
 }
 
 /// What:
@@ -356,6 +364,43 @@ impl Computer for ThisComputer {
         return Ok(winapi_util::file::information(&opened)?
             .volume_serial_number()
             .to_string());
+    }
+
+    /// What:
+    ///     The same serial number as `device_number`,
+    ///     as eight hexadecimal digits.
+    ///     `{serial:08x}` writes `serial` in hexadecimal and pads it with zeros to eight digits.
+    ///     `u64` is the unsigned 64-bit number `winapi-util` hands out;
+    ///     Windows stores the serial in its lower 32 bits.
+    /// Why:
+    ///     WMI prints the serial of a drive this way,
+    ///     so a path on a drive keeps the text it had when this package asked PowerShell;
+    ///     a test compares the two.
+    ///     The opened file knows its own volume,
+    ///     also when that volume is mounted in a folder of another drive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// statSync(path, { bigint: true }).dev.toString(16).padStart(8, '0')
+    /// ```
+    #[cfg(windows)]
+    fn volume_serial(
+        &self,
+        path: &Path,
+    ) -> io::Result<String> {
+        // `from_path_any` opens a file or a folder without reading it.
+        let opened: winapi_util::Handle = winapi_util::Handle::from_path_any(path)?;
+        let serial: u64 = winapi_util::file::information(&opened)?.volume_serial_number();
+        return Ok(format!("{serial:08x}"));
+    }
+
+    /// Other systems name a volume in other ways.
+    #[cfg(not(windows))]
+    fn volume_serial(
+        &self,
+        _path: &Path,
+    ) -> io::Result<String> {
+        return Err(io::Error::from(io::ErrorKind::Unsupported));
     }
 }
 

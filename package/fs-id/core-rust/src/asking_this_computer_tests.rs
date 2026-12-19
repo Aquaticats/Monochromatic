@@ -110,6 +110,37 @@ fn the_device_number_is_the_one_stat_prints() {
     }
 }
 
+/// The serial of a drive is the one WMI prints for it,
+/// which is what this package asked PowerShell for before it read the serial itself.
+#[cfg(windows)]
+#[test]
+fn the_volume_serial_is_the_one_wmi_prints() {
+    let folder: &Path = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let drive: String = crate::reading_command_output::windows_drive(&folder.to_string_lossy())
+        .expect("the package is on a drive");
+    let query: String = format!(
+        "(Get-CimInstance Win32_LogicalDisk -Filter \"DeviceID='{drive}'\").VolumeSerialNumber"
+    );
+    // `map(OsStr::new)` turns each word into the system's text form.
+    let printed: String = ThisComputer
+        .command_output(
+            "powershell.exe",
+            &[
+                "-NoLogo",
+                "-NoProfile",
+                "-NonInteractive",
+                "-Command",
+                &query,
+            ]
+            .map(OsStr::new),
+        )
+        .expect("PowerShell answers");
+    assert_eq!(
+        ThisComputer.volume_serial(folder).expect("the serial"),
+        printed.trim().to_lowercase()
+    );
+}
+
 /// A resolved path starts with its root or its drive,
 /// which on Windows means that the prefix is gone.
 #[test]
