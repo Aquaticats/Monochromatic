@@ -937,12 +937,7 @@ fn file_names_from_urls_are_safe_to_join_onto_a_directory() {
 fn execute_bits_are_restored_on_named_launchers_within_the_depth_limit() {
     let rig = Rig::new();
     let root = rig.scope.root.join("unpacked");
-    let deep = root
-        .join("a")
-        .join("b")
-        .join("c")
-        .join("d")
-        .join("tool");
+    let deep = root.join("a").join("b").join("c").join("d").join("tool");
     let shallow = root.join("a").join("tool");
     let too_deep = root
         .join("a")

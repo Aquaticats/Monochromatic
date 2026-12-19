@@ -363,11 +363,7 @@ fn score(
         return None;
     }
     let libc_matches: bool = says_musl == is_musl(platform);
-    return Some(
-        if libc_matches { 100 } else { 0 }
-            + cpu_points * 10
-            + format_score(&lower),
-    );
+    return Some(if libc_matches { 100 } else { 0 } + cpu_points * 10 + format_score(&lower));
 }
 
 /// What:

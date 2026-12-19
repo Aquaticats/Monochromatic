@@ -2253,10 +2253,7 @@ fn an_exact_github_pin_gains_a_new_platform_row_and_keeps_the_rows_it_held() {
                 old_artifact("linux-arm64-musl"),
             ),
             ("linux-x64".to_string(), old_artifact("linux-x64")),
-            (
-                "linux-x64-musl".to_string(),
-                old_artifact("linux-x64-musl"),
-            ),
+            ("linux-x64-musl".to_string(), old_artifact("linux-x64-musl")),
         ],
     };
     declaration.options.asset = Some("tool-*".to_string());
