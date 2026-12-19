@@ -101,6 +101,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64-musl.tar.gz",
           "sha256": "c59267a416546864ad3a7b9497c3d5b012114a7e944570524b15f71a407bd6ff"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-darwin-arm64.tar.gz",
+          "sha256": "b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747"
         }
       }
     },
@@ -1580,5 +1584,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:a01423ea1bf248e9784b7ffac5a2720dd42e313e896a75aabe60929e27a38f55"
+  "digest": "sha256:361aa25ea3420c4a356411760a3dc60165a3c2cc3364460fb87d9d8729f0b07a"
 }
