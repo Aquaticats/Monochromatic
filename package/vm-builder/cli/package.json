@@ -12,6 +12,59 @@
       "build-and-import": "dist/final/node/build-and-import.published.mjs"
     }
   },
+  "pants": {
+    "tasks": {
+      "run": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "flatpak",
+          "podman",
+          "sudo",
+          "virsh"
+        ]
+      },
+      "image:build": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "podman",
+          "sudo"
+        ]
+      },
+      "image:check": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "podman",
+          "sudo"
+        ]
+      },
+      "import": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "flatpak",
+          "sudo",
+          "virsh"
+        ]
+      },
+      "push": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "cosign",
+          "podman",
+          "sudo"
+        ]
+      }
+    }
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",
