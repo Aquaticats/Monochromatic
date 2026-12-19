@@ -25,7 +25,6 @@
     "@types/node": "catalog:"
   },
   "dependencies": {
-    "@monochromatic-dev/toml-edit-core": "workspace:*",
     "typescript": "catalog:"
   },
   "version": "0.0.143",
