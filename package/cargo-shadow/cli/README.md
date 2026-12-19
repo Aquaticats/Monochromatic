@@ -201,7 +201,8 @@ naming the database path and the condition or SQLite's words.
 A healthy or missing database,
 a held Cargo lock and a journal waiting for rollback print nothing.
 SQLite's `PRAGMA quick_check` report holds many rows in one value;
-every line that prints SQLite's words names the first row SQLite printed and how many more rows followed.
+every line that prints SQLite's words leaves SQLite's database heading out
+and names the first damage row SQLite printed and how many more damage rows followed.
 The removal line ends by saying that Cargo makes a fresh database on its next save.
 A closed standard error is ignored so writing the line cannot abort the shadow.
 

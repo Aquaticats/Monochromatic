@@ -261,12 +261,13 @@ fn damage_every_leaf_page_cell_pointer(path: &Path) {
 }
 
 /// What:
-/// `fn quick_check_first_row_and_more_rows(path: &Path) -> (String, usize)` reads SQLite's own quick-check report and
-/// returns its first line and the number of lines after it.
+/// `fn quick_check_first_damage_row_and_more_rows(path: &Path) -> (String, usize)` reads SQLite's own quick-check
+/// report and returns its first damage row and the number of damage rows after it.
 /// Why:
 /// The fixture's expected line is derived from what SQLite printed,
-/// not from a constant in the test.
-fn quick_check_first_row_and_more_rows(path: &Path) -> (String, usize) {
+/// not from a constant in the test,
+/// and SQLite's `*** ... ***` database heading describes no damage.
+fn quick_check_first_damage_row_and_more_rows(path: &Path) -> (String, usize) {
     // `open_with_flags` reads the fixture without writing a journal or changing its bytes.
     let connection: Connection = Connection::open_with_flags(
         path,
@@ -279,15 +280,26 @@ fn quick_check_first_row_and_more_rows(path: &Path) -> (String, usize) {
             return row.get(0);
         })
         .expect("read SQLite's quick-check report");
-    // `lines` iterates over the report's lines, which are the rows the shadow's line summarizes.
-    let mut lines = report.lines();
-    // `match` takes the first row and fails when SQLite returned an empty report.
-    let first_row: &str = match lines.next() {
+    // `first_damage` holds the first damage row once one appears, or remains absent until then.
+    let mut first_damage: Option<&str> = None;
+    let mut more_rows: usize = 0;
+    // `for` walks each report line and skips SQLite's `*** ... ***` database heading.
+    for line in report.lines() {
+        if line.starts_with("***") {
+            continue;
+        }
+        if first_damage.is_none() {
+            // `Some` wraps the first damage line as the present value.
+            first_damage = Some(line);
+        } else {
+            more_rows += 1;
+        }
+    }
+    // `match` returns the first damage row or fails when SQLite reported no damage row.
+    let first_row: &str = match first_damage {
         Some(found) => found,
-        None => panic!("SQLite's quick-check report held no row"),
+        None => panic!("SQLite's quick-check report held no damage row"),
     };
-    // `count` counts the remaining rows in the same single pass.
-    let more_rows: usize = lines.count();
     // `to_string` copies the borrowed first row into an owned String.
     return (first_row.to_string(), more_rows);
 }
@@ -450,10 +462,10 @@ fn removal_line_names_the_first_damaged_row_and_counts_the_rest() {
     write_healthy_database(&database_path);
     damage_every_leaf_page_cell_pointer(&database_path);
     write_empty_journal(&database_path);
-    let (first_row, more_rows) = quick_check_first_row_and_more_rows(&database_path);
+    let (first_row, more_rows) = quick_check_first_damage_row_and_more_rows(&database_path);
     assert!(
         more_rows > 1,
-        "the fixture SQLite report held too few rows after the first: {more_rows}"
+        "the fixture SQLite report held too few damage rows after the first: {more_rows}"
     );
 
     let outcome: GlobalCacheOutcome = repair(cargo_home);
@@ -462,15 +474,58 @@ fn removal_line_names_the_first_damaged_row_and_counts_the_rest() {
     assert_eq!(line.lines().count(), 1, "{line}");
     assert!(
         line.contains(&first_row),
-        "the line did not name SQLite's first row {first_row:?}: {line}"
+        "the line did not name SQLite's first damage row {first_row:?}: {line}"
     );
     assert!(
         line.contains(&format!("and {more_rows} more rows")),
-        "the line did not say how many rows followed the first ({more_rows}): {line}"
+        "the line did not say how many damage rows followed the first ({more_rows}): {line}"
+    );
+    assert!(
+        !line.contains("*** in database main ***"),
+        "the line named SQLite's heading instead of damage: {line}"
     );
     assert!(
         line.contains("Cargo makes a fresh database on its next save"),
         "the line did not say what happens next: {line}"
+    );
+}
+
+#[test]
+fn outcome_line_keeps_a_heading_only_report_and_a_single_damage_row_working() {
+    let database_path = PathBuf::from("/scratch/.global-cache");
+    let heading_only = GlobalCacheOutcome::Removed {
+        database_path: database_path.clone(),
+        reason: String::from("quick_check returned: *** in database main ***"),
+    };
+    let heading_line: String =
+        outcome_line(&heading_only).expect("a heading-only report prints one line");
+    assert!(
+        heading_line.contains("*** in database main ***"),
+        "{heading_line}"
+    );
+    assert!(
+        !heading_line.contains("more row"),
+        "a heading-only report claimed more rows: {heading_line}"
+    );
+
+    let one_row = GlobalCacheOutcome::Removed {
+        database_path,
+        reason: String::from(
+            "quick_check returned: *** in database main ***\nTree 7 page 7 cell 0: invalid page number 126",
+        ),
+    };
+    let one_row_line: String = outcome_line(&one_row).expect("one damage row prints one line");
+    assert!(
+        one_row_line.contains("Tree 7 page 7 cell 0: invalid page number 126"),
+        "{one_row_line}"
+    );
+    assert!(
+        !one_row_line.contains("*** in database main ***"),
+        "the one-row line kept SQLite's heading: {one_row_line}"
+    );
+    assert!(
+        !one_row_line.contains("more row"),
+        "one damage row claimed more rows: {one_row_line}"
     );
 }
 
