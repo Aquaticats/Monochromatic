@@ -823,7 +823,8 @@ reach 0 mismatched.
 Their declarations are committed:
 `package/music-player/android-app/package.json` marks `test:instrumented` and
 `test:instrumented:device` manual alongside the generator's manual
-`install`, `build:release` and `run:release` targets.
+`install`,
+`build:release` and `run:release` targets.
 
 - `package/linter/kotlin`:
   the generator emits its tasks and tags the Maven Central publish and
@@ -844,14 +845,19 @@ Their declarations are committed:
   which the Pants target omits;
   the detekt argument reads `src/main/kotlin` in `task.ts` and
   `./src/main/kotlin` from the expanded `{{config_root}}`;
-  and `verify:central`, which has no `task.ts` entry, hands over to `mise`,
+  and `verify:central`,
+  which has no `task.ts` entry,
+  hands over to `mise`,
   so its command and environment carry mise's variables.
   The environments also differ in every task:
   the task-run arm inherits the process environment,
-  adds `TASK_REPO_ROOT`, `TASK_PACKAGE_PATH`, `TASK_AVAILABLE_PROCESSORS`
-  and its node_modules `PATH`,
+  adds `TASK_REPO_ROOT`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_AVAILABLE_PROCESSORS` and its node_modules `PATH`,
   while the Pants target gets only its declared environment names plus
-  `MISE_CONFIG_ROOT`, `MISE_MONOREPO_ROOT`, `MISE_TASK_NAME`,
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
   `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and sometimes
   `_PANTS_SHIM_ROOT`.
 - `package/music-player/android-app`:
@@ -868,7 +874,8 @@ Their declarations are committed:
   `$TASK_REPO_ROOT/$TASK_PACKAGE_PATH/app/src`),
   the `mise` handover of `test:heading` with its `MISE_*` variables and
   `sh -o errexit -c` form,
-  and the same environment differences, with `usage_class` on
+  and the same environment differences,
+  with `usage_class` on
   `test:instrumented:device`.
   A rerun needs a generator that matches task-run's shell argv,
   Node prelude and `{{config_root}}` spelling,
