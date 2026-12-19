@@ -1039,6 +1039,63 @@ function taskPlacementsOf({
 }
 
 /**
+ Read a package's Pants declarations from its `package.json` `pants` table or,
+ for a package without a `package.json`, from a `pants-tasks.json` sidecar.
+
+ @param repoRoot - repository root
+
+ @param packagePath - repository-relative package path
+
+ @param manifest - parsed package.json, when present
+
+ @returns object carrying the `pants` table, empty when neither file declares one
+ */
+function declarationManifestOf({
+  repoRoot,
+  packagePath,
+  manifest,
+}: {
+  readonly repoRoot: string;
+  readonly packagePath: string;
+  readonly manifest?: { readonly pants?: unknown; };
+},): { readonly pants?: unknown } {
+  if (manifest !== undefined) {
+    return manifest;
+  }
+  /**
+   Sidecar declaration file of a package without a package.json.
+   */
+  const sidecarPath = join(
+    repoRoot,
+    packagePath,
+    'pants-tasks.json',
+  );
+  if (!existsSync(sidecarPath,)) {
+    return {};
+  }
+  /**
+   Parsed sidecar value.
+   */
+  let parsed: unknown = undefined;
+  try {
+    parsed = JSON.parse(readFileSync(
+      sidecarPath,
+      'utf8',
+    ),);
+  }
+  catch (error) {
+    throw new Error(
+      `${sidecarPath} is not valid JSON: ${String(error,)}`,
+      { cause: error, },
+    );
+  }
+  if (((typeof parsed) !== 'object') || (parsed === null)) {
+    throw new Error(`${sidecarPath} must hold a JSON object`,);
+  }
+  return { pants: parsed, };
+}
+
+/**
  Read each package's workspace dependency closure from package.json links.
 
  @param repoRoot - repository root
@@ -1187,10 +1244,18 @@ function packageInfosOf({
      */
     const manifest = manifests.get(packagePath,);
     /**
-     Task placements declared by this package's manifest.
+     Pants declarations from the package manifest or its sidecar.
      */
-    const taskPlacements = manifest === undefined ? {} : taskPlacementsOf({
-      manifest,
+    const declarationManifest = declarationManifestOf({
+      repoRoot,
+      packagePath,
+      ...(manifest === undefined ? {} : { manifest, }),
+    },);
+    /**
+     Task placements declared by this package's manifest or sidecar.
+     */
+    const taskPlacements = taskPlacementsOf({
+      manifest: declarationManifest,
       packagePath,
     },);
     /**
@@ -1218,13 +1283,11 @@ function packageInfosOf({
     /**
      Repository inputs the package manifest declares.
      */
-    const declaredInputs = manifest === undefined
-      ? []
-      : declaredInputsOf({
-        repoRoot,
-        manifest,
-        packagePath,
-      },);
+    const declaredInputs = declaredInputsOf({
+      repoRoot,
+      manifest: declarationManifest,
+      packagePath,
+    },);
     infos.set(
       packagePath,
       {

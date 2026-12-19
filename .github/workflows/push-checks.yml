@@ -709,6 +709,10 @@ jobs:
             //package/toml-edit/core.fuzz:fuzz -- --budget 3000
             //package/toml-edit/core.conformance:test:conformance
             //package/toml-edit/core.fuzz:fuzz:coverage
+          # Workflow-provided job token: the public release lookup reads it to stay above GitHub's unauthenticated IP
+          # rate limit. The token exists only in this workflow environment, never in .env.local.json, and the program
+          # never prints it.
+          GH_TOKEN: ${{ github.token }}
         run: node package/monorepo-task/core-exec/src/ci-push-checks-check-tasks.ts
       - name: record toml-edit-fuzz ci-push-checks-toml-edit-fuzz-v1
         if: ${{ !cancelled() && needs.quick.outputs.check-toml-edit-fuzz-record == 'on-success' && needs.quick.outputs.check-toml-edit-fuzz-runs == 'true' && steps.toml-edit-fuzz.outcome == 'success' }}

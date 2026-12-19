@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:23:27-05:00)
+### The coordinating session's open work (2026-12-18T22:51:29-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -222,13 +222,30 @@ Each is landed when it ends:
   and `kwin/key-helper`'s `sea` and `binary` leave an undeclared `key-helper-service` in the package;
   it routes them as the plan's step 1 and step 4 say
   and cuts both packages over.
-- `ci-setup-puts-pants-on-path-beside-task-run`,
-  started at about 22:17:
+- Landed at 22:45:20 as `6335257ec1c`,
+  no longer running,
+  `ci-setup-puts-pants-on-path-beside-task-run`:
   the first half of the plan's step 22,
-  Pants on `PATH` in `.github/actions/task-cli-setup/action.yml` with the task-run shims kept.
-  When it lands,
-  queue steps 24 and 25 (the publish and release workflows) for the packages already on Pants.
-  Steps 23 and later wait for the last package to be cut over:
+  the locked Pants (checked against its sha256) and `node_modules/.bin` on `PATH` in `.github/actions/task-cli-setup/action.yml`,
+  with the task-run shims kept.
+  `node_modules/.bin` is on `PATH` on this machine too,
+  and a generated target in the `workspace` environment spawns bare workspace tools such as `tsrs`.
+  The first push run after `6335257ec1c` shows the setup working in CI.
+- `release-workflows-call-pants-for-packages-already-on-it`,
+  queued at 22:46:
+  steps 24 and 25 for the publish and release workflows whose packages all have a `BUILD`,
+  never starting a release or publish run.
+- `toml-test-conformance-finds-its-release-past-the-rate-limit`,
+  queued at 22:42,
+  and `landing-lets-the-wrapper-rebuild-built-file-conflicts`,
+  queued at 22:45:
+  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` (around lines 166 to 195) refuses on its own conflict check
+  before the wrapper's merge can rebuild built files,
+  so at 22:44:01 the privileged batch's landing printed `NOT merged: conflicts`
+  with only the root `BUILD` and `sandbox-deps.json` conflicted.
+  Until it lands,
+  such a branch is sent back to merge `main`.
+- Steps 23 and later wait for the last package to be cut over:
   the push checks run every package's tasks through task-run,
   so moving them early would stop checking the packages still on it.
   Every package without a `BUILD` at 22:17 has an agent,
@@ -239,8 +256,14 @@ Each is landed when it ends:
   Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
   and a trial merge with the probe fix's branch conflicts there.
   Both agents were told at 22:08 that the probe fix's branch owns that file:
-  the probe fix covers the two commits' cases,
-  and this branch is sent back to merge `main` once the probe fix lands,
+  the probe fix covers the two commits' cases.
+  It ended at about 22:40 with its four packages (`firewall/ivpn-ipv6-rule-repair`,
+  `wg/cli-quicker`,
+  `wg/cli-quicker-exempt`,
+  `zfs/request-to-openzfs-kernel-device`) at 0 mismatched on their normal tasks,
+  and was sent back at 22:45 to merge `main` over the root generated files;
+  its two `compare.ts` commits stay,
+  and the probe fix reconciles them when it merges `main`,
 - `the-probe-compares-the-environment-a-task-is-defined-with`,
   started at about 20:51 without waiting for the runner comparison to land,
   since the hold prevented only a merge conflict in `src/compare.ts`.
@@ -378,7 +401,19 @@ Each is landed when it ends:
   no longer showed those nine,
   but still read `"lint-outcome": "failure"` on two missing line breaks in `doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`,
   which that page's writer added at 22:15:32 in `10cee2369e6`.
-  The first push run holding `10cee2369e6` decides task 1148.
+  Push run 50436827002,
+  at `3c9a73ebcf7`,
+  printed "The lint printed 321 finding(s),
+  none of them an error finding outside the exemptions,
+  so this check passes",
+  which closed task 1148.
+  That run was red on `"toml-edit-fuzz-outcome": "failure"` instead:
+  every task of the step passed except the conformance runner's release lookup,
+  which GitHub's release API refused with 403
+  (`package/toml-edit/core.conformance/src/runner-release.ts:329`,
+  a request with no credential);
+  the run before passed the same step.
+  `toml-test-conformance-finds-its-release-past-the-rate-limit` was queued for it at 22:42.
 - Landed at 20:34:44 as `f9ac5647af8`,
   no longer running,
   `pants-tasks-declare-the-environment-names-they-pass-through`:
@@ -11749,7 +11784,14 @@ Of what the run for `cbed1528019` named on 2026-12-17 this is left:
   the same night:
   "Sorry,
   changed my mind - the old issues must not be started before mise is completely removed.",
-  which replaced the answer "Start them after Pants wave 2");
+  which replaced the answer "Start them after Pants wave 2").
+  That hold covers every old review issue,
+  not only the numbered ones:
+  asked at 2026-12-18T22:51:20-05:00 whether the other ready-for-agent issues may fill free agent slots before Mise is removed
+  (for example 1618,
+  1649 and 1762),
+  the owner chose "Hold all old issues (Recommended)",
+  so free slots go to the Pants and Mise work;
   and the music player is still not released;
 - the lint of one workflow whose YAML anchors the linter cannot read
   (task `the-linter-reads-a-workflow-with-yaml-anchors`);

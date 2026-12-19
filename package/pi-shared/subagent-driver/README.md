@@ -8235,8 +8235,15 @@ A landing:
 
 1. Finds the one local branch whose name holds `find`,
    and reads the key the session's state files name it by from `--runs-folder` and `--state-folder`.
-2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts first;
-   on a conflict it prints `NOT merged: conflicts` and leaves `main` untouched.
+2. Asks `git merge-tree --write-tree --name-only main <branch>` for conflicts and prints them on the branch line,
+   but does not refuse on them:
+   only the wrapper's merge decides which conflicts it rebuilds as listed built files
+   (`monochromatic-git-policy-cli.config.jsonc`,
+   `builtFiles`).
+   A conflict that rebuilds lands;
+   any other conflict parks or aborts and is taken back,
+   prints `NOT merged: conflicts`
+   and leaves `main` untouched.
 3. Merges the branch into `main` in `--checkout-folder` with `--no-ff` and the settings' subject and body as messages,
    times the Git merge call alone,
    and prints `git merge alone took ... s with ... worktrees standing (issue 7013)`;
@@ -8298,9 +8305,11 @@ The command's unit tests are in `src/land-a-finished-branch-onto-main-one-at-a-t
 They run against a throwaway Git repository with its own `HOME`,
 `runs` and `state` folders,
 with stand-ins for `task-run`,
-`mise` and `gh`;
+`mise`,
+`gh` and a merge that rebuilds a conflicted built file;
 the real Git creates the merge and the worktree,
 and the tests cover a clean merge,
+a built-file conflict that reaches the merge and lands,
 a conflict,
 a red check,
 a check importing a workspace dependency after its package links are relinked,
