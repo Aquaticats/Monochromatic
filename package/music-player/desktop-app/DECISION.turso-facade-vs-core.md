@@ -12,8 +12,12 @@ so we leave it.
 Written so a future session does not re-run this investigation.
 Companion to the manifest-level audit at `doc/audit/turso-cargo-toml-0.6.1.md`.
 
-> Superseded on 2026-07-01 (`a9c6e8ff53`),
-> noted here on 2026-12-15:
+> Superseded on 2026-12-19: `package/music-player/truepeak-core` migrated off `turso`
+> and `tokio` onto synchronous `rusqlite` (`bundled` SQLite 3) with `std::sync` actor queues,
+> following `doc/planning/music-player-rusqlite-option-b-check-2026-12-19.md`.
+> This record is kept for historical measurements.
+>
+> Earlier note of 2026-12-15 (when `a9c6e8ff53` moved `turso` into `truepeak-core` on 2026-07-01):
 > the desktop app no longer declares `turso` itself.
 > `Cargo.toml` depends on `truepeak-core` by path with the `service` and `fingerprint` features,
 > and `truepeak-core`'s optional `service` feature brings `turso` (`Cargo.lock` locks it at 0.8.4).

@@ -1,29 +1,49 @@
 //! Mount helpers for the private Cargo namespace.
 //!
-//! Builds the tmpfs,
-//! overlay and bind mounts that give one Pi run a private package-cache lock
+//! Builds the tmpfs home view,
+//! copy-on-write registry and git overlays and bind mounts that give one Pi run a private package-cache lock
 //! while keeping Cargo's shared paths and build fingerprints unchanged.
 
 /// Process environment access for the private state and Cargo home paths.
 use std::env;
 /// NUL-terminated C strings and operating-system strings for mount arguments.
-use std::ffi::{CString, OsString};
-/// File-system operations for creating state and shared Cargo folders.
+use std::ffi::{
+    CString,
+    OsString,
+};
+/// File-system operations for creating the state and reading the shared Cargo home.
 use std::fs;
 /// Unix byte conversion for path strings handed to the kernel.
 use std::os::unix::ffi::OsStrExt;
 /// Borrowed and owned path types for mount targets.
-use std::path::{Path, PathBuf};
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 /// The environment variable holding the private Cargo state folder.
 use crate::private_build_home::PRIVATE_STATE_VARIABLE;
+/// Planning the top-level entries while the shared Cargo home is still visible.
+use crate::private_build_home_entry_plan::{
+    PlannedEntry,
+    configured_shared_build_top_level,
+    plan_view_entries,
+};
+/// Rules and file copies for the entries placed into the private Cargo home view.
+use crate::private_build_home_mount_entries::{
+    copy_shared_file,
+    make_private_directory,
+    make_private_empty_file,
+    make_private_symlink,
+    validate_overlay_option_path,
+};
 /// Selects the shared mounts that must be made private before mounting.
 use crate::private_build_home_mount_rows::mounts_to_make_private;
 
 /// What:
 /// `fn shared_cargo_home() -> Result<PathBuf, String>` names the Cargo home this command's environment uses.
 /// Why:
-/// The private namespace overlays and mounts inside that home so Cargo's paths and build fingerprints stay the same.
+/// The private namespace mounts a view over that home so Cargo's paths and build fingerprints stay the same.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -47,7 +67,6 @@ fn shared_cargo_home() -> Result<PathBuf, String> {
     }
 }
 
-
 /// What:
 /// `fn path_c_string(path: &Path) -> Result<CString, String>` converts a path to the bytes the kernel takes.
 /// Why:
@@ -67,13 +86,11 @@ fn path_c_string(path: &Path) -> Result<CString, String> {
     });
 }
 
-
 /// What:
 /// `fn mount_call(source, target, filesystem, flags, data) -> Result<(), String>` makes one mount syscall and names a
 /// failure with its operands.
 /// Why:
-/// The private view is made of tmpfs,
-/// overlay and bind mounts,
+/// The private view is made of tmpfs and overlay mounts,
 /// and a failure must say which mount failed without hiding the kernel's error.
 ///
 /// In TS you'd write (pseudocode):
@@ -130,29 +147,30 @@ fn mount_call(
     ));
 }
 
-
 /// What:
-/// `fn mount_bind(source: &Path, target: &Path) -> Result<(), String>` binds one file or folder over another.
+/// `fn mount_bind_tree(source: &Path, target: &Path) -> Result<(), String>` binds one folder and every mount below it
+/// over another folder.
 /// Why:
-/// The lock files and the shared paths are mounted with one bind call each.
+/// The shared Cargo home and its child mounts are locked in the new user namespace,
+/// so only a recursive bind can copy them into the private view.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function mountBind(source: string, target: string): void { /* mount(source, target, null, MS_BIND, null) */ }
+/// function mountBindTree(source: string, target: string): void { /* mount(source, target, null, MS_BIND | MS_REC, null) */ }
 /// ```
-fn mount_bind(
+fn mount_bind_tree(
     source: &Path,
     target: &Path,
 ) -> Result<(), String> {
     let source_c: CString = path_c_string(source)?;
     let target_c: CString = path_c_string(target)?;
-    // `null()` is the null pointer: a bind mount has no filesystem name or data.
+    // `MS_BIND | MS_REC` copies the mount tree; `null` supplies no filesystem name or data.
     let result: libc::c_int = unsafe {
         libc::mount(
             source_c.as_ptr(),
             target_c.as_ptr(),
             std::ptr::null(),
-            libc::MS_BIND,
+            libc::MS_BIND | libc::MS_REC,
             std::ptr::null(),
         )
     };
@@ -160,72 +178,96 @@ fn mount_bind(
         return Ok(());
     }
     return Err(format!(
-        "could not bind {} over {} for a private Cargo namespace: {}",
+        "could not recursively bind {} over {} for a private Cargo namespace: {}",
         source.display(),
         target.display(),
         std::io::Error::last_os_error()
     ));
 }
 
-
 /// What:
-/// `fn ensure_shared_target(path: &Path) -> Result<(), String>` makes sure a file Cargo would create already exists
-/// before the private file is bound over it.
+/// `fn detach_mount(path: &Path) -> Result<(), String>` lazily detaches one mount point with `MNT_DETACH`.
 /// Why:
-/// A bind mount needs its target to exist,
-/// and creating an empty lock or cache file in the shared home does not overwrite anything Cargo keeps there.
+/// The saved recursive bind of the shared Cargo home must not stay reachable inside the namespace once the private
+/// view is built;
+/// otherwise a namespaced program could write or delete shared files through it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function ensureSharedTarget(path: string): void {
-///   mkdirSync(dirname(path), { recursive: true });
-///   closeSync(openSync(path, 'a'));
-/// }
+/// function detachMount(path: string): void { /* umount2(path, MNT_DETACH) */ }
 /// ```
-fn ensure_shared_target(path: &Path) -> Result<(), String> {
-    if path.exists() {
+fn detach_mount(path: &Path) -> Result<(), String> {
+    let target_c: CString = path_c_string(path)?;
+    // `MNT_DETACH` removes the mount from this namespace lazily while every open reference stays valid.
+    let result: libc::c_int = unsafe { libc::umount2(target_c.as_ptr(), libc::MNT_DETACH) };
+    if result == 0 {
         return Ok(());
     }
-    if let Some(parent) = path.parent() {
-        fs::create_dir_all(parent).map_err(|error| {
-            return format!(
-                "could not make {} for a private Cargo namespace: {error}",
-                parent.display()
-            );
-        })?;
-    }
-    match fs::OpenOptions::new()
-        .write(true)
-        .create(true)
-        .truncate(false)
-        .open(path)
-    {
-        Ok(_) => return Ok(()),
-        Err(error) => {
-            return Err(format!(
-                "could not create the Cargo target {} for a private Cargo namespace: {error}",
-                path.display()
-            ));
-        }
-    }
+    return Err(format!(
+        "could not detach the saved shared Cargo home bind {} for a private Cargo namespace: {}",
+        path.display(),
+        std::io::Error::last_os_error()
+    ));
 }
 
+/// What:
+/// `fn mount_private_overlay(lower, target, state, label)` puts a copy-on-write overlay over one shared folder.
+/// Why:
+/// The shared registry and git trees must stay untouched,
+/// so writes go to upper and work folders inside the state tmpfs.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function mountPrivateOverlay(lower: string, target: string, state: string, label: string): void {
+///   const upper = join(state, `${label}-upper`);
+///   const work = join(state, `${label}-work`);
+///   mkdirSync(upper); mkdirSync(work);
+///   mount('overlay', target, 'overlay', 0, `lowerdir=${lower},upperdir=${upper},workdir=${work}`);
+/// }
+/// ```
+fn mount_private_overlay(
+    lower: &Path,
+    target: &Path,
+    state: &Path,
+    label: &str,
+) -> Result<(), String> {
+    validate_overlay_option_path(lower, "the overlay lower folder")?;
+    // `format!` builds the upper and work folder names from the fixed label.
+    let upper: PathBuf = state.join(format!("{label}-upper"));
+    let work: PathBuf = state.join(format!("{label}-work"));
+    make_private_directory(&upper)?;
+    make_private_directory(&work)?;
+    validate_overlay_option_path(&upper, "the overlay upper folder")?;
+    validate_overlay_option_path(&work, "the overlay work folder")?;
+    // `format!` builds the overlay's option text; the lower layer is the saved shared copy and writes go to the state.
+    let options: String = format!(
+        "lowerdir={},upperdir={},workdir={}",
+        lower.display(),
+        upper.display(),
+        work.display(),
+    );
+    return mount_call("overlay", target, "overlay", 0, &options);
+}
 
 /// What:
 /// `fn mount_private_view() -> Result<(), String>` builds the namespace's Cargo home view.
 /// Why:
-/// The lock files are private,
-/// the shared registry and git folders are copy-on-write overlays that upper layers receive any write offline Cargo
-/// makes,
-/// and the shared home's paths stay unchanged for build fingerprints.
+/// A private tmpfs home lets the lock files and SQLite database and rollback journal stay in private memory even when
+/// the shared Cargo home has locked child mounts,
+/// while shared directories are bound into it with copy-on-write overlays for registry and git and a live shared bind
+/// for build output,
+/// and the shared home's path stays unchanged for build fingerprints.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function mountPrivateView(): void {
 ///   mount('tmpfs', state, 'tmpfs', 0, 'mode=700');
-///   mount('overlay', join(cargoHome, 'registry'), 'overlay', 0, overlayOptions);
-///   mount('overlay', join(cargoHome, 'git'), 'overlay', 0, overlayOptions);
-///   bind(join(state, 'package-cache'), join(cargoHome, '.package-cache'));
+///   rbind(shared, join(state, 'shared-source'));
+///   const planned = planViewEntries(shared, join(state, 'shared-source'), join(state, 'staged-files'));
+///   mount('tmpfs', shared, 'tmpfs', 0, 'mode=700');
+///   makePrivateFiles(shared);
+///   placePlannedEntries(shared, state, planned);
+///   umount2(join(state, 'shared-source'), MNT_DETACH);
 /// }
 /// ```
 pub(super) fn mount_private_view() -> Result<(), String> {
@@ -237,130 +279,110 @@ pub(super) fn mount_private_view() -> Result<(), String> {
         ));
     }
     let state: PathBuf = PathBuf::from(state_text);
-    let shared: PathBuf = shared_cargo_home()?;
-    let shared_registry: PathBuf = shared.join("registry");
-    let shared_git: PathBuf = shared.join("git");
-    let shared_package_cache: PathBuf = shared.join(".package-cache");
-    let shared_package_cache_mutate: PathBuf = shared.join(".package-cache-mutate");
-    let shared_global_cache: PathBuf = shared.join(".global-cache");
+    validate_overlay_option_path(&state, "the private Cargo state folder")?;
+    let requested_shared: PathBuf = shared_cargo_home()?;
+    fs::create_dir_all(&requested_shared).map_err(|error| {
+        return format!(
+            "could not make the shared Cargo home {}: {error}",
+            requested_shared.display()
+        );
+    })?;
+    // `canonicalize` resolves a linked Cargo home path so mounts over it cover the folder Cargo actually reads.
+    let shared: PathBuf = fs::canonicalize(&requested_shared).map_err(|error| {
+        return format!(
+            "could not resolve the shared Cargo home {} for a private Cargo namespace: {error}",
+            requested_shared.display()
+        );
+    })?;
+    // A configured build folder under the shared home that does not exist yet is created before the view is planned,
+    // so Cargo's build output reaches the shared folder rather than disappearing in the private tmpfs.
+    if let Some(top_level) = configured_shared_build_top_level(&shared) {
+        let build_folder: PathBuf = shared.join(&top_level);
+        if fs::symlink_metadata(&build_folder).is_err() {
+            fs::create_dir_all(&build_folder).map_err(|error| {
+                return format!(
+                    "could not make {} in the shared Cargo home for the configured build directory: {error}",
+                    build_folder.display()
+                );
+            })?;
+        }
+    }
 
     let mountinfo: String = fs::read_to_string("/proc/self/mountinfo").map_err(|error| {
         return format!(
             "could not read /proc/self/mountinfo for a private Cargo namespace: {error}"
         );
     })?;
-    let targets: [&Path; 6] = [
-        &state,
-        &shared_registry,
-        &shared_git,
-        &shared_package_cache,
-        &shared_package_cache_mutate,
-        &shared_global_cache,
-    ];
+    let targets: [&Path; 2] = [&state, &shared];
     let private_mounts: Vec<PathBuf> = mounts_to_make_private(&targets, &mountinfo);
     make_mounts_private(&private_mounts)?;
 
-    fs::create_dir_all(&state).map_err(|error| {
-        return format!(
-            "could not make the private Cargo state folder {}: {error}",
-            state.display()
-        );
-    })?;
+    make_private_directory(&state)?;
     mount_call("tmpfs", &state, "tmpfs", 0, "mode=700")?;
-
-    // PathBuf joins an owned path for each of the overlay's upper and work folders.
-    let registry_upper: PathBuf = state.join("registry-upper");
-    let registry_work: PathBuf = state.join("registry-work");
-    let git_upper: PathBuf = state.join("git-upper");
-    let git_work: PathBuf = state.join("git-work");
-    for folder in [&registry_upper, &registry_work, &git_upper, &git_work] {
-        fs::create_dir_all(folder).map_err(|error| {
-            return format!(
-                "could not make {} in the private Cargo namespace: {error}",
-                folder.display()
-            );
-        })?;
-    }
-    let package_cache: PathBuf = state.join("package-cache");
-    let package_cache_mutate: PathBuf = state.join("package-cache-mutate");
-    let global_cache: PathBuf = state.join("global-cache");
-    for file in [&package_cache, &package_cache_mutate, &global_cache] {
-        // .truncate(false) keeps an existing private file's bytes; these are newly made empty files.
-        fs::OpenOptions::new()
-            .write(true)
-            .create(true)
-            .truncate(false)
-            .open(file)
-            .map_err(|error| {
-                return format!(
-                    "could not make {} in the private Cargo namespace: {error}",
-                    file.display()
-                );
-            })?;
+    let source: PathBuf = state.join("shared-source");
+    make_private_directory(&source)?;
+    // What:     Save a recursive bind of the shared Cargo home inside the state tmpfs.
+    // Why:      A recursive bind loads the locked child mounts into a copy the new user namespace may read and bind,
+    //           before the private tmpfs home hides them.
+    // Gotcha:   This saved copy is detached once the private view is placed, so no namespaced path can reach the
+    //           shared home through it.
+    mount_bind_tree(&shared, &source)?;
+    let staging: PathBuf = state.join("staged-files");
+    let planned: Vec<PlannedEntry> = plan_view_entries(&shared, &source, &staging)?;
+    mount_call("tmpfs", &shared, "tmpfs", 0, "mode=700")?;
+    for name in [".package-cache", ".package-cache-mutate", ".global-cache"] {
+        make_private_empty_file(&shared.join(name))?;
     }
 
-    fs::create_dir_all(&shared).map_err(|error| {
-        return format!(
-            "could not make the shared Cargo home {}: {error}",
-            shared.display()
-        );
-    })?;
-    for folder in [&shared_registry, &shared_git] {
-        fs::create_dir_all(folder).map_err(|error| {
-            return format!(
-                "could not make {} in the shared Cargo home: {error}",
-                folder.display()
-            );
-        })?;
+    for entry in planned {
+        match entry {
+            PlannedEntry::CopyFile {
+                name,
+                staged,
+            } => {
+                let target_path: PathBuf = shared.join(&name);
+                let metadata: fs::Metadata = fs::metadata(&staged).map_err(|error| {
+                    return format!(
+                        "could not read the staged Cargo home file {} for a private Cargo namespace: {error}",
+                        staged.display()
+                    );
+                })?;
+                copy_shared_file(&staged, &target_path, &metadata)?;
+            }
+            PlannedEntry::Symlink {
+                name,
+                target,
+            } => {
+                make_private_symlink(&target, &shared.join(&name))?;
+            }
+            PlannedEntry::Directory {
+                name,
+                source: entry_source,
+                overlay,
+            } => {
+                let target_path: PathBuf = shared.join(&name);
+                make_private_directory(&target_path)?;
+                if overlay {
+                    let name_text: String = name.to_string_lossy().to_string();
+                    mount_private_overlay(&entry_source, &target_path, &state, &name_text)?;
+                } else {
+                    mount_bind_tree(&entry_source, &target_path)?;
+                }
+            }
+        }
     }
-
-    // What:     Bind each shared folder onto a copy of its own mount before overlaying it.
-    // Why:      Mounted directly over the shared mount, the kernel creates the overlay's parent as a new mount in the
-    //           parent's peer group, which could propagate to the host when that parent is shared.
-    // Gotcha:   MS_BIND | MS_REC copies the mount tree, so the overlay's lower layer is the private copy.
-    let bind_tree: libc::c_ulong = libc::MS_BIND | libc::MS_REC;
-    let registry_text: String = shared_registry.to_string_lossy().to_string();
-    let git_text: String = shared_git.to_string_lossy().to_string();
-    mount_call(&registry_text, &shared_registry, "overlay", bind_tree, "")?;
-    mount_call(&git_text, &shared_git, "overlay", bind_tree, "")?;
-
-    // format! builds the overlay's option text; the lower layer is the private copy and writes go to the state.
-    let registry_options: String = format!(
-        "lowerdir={},upperdir={},workdir={}",
-        shared_registry.display(),
-        registry_upper.display(),
-        registry_work.display(),
-    );
-    mount_call("overlay", &shared_registry, "overlay", 0, &registry_options)?;
-    let git_options: String = format!(
-        "lowerdir={},upperdir={},workdir={}",
-        shared_git.display(),
-        git_upper.display(),
-        git_work.display(),
-    );
-    mount_call("overlay", &shared_git, "overlay", 0, &git_options)?;
-
-    for target in [
-        &shared_package_cache,
-        &shared_package_cache_mutate,
-        &shared_global_cache,
-    ] {
-        ensure_shared_target(target)?;
-    }
-    mount_bind(&package_cache, &shared_package_cache)?;
-    mount_bind(&package_cache_mutate, &shared_package_cache_mutate)?;
-    mount_bind(&global_cache, &shared_global_cache)?;
+    detach_mount(&source)?;
     return Ok(());
 }
-
 
 /// What:
 /// `fn make_mounts_private(mounts: &[PathBuf]) -> Result<(), String>` calls `libc::mount` with `MS_PRIVATE` on each
 /// mount,
 /// just that mount and none below it.
 /// Why:
-/// A new mount namespace inherits shared peer-group membership;
-/// a mount made without first privatizing its exact holder reaches every shared peer on the host.
+/// A user namespace normally receives inherited shared mounts as slaves,
+/// which receive host events and send none back;
+/// this defensive call still makes any holder that mountinfo reports as shared private before mounting.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

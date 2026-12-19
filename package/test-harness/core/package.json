@@ -3,7 +3,7 @@
   "name": "@monochromatic-dev/test-harness-core",
   "description": "Test harness with Jest-style expect over chai, sinon sandbox with dispose, and concurrent describe/it runner.",
   "type": "module",
-  "version": "0.0.58",
+  "version": "0.0.59",
   "private": false,
   "module": "dist/final/neutral/index.mjs",
   "exports": {
@@ -65,7 +65,13 @@
   "pants": {
     "tasks": {
       "test:browser": {
-        "manual": true
+        "manual": true,
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
+        ]
       }
     }
   },

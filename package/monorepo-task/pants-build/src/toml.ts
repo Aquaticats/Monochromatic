@@ -27,6 +27,10 @@ import {
   parseTOML,
 } from '@monochromatic-dev/toml-edit-core/ts';
 
+import {
+  NOT_A_GIT_CHECKOUT,
+  type TrackedPaths,
+} from './tracked-files.ts';
 import type {
   TaskDefinition,
   TomlTable,
@@ -325,9 +329,9 @@ export function tasksOf({
 }
 
 /**
- List active package directories that have a `mise.toml`.
+ List active package directories whose `mise.toml` Git tracks.
 
- @param repoRoot - absolute repository root
+ @param input - repository root, or repository root and tracked paths from Git
 
  @returns sorted repository-relative package paths
 
@@ -336,15 +340,58 @@ export function tasksOf({
  activePackages('/repo').includes('package/logger/core');
  ```
  */
-export function activePackages(repoRoot: string): string[] {
+export function activePackages(
+  input: string | {
+    readonly repoRoot: string;
+    readonly trackedPaths: TrackedPaths;
+  },
+): string[] {
   /**
-   PackageRoot value computed for this task.
+   Absolute repository root.
    */
-  const packageRoot = `${repoRoot}/package`;
+  const repoRoot = (typeof input) === 'string' ? input : input.repoRoot;
+  /**
+   Tracked paths from Git, or the sentinel outside a Git checkout.
+   */
+  const trackedPaths = (typeof input) === 'string' ? NOT_A_GIT_CHECKOUT : input.trackedPaths;
   /**
    Out value computed for this task.
    */
   const out: string[] = [];
+  if (trackedPaths !== NOT_A_GIT_CHECKOUT) {
+    /**
+     Package paths with a tracked mise task file.
+     */
+    const packages = new Set<string>();
+    for (const path of trackedPaths) {
+      /**
+       Path segments of the tracked file.
+       */
+      const segments = path.split('/',);
+      /**
+       Path segments as named components.
+       */
+      const [root, category, name, taskFile,] = segments;
+      if (segments.length !== 4) {
+        continue;
+      }
+      if (root !== 'package') {
+        continue;
+      }
+      if (taskFile !== 'mise.toml') {
+        continue;
+      }
+      if ((category === undefined) || (name === undefined)) {
+        continue;
+      }
+      packages.add(`package/${category}/${name}`,);
+    }
+    return [...packages].sort();
+  }
+  /**
+   PackageRoot value computed for this task.
+   */
+  const packageRoot = `${repoRoot}/package`;
   for (const category of readdirSync(packageRoot,)) {
     /**
      CategoryPath value computed for this task.

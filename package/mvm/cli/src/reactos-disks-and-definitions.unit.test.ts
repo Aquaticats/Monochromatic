@@ -26,6 +26,9 @@ import {
   diskBusOf,
   domainXml,
   NO_BACKING_FILE,
+  pciAddress,
+  REACTOS_MEMORY_MIB,
+  REACTOS_PCI_SLOTS,
   qcow2BackingFileName,
   reactosInstallTemplateDefinition,
   reactosVerifyTemplateDefinition,
@@ -85,6 +88,50 @@ await describe({
             expect(xml,).toContain('<target dev="sda" bus="sata" />',);
             expect(xml,).toContain('<serial type="pty">',);
             expect(xml,).toContain('freePageReporting="on"',);
+          },
+        },),
+      ],
+    },),
+    describe({
+      name: 'the PCI slots of a ReactOS guest',
+      children: [
+        it({
+          name: 'puts each device in the slot its template was proven in',
+          fn: async () => {
+            const xml = domainXml({ diskBus: diskBusOf('reactos',), diskPath: '/d.qcow2', name: 'ros', osFamily: 'reactos', },);
+            for (const slot of Object.values(REACTOS_PCI_SLOTS,)) {
+              expect(xml,).toContain(pciAddress(slot,),);
+            }
+          },
+        },),
+        ...([
+          { network: 'none', screen: 'on', },
+          { network: 'user', screen: 'off', },
+          { network: 'none', screen: 'off', },
+        ] as const).map(function keepsTheAgentsSlot({ network, screen, },) {
+          return it({
+            name: `keeps the agent's controller in its slot with network ${network} and screen ${screen}`,
+            fn: async () => {
+              const xml = domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', name: 'ros', network, osFamily: 'reactos', screen, },);
+              expect(xml,).toContain(`<controller type="virtio-serial" index="0">${pciAddress(REACTOS_PCI_SLOTS.virtioSerial,)}</controller>`,);
+              expect(xml,).toContain(`<controller type="sata" index="0">${pciAddress(REACTOS_PCI_SLOTS.sata,)}</controller>`,);
+            },
+          },);
+        },),
+        it({
+          name: 'gives a ReactOS guest of 3 GiB the tablet, and one of more none',
+          fn: async () => {
+            expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', memoryMiB: REACTOS_MEMORY_MIB, name: 'r3', osFamily: 'reactos', },),).toContain('tablet',);
+            expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', memoryMiB: REACTOS_MEMORY_MIB + 1, name: 'r8', osFamily: 'reactos', },),).not.toContain('tablet',);
+            expect(reactosVerifyTemplateDefinition({ diskPath: '/p.qcow2', name: 'bake', },),).toContain('tablet',);
+          },
+        },),
+        it({
+          name: 'leaves the install machine and every other family where libvirt places them',
+          fn: async () => {
+            expect(reactosInstallTemplateDefinition({ bootIsoPath: '/b.iso', diskPath: '/d.qcow2', firstLogonIsoPath: '/f.iso', name: 'bake', },),).not.toContain('<address type="pci"',);
+            expect(domainXml({ diskPath: '/d.qcow2', name: 'l', screen: 'on', },),).not.toContain('<address type="pci"',);
+            expect(domainXml({ diskBus: 'sata', diskPath: '/d.qcow2', name: 'w', osFamily: 'windows', },),).not.toContain('<address type="pci"',);
           },
         },),
       ],

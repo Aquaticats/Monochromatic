@@ -188,6 +188,10 @@ export type TaskPlacement = {
    Environment variable names the task declares for passthrough.
    */
   readonly env: readonly string[];
+  /**
+   Package-relative paths or globs the task writes in the checkout.
+   */
+  readonly outputs: readonly string[];
 };
 
 /**
@@ -220,7 +224,7 @@ export type PackageInfo = {
    */
   readonly workspaceDeps: readonly string[];
   /**
-   Top-level package entries as workspace-invalidation globs, excluding
+   Top-level tracked package entries as workspace-invalidation globs, excluding
    build output folders and node_modules.
    */
   readonly entries: readonly string[];
@@ -240,6 +244,10 @@ export type PackageInfo = {
    Task placements declared by the package manifest, keyed by mise task name.
    */
   readonly taskPlacements: Readonly<Record<string, TaskPlacement>>;
+  /**
+   Package-relative outputs declared by every task of this package.
+   */
+  readonly taskOutputs: readonly string[];
 };
 
 /**
@@ -263,7 +271,7 @@ export type SandboxConfig = {
    */
   readonly setupPath: string;
   /**
-   Existing root configuration files every task reads.
+   Tracked root configuration files every task reads.
    */
   readonly extras: readonly string[];
   /**

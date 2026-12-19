@@ -12,27 +12,27 @@ in pieces (the decision record,
 "Building it").
 
 - Piece one,
-  the plain-word call by path,
-  narrowed on 2026-12-19 to that one task (rule `A1T`):
-  Pi writer `pi-rust-cli-fy-piece-1`,
-  run folder `~/temp/agent/pi-runs/rust-cli-fy-piece-1`,
-  worktree `.claude/worktrees/pi-rust-cli-fy` on `feat/fy-cli-rust`.
-  It codes against `cargo_metadata` but leaves `rust-catalog.toml` alone;
-  when the vetting of `cargo_metadata` is merged into `main`,
-  tell it through `~/temp/agent/pi-runs/rust-cli-fy-piece-1/inbox/` to merge `main`,
-  or what to use instead if the vetting refused it.
-  When it ends:
-  Claude Sonnet reviews it as a gate,
-  findings go back to the same session,
-  then it merges into `main`.
-- Vetting `cargo_metadata`:
-  Pi writer `pi-vet-cargo-metadata`,
-  worktree `.claude/worktrees/pi-vet-cargo-metadata` on `chore/rust-catalog-add-cargo-metadata`.
-- Vetting `rustdoc-types`:
-  Pi writer `pi-vet-rustdoc-types`,
-  worktree `.claude/worktrees/pi-vet-rustdoc-types` on `chore/rust-catalog-add-rustdoc-types`.
-- Finding a crate by bare name across the repository (answer 7):
-  a fresh agent once piece one is merged.
+  the plain-word call,
+  is merged into `main` (`d88f1281ac5`) after a gate review on Claude Sonnet and a round that answered it.
+- The repository-wide name search is merged into `main` (`a5528eb3fcc`) after its gate review and a fix round.
+- `--list` is merged into `main` (`f96a8ac9cc1`) after its gate review and a fix round.
+- `--expr` (`feat/fy-cli-rust-expr`,
+  worktree `.claude/worktrees/pi-rust-cli-fy-expr`) is in its third round,
+  answering a second gate review (colour,
+  JSON diagnostics,
+  warnings on generated code,
+  the stable-Cargo message);
+  it merges after.
+  Gate review reports for every round are in `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/`.
+- Async calls (answer 5) start once `--expr` is merged,
+  since both change the generated program's template.
+- `cargo_metadata` and `rustdoc-types` are vetted
+  (`doc/audit/tech-cargo-metadata-vet-2026-12-19.md` on `chore/rust-catalog-add-cargo-metadata`,
+  `doc/audit/tech-rustdoc-types-0-61-0-vet-2026-12-19.md` and its catalog entry on `chore/rust-catalog-add-rustdoc-types`).
+  `rust-catalog.toml` sets `catalogPrune = true`,
+  so a catalog entry lands only with the crate that uses it:
+  piece one merges the first branch and adds `cargo_metadata` (told through its inbox),
+  piece three merges the second.
 - Piece two,
   `--expr` and async functions (answers 2 and 5),
   and piece three,
@@ -50,17 +50,50 @@ and Cargo made a healthy one.
 A copy of the damaged file is in `~/temp/agent/cargo-global-cache-repair-2026-12-19/keep/`
 (it lists what this machine downloaded,
 so it stays out of the repository).
+A first attempt built a separate package (`1dd9902e072` on `feat/cargo-home-global-cache-repair`);
+the owner:
+"What?
+NO!
+It shouldn't be its own package!"
+and "We have cargo shadow."
+Delete that branch once the `cargo-shadow` change is merged.
 
-- Pi writer `pi-cargo-global-cache-repair`,
-  run folder `~/temp/agent/pi-runs/cargo-global-cache-repair-1`,
-  brief `~/temp/agent/fs-id-cli-and-rust-cli-fy-briefs-2026-12-19/cargo-global-cache-repair.md`,
-  worktree `.claude/worktrees/pi-cargo-global-cache-repair` on `feat/cargo-home-global-cache-repair`,
-  builds a package whose unit deletes the database when SQLite reports it damaged.
-- Narrowed on 2026-12-19 to the package alone (rule `A1T`);
-  the troubleshooting record for the Cargo symptom goes to a fresh agent once the package is merged.
-- When it ends:
-  review it,
-  merge it,
-  then install and start its unit on this machine
-  (the run may not),
-  and check it on a disposable Cargo home with a damaged database before trusting it on the real one.
+- The repair in `cargo-shadow` is on `fix/cargo-shadow-damaged-global-cache`
+  (worktree `.claude/worktrees/pi-cargo-shadow-damaged-global-cache`).
+  Its gate review found that its read-write retry deletes a healthy database beside a foreign journal,
+  that it takes Cargo's locks on every command,
+  and that it can stop cargo;
+  the same session answered it (`3ebbe46cdf8`).
+  A second gate review found a flaky test and a journal rule that hides damage;
+  the same session answers that as `pi-cargo-shadow-damaged-global-cache-review-fixes-2`.
+- A cause in `cargo-shadow` itself,
+  reproduced on disposable Cargo homes
+  (`package/cargo-shadow/cli/doc/the-private-cargo-namespace-writes-its-global-cache-journal-into-the-shared-cargo-home-2026-12-19.md`,
+  `6af2f668edb`):
+  the private namespace binds `.global-cache` but not its folder,
+  so SQLite writes `.global-cache-journal` into the shared Cargo home,
+  and an outside Cargo rolls it into the shared database.
+  Whether it caused the damage of 2026-12-19 is not proven.
+  The fix is merged into `main` (`43549d4ae5d`) after three gate reviews:
+  each namespaced build gets a private tmpfs Cargo home holding binds of the shared entries,
+  so the database and its journal stay private;
+  1,681 `cargo-shadow` tests,
+  `clippy` and `rustfmt` pass.
+  Both `cargo-shadow` changes reach this machine only through a release:
+  a version bump of `package/cargo-shadow/cli/Cargo.toml` on `main` makes `.github/workflows/cargo-publish.yml` publish to crates.io.
+  Publishing leaves this repository,
+  so it waits for the owner's yes once the repair is merged too.
+- `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
+  so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
+  every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.
+
+## The daily update dropped a catalog entry during a merge
+
+At 2026-12-19T06:25:59Z the running daily update tightened and synced `rust-catalog.toml` in the main checkout while the merge of piece one landed,
+and removed the `cargo_metadata` entry the merge added;
+`file-enforcer check` failed until the line was put back by hand at about 06:27Z.
+It is recorded in `doc/troubleshooting/git-wrapper-merge-during-daily-update-drops-catalog-entry.md` (`688db075aa6`)
+and filed as issue 7054 for the Git wrapper,
+where rule `NHW` places the fix and whose session takes open issues naming it.
+That daily-update run then ended as `failed` (`systemctl --user show toolchain-daily-update.service`);
+its `sync:files` step had failed on the dropped entry.

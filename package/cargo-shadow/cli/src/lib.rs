@@ -47,6 +47,12 @@ pub mod global_cache_repair;
 /// Mount helpers for the private Cargo namespace (split out of the private build home module).
 pub(crate) mod private_build_home_mount_calls;
 
+/// Entry rules and file copies for the private Cargo home view (split out of the mount calls module).
+pub(crate) mod private_build_home_mount_entries;
+
+/// Planning the top-level entries of the private Cargo home view while the shared home is visible.
+pub(crate) mod private_build_home_entry_plan;
+
 /// Reading and selecting the mounts a private Cargo namespace makes private (split out of the private build home module).
 pub(crate) mod private_build_home_mount_rows;
 

@@ -1,0 +1,364 @@
+//! What:
+//!     Fixtures and helpers shared by the rust-cli-fy integration tests.
+//! Why:
+//!     Every real call needs a disposable crate with a lockfile and a way to start the built command.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! export function makeStandaloneCrate(...): TempDir;
+//! export function runTool(cwd: string, args: string[]): SpawnSyncReturns<string>;
+//! ```
+#![allow(dead_code)] // Each test binary includes this module whole and uses the part it needs.
+
+/// What:
+///     `fs` writes fixture manifests and sources and creates fixture folders.
+/// Why:
+///     Each test writes its own crates and leaves no fixture behind on failure.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdirSync, writeFileSync } from 'node:fs';
+/// ```
+use std::fs;
+/// What:
+///     `Path` is a borrowed path and `PathBuf` owns one.
+/// Why:
+///     Fixture paths are passed to the tool and joined with file names.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Plain strings.
+/// ```
+use std::path::{
+    Path,
+    PathBuf,
+};
+/// What:
+///     `Command` starts the built tool or Cargo,
+///     and `Output` holds the captured stdout,
+///     stderr and status.
+/// Why:
+///     The tests are real invocations of the built command.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { spawnSync } from 'node:child_process';
+/// ```
+use std::process::{
+    Command,
+    Output,
+};
+/// What:
+///     `TempDir` and `Builder` create a temporary folder with a chosen prefix.
+///     Its sibling `TempDir::new` chooses no prefix,
+///     so a leak is harder to identify.
+/// Why:
+///     Fixture folders live under Cargo's test temporary directory and are removed on drop.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { mkdtempSync } from 'node:fs';
+/// ```
+use tempfile::{
+    Builder,
+    TempDir,
+};
+
+/// What:
+///     The path Cargo gives the test binary of this crate for the freshly built `rust-cli-fy` program.
+/// Why:
+///     It names the binary of this build,
+///     whatever the profile and platform.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const BIN = process.env.CARGO_BIN_EXE_rust_cli_fy!;
+/// ```
+pub(crate) const BIN: &str = env!("CARGO_BIN_EXE_rust-cli-fy");
+/// What:
+///     The exit status a successful program returns.
+/// Why:
+///     Tests state the exact expected status instead of only checking success.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const SUCCESS_STATUS = 0;
+/// ```
+pub(crate) const SUCCESS_STATUS: i32 = 0;
+/// What:
+///     The exit status a tool or returned error uses.
+/// Why:
+///     Returned `Err` and tool failures must end with this exact status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FAILURE_STATUS = 1;
+/// ```
+pub(crate) const FAILURE_STATUS: i32 = 1;
+
+/// What:
+///     Creates a disposable folder under Cargo's test temporary directory.
+/// Why:
+///     Every fixture gets a folder of its own that is removed even when an assertion fails.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function fixtureFolder(label: string): TempDir {
+///   return mkdtempSync(join(CARGO_TARGET_TMPDIR, `rust-cli-fy-${label}-`));
+/// }
+/// ```
+pub(crate) fn fixture_folder(label: &str) -> TempDir {
+    let prefix: String = format!("rust-cli-fy-{label}-");
+    // `tempdir_in` makes the folder under Cargo's test build directory and deletes it on drop.
+    return Builder::new()
+        .prefix(&prefix)
+        .tempdir_in(env!("CARGO_TARGET_TMPDIR"))
+        .expect("make the fixture folder");
+}
+
+/// What:
+///     Writes a standalone library crate's manifest and source and generates its Cargo.lock.
+/// Why:
+///     The tests need real Cargo packages whose package or library names can differ.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeStandaloneCrate(label: string, packageName: string, libName: string | undefined, source: string): TempDir
+/// ```
+pub(crate) fn make_standalone_crate(
+    label: &str,
+    package_name: &str,
+    library_name: Option<&str>,
+    source: &str,
+) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    // Create the crate in the disposable fixture folder.
+    make_standalone_crate_at(folder.path(), package_name, library_name, source);
+    return folder;
+}
+
+/// What:
+///     Writes a standalone library crate's manifest and source at a chosen folder and generates its lock.
+/// Why:
+///     Controls for unusual folder names and crate config need a chosen crate directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeStandaloneCrateAt(folder: string, packageName: string, libName: string | undefined, source: string): string
+/// ```
+pub(crate) fn make_standalone_crate_at(
+    folder: &Path,
+    package_name: &str,
+    library_name: Option<&str>,
+    source: &str,
+) -> PathBuf {
+    fs::create_dir_all(folder).expect("create the fixture crate folder");
+    let library_section: String = match library_name {
+        Some(name) => format!("\n[lib]\nname = \"{name}\"\n"),
+        None => String::new(),
+    };
+    let manifest: String = format!(
+        "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n{library_section}"
+    );
+    let manifest_path: PathBuf = folder.join("Cargo.toml");
+    fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
+    fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
+    fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
+    generate_lockfile(&manifest_path);
+    return manifest_path;
+}
+
+/// What:
+///     Writes a fixture crate with only a binary target and its Cargo.lock.
+/// Why:
+///     The tool must refuse a package whose library target is absent.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeBinaryOnlyCrate(label: string): TempDir
+/// ```
+pub(crate) fn make_binary_only_crate(label: &str) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    let manifest: String = String::from(
+        "[package]\nname = \"binary-only\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n",
+    );
+    fs::write(folder.path().join("Cargo.toml"), manifest).expect("write the fixture Cargo.toml");
+    fs::create_dir_all(folder.path().join("src")).expect("create the fixture src folder");
+    fs::write(folder.path().join("src/main.rs"), "fn main() {}\n")
+        .expect("write the fixture binary source");
+    generate_lockfile(&folder.path().join("Cargo.toml"));
+    return folder;
+}
+
+/// What:
+///     Writes a fixture workspace with one member library crate and generates its root Cargo.lock.
+/// Why:
+///     A bare package name is found only through Cargo metadata of the current workspace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeWorkspaceWithMember(label: string, packageName: string, source: string): TempDir
+/// ```
+pub(crate) fn make_workspace_with_member(
+    label: &str,
+    package_name: &str,
+    source: &str,
+) -> TempDir {
+    return make_workspace_with_members(label, &[(package_name, source)]);
+}
+
+/// What:
+///     Writes a fixture workspace with named member library crates and generates its root Cargo.lock.
+/// Why:
+///     Controls for workspace lookup,
+///     unique member binaries and concurrent member calls need several members.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeWorkspaceWithMembers(label: string, members: [name: string, source: string][]): TempDir
+/// ```
+pub(crate) fn make_workspace_with_members(
+    label: &str,
+    members: &[(&str, &str)],
+) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    let mut member_names: Vec<String> = Vec::new();
+    for (name, _) in members {
+        member_names.push(format!("\"{name}\""));
+    }
+    let workspace_manifest: String = format!(
+        "[workspace]\nmembers = [{}]\nresolver = \"3\"\n",
+        member_names.join(", ")
+    );
+    fs::write(folder.path().join("Cargo.toml"), workspace_manifest)
+        .expect("write the workspace Cargo.toml");
+    // The fixture workspace is its own repository root so a miss never searches the real repository's manifests.
+    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
+        .expect("write the fixture mise.toml marker");
+    for (package_name, source) in members {
+        let member_folder: PathBuf = folder.path().join(package_name);
+        fs::create_dir_all(member_folder.join("src")).expect("create the member src folder");
+        let member_manifest: String = format!(
+            "[package]\nname = \"{package_name}\"\nversion = \"0.1.0\"\nedition = \"2024\"\n"
+        );
+        fs::write(member_folder.join("Cargo.toml"), member_manifest)
+            .expect("write the member Cargo.toml");
+        fs::write(member_folder.join("src/lib.rs"), source)
+            .expect("write the member library source");
+    }
+    generate_lockfile(&folder.path().join("Cargo.toml"));
+    return folder;
+}
+
+/// What:
+///     Makes a disposable repository root carrying the `[monorepo]` marker this tool searches for.
+/// Why:
+///     Repository name-search controls need a root that stops the walk inside Cargo's test directory.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function makeRepositoryRoot(label: string): TempDir {
+///   const folder = fixtureFolder(label);
+///   writeFileSync(join(folder.path, 'mise.toml'), '[monorepo]\nroot = true\n');
+///   return folder;
+/// }
+/// ```
+pub(crate) fn make_repository_root(label: &str) -> TempDir {
+    let folder: TempDir = fixture_folder(label);
+    // The marker matches the header this repository's root-discovery tools accept.
+    fs::write(folder.path().join("mise.toml"), "[monorepo]\nroot = true\n")
+        .expect("write the fixture mise.toml marker");
+    return folder;
+}
+
+/// What:
+///     Adds one library crate at the repository's fixed `package/<category>/<folder>` depth.
+/// Why:
+///     The repository search looks exactly two folders below `package/` by manifest.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function addRepositoryPackage(repo: string, category: string, folder: string, packageName: string, source: string): string {
+///   return makeStandaloneCrateAt(join(repo, 'package', category, folder), packageName, undefined, source);
+/// }
+/// ```
+pub(crate) fn add_repository_package(
+    repository: &Path,
+    category: &str,
+    folder: &str,
+    package_name: &str,
+    source: &str,
+) -> PathBuf {
+    let crate_folder: PathBuf = repository.join("package").join(category).join(folder);
+    return make_standalone_crate_at(&crate_folder, package_name, None, source);
+}
+
+/// What:
+///     Runs `cargo generate-lockfile --offline` on a fixture manifest.
+/// Why:
+///     The tool copies the called crate's Cargo.lock,
+///     so every fixture crate needs one Cargo really wrote.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generateLockfile(manifest: string): void {
+///   spawnSync('cargo', ['generate-lockfile', '--offline', '--manifest-path', manifest], { env: { ...process.env, CARGO_NET_OFFLINE: 'true' } });
+/// }
+/// ```
+pub(crate) fn generate_lockfile(manifest: &Path) {
+    // `output` captures Cargo's messages so a fixture failure reports them in the panic.
+    let output: Output = Command::new("cargo")
+        .args(["generate-lockfile", "--offline", "--manifest-path"])
+        .arg(manifest)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .expect("start cargo generate-lockfile for the fixture");
+    assert!(
+        output.status.success(),
+        "cargo generate-lockfile failed for {}: {}",
+        manifest.display(),
+        String::from_utf8_lossy(&output.stderr)
+    );
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command in a chosen working folder.
+/// Why:
+///     Path lookup and workspace package lookup depend on the working folder,
+///     and the tests read the command's real streams and status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function runTool(cwd: string, args: string[]): Output {
+///   return spawnSync(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true' }, encoding: 'utf8' });
+/// }
+/// ```
+pub(crate) fn run_tool(
+    cwd: &Path,
+    arguments: &[&str],
+) -> Output {
+    return Command::new(BIN)
+        .current_dir(cwd)
+        .args(arguments)
+        .env("CARGO_NET_OFFLINE", "true")
+        .output()
+        .expect("start the built rust-cli-fy program");
+}
+
+/// What:
+///     The repository root above this package.
+/// Why:
+///     The fs-id call example runs from the repository root with a relative manifest path.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const REPO_ROOT = resolve(__dirname, '../../../..');
+/// ```
+pub(crate) fn repo_root() -> PathBuf {
+    // `ancestors` walks from the crate folder up; three steps reach package/fy/cli-rust's repository root.
+    return Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(3)
+        .expect("the package sits three folders below the repository root")
+        .to_path_buf();
+}
