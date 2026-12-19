@@ -702,7 +702,8 @@ Neither package needed a comparison mask.
 The configuration and catalog packages are recorded as follows.
 `package/config/opensnitch-ebpf-module-rebuild` is committed:
 its 12-task comparison matched with 0 mismatched before the merge,
-and its targeted rerun of `buildAndTest`, `test:unit` and `control:container`
+and its targeted rerun of `buildAndTest`,
+`test:unit` and `control:container`
 matched 3 compared with 0 mismatched after it.
 `buildAndTest` and `test:unit` exit 1 in both arms because the fixture refuses
 the Beam guest's root user,
@@ -719,16 +720,22 @@ both arms;
 `test:unit` and `buildAndTest` exit 0 in both arms after the no-output fixture
 control stopped depending on a shell loop finishing inside its 500 ms window.
 `package/config/pnpr` stays on `task-run` with its declarations and no committed
-`BUILD`: its 14 normal tasks matched with 0 mismatched and its four manual tasks
+`BUILD`:
+its 14 normal tasks matched with 0 mismatched and its four manual tasks
 were skipped;
 its `--probe` comparison had all 4 manual tasks probed and mismatched.
-`publish`, `publish:dry-run` and `build:image` each had 2 probe differences
-(`start:image` had 4): the task-run arm wraps commands in `bash -c ... task-run`
+`publish`,
+`publish:dry-run` and `build:image` each had 2 probe differences
+(`start:image` had 4):
+the task-run arm wraps commands in `bash -c ... task-run`
 or an inline script where Pants runs the command directly,
 and the arms differ in runner and ambient environment names including `PATH`,
-`MISE_*`, `TASK_*`, `_PANTS_*` and `__PANTS_*`.
+`MISE_*`,
+`TASK_*`,
+`_PANTS_*` and `__PANTS_*`.
 It waits on a comparison that probes only the selected task's command and
-variables, or a generator that matches task-run's command and environment shape.
+variables,
+or a generator that matches task-run's command and environment shape.
 
 The shared TypeScript library packages whose wave 2 comparison matched
 `task-run` on every task in exit status and files are committed too:
@@ -789,7 +796,8 @@ on `task-run` are:
 
 - `package/config/pnpr`:
   its 14 normal tasks matched with 0 mismatched and its four manual tasks were
-  skipped; its `--probe` comparison had all 4 manual tasks probed and mismatched
+  skipped;
+  its `--probe` comparison had all 4 manual tasks probed and mismatched
   in command shape and runner and ambient environment names.
 - `package/config/tofu`:
   `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
