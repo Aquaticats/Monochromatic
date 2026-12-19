@@ -474,14 +474,6 @@ export * from './index-of-the-pnpm-lock-a-run-owes.ts';
 export * from './index-of-the-agent-watch-and-send-back.ts';
 
 /**
- The landing lock's library surface.
+ The landing's library surface: the branch selection its `find` text reads and the lock every landing takes.
  */
-export * from './index-of-the-landing-lock.ts';
-
-/**
- The branch selection a landing reads: the one local branch a settings' `find` text names.
- */
-export {
-  BranchSelectionError,
-  branchNamedBy,
-} from './branch-and-key-of-a-landing.ts';
+export * from './index-of-a-landing.ts';

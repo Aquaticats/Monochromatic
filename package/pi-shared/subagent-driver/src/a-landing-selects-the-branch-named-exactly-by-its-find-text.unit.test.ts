@@ -101,7 +101,7 @@ await describe({
             /**
              The refusal's message.
              */
-            const message = (caught as Error).message;
+            const { message, } = caught as Error;
             expect(message,).toContain(`none is named exactly "${find}"`,);
             expect(message,).toContain(trialBranches[0],);
             expect(message,).toContain(trialBranches[1],);
@@ -133,7 +133,8 @@ await describe({
               caught = error;
             }
             expect(caught,).toBeInstanceOf(BranchSelectionError,);
-            expect((caught as Error).message,).toContain('named 0 local branches',);
+            const { message, } = caught as Error;
+            expect(message,).toContain('named 0 local branches',);
           },
         },),
       ],
