@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:58:26-05:00)
+### The coordinating session's open work (2026-12-18T23:09:08-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -230,11 +230,33 @@ Each is landed when it ends:
   with the task-run shims kept.
   `node_modules/.bin` is on `PATH` on this machine too,
   and a generated target in the `workspace` environment spawns bare workspace tools such as `tsrs`.
-  The first push run after `6335257ec1c` shows the setup working in CI.
-- `release-workflows-call-pants-for-packages-already-on-it`,
-  queued at 22:46:
-  steps 24 and 25 for the publish and release workflows whose packages all have a `BUILD`,
-  never starting a release or publish run.
+  Push run 50439367405,
+  at `6335257ec1c`,
+  ended in success:
+  its job log shows `Resolve the pinned Pants archive`,
+  the `sha256sum --check --strict` line and `2.33.2` from `pants --version`.
+- Landed at 23:08:36,
+  no longer running,
+  `release-workflows-call-pants-for-packages-already-on-it`:
+  steps 24 and 25 for `npm-release.yml`,
+  `ide-release.yml` and the preparation line of `music-player-release.yml`,
+  each running a generated task with `pants --no-pantsd export-codegen <address>`,
+  since `pants run` does not run an `adhoc_tool`.
+  `package/ide/app`,
+  which has no `package.json`,
+  declares its release variables in `pants-tasks.json`.
+  `npm-publish.yml` and `pnpr-publish.yml` wait for `config/pnpr`,
+  `site-publish.yml` for `ssg/aquati.cat`,
+  `kotlin-linter-publish.yml` for `linter/kotlin`,
+  and the music-player release's step programs in `package/monorepo-task/core-exec` for step 23.
+  `ide-release.yml` and `music-player-release.yml` run only on a version bump or by hand,
+  so their rewritten lines are untried until their next release;
+  the `npm-release.yml` run on the landing commit tries its line.
+- Landed at 23:05:10,
+  `doc/planning/the-end-of-mise.md`:
+  thirteen ordered steps for removing the rest of Mise after task-run,
+  ending in the gate that releases the hold on the old issues;
+  its eight open questions wait in `doc/handover/questions-for-the-owner.md` until Pants is done.
 - Landed at 22:58:01,
   no longer running,
   `landing-lets-the-wrapper-rebuild-built-file-conflicts`:
