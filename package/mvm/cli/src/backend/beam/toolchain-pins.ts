@@ -147,7 +147,6 @@ export type JavaPins = DownloadedRelease & {
 export type ToolchainPins = {
   readonly node: DownloadedRelease;
   readonly pnpm: DownloadedRelease;
-  readonly mise: DownloadedRelease;
   readonly pants: DownloadedRelease;
   readonly podman: DownloadedRelease;
   readonly linter: DownloadedRelease;
