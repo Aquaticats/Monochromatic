@@ -2,7 +2,7 @@
 # worktree entries and the wrapper's staging folders, by inode and size. Metadata reads only (stat), no du.
 import os
 
-ROOT = "/home/.zfs/snapshot"
+ROOT = "~/.zfs/snapshot"
 PLACE = "user/Monochromatic/.claude/worktrees"
 IMAGE_IN_WORKTREE = "package/vm-builder/cli/output/qcow2/disk.qcow2"
 IMAGE_IN_STAGE = "payload/" + IMAGE_IN_WORKTREE

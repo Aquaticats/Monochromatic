@@ -24,15 +24,23 @@ and no round's scratch folder is named by any file this revision adds:
 the recomputation output the second revision added names the five folders that held most of the evening's scratch,
 which a later revision did not reduce.
 
+This folder's files mask private details:
+ZFS dataset names are written as a two-letter prefix per path component followed by `…`,
+key GUIDs are replaced by `<key GUID n>` placeholders,
+`/home/<name>` paths are written `~` or `@{HOME}`,
+and provider names in the scratch TSVs are written `<provider>`.
+
 ## The second gate read, and what the second revision took
 
 - `second-gate-read-of-2026-11-30-a-second-pass-read.md`:
 a second read of both pages by a reviewer on Claude Sonnet at 2026-11-30T06:18:19-05:00,
 unapproved and not final,
 twenty-seven findings.
-It is copied here unchanged except for the line breaks this repository's linter asks for;
-removing every whitespace character from it and from the file the reviewer wrote gives
-identical text of 59,452 characters.
+It is copied here with the line breaks this repository's linter asks for
+and a dated note of 2026-12-16 naming moved paths;
+removing every whitespace character from it before that note and from the file the reviewer wrote gave
+identical text of 59,452 characters;
+with the note it holds 59,885 non-whitespace characters (the note adds 433).
 - `recompute-every-figure-the-pages-state.py` and its `-output.txt`:
 the second revision's recomputation of every figure both pages state,
 reading this folder alone and printing,
@@ -93,11 +101,14 @@ a clone without the commit makes that one check print `SKIPPED`.
   a second-pass read of both pages by a reviewer on Claude Sonnet,
   unapproved and not final,
   sixteen findings.
-  It is copied here unchanged except for the line breaks this repository's linter asks for;
-  removing every whitespace character from both files gives byte-identical text.
+  It is copied here with the line breaks this repository's linter asks for,
+  dated notes of 2026-12-16 naming moved paths,
+  and one positional pointer corrected to name its heading;
+  before those edits,
+  removing every whitespace character from both files gave byte-identical text.
 - `gate-read-measurement-of-one-copy-output.txt`:
   that read's own copies' readings,
-  one 3,966,238,720-byte copy from `zpcachyos/nosnap/user-cache` into the home dataset,
+  one 3,966,238,720-byte copy from `zp…/no…/uc…` into the home dataset,
   with `allocated`,
   `bcloneused`,
   `bclonesaved` and home's own counters at six moments.
@@ -127,7 +138,7 @@ a clone without the commit makes that one check print `SKIPPED`.
   of `used`,
   `usedbysnapshots`,
   `referenced` and `written` for every dataset,
-  and of every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zpcachyos/objset-*`.
+  and of every dataset's `nwritten` and `unlinks` from `/proc/spl/kstat/zfs/zp…/objset-*`.
 - `du-worktrees-at-autosnap_2026-11-30_00-00-00_hourly.tsv`,
   `du-worktrees-at-autosnap_2026-11-30_01-00-30_hourly.tsv`,
   `du-worktrees-at-autosnap_2026-11-30_04-00-03_hourly.tsv`,
@@ -196,7 +207,7 @@ a clone without the commit makes that one check print `SKIPPED`.
   The second read's own transcript,
   `second-gate-read-of-2026-11-30-a-second-pass-read.md`,
   still states both claims at its findings 1 and 14,
-  and it is kept as the reviewer wrote it;
+  and its text is kept as the reviewer wrote it except for the line breaks and dated note noted above;
   the record's answers to those two findings are where the corrections stand.
 - Two sentences outside both pages carried the withdrawn figures of the older read,
   and were corrected in place with a dated note that says what each said and why it changed:
