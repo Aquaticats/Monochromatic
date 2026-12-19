@@ -1662,16 +1662,20 @@ Measured on rented machines on 2026-12-01,
 one try per shape and arm,
 on `master` at `a1353848` and on `v1.8.0`:
 
-- `thread`: a second thread ends while the process lives.
+- `thread`:
+  a second thread ends while the process lives.
   The stock file and the mended patch keep the entry until the process ends;
   the patch as it stood deleted it at the thread's end and logged an exit event for the live process.
-- `leader`: the leader ends first with `pthread_exit` while another thread runs on.
+- `leader`:
+  the leader ends first with `pthread_exit` while another thread runs on.
   The stock file and the patch as it stood drop the entry at the leader's end;
   the mended patch keeps it until the process ends.
-- `single`: the process itself ends.
+- `single`:
+  the process itself ends.
   Every arm removes the entry at the process's own end,
   so the mended patch is not a table that never deletes.
-- `exec-thread`: a thread that is not the leader calls `execve`.
+- `exec-thread`:
+  a thread that is not the leader calls `execve`.
   The mended patch keeps the entry until the result handler looks it up,
   the daemon receives the exec event naming the program the thread became,
   and the connection is allowed (`connect-1 ok`);
@@ -1815,7 +1819,9 @@ with the recipe as it stood kept beside it as `PKGBUILD.before-the-program-table
 - The source is pinned to `a1353848ba1b660320e90cefea782c3fba272c00`,
   the commit the installed daemon was built from,
   so a rebuild cannot move the kernel programs to a newer source than the daemon's.
-- The patch of this record at that time, the earlier two-change patch, is the recipe's `0002`,
+- The patch of this record at that time,
+  the earlier two-change patch,
+  is the recipe's `0002`,
   applied in `prepare()` and checked by its SHA-256,
   `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`.
 

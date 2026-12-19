@@ -3,7 +3,8 @@
 Note 2026-12-19:
 the record's patch file is now the mended patch in [the mended folder](../opensnitch-forked-child-judged-as-its-parent-the-patch-mended-to-remove-an-entry-at-a-programs-last-thread-2026-12-01/README.md),
 which answers this folder's finding.
-This folder measured the earlier patch, kept there as `patches/the-patch-as-it-stands/on-master-a1353848.patch`.
+This folder measured the earlier patch,
+kept there as `patches/the-patch-as-it-stands/on-master-a1353848.patch`.
 
 Unapproved and non-final.
 The owner of this repository declares completion.
