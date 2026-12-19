@@ -1428,6 +1428,10 @@
         "linux-x64": {
           "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-amd64.tar.gz",
           "sha256": "5b2fa697a333166b316444524d0e3763c9f94240d079acdef9519666c6a74a10"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-darwin-arm64.tar.gz",
+          "sha256": "d29d66796fb8f85055cac6e9c164bdb0503309127e795f156db9cf24b08c11db"
         }
       }
     },
@@ -1668,5 +1672,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:52cc00a65851ea2a195c0d26bd1265e1129a1c9f79e8f98cd4038b7be14651d8"
+  "digest": "sha256:67ce3fa15f2f24bbc66bcf82170d9eac0d90ed8d9eaab6791e6b1065ffe41f00"
 }
