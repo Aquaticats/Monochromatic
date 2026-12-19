@@ -383,6 +383,24 @@ six of 39 answers took longer (15.8,
 51.3 and 58.0 s,
 and one took more than 60 s and counted as a fault).
 The slow answers came in minutes with many agents starting and a busy disk.
+
+A second trial,
+from 2026-12-18T14:30:09-05:00 to 2026-12-19T08:31:32-05:00,
+ran `watch` of 0.1.4-alpha.7 for 18 hours over a worktree that took `main`'s newest commit every five minutes:
+209 rounds,
+143 of them bringing new commits,
+and none left a changed file or a notification.
+Every hour it met four cases,
+18 times each,
+and got every one right:
+a hand edit of a generated file was undone in 1.56 to 3.31 s with one notification;
+a source change was followed in 2.11 to 3.17 s with none;
+a source held half-written with its write open left the copy as it was until the close,
+then was followed in 1.46 to 2.22 s;
+and a source holding a Git conflict marker block left the copy as it was until the markers went.
+Those last two are the defects the first trial showed.
+The watch's resident memory peaked at 4,084 kB,
+and it used 1.41 s of user and 0.79 s of system processor time over the night.
 Whether to install a service at login stays open as the owner's decision.
 
 ### Whole sources and waiting
