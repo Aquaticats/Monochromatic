@@ -235,9 +235,15 @@ run one program with the checkout's computed `PATH` and variables through it:
 ```
 
 A shell that puts `node_modules/.bin` on `PATH` may run `launcher exec -- <program>`.
-A systemd user unit uses an absolute path for the checkout's Node and the launcher source,
-with `WorkingDirectory` naming the checkout;
-the exact form is in the [launcher README](package/environment/launcher/README.md).
+A systemd user unit uses absolute paths and names the checkout in `WorkingDirectory`:
+
+```ini
+[Service]
+WorkingDirectory=/path/to/Monochromatic
+ExecStart=/path/to/Monochromatic/.cache/chromapm-bin/node /path/to/Monochromatic/package/environment/launcher/src/bin/launcher.ts exec -- pants --version
+```
+
+[The launcher README](package/environment/launcher/README.md) explains each form.
 
 ### Tool inventory and drift
 
@@ -271,8 +277,8 @@ All builds and tasks use Pants over the committed `BUILD` files.
 From the checkout root,
 run one program with the checkout's computed `PATH` and variables through the environment launcher:
 `./node_modules/.bin/launcher exec -- <program>`.
-A systemd user unit sets `WorkingDirectory=<absolute checkout>` and starts its own Node on the source entry:
-`ExecStart=<absolute checkout>/.cache/chromapm-bin/node <absolute checkout>/package/environment/launcher/src/bin/launcher.ts exec -- <program>`.
+A systemd user unit sets `WorkingDirectory` to the checkout and starts its own Node on the launcher source,
+as shown in the [launcher README](package/environment/launcher/README.md).
 Never invoke raw tools (`tsc`,
 `tsdown`,
 `bun test`,
