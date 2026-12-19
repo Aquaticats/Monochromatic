@@ -101,10 +101,12 @@ Delete that branch once the `cargo-shadow` change is merged.
   after a gate review and a fix round):
   a no-op build went from a median of 144 to 185 ms to 23 ms (the real cargo takes about 10 ms).
   Two crate paths that shared one stamp file now get their own (`b7e4b665bc0`).
-  Both ship with the shorter damage line in `cargo-shadow` `0.1.5-alpha.58`,
-  dispatched 2026-12-19T09:49Z as crate-release run `50472746188`
-  and followed by the unit `cargo-shadow-alpha-58-release-wait`;
-  then `mise run chromapm:update -- cargo:monochromatic-cargo-shadow` installs it here.
+  Both shipped with the shorter damage line in `cargo-shadow` `0.1.5-alpha.58`,
+  published 2026-12-19T09:55Z and installed here.
+  Through the installed shim,
+  a no-op `cargo build` of `package/fs-id/core-rust` took a median of 24.6 ms against 16.0 ms for the real cargo,
+  twelve interleaved rounds,
+  after one first round of 657 ms.
 - `~/.cargo/config.toml` sets a `build-dir` under the real Cargo home,
   so any cargo command in a folder under `/home/user` writes there unless `CARGO_BUILD_BUILD_DIR` is set:
   every brief and review that runs cargo names both `CARGO_HOME` and `CARGO_BUILD_BUILD_DIR`.
