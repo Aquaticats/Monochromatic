@@ -1148,8 +1148,10 @@ and the repository was created private that day:
 [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo].
 It is still private.
 The owner's answer makes it public only after two CI runs fail on the asserting step
-and the coordinating session reads every file, commit and author line.
-This run created it and pushed it, and did not make it public.
+and the coordinating session reads every file,
+commit and author line.
+This run created it and pushed it,
+and did not make it public.
 
 The repository holds one commit,
 `6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
@@ -1160,7 +1162,8 @@ and four files:
 `.github/workflows/reproduce.yml`,
 `run-two-arm-reproduction.sh`,
 and `assert-expected-ipv6-rules.sh`.
-This run read every file, the commit message and the author and committer lines from
+This run read every file,
+the commit message and the author and committer lines from
 the repository;
 they hold only this reproduction.
 
@@ -2034,7 +2037,8 @@ Each item is dated 2026-12-19.
    the `v3.16.1` file (index blob `ee7b36f`),
    and the harness fails 5 checks before and passes all 11 after on the same blob.
 7. **Make the reproduction runnable by others.**
-   Run, 2026-12-19:
+   Run,
+   2026-12-19:
    the private repository
    [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
    was created in the poster's account with one commit,
@@ -2052,7 +2056,8 @@ Each item is dated 2026-12-19.
    with every setup step green;
    their step conclusions and log lines are in section
    `The reproduction repository, 2026-12-19`.
-   This run read every file, the commit message and the author and committer lines,
+   This run read every file,
+   the commit message and the author and committer lines,
    and they hold only the reproduction.
    The repository is still private;
    the coordinating session's reading and the public switch are not done by this run,
@@ -2067,7 +2072,8 @@ Each item is dated 2026-12-19.
    work-in-progress and trust searches were re-run on 2026-12-19;
    and the cited code is still on `development`.
    Item 7 is run through creation,
-   two red runs and the file, commit and author reading,
+   two red runs and the file,
+   commit and author reading,
    but the repository remains private and the coordinating session's reading and public
    switch are still open;
    fields only the poster can answer are the reporter's OS name and version and whether
@@ -2234,7 +2240,8 @@ What was done and checked:
   [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo]
   was created and pushed,
   two CI runs failed on its asserting step,
-  and its files, commit and author line were read.
+  and its files,
+  commit and author line were read.
 
 What is open:
 
@@ -2242,7 +2249,8 @@ What is open:
 - a run against real `ip6tables`,
   on a machine where that is allowed;
 - the public switch of the reproduction repository,
-  after the coordinating session reads every file, commit and author line;
+  after the coordinating session reads every file,
+  commit and author line;
 - the poster-only fields of the bug report:
   the reporter's OS name and version,
   and whether their name goes on the report;
