@@ -704,6 +704,18 @@ and matched all fifteen tasks.
 On the root Beam guest its `test:unit` exits 1 in both arms because its podman
 block-weight control expects the io controller,
 and its `test:integration` exits 1 in both arms.
+`package/mutation-test/cli-cargo-mutants` is committed too:
+its manual `campaign:parallel` and `campaign:gate-slot` tasks declare
+`MUT_ROOT`,
+`GATE_SLOT_COUNT`,
+`GATE_SLOT_DIRECTORY`
+and the repository Mise environment names
+`FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`;
+its probe comparison read 2 probed with 0 mismatched,
+and its normal comparison read 5 compared with 0 mismatched,
+with `test:unit` exiting 1 in both arms on the Beam guest.
 The packages cut over by the declared host programs,
 configuration input and manual targets step are committed too:
 `package/upstream-fork/conf`
@@ -1023,15 +1035,6 @@ non-deterministic:
   It needs `install` manual,
   workspace and session,
   and `check:installed` workspace and session.
-- `package/mutation-test/cli-cargo-mutants`: 
-  the manual `campaign:parallel` and `campaign:gate-slot` tasks declare
-  `MUT_ROOT`,
-  `GATE_SLOT_COUNT` and `GATE_SLOT_DIRECTORY` passthrough,
-  are probed and differ in `PATH`,
-  `MISE_*` and ambient Beam variables;
-  the other five tasks matched,
-  with `test:unit` exiting 1 in both arms on the
-  Beam guest.
 - `package/music-player/desktop-app`:
   `image`,
   `image:windows-gnu`,
