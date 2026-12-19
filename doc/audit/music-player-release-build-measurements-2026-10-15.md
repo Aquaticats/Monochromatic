@@ -201,7 +201,7 @@ systemd-run --user --unit=relmeasure-warm-1000-r1 --collect --property=MemoryMax
   --property=StandardOutput=append:relmeasure/runs/warm-1000-r1/app.log \
   --property=StandardError=append:relmeasure/runs/warm-1000-r1/app.log \
   --setenv=WAYLAND_DISPLAY=wayland-0 --setenv=XDG_RUNTIME_DIR=/run/user/1000 --setenv=PIPEWIRE_NODE=relmeasure_sink \
-  --setenv=RUST_LOG=info --setenv=HOME=/home/user --setenv=XDG_CONFIG_HOME=relmeasure/runs/warm-1000-r1-xdg/config \
+  --setenv=RUST_LOG=info --setenv=HOME=~ --setenv=XDG_CONFIG_HOME=relmeasure/runs/warm-1000-r1-xdg/config \
   --setenv=XDG_DATA_HOME=relmeasure/runs/warm-1000-r1-xdg/data \
   --setenv=XDG_CACHE_HOME=relmeasure/runs/warm-1000-r1-xdg/cache \
   --setenv=XDG_STATE_HOME=relmeasure/runs/warm-1000-r1-xdg/state --setenv=PATH=/usr/bin:/bin \

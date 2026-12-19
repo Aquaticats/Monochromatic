@@ -5234,7 +5234,7 @@
                     999,
                     1001
                   ],
-                  "passwd": "runner:x:1001:1001::/home/runner:/bin/bash",
+                  "passwd": "runner:x:1001:1001::~:/bin/bash",
                   "architecture": "x64",
                   "cpus": 4,
                   "memoryBytes": 16766414848,
@@ -6598,7 +6598,7 @@
                     999,
                     1001
                   ],
-                  "passwd": "runner:x:1001:1001::/home/runner:/bin/bash",
+                  "passwd": "runner:x:1001:1001::~:/bin/bash",
                   "architecture": "x64",
                   "cpus": 4,
                   "memoryBytes": 16766414848,
@@ -13941,7 +13941,7 @@
                     999,
                     1001
                   ],
-                  "passwd": "runner:x:1001:1001::/home/runner:/bin/bash",
+                  "passwd": "runner:x:1001:1001::~:/bin/bash",
                   "architecture": "x64",
                   "cpus": 4,
                   "memoryBytes": 16765374464,
@@ -17024,7 +17024,7 @@
                     999,
                     1001
                   ],
-                  "passwd": "runner:x:1001:1001::/home/runner:/bin/bash",
+                  "passwd": "runner:x:1001:1001::~:/bin/bash",
                   "architecture": "x64",
                   "cpus": 4,
                   "memoryBytes": 16766410752,

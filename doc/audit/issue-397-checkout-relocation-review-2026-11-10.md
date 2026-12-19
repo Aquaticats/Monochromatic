@@ -60,7 +60,7 @@ the value was not read into this record.
   `~/Monochromatic/package/hall-monitor/daemon/hall-monitor`.
 - `package/hall-monitor/daemon/src/analyze/llama.ts` lines 15,
   20 and 25 still hardcode a model,
-  a projector and `llama-server` under `/var/home/user`.
+  a projector and `llama-server` under `~`.
 
 ### Nested worktrees still point at the main common directory
 

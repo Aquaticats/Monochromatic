@@ -1962,7 +1962,7 @@
       "elapsedMs": 1405.691251,
       "status": 0,
       "signal": null,
-      "stdout": "{\"event\":\"sandbox\",\"id\":\"pt4gd92356psxm9\",\"resources\":{\"vcpus\":2,\"memoryMb\":2048,\"diskGb\":150},\"status\":\"running\"}\nuid=1001(runner) gid=1001(runner) groups=1001(runner),4(adm),117(docker),999(systemd-journal)\n/home/runner\ndrwxr-xr-x  3 root   root   4096 Aug 13 23:36 /home/linuxbrew\ndrwxr-x--- 14 runner docker 4096 Oct 16 01:38 /home/runner\ndrwxr-x---  5 ubuntu ubuntu 4096 Aug 13 23:31 /home/ubuntu\n{\"event\":\"command\",\"exitCode\":0,\"startedAt\":\"2026-10-16T01:46:00.845Z\",\"finishedAt\":\"2026-10-16T01:46:00.873Z\"}\n{\"event\":\"completed\",\"mode\":\"probe\",\"activeResourceTypes\":[\"PipeWrap\",\"TCPSocketWrap\",\"PipeWrap\"]}\n",
+      "stdout": "{\"event\":\"sandbox\",\"id\":\"pt4gd92356psxm9\",\"resources\":{\"vcpus\":2,\"memoryMb\":2048,\"diskGb\":150},\"status\":\"running\"}\nuid=1001(runner) gid=1001(runner) groups=1001(runner),4(adm),117(docker),999(systemd-journal)\n~\ndrwxr-xr-x  3 root   root   4096 Aug 13 23:36 /home/linuxbrew\ndrwxr-x--- 14 runner docker 4096 Oct 16 01:38 ~\ndrwxr-x---  5 ubuntu ubuntu 4096 Aug 13 23:31 ~\n{\"event\":\"command\",\"exitCode\":0,\"startedAt\":\"2026-10-16T01:46:00.845Z\",\"finishedAt\":\"2026-10-16T01:46:00.873Z\"}\n{\"event\":\"completed\",\"mode\":\"probe\",\"activeResourceTypes\":[\"PipeWrap\",\"TCPSocketWrap\",\"PipeWrap\"]}\n",
       "stderr": ""
     },
     {
