@@ -194,7 +194,7 @@ pub(crate) fn tell_about_given_up(
 /// ```
 pub(crate) struct SkipNotice<'a>(pub(crate) &'a Path);
 
-impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for SkipNotice<'_> {
+impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for SkipNotice<'_> {
     fn tell(
         &self,
         given_up: &WorkItem,

@@ -1879,7 +1879,7 @@ fn the_notice_of_a_given_up_push_is_made_before_the_record_is_failed() {
         id: &'a str,
         told: &'a std::cell::RefCell<Vec<bool>>,
     }
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Watching<'_> {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Watching<'_> {
         fn tell(
             &self,
             given_up: &WorkItem,
@@ -1946,7 +1946,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         .expect("claim")
         .expect("item");
     struct Refusing;
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Refusing {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Refusing {
         fn tell(
             &self,
             _given_up: &WorkItem,
@@ -1979,7 +1979,7 @@ fn a_given_up_push_whose_notice_cannot_be_written_stays_recoverable() {
         "it stays this instance's, to be settled once the notice is written"
     );
     struct Telling;
-    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_recovery::GivenUpNotice for Telling {
+    impl crate::a_hidden_copy_of_git_data_for_preparing_commits::keeping_the_queue_of_work_a_landed_commit_leaves::work_item_settling::GivenUpNotice for Telling {
         fn tell(
             &self,
             _given_up: &WorkItem,
