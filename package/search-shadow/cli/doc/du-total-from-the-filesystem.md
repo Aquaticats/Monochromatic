@@ -31,7 +31,10 @@ The shortcut answers `du` only when all of these hold:
 - every operand is an existing directory (not a file or a symbolic link),
   and no operand is repeated;
 - at least one operand is the root of a file system of its own (its device differs from its parent's),
-  or holds such a root below it unless `-x` was asked for.
+  or holds such a root below it unless `-x` was asked for;
+- no bind mount of a subfolder below a file-system root operand comes from a file system that is not
+  itself mounted at or below that operand
+  (a bind mount on a file system already counted under the root adds no bytes the root answer misses).
 
 Anything else returns to the real `du` unchanged.
 

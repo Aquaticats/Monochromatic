@@ -141,6 +141,9 @@ fn run(
 }
 
 /// The total of a file-system root comes from the file system and the stand-in real `du` never runs.
+/// `/` must be a file-system root,
+/// and every bind mount of a subfolder below it must lie on a file system already mounted at or below `/`,
+/// which holds on this machine's ZFS datasets and on the bind mounts an agent run puts under `/`.
 #[test]
 fn a_filesystem_root_total_comes_from_the_file_system() {
     let world: World = make_world();
