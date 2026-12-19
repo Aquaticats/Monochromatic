@@ -4,7 +4,6 @@
     ".cache/pnpm-shadow-bin",
     ".cache/cargo-shadow-bin",
     ".cache/chromapm-bin",
-    ".cache/toolchain-bin",
     ".cache/monochromatic-git-policy-cli-bin",
     "node_modules/.bin"
   ],

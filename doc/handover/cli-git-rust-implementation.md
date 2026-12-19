@@ -266,6 +266,35 @@ What is left runs in this order:
   on three lines naming the old `.cache/toolchain-bin`
   (a link to `chromapm-bin` on this machine).
 - The landing lock serves waiters in arrival order since 14:59:25.
+- Wrapper `0.6.1-alpha.118` (7054,
+  7055,
+  7010,
+  7019,
+  7034,
+  7038):
+  release run 50534582296 dispatched at about 15:15 after a green dry run;
+  the unit `release-wrapper-alpha-118-after-publish-20261219` waits for its publish,
+  then locks,
+  installs,
+  commits the lock,
+  replaces root's copy and runs the gate at Beam with the prefix `gz`,
+  logging to `release-wrapper-118.out` and `rented-gate-118.log` in the state folder.
+- `feat/chromapm-records-macos-arm64-tool-rows` is on `main` (`20f1be23e04`) with no landing checks run:
+  the checks worktree's relink failed three tries,
+  and the landing tool then printed `DID NOT LAND`.
+  Its checks ran on `main` by hand at 15:17:
+  `lint.types`,
+  `lint.clippy` and `test` (1543 passed) green,
+  `//:chromapm.lock.check` red,
+  because the installed chromapm 0.3.0-alpha.6 refuses the new rows
+  ("\"macos-arm64\" is not a platform id").
+  So the lock and plan went back to their content before the merge at about 15:19,
+  keeping the code;
+  copies with the rows are in the state folder's `keep/`.
+  The rows return after chromapm 0.3.0-alpha.7,
+  whose dry run starts after that commit.
+  `commit-service-relink-of-the-landing-checks-worktree-fails`
+  and `landing-verdict-says-merged-with-checks-not-run` are queued for the two landing defects.
 
 #### Running the driver's commands without Mise
 
