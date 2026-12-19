@@ -31,14 +31,19 @@ use std::os::unix::ffi::OsStrExt;
 /// Imports the borrowed path type.
 use std::path::Path;
 
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
+
 /// An ordinary directory path is written as it is,
 /// with no quotes and no escapes,
 /// because that is the text every other message of the crate already uses for it.
 #[test]
 fn writes_a_path_of_valid_text_as_it_is() {
+    let root = scratch();
+    let path = root.path().join("home/.cache/bin");
     assert_eq!(
-        readable_path(Path::new("/home/user/.cache/bin")),
-        "/home/user/.cache/bin"
+        readable_path(path.as_path()),
+        path.to_str().expect("the path is UTF-8")
     );
 }
 

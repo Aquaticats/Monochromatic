@@ -382,23 +382,25 @@ fn a_word_that_is_not_text_is_one_word() {
 /// every case but a path whose words cannot be known is a reading ripgrep makes in full.
 #[test]
 fn only_a_path_whose_words_cannot_be_known_leaves_the_reading_short() {
+    let root = crate::test_scratch::scratch();
+    let path: PathBuf = root.path().join("home/.ripgreprc");
     assert!(RipgrepConfig::NotRead.words_are_known());
     assert!(
         RipgrepConfig::Words {
-            path: PathBuf::from("/home/someone/.ripgreprc"),
+            path: path.clone(),
             words: texts(&["--hidden"]),
         }
         .words_are_known()
     );
     assert!(
         RipgrepConfig::Unreadable {
-            path: PathBuf::from("/home/someone/.ripgreprc"),
+            path: path.clone(),
         }
         .words_are_known()
     );
     assert!(
         !RipgrepConfig::WordsCannotBeKnown {
-            path: PathBuf::from("/home/someone/.ripgreprc"),
+            path,
         }
         .words_are_known()
     );
