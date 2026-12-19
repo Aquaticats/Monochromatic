@@ -258,7 +258,8 @@ fn write_standalone_crate_with_dependencies_at(
 /// What:
 ///     Writes a library crate from complete manifest text at a chosen folder and generates its Cargo.lock.
 /// Why:
-///     Transitive and path-Tokio fixtures need sibling crates with exact manifests and no extra workspace tables.
+///     Transitive and path-Tokio fixtures need sibling crates with exact manifests,
+///     and a sibling without its own `[workspace]` table would be read as a member of this package's workspace.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -271,7 +272,12 @@ pub(crate) fn write_crate_at(
 ) -> PathBuf {
     fs::create_dir_all(folder).expect("create the fixture crate folder");
     let manifest_path: PathBuf = folder.join("Cargo.toml");
-    fs::write(&manifest_path, manifest).expect("write the fixture Cargo.toml");
+    let manifest_text: String = if manifest.contains("[workspace]") {
+        manifest.to_owned()
+    } else {
+        format!("{manifest}\n[workspace]\n")
+    };
+    fs::write(&manifest_path, manifest_text).expect("write the fixture Cargo.toml");
     fs::create_dir_all(folder.join("src")).expect("create the fixture src folder");
     fs::write(folder.join("src/lib.rs"), source).expect("write the fixture library source");
     generate_lockfile(&manifest_path);

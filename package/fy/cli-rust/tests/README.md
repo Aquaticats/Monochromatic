@@ -23,5 +23,7 @@ for example with `kill -s KILL -- -PGID`.
 
 Every fixture command clears an inherited `CARGO_TARGET_DIR` before the tool starts,
 so each fixture's generated entry and binary stay under that fixture crate's own `target` folder.
+A fixture crate that Cargo reads directly carries its own `[workspace]` table,
+so a test build directory inside this package's workspace still leaves each fixture standalone.
 The workflow runs `cargo fetch` on `runner-registry-prefetch/Cargo.toml` before the suite,
 so the offline fixture lockfiles can resolve the Tokio and itoa packages they name.

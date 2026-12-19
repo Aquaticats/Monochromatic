@@ -697,6 +697,8 @@ The package's `pants-tasks.json` forwards `RUSTUP_TOOLCHAIN` into its Pants test
 so the tool's child Cargo calls use the nightly toolchain the job installed.
 The test helper removes an inherited `CARGO_TARGET_DIR` from every fixture call,
 so each fixture writes its generated entry and binary under its own `target` folder.
+A fixture crate that Cargo reads directly carries its own `[workspace]` table,
+so a test build directory inside this package's workspace still leaves each fixture standalone.
 
 The tests skip and print their reason on a runner that lacks what they need:
 `the_nightly_explanation_fires_against_real_stable_cargo` in `tests/nightly_cargo_refusal.rs`
@@ -704,7 +706,7 @@ when `rustup which --toolchain stable cargo` finds no stable toolchain beside th
 `a_timed_out_call_leaves_no_generated_program` in `tests/timeout_cleanup.rs`
 when `ps -ww -eo pid=,pgid=,args=` cannot list processes;
 and `two_concurrent_calls_on_one_crate_cannot_swap_programs` in `tests/program_swap.rs`
-when `strace` is not installed.
+when `strace` cannot be started.
 
 The tests run the built command against `package/fs-id/core-rust` and disposable fixture crates,
 covering every listed word type,
