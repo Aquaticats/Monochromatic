@@ -1378,8 +1378,17 @@ The package steps use this check sequence before committing a package's `BUILD`:
     and `file-enforcer check` exits 0.
     Commit the changed files with explicit paths.
 28. Delete every `task.ts` and the tests and configurations that read them.
-    Delete the root `task.ts` and every package `task.ts` (201 files total,
-    including the 34 under `package-paused`),
+    The step runs in two halves:
+    first every reader but `task-run` stops needing `task.ts`,
+    keeping the tests that only check `task.ts` mirrors `mise.toml`,
+    and that half may land before step 27's root part;
+    then the files and those mirror tests are deleted after it.
+    `package-paused` stays unchanged:
+    the owner's answer in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`
+    starts no new round on paused packages,
+    and section "Open questions" leaves the paused package unchanged.
+    Delete the root `task.ts` and every package `task.ts` outside `package-paused`
+    (168 files on 2026-12-19),
     and delete the dead task-run mirror helpers
     `package/ide/app/task.data.ts` and `package/terminal/app/tasks_for_*.ts`.
     Update every test and configuration that reads `task.ts`,
