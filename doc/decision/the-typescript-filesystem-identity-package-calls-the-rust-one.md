@@ -109,7 +109,9 @@ The second is the longest time nothing else in Node could run during 80 calls.
 - Each operating system and processor needs its own file,
   about 0.4 MB,
   built there with Cargo before the package works.
-- Bun and Deno have no `node:ffi`.
+- Node has `node:ffi` without a flag since 26.9.0
+  ([change](https://github.com/nodejs/node/pull/65475)),
+  and Bun and Deno do not have it.
 
 No program in this repository used the package on the day of this decision.
 
@@ -139,3 +141,5 @@ the TypeScript code gave every FUSE mount the same identity
 ([why](../troubleshooting/linux-statfs-gives-every-fuse-mount-the-filesystem-id-zero.md)),
 and the Rust code spelled the negative device number of `/dev` on macOS differently.
 Both are fixed and have tests.
+
+On macOS the finished package gave the same identities through `node:ffi` with Node 26.15.1.

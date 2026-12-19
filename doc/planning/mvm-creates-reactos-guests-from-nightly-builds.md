@@ -35,6 +35,56 @@ Only the owner declares the design accepted.
     naming the build used and the build that failed.
   - Unpacking the archive:
     `bsdtar`.
+- Second round of questions,
+  answered 2026-12-18 in the question tool:
+  - Build flavour:
+    the 64-bit debug build (`x64-msvc-win-dbg`).
+    The recommendation was the 32-bit evening release build,
+    because the 64-bit one was untried.
+    It was tried the same day and works,
+    with the limits under "What the 64-bit debug build does".
+  - A create that cannot reach the build listing:
+    use the installed template,
+    and say which build it is and that the check failed.
+  - The screen command:
+    "Everything with a screen.
+    Add a flag on creation to attach a screen or not.
+    Defaults to on for Win/React but off for Linux."
+  - The agent:
+    Fedora's archived agent 7.6.2,
+    its fingerprint checked on download.
+
+- Third round,
+  answered 2026-12-18 in the question tool,
+  after the trial showed that 64-bit ReactOS refuses 32-bit programs:
+  "64-bit only".
+  One image,
+  named `reactos`.
+
+## What follows from those answers
+
+These were not asked,
+because an answer or an existing rule of mvm leaves one choice.
+Each is open to the owner's veto.
+
+- The create flag is `--screen on` or `--screen off`,
+  spelled like the existing `--network user` and `--network none`,
+  on `mvm create` and `mvm run`.
+- The new command is `mvm screenshot <name> <file>`,
+  and the MCP server offers it too.
+  It refuses a guest made without a screen and every rented machine,
+  with the reason.
+- Only builds whose commit is on ReactOS's `master` are installed.
+- `mvm update` rebuilds the ReactOS template with the others.
+- A shared folder is not offered,
+  because the file-sharing program mvm uses on Windows does not run on this system.
+  `mvm push` and `mvm pull` go through the agent.
+- `--image reactos` is refused on every rented backend,
+  as `windows` is.
+- A command line is written to a command file in the guest and run from there,
+  because the agent breaks double quotes otherwise.
+- A ReactOS guest cannot be restarted from inside.
+  The README says so.
 
 ## Facts the design rests on
 
@@ -54,6 +104,14 @@ Read 2026-12-18 from [the ReactOS build listing](https://iso.reactos.org/bootcd/
   The `dbg` builds appear after each commit.
 - 64-bit builds exist only as `x64-msvc-win-dbg`,
   and not for every commit.
+  The newest one from the main branch is `0.4.17-dev-1443-ga9f9b6b` of 2026-12-12,
+  while 32-bit builds of main continued through 2026-12-18.
+- The listing mixes builds of main with builds of unmerged pull requests
+  and of commits GitHub no longer knows.
+  Checked on 2026-12-18 by asking GitHub whether each commit is part of `master`.
+  mvm therefore takes the newest build whose commit is on `master`,
+  never the newest by date,
+  so it cannot install code nobody merged.
 - Old builds stay in the listing,
   so the address of one build keeps working.
 - No checksum is published beside a build.
@@ -100,6 +158,65 @@ over a virtio serial port named `org.qemu.guest_agent.0` as libvirt makes it:
 - The agent was started by hand.
   Starting it at boot is not tried yet.
 
+### What the 64-bit debug build does
+
+Tried 2026-12-18 with build `0.4.17-dev-1443-ga9f9b6b` (`x64-msvc-win-dbg`),
+the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
+
+- From empty disk to a guest that had shut itself down with the agent in place took 176.2 seconds.
+- The agent started by itself at logon and answered.
+  Commands with output and exit status,
+  writing a file and the network all worked.
+- It refuses 32-bit programs:
+  "The image file is valid,
+  but is for a machine type other than the current machine."
+- That refusal is a dialog box,
+  which held the command until someone closed it.
+  Setting `ErrorMode` to 2 under `HKLM\SYSTEM\CurrentControlSet\Control\Windows`
+  made the same command return with an error message and no box.
+- Debug builds start in debug mode and wait for a debugger on the first serial port.
+  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT`
+  in the ISO's `freeldr.ini`.
+  The installed system also defaults to a debug entry
+  (`base/setup/lib/bootsup.c` at that commit),
+  so the install machine has no serial port,
+  and the first logon replaces `C:\freeldr.ini`.
+- The device behind "Other ACPI device" is `ACPI\QEMU0002`,
+  QEMU's own configuration device.
+- An agent started at logon runs on the visible desktop,
+  so a graphical program started by `mvm exec` can appear in a screenshot.
+  An agent run as a service would not give that,
+  so mvm starts it at logon.
+
+### Size, disk and shutdown
+
+Tried 2026-12-18 on the 64-bit build,
+each case booted from the same installed disk:
+
+- On an IDE disk,
+  2 GiB and 3 GiB reached the desktop.
+  4 GiB crashed in `fastfat.sys`,
+  and 8 GiB crashed in `pciidex.sys` in both tries.
+- On a SATA disk,
+  mvm's default of 4 processors and 8 GiB reached the desktop
+  and the agent answered in all three tries.
+  Copying 949 files twice worked,
+  and the one file compared afterwards was identical.
+  ReactOS guests therefore get a SATA disk,
+  as the Windows install step already does.
+- The guest reports one processor,
+  whatever number it is given.
+- Shutting down while the virtio serial driver is loaded crashes in `vioser.sys`.
+  mvm never stops a guest,
+  it only destroys it,
+  and the install machine has no virtio serial device,
+  so neither meets this.
+  A restart from inside a ReactOS guest does.
+- The hardware wizard for the agent's port (`vport0p1`) stays on the screen.
+  The agent works behind it,
+  but a screenshot shows it,
+  so the image must answer for that device too.
+
 ### How an install went without input
 
 Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
@@ -131,8 +248,4 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
 
 ## Questions still open
 
-- Which nightly flavour mvm takes.
-- What a create does when the build listing cannot be reached.
-- How the screen command looks and which guests get it.
-- Which agent is used and over which channel.
-- Which limits against Windows guests are acceptable.
+- None for the owner until the design review is read.

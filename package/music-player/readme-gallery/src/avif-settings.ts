@@ -75,40 +75,49 @@ export const QUALITY_LADDER: readonly number[] = [
 /* oxlint-enable eslint/no-magic-numbers */
 
 /**
- The cell the first phase uses. 4:4:4 at the encoder's default speed, tuned for SSIM, is the cell that keeps the chroma
- of coloured text, which is what a capture of an app mostly holds.
+ A lossy candidate without its quality rung: the reference cell and the widening cells share this shape.
  */
-export const REFERENCE_CELL: {
+export type LossyCell = {
   readonly chroma: ChromaSubsampling;
   readonly speed: number;
   readonly tuning: Tuning;
-} = {
+};
+
+/**
+ The cell the first phase uses. 4:4:4 at the encoder's default speed, tuned for SSIM, is the cell that keeps the chroma
+ of coloured text, which is what a capture of an app mostly holds.
+ */
+export const REFERENCE_CELL: LossyCell = {
   chroma: '444',
   speed: 6,
   tuning: 'ssim',
 };
 
 /**
- The speeds the second phase adds to the reference cell. 10 is the fastest and writes a slightly larger file; 6 is the
- encoder's default.
- */
-export const OTHER_SPEEDS: readonly number[] = [10,];
+ The non-reference cells the second phase measures at the quality the first phase found.
 
-/**
- The subsamplings the second phase adds. 4:2:0 is half the chroma data of 4:4:4 and is the setting that shrinks a file
- most when the capture has no coloured text on the threshold.
+ Measured across 100 captures on 2026-12-04 (`target/gallery/avif-measurements.json`) and 108 captures on 2026-12-18
+ (`doc/captures.md`): every single winner used speed 6 and either `REFERENCE_CELL` (`s6 444 ssim`: 45 + 50 wins) or one
+ of these three cells (`s6 422 ssim`: 27 + 24, `s6 420 ssim`: 17 + 19, `s6 420 iq`: 11 + 15).
+ Every speed 10 cell (0 wins, best file 1.372x larger), every `psnr` cell (0 wins, best 1.054x larger),
+ `s6 422 iq` (0 wins, best 1.004x larger) and `s6 444 iq` (0 wins, best 1.010x larger) were permanently culled.
  */
-export const OTHER_CHROMA: readonly ChromaSubsampling[] = [
-  '420',
-  '422',
-];
-
-/**
- The tunings the second phase adds to the reference cell.
- */
-export const OTHER_TUNINGS: readonly Tuning[] = [
-  'psnr',
-  'iq',
+export const WIDENING_CELLS: readonly LossyCell[] = [
+  {
+    chroma: '422',
+    speed: 6,
+    tuning: 'ssim',
+  },
+  {
+    chroma: '420',
+    speed: 6,
+    tuning: 'ssim',
+  },
+  {
+    chroma: '420',
+    speed: 6,
+    tuning: 'iq',
+  },
 ];
 
 /**

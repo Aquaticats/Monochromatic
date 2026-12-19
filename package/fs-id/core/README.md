@@ -53,7 +53,8 @@ a program that bundles this package still needs it in `node_modules`.
 
 ## What `node:ffi` asks for
 
-- Node 26.1 or newer.
+- Node 26.9 or newer.
+  From 26.1 on it needs the flag `--experimental-ffi`.
   Bun and Deno have no `node:ffi`.
 - Node prints one `ExperimentalWarning` in each program that uses it.
 - The names and types in `src/rust-library.ts` must match
