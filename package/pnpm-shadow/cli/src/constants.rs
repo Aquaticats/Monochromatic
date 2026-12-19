@@ -91,7 +91,8 @@ pub const RUNTIME_DIR_VARIABLE: &str = "XDG_RUNTIME_DIR";
 /// `pub const STORE_DIRECTORY_VARIABLE: &str = "PNPM_CONFIG_STORE_DIR";` names the variable pnpm reads
 /// as an absolute store-directory override.
 /// Why:
-/// pnpm expands `storeDir` from `${HOME}` as the home folder is spelled; this shadow supplies the
+/// pnpm expands `storeDir` from `${HOME}` as the home folder is spelled;
+/// this shadow supplies the
 /// canonical home spelling through that variable so relative workspace links resolve.
 ///
 pub const STORE_DIRECTORY_VARIABLE: &str = "PNPM_CONFIG_STORE_DIR";

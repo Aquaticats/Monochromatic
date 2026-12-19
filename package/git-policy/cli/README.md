@@ -8151,7 +8151,8 @@ and a configuration that does not name a policy behaves exactly as it did before
   else `forbidden-strings.local.txt` in the repository top level,
    which may be absent.
   This repository's `monochromatic-git-policy-cli.config.jsonc` names both repository appendixes
-  directly, so the wrapper finds them without `FORBIDDEN_STRINGS_RULES`.
+  directly,
+   so the wrapper finds them without `FORBIDDEN_STRINGS_RULES`.
   A file named by `rulesFile` or by the variable must exist,
   unless it is marked optional.
   Several files are read in order and scanned as one rule set,

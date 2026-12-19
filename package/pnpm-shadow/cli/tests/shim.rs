@@ -1049,8 +1049,10 @@ fn one_hop_below_the_cap_still_starts_the_real_pnpm() {
 ///  Both start paths hand pnpm the canonical spelling of the workspace's `storeDir` when the home
 ///  directory is reached through a symbolic link.
 /// Why:
-///  pnpm computes relative workspace links from the spelled store path, so a logical home spelling
-///  leaves broken links; no root environment variable supplies the canonical path any more.
+///  pnpm computes relative workspace links from the spelled store path,
+///  so a logical home spelling
+///  leaves broken links;
+///  no root environment variable supplies the canonical path any more.
 #[test]
 fn both_start_paths_supply_the_canonical_store_directory_from_the_workspace_yaml() {
     let world = make_world();

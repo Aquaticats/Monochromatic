@@ -249,7 +249,8 @@ fn long_lists_parse_in_one_pass() {
 ///  and keeps the historical single file otherwise.
 /// Why:
 ///  A repository that keeps its rules in the appendix pair must not need a root environment variable
-///  to make the scanner load both files, and a repository with only `forbidden-strings.local.txt` keeps working.
+///  to make the scanner load both files,
+///  and a repository with only `forbidden-strings.local.txt` keeps working.
 #[test]
 fn default_entries_prefer_the_repository_appendix_pair() {
     let dir = crate::test_scratch::scratch_root().join(format!(

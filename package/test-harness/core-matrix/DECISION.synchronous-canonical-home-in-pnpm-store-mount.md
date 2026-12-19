@@ -10,10 +10,13 @@ Callers pass its result directly into container argument lists in task bodies an
 matrix runner.
 
 The repository's `storeDir` is spelled `${HOME}/.local/share/pnpm/store`.
-On a host whose home directory is reached through a symbolic link, `pnpm-shadow`
-supplies pnpm the canonical spelling of `HOME`, so fresh installs write links that
-name the physical path. The container mounts must include that physical spelling as
-well as the logical one, otherwise those links dangle inside the container.
+On a host whose home directory is reached through a symbolic link,
+`pnpm-shadow` supplies pnpm the canonical spelling of `HOME`,
+so fresh installs write links that
+name the physical path.
+The container mounts must include that physical spelling as
+well as the logical one,
+otherwise those links dangle inside the container.
 
 Reading the home directory's physical spelling needs a filesystem call.
 Changing this helper to an asynchronous `fs/promises` implementation would change
@@ -33,5 +36,7 @@ and weaken it without approval (`AGENTS.md` rule `LN7`).
 Keep the synchronous contract of `pnpmStoreMountArguments()`.
 `canonicalHome()` in `src/pnpm-store-mount.ts` calls `realpathSync` with a
 one-line `oxlint-disable-next-line` comment citing this document and the contract
-it preserves, and falls back to the supplied spelling when the directory cannot be
-resolved. No other file in this package suppresses this rule.
+it preserves,
+and falls back to the supplied spelling when the directory cannot be
+resolved.
+No other file in this package suppresses this rule.

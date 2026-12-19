@@ -360,9 +360,11 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
 /// `pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String>` reads the top-level
 /// `storeDir:` value of a `pnpm-workspace.yaml` text.
 /// Why:
-/// The shadow supplies the canonical store directory to pnpm from this one setting, so it reads
+/// The shadow supplies the canonical store directory to pnpm from this one setting,
+/// so it reads
 /// no other YAML key and leaves a missing or commented-out setting alone.
-/// Quoted scalars lose their matching quotes, and an unquoted trailing comment is dropped.
+/// Quoted scalars lose their matching quotes,
+/// and an unquoted trailing comment is dropped.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -399,10 +401,11 @@ pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String> {
 
 /// What:
 /// `pub(crate) fn store_directory_from_setting(setting: &str, home: Option<&Path>) -> Option<PathBuf>`
-/// turns the `storeDir` scalar into a path, replacing `${HOME}` with the canonical home path.
+/// turns the `storeDir` scalar into a path,
+/// replacing `${HOME}` with the canonical home path.
 /// Why:
-/// pnpm computes relative workspace links from the store path as spelled; canonicalizing the
-/// existing home folder keeps the path valid while the store itself does not yet exist.
+/// pnpm computes relative workspace links from the store path as spelled;
+/// canonicalizing the existing home folder keeps the path valid while the store itself does not yet exist.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -429,9 +432,11 @@ pub(crate) fn store_directory_from_setting(
 
 /// What:
 /// `fn canonical_home() -> Option<PathBuf>` reads the `HOME` variable and resolves symbolic links
-/// in the existing folder, keeping the first spelling when it cannot be resolved.
+/// in the existing folder,
+/// keeping the first spelling when it cannot be resolved.
 /// Why:
-/// The workspace setting spells the home folder as `${HOME}`, and pnpm needs the physical spelling
+/// The workspace setting spells the home folder as `${HOME}`,
+/// and pnpm needs the physical spelling
 /// so every relative link it writes resolves.
 ///
 /// In TS you'd write (pseudocode):

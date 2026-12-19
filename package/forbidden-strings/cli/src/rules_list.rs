@@ -196,8 +196,10 @@ pub(crate) fn default_rules_path(repository_root: Option<&std::path::Path>) -> s
 /// Why:
 ///  This repository keeps its rules in a committed shared appendix and an optional
 ///  gitignored local appendix instead of a root `forbidden-strings.local.txt`.
-///  When the shared appendix exists, the scanner loads both appendixes without any
-///  environment variable; otherwise it keeps the historical single-file default.
+///  When the shared appendix exists,
+///  the scanner loads both appendixes without any
+///  environment variable;
+///  otherwise it keeps the historical single-file default.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

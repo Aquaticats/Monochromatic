@@ -279,10 +279,12 @@ fn all_with_positional_files_exits_with_usage_error() {
 }
 
 /// What:
-///  With no `--rules` and no `FORBIDDEN_STRINGS_RULES`, a repository holding the shared appendix
+///  With no `--rules` and no `FORBIDDEN_STRINGS_RULES`,
+///  a repository holding the shared appendix
 ///  loads both `forbidden-strings.append.txt` and `forbidden-strings.append.local.txt`.
 /// Why:
-///  The repository no longer exports the variable from Mise; the scanner must find both appendixes itself.
+///  The repository no longer exports the variable from Mise;
+///  the scanner must find both appendixes itself.
 #[test]
 fn default_resolution_loads_both_repository_appendixes_without_the_variable() {
     let dir = unique_tmp("default-appendices");
@@ -317,7 +319,8 @@ fn default_resolution_loads_both_repository_appendixes_without_the_variable() {
 }
 
 /// What:
-///  The local appendix is optional, so a clean clone with only the shared appendix scans with it alone.
+///  The local appendix is optional,
+///  so a clean clone with only the shared appendix scans with it alone.
 /// Why:
 ///  `forbidden-strings.append.local.txt` is gitignored and absent from fresh checkouts.
 #[test]

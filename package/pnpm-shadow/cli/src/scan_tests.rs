@@ -184,7 +184,8 @@ fn an_unreadable_package_json_becomes_a_note_and_not_a_failure() {
     assert!(report.notes[0].contains("locked/package.json"));
 }
 
-/// The workspace `storeDir` scalar is read from the top-level key in its plain, quoted or commented spelling.
+/// The workspace `storeDir` scalar is read from the top-level key in its plain,
+/// quoted or commented spelling.
 #[test]
 fn store_dir_value_reads_the_top_level_setting() {
     assert_eq!(
