@@ -317,6 +317,61 @@ holding no regular expression,
 which the two shell files only `source`;
 the `jq` lines stay until a file-enforcer release with that rule is installed and its rule is in the config.
 
+## Node comes from the distribution on a distribution that is not immutable
+
+At about 17:17 on 2026-12-19,
+told that an interactive shell now finds `/usr/bin/node` before the checkout's locked copy,
+the owner wrote:
+"Picking up system node rather than locked node is good behavior:
+We're supposed to prefer system pms on non-immutable distros
+and we aren't even supposed to install locked latest node at all
+and we are supposed to remove it too."
+Measured then:
+`/usr/bin/node` was v26.15.1 from Arch's `nodejs` 26.15.1-2,
+the same version as the lock's `node` row,
+yet `.cache/chromapm-bin/node` linked to chromapm's own copy under
+`~/.local/share/monochromatic-dev/toolchain/node/`,
+which held four versions (26.13.1 to 26.15.1,
+449 MiB).
+The row lists `node`,
+`npm` and `npx`,
+and Arch ships `npm` and `npx` in a separate `npm` package,
+so the rule of `doc/decision/chromapm-adoption.md` (section "Selection on 2026-12-14")
+that every primary executable belong to the one matching package ruled the system package out.
+So chromapm takes `node` from the distribution on a Linux that is not immutable,
+installs no locked `node` there,
+and removes the copies it installed.
+Told that `npm` and `npx` were what ruled the system package out,
+the owner added:
+"We don't need npm and npx at all.
+Like,
+just think about it."
+The repository installs with `pnpm`,
+so the `node` row lists `node` alone.
+On a system without `node`,
+the owner wrote:
+"No system node:
+The install does that if sudo is given,
+falling back to a desktop dialog (this is inaccurate language but you know what I mean) managed by the desktop env,
+falling back to printing the commands to copypaste."
+So chromapm installs the distribution's package itself:
+through `sudo` when it works without a password,
+else through the desktop environment's authorization prompt,
+else by printing the commands to copy.
+Inside an agent run,
+or with no desktop session,
+the prompt is skipped,
+because the repository keeps password dialogs off the owner's desktop.
+The owner added:
+"If the install is launched with sudo,
+even if sudo isn't configured to be passwordless,
+it should still be able to just install the system packages."
+So an install that runs as root because it was launched with `sudo` installs the package directly,
+before any of the three routes,
+and does everything else as the user who ran `sudo`,
+so no link,
+cache or toolchain file ends up owned by root.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

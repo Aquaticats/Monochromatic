@@ -7,7 +7,7 @@ ccc ddd eee.
 
 An unfixed copy holds one break at no boundary: line 1 ends at 'the'.
 command:
-  /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config <one rule, error> --fix <the copy>
+  ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config <one rule, error> --fix <the copy>
 output: exit 0, and the copy is:
 Aaa bbb,
 the ccc ddd eee.

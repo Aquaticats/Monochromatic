@@ -1259,7 +1259,7 @@ so a refused gate enters no mode here.
 
 (Amended 2026-11-21T23:54:02-05:00 by an agent,
 from the review at
-`/home/user/temp/agent/integration-pass-zfs-step-7-intent-receipts-readiness-2026-11-21/keep/review.md`
+`~/temp/agent/integration-pass-zfs-step-7-intent-receipts-readiness-2026-11-21/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),

@@ -1021,7 +1021,7 @@ read from the commit service's work records and one `cargo metadata` per workspa
   2037 done and 19 failed,
   the newest written at 2026-11-28T12:28:39Z;
 - 27 of the 29 live workspaces are named by a done prewarm record,
-  and each record's entry for this crate names a destination under `/home/user/.cargo/build/<2 hex>/<14 hex>`;
+  and each record's entry for this crate names a destination under `~/.cargo/build/<2 hex>/<14 hex>`;
 - 23 of the 29 hold a debug tree at exactly the build directory their own cargo names,
   and several prewarmed ones hold a tree of the same size as each other (820,056,567 bytes),
   which is what clones of one source tree look like.

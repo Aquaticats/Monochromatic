@@ -534,36 +534,20 @@ pub fn real_environment() -> crate::lean_guard::GuardEnvironment {
 }
 
 /// What:
-/// `pub fn copy_a_program(directory: &Path) -> PathBuf` copies the `sleep` program the search path names into the directory,
-/// with its execute bits,
-/// and answers where it now is.
+/// `pub fn compile_a_sleeping_program(directory: &Path) -> PathBuf` builds the sleeping fixture in `directory` and answers
+/// where it now is.
 /// Why:
 /// A control of "a process is running a program from this entry" needs the program itself inside the entry,
-/// and `sleep` is the one program these fixtures already start.
-/// The file is copied and not linked,
+/// and a compiled fixture ignores the copied name that the hosted runner's multi-call coreutils refuse.
+/// The fixture is compiled inside the entry,
 /// so removing the entry cannot leave the program reachable somewhere else.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// export const copyAProgram = (directory: string): string => { const from = (process.env.PATH ?? '').split(':').map((one) => join(one, 'sleep')).find((one) => existsSync(one)); const to = join(directory, 'fixture-program'); copyFileSync(from, to); return to; };
+/// export const compileASleepingProgram = (directory: string): string => compileFixtureProgram(join(directory, 'fixture-program'));
 /// ```
-pub fn copy_a_program(directory: &Path) -> PathBuf {
-    let searched: std::ffi::OsString = std::env::var_os("PATH").unwrap_or_default();
-    let mut found: Option<PathBuf> = None;
-    for entry in std::env::split_paths(&searched) {
-        let candidate: PathBuf = entry.join("sleep");
-        if candidate.is_file() {
-            found = Some(candidate);
-            break;
-        }
-    }
-    let program: PathBuf = directory.join("fixture-program");
-    fs::copy(
-        found.expect("the search path names a sleep program"),
-        &program,
-    )
-    .expect("copy the program into the fixture");
-    return program;
+pub fn compile_a_sleeping_program(directory: &Path) -> PathBuf {
+    return crate::test_scratch::compile_sleep_program(&directory.join("fixture-program"));
 }
 
 /// What:

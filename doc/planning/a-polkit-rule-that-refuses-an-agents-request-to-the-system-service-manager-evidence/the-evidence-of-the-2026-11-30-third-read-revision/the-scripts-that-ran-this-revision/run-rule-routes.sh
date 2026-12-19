@@ -3,7 +3,7 @@
 # what it refuses and what it misses, and then the second account. Prints the
 # guest's own log lines, which hold no address and no label.
 set -u
-S=/home/user/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
+S=~/temp/agent/planning-the-polkit-rule-page-is-revised-against-its-third-gate-read-with-every-measured-claim-kept-or-struck-scratch
 export ZP_VM=zp-polkit-third-read
 zp() { timeout 200 "$S/zp.sh" "$@" 2>&1 | grep --invert-match '^Running as unit:'; }
 up() { timeout 30 "$S/zp.sh" sh 'echo SSH_UP' >/dev/null 2>&1; }

@@ -43,7 +43,7 @@ plus the reconciliation that numbered the findings:
 - `review-wtc/sol-review.txt`,
   the first review,
   of the claim design
-  (`/var/home/user/temp/agent/review-wtc/sol-review.txt`).
+  (`~/temp/agent/review-wtc/sol-review.txt`).
   Its design document is `review-wtc/worktree-copy-claim.md`.
 - `review-wtc/v2/sol-review.txt`,
   the second review,
@@ -55,14 +55,14 @@ plus the reconciliation that numbered the findings:
   the third review,
   of the service plus intents.
   Its design document is `review-wtc/v3/worktree-copy-service.md`.
-- `/var/home/user/temp/agent/reviews/p1-reconciliation.md`
+- `~/temp/agent/reviews/p1-reconciliation.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   which assigns the nine open findings and the eight off-`main` fixes their identifiers.
 
 No report is missing.
-The handover's own summary cites `/var/home/user/temp/agent/reviews/p1-reconciliation.md`
+The handover's own summary cites `~/temp/agent/reviews/p1-reconciliation.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here) and the three `review-wtc` reviews,

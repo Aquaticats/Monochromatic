@@ -5,7 +5,7 @@
 `gcloud init` asks for the account,
 the project,
 and the default Compute Engine region and zone,
-then stops with a non-zero exit status:
+then stops with:
 
 ```text
 # terminal output of gcloud init, google-cloud-cli 596.0.1-1.1
@@ -160,19 +160,21 @@ class InvalidCommandError(exceptions.Error):
 Nothing in `init.py` catches it,
 so `Run` never reaches `self._Summarize(configuration_name)`.
 
-Google publishes the Cloud SDK source only as the tarball the PKGBUILD's `source` line downloads
-([`google-cloud-cli_596.0.1.orig_amd64.tar.gz`][sdk-tarball]),
-with no hosted repository to link a selection in.
-The `init.py` and `execution_utils.py` excerpts come from the installed files.
+The PKGBUILD's `source` line downloads the SDK as Google's packager tarball
+([`google-cloud-cli_596.0.1.orig_amd64.tar.gz`][sdk-tarball]).
+No hosted repository of the SDK source was searched for,
+so the `init.py` and `execution_utils.py` excerpts cite the installed files instead of a selection link.
 
 ## Verification
 
 Version under test:
 
-- `google-cloud-cli 596.0.1-1.1` from `cachyos-extra-znver4`, built 2026-12-18,
+- `google-cloud-cli 596.0.1-1.1` from `cachyos-extra-znver4`,
+  built 2026-12-18,
   a rebuild of Arch `extra/google-cloud-cli 596.0.1-1`
   (packaging commit `fe2aca26504ba2c70f77d62f83dba0851395e33a`).
-- The system Python the package runs on, 3.14.10.
+- The system Python the package runs on,
+  3.14.10.
 
 The harness loads an `init.py` (the installed one or a patched copy) and calls `_CreateBotoConfig` once:
 
@@ -207,17 +209,22 @@ HOME="${PWD}/home" CLOUDSDK_CONFIG="${PWD}/config" \
 
 ### Cases that fail with `InvalidCommandError`
 
-- Installed `init.py`, `HOME` without `.boto`, run 2026-12-19:
+- Installed `init.py`,
+  `HOME` without `.boto`,
+  run 2026-12-19:
   `RESULT raised InvalidCommandError: /opt/google-cloud-cli/bin/gsutil: command not found`,
   the message `gcloud init` printed.
 
 ### Cases that run cleanly
 
-- Installed `init.py`, `HOME` holding a comment-only `.boto`:
+- Installed `init.py`,
+  `HOME` holding a comment-only `.boto`:
   `RESULT returned cleanly`.
-- Installed `init.py`, this workstation's real `HOME` after the workaround in "Create a comment-only `~/.boto`":
+- Installed `init.py`,
+  this workstation's real `HOME` after the workaround in "Create a comment-only `~/.boto`":
   `RESULT returned cleanly | boto exists after: True`.
-- The patched `init.py` from "Upstream filing decision", `HOME` without `.boto`:
+- The patched `init.py` from "Upstream filing decision",
+  `HOME` without `.boto`:
   `RESULT returned cleanly | boto exists after: False`.
 - `gcloud storage hash` on a file under a throwaway `HOME` that holds a comment-only `.boto`:
   printed the CRC32C and MD5 hashes and exited 0.
@@ -248,8 +255,10 @@ Tradeoffs:
   Without gsutil nothing on this workstation needs one:
   `rg 'boto' /opt/google-cloud-cli/lib/googlecloudsdk/command_lib/storage` finds only comments,
   and `gcloud storage hash` ran with the file in place.
-- Other readers of `~/.boto` (a standalone gsutil, the Python `boto` library) parse it as INI;
-  a file of comments sets no option, so they keep their defaults.
+- Other readers of `~/.boto` (a standalone gsutil,
+  the Python `boto` library) parse it as INI;
+  a file of comments sets no option,
+  so they keep their defaults.
 - A later `gsutil config` that targets `~/.boto` finds the file already there:
   delete the comment-only file first.
 - Delete `~/.boto` once `/opt/google-cloud-cli/bin/gsutil` exists again
@@ -257,13 +266,16 @@ Tradeoffs:
 
 ## What does not work
 
-- Installing gsutil elsewhere on `PATH` (from PyPI, say):
+- Installing gsutil elsewhere on `PATH` (from PyPI,
+  say):
   `_FindGsutil` only joins the SDK's `bin` folder (`/opt/google-cloud-cli/lib/surface/init.py:594` to `:602`),
   so `gcloud init` still runs the missing file.
-  Read from the source, not run.
+  Read from the source,
+  not run.
 - `gcloud components install gsutil`:
   the package maps the component to unavailable
-  (PKGBUILD line 31, `-e 's/^gsutil: .*/gsutil: unavailable/'`),
+  (PKGBUILD line 31,
+  `-e 's/^gsutil: .*/gsutil: unavailable/'`),
   and Arch packaging issue 1 shows the same refusal for another component.
   Not run.
 - Editing `/opt/google-cloud-cli/lib/surface/init.py` in place:
@@ -276,18 +288,34 @@ Tradeoffs:
 
 ## Upstream filing decision
 
-Decided 2026-12-19: do not file, because constraint 4 fails.
+Decided 2026-12-19:
+do not file,
+because constraint 4 fails.
 
-- `.out-of-scope/`, read 2026-12-19:
-  no entry for gcloud, the Google Cloud SDK, or Arch packaging.
-- Duplicate search, 2026-12-19:
+- `.out-of-scope/`,
+  read 2026-12-19:
+  no entry for gcloud,
+  the Google Cloud SDK,
+  or Arch packaging.
+- Duplicate search,
+  2026-12-19:
   every issue of `archlinux/packaging/packages/google-cloud-cli` in every state,
   through `https://gitlab.archlinux.org/api/v4/projects/103742/issues?state=all`.
   None is about gsutil or `gcloud init`;
-  the only non-release issue, "Workflow to install components?", asks about `gcloud components`.
-- Work in progress, 2026-12-19:
+  the only non-release issue,
+  "Workflow to install components?",
+  asks about `gcloud components`.
+  Its comments were not read:
+  the notes API answered `401 Unauthorized` without a login,
+  and the issue page returned Anubis's access-denied page to both `agent-browser` and the search-fetch tool.
+- This decision covers the Arch package;
+  "Google's tracker" covers Google's side.
+- Work in progress,
+  2026-12-19:
   the project has no merge requests (`/api/v4/projects/103742/merge_requests?state=all` returned none),
-  and no packaging commit through `fe2aca2` ("upgpkg: 596.0.1-1: upstream release") touches the gsutil removal.
+  and no packaging commit through `fe2aca2` ("upgpkg:
+  596.0.1-1:
+  upstream release") touches the gsutil removal.
 
 ### The six constraints
 
@@ -305,15 +333,16 @@ Decided 2026-12-19: do not file, because constraint 4 fails.
     and neither its description nor its component mapping marks it unsupported.
 4.  **Would the repo welcome our contribution?**
     No.
-    The [Arch bug reporting guidelines][arch-bug-guidelines] say
-    "Only human-written reports are accepted. Do not create reports using large language models (LLMs)."
+    The [Arch bug reporting guidelines][arch-bug-guidelines] say "Only human-written reports are accepted.
+    Do not create reports using large language models (LLMs)."
     This record and its draft are agent-written.
 5.  **Will they likely fix it?**
     Plausibly:
     the maintainer already patches the component mapping for this package,
     in three package releases on its first day in the repository (594.0.0-2 to 594.0.0-4).
 6.  **Have we prototyped a minimal fix compatible with their architecture?**
-    Yes, in "Prototype fix".
+    Yes,
+    in "Prototype fix".
 
 ### Prototype fix
 
@@ -338,7 +367,9 @@ that PKGBUILD wiring was not built.
 +  return gsutil_path
 ```
 
-Verification, 2026-12-19, with the harness from "Verification" and a throwaway `HOME` without `.boto`:
+Verification,
+2026-12-19,
+with the harness from "Verification" and a throwaway `HOME` without `.boto`:
 
 ```text
 # call_create_boto_config_once.py against the original and the patched copy
@@ -347,6 +378,74 @@ RESULT raised InvalidCommandError: /opt/google-cloud-cli/bin/gsutil: command not
 init source .../prototype/patched/init.py | boto exists before: False
 RESULT returned cleanly | boto exists after: False
 ```
+
+### Google's tracker
+
+Duplicate search,
+2026-12-19,
+through the search-fetch tool's web search,
+with the queries `"gcloud init" "gsutil: command not found"`,
+`gcloud init _CreateBotoConfig gsutil missing InvalidCommandError` (limited to `issuetracker.google.com`)
+and `gcloud init fails gsutil component removed "command not found" boto`:
+no report of `gcloud init` failing on a missing gsutil came back.
+
+Google's release notes for 596.0.0 (2026-12-15) announce that gsutil leaves the default installation
+(`/opt/google-cloud-cli/RELEASE_NOTES:359` to `:364`):
+
+```text
+# /opt/google-cloud-cli/RELEASE_NOTES, lines 359 to 364
+* Added an unbundling warning for the `gsutil` component in Google Cloud CLI.
+  After March 2027, `gsutil` will no longer be included in the default Google
+  Cloud CLI installation package. Migrate your workloads to `gcloud storage`
+  (<https://docs.cloud.google.com/storage/docs/gsutil-transition-to-gcloud>) or
+  install `gsutil` separately via PyPI
+  (<https://docs.cloud.google.com/storage/docs/gsutil_install>).
+```
+
+`_FindGsutil` is Google's code,
+so once that happens Google's own `gcloud init` should reach the same error on any home without `~/.boto`.
+That is read from the source;
+no Google-built install without gsutil was run.
+
+The six constraints for Google:
+
+1.  **Is it really upstream's fault?**
+    Yes:
+    `_FindGsutil` returns a path it never checked,
+    and Google's own plan makes a missing gsutil the default.
+2.  **Can upstream fix it?**
+    Yes:
+    the prototype in "Prototype fix" patches Google's file.
+3.  **Are they supporting this use case?**
+    Yes:
+    `gcloud init` is part of every install,
+    and the release note tells users to install gsutil separately,
+    where `_FindGsutil` cannot see it.
+4.  **Would the repo welcome our contribution?**
+    Not settled.
+    A web search for a Google Issue Tracker rule on AI-written reports found none;
+    news reports say Google stopped taking reports in its open-source vulnerability reward program
+    because of AI-generated submissions,
+    which is a different program.
+    Google's intake page for the Cloud SDK component was not read.
+5.  **Will they likely fix it?**
+    Plausibly:
+    the unbundling is Google's own change,
+    and `gcloud init` breaking for every new install would follow from it.
+6.  **Have we prototyped a minimal fix compatible with their architecture?**
+    Yes,
+    in "Prototype fix".
+
+Decided 2026-12-19:
+no filing and no Google draft.
+This was a deliberate stop,
+not an oversight:
+constraint 4 is unsettled,
+filing would go out under the owner's account,
+and the workstation is already fixed by "Create a comment-only `~/.boto`".
+If the owner wants a Google report,
+the next step is reading the Issue Tracker intake for the Cloud SDK component,
+then writing the draft and running the readiness check.
 
 ### Risk to the poster
 
@@ -360,11 +459,12 @@ because the tracker's rule already rules out filing this draft.
 
 ### Link checks
 
-- `agent-browser` reached an Anubis "Access Denied" page ("Oh noes!", Anubis v1.29.0) on 2026-12-19
+- `agent-browser` reached an Anubis "Access Denied" page ("Oh noes!",
+  Anubis v1.29.0) on 2026-12-19
   for both [`pkgbuild-gsutil`][pkgbuild-gsutil] and [`arch-bug-guidelines`][arch-bug-guidelines],
   so neither landing was confirmed in a browser.
 - `curl` of `/-/raw/fe2aca26504ba2c70f77d62f83dba0851395e33a/PKGBUILD` printed the quoted text at lines 22 to 25.
-- The search-fetch tool's copy of the guidelines page (revision `oldid=890210`) holds the quoted sentence.
+- `curl` of `/title/Bug_reporting_guidelines?action=raw` printed the quoted sentence at line 23 of the page source.
 
 ### Draft (do not file as-is)
 

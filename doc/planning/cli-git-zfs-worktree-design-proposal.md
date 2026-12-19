@@ -533,7 +533,7 @@ effective delegation and release-archive linkage remain unverified.
 Under `zpcachyos/ROOT/cos/home`,
 put two sibling datasets:
 `monochromatic-git-checkout`,
-mounted at `/home/user/Monochromatic` (the account's `~/Monochromatic`),
+mounted at `~/Monochromatic` (the account's `~/Monochromatic`),
 and `monochromatic-git-worktree-clone-datasets`,
 an unmounted container with `mountpoint=legacy`,
 `canmount=off`,
@@ -2153,23 +2153,23 @@ its subsection on that dataset).)
 [zpcachyos/nosnap]
   autosnap = no
 
-# /home/user/.cargo/build
+# ~/.cargo/build
 [zpcachyos/nosnap/cargo-build]
   autosnap = no
 
-# /home/user/.cargo/registry
+# ~/.cargo/registry
 [zpcachyos/nosnap/cargo-registry]
   autosnap = no
 
-# /home/user/.npm
+# ~/.npm
 [zpcachyos/nosnap/npm]
   autosnap = no
 
-# /home/user/.cache
+# ~/.cache
 [zpcachyos/nosnap/user-cache]
   autosnap = no
 
-# /home/user/Monochromatic/package/vm-builder/cli/output
+# ~/Monochromatic/package/vm-builder/cli/output
 [zpcachyos/nosnap/vm-builder-output]
   autosnap = no
 

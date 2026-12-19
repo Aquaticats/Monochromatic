@@ -65,7 +65,7 @@ and the finished reproductions are in
   A fifteen-minute watch of the live template found no rewrite and no reload,
   so the fixture has to provoke the alternation instead of waiting for it.
   The live template names
-  `/var/home/user/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.12/...`.
+  `~/.local/share/monochromatic-dev/toolchain/cargo-monochromatic-git-policy-cli/0.6.1-alpha.12/...`.
 - Which phase a slow reload spends its time in.
   The journal has no per-phase timings,
   and no measurement assigns any share to storage,

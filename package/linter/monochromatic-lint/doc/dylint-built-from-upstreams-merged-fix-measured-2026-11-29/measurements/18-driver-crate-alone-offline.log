@@ -8,7 +8,7 @@ edition = "2018"
 [dependencies]
 anyhow = "1.0"
 env_logger = "0.11"
-dylint_driver = { version = "=6.4.0", path = "/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver" }
+dylint_driver = { version = "=6.4.0", path = "~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver" }
 
 [toolchain]
 channel = "nightly-2026-11-28"
@@ -61,7 +61,7 @@ started: 2026-11-29T19:55:33-05:00
    Compiling once_cell v1.21.4
    Compiling rustversion v1.0.23
    Compiling fastrand v2.5.0
-   Compiling dylint_internal v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
+   Compiling dylint_internal v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/internal)
    Compiling git2 v0.21.0
    Compiling toml_edit v0.25.21+spec-1.1.0
    Compiling toml v1.2.3+spec-1.1.0
@@ -82,23 +82,23 @@ started: 2026-11-29T19:55:33-05:00
    Compiling jiff v1.0.3
    Compiling cargo_metadata v0.23.1
    Compiling env_logger v0.11.12
-   Compiling dylint_driver v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)
-error: failed to run custom build command for `dylint_driver v6.4.0 (/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)`
+   Compiling dylint_driver v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)
+error: failed to run custom build command for `dylint_driver v6.4.0 (~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/dylint-upstream-clone/driver)`
 
 Caused by:
-  process didn't exit successfully: `/home/user/.cargo/build/37/c7d87f4469e695/debug/build/dylint_driver/69fa1e274c8014fc/out/build_script_main` (exit status: 1)
+  process didn't exit successfully: `~/.cargo/build/37/c7d87f4469e695/debug/build/dylint_driver/69fa1e274c8014fc/out/build_script_main` (exit status: 1)
   --- stderr
   19:57:19.321928 git.c:506               trace: built-in: git version
-  19:57:19.323476 git.c:506               trace: built-in: git clone https://github.com/rust-lang/rust-clippy /home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmp6ABHhL
-  Cloning into '/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmp6ABHhL'...
+  19:57:19.323476 git.c:506               trace: built-in: git clone https://github.com/rust-lang/rust-clippy ~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmp6ABHhL
+  Cloning into '~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmp6ABHhL'...
   19:57:19.325957 run-command.c:673       trace: run_command: git remote-https origin https://github.com/rust-lang/rust-clippy
   19:57:19.325968 run-command.c:765       trace: start_command: /usr/lib/git-core/git remote-https origin https://github.com/rust-lang/rust-clippy
   19:57:19.326900 git.c:815               trace: exec: git-remote-https origin https://github.com/rust-lang/rust-clippy
   19:57:19.326929 run-command.c:673       trace: run_command: git-remote-https origin https://github.com/rust-lang/rust-clippy
   19:57:19.326936 run-command.c:765       trace: start_command: /usr/lib/git-core/git-remote-https origin https://github.com/rust-lang/rust-clippy
   fatal: unable to access 'https://github.com/rust-lang/rust-clippy/': Failed to connect to github.com:443 after 1 ms: Could not connect to server
-  Error: `git` command failed; the full command can be found in `/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmpA0SCX2`
+  Error: `git` command failed; the full command can be found in `~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline/.tmpA0SCX2`
 finished: 2026-11-29T19:57:19-05:00, status 101, 101134 ms
 === what the crate left in TMPDIR ===
-9.0K	/home/user/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline
+9.0K	~/temp/agent/monochromatic-lint-measured-whether-dylint-built-from-upstreams-merged-fix-runs-the-closure-rule-on-the-locks-nightly-scratch/tmp-alone-offline
 .tmpA0SCX2

@@ -41,10 +41,10 @@ read-only:
 ```text
 /                 zpcachyos/ROOT/cos/root     shared
 /home             zpcachyos/ROOT/cos/home     shared
-/home/user/.cache zpcachyos/nosnap/user-cache shared
+~/.cache zpcachyos/nosnap/user-cache shared
 ```
 
-`findmnt --target /home/user/Monochromatic` resolves to `/home`,
+`findmnt --target ~/Monochromatic` resolves to `/home`,
 not a dedicated checkout mount yet.
 `zfs get` on the host home dataset returned `aes-256-gcm`,
 encryption root `zpcachyos`,
@@ -86,8 +86,8 @@ filesystem and source to the mounted descriptor.
 ```text
 Preparing worktree (detached HEAD 1ae6bf0)
 recorded parent/slot: (47, 3, 1000, 493, ()) (47, 22, 1000, 493, ())
-361    360 zfsowed1/home/worktree-clone-datasets/registered private     rw,nosuid,nodev,relatime
-post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed1/home/worktree-clone-datasets/registered']
+361    360 zfsowed1/~/worktree-clone-datasets/registered private     rw,nosuid,nodev,relatime
+post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed1/~/worktree-clone-datasets/registered']
 ```
 
 The clone's root had a `.git` directory;
@@ -99,8 +99,8 @@ installed the pointer and ran `git read-tree HEAD`.
 `rev-parse --git-common-dir` and the byte count of `status --porcelain --untracked-files=no` returned:
 
 ```text
-/var/lib/zfs-acceptance-fixtures/item-1/home/account/Monochromatic/.claude/worktrees/registered
-/var/lib/zfs-acceptance-fixtures/item-1/home/account/Monochromatic/.git
+/var/lib/zfs-acceptance-fixtures/item-1/~/Monochromatic/.claude/worktrees/registered
+/var/lib/zfs-acceptance-fixtures/item-1/~/Monochromatic/.git
 tracked status stdout bytes: 0
 underlay pointer unchanged after unmount
 ```
@@ -139,7 +139,7 @@ widened mode: recorded slot differs: mode
 ACL u:nobody:r-x with unchanged permission bits: recorded slot differs: ACL
 ACL d:u:nobody:r-x with unchanged permission bits: recorded slot differs: ACL
 already attached ZFS clone: openat2: EXDEV
-post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed2/home/worktree-clone-datasets/checked']
+post-attach identity: ['361', 48, 34, 'zfs', 'zfsowed2/~/worktree-clone-datasets/checked']
 ```
 
 The account-created link is a changed result:
@@ -212,9 +212,9 @@ move and subsequent `findmnt`:
 
 ```text
 reader before: {"mount": "", "marker": null}
-268    401 zfsowed3/home/worktree-clone-datasets/shared shared,slave rw,nosuid,nodev,relatime
+268    401 zfsowed3/~/worktree-clone-datasets/shared shared,slave rw,nosuid,nodev,relatime
 move_mount: EINVAL
-267    123 zfsowed3/home/worktree-clone-datasets/shared shared      rw,nosuid,nodev,relatime
+267    123 zfsowed3/~/worktree-clone-datasets/shared shared      rw,nosuid,nodev,relatime
 ```
 
 With **only the checkout private**,
@@ -228,7 +228,7 @@ reader before: {"mount": "", "marker": null}
 reader after: {"mount": "", "marker": null}
 123    120 zfsowed3/home/checkout private     rw,relatime
 120     60 zfsowed3/home shared      rw,relatime
-267    210 zfsowed3/home/worktree-clone-datasets/private              private     rw,nosuid,nodev,relatime
+267    210 zfsowed3/~/worktree-clone-datasets/private              private     rw,nosuid,nodev,relatime
 clone mount ID 267 absent from mountinfo after unmount
 ```
 
@@ -274,7 +274,7 @@ then ran `umount` at the private staging path.
 ```text
 attacher process 57766 has closed its mount descriptors
 attach-side flags on mounted clone: openat2: EXDEV
-276     62 zfsowed4/home/worktree-clone-datasets/mount-to-remove private     rw,nosuid,nodev,relatime
+276     62 zfsowed4/~/worktree-clone-datasets/mount-to-remove private     rw,nosuid,nodev,relatime
 clone mount ID 276 absent from mountinfo after unmount
 ```
 
@@ -294,7 +294,7 @@ the replacement then unmounted normally.
 
 ```text
 REFUSED before move: mounted identity differs
-276    274 zfsowed4/home/worktree-clone-datasets/different-clone private     rw,nosuid,nodev,relatime
+276    274 zfsowed4/~/worktree-clone-datasets/different-clone private     rw,nosuid,nodev,relatime
 ```
 
 A separate busy-holder arm moved the verified clone to staging while a process kept its working directory there.
@@ -304,7 +304,7 @@ and a retry after the holder exited succeeded.
 
 ```text
 umount: /var/lib/zfs-acceptance-fixtures/item-4/staging: target is busy.
-276     62 zfsowed4/home/worktree-clone-datasets/mount-to-remove private     rw,nosuid,nodev,relatime
+276     62 zfsowed4/~/worktree-clone-datasets/mount-to-remove private     rw,nosuid,nodev,relatime
 ```
 
 Open and verify the actual mounted object in each handler process;
@@ -342,12 +342,12 @@ root's `zfs clone` still exited 0.
 The clone's `zfs get` output was:
 
 ```text
-zfsowed5/home/worktree-clone-datasets/key-unavailable	encryption	aes-256-gcm
-zfsowed5/home/worktree-clone-datasets/key-unavailable	encryptionroot	zfsowed5
-zfsowed5/home/worktree-clone-datasets/key-unavailable	keystatus	unavailable
-zfsowed5/home/worktree-clone-datasets/key-unavailable	keylocation	none
-zfsowed5/home/worktree-clone-datasets/key-unavailable	recordsize	32K
-zfsowed5/home/worktree-clone-datasets/key-unavailable	compression	zstd-3
+zfsowed5/~/worktree-clone-datasets/key-unavailable	encryption	aes-256-gcm
+zfsowed5/~/worktree-clone-datasets/key-unavailable	encryptionroot	zfsowed5
+zfsowed5/~/worktree-clone-datasets/key-unavailable	keystatus	unavailable
+zfsowed5/~/worktree-clone-datasets/key-unavailable	keylocation	none
+zfsowed5/~/worktree-clone-datasets/key-unavailable	recordsize	32K
+zfsowed5/~/worktree-clone-datasets/key-unavailable	compression	zstd-3
 detached mount while key unavailable: fsconfig(create): EACCES
 ```
 
@@ -407,7 +407,7 @@ after Git removed the registration.
 ```text
 fatal: cannot move a locked working tree, lock reason: ZFS test underlay
 fatal: cannot remove a locked working tree, lock reason: ZFS test underlay
-zfsowed6/home/worktree-clone-datasets/locked
+zfsowed6/~/worktree-clone-datasets/locked
 ```
 
 The lock guards registration against normal pruning even when the account deletes the pointer.
@@ -432,9 +432,9 @@ The probe ran the same executable as the account on the same clone mounted first
 then with `nosuid,nodev` via `fsmount`.
 
 ```text
-276    274 zfsowed7/home/worktree-clone-datasets/privilege-probe private     rw,relatime
+276    274 zfsowed7/~/worktree-clone-datasets/privilege-probe private     rw,relatime
 real=1000 effective=0
-276    274 zfsowed7/home/worktree-clone-datasets/privilege-probe private     rw,nosuid,nodev,relatime
+276    274 zfsowed7/~/worktree-clone-datasets/privilege-probe private     rw,nosuid,nodev,relatime
 real=1000 effective=1000
 ```
 
@@ -499,7 +499,7 @@ OpenZFS userspace/module `2.4.4-1` (`item-9-exact.log`).
 The kernel differs from the host;
 the module release matches.
 Host `zfs list` reported `zpcachyos/nosnap/vm-builder-output` mounted at
-`/home/user/Monochromatic/package/vm-builder/cli/output`.
+`~/Monochromatic/package/vm-builder/cli/output`.
 The owner destroyed that dataset on 2026-11-30,
 so that sentence is what the host said when the measurement was taken;
 `zfsowed9/nosnap/vm-builder-output` in the lines below is the guest's fixture name,
@@ -550,7 +550,7 @@ default `canmount=on` and `mounted=no`.
 An explicit `zfs mount <clone>` exited 1 and left the slot unmounted:
 
 ```text
-cannot mount 'zfsowed10/home/worktree-clone-datasets/legacy': legacy mountpoint
+cannot mount 'zfsowed10/~/worktree-clone-datasets/legacy': legacy mountpoint
 use mount(8) to mount this filesystem
 ```
 
@@ -588,19 +588,19 @@ This matches `zfs-promote(8)`.
 After promotion:
 
 ```text
-zfsowed11/home/checkout	origin	zfsowed11/home/worktree-clone-datasets/promotion@origin
-zfsowed11/home/worktree-clone-datasets/promotion	origin	-
+zfsowed11/home/checkout	origin	zfsowed11/~/worktree-clone-datasets/promotion@origin
+zfsowed11/~/worktree-clone-datasets/promotion	origin	-
 zfsowed11/home/checkout@checkout-later	16110764806619961322
-zfsowed11/home/worktree-clone-datasets/promotion@earliest	12367540667152475382
-zfsowed11/home/worktree-clone-datasets/promotion@origin	14322725115875610900
-zfsowed11/home/worktree-clone-datasets/promotion@worktree-own	15127986852297743065
+zfsowed11/~/worktree-clone-datasets/promotion@earliest	12367540667152475382
+zfsowed11/~/worktree-clone-datasets/promotion@origin	14322725115875610900
+zfsowed11/~/worktree-clone-datasets/promotion@worktree-own	15127986852297743065
 ```
 
 `zfs destroy -r <promoted-clone>` exited 1 with the snapshot list unchanged.
 A **dry run** with `-n -v -R` included the checkout itself and its later snapshot:
 
 ```text
-cannot destroy 'zfsowed11/home/worktree-clone-datasets/promotion': filesystem has dependent clones
+cannot destroy 'zfsowed11/~/worktree-clone-datasets/promotion': filesystem has dependent clones
 would destroy zfsowed11/home/checkout@checkout-later
 would destroy zfsowed11/home/checkout
 ```
@@ -720,19 +720,19 @@ the DH1 repeat deliberately omitted it as requested,
 and root made the origin.
 `id` under `runuser` returned `uid=1000(ubuntu) gid=1000(ubuntu) groups=1000(ubuntu)`.
 
-The account cloned `zfsowed12/home/checkout@replacement` to `zfsowed12/home/worktree-clone-datasets/replacement`.
+The account cloned `zfsowed12/home/checkout@replacement` to `zfsowed12/~/worktree-clone-datasets/replacement`.
 It ran `zfs destroy` (exit 0),
 then `zfs create` at the same name (exit 0).
 A `zfs get` before and after saw:
 
 ```text
 # item-12-exact.log, selected property rows
-zfsowed12/home/worktree-clone-datasets/replacement	mounted	no
-zfsowed12/home/worktree-clone-datasets/replacement	guid	15139342543771036697
-zfsowed12/home/worktree-clone-datasets/replacement	createtxg	18
-zfsowed12/home/worktree-clone-datasets/replacement	mounted	no
-zfsowed12/home/worktree-clone-datasets/replacement	guid	7645651087564023451
-zfsowed12/home/worktree-clone-datasets/replacement	createtxg	21
+zfsowed12/~/worktree-clone-datasets/replacement	mounted	no
+zfsowed12/~/worktree-clone-datasets/replacement	guid	15139342543771036697
+zfsowed12/~/worktree-clone-datasets/replacement	createtxg	18
+zfsowed12/~/worktree-clone-datasets/replacement	mounted	no
+zfsowed12/~/worktree-clone-datasets/replacement	guid	7645651087564023451
+zfsowed12/~/worktree-clone-datasets/replacement	createtxg	21
 ```
 
 `identity-destroy.lua` reads `guid`,
@@ -770,7 +770,7 @@ With its actual tuple it exited 0;
 Channel program fully executed and produced output:
     return:
         createtxg: '24'
-        destroyed: 'zfsowed12/home/worktree-clone-datasets/replacement'
+        destroyed: 'zfsowed12/~/worktree-clone-datasets/replacement'
         guid: '5278023353963548225'
         origin: 'zfsowed12/home/checkout@replacement'
 ```
@@ -809,10 +809,10 @@ zfsowed13/home/checkout#from-earliest	13	11477418097495754031
 17
 7828944690444299989
 # All snapshots and the bookmark under the promoted clone
-zfsowed13/home/worktree-clone-datasets/promotion@earliest	13	11477418097495754031
-zfsowed13/home/worktree-clone-datasets/promotion@origin	15	11050373805378911967
-zfsowed13/home/worktree-clone-datasets/promotion@worktree-own	18	17157080670377245572
-zfsowed13/home/worktree-clone-datasets/promotion#from-earliest	13	11477418097495754031
+zfsowed13/~/worktree-clone-datasets/promotion@earliest	13	11477418097495754031
+zfsowed13/~/worktree-clone-datasets/promotion@origin	15	11050373805378911967
+zfsowed13/~/worktree-clone-datasets/promotion@worktree-own	18	17157080670377245572
+zfsowed13/~/worktree-clone-datasets/promotion#from-earliest	13	11477418097495754031
 transferred @earliest: 13 <= origin 15: True
 transferred @origin: 15 <= origin 15: True
 own @worktree-own: 18 > clone 17: True
@@ -845,11 +845,11 @@ and drops to the account with `runuser` only to create its own fixture directory
 The probe repeated item 11's promote with an extra worktree-owned snapshot for the positive control.
 It traced each destroy with `strace -X raw -e trace=ioctl` and counted `0x5a3b`,
 `ZFS_IOC_DESTROY_SNAPS` in OpenZFS `include/sys/fs/zfs.h`.
-`zfs destroy zfsowed14/home/worktree-clone-datasets/promotion@earliest,origin` exited 1:
+`zfs destroy zfsowed14/~/worktree-clone-datasets/promotion@earliest,origin` exited 1:
 
 ```text
 # item-14-exact.log, selected mixed CLI output
-cannot destroy 'zfsowed14/home/worktree-clone-datasets/promotion@origin': snapshot has dependent clones
+cannot destroy 'zfsowed14/~/worktree-clone-datasets/promotion@origin': snapshot has dependent clones
 ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 0
 ```
 
@@ -873,7 +873,7 @@ with only `@origin` in the per-name errors:
 
 ```text
 # item-14-exact.log, selected direct-call output
-zfsowed14/home/worktree-clone-datasets/promotion@origin: 17 (File exists)
+zfsowed14/~/worktree-clone-datasets/promotion@origin: 17 (File exists)
 ioctl(3, 0x5a3b, 0x7ffe98762ca0)        = -1 EEXIST (File exists)
 ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 1
 ```
@@ -883,8 +883,8 @@ including the same `@earliest` and `@origin`:
 
 ```text
 # item-14-exact.log, selected rows after the direct call
-zfsowed14/home/worktree-clone-datasets/promotion@earliest	13	1397524674383436074
-zfsowed14/home/worktree-clone-datasets/promotion@origin	14	7714848456831525633
+zfsowed14/~/worktree-clone-datasets/promotion@earliest	13	1397524674383436074
+zfsowed14/~/worktree-clone-datasets/promotion@origin	14	7714848456831525633
 ```
 
 Positive control:
@@ -947,8 +947,8 @@ no scanned namespace still listed it and retrying the same clone destroy exited 
 
 ```text
 # item-15-exact.log, selected destroy output while readers were alive
-cannot open 'zfsowed15private/home/worktree-clone-datasets/post-attach@worktree-own': dataset does not exist
-cannot destroy 'zfsowed15private/home/worktree-clone-datasets/post-attach': dataset is busy
+cannot open 'zfsowed15private/~/worktree-clone-datasets/post-attach@worktree-own': dataset does not exist
+cannot destroy 'zfsowed15private/~/worktree-clone-datasets/post-attach': dataset is busy
 private checkout destroy with readers alive: 1
 ```
 
@@ -1156,12 +1156,12 @@ and the promotion left the checkout as a clone of it:
 
 ```text
 # item-17-exact-3.log, before the batch
-zfsowed17/home/checkout	origin	zfsowed17/home/worktree-clone-datasets/removal@origin
-zfsowed17/home/worktree-clone-datasets/removal	mounted	no
-zfsowed17/home/worktree-clone-datasets/removal@earliest	17	5119344664520718075
-zfsowed17/home/worktree-clone-datasets/removal@origin	18	11828178329495998103
-zfsowed17/home/worktree-clone-datasets/removal@worktree-own	21	8296695595300551637
-zfsowed17/home/worktree-clone-datasets/removal@worktree-own-next	22	6366918254970259933
+zfsowed17/home/checkout	origin	zfsowed17/~/worktree-clone-datasets/removal@origin
+zfsowed17/~/worktree-clone-datasets/removal	mounted	no
+zfsowed17/~/worktree-clone-datasets/removal@earliest	17	5119344664520718075
+zfsowed17/~/worktree-clone-datasets/removal@origin	18	11828178329495998103
+zfsowed17/~/worktree-clone-datasets/removal@worktree-own	21	8296695595300551637
+zfsowed17/~/worktree-clone-datasets/removal@worktree-own-next	22	6366918254970259933
 ```
 
 The account then ran one `python3` process under `strace -X raw -e trace=ioctl`.
@@ -1189,8 +1189,8 @@ in the log's order and with the command line elided:
 
 ```text
 # item-17-exact-3.log, excerpt
-zfsowed17/home/worktree-clone-datasets/removal@earliest	17	5119344664520718075
-zfsowed17/home/worktree-clone-datasets/removal@origin	18	11828178329495998103
+zfsowed17/~/worktree-clone-datasets/removal@earliest	17	5119344664520718075
+zfsowed17/~/worktree-clone-datasets/removal@origin	18	11828178329495998103
 item 1 process exit: 0
 item 1 named snapshots still present: []
 ```
@@ -1217,7 +1217,7 @@ which the clone parent's `-d mount,destroy` supplies.
 ### Item 2: one named snapshot has a dependent clone
 
 Root created `@with-dependent` and `@without-dependent` on the clone and cloned `@with-dependent` as
-`zfsowed17/home/worktree-clone-datasets/dependent`;
+`zfsowed17/~/worktree-clone-datasets/dependent`;
 the log quotes that clone's `origin` and `mounted no`.
 Guest:
 `6.8.0-147-generic`,
@@ -1228,7 +1228,7 @@ The account then sent the same direct batch naming both snapshots:
 # item-17-exact-3.log, names elided
 batch process uid=1000
 lzc_destroy_snaps([...], defer=false): 17 (File exists)
-zfsowed17/home/worktree-clone-datasets/removal@with-dependent: 17 (File exists)
+zfsowed17/~/worktree-clone-datasets/removal@with-dependent: 17 (File exists)
 ioctl(3, 0x5a3b, 0x7ffc9c27ddf0)        = -1 EEXIST (File exists)
 ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 1
 item 2 process exit: 17
@@ -1410,10 +1410,10 @@ and the checkout kept all three snapshots and its own origin role:
 # item-18-exact.log, before the batch
 zfsowed18/home/checkout	origin	-
 zfsowed18/home/checkout	mounted	yes
-zfsowed18/home/worktree-clone-datasets/removal	origin	zfsowed18/home/checkout@origin
-zfsowed18/home/worktree-clone-datasets/removal	mounted	no
-zfsowed18/home/worktree-clone-datasets/removal@worktree-own	21	18084574447304504731
-zfsowed18/home/worktree-clone-datasets/removal@worktree-own-next	22	3555362453517264833
+zfsowed18/~/worktree-clone-datasets/removal	origin	zfsowed18/home/checkout@origin
+zfsowed18/~/worktree-clone-datasets/removal	mounted	no
+zfsowed18/~/worktree-clone-datasets/removal@worktree-own	21	18084574447304504731
+zfsowed18/~/worktree-clone-datasets/removal@worktree-own-next	22	3555362453517264833
 zfsowed18/home/checkout@earliest	17	14504240285413109318
 zfsowed18/home/checkout@origin	18	16453277525178033700
 zfsowed18/home/checkout@checkout-later	19	9491771657209599626
@@ -1486,7 +1486,7 @@ which the clone parent's `-d mount,destroy` supplies.
 ### Item 2: one named snapshot has a dependent clone
 
 Root created `@with-dependent` and `@without-dependent` on the clone and cloned `@with-dependent` as
-`zfsowed18/home/worktree-clone-datasets/dependent`;
+`zfsowed18/~/worktree-clone-datasets/dependent`;
 the log quotes that clone's `origin` and `mounted no`.
 Guest:
 `6.8.0-147-generic`,
@@ -1497,7 +1497,7 @@ The account then sent the same direct batch naming both snapshots:
 # item-18-exact.log, names elided
 batch process uid=1000
 lzc_destroy_snaps([...], defer=false): 17 (File exists)
-zfsowed18/home/worktree-clone-datasets/removal@with-dependent: 17 (File exists)
+zfsowed18/~/worktree-clone-datasets/removal@with-dependent: 17 (File exists)
 ioctl(3, 0x5a3b, 0x7ffcf58cd730)        = -1 EEXIST (File exists)
 ZFS_IOC_DESTROY_SNAPS (0x5a3b) count: 1
 item 2 process exit: 17

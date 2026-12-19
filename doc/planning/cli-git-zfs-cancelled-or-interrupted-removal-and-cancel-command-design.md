@@ -1853,8 +1853,8 @@ which only a holder no scan saw reaches:
 
 ```text
 removal of `.claude/worktrees/one` cancelled itself after destroying snapshots that cannot be restored:
-`zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/one@sanoid-hourly-2026-11-22_03`,
-`zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/one@sanoid-hourly-2026-11-22_04`.
+`zpcachyos/ROOT/cos/~/one@sanoid-hourly-2026-11-22_03`,
+`zpcachyos/ROOT/cos/~/one@sanoid-hourly-2026-11-22_04`.
 The head destroy refused `EBUSY` with the clone's own snapshot list empty: a holder the scan could not see, or one
 that attached after its last scan, keeps the dataset busy. The clone is mounted at its slot again without those two
 snapshots, and its files are unchanged. `git monochromatic-git-policy-cli doctor` reports the same loss and the kept
@@ -2397,7 +2397,7 @@ A successful report,
 with the fixture's names:
 
 ```text
-cancelled the removal of `.claude/worktrees/one` (`zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/one`,
+cancelled the removal of `.claude/worktrees/one` (`zpcachyos/ROOT/cos/~/one`,
 GUID 12345678901234567890). No snapshot was destroyed. The clone is mounted at its slot and the removal's staging
 folder is gone. The plan keeps the removal's own outcomes, the intent now asks for the mount, and
 `git monochromatic-git-policy-cli doctor` reads both.
@@ -2478,7 +2478,7 @@ A head that is gone says so and names the removal's own settle step:
 
 ```text
 cannot cancel the removal of `.claude/worktrees/one`: its clone is gone. The dataset
-`zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clone-datasets/one` is absent and no child of the pinned parent
+`zpcachyos/ROOT/cos/~/one` is absent and no child of the pinned parent
 carries GUID 12345678901234567890, so the head was destroyed. A cancelled removal cannot bring it back and nothing is
 mounted. Ways forward: run `git worktree remove .claude/worktrees/one` again, which settles the registration, the
 underlay and the origin cleanup; `git monochromatic-git-policy-cli doctor` lists what is still owed.

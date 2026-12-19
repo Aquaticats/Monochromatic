@@ -5,7 +5,7 @@ The copy (a file in the scratch folder, never a file of the repository):
 - **Naming every status.** The status filter is the next thing.
 
 command:
-  /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config <one rule, error> --fix <the copy>
+  ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config <one rule, error> --fix <the copy>
 
 output: exit 0; the copy is now:
 - **Naming every status.**

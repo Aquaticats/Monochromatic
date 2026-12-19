@@ -901,7 +901,7 @@ the key reaches the review in tests through the loopback mock only.
 ### Removed with the wiring
 
 The local Git config keys `hook.standards-review-shadow.event` and `.command` in the shared Git config
-(read from `file:/var/home/user/Monochromatic/.git/config`;
+(read from `file:~/Monochromatic/.git/config`;
 installed by commit `17241cbad5`,
 this repository's own work,
 so removed),

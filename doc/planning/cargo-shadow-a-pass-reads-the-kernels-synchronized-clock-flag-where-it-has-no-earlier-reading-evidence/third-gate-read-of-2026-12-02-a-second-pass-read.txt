@@ -1047,7 +1047,7 @@ The adoption is not a question and shows how it would be undone: say so.
   usable source declares itself unsynchronised) is in `reference.c`, which I did not read.
 - `systemd-timesyncd` at 262.2: the measurement read v259; I read neither.
 - I did not re-fetch upstream sources.
-  I used copies kept by the second reader under `/home/user/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/`:
+  I used copies kept by the second reader under `~/temp/agent/second-gate-read-of-the-cargo-shadow-clock-flag-proposal-2026-12-01/`:
   chrony 4.8 `sys_timex.c`, systemd v262.2 `service.c`, `libc` 0.2.191 two files, and two seccomp profiles.
   Their lines match the page's quotations.
   I verified myself: the installed `/usr/share/containers/seccomp.json`, the installed manuals of `systemd-time-wait-sync.service`,

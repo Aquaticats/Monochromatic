@@ -12,28 +12,28 @@ SubState=running
 ==== the units of this account's manager now
 inactive
 ==== the clock's last line, which says when the work stopped
-13 /home/ubuntu/ud-clock.txt
+13 ~/ud-clock.txt
 2026-12-02T03:04:21+00:00
 2026-12-02T03:04:22+00:00
 2026-12-02T03:04:23+00:00
 ==== the journal about this account's manager since the begin phase
 the background sync of 1 records of a landing took 0 ms at_ms=1796180651607
-answered request="<invocation id>" branch="refs/heads/master" outcome=landed batch=1796180651584188 repository="/home/ubuntu/ud-service-scene/repo" size=1 position=1 queued_behind=0 read_ms=0 queued_ms=0 settle_ms=0 lock_wait_ms=4 lock_stage_ms=0 lock_stage_kind=cold lock_place_ms=0 lock_setup_ms=0 lock_after_ms=0 lock_hold_ms=6 reads_ms=1 objects_ms=15 journal_ms=0 ref_ms=5 index_update_ms=0 attempts=1 landing_ms=26 reads_config_ms=0 reads_branch_ms=0 reads_parents_ms=0 reads_changed_ms=0 reads_content_ms=0 reads_witness_ms=0 reads_conclusion_ms=0 reads_owed_ms=0 reads_follow_ms=0 syncs_waited=0 syncs_queued=7 sync_held_ms=0 syncs="intent-file=queued;intent-dir=queued;lock-marker=queued;index-dir=queued;indexed-file=queued;indexed-dir=queued;journal-dir=queued" answer_ms=0 total_ms=28 quiet_ms=12.229 quiet_steps="git config=12.229;git fast-import=11.509;git rev-parse=5.997;git update-ref=4.511" steps="git config@0+12;git fast-import@1+14;git rev-parse@13+6;git update-ref@22+4" steps_dropped=0 at_ms=1796180651611
+answered request="<invocation id>" branch="refs/heads/master" outcome=landed batch=1796180651584188 repository="~/ud-service-scene/repo" size=1 position=1 queued_behind=0 read_ms=0 queued_ms=0 settle_ms=0 lock_wait_ms=4 lock_stage_ms=0 lock_stage_kind=cold lock_place_ms=0 lock_setup_ms=0 lock_after_ms=0 lock_hold_ms=6 reads_ms=1 objects_ms=15 journal_ms=0 ref_ms=5 index_update_ms=0 attempts=1 landing_ms=26 reads_config_ms=0 reads_branch_ms=0 reads_parents_ms=0 reads_changed_ms=0 reads_content_ms=0 reads_witness_ms=0 reads_conclusion_ms=0 reads_owed_ms=0 reads_follow_ms=0 syncs_waited=0 syncs_queued=7 sync_held_ms=0 syncs="intent-file=queued;intent-dir=queued;lock-marker=queued;index-dir=queued;indexed-file=queued;indexed-dir=queued;journal-dir=queued" answer_ms=0 total_ms=28 quiet_ms=12.229 quiet_steps="git config=12.229;git fast-import=11.509;git rev-parse=5.997;git update-ref=4.511" steps="git config@0+12;git fast-import@1+14;git rev-parse@13+6;git update-ref@22+4" steps_dropped=0 at_ms=1796180651611
 the background sync of 6 records of a landing took 8 ms at_ms=1796180651613
 pushed branch="refs/heads/master" oid=72b4f1a4dd354066e39dd8aad392afb993400b1d items=1 outcome=skipped push_ms=0 at_ms=1796180651622
-rules warmed repository="/home/ubuntu/ud-service-scene/repo" warm_ms=17 at_ms=1796180651629
+rules warmed repository="~/ud-service-scene/repo" warm_ms=17 at_ms=1796180651629
 kept references: 0 pruned of 0, 0 bytes held before and 0 after at_ms=1796180651641
 automatic maintenance ran maintenance_ms=20 at_ms=1796180651641
-Starting ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh...
-Started ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh.
+Starting ud-removal-under-way.service - /bin/sh ~/ud-clock.sh...
+Started ud-removal-under-way.service - /bin/sh ~/ud-clock.sh.
 Activating special unit exit.target...
 Stopped target default.target - Main User Target.
 Stopping dbus.service - D-Bus User Message Bus...
 Stopping monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper...
 exiting reason=signal-15 uptime_ms=12484 at_ms=1796180664066
-Stopping ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh...
+Stopping ud-removal-under-way.service - /bin/sh ~/ud-clock.sh...
 Stopped dbus.service - D-Bus User Message Bus.
-Stopped ud-removal-under-way.service - /bin/sh /home/ubuntu/ud-clock.sh.
+Stopped ud-removal-under-way.service - /bin/sh ~/ud-clock.sh.
 Removed slice session.slice - User Core Session Slice.
 Stopped monochromatic-git-policy-cli@<digest>.service - Commit service of one worktree for the git wrapper.
 Stopped target basic.target - Basic System.
