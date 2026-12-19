@@ -78,6 +78,7 @@ use super::scope::{
 };
 use super::status_cmd::run_status;
 use super::sync::sync_tools;
+use super::the_processes_using_a_copy_tests::AProcessTable;
 
 /// The tool id.
 pub(super) const ID: &str = "chromapm";
@@ -1355,6 +1356,37 @@ fn the_newest_archive_and_the_removal_of_older_ones_read_a_longer_alpha_number_a
     let removed = super::published_archive::remove_older_archives(&root, ID, BIN).expect("removed");
     assert_eq!(removed.len(), 1, "{removed:?}");
     assert!(removed[0].ends_with(EARLIER_ALPHA), "{removed:?}");
+}
+
+#[test]
+fn an_older_archive_copy_a_running_process_maps_is_kept_and_a_later_removal_removes_it() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    finish_archive(&root, LATER_ALPHA);
+    let older_program: PathBuf = finish_archive(&root, EARLIER_ALPHA);
+    let earlier_directory = tool_directory(&root, ID)
+        .expect("a plain name")
+        .join(EARLIER_ALPHA);
+    let table = AProcessTable::a_process_table_in(rig._directory.path());
+    table.a_process_mapping(701, &[older_program.as_path()]);
+    let (removed, kept) =
+        super::published_archive::remove_older_archives_with_kept(&root, ID, BIN).expect("removed");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(earlier_directory.is_dir(), "the copy a process maps stays");
+    let kept_line: &String = kept
+        .iter()
+        .find(|line| {
+            return line.contains(&earlier_directory.display().to_string())
+                && line.contains("1 running process");
+        })
+        .expect("one line names the kept copy and how many processes hold it");
+    assert!(kept_line.contains("later install"), "{kept_line}");
+    table.remove_the_process(701);
+    let (removed, kept) =
+        super::published_archive::remove_older_archives_with_kept(&root, ID, BIN).expect("removed");
+    assert_eq!(removed, vec![earlier_directory.clone()]);
+    assert!(kept.is_empty(), "{kept:?}");
+    assert!(!earlier_directory.exists(), "a later install removes it");
 }
 
 #[test]

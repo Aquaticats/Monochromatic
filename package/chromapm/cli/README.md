@@ -83,6 +83,10 @@ The desktop prompt is skipped inside an agent run or without a desktop session.
 Every command is named in the output before it runs.
 A missing system command never falls back to the locked archive on a mutable Linux.
 The install removes the managed copies of a row the distribution supplies.
+A managed copy a running process of this account still executes or maps is kept instead,
+with one warning line naming the copy and how many processes hold it,
+and a later install removes it once no process executes or maps it.
+A process whose record this run cannot read is skipped and named in one warning line.
 The repository's `node` row declares `systemPackage: "nodejs"`
 and lists `node` alone because this repository installs package tools with `pnpm`.
 
@@ -3025,7 +3029,9 @@ After its own installs and links,
 every `install` removes the older managed copies of this repository's tools:
 - Every finished version older than the one that runs,
   in either root,
-  is removed (a release archive's downloads with it).
+  is removed (a release archive's downloads with it),
+  except a version a running process of this account executes or maps,
+  which is kept with one warning line naming its directory and how many processes hold it.
 - Equal versions stay,
   and a directory that is not finished is never judged.
 - Links that resolve to such a version (in `~/.local/bin`,
@@ -3047,6 +3053,10 @@ every `install` removes the older managed copies of this repository's tools:
   in either scope,
   that finds the tool already installed points the winning root's `current` at that root's newest finished version first,
   so a link left stale there by a run killed between the completion marker and the link cannot make another scope run an older copy.
+- A version a running process of this account executes or maps is kept,
+  with one warning line naming its directory and how many processes hold it,
+  while the other older copies still go and a later install removes it once no process uses it.
+  The root is then not emptied, so its `current` link stays as it is instead of forwarding.
 - The older copy is never the only working one:
   it is kept when the tool's own install failed in this run,
   or when the newest copy's program for a bin is missing or not executable.
@@ -5023,6 +5033,9 @@ when:
   The sentence names those commands and no file a person has to edit:
   `update <tool id>@<version>` writes the request (see "Updating named tools").
 - the entry in the cargo bin directory is a symbolic link and not a copy.
+- a running process of this account still executes or maps the copy:
+  it is kept with one warning line naming the copy and how many processes hold it,
+  and a later install removes it once no process uses it.
 - some place could not be searched:
   git could not list the worktrees,
   a listed worktree's directory is missing and not marked `prunable`,

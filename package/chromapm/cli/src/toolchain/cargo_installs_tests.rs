@@ -40,6 +40,7 @@ use super::scope::{
 };
 use super::status_cmd::run_status;
 use super::sync::sync_tools;
+use super::the_processes_using_a_copy_tests::AProcessTable;
 
 /// The repository-published tool of the sample lock.
 const PUBLISHED: &str = "cargo:monochromatic-chromapm";
@@ -508,6 +509,47 @@ fn pointing_current_at_the_newest_and_removing_the_older_ones_keep_the_longer_al
         vec![version_directory(&root, PUBLISHED_CRATE, EARLIER_ALPHA)]
     );
     assert!(version_directory(&root, PUBLISHED_CRATE, LATER_ALPHA).exists());
+}
+
+#[test]
+fn an_older_cargo_copy_a_running_process_executes_is_kept_and_a_later_removal_removes_it() {
+    let rig = Rig::new();
+    let root = rig.scope.toolchain_root.clone();
+    for version in [LATER_ALPHA, EARLIER_ALPHA] {
+        finish_install(
+            &version_directory(&root, PUBLISHED_CRATE, version),
+            PUBLISHED_CRATE,
+            version,
+            &["chromapm"],
+        );
+    }
+    let earlier_directory = version_directory(&root, PUBLISHED_CRATE, EARLIER_ALPHA);
+    let earlier_program = earlier_directory.join("bin").join("chromapm");
+    let table = AProcessTable::a_process_table_in(rig._directory.path());
+    table.a_process_executing(601, &earlier_program);
+    let (removed, kept) =
+        super::cargo_installs::remove_older_than_newest_with_kept(&root, PUBLISHED_CRATE)
+            .expect("removed");
+    assert!(removed.is_empty(), "{removed:?}");
+    assert!(
+        earlier_directory.is_dir(),
+        "the copy a process executes stays"
+    );
+    let kept_line: &String = kept
+        .iter()
+        .find(|line| {
+            return line.contains(&earlier_directory.display().to_string())
+                && line.contains("1 running process");
+        })
+        .expect("one line names the kept copy and how many processes hold it");
+    assert!(kept_line.contains("later install"), "{kept_line}");
+    table.remove_the_process(601);
+    let (removed, kept) =
+        super::cargo_installs::remove_older_than_newest_with_kept(&root, PUBLISHED_CRATE)
+            .expect("removed");
+    assert_eq!(removed, vec![earlier_directory.clone()]);
+    assert!(kept.is_empty(), "{kept:?}");
+    assert!(!earlier_directory.exists(), "a later install removes it");
 }
 
 #[test]

@@ -297,8 +297,16 @@ pub mod sync;
 
 /// Running the cleanup of old copies after `install` and printing its lines.
 pub mod sync_old_copies;
+
+/// The processes of this account that execute or map a copy an install would remove.
+/// Their paths keep a copy a running process still uses, and a later install removes it once none does.
+mod the_processes_using_a_copy;
+
 /// The wording of what `install` prints for a sync.
 pub mod sync_report_text;
+/// The unit tests of the process scan and the fake process table the controls read.
+#[cfg(test)]
+mod the_processes_using_a_copy_tests;
 
 /// CI detection by the rules of `ci-info`,
 /// which pnpm uses.

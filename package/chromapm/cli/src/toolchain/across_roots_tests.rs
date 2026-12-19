@@ -83,6 +83,7 @@ use super::sync::{
     LockPolicy,
     run_sync_with,
 };
+use super::the_processes_using_a_copy_tests::AProcessTable;
 
 /// The plan entry of the git wrapper.
 const GIT_TOOL: &str = "cargo:monochromatic-git-policy-cli";
@@ -648,6 +649,56 @@ fn a_newer_lock_removes_the_other_roots_older_copy_after_moving_its_links_and_th
     assert!(
         again.old_copies.is_empty() && again.warnings.is_empty() && again.failed.is_empty(),
         "a second run finds nothing: {again:?}"
+    );
+}
+
+#[test]
+fn an_older_managed_copy_a_running_process_executes_is_kept_and_a_later_install_removes_it() {
+    let duo = Duo::new();
+    duo.lock_repository("0.4.5");
+    duo.install_under(&duo.repository_root(), "0.4.5");
+    duo.install_under(&duo.global_root(), "0.4.4");
+    duo.list_own_worktree();
+    let older_directory = version_directory(&duo.global_root(), GIT_CRATE, "0.4.4");
+    let older_file = older_directory.join("bin").join(GIT_BIN);
+    let table = AProcessTable::a_process_table_in(duo.rig._directory.path());
+    table.a_process_executing(501, &older_file);
+
+    let first = duo.install_repository();
+    assert!(first.failed.is_empty(), "{first:?}");
+    assert!(
+        older_directory.is_dir(),
+        "the older copy a process executes stays: {first:?}"
+    );
+    let kept_lines: Vec<&String> = first
+        .warnings
+        .iter()
+        .filter(|warning| {
+            return warning.contains(&older_directory.display().to_string())
+                && warning.contains("1 running process");
+        })
+        .collect();
+    assert_eq!(
+        kept_lines.len(),
+        1,
+        "one line names the kept copy and how many processes hold it: {first:?}"
+    );
+    assert!(kept_lines[0].contains("later install"), "{kept_lines:?}");
+
+    table.remove_the_process(501);
+    let later = duo.install_repository();
+    assert!(later.failed.is_empty(), "{later:?}");
+    assert!(
+        !older_directory.exists(),
+        "a later install removes the older copy once nothing runs from it: {later:?}"
+    );
+    assert!(
+        later
+            .old_copies
+            .iter()
+            .any(|line| return line.starts_with("removed ") && line.contains("older managed copy")),
+        "{:?}",
+        later.old_copies
     );
 }
 
