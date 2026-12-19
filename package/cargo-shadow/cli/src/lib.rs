@@ -41,6 +41,9 @@ pub mod cli;
 /// A private package-cache lock and copy-on-write Cargo home view for a Pi run's local Cargo commands.
 pub mod private_build_home;
 
+/// Checks Cargo's SQLite last-use database and removes it when SQLite reports it damaged.
+pub mod global_cache_repair;
+
 /// Mount helpers for the private Cargo namespace (split out of the private build home module).
 pub(crate) mod private_build_home_mount_calls;
 

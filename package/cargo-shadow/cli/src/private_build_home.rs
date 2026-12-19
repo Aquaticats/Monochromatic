@@ -117,6 +117,36 @@ pub const REENTER_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESPACE_STAGE";
 pub const REEXECUTED_AS_CARGO_VARIABLE: &str = "CARGO_SHADOW_REEXECUTED_AS_CARGO";
 
 /// What:
+/// The variable that marks a process running inside a Pi run's private Cargo namespace.
+/// Why:
+/// Inside that namespace `.global-cache` is a private file of the run,
+/// so the shadow must not check or lock the shared last-use database there,
+/// and the marker stays through every child command of the namespace.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export const PRIVATE_NAMESPACE_ACTIVE_VARIABLE = 'CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE';
+/// ```
+pub const PRIVATE_NAMESPACE_ACTIVE_VARIABLE: &str = "CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE";
+
+/// What:
+/// `pub fn inside_private_namespace() -> bool` says whether this process runs inside a Pi run's private Cargo
+/// namespace.
+/// Why:
+/// The last-use database check runs in the shadow's own process before the namespace starts,
+/// and reading the private `.global-cache` bound inside the namespace would check a file that belongs to that run.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export function insidePrivateNamespace(): boolean {
+///   return process.env[PRIVATE_NAMESPACE_ACTIVE_VARIABLE] !== undefined;
+/// }
+/// ```
+pub fn inside_private_namespace() -> bool {
+    return env::var_os(PRIVATE_NAMESPACE_ACTIVE_VARIABLE).is_some();
+}
+
+/// What:
 /// The stage that creates the namespace mounts and then starts the second stage without capabilities.
 /// Why:
 /// The two stages have different capabilities and one string names the only stage this implementation knows.
@@ -433,6 +463,9 @@ fn start_inside_without_capabilities(arguments: &[OsString]) -> i32 {
     command.env_remove(crate::guard::GUARD_VARIABLE);
     command.env_remove(crate::shadow_identity::ARRIVAL_VARIABLE);
     command.env(REEXECUTED_AS_CARGO_VARIABLE, "1");
+    // This marker stays for the whole namespace, including nested cargo commands, so none of them reads the private
+    // `.global-cache` (`global_cache_repair.rs`).
+    command.env(PRIVATE_NAMESPACE_ACTIVE_VARIABLE, "1");
     command.env("CARGO_NET_OFFLINE", "true");
     match command.status() {
         Ok(status) => return crate::shim::exit_code_of(status),

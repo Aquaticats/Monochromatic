@@ -133,6 +133,53 @@ Outside a repository with a `rust-catalog.toml`,
 and in a workspace without a `Cargo.lock`,
 it does nothing.
 
+### The last-use database check
+
+Before a cargo command runs,
+the shadow checks Cargo's SQLite last-use database in its own process,
+`$CARGO_HOME/.global-cache` or `$HOME/.cargo/.global-cache`.
+This check runs before a Pi run enters its private Cargo namespace,
+and a process inside that namespace carries `CARGO_SHADOW_PRIVATE_NAMESPACE_ACTIVE`
+and skips the check,
+so it never reads the private `.global-cache` bound there.
+
+A missing database is left missing,
+without creating either lock file.
+An existing database is checked while holding Cargo's two package-cache locks in Cargo's order,
+`.package-cache-mutate` then `.package-cache`,
+each taken without waiting.
+The read-only SQLite connection sets its busy timeout to zero and runs `PRAGMA quick_check`.
+Only `SQLITE_CORRUPT`,
+`SQLITE_NOTADB`,
+or a `PRAGMA quick_check` row other than `ok` removes the database.
+When it is removed,
+the journal `.global-cache-journal` goes first and the database second,
+while both locks are held,
+so a stop between them leaves the damaged database for the next check.
+Neither a healthy,
+missing,
+locked,
+nor busy database is deleted.
+The check never stops cargo.
+
+The check prints one line on standard error when it removes a database,
+beginning `cargo-shadow: removed damaged Cargo last-use database`,
+and one warning line when it refuses,
+beginning `cargo-shadow: warning: left Cargo last-use database`,
+and naming the lock or SQLite's words.
+A healthy or missing database prints nothing,
+and SQLite's multi-line report is joined into that single line.
+
+After a healthy check the shadow records the database's device,
+inode,
+size,
+modification time and change time in `$CARGO_HOME/.cargo-shadow-global-cache-verified`.
+A later command whose database has the same identity skips the full SQLite read,
+and any write to the database changes its identity and runs the check again.
+The record is removed with the database.
+The measurement of what the check adds to a cargo command is in
+[the cost of the last-use database check](./doc/the-cost-of-the-cargo-last-use-database-check-2026-12-19.md).
+
 ### A private package-cache lock for a run's build commands
 
 When `CARGO_SHADOW_PRIVATE_CARGO_STATE` names a folder,
