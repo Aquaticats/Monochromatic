@@ -58,8 +58,10 @@ it.
   this package.
   Its `pathEntries` are checkout-relative directories placed at
   the front of `PATH`;
-  its `variables` are root variables,
+  its `variables` are the repository's Slint LSP variables,
   with `{{root}}` replaced by the checkout root and `{{home}}` by the canonical home directory.
+  `PNPM_CONFIG_STORE_DIR` and `FORBIDDEN_STRINGS_RULES` are not declared here:
+  `pnpm-shadow` and the forbidden-strings scanner own them since their programs read their own configuration.
 - `.cache/package-bin-dirs.json` is written by `file-enforcer` and lists the
   checkout-relative package bin directories pnpm created.
   It is absent on a
