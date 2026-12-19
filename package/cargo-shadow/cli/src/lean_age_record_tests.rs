@@ -31,7 +31,8 @@ use crate::lean_test_support::{
 };
 use crate::test_scratch::scratch;
 
-/// The fixture home these tests build, under the test's scratch directory.
+/// The fixture home these tests build,
+/// under the test's scratch directory.
 fn fixture_home(root: &Path) -> PathBuf {
     return root.join("home");
 }
