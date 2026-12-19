@@ -258,6 +258,43 @@ fn manifest_search_returns_empty_without_a_package_folder() {
     let matches: Vec<PathBuf> = find_package_manifests_in_repository(fixture.path(), "missing")
         .expect("a missing package folder is not an error");
     assert!(matches.is_empty());
+    let file_fixture = fixture_folder("package-folder-is-file");
+    fs::write(
+        file_fixture.path().join(MONOREPO_MANIFEST_NAME),
+        "[monorepo]\n",
+    )
+    .expect("write the repository marker");
+    fs::write(file_fixture.path().join("package"), "not a folder")
+        .expect("write a file named package");
+    let file_matches: Vec<PathBuf> =
+        find_package_manifests_in_repository(file_fixture.path(), "missing")
+            .expect("a non-folder package path is not an error");
+    assert!(file_matches.is_empty());
+}
+
+/// What:
+///     Checks that a manifest with invalid UTF-8 bytes is reported by path.
+/// Why:
+///     The search must not silently skip a manifest it cannot read as text.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeFileSync(join(repo, 'package/demo/invalid-bytes/Cargo.toml'), Buffer.from([0xff]));
+/// expect(() => findPackageManifestsInRepository(repo, 'x')).toThrow(/invalid-bytes/);
+/// ```
+#[test]
+fn manifest_search_reports_a_manifest_with_invalid_utf8() {
+    let fixture = fixture_folder("invalid-utf8-manifest");
+    fs::write(fixture.path().join(MONOREPO_MANIFEST_NAME), "[monorepo]\n")
+        .expect("write the repository marker");
+    let folder: PathBuf = fixture.path().join("package/demo/invalid-bytes");
+    fs::create_dir_all(&folder).expect("create the invalid manifest folder");
+    let manifest_path: PathBuf = folder.join(CARGO_MANIFEST_NAME);
+    fs::write(&manifest_path, [0xffu8, 0xfeu8]).expect("write invalid UTF-8 bytes");
+    let error = find_package_manifests_in_repository(fixture.path(), "x")
+        .expect_err("the invalid UTF-8 manifest is refused");
+    assert!(error.to_string().contains("cannot read crate manifest"));
+    assert!(error.to_string().contains("invalid-bytes"));
 }
 
 /// What:
