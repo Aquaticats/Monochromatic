@@ -206,19 +206,19 @@ async function newestRunFolderOfKey({
 }: {
   readonly runsFolder: string;
   readonly key: string;
-},): Promise<string | undefined> {
+},): Promise<{ readonly folder?: string }> {
   /**
    The entries of the runs folder, or none for a folder that is not there yet.
    */
   const entries = await entriesOrEmpty(runsFolder,);
   /**
-   The newest folder whose run name is the key itself.
+   Each matching folder, its attempt number and whether its run name is the key itself.
    */
-  let exact: { readonly folder: string; readonly number: number } | undefined;
-  /**
-   The newest folder whose run name only shares the key's first characters.
-   */
-  let sharing: { readonly folder: string; readonly number: number } | undefined;
+  const candidates: {
+    readonly folder: string;
+    readonly number: number;
+    readonly exact: boolean;
+  }[] = [];
   /**
    The key's first forty characters.
    */
@@ -248,21 +248,43 @@ async function newestRunFolderOfKey({
     if ((name !== key) && (keyOfRunName({ name, },) !== keyText)) {
       continue;
     }
-    /**
-     The attempt's number.
-     */
-    const number = Number(written,);
-    if (name === key) {
-      if ((exact === undefined) || (number > exact.number)) {
-        exact = { folder, number, };
-      }
-      continue;
-    }
-    if ((sharing === undefined) || (number > sharing.number)) {
-      sharing = { folder, number, };
-    }
+    candidates.push({
+      folder,
+      number: Number(written,),
+      exact: name === key,
+    },);
   }
-  return (exact ?? sharing)?.folder;
+  /**
+   The newest candidate whose run name is the key itself.
+   */
+  const exact = candidates.filter(function isExact(candidate,) {
+    return candidate.exact;
+  },)
+    .toSorted(function newestAttemptFirst(
+      left,
+      right,
+    ) {
+      return right.number - left.number;
+    },)
+    .at(0,);
+  /**
+   The newest candidate whose run name only shares the key.
+   */
+  const sharing = candidates.filter(function sharesOnly(candidate,) {
+    return !candidate.exact;
+  },)
+    .toSorted(function newestAttemptFirst(
+      left,
+      right,
+    ) {
+      return right.number - left.number;
+    },)
+    .at(0,);
+  /**
+   The chosen folder's candidate, preferring an exact run name.
+   */
+  const chosen = exact ?? sharing;
+  return (chosen === undefined) ? {} : { folder: chosen.folder, };
 }
 
 /**
@@ -451,7 +473,7 @@ export async function appendHandledKey({
   /**
    The run folder the handled entry names, when the runs folder was given and holds one.
    */
-  const runFolder = (runsFolder === undefined) ? undefined : await newestRunFolderOfKey({
+  const runFolderEntry = (runsFolder === undefined) ? {} : await newestRunFolderOfKey({
     runsFolder,
     key,
   },);
@@ -466,7 +488,7 @@ export async function appendHandledKey({
     ),
     `${handledEntryLineOf({
       key,
-      ...((runFolder === undefined) ? {} : { runFolder, }),
+      ...((runFolderEntry.folder === undefined) ? {} : { runFolder: runFolderEntry.folder, }),
     },)}\n`,
     { encoding: 'utf8', },
   );

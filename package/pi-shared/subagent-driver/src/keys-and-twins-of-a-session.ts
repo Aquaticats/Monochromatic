@@ -75,6 +75,11 @@ const SERVICE_SUFFIX = '.service';
  */
 const LAUNCH_UNIT_PREFIX = 'launch-';
 
+/**
+ A folder that names no numbered run attempt, as a symbol so no folder's answer can be mistaken for one.
+ */
+const NOT_A_RUN_FOLDER: unique symbol = Symbol('folder that names no numbered run attempt');
+
 //endregion Constants
 
 /**
@@ -133,20 +138,23 @@ export function endedKeysOf({
  const attempt = attemptOfRunFolder('copy-route-4',);
  ```
  */
-function attemptOfRunFolder(folder: string,): { readonly name: string; readonly number: number } | undefined {
+function attemptOfRunFolder(folder: string,): {
+  readonly name: string;
+  readonly number: number;
+} | typeof NOT_A_RUN_FOLDER {
   /**
    Where the attempt's number starts.
    */
   const split = folder.lastIndexOf('-',);
   if (split <= 0) {
-    return undefined;
+    return NOT_A_RUN_FOLDER;
   }
   /**
    The attempt's number text.
    */
   const written = folder.slice(split + 1,);
   if (!isDigitsOnly(written,)) {
-    return undefined;
+    return NOT_A_RUN_FOLDER;
   }
   return {
     name: folder.slice(
@@ -192,7 +200,7 @@ export async function handledLeaveOf({
      The run name and attempt number this folder names.
      */
     const attempt = attemptOfRunFolder(entry,);
-    if (attempt === undefined) {
+    if (attempt === NOT_A_RUN_FOLDER) {
       continue;
     }
     /**
@@ -219,7 +227,7 @@ export async function handledLeaveOf({
      The run name and attempt number the handled entry names.
      */
     const handledRun = attemptOfRunFolder(entry.runFolder,);
-    if (handledRun === undefined) {
+    if (handledRun === NOT_A_RUN_FOLDER) {
       leave.push(entry.key,);
       continue;
     }

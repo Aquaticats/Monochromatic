@@ -442,10 +442,10 @@ export async function removeKeyFromWordFile({
     '\n',
   )
     .filter(function isNotTheKey(line,) {
-      return (line !== '') && !lineNamesKey({
+      return (line !== '') && (!lineNamesKey({
         line,
         key,
-      },);
+      },));
     },);
   /**
    The file written beside the state file, so no reader sees half of it.
