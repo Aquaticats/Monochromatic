@@ -5,7 +5,8 @@
  `chromapm.lock.json`'s `bun` row: the runtime the Playwright image installs and the SHA-256 of each archive its two
  machine branches fetch.
 
- The daily update runs this as the root task `chromapm:playwright-dockerfile-bun-pin`, in the same commit as the lock
+ The daily update runs this through the root target `//:chromapm.playwright-dockerfile-bun-pin`, in the same commit as
+ the lock
  move (the owner's choice of 2026-12-07, recorded in
  `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`, section
  "The owner's answers on `playwright.Dockerfile`"). The control that fails when the file's values stop matching the lock
@@ -16,7 +17,7 @@
 
  @example
  ```bash
- mise run chromapm:playwright-dockerfile-bun-pin
+ pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin
  ```
  */
 
@@ -24,11 +25,9 @@ import { PLAYWRIGHT_DOCKERFILE_PATH, } from './playwright-dockerfile-bun-pin.ts'
 import { writeBunPinFromLock, } from './playwright-dockerfile-bun-pin-write.ts';
 
 /**
- The repository root: mise names the monorepo root of the checkout it runs in.
+ The repository root: the working directory the target runs in.
  */
-const repository = process.env
-  .MISE_MONOREPO_ROOT
-  ?? process.cwd();
+const repository = process.cwd();
 
 /**
  Whether the file changed, and what it carries now.

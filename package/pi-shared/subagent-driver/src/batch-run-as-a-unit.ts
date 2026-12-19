@@ -84,7 +84,7 @@ export type BatchUnitRequest = {
   /**
    The `PATH` the unit gets, which it does not inherit from the shell that asked for it.
    */
-  readonly pathOfMiseEnvironment: string;
+  readonly pathOfSession: string;
 
   /**
    The home folder the unit runs with.
@@ -188,7 +188,7 @@ export function batchOutputFileOf({ batchFile, }: { readonly batchFile: string }
 
  @example
  ```ts
- const command = batchUnitCommandOf({ batchFile: '/runs/b.json', deadlineSeconds: 7_200, outputFile: '/runs/b.out', pathOfMiseEnvironment: '/bin', home: '/home/a', node: '/bin/node', batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts', checkoutFolder: '/repo', },);
+ const command = batchUnitCommandOf({ batchFile: '/runs/b.json', deadlineSeconds: 7_200, outputFile: '/runs/b.out', pathOfSession: '/bin', home: '/home/a', node: '/bin/node', batchEntry: '/pkg/src/start-pi-runs-from-a-batch-list.ts', checkoutFolder: '/repo', },);
  ```
  */
 export function batchUnitCommandOf(request: BatchUnitRequest,): {
@@ -212,7 +212,7 @@ export function batchUnitCommandOf(request: BatchUnitRequest,): {
       `--property=OOMPolicy=${OOM_POLICY_OF_A_UNIT}`,
       `--property=StandardOutput=append:${request.outputFile}`,
       `--property=StandardError=append:${request.outputFile}`,
-      `--setenv=PATH=${request.pathOfMiseEnvironment}`,
+      `--setenv=PATH=${request.pathOfSession}`,
       `--setenv=HOME=${request.home}`,
       ...((request.poolLimits === undefined) ? [] : [`--setenv=${POOL_LIMITS_VARIABLE}=${request.poolLimits}`,]),
       `--working-directory=${request.checkoutFolder}`,

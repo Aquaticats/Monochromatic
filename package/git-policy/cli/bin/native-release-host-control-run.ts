@@ -141,8 +141,9 @@ export async function runHostControlsOnThisHost({
    The run, in a process group of its own so the deadline can stop the tests it starts.
    */
   const child = spawn(
-    'mise',
+    'pants',
     [
+      '--no-pantsd',
       'run',
       hostControlTask,
       ...(filters.length === 0 ? [] : [

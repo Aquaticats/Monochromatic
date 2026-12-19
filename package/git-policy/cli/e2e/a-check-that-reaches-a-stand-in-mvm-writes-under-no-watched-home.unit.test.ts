@@ -847,7 +847,7 @@ type TheRunOfOneCheck = {
 /**
  Run one check with a home of this control's own and a folder of its own handed to it, and read what it wrote.
 
- The check is started as `test:unit` starts it, by this process's own Node with the package folder as the working folder,
+ The check is started as `test.unit` starts it, by this process's own Node with the package folder as the working folder,
  so the check's own entry point is what runs and never a copy of it.
 
  @param check - the check to start
@@ -892,7 +892,7 @@ async function runOneCheck({ check, }: { readonly check: ACheckThatReachesAStand
 /**
  Every check this control found, started once each.
 
- They run beside each other, which is what `test:unit` does with these files too, and each has a store and a handed folder
+ They run beside each other, which is what `test.unit` does with these files too, and each has a store and a handed folder
  of its own, so a reading of one check's store belongs to that check alone.
  */
 const THE_CHECKS_ANSWERED: readonly TheRunOfOneCheck[] = await Promise.all(

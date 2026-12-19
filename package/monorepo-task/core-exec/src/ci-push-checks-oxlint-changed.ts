@@ -21,6 +21,10 @@ import {
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 import { encodeOxlintRecordState, } from './ci-push-checks-oxlint-record-state.ts';
+import {
+  parseOxlintShard,
+  shardTokenOf,
+} from './ci-push-checks-oxlint-shards.ts';
 import { WHOLE_TREE_START, } from './ci-push-checks-types.ts';
 import {
   appendToRunnerFile,
@@ -67,6 +71,7 @@ async function runOxlintCheck(): Promise<void> {
   const {
     SINCE,
     PACKAGES,
+    SHARD,
     GITHUB_OUTPUT,
   } = process.env;
   /**
@@ -75,18 +80,27 @@ async function runOxlintCheck(): Promise<void> {
   const since = SINCE
     ?? WHOLE_TREE_START;
   /**
+   The shard this matrix leg lints, or the one only shard when the variable is unset.
+   */
+  const shard = parseOxlintShard({ text: SHARD ?? '', },);
+  /**
+   The record token that marks this shard's state.
+   */
+  const partToken = shardTokenOf({ shard, },);
+  /**
    The status the check ended with.
    */
   const status = await oxlintChangedPackages({
     since,
     cwd: process.cwd(),
     prepare: buildOxlintConfig,
+    shard,
     ...(PACKAGES === undefined ? {} : { packages: PACKAGES, }),
     onRecord: async function writeState({ redPackages, },): Promise<void> {
       if ((GITHUB_OUTPUT === undefined) || (GITHUB_OUTPUT === '')) return;
       await appendToRunnerFile({
         variable: 'GITHUB_OUTPUT',
-        text: `record-state=${encodeOxlintRecordState(redPackages,)}\n`,
+        text: `record-state=${encodeOxlintRecordState(redPackages,)}${partToken === '' ? '' : ` ${partToken}`}\n`,
       },);
     },
   },);

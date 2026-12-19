@@ -76,24 +76,42 @@ class SessionStoreAutoPlayTest {
     /** Saving the playback session, which the controller does often, leaves the setting as it was. */
     @Test
     fun savingTheSessionKeepsTheSetting() {
-        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
-        SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
-        assertFalse(SessionStore.loadAutoPlayOnSelect(context))
-        assertEquals(false, rawValue())
-        assertEquals("content://invented/alpha/1", SessionStore.load(context).selected)
+        val prevSeal = SessionStore.sealBytes
+        val prevOpen = SessionStore.openBytes
+        SessionStore.sealBytes = { _, plain -> plain.reversedArray() }
+        SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
+        try {
+            SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+            SessionStore.save(context, Session(selected = "content://invented/alpha/1", positionSecs = 3.0))
+            assertFalse(SessionStore.loadAutoPlayOnSelect(context))
+            assertEquals(false, rawValue())
+            assertEquals("content://invented/alpha/1", SessionStore.load(context).selected)
+        } finally {
+            SessionStore.sealBytes = prevSeal
+            SessionStore.openBytes = prevOpen
+        }
     }
 
     /** Saving the setting leaves the saved templates and the session values alone. */
     @Test
     fun savingTheSettingKeepsTheTemplatesAndTheSession() {
-        SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
-        SessionStore.save(context, Session(selected = "content://invented/alpha/2", volume = 0.25f))
-        SessionStore.saveAutoPlayOnSelect(context, enabled = false)
-        assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
-        /** The session after the setting was saved. */
-        val session: Session = SessionStore.load(context)
-        assertEquals("content://invented/alpha/2", session.selected)
-        assertEquals(0.25f, session.volume, 0.0f)
+        val prevSeal = SessionStore.sealBytes
+        val prevOpen = SessionStore.openBytes
+        SessionStore.sealBytes = { _, plain -> plain.reversedArray() }
+        SessionStore.openBytes = { _, sealed -> sealed.reversedArray() }
+        try {
+            SessionStore.saveTemplate(context, TemplateKind.TRACK_ROWS, "\$mi(title)\$")
+            SessionStore.save(context, Session(selected = "content://invented/alpha/2", volume = 0.25f))
+            SessionStore.saveAutoPlayOnSelect(context, enabled = false)
+            assertEquals("\$mi(title)\$", SessionStore.loadTemplate(context, TemplateKind.TRACK_ROWS))
+            /** The session after the setting was saved. */
+            val session: Session = SessionStore.load(context)
+            assertEquals("content://invented/alpha/2", session.selected)
+            assertEquals(0.25f, session.volume, 0.0f)
+        } finally {
+            SessionStore.sealBytes = prevSeal
+            SessionStore.openBytes = prevOpen
+        }
     }
 
     /** Names of the preference file and key, spelled out so a rename in the store fails here. */

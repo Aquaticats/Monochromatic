@@ -150,7 +150,7 @@ object TrackMeasures {
             val measured: Map<String, TrackMeasure> = tracks.associate { track ->
                 track.uri to measureOf(context, track)
             }
-            saveDurations(context)
+            // Legacy plain duration TSV files are deleted natively when TruePeakGain opens; never recreate them.
             return@withContext measured
         }
 
@@ -163,14 +163,14 @@ object TrackMeasures {
     // ```
     /** Reads one track's duration and its peak from the decision cache, with either one left null when unknown. */
     private suspend fun measureOf(context: Context, track: Track): TrackMeasure {
-        /** URI of the track, parsed from its stored string. */
+        /** Parsed content URI of the track. */
         val uri: Uri = track.uri.toUri()
-        /** Cache key of the track, or null when its size cannot be read. */
-        val fingerprint: Long? = TrackFingerprint.of(context, uri)
-        /** Duration in milliseconds, or null when the file's length is not known. */
-        val durationMs: Long? = durationMsOf(context, uri, fingerprint)
-        /** Peak read from the decision cache, or null when no decision is cached for the track. */
-        val peak: MeasurePeakReading? = fingerprint?.let { key -> peakOf(context, key) }
+        /** Fingerprint metadata for the encrypted cache, or null when the size cannot be read. */
+        val meta: TrackFingerprint.CacheMeta? = TrackFingerprint.metaOf(context, uri)
+        /** Track duration in milliseconds, or null when neither MediaStore nor the file reports it. */
+        val durationMs: Long? = durationMsOf(context, uri)
+        /** Cached peak reading, or null when no fingerprint or cached decision is available. */
+        val peak: MeasurePeakReading? = meta?.let { info -> peakOf(context, info) }
         return TrackMeasure(
             durationSec = durationMs?.let { ms -> ms / MEASURE_MS_PER_SEC },
             peakDbtp = peak?.dbtp,
@@ -178,31 +178,12 @@ object TrackMeasures {
         )
     }
 
-    // What:     `private fun durationMsOf(...)` reads a track's duration from the library or the file.
-    // Why:      A library item has its length in MediaStore already, while a document needs its file opened once.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // function durationMsOf(uri: string, fingerprint: bigint | null): number | null { ... }
-    // ```
-    /** Duration of the track in milliseconds: from the library row, else the cache, else the file. */
-    private fun durationMsOf(context: Context, uri: Uri, fingerprint: Long?): Long? {
+    /** Duration of the track in milliseconds: from MediaStore or the file metadata directly (no plain TSV cache). */
+    private fun durationMsOf(context: Context, uri: Uri): Long? {
         if (uri.authority == MediaStore.AUTHORITY) {
             return mediaStoreDurationMs(context, uri)
         }
-        if (fingerprint != null) {
-            /** Duration already cached for this fingerprint, or null when none is stored. */
-            val cached: Long? = synchronized(durationLock) { loadDurations(context)[fingerprint] }
-            if (cached != null) {
-                return cached
-            }
-        }
-        /** Duration read from the file, or null when the file's metadata cannot be read. */
-        val measured: Long = retrieverDurationMs(context, uri) ?: return null
-        if (fingerprint != null) {
-            rememberDuration(context, fingerprint, measured)
-        }
-        return measured
+        return retrieverDurationMs(context, uri)
     }
 
     // What:     `private fun mediaStoreDurationMs(...)` reads a library item's length from its MediaStore row.
@@ -258,10 +239,16 @@ object TrackMeasures {
     // ```ts
     // function peakOf(fingerprint: bigint): MeasurePeakReading | null { ... }
     // ```
-    /** Peak of one fingerprint read from the decision cache, or null when no decision is cached. */
-    private fun peakOf(context: Context, fingerprint: Long): MeasurePeakReading? {
-        /** Native reply of the peek: the peak in dBTP and the kind code, or null when no decision is cached. */
-        val reply: FloatArray? = NativeBridge.nativePeekPeak(TruePeakGain.handle(context), fingerprint)
+    /** Peak of one track read from the encrypted decision cache, or null when no decision is cached. */
+    private fun peakOf(context: Context, meta: TrackFingerprint.CacheMeta): MeasurePeakReading? {
+        /** Native reply holding the cached peak, or null when no decision is cached. */
+        val reply: FloatArray? = NativeBridge.nativePeekPeak(
+            TruePeakGain.handle(context),
+            meta.folder,
+            meta.name,
+            meta.size,
+            meta.mtimeNs,
+        )
         return measurePeakFromReply(reply)
     }
 

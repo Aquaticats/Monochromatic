@@ -187,7 +187,9 @@ await describe({
         const { message, } = caught as Error;
         expect(message,).toContain(join(fixture.path, 'src', 'index.ts',),);
         expect(message,).toContain('@monochromatic-dev/made-up-bundle-package',);
+        expect(RELINK_WORKSPACE_PACKAGES_COMMAND,).toBe('pnpm install --offline --frozen-lockfile',);
         expect(message,).toContain(RELINK_WORKSPACE_PACKAGES_COMMAND,);
+        expect(message,).toContain('pnpm install --offline --frozen-lockfile',);
         /**
          Whether the failed build left an output directory behind.
          */

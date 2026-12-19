@@ -294,7 +294,7 @@ await describe({
           },
         },),
         it({
-          name: 'refuses a hand-over when the run\'s unit cannot be read',
+          name: 'refuses a container hand-over when the run\'s unit cannot be read',
           fn: async () => {
             /**
              What the refusal threw, which the assertions below read.
@@ -302,7 +302,45 @@ await describe({
             let caught: unknown;
             try {
               handOverOf(requestOf({
-                words: ['version',],
+                words: ['run', '--rm', 'alpine', '/bin/true',],
+                ownUnit: '',
+              },),);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(Error,);
+            expect((caught as Error).message,).toContain('outside any unit of a run',);
+          },
+        },),
+        it({
+          name: 'answers its version without a run\'s unit, because it starts no container',
+          fn: async () => {
+            /**
+             What the version question becomes without a run's unit.
+             */
+            const handOver = handOverOf(requestOf({
+              words: ['--version',],
+              ownUnit: '',
+            },),);
+            expect(podmanWordsOf({ words: handOver.words, },),).toStrictEqual([
+              ACCOUNT_PODMAN,
+              '--version',
+            ],);
+            expect(handOver.words,).not.toContain(`--property=BindsTo=${OWN_UNIT}`,);
+            expect(handOver.words,).not.toContain(`--label=${CONTAINER_LABEL_OF_A_RUN}=`,);
+          },
+        },),
+        it({
+          name: 'refuses a command that is not a version or help question when the run\'s unit cannot be read',
+          fn: async () => {
+            /**
+             What the refusal threw, which the assertions below read.
+             */
+            let caught: unknown;
+            try {
+              handOverOf(requestOf({
+                words: ['ps', '--all',],
                 ownUnit: '',
               },),);
             }

@@ -174,7 +174,7 @@ fn main() -> Result<()> {
     };
     if wants_help {
         println!(
-            "Usage: ide-runtime <fetch|build> <PINNED_HELIX_RUNTIME>\nBuild-only helper. Use mise run //package/ide/app:runtime."
+            "Usage: ide-runtime <fetch|build> <PINNED_HELIX_RUNTIME>\nBuild-only helper. Use `pants --no-pantsd export-codegen //package/ide/app:runtime`."
         );
         return Ok(());
     }

@@ -276,7 +276,7 @@ await describe({
             expect(lines,).toHaveLength(1,);
             expect(lines[0],).toContain('2 changed path(s)',);
             expect(lines[0],).toContain('commit or discard',);
-            expect(lines[0],).toContain('mise run //package/pi-shared/subagent-driver:refresh-pi-plugins',);
+            expect(lines[0],).toContain('pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:refresh-pi-plugins',);
           },
         },),
         it({
@@ -288,7 +288,7 @@ await describe({
             },);
             expect(lines,).toHaveLength(1,);
             expect(lines[0],).toContain('pnpm-lock.yaml',);
-            expect(lines[0],).toContain('mise exec -- pnpm install --frozen-lockfile',);
+            expect(lines[0],).toContain('pnpm install --frozen-lockfile',);
           },
         },),
         it({

@@ -1,317 +1,177 @@
-//! True-peak fingerprinting plus the cache module wiring.
+//! Desktop peak-cache identity, path metadata helpers, and legacy file cleanup.
 //!
-//! The cache store now lives in a Turso-backed actor (`peakcache_service.rs`)
-//! reached through the synchronous `CacheHandle` (`peakcache_handle.rs`);
-//!  this root keeps only the storage-independent pieces:
-//!  `fingerprint` (the opaque cache key) and `db_path` (the one place that decides where the database file lives).
-//! Privacy is unchanged:
-//!  a fingerprint is a one-way hash of (path,
-//!  size,
-//!  mtime),
-//!  so only `fingerprint -> peak` rows ever hit disk,
-//!  never a filename,
-//!  path,
-//!  or tag.
+//! Replaces the plain SQLite `decisions.db` cache with `truepeak_core::PrivacyCacheLibrary`
+//! stored under `config_dir/peak-cache/`.
+//! `fingerprint(path)` stays as an in-memory file-version token for reload/sweep claims only;
+//! it is no longer a persistent cache key.
 
-/// What:
-///      `use std::path::{Path, PathBuf};`.
-///  Borrowed and owned filesystem paths.
-/// Why:
-///       `fingerprint` borrows a path;
-///  `db_path` returns an owned one.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // both are just `string` in TS
-/// ```
+/// Import the path types for cache directories and audio tracks.
 use std::path::{
     Path,
     PathBuf,
 };
 
-/// What:
-///      `use std::time::UNIX_EPOCH;`.
-///  The 1970 reference instant.
-/// Why:
-///       Convert a file's modified-time into a number for the fingerprint.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const UNIX_EPOCH = 0; // ms-since-1970 baseline
-/// ```
-use std::time::UNIX_EPOCH;
+/// Import `UNIX_EPOCH` for converting filesystem timestamps to nanoseconds.
+use std::time::{
+    SystemTime,
+    UNIX_EPOCH,
+};
 
-/// What:
-///      `use crate::identity;` imports the shared identity-strings module
-///           (reads stay qualified as `identity::config_dir`).
-/// Why:
-///       `db_path` builds the config dir from the same reverse-DNS triple the session uses,
-///  so the cache and session share a directory.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as identity from "./identity";
-/// ```
-use crate::identity;
-
-/// What:
-///      `use truepeak_core::{CacheIdentity, default_policy, track_fingerprint};`.
-///  The four-part cache identity type,
-///  the one shipped policy,
-///  and the shared fingerprint function,
-///  from the shared crate.
-/// Why:
-///       `cache_identity` pairs the shared policy's `policy_id`/`meter_id`/`schema`
-///           with the desktop's `decoder_stack_id`,
-///  so a cache row is reused only when the whole measurement environment matches.
-///  `fingerprint` hands its three inputs to `track_fingerprint`,
-///           so desktop and Android share one hash and one byte layout.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import { CacheIdentity, defaultPolicy, trackFingerprint } from "truepeak-core";
-/// ```
+/// Import the shared true-peak crate's policy, identity, and privacy cache listing types.
 use truepeak_core::{
     CacheIdentity,
+    PrivacyCacheListed,
     default_policy,
+    stack_id,
     track_fingerprint,
 };
 
-/// What:
-///      `#[path = "peakcache_service.rs"] mod service;`.
-///  The async cache actor,
-///           loaded from a flat sibling file.
-/// Why:
-///       Keep the Turso connection,
-///  runtime,
-///  and serve-loop out of this root.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as service from "./peakcache_service";
-/// ```
+/// The peak-cache actor thread module.
 #[path = "peakcache_service.rs"]
 mod service;
 
-/// What:
-///      `#[path = "peakcache_handle.rs"] mod handle;`.
-///  The synchronous handle,
-///           loaded from a flat sibling file.
-/// Why:
-///       Keep the channel plumbing beside,
-///  but separate from,
-///  the actor.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// import * as handle from "./peakcache_handle";
-/// ```
+/// The cloneable handle used by the controller, `peak_swap`, and `measure`.
 #[path = "peakcache_handle.rs"]
 mod handle;
 
-/// What:
-///      `pub(crate) use handle::CacheHandle;`.
-///  Re-export the handle type at the `peakcache` path.
-/// Why:
-///       Callers say `peakcache::CacheHandle`,
-///  unaware of the submodule split.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// export { CacheHandle } from "./peakcache_handle";
-/// ```
+/// Platform OS keystore adapter (Linux Secret Service, macOS Keychain, Windows DPAPI).
+#[path = "peakcache_keystore.rs"]
+pub(crate) mod keystore;
+
+/// Re-export the handle type at `crate::peakcache::CacheHandle`.
 pub(crate) use handle::CacheHandle;
 
-/// What:
-///      `pub(crate) fn fingerprint(path: &Path) -> Option<u64>`.
-///  Build the opaque cache key for a file from its path,
-///  size,
-///  and modified-time.
-///  Returns `None`
-///           if the file cannot be stat'd.
-///  `pub(crate)` for the controller and background worker.
-///  The value is the shared `track_fingerprint` output (XXH3-64 over a domain-tagged,
-///  length-prefixed layout),
-///  since the shared `DecisionCache` keys on a `u64`
-///           (stored as a bijective `i64` bit-cast),
-///  not a hex string.
-/// Why:
-///       Identify a track without storing anything identifying;
-///  size+mtime make the key change when the file is replaced or edited in place.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function fingerprint(path: string): bigint | null {
-///   let meta; try { meta = statSync(path); } catch { return null; }
-///   return trackFingerprint(path, meta.size, meta.mtimeNanos);
-/// }
-/// ```
-pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
-    // What:     `let meta = std::fs::metadata(path).ok()?;`. Read filesystem metadata;
-    //           `?` returns `None` on error.
-    // Why:      Need the size and modified time; bail to "no fingerprint" if absent.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // let meta; try { meta = statSync(path); } catch { return null; }
-    // ```
+/// Convert a `SystemTime` into signed nanoseconds relative to the Unix epoch.
+fn system_time_ns(time: SystemTime) -> i128 {
+    match time.duration_since(UNIX_EPOCH) {
+        Ok(duration) => return i128::from(duration.as_secs()) * 1_000_000_000 + i128::from(duration.subsec_nanos()),
+        Err(error) => {
+            let before = error.duration();
+            return -(i128::from(before.as_secs()) * 1_000_000_000 + i128::from(before.subsec_nanos()));
+        }
+    }
+}
+
+/// Read size, mtime, and optional btime (`created()`) for one file in a single metadata call.
+pub(crate) fn listed_from_path(path: &Path) -> Option<PrivacyCacheListed> {
     let meta = std::fs::metadata(path).ok()?;
-    // What:     `let modified = meta.modified().ok()?;`. The last-modified `SystemTime`.
-    // Why:      Part of the key so editing a file in place invalidates its entry.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const modified = meta.mtime;
-    // ```
     let modified = meta.modified().ok()?;
-    // What:     `let mtime_nanos = modified.duration_since(UNIX_EPOCH).ok()?.as_nanos();`.
-    //           Nanoseconds since 1970 as a `u128`; bails if the time predates 1970.
-    // Why:      A plain number to hash.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const mtimeNanos = BigInt(modified) * 1_000_000n;
-    // ```
-    let mtime_nanos = modified.duration_since(UNIX_EPOCH).ok()?.as_nanos();
-    // What:     `let path_text = path.to_string_lossy();`. The path as text, lossy.
-    // Why:      Stable bytes to feed the hash; lossy is fine since we only hash it.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const pathText = String(path);
-    // ```
+    let mtime_ns = system_time_ns(modified);
+    let btime_ns = meta.created().ok().map(system_time_ns);
+    let name = path.file_name()?.to_string_lossy().into_owned();
+    let folder: Vec<String> = match path.parent() {
+        Some(parent) => parent
+            .file_name()
+            .map(|segment| return vec![segment.to_string_lossy().into_owned()])
+            .unwrap_or_default(),
+        None => Vec::new(),
+    };
+    return Some(PrivacyCacheListed {
+        folder,
+        name,
+        size: meta.len(),
+        mtime_ns,
+        btime_ns,
+    });
+}
+
+/// Compute an in-memory version token `(path, size, mtime)` for reload checks and sweep claims.
+/// Not used as a persistent cache key.
+pub(crate) fn fingerprint(path: &Path) -> Option<u64> {
+    let meta = std::fs::metadata(path).ok()?;
+    let modified = meta.modified().ok()?;
+    let mtime_nanos: u128 = modified
+        .duration_since(UNIX_EPOCH)
+        .ok()
+        .map_or(0, |duration| return duration.as_nanos());
     let path_text = path.to_string_lossy();
-    // What:     `track_fingerprint(&path_text, meta.len(), mtime_nanos)`. Hand the path text,
-    //           the file size (`u64`), and the mtime nanoseconds (`u128`) to the shared
-    //           function, which owns the hashed layout and the hash. Tail -> return.
-    // Why:      The opaque key stored on disk; a non-cryptographic 64-bit hash is not
-    //           reversible to the path in practice, preserving the privacy guarantee. The
-    //           shared cache keys on the `u64` directly, so no hex rendering is needed.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return trackFingerprint(pathText, meta.size, mtimeNanos);
-    // ```
     return Some(track_fingerprint(&path_text, meta.len(), mtime_nanos));
 }
 
-/// What:
-///      `const DECODER_STACK_DESCRIPTION: &str = "...";`.
-///  A stable text description of the desktop decode stack that produces the PCM the meter reads.
-/// Why:
-///       Its hash is the `decoder_stack_id`;
-///  editing this string when the decoder stack changes (a Symphonia or libopus bump,
-///  an f32 conversion change) re-keys the cache,
-///  so decisions measured under a different decoder are never reused.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const DECODER_STACK_DESCRIPTION = "desktop:symphonia-0.6+opus-rev-5598766+f32le";
-/// ```
+/// Stable description of the desktop decoder stack that produces the PCM the meter reads.
 const DECODER_STACK_DESCRIPTION: &str = "desktop:symphonia-0.6+opus-rev-5598766+f32le";
 
-/// What:
-///      `fn decoder_stack_id() -> u64`.
-///  Hash the decoder-stack description into a stable id with the shared crate's `stack_id`.
-///  Module-private.
-/// Why:
-///       The platform owns its description;
-///  the shared crate owns the derivation,
-///  the same FNV every other identity id uses.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function decoderStackId(): bigint { return stackId(DECODER_STACK_DESCRIPTION); }
-/// ```
+/// Identify the desktop decoder stack so incompatible decoder upgrades isolate their cache rows.
 fn decoder_stack_id() -> u64 {
-    // What:     `truepeak_core::stack_id(DECODER_STACK_DESCRIPTION)`. Tail -> return.
-    // Why:      Deterministic id that changes only when the description does.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return stackId(DECODER_STACK_DESCRIPTION);
-    // ```
-    return truepeak_core::stack_id(DECODER_STACK_DESCRIPTION);
+    return stack_id(DECODER_STACK_DESCRIPTION);
 }
 
-/// What:
-///      `pub(crate) fn cache_identity() -> CacheIdentity`.
-///  The full four-part identity a desktop cache row must match:
-///  the shipped policy's id and meter id,
-///  the desktop decoder id,
-///  and the schema version.
-///  `pub(crate)` for the cache actor.
-/// Why:
-///       The actor keys every `get`/`put`/`exact_fingerprints` on this identity,
-///  so a policy,
-///  meter,
-///  decoder,
-///  or schema change transparently starts a fresh cache.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function cacheIdentity(): CacheIdentity { return defaultPolicy().cacheIdentity(decoderStackId()); }
-/// ```
+/// Encode raw bytes as lowercase hexadecimal text.
+pub(crate) fn encode_hex(bytes: &[u8]) -> String {
+    const DIGITS: &[u8; 16] = b"0123456789abcdef";
+    let mut out = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        out.push(DIGITS[usize::from(byte >> 4)] as char);
+        out.push(DIGITS[usize::from(byte & 0x0f)] as char);
+    }
+    return out;
+}
+
+/// Decode lowercase or uppercase hexadecimal text into raw bytes.
+pub(crate) fn decode_hex(text: &str) -> Option<Vec<u8>> {
+    let raw = text.as_bytes();
+    if !raw.len().is_multiple_of(2) {
+        return None;
+    }
+    let mut out: Vec<u8> = Vec::with_capacity(raw.len() / 2);
+    let mut idx: usize = 0;
+    while idx < raw.len() {
+        let hi = hex_nibble(raw[idx])?;
+        let lo = hex_nibble(raw[idx + 1])?;
+        out.push((hi << 4) | lo);
+        idx += 2;
+    }
+    return Some(out);
+}
+
+/// Convert one ASCII hex character to its 4-bit value.
+fn hex_nibble(byte: u8) -> Option<u8> {
+    return match byte {
+        b'0'..=b'9' => Some(byte - b'0'),
+        b'a'..=b'f' => Some(byte - b'a' + 10),
+        b'A'..=b'F' => Some(byte - b'A' + 10),
+        _ => None,
+    };
+}
+
+/// Build the desktop's four-part `CacheIdentity`.
 pub(crate) fn cache_identity() -> CacheIdentity {
-    // What:     `default_policy().cache_identity(decoder_stack_id())`. Assemble the identity
-    //           from the shared policy and the desktop decoder id. Tail -> return.
-    // Why:      One place builds the desktop's cache identity.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return defaultPolicy().cacheIdentity(decoderStackId());
-    // ```
     return default_policy().cache_identity(decoder_stack_id());
 }
 
-/// What:
-///      `fn db_path() -> Option<PathBuf>`.
-///  The on-disk location of the decision database,
-///  or `None` if no config directory is available.
-///  Module-private.
-/// Why:
-///       One place decides where the cache lives (the same `identity::config_dir` the session file uses,
-///  so they never drift apart).
-/// Gotcha:
-///    The filename is `decisions.db`,
-///  NOT the legacy `peaks.db`:
-///  the shared cache uses a different schema (a `decisions` table keyed by the identity tuple),
-///  and the plan says not to import legacy raw-peak rows,
-///  so a fresh file starts the new policy from an empty cache and leaves any old `peaks.db` orphaned.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function dbPath(): string | null {
-///   const dir = configDir();
-///   return dir ? join(dir, "decisions.db") : null;
-/// }
-/// ```
-fn db_path() -> Option<PathBuf> {
-    // What:     `let dir = identity::config_dir()?;` returns `None` when there is no config folder, and
-    //           `Some(dir.join("decisions.db"))` appends the database file name.
-    // Why:      Same directory the session uses, so the containerized run's config volume
-    //           persists it and it never pollutes the source tree.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const dir = configDir();
-    // return dir ? join(dir, "decisions.db") : null;
-    // ```
-    let dir = identity::config_dir()?;
-    return Some(dir.join("decisions.db"));
+/// Directory holding the encrypted peak cache (`config_dir/peak-cache`).
+fn cache_root() -> Option<PathBuf> {
+    let dir = crate::identity::config_dir()?;
+    return Some(dir.join("peak-cache"));
 }
 
-/// What:
-///      `#[cfg(test)] #[path = "peakcache_tests.rs"] mod tests;` declares a
-///           test-only submodule whose code lives in the sibling file.
-/// Why:
-///       Keep tests beside the code without inflating this file or its max-lines
-///           budget (sibling `*_tests.rs` files are exempt from the linter).
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // peakcache.unit.test.ts, run only by the test runner
-/// ```
+/// Delete legacy unencrypted SQLite cache databases and sidecars (`decisions.db*`, `peaks.db*`).
+/// Implements the owner's "delete and re-measure" cutover choice.
+pub(crate) fn cleanup_legacy_plain_caches(config_dir: &Path) {
+    let names = [
+        "decisions.db",
+        "decisions.db-wal",
+        "decisions.db-shm",
+        "peaks.db",
+        "peaks.db-wal",
+        "peaks.db-shm",
+    ];
+    for name in names {
+        let candidate = config_dir.join(name);
+        if candidate.exists() {
+            match std::fs::remove_file(&candidate) {
+                Ok(()) => {
+                    tracing::info!(path = %candidate.display(), "deleted legacy plain peak cache file");
+                }
+                Err(error) => {
+                    tracing::warn!(path = %candidate.display(), %error, "could not delete legacy plain peak cache file");
+                }
+            }
+        }
+    }
+}
+
+/// Unit tests for `peakcache`.
 #[cfg(test)]
 #[path = "peakcache_tests.rs"]
 mod tests;

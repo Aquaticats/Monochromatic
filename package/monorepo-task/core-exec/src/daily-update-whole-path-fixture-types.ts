@@ -4,7 +4,6 @@
  @module
  */
 
-import type { RecordedNotification, } from './daily-update-notification-recorder-fixture.ts';
 import type { RecordedCommit, } from './daily-update-whole-path-recorded-state-fixture.ts';
 
 /**
@@ -26,6 +25,24 @@ export type RecordedGhCall = {
 };
 
 /**
+ One notification the update's notification step passed to the stand-in notifier.
+ */
+export type RecordedNotification = {
+  /**
+   Application name the update gave.
+   */
+  readonly app: string;
+  /**
+   Title the update gave.
+   */
+  readonly summary: string;
+  /**
+   Body the update gave.
+   */
+  readonly body: string;
+};
+
+/**
  What the whole run left behind.
  */
 export type WholePathResult = {
@@ -42,8 +59,7 @@ export type WholePathResult = {
    */
   readonly ghCalls: readonly RecordedGhCall[];
   /**
-   The notifications the update sent through the real `notify-send`, read back from the recording service on the
-   private bus, in the order they were sent.
+   The notifications the update's notification step passed to the stand-in notifier, in the order they were recorded.
    */
   readonly notifications: readonly RecordedNotification[];
   /**

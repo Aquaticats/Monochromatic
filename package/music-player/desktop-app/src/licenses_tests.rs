@@ -44,7 +44,7 @@ fn release_notices_name_known_crates() {
     if !NOTICES.contains("Rust crates under") {
         return;
     }
-    for name in ["\nslint ", "\nsymphonia ", "\ntwox-hash ", "\nrusqlite "] {
+    for name in ["\nslint ", "\nsymphonia ", "\ntwox-hash ", "\naes-gcm "] {
         assert!(NOTICES.contains(name), "the notices do not name{name}");
     }
 }

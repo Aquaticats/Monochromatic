@@ -1,9 +1,10 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `mise run prepare:playwright`: makes the Playwright container image available locally.
+ Command-line entry of `pants --no-pantsd export-codegen //:prepare.playwright`: makes the Playwright container image
+ available locally.
 
- Reads `playwright.Dockerfile` from the current directory (the repository root when mise runs it), pulls
+ Reads `playwright.Dockerfile` from the current directory (the repository root when the target runs it), pulls
  `ghcr.io/aquaticats/monochromatic-playwright:<tag>` for its content, and builds the file locally only when the pull
  fails (see {@link ensurePlaywrightImage}). Podman's output stays hidden unless a step fails.
 

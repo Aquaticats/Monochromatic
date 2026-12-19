@@ -7,8 +7,9 @@
 # - Browser (LibreWolf) + password manager (KeePassXC)
 # - Terminal (OdyTTY upstream RPM)
 # - Dev tools (helix, strace, inotify-tools, etc.)
-# - mise (task runner in the user's ~/.local/bin; tool versions are provisioned
-#   per worktree by `mise run chromapm:install`, never seeded into the image)
+# - Pants (task runner in the user's ~/.local/bin; tool versions are provisioned
+#   per worktree by `pants --no-pantsd export-codegen //:chromapm.install`,
+#   never seeded into the image)
 # - User account with passwordless sudo
 
 FROM ghcr.io/ublue-os/ucore-hci:stable
@@ -22,10 +23,10 @@ RUN curl -fsSLo /etc/yum.repos.d/librewolf.repo \
 ARG ODYTTY_VERSION=0.17.5
 ARG ODYTTY_RPM_SHA256=66694895f83eee90b2b75250c4f8bc0acce84052b200344295b6df2c9472ad55
 
-# mise comes from the release archive its version names, checked against the SHA-256 the
-# upstream release's SHASUMS256.txt records. Change version and checksum together.
-ARG MISE_VERSION=2026.12.10
-ARG MISE_SHA256_LINUX_X64=05e5e54d05d5babc491f7eae3173a55d73a17101c0391d0d9102b09578db1119
+# Pants comes from the release asset its URL names, checked against the SHA-256
+# chromapm.lock.json records for linux-x64. Change URL and checksum together.
+ARG PANTS_URL=https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64
+ARG PANTS_SHA256_LINUX_X64=07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112
 RUN curl --fail --silent --show-error --location \
       "https://github.com/ghreprimand/odytty/releases/download/v${ODYTTY_VERSION}/odytty-${ODYTTY_VERSION}-x86_64.rpm" \
       --output /var/tmp/odytty.rpm \
@@ -87,20 +88,24 @@ RUN mkdir -p /etc/sddm.conf.d \
     && printf '%s\n' '[Autologin]' 'User=user' 'Session=plasma' \
        > /etc/sddm.conf.d/autologin.conf
 
-# Install mise as user (goes to ~/.local/bin/mise).
-# It runs repository tasks (`mise run`) only; tool versions are not managed here.
+# Install Pants as user (goes to ~/.local/bin/pants).
+# It runs repository tasks only; tool versions are not managed here.
 # Done after useradd so the home directory exists.
 USER user
 RUN set -eux; \
-    mkdir --parents /tmp/mise /home/user/.local/bin; \
+    mkdir --parents /home/user/.local/bin; \
     curl --fail --silent --show-error --location \
-      "https://github.com/jdx/mise/releases/download/v${MISE_VERSION}/mise-v${MISE_VERSION}-linux-x64.tar.gz" \
-      --output /tmp/mise.tar.gz; \
-    printf '%s  %s\n' "${MISE_SHA256_LINUX_X64}" /tmp/mise.tar.gz | sha256sum --check --strict; \
-    tar --extract --gzip --file /tmp/mise.tar.gz --directory /tmp/mise; \
-    install --mode 0755 /tmp/mise/mise/bin/mise /home/user/.local/bin/mise; \
-    rm --recursive --force /tmp/mise /tmp/mise.tar.gz; \
-    /home/user/.local/bin/mise --version
+      "${PANTS_URL}" \
+      --output /tmp/pants; \
+    printf '%s  %s\n' "${PANTS_SHA256_LINUX_X64}" /tmp/pants | sha256sum --check --strict; \
+    install --mode 0755 /tmp/pants /home/user/.local/bin/pants; \
+    rm --force /tmp/pants; \
+    mkdir --parents /tmp/pants-check; \
+    touch /tmp/pants-check/BUILDROOT; \
+    cd /tmp/pants-check; \
+    /home/user/.local/bin/pants --version; \
+    cd /; \
+    rm --recursive --force /tmp/pants-check
 USER root
 
 # Bake dotfiles from package/config/dotfiles/ into the user's ~/.config/.

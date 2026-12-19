@@ -1,6 +1,6 @@
 /**
- A command's answer when this package needs its text rather than its output: the `PATH` a mise environment holds, the node that
- environment runs, or a git question whose silence would leave a run started wrongly.
+ A command's answer when this package needs its text rather than its output: the `PATH` the environment launcher computes, the node
+ that environment runs, or a git question whose silence would leave a run started wrongly.
 
  @module
  */
@@ -32,7 +32,7 @@ export class CommandAnswerMissingError extends Error {
 
  @example
  ```ts
- const path = await requiredOutputOf({ run: runCommandWithChildProcess, command: 'mise', words: ['exec', '--', 'printenv', 'PATH',], },);
+ const path = await requiredOutputOf({ run: runCommandWithChildProcess, command: 'launcher', words: ['exec', '--', 'printenv', 'PATH',], },);
  ```
  */
 export async function requiredOutputOf({

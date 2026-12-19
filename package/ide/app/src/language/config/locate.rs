@@ -10,10 +10,7 @@ use crate::language::{
     launch::resolve_executable,
     toolchain::{
         ToolchainState,
-        search::{
-            Missed,
-            find_program,
-        },
+        search::find_program,
     },
 };
 /// What:
@@ -59,21 +56,19 @@ pub(in crate::language) enum Unavailable {
 /// What:
 ///  The reason a program was not found,
 ///  naming where it was looked for.
-///  `Missed` says whether a shim was passed over.
 /// Why:
 ///  A project the toolchain serves is searched in its directories first,
-///  and a reader must be able to tell a program that is absent from one that only exists as a shim,
-///  and from a tool the lookup lists but that is not installed (its own warning says so).
+///  and a reader must be able to tell a program that is absent from a tool the lookup lists
+///  but that is not installed (its own warning says so).
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function missingReason(server: string, command: string, toolchain: ToolchainState, missed: Missed): string
+/// function missingReason(server: string, command: string, toolchain: ToolchainState): string
 /// ```
 fn missing_reason(
     server: &str,
     command: &str,
     toolchain: &ToolchainState,
-    missed: &Missed,
 ) -> String {
     let places = match toolchain {
         ToolchainState::Provided(_) => {
@@ -82,12 +77,6 @@ fn missing_reason(
         _ => "on PATH",
     };
     let mut reason = format!("the program '{command}' for {server} was not found {places}");
-    if let Some(shim) = &missed.shim {
-        reason.push_str(&format!(
-            ", and the only match is the mise shim {}, which cannot run inside the sandbox",
-            shim.display()
-        ));
-    }
     let warnings = toolchain.warnings();
     if !warnings.is_empty() {
         reason.push_str(&format!(". the toolchain lookup reported:\n{warnings}"));
@@ -106,7 +95,7 @@ fn missing_reason(
 ///  The TypeScript server is the project's own copy,
 ///  looked up from the document's folder upward.
 ///  When a toolchain applies,
-/// the lookup also uses its directories and refuses shims.
+/// the lookup also uses its directories.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -125,20 +114,16 @@ pub(in crate::language) fn locate(
     }
     if toolchain.serves_project() {
         return match find_program(command, root, toolchain.directories()) {
-            Ok(found) => Ok(found),
-            Err(missed) => Err(Unavailable::Missing(missing_reason(
-                server, command, toolchain, &missed,
+            Some(found) => Ok(found),
+            None => Err(Unavailable::Missing(missing_reason(
+                server, command, toolchain,
             ))),
         };
     }
-    // Nothing found becomes a `Missing` reason built from an empty search record.
     return match resolve_executable(command, root) {
         Some(found) => Ok(found),
         None => Err(Unavailable::Missing(missing_reason(
-            server,
-            command,
-            toolchain,
-            &Missed::default(),
+            server, command, toolchain,
         ))),
     };
 }

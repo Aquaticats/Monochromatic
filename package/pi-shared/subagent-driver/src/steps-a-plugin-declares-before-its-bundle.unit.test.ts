@@ -1,21 +1,28 @@
 /**
- What a package declares it runs before it bundles, read out of the task graph mise answers, and the running of those steps through
- mise before the refresh calls the bundler itself (issue 6792).
+ What a package declares it runs before it bundles, read out of the execution dependencies of the Pants bundling target in its
+ committed `BUILD` file, and the running of those steps through Pants before the refresh calls the bundler itself (issue 6792).
 
- Every case here gives the reader a command runner that answers instead of asking mise, so what is checked is which task of which
- package is read and which step is run, not what mise does with it.
+ Every case makes a package folder of its own with a BUILD file, and gives the reader a command runner that answers instead of
+ asking Pants, so what is checked is which target of which package is read and which step is run.
  */
 
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { join, } from 'node:path';
 import {
   describe,
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
-  BUILD_TASK_NAME,
-  BUNDLING_TASK_NAME,
-  MISE_PROGRAM,
+  BUNDLING_TARGET_NAME,
+  PANTS_PROGRAM,
   type PiPluginBuiltFile,
   runTheStepsDeclaredBeforeTheBundle,
   stepsDeclaredBeforeTheBundle,
@@ -24,38 +31,19 @@ import {
 //region Fixtures
 
 /**
- The package whose declaration every case reads, which is the folder the refresh builds and never asks about a manifest.
+ The package's folder below its checkout, which names it in a line and in every target address.
  */
-const PLUGIN: PiPluginBuiltFile = {
-  name: 'package/pi-plugin/stand-in-plugin',
-  folder: '/repo/package/pi-plugin/stand-in-plugin',
-  builtFile: '/repo/package/pi-plugin/stand-in-plugin/dist/final/node/index.mjs',
-};
-
-/**
- The file the package declares its tasks in, which a listing names as an entry's source.
- */
-const TASK_FILE = `${PLUGIN.folder}/mise.toml`;
-
-/**
- The file another package of the same checkout declares its tasks in, which no case may read its steps from.
- */
-const ANOTHER_PACKAGE_TASK_FILE = '/repo/package/pi-plugin/another-plugin/mise.toml';
+const PLUGIN_NAME = 'package/pi-plugin/stand-in-plugin';
 
 /**
  The step that writes the module the package's bundle imports.
  */
-const STEP_THAT_WRITES_THE_MODULE = 'generate:stand-in-facts';
+const STEP_THAT_WRITES_THE_MODULE = 'generate.pi-stand-in-facts';
 
 /**
- The step a package declares in the `depends` of its whole build task.
+ The step of another package, which a package may declare and which is run by the address it declared.
  */
-const STEP_OF_THE_WHOLE_BUILD = 'generate:stand-in-limits';
-
-/**
- The step of another package, which a package may declare and which is run by the name it declared.
- */
-const STEP_OF_ANOTHER_PACKAGE = '//package/agent-harness-shared/stand-in-listing:generate:listing-recording';
+const STEP_OF_ANOTHER_PACKAGE = '//package/agent-harness-shared/stand-in-listing:generate.listing-recording';
 
 /**
  What a failing step says, in the shape a generator's own throw takes.
@@ -63,78 +51,124 @@ const STEP_OF_ANOTHER_PACKAGE = '//package/agent-harness-shared/stand-in-listing
 const STEP_COMPLAINT = 'Error: the listing answered 503\n';
 
 /**
- One entry of a task listing, as mise prints it.
+ One package folder of a test, removed when the test ends.
+ */
+type APluginFolder = {
+  /**
+   The package as the refresh reads one.
+   */
+  readonly plugin: PiPluginBuiltFile;
 
- @param name - what mise calls the task
+  /**
+   The package's folder.
+   */
+  readonly folder: string;
 
- @param depends - what mise runs before it
+  /**
+   Removes the folder and everything under it.
+   */
+  readonly [Symbol.asyncDispose]: () => Promise<void>;
+};
 
- @param source - the configuration file that declared it, which defaults to this package's own
+/**
+ Makes a plugin folder of this test, optionally holding a BUILD file of its own.
 
- @param other - fields a case adds, such as a `depends` that is not a list of names
+ @param buildText - what the package's BUILD file holds, absent when the package holds none
 
- @returns the entry as a value, which the listing text is made from
+ @returns the plugin, its folder and how to remove the folder
 
  @example
  ```ts
- const entry = listedTask({ name: 'build', depends: [] },);
+ await using made = await makePluginFolder({ buildText: 'adhoc_tool(...)' });
  ```
  */
-function listedTask({
-  name,
-  depends,
-  source = TASK_FILE,
-  other = {},
+async function makePluginFolder({
+  buildText,
 }: {
-  readonly name: string;
-  readonly depends?: unknown;
-  readonly source?: string;
-  readonly other?: Readonly<Record<string, unknown>>;
-},): Readonly<Record<string, unknown>> {
+  readonly buildText?: string;
+} = {},): Promise<APluginFolder> {
+  /**
+   The folder of this test's package.
+   */
+  const folder = await mkdtemp(join(scratchRoot(), 'steps-a-plugin-declares-',),);
+  if (buildText !== undefined) {
+    await writeFile(
+      join(folder, 'BUILD',),
+      buildText,
+      'utf8',
+    );
+  }
   return {
-    name,
-    source,
-    ...(depends === undefined ? {} : { depends, }),
-    ...other,
+    plugin: {
+      name: PLUGIN_NAME,
+      folder,
+      builtFile: join(folder, 'dist/final/node/index.mjs',),
+    },
+    folder,
+    async [Symbol.asyncDispose]() {
+      await rm(folder, { recursive: true, force: true, },);
+    },
   };
 }
 
 /**
- The listing mise prints for this package, with the tasks a case declares.
+ One target block of a BUILD file, as this repository's generator writes one.
 
- @param build - what the package's `build` task depends on
+ @param name - the target's name
 
- @param bundle - what the package's bundling task depends on
+ @param dependencies - its execution dependency addresses
 
- @param extra - entries a case adds beside those two
-
- @returns the listing as one text, which is what `mise tasks --hidden --json` prints
+ @returns the target's Starlark block
 
  @example
  ```ts
- const listing = listingText({ build: [], bundle: [STEP_THAT_WRITES_THE_MODULE] },);
+ const block = targetBlockOf({ name: 'build.js.node', dependencies: [':sources'], });
  ```
  */
-function listingText({
-  build = [],
-  bundle = [],
-  extra = [],
+function targetBlockOf({
+  name,
+  dependencies,
 }: {
-  readonly build?: readonly unknown[];
-  readonly bundle?: readonly unknown[];
-  readonly extra?: readonly Readonly<Record<string, unknown>>[];
+  readonly name: string;
+  readonly dependencies: readonly string[];
 }): string {
-  return JSON.stringify([
-    listedTask({
-      name: `//${PLUGIN.name}:${BUILD_TASK_NAME}`,
-      depends: build,
-    },),
-    listedTask({
-      name: `//${PLUGIN.name}:${BUNDLING_TASK_NAME}`,
-      depends: bundle,
-    },),
-    ...extra,
-  ],);
+  return `adhoc_tool(\n`
+    + `    name="${name}",\n`
+    + `    runnable="//:node",\n`
+    + `    args=[],\n`
+    + `    execution_dependencies=[${dependencies.map(function quoted(dependency,) {
+      return JSON.stringify(dependency,);
+    },).join(', ',)}],\n`
+    + '    workdir=".",\n'
+    + ')\n';
+}
+
+/**
+ A BUILD file holding the bundling target with the dependencies given, and optionally a `build` target declaring dependencies of
+ its own.
+
+ @param dependencies - the dependencies of the `build.js.node` target
+
+ @returns the BUILD file's text
+
+ @example
+ ```ts
+ const text = buildTextWithBundleDependencies({ dependencies: [':sources'], });
+ ```
+ */
+function buildTextWithBundleDependencies({
+  dependencies,
+}: {
+  readonly dependencies: readonly string[];
+}): string {
+  return targetBlockOf({
+    name: 'build',
+    dependencies: [':sources', ':build.js', ':generate.from-the-whole-build',],
+  },)
+    + targetBlockOf({
+      name: BUNDLING_TARGET_NAME,
+      dependencies,
+    },);
 }
 
 /**
@@ -193,24 +227,20 @@ type Answer = {
 };
 
 /**
- A runner that answers the task listing and every step from the case, and keeps what it was asked for.
+ A runner that answers every step from the case, and keeps what it was asked for.
 
- @param taskAnswer - what `mise tasks` answers
-
- @param stepAnswer - what `mise run` answers, which every step of every package is given
+ @param stepAnswer - what Pants answers for a step
 
  @returns the runner, and the commands it was asked for in order
 
  @example
  ```ts
- const { run, asked } = runnerOf({ taskAnswer: { status: 0, stdout: listingText({}), stderr: '' }, stepAnswer: { status: 0, stdout: '', stderr: '' }, });
+ const { run, asked } = runnerOf({ stepAnswer: { status: 0, stdout: '', stderr: '' }, });
  ```
  */
 function runnerOf({
-  taskAnswer,
   stepAnswer,
 }: {
-  readonly taskAnswer: Answer;
   readonly stepAnswer: Answer;
 },): { readonly run: (asked: Asked) => Promise<Answer>; readonly asked: Asked[] } {
   /**
@@ -226,7 +256,7 @@ function runnerOf({
         words: request.words,
         ...(request.folder === undefined ? {} : { folder: request.folder, }),
       },);
-      return request.words.at(0,) === 'tasks' ? taskAnswer : stepAnswer;
+      return stepAnswer;
     },
   };
 }
@@ -240,253 +270,62 @@ await describe({
       name: stepsDeclaredBeforeTheBundle.name,
       children: [
         it({
-          name: `answers no step for a package whose ${BUNDLING_TASK_NAME} and ${BUILD_TASK_NAME} declare none`,
+          name: `answers no step for a package whose ${BUNDLING_TARGET_NAME} declares none`,
           fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({},),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({ dependencies: [':sources', '//:gitignore',], },),
             },);
 
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const declared = await stepsDeclaredBeforeTheBundle({ plugin: made.plugin, },);
 
             expect(declared,).toStrictEqual({ steps: [], },);
           },
         },),
         it({
-          name: `asks ${MISE_PROGRAM} in the package's own folder, because that is the configuration the package declares its tasks in`,
+          name: 'answers no step for a package with no committed BUILD file',
           fn: async () => {
-            /** The runner and the commands it was asked for. */
-            const { run, asked, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({},),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
+            await using made = await makePluginFolder();
 
-            await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const declared = await stepsDeclaredBeforeTheBundle({ plugin: made.plugin, },);
 
-            expect(asked,).toStrictEqual([{
-              command: MISE_PROGRAM,
-              words: ['tasks', '--hidden', '--json',],
-              folder: PLUGIN.folder,
-            },],);
+            expect(declared,).toStrictEqual({ steps: [], },);
           },
         },),
         it({
-          name: 'reads what the whole build declares before what the bundling task declares, because mise runs them in that order',
+          name: 'reads the steps the bundling target names, local and of another package, and leaves out file sets and other targets of the whole build',
           fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  build: [STEP_OF_THE_WHOLE_BUILD,],
-                  bundle: [STEP_THAT_WRITES_THE_MODULE, STEP_OF_ANOTHER_PACKAGE,],
-                },),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({
+                dependencies: [
+                  ':sources',
+                  '//:gitignore',
+                  `:${STEP_THAT_WRITES_THE_MODULE}`,
+                  STEP_OF_ANOTHER_PACKAGE,
+                  `:${STEP_THAT_WRITES_THE_MODULE}`,
+                ],
+              },),
             },);
 
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const declared = await stepsDeclaredBeforeTheBundle({ plugin: made.plugin, },);
 
             expect(declared,).toStrictEqual({
               steps: [
-                STEP_OF_THE_WHOLE_BUILD,
-                STEP_THAT_WRITES_THE_MODULE,
+                `//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}`,
                 STEP_OF_ANOTHER_PACKAGE,
               ],
             },);
           },
         },),
         it({
-          name: 'names a step once when both tasks declare it, so a package that hangs one step in both places runs it once',
+          name: 'names the BUILD file it could not read rather than bundling without the step the package declares',
           fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  build: [STEP_THAT_WRITES_THE_MODULE,],
-                  bundle: [STEP_THAT_WRITES_THE_MODULE,],
-                },),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
+            await using made = await makePluginFolder();
+            await mkdir(join(made.folder, 'BUILD',),);
 
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            expect(declared,).toStrictEqual({ steps: [STEP_THAT_WRITES_THE_MODULE,], },);
-          },
-        },),
-        it({
-          name: 'reads no step from a task of that name another package or a template declared',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  extra: [
-                    listedTask({
-                      name: BUNDLING_TASK_NAME,
-                      depends: [STEP_OF_ANOTHER_PACKAGE,],
-                      source: ANOTHER_PACKAGE_TASK_FILE,
-                    },),
-                  ],
-                },),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            // A declaration is one package's own: a task of the same name from a template, or one another package declared, is a
-            // different task, and running its steps for this package would run work nobody declared here.
-            expect(declared,).toStrictEqual({ steps: [], },);
-          },
-        },),
-        it({
-          name: 'names a step it cannot hand to mise, rather than dropping it and bundling without it',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  bundle: [{ task: STEP_THAT_WRITES_THE_MODULE, args: ['--now',], },],
-                },),
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            expect(declared,).toStrictEqual({
-              problem: `the ${BUNDLING_TASK_NAME} task of ${PLUGIN.name} declares a step this refresh cannot run:`
-                + ` {"task":"${STEP_THAT_WRITES_THE_MODULE}","args":["--now"]}`,
-            },);
-          },
-        },),
-        it({
-          name: 'names what mise said when it refused to answer, rather than reading that as a package with no steps',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 2,
-                stdout: '',
-                stderr: 'mise ERROR Task build extends template build which was not found\n',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            expect(declared,).toStrictEqual({
-              problem: `could not ask ${MISE_PROGRAM} what ${PLUGIN.name} runs before it bundles:`
-                + ' 2: mise ERROR Task build extends template build which was not found',
-            },);
-          },
-        },),
-        it({
-          name: 'names that mise could not be run at all, which is a checkout whose PATH has no mise',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: -1,
-                stdout: '',
-                stderr: '',
-                problem: 'spawn mise ENOENT',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            expect(declared,).toStrictEqual({
-              problem: `could not ask ${MISE_PROGRAM} what ${PLUGIN.name} runs before it bundles: spawn mise ENOENT`,
-            },);
-          },
-        },),
-        it({
-          name: 'names a task listing that is not JSON, which is a listing it cannot read the steps out of',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: 'no tasks here\n',
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const declared = await stepsDeclaredBeforeTheBundle({ plugin: made.plugin, },);
 
             expect(declared,).toHaveProperty('problem',);
-          },
-        },),
-        it({
-          name: 'names a task listing that is JSON but no list of tasks',
-          fn: async () => {
-            const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: '{"tasks":[]}\n',
-                stderr: '',
-              },
-              stepAnswer: {
-                status: 0,
-                stdout: '',
-                stderr: '',
-              },
-            },);
-
-            const declared = await stepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
-
-            expect(declared,).toStrictEqual({
-              problem: `could not read the tasks ${MISE_PROGRAM} listed for ${PLUGIN.name}: what it printed is not a list of tasks`,
-            },);
+            expect('problem' in declared ? declared.problem : '',).toContain('could not read the Pants targets');
           },
         },),
       ],
@@ -495,18 +334,18 @@ await describe({
       name: runTheStepsDeclaredBeforeTheBundle.name,
       children: [
         it({
-          name: 'runs every step a package declares, in the order the package declared them',
+          name: 'runs every step a package declares, in the order the bundling target names them',
           fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({
+                dependencies: [
+                  `:${STEP_THAT_WRITES_THE_MODULE}`,
+                  STEP_OF_ANOTHER_PACKAGE,
+                ],
+              },),
+            },);
             /** The runner and the commands it was asked for. */
             const { run, asked, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  build: [STEP_OF_THE_WHOLE_BUILD,],
-                  bundle: [STEP_THAT_WRITES_THE_MODULE, STEP_OF_ANOTHER_PACKAGE,],
-                },),
-                stderr: '',
-              },
               stepAnswer: {
                 status: 0,
                 stdout: '',
@@ -514,28 +353,36 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
 
             expect(reason,).toBe('',);
-            expect(asked.slice(1,),).toStrictEqual([
-              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_OF_THE_WHOLE_BUILD,], folder: PLUGIN.folder, },
-              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_THAT_WRITES_THE_MODULE,], folder: PLUGIN.folder, },
-              { command: MISE_PROGRAM, words: ['run', '--raw', '--quiet', STEP_OF_ANOTHER_PACKAGE,], folder: PLUGIN.folder, },
+            expect(asked,).toStrictEqual([
+              {
+                command: PANTS_PROGRAM,
+                words: ['--no-pantsd', 'export-codegen', `//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}`,],
+                folder: made.folder,
+              },
+              {
+                command: PANTS_PROGRAM,
+                words: ['--no-pantsd', 'export-codegen', STEP_OF_ANOTHER_PACKAGE,],
+                folder: made.folder,
+              },
             ],);
           },
         },),
         it({
           name: 'names the step that failed and what it said, and runs no step after it',
           fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({
+                dependencies: [
+                  `:${STEP_THAT_WRITES_THE_MODULE}`,
+                  STEP_OF_ANOTHER_PACKAGE,
+                ],
+              },),
+            },);
             /** The runner and the commands it was asked for. */
             const { run, asked, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({
-                  bundle: [STEP_THAT_WRITES_THE_MODULE, STEP_OF_ANOTHER_PACKAGE,],
-                },),
-                stderr: '',
-              },
               stepAnswer: {
                 status: 1,
                 stdout: '',
@@ -543,69 +390,62 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
 
-            expect(reason,).toBe(`the step "${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN.name} failed: 1: Error: the listing answered 503`,);
+            expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} failed: 1: ${STEP_COMPLAINT.trim()}`,);
             // A later step reads what an earlier one wrote, so a step that failed stops the ones after it rather than running them
             // against what the failed step did not write.
-            expect(asked,).toHaveLength(2,);
+            expect(asked,).toHaveLength(1,);
           },
         },),
         it({
           name: 'names a step that ran past its bound and was stopped',
           fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({ dependencies: [`:${STEP_THAT_WRITES_THE_MODULE}`,], },),
+            },);
             const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({ bundle: [STEP_THAT_WRITES_THE_MODULE,], },),
-                stderr: '',
-              },
               stepAnswer: {
                 status: -1,
                 stdout: '',
                 stderr: '',
                 killedByItsOwnBound: true,
-                problem: 'Command failed: mise run generate:stand-in-facts',
+                problem: `Command failed: ${PANTS_PROGRAM} export-codegen`,
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
 
-            expect(reason,).toBe(`the step "${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN.name} did not end within 120 s, so it was stopped`,);
+            expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} did not end within 120 s, so it was stopped`,);
           },
         },),
         it({
           name: 'names a step that could not be started at all',
           fn: async () => {
+            await using made = await makePluginFolder({
+              buildText: buildTextWithBundleDependencies({ dependencies: [`:${STEP_THAT_WRITES_THE_MODULE}`,], },),
+            },);
             const { run, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: listingText({ bundle: [STEP_THAT_WRITES_THE_MODULE,], },),
-                stderr: '',
-              },
               stepAnswer: {
                 status: -1,
                 stdout: '',
                 stderr: '',
-                problem: 'spawn mise ENOENT',
+                problem: `spawn ${PANTS_PROGRAM} ENOENT`,
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
 
-            expect(reason,).toBe(`the step "${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN.name} could not be run: spawn mise ENOENT`,);
+            expect(reason,).toBe(`the step "//${PLUGIN_NAME}:${STEP_THAT_WRITES_THE_MODULE}" of ${PLUGIN_NAME} could not be run: spawn ${PANTS_PROGRAM} ENOENT`,);
           },
         },),
         it({
-          name: 'names what the task listing said when it could not be read, and runs no step',
+          name: 'names what the BUILD file said when it could not be read, and runs no step',
           fn: async () => {
+            await using made = await makePluginFolder();
+            await mkdir(join(made.folder, 'BUILD',),);
             /** The runner and the commands it was asked for. */
             const { run, asked, } = runnerOf({
-              taskAnswer: {
-                status: 0,
-                stdout: 'no tasks here\n',
-                stderr: '',
-              },
               stepAnswer: {
                 status: 0,
                 stdout: '',
@@ -613,10 +453,10 @@ await describe({
               },
             },);
 
-            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: PLUGIN, },);
+            const reason = await runTheStepsDeclaredBeforeTheBundle({ run, plugin: made.plugin, },);
 
-            expect(reason,).toContain('could not read the tasks',);
-            expect(asked,).toHaveLength(1,);
+            expect(reason,).toContain('could not read the Pants targets',);
+            expect(asked,).toHaveLength(0,);
           },
         },),
       ],

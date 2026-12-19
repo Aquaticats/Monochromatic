@@ -66,8 +66,8 @@ import { uptimeSecondsIn, } from './own-work-of-a-run.ts';
 import { AGENT_SCRATCH_FOLDER_PARTS, } from './scratch-folder-of-a-run.ts';
 
 // The word that asks for help goes to the command as an argument, and the command answers it before it reads an option
-// or touches anything: mise appends a word its task's usage spec does not claim to the task's text, and `--help` is
-// mise's own flag, so this is the only place it can land.
+// or touches anything: a task runner may append a word its usage spec does not claim to the task's text, so this is the
+// only place it can land.
 if (usageWasAsked({
   words: argv.slice(2,),
   usage: WORKTREE_LAUNCHER_USAGE,
@@ -393,8 +393,8 @@ const turnCap = await turnCapOfAStart({
 },);
 
 /**
- The unit that runs the driver, with the `PATH`, the node and the driver's own entry point a mise environment gives this package,
- and the checkout held read-only around the folders this run must write.
+ The unit that runs the driver, with the `PATH`, the node and the driver's own entry point the environment launcher gives this
+ package, and the checkout held read-only around the folders this run must write.
  */
 const unit = await runUnitOf(await unitRequestOfAStart({
   runName: options.name,
@@ -402,7 +402,7 @@ const unit = await runUnitOf(await unitRequestOfAStart({
   memory: options.memory,
   taskCount: options.taskCount,
   wallSeconds: placed.wallSeconds,
-  pathOfMiseEnvironment: pathOfTheRun,
+  pathOfSession: pathOfTheRun,
   checkoutFolder: options.checkoutFolder,
   runFolder,
   workingFolder: worktree,

@@ -46,7 +46,7 @@ export const imageAdapter: string = fixture('bin/made-up-image-build-adapter.ts'
 /**
  Path of the made-up task definitions.
  */
-export const taskDefinitions: string = fixture('made-up-tasks.toml');
+export const taskDefinitions: string = fixture('made-up-tasks.BUILD');
 
 /**
  Build one script scenario with the made-up image tag merged into its environment.
@@ -102,7 +102,7 @@ export function scriptScenario({
 
  @example
  ```ts
- taskScenario({ name: 'task-inline-list', task: 'made-up:list', environment: {} });
+ taskScenario({ name: 'task-inline-list', task: 'made-up.list', environment: {} });
  ```
  */
 export function taskScenario({

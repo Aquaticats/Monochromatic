@@ -246,59 +246,29 @@ internal val foregroundSweepDispatcher: CoroutineDispatcher =
 suspend fun warmTrack(
     context: Context,
     uri: Uri,
-    fingerprint: Long,
+    meta: TrackFingerprint.CacheMeta,
     dispatcher: CoroutineDispatcher = sweepDecodeDispatcher,
 ): Float =
-    withContext(dispatcher) { warmTrackBlocking(context, uri, fingerprint) }
+    withContext(dispatcher) { warmTrackBlocking(context, uri, meta) }
 
-// What:     `internal fun warmTrackBlocking(context: Context, uri: Uri, fingerprint: Long): Float`
-//           declares a function with `internal` VISIBILITY (visible within this module). It is a
-//           plain (NON-suspend), BLOCKING function that runs synchronously on the calling thread.
-// Why:      Open `uri` read-only and run the native WARMING resolve on the CALLING thread: the
-//           native service full-scans the track to an EXACT decision and caches it (skipping tracks
-//           already cached exactly), returning its gain. The gain math and the cache live in Rust;
-//           Kotlin no longer stores peaks. THROWS `FileNotFoundException` when the provider cannot
-//           open the URI. `nativeWarmTrack` never returns a negative code (it falls back to the safe
-//           ceiling gain), so there is no error-code check here.
-// Gotcha:   `internal` is MODULE-scoped visibility, between `private` (file) and `public`.
-//
-// In TS you'd write (pseudocode):
-// ```ts
-// function warmTrackBlocking(context: Context, uri: Uri, fingerprint: bigint): number { ... }
-// ```
 /**
- * Warms one track natively (full-scan exact + cache) and returns its gain.
+ * Warms one track natively (full-scan exact + encrypted cache) and returns its gain.
  */
-internal fun warmTrackBlocking(context: Context, uri: Uri, fingerprint: Long): Float {
-    // What:     `val descriptor: ParcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r") ?: throw
-    //           FileNotFoundException("could not open $uri for true-peak warm")`
-    //           opens the URI read-only (`"r"`), throwing via the ELVIS operator when the provider
-    //           returns `null`.
-    // Why:      Get an open, readable descriptor for the track; a `null` means the provider could
-    //           not open it, a hard error.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // const d = context.contentResolver.openFileDescriptor(uri, "r");
-    // if (d === null) throw new FileNotFoundException(`could not open ${uri} for true-peak warm`);
-    // ```
-    /**
-     * Defines descriptor value for this music-player component; the TypeScript-oriented notes above explain its
-     * source and use.
-     */
+internal fun warmTrackBlocking(context: Context, uri: Uri, meta: TrackFingerprint.CacheMeta): Float {
+    /** Read-only descriptor of the track, given to the native warm call and closed after it returns. */
     val descriptor: ParcelFileDescriptor = context.contentResolver.openFileDescriptor(uri, "r")
         ?: throw FileNotFoundException("could not open $uri for true-peak warm")
-    // What:     `return descriptor.use { NativeBridge.nativeWarmTrack(TruePeakGain.handle(context),
-    //           it.fd, fingerprint) }` warms the track natively and closes the fd after. `use {}`
-    //           runs the lambda then GUARANTEES `descriptor.close()` (the dup-ownership protocol
-    //           that avoids an fdsan double-close); `it.fd` is the borrowed raw fd.
-    //           `TruePeakGain.handle(context)` is the one process-wide service handle (shared with
-    //           the foreground). The returned gain is unused by the sweep but returned for logging.
-    // Why:      One native call full-scans, caches an exact decision, and skips already-exact tracks.
-    //
-    // In TS you'd write (pseudocode):
-    // ```ts
-    // return descriptor.use((d) => NativeBridge.nativeWarmTrack(TruePeakGain.handle(context), d.fd, fingerprint));
-    // ```
-    return descriptor.use { NativeBridge.nativeWarmTrack(TruePeakGain.handle(context), it.fd, fingerprint) }
+    /** Gain resolved by the native warm call for this track. */
+    val gain = descriptor.use {
+        NativeBridge.nativeWarmTrack(
+            TruePeakGain.handle(context),
+            it.fd,
+            meta.folder,
+            meta.name,
+            meta.size,
+            meta.mtimeNs,
+        )
+    }
+    TruePeakGain.maybeReseal(context)
+    return gain
 }

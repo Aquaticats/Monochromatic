@@ -44,15 +44,15 @@ await describe({
         const validationStart = readme.indexOf(VALIDATION_HEADING,);
         expect(validationStart,).toBeGreaterThanOrEqual(0,);
         /**
-         The validation section, which holds the package's mise commands.
+         The validation section, which holds the package's Pants commands.
          */
         const validation = readme.slice(validationStart,);
         /**
-         Line positions of the validation section's mise commands.
+         Line positions of the validation section's Pants commands.
          */
         const commands = validation.split('\n',)
-          .filter(function isMiseCommand(line,): boolean {
-            return line.startsWith('mise run //package/agent-harness-shared/usage-projection:',);
+          .filter(function isPantsCommand(line,): boolean {
+            return line.startsWith('pants --no-pantsd export-codegen //package/agent-harness-shared/usage-projection:',);
           },);
         /**
          Position of the command that builds the bundle.
@@ -64,7 +64,7 @@ await describe({
          Position of the command that runs the unit tests.
          */
         const testIndex = commands.findIndex(function isUnitTest(command,): boolean {
-          return command.endsWith(':test:unit',);
+          return command.endsWith(':test.unit',);
         },);
         expect(buildIndex,).toBeGreaterThanOrEqual(0,);
         expect(testIndex,).toBeGreaterThanOrEqual(0,);

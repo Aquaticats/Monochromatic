@@ -50,7 +50,7 @@ import {
   errorCodeOf,
   makeAThrowawayRepository,
   sessionPathOfAStart,
-  writeMise,
+  writeLauncher,
   writeProgram,
   writeSystemdRun,
 } from '../dist/final/node/index.mjs';
@@ -213,7 +213,7 @@ async function makeFolder(): Promise<ATestFolder> {
 /**
  Writes the programs the launcher, the gate and the driver find on their `PATH`: `mise`, `systemctl`, `systemd-run`, `git` and `pi`.
 
- The `PATH` a session is given answers `mise exec -- printenv PATH` with itself, so the programs a start resolves are the ones of this
+ The `PATH` a session is given answers `launcher exec -- printenv PATH` with itself, so the programs a start resolves are the ones of this
  folder and the node that runs them. `systemd-run` runs the unit's own command in this process's tree rather than asking this
  machine's manager for a unit, and `systemctl` names no unit of this machine.
 
@@ -229,7 +229,7 @@ async function writeStandIns({ folder }: { readonly folder: ATestFolder },): Pro
    The `PATH` a session's own processes get.
    */
   const sessionPath = sessionPathOfAStart({ programFolder: folder.bins, },);
-  await writeMise({
+  await writeLauncher({
     folder: folder.bins,
     sessionPath,
   },);

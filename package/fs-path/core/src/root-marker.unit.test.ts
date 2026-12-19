@@ -22,7 +22,6 @@ import {
   findRoot,
   GIT_REPOSITORY,
   type MemoryTree,
-  MISE_MONOREPO,
   packageNamed,
   PNPM_WORKSPACE,
   type RootMarker,
@@ -78,7 +77,7 @@ const DEEP = '/repo/a/b';
 
  @example
  ```ts
- children: MISE_CASES.map(function toTest(row) { return markerCase({ marker: MISE_MONOREPO, row }); })
+ children: GIT_CASES.map(function toTest(row) { return markerCase({ marker: GIT_REPOSITORY, row }); })
  ```
  */
 function markerCase({
@@ -129,173 +128,6 @@ function markerCase({
 }
 
 //endregion Table runner
-
-//region mise monorepo
-
-/**
- Tree with one `mise.toml` at `/repo` holding the given text.
-
- @param text - full `mise.toml` content
-
- @returns tree with the deep directory present
-
- @example
- ```ts
- miseTree('[monorepo]\n');
- ```
- */
-function miseTree(text: string,): MemoryTree {
-  return {
-    directories: [DEEP,],
-    files: { '/repo/mise.toml': text, },
-  };
-}
-
-/**
- `[monorepo]` header shapes the marker must accept or refuse.
- */
-const MISE_CASES: readonly MarkerCase[] = [
-  {
-    expected: '/repo',
-    name: 'matches a [monorepo] table between other tables',
-    tree: miseTree('[tools]\nnode = "24"\n\n[monorepo]\nroot = true\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo] on the first line',
-    tree: miseTree('[monorepo]\nroot = true\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo] on the last line without a trailing newline',
-    tree: miseTree('[tools]\nnode = "24"\n\n[monorepo]',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches through CRLF line endings',
-    tree: miseTree('[tools]\r\nnode = "24"\r\n\r\n[monorepo]\r\nroot = true\r\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo] followed by a comment',
-    tree: miseTree('[monorepo] # workspace root\nroot = true\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo] followed by a comment without a space',
-    tree: miseTree('[monorepo]# workspace root\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo] with trailing spaces',
-    tree: miseTree('[monorepo]   \n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches an indented [monorepo] header',
-    tree: miseTree('  [monorepo]\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [ monorepo ] with spaces around the key',
-    tree: miseTree('[ monorepo ]\nroot = true\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [monorepo ] with a space before the closing bracket',
-    tree: miseTree('[monorepo ]\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [ monorepo] with a space after the opening bracket',
-    tree: miseTree('[ monorepo]\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [\tmonorepo\t] with tabs inside the brackets',
-    tree: miseTree('[\tmonorepo\t]\n',),
-  },
-  {
-    expected: '/repo',
-    name: 'matches [ monorepo ] followed by a comment',
-    tree: miseTree('[ monorepo ] # workspace root\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses the array-of-tables header [[monorepo]]',
-    tree: miseTree('[[monorepo]]\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses the dotted subtable header [monorepo.tools]',
-    tree: miseTree('[monorepo.tools]\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses [monorepo] quoted inside a value',
-    tree: miseTree('description = "[monorepo] later"\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses [monorepo] followed by anything but a comment',
-    tree: miseTree('[monorepo] extra\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses a table whose name merely starts with monorepo',
-    tree: miseTree('[monorepository]\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses a mise.toml without the table',
-    tree: miseTree('[tools]\nnode = "latest"\n',),
-  },
-  {
-    expected: NONE,
-    name: 'refuses an empty mise.toml',
-    tree: miseTree('',),
-  },
-  {
-    expected: NONE,
-    name: 'rejects when no ancestor holds a mise.toml',
-    tree: { directories: [DEEP,], },
-  },
-  {
-    expected: NONE,
-    name: 'rejects when mise.toml is a directory',
-    tree: { directories: [DEEP, '/repo/mise.toml',], },
-  },
-  {
-    expected: '/repo',
-    name: 'skips a nearer mise.toml without the table',
-    tree: {
-      directories: [DEEP,],
-      files: {
-        '/repo/a/mise.toml': '[tools]\nnode = "24"\n',
-        '/repo/mise.toml': '[monorepo]\n',
-      },
-    },
-  },
-  {
-    expected: '/repo/a',
-    name: 'returns the nearest ancestor with the table',
-    tree: {
-      directories: [DEEP,],
-      files: {
-        '/repo/a/mise.toml': '[monorepo]\n',
-        '/repo/mise.toml': '[monorepo]\n',
-      },
-    },
-  },
-  {
-    expected: '/repo',
-    name: 'accepts the start directory itself',
-    cwd: '/repo',
-    tree: miseTree('[monorepo]\n',),
-  },
-];
-
-//endregion mise monorepo
 
 //region Git repository
 
@@ -760,15 +592,6 @@ await describe({
   name: '',
   children: [
     describe({
-      name: 'MISE_MONOREPO',
-      children: MISE_CASES.map(function toTest(row,): ReturnType<typeof it> {
-        return markerCase({
-          marker: MISE_MONOREPO,
-          row,
-        },);
-      },),
-    },),
-    describe({
       name: 'GIT_REPOSITORY',
       children: GIT_CASES.map(function toTest(row,): ReturnType<typeof it> {
         return markerCase({
@@ -819,7 +642,6 @@ await describe({
         it({
           name: 'presets and factories carry distinct, stable names',
           fn: async () => {
-            expect(MISE_MONOREPO.name,).toBe('mise monorepo',);
             expect(GIT_REPOSITORY.name,).toBe('git repository',);
             expect(PNPM_WORKSPACE.name,).toBe('file pnpm-workspace.yaml',);
             expect(fileNamed('deno.json',).name,).toBe('file deno.json',);

@@ -18,7 +18,7 @@ import {
 import {
   describeProblem,
   lockedPackages,
-  miseTaskOf,
+  pantsTaskCommandOf,
   refusalLine,
   sidecarDirectories,
   sidecarLockProblems,
@@ -299,7 +299,7 @@ await describe({
             });
             expect(described).toContain('cli.fuzz: its Cargo.lock no longer agrees with cli/Cargo.lock');
             expect(described).toContain('serde: cli locks 1.0.200, where it locks 1.0.199');
-            expect(described).toContain('`mise run //package/git-policy/cli.fuzz:lock:members`');
+            expect(described).toContain('`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members`');
           },
         }),
         it({
@@ -316,7 +316,7 @@ await describe({
               packageDirectory: '/repo/package/git-policy/cli',
             });
             expect(described).toContain('cargo refused the lock: error: the lock file needs to be updated but --locked was passed');
-            expect(described).toContain('`mise run //package/git-policy/cli.fuzz:lock:members`');
+            expect(described).toContain('`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members`');
           },
         }),
       ],
@@ -340,12 +340,12 @@ await describe({
       ],
     }),
     describe({
-      name: miseTaskOf.name,
+      name: pantsTaskCommandOf.name,
       children: [
         it({
-          name: 'names the task from the repository-relative package path',
+          name: 'names the Pants command from the repository-relative package path',
           fn: async () => {
-            expect(miseTaskOf({ directory: '/repo/package/git-policy/cli.fuzz', })).toBe('mise run //package/git-policy/cli.fuzz');
+            expect(pantsTaskCommandOf({ directory: '/repo/package/git-policy/cli.fuzz', task: 'lint.types', })).toBe('pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lint.types');
           },
         }),
       ],

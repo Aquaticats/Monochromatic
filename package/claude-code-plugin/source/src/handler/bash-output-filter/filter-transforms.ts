@@ -21,10 +21,8 @@ import {
   isGitFileModeLine,
   MAX_LINE_LENGTH,
   MAX_REPEATED_CHARS,
-  MISE_NOISE_PREDICATES,
   PATH_PREFIX_ABSENT,
   REAL_HOME_DIR,
-  SANDBOX_NOISE_PREDICATES,
   type PathPrefix,
 } from './filter-patterns.ts';
 
@@ -38,8 +36,6 @@ import {
 const STRIP_LINE_PREDICATES: readonly ((line: string,) => boolean)[] = [
   isGitFileModeLine,
   ...GIT_TRANSPORT_PROGRESS_PREDICATES,
-  ...SANDBOX_NOISE_PREDICATES,
-  ...MISE_NOISE_PREDICATES,
 ];
 
 /**

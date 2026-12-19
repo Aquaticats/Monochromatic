@@ -3,7 +3,7 @@
  live read fails, times out or maps to no serviceable model.
 
  The recording is generated at build by
- `mise run //package/agent-harness-shared/neuralwatt-listing:generate:listing-recording`,
+ `pants --no-pantsd export-codegen //package/agent-harness-shared/neuralwatt-listing:generate.listing-recording`,
  which reads the provider's live listing, and Git ignores it. It is not a
  checked-in copy of the provider's catalog, so no window, output cap or model id
  in it is typed by a person. The owner's answer of 2026-11-30 ("Both, build and

@@ -608,6 +608,9 @@ which ReactOS Jira renders in place of Markdown:
   with a one-line `cmd.exe` fix tested in a guest
   and a public reproduction red on both the nightly and the 0.4.16 release.
 
+Each reproduction runs the x64 nightly under QEMU TCG,
+because KVM on some GitHub AMD runners stops it at an unrelated kernel assertion;
+the 0.4.16 release jobs stay on KVM.
 The coordinating session checked each run's CI runs,
 repository pushes and drafts,
 and corrected the stop address the CORE-20869 run had copied from OCR text.
@@ -626,7 +629,9 @@ any draft in them other than the three named stays marked not to be filed as wri
 
 ## Next steps
 
-- The owner reviews the three drafts named under "Troubleshooting records" and decides whether to post each.
+- On 2026-12-19 the owner answered "I will post it (Recommended)" for each of the three drafts named under "Troubleshooting records";
+  the owner posts them,
+  and nothing else is planned for them here.
 - Nothing else is planned.
   Deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
   it is not built,

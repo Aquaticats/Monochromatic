@@ -1,9 +1,9 @@
 /* oxlint-disable test-import/require-eventual-artifact -- The IDE's TypeScript scripts ship as source that Node strips at run time; the package builds a Rust executable and no JavaScript artifact for these tests to import. */
 // Checks of the bounded podman argv every IDE task hands to podman.
-// What: one argv builds from the container bound, the read-only clippy config, the work directory, and the image; the
-// network and gpu switches change exactly their own arguments; a cargo run keeps the bounded argv.
-// Why: the argv used to be copied into every task body, so a missing clippy mount or a limit change had to be found in
-// thirty-six places, and a missed copy showed up only when a task ran.
+// What: one argv builds from the container bound, the read-only clippy and rustfmt configs, the work directory, and the
+// image; the network and gpu switches change exactly their own arguments; a cargo run keeps the bounded argv.
+// Why: the argv used to be copied into every task body, so a missing clippy or rustfmt mount or a limit change had to be
+// found in thirty-six places, and a missed copy showed up only when a task ran.
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -16,16 +16,19 @@ const containerLimits: BoundedContainerLimits = {
   environmentArguments: ['CARGO_BUILD_JOBS=2', 'RUST_TEST_THREADS=2'],
 };
 const rootClippyConfig = '/fixture/clippy.toml';
+const rootRustfmtConfig = '/fixture/rustfmt.toml';
 const workDirectory = '/fixture/package/ide/app';
 const image = 'localhost/monochromatic/ide';
-const fixture = { image, containerLimits, rootClippyConfig, workDirectory };
+const fixture = { image, containerLimits, rootClippyConfig, rootRustfmtConfig, workDirectory };
 
-void test('the argv carries the mounts, the read-only clippy config, and the bound', () => {
+void test('the argv carries the mounts, the read-only repository configs, and the bound', () => {
   const args = boundedArguments(fixture);
   assert.ok(args.includes(`${workDirectory}:/work`));
   assert.ok(args.includes('ide-cargo:/cargo'));
   assert.ok(args.includes(`${rootClippyConfig}:/clippy-conf/clippy.toml:ro`));
   assert.ok(args.includes('CLIPPY_CONF_DIR=/clippy-conf'));
+  assert.ok(args.includes(`${rootRustfmtConfig}:/rustfmt.toml:ro`));
+  assert.ok(!args.includes(`${workDirectory}/rustfmt.toml`));
   assert.equal(args[args.indexOf('--workdir') + 1], '/work');
   assert.ok(args.includes('SLINT_EMIT_DEBUG_INFO=1'));
   assert.ok(args.includes('HELIX_RUNTIME=/work/target/debug/runtime'));

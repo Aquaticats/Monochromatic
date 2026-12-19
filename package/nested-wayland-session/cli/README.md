@@ -1067,8 +1067,8 @@ monochromatic-nested-wayland-session-notification-recorder --log PATH [--notific
   `--notifications` defaults to `freedesktop`,
   and `none` is refused because it serves nothing to record.
 - `tests/notification_recorder.rs` runs it with `dbus-send` as the client.
-  `package/monorepo-task/core-exec` uses it to run the daily update's real entry point and assert the notifications it
-  sent.
+  `package/file-enforcer/cli`'s watch test runs a stand-in `notify-send` inside it that records the arguments and
+  forwards one `Notify` call with `dbus-send`.
 
 #### Plasma jobs
 
@@ -1999,6 +1999,8 @@ The container runs with 2 GiB,
 512 processes and the lowest disk weight
 (`--blkio-weight=10` and `--cgroup-conf=io.weight=10`,
 so both the BFQ and the other I/O schedulers see it).
+It mounts the repository-root `clippy.toml` read-only at `/clippy-conf` and `rustfmt.toml` read-only at `/rustfmt.toml`,
+so clippy and `cargo fmt` in it read the same repository configuration as the host.
 
 - `mise run //package/nested-wayland-session/cli:build` builds the release binary.
 - `mise run //package/nested-wayland-session/cli:test` runs the unit tests.

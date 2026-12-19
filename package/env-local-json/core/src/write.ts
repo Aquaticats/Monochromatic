@@ -93,7 +93,7 @@ export type WriteEnvLocalJsonValuesOptions = {
   readonly env?: EnvLocalJsonEnvironment;
 
   /**
-   Home directory used for the default mise identity path. Defaults to the
+   Home directory used for the default age identity paths. Defaults to the
    runtime home directory.
    */
   readonly home?: string;
@@ -381,7 +381,7 @@ async function readCheckedCiphertext({
 
  @param env - identity and curated child environment source
 
- @param home - home directory for the default mise identity path
+ @param home - home directory for the default age identity paths
 
  @throws EnvLocalJsonPathError when the store is missing or unreadable
 

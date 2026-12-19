@@ -381,15 +381,40 @@ class RustEngine(context: Context) : AudioEngine {
         report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
     )
 
+    /** In-memory track metadata keyed by version token so NormalizationGainResolver stays unchanged. */
+    private val gainMetaByToken: java.util.concurrent.ConcurrentHashMap<Long, TrackFingerprint.CacheMeta> =
+        java.util.concurrent.ConcurrentHashMap()
+
     /** Resolves normalization gains through the same time-limited descriptor open, off the Default compute pool. */
     private val normalizationGainResolver: NormalizationGainResolver<ParcelFileDescriptor> =
         NormalizationGainResolver(
             dispatcher = Dispatchers.IO,
             timeoutMs = OPEN_TIMEOUT_MS,
-            fingerprintOf = { uri -> TrackFingerprint.of(appContext, Uri.parse(uri)) },
+            fingerprintOf = { uri ->
+                /** Parsed content URI of the track being resolved. */
+                val parsed = Uri.parse(uri)
+                /** Fingerprint metadata for the track, or null when its size cannot be read. */
+                val meta = TrackFingerprint.metaOf(appContext, parsed) ?: return@NormalizationGainResolver null
+                /** Opaque fingerprint used as the key for the pending metadata. */
+                val token = NativeBridge.nativeFingerprint(uri, meta.size, meta.mtimeNs)
+                gainMetaByToken[token] = meta
+                token
+            },
             openDescriptor = { uri -> openDescriptor(uri) },
-            resolveGain = { descriptor, fingerprint ->
-                NativeBridge.nativeResolveGain(TruePeakGain.handle(appContext), descriptor.fd, fingerprint)
+            resolveGain = { descriptor, token ->
+                /** Metadata stored when the fingerprint was computed, or null for a stale token. */
+                val meta = gainMetaByToken.remove(token) ?: return@NormalizationGainResolver 0.8912509f
+                /** Gain resolved by the native decision service for the opened track. */
+                val gain = NativeBridge.nativeResolveGain(
+                    TruePeakGain.handle(appContext),
+                    descriptor.fd,
+                    meta.folder,
+                    meta.name,
+                    meta.size,
+                    meta.mtimeNs,
+                )
+                TruePeakGain.maybeReseal(appContext)
+                gain
             },
             report = { uri, failure -> Log.w(LOG_TAG, "descriptor open threw for $uri", failure) },
         )

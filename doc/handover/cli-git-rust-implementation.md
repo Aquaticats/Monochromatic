@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T07:55:23-05:00)
+### The coordinating session's open work (2026-12-19T09:30:16-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -202,10 +202,14 @@ the older sections are history this page has not yet been cut down from.
 - The unit `start-each-waiting-brief-from-the-repository-command-20261218` starts each queued brief when a place frees.
   It needs `MISE_PATH` and `MISE_BIN` set,
   and its deadline is 2026-12-18 at 22:33:18.
-  The timer `start-each-waiting-brief-from-the-repository-command-20261219` starts its successor at 22:34:00 with the same command,
+  The timer `start-each-waiting-brief-from-the-repository-command-20261219` started its successor at 22:34:00 with the same command,
   `MISE_PATH` taken from `mise exec -- printenv PATH` and `MISE_BIN` set to `/usr/bin/mise`,
-  and a deadline 43200 seconds later;
-  a session after that starts it again the same way.
+  and a deadline 43200 seconds later.
+  That successor ended at its deadline near 10:34 on 2026-12-19 with no successor of its own,
+  so briefs queued after it waited until 10:49,
+  when `start-each-waiting-brief-from-the-repository-command-20261219-1050` started with the same command
+  and the timer `start-each-waiting-brief-from-the-repository-command-20261219-2250` was set to start the next one at 22:49:13;
+  whoever comes after that sets the next timer the same way.
 - Ended agents are found with the driver's `wait-for-ended-silent-or-spinning-agents.ts`,
   read with `digest-ended-agents.py` in the state folder,
   landed with `mise run //package/pi-shared/subagent-driver:land-a-finished-branch-onto-main-one-at-a-time`,
@@ -526,6 +530,12 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     section "What is open"),
     and mvm answers a `concurrency_limit_reached` refusal by waiting for room and retrying;
     at 02:27 no machine of this session's agents ran there.
+    Checked again at 09:34 on the owner's word that Beam should work:
+    `beam whoami` answered with a token,
+    and `mvm --backend beam run --vcpus 1 --memory 1 -- uname -srm` made a spot machine,
+    printed `Linux 6.18.64 x86_64` and destroyed it in 13 s,
+    leaving only the paused `fg-r1`,
+    which no run of this session made.
 2.  `sandbox-deps.json` is generated from `pnpm-lock.yaml` alone since the landing at 01:38:26:
     pnpm's global virtual store hashes a package with its `link:` dependencies' absolute paths,
     so every checkout had its own store folders
@@ -672,10 +682,186 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `pants-build-comparison-arm-removed` (step 26's second half),
     `mvm-beam-machines-run-tasks-through-pants` (the Beam backend still writes a `task-run` shim)
     and `leftover-live-task-run-mentions-reworded` (comments and READMEs the plan's inventory missed).
-    Left after them:
-    step 28's second half (delete 168 `task.ts` files and their mirror tests,
-    regenerate the `BUILD` files),
-    then step 29.
+    The end of `task-run` is done:
+    step 28's halves landed at 08:17:24 and 08:46:57,
+    and step 29 (`package/monorepo-task/cli` deleted) at 09:27:42;
+    the main checkout's ignored launcher was removed and `command -v task-run` finds nothing in a fresh shell.
+    Eleven finished agent worktrees under `.claude/worktrees/` still hold an ignored launcher;
+    they go when those worktrees are removed,
+    and the two of other sessions (`pi-ci-cargo-shadow-tests`,
+    `pi-ci-rust-cli-fy-tests`) are left to them.
+    The owner answered the end-of-Mise questions on 2026-12-19
+    (`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+    `05ac559d3c2`),
+    so from 09:28 agents run Mise steps 1,
+    2,
+    3,
+    3b and 4 and step 9 in three parts,
+    plus `file-enforcer-watch-runs-at-login`;
+    `mvm-unit-tests-pass-as-a-whole-run` was sent back to point at the moved `processor-allowance.ts`.
+    Issue 1658 and the branches held "until Pants" stay held:
+    the owner's later "Hold all old issues" covers them,
+    and on 2026-12-19 the owner chose to hold old issues until Mise is gone from the Mac too.
+    The first push-checks run holding the runner fixes to finish (50496832081,
+    commit `170e0f65e9d`) passed 30 checks and failed only `oxlint-packages`:
+    `monorepo-task/core-exec` (`max-lines` in `src/import-specifiers-in-source.ts`,
+    one `no-nullish-union`),
+    `monorepo-task/pants-build` (two `require-tsdoc` in `src/plan.ts`) and `ssg/aquati.cat` (one `no-nullish-union`),
+    all still red on `main` at 09:43;
+    agent `push-checks-oxlint-green-in-three-packages` fixes them.
+    Two of them came in through landings of this session whose specs named `test:unit` and `lint:types` only,
+    so every landing spec of a TypeScript package now names `lint:oxlint` too.
+    The same run showed `rate-limit-fallback:build.js.node` starting before `:generate.pi-fallback-limits` had written its file
+    (the target depends only on `:sources`);
+    agent `build-waits-for-the-file-its-generate-step-writes` fixes the generator.
+    `file-enforcer-watch.service` is installed and enabled from the branch `feat/file-enforcer-watch-runs-at-login`,
+    not yet landed:
+    its `MemoryMax=32M` came from the trial's 4,084 kB,
+    which measured only the parent process,
+    while the watcher child holds about 36 MB,
+    so the cgroup hit its cap 1,369 times in its first five and a half minutes;
+    the agent was sent back at 09:45 to size the cap from the whole cgroup's `memory.peak`,
+    measured 56,868,864 bytes,
+    and set `MemoryMax=128M`.
+    Three defects found at 09:46 to 09:58 that make agents' checks lie or fail,
+    each with its own agent:
+    Pants fingerprints the `//:podman` candidates with an empty `PATH`,
+    the run's Podman hand-over refuses then,
+    so Pants runs the distribution's Podman inside the confined unit,
+    which fails with "unable to create a new pause process" (`podman-hand-over-works-when-pants-runs-it`;
+    step 29's `podman build` failure was the same);
+    three packages' unit tests read files their Pants target does not carry
+    (`claude-code-plugin/source`,
+    `pi-plugin/rate-limit-fallback`,
+    `mutation-test/cli-cargo-mutants`),
+    so landings leave exactly those three `test:unit` targets out until their agents land;
+    and `package/test-harness/core-matrix/src/matrix.ts` mounts the root `findRootCached({ marker: MISE_MONOREPO })` finds,
+    which named the main checkout from inside the landing's linked worktree,
+    so step 3's landing at 09:54:10 ran its new container case against the main checkout's older `dist/` and landed RED;
+    the step 1 agent was steered at 09:58 to make that mount the checkout the test runs in,
+    with a test.
+    Rebuilt in the main checkout,
+    the same container test still failed its non-root cell with `EACCES` on a tracked file:
+    1,987 tracked files of the main checkout had mode 0600 or 0700 on disk,
+    the newest written at 01:22:56 that day,
+    though Git records them 100644 or 100755 and the umask is 0022.
+    The read bits were restored at 09:58,
+    and the container test then passed on `main`.
+    Agent `tracked-files-are-written-with-their-git-mode` found two causes.
+    `makeThePodmanOfARun` in `package/pi-shared/subagent-driver/src/podman-for-a-run.ts` linked a run's `bin/podman` to the tracked `hand-a-podman-command-to-the-manager.ts`
+    and then called `chmod(link, 0o700)`,
+    which follows the link,
+    so every run start since `15e8835d7ff` (2026-11-16) set that tracked script to `0700` whatever the umask;
+    the fix drops the `chmod`,
+    with a unit test shown red before it,
+    and was landing at 11:27.
+    The other 1,986 files carry Git's mode with `~0077` applied,
+    the umask of the coordinating session that ran before 2026-12-15T14:54:36;
+    no file created after that start was found at `0600`,
+    and at 11:25 that one script was the only tracked file lacking other-read.
+    The file-enforcer login service landed at 09:56:37;
+    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
+    landed at 10:15:12,
+    and its migration ran on this machine at 10:15:41:
+    `~/.config/monochromatic-dev/age.txt` now holds a copy (mode 600,
+    same size) and `~/.config/mise/age.txt` stays untouched for rollback,
+    as the owner's answer asks.
+    Landed besides by 10:16:
+    the oxlint fix (10:05:18),
+    step 4 (10:09:02),
+    the plugin source and `rate-limit-fallback` sandbox fixes (10:09:55,
+    10:11:31) and the regenerated `BUILD` files of the packages that read step 4's new decision record (`9e461d7b788`).
+    Step 2 was sent back at 10:12 to land in two parts around a file-enforcer release
+    (the installed 0.1.4-alpha.7 answers its renamed rule kind with `config-invalid`;
+    `doc/planning/the-end-of-mise.md` step 2 records the order),
+    and the mutation-test fix and step 9's build-and-test part were sent back to merge `main`.
+    By 10:45 these landed besides:
+    the build-order generator fix (10:17:51),
+    the mutation-test sandbox fix (10:18:46),
+    step 9's build-and-test part (10:21:40),
+    the Podman hand-over fix (10:23:58,
+    its new test red outside a run until the follow-up at 10:42:27),
+    step 1 (10:38:11;
+    its one red check,
+    `git-clone-size/cli:test.unit`,
+    falls back to the system temporary folder in the Pants sandbox,
+    and step 1's agent fixes it on `fix/git-clone-size-temp-folder-root-in-the-sandbox`),
+    and step 2 in its two parts:
+    the code at 10:29:12,
+    file-enforcer core `0.1.3-alpha.8` and CLI `0.1.4-alpha.8` released through `crate-release` (its `release` targets cannot pass the version words,
+    so the dispatch ran as `pants --no-pantsd run //:node -- package/crate-release/cli/bin/dispatch-release.ts ...`),
+    the lock at `c387de08462`,
+    and the config switch at 10:44:13.
+    `file-enforcer-watch.service` was restarted on 0.1.4-alpha.8 with its 128M cap loaded;
+    the manager reports `NeedDaemonReload=yes` for it,
+    left for the next boot because a reload can end the desktop session.
+    Step 9's apps part landed at 11:05:50,
+    step 11 (the VM image installs a pinned Pants instead of Mise) at 11:15:50,
+    and step 4's Slint part at 11:16:33,
+    so steps 1,
+    2,
+    3,
+    3b,
+    4,
+    9 and 11 are on `main`.
+    Step 8 landed at 11:33:06,
+    step 5 at 11:34:50 and step 7 at 11:44:00.
+    Since then `monorepo-task/core-exec:test:unit` is red on two cases.
+    `every command of the repository runs its source, a guarded built copy or a committed plugin bundle`
+    fails wherever `package/environment/launcher` (on `main` since step 2 at 10:29) was never built,
+    because the test judges every package's built command file and its target declares none of those builds;
+    the last green run was at 10:05,
+    and the landing's checks worktree never built the launcher.
+    `package-declared-dependencies-have-references` fails because step 5 left `@monochromatic-dev/toml-edit-core` declared in `pants-build`.
+    Step 5's agent fixes both on `fix/core-exec-every-command-test-after-build-files-became-the-source`.
+    Step 5 also left `linter/monochromatic-lint-closure` unable to build:
+    `dylint-link` needs `RUSTUP_TOOLCHAIN`,
+    which rustup's proxy set while Mise ran `cargo`;
+    agent `closure-linter-builds-without-mise-rustup-toolchain` fixes it.
+    Step 5's landing checked three of the 265 packages whose `BUILD` it rewrote,
+    so push-checks run 50512211734 on `4933084d2cb` is the whole-tree read of what else broke.
+    Step 6 started at 11:36:12;
+    step 10 waits for its command names.
+    Landed beside the plan:
+    7022's last case (a CRLF-only code block re-dated a post) at 11:56:33,
+    with the issue left open until a published site build carries it;
+    the daily update's notification seam `MONOCHROMATIC_DAILY_UPDATE_NOTIFIER`,
+    so its whole-path test records notifications with a stand-in,
+    since AppArmor refuses `notify-send` the nested session recorder's private bus
+    (the test never reached the owner's desktop);
+    and,
+    landing after 12:00,
+    7030's chromapm test seam and the push checks' Oxlint shards
+    (proof run 50511168812 linted the whole tree in four shards of 5 min 28 s to 11 min 15 s).
+    With the plan's remaining steps chained,
+    five issues filed after the old-issue hold and outside it started at 11:38
+    (7022,
+    7030,
+    7053,
+    7054,
+    7055);
+    7025 waits by its own comment until nothing uses the old folder names.
+    Wrapper issues 7010,
+    7019,
+    7034 and 7038 have their fixes on `main` and reach users only with the next wrapper alpha,
+    which is best released once 7054 and 7055 land so it carries them too.
+    The `git-clone-size` red came from `package/scratch/parent`,
+    not from a Git root:
+    it put scratch under the nearest `node_modules/.monochromatic`,
+    which lies under the system temporary folder when Pants runs its sandbox there;
+    the fix falls back to `~/.cache/monochromatic-dev/<name>` and landed at 11:06:58.
+    No push-checks run has finished since 15:20Z because the `Oxlint package lint` job stops at its `timeout-minutes: 30`
+    when a change selects all 206 packages
+    (29 min 25 s in run 50496832081,
+    ended at 30 min 15 s in run 50503325331,
+    which GitHub shows as `cancelled`);
+    agent `push-checks-oxlint-finishes-for-every-package` shards it.
+    `music-player/android-app`'s 76 detekt findings in the Kotlin files of `c31335dacfc` were fixed with no rule loosened and no release,
+    landed at 11:15:06.
+    `ide/app:lint.rustfmt` ran in a container without the root `rustfmt.toml`,
+    and so did `nested-wayland-session/cli`'s container format step;
+    both now mount it read-only at `/rustfmt.toml`,
+    landed at 11:11:21.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

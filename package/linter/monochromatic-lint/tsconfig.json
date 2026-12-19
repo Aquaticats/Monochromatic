@@ -10,8 +10,6 @@
   "include": [
     "bin/**/*.ts",
     "doc/**/*.ts",
-    // The task CLI package's shared type sits above this package.
-    "../../monorepo-task/cli/src/types.ts",
     "../../git-policy/cli/bin/native-nextest-snapshot.ts",
     "../../git-policy/cli/bin/native-verification-process.ts",
     // The base image rule, and the module that holds it: every file of the program has to be listed, or `tsc --build`

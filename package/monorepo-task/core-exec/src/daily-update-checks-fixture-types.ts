@@ -110,6 +110,10 @@ export type FixtureOptions = {
    */
   readonly commands?: Readonly<Record<string, string>>;
   /**
+   Task dependencies of each listed task, by task name; a task left out depends on nothing.
+   */
+  readonly dependencies?: Readonly<Record<string, readonly string[]>>;
+  /**
    File edits per update command label.
    */
   readonly edits?: Readonly<Record<string, Readonly<Record<string, string>>>>;

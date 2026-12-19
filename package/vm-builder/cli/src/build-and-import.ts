@@ -13,7 +13,8 @@
  2026-11-29 (`doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
  "The VM builder's output"), and the README's section "Where the build's output lives" says what a cache wipe costs.
  
- Cosign signing is a separate step (`mise run ...:push`) because `cosign sign`
+ Cosign signing is a separate step
+ (`pants --no-pantsd export-codegen //package/vm-builder/cli:push`) because `cosign sign`
  pushes signatures to a registry. For local-only builds there is no registry;
  signing is only needed before `podman push` to GHCR.
  
@@ -21,12 +22,12 @@
  - podman (rootful via sudo, for both image build and conversion)
  - virsh (libvirt-client package)
  
- Run: mise run //package/vm-builder/cli:run
+ Run: pants --no-pantsd export-codegen //package/vm-builder/cli:run
  */
 import {
   findRootCached,
-  MISE_MONOREPO,
   packageNamed,
+  PNPM_WORKSPACE,
 } from '@monochromatic-dev/fs-path-core/ts';
 import { mkdir, } from 'node:fs/promises';
 import { homedir, } from 'node:os';
@@ -76,9 +77,9 @@ const PACKAGE_DIR = await findRootCached({
 },);
 
 /**
- Absolute path to the monorepo root holding the dotfiles staged for the Containerfile.
+ Absolute path to the workspace root holding the dotfiles staged for the Containerfile.
  */
-const MONOREPO_ROOT = await findRootCached({ marker: MISE_MONOREPO, },);
+const MONOREPO_ROOT = await findRootCached({ marker: PNPM_WORKSPACE, },);
 
 /**
  Artifact paths of this run, resolved from the account's cache folder rather than from the checkout this script was

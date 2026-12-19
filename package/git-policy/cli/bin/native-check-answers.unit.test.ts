@@ -57,8 +57,8 @@ const otherGateCommit = 'fedcba9876';
  The tasks a fixture run starts, which are this package's own when nothing names others.
  */
 const fixtureTasks: readonly string[] = [
-  '//package/a:test:unit',
-  '//package/a:lint:types',
+  '//package/a:test.unit',
+  '//package/a:lint.types',
 ];
 
 /**
@@ -116,7 +116,7 @@ await describe({
         it({
           name: 'names a label after the task, in the characters a unit name and a file name hold',
           fn: async () => {
-            expect(scopeLabelOfTask({ task: '//package/git-policy/cli:test:unit', }),).toBe('package-git-policy-cli-test-unit',);
+            expect(scopeLabelOfTask({ task: '//package/git-policy/cli:test.unit', }),).toBe('package-git-policy-cli-test-unit',);
           },
         }),
         it({
@@ -164,9 +164,9 @@ await describe({
               .map(function taskOf(check) {
                 return check.task;
               }),).toEqual([
-                '//package/git-policy/cli:test:unit',
-                '//package/git-policy/cli:lint:types',
-                '//package/git-policy/cli:lint:oxlint',
+                '//package/git-policy/cli:test.unit',
+                '//package/git-policy/cli:lint.types',
+                '//package/git-policy/cli:lint.oxlint',
               ],);
           },
         }),
@@ -290,7 +290,7 @@ await describe({
                 task: fixtureTasks[0] ?? '',
                 scope: 'gpc-check-a-20261130T101500-0500-token',
                 passed: true,
-                lines: ['//package/a:test:unit: exit 0', '3 unit test files, 3 suites reported PASS',],
+                lines: ['//package/a:test.unit: exit 0', '3 unit test files, 3 suites reported PASS',],
               },
             });
             await writeCheckAnswerFile({
@@ -300,7 +300,7 @@ await describe({
                 task: fixtureTasks[1] ?? '',
                 scope: 'gpc-check-b-20261130T101500-0500-token',
                 passed: false,
-                lines: ['//package/a:lint:types: exit 2', 'error TS2322: Type string is not assignable',],
+                lines: ['//package/a:lint.types: exit 2', 'error TS2322: Type string is not assignable',],
               },
             });
             await writeAnswersEnded({
@@ -322,7 +322,7 @@ await describe({
               task: fixtureTasks[0],
               scope: 'gpc-check-a-20261130T101500-0500-token',
               passed: true,
-              lines: ['//package/a:test:unit: exit 0', '3 unit test files, 3 suites reported PASS',],
+              lines: ['//package/a:test.unit: exit 0', '3 unit test files, 3 suites reported PASS',],
             },);
             expect(read.answers.get(fixtureTasks[1] ?? '')?.passed,).toBe(false,);
           },

@@ -42,7 +42,7 @@ const LINUX_PLATFORM = 'linux';
 const DEFAULT_PATH_EXTENSIONS = '.COM;.EXE;.BAT;.CMD';
 
 /**
- One task line the workflow hands `task-run`.
+ One task line the workflow hands a task program.
  */
 const TASK_WORD = '//package/oxlint-plugin/prefer-readonly-parameter-type:build:js:node';
 
@@ -74,10 +74,10 @@ const ARGUMENT_QUOTING_CASES = [
  File paths and the escaped path `cmd.exe` reads for each.
  */
 const FILE_ESCAPING_CASES = [
-  [String.raw`C:\tools\task-run.cmd`, String.raw`C:\tools\task-run.cmd`,],
-  [String.raw`C:\Program Files\task-run.cmd`, String.raw`C:\Program^ Files\task-run.cmd`,],
-  ['/a&b/task-run.cmd', '/a^&b/task-run.cmd',],
-  ['/a(b)/task-run.cmd', '/a^(b^)/task-run.cmd',],
+  [String.raw`C:\tools\runner.cmd`, String.raw`C:\tools\runner.cmd`,],
+  [String.raw`C:\Program Files\runner.cmd`, String.raw`C:\Program^ Files\runner.cmd`,],
+  ['/a&b/runner.cmd', '/a^&b/runner.cmd',],
+  ['/a(b)/runner.cmd', '/a^(b^)/runner.cmd',],
   ['a^b', 'a^^b',],
   ['a%b', 'a^%b',],
   ['a!b', 'a^!b',],
@@ -99,7 +99,7 @@ const FILE_ESCAPING_CASES = [
 
  @example
  ```ts
- await touchFile(join(baseDirectory, 'fixture', 'task-run.CMD'));
+ await touchFile(join(baseDirectory, 'fixture', 'runner.CMD'));
  ```
  */
 async function touchFile(path: string, content = '',): Promise<void> {
@@ -119,22 +119,22 @@ await describe({
       name: windowsProgramLaunch.name,
       children: [
         it({
-          name: 'starts a Windows batch shim through the shell, the shape that fails as spawn task-run ENOENT',
+          name: 'starts a Windows batch shim through the shell, the shape that fails as spawn ENOENT',
           fn: async () => {
             await using directory = await usingTempDirectory({ prefix: 'windows-program-', },);
             /**
-             Path of the batch shim the task CLI setup writes on Windows.
+             Path of the batch shim the program under test starts.
              */
             const shim = join(
               directory.path,
-              'task-run.CMD',
+              'runner.CMD',
             );
             await touchFile(shim,);
             /**
              What the lookup asks spawn to start.
              */
             const launch = await windowsProgramLaunch({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               cwd: directory.path,
               environment: { PATH: directory.path, PATHEXT: DEFAULT_PATH_EXTENSIONS, },
@@ -238,14 +238,14 @@ await describe({
              What the lookup asks spawn to start when PATH holds no candidate.
              */
             const launch = await windowsProgramLaunch({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               cwd: directory.path,
               environment: { PATH: directory.path, PATHEXT: DEFAULT_PATH_EXTENSIONS, },
               platform: WINDOWS_PLATFORM,
             },);
             expect(launch,).toStrictEqual({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               shell: false,
             },);
@@ -268,14 +268,14 @@ await describe({
              */
             const shim = join(
               spaced,
-              'task-run.CMD',
+              'runner.CMD',
             );
             await touchFile(shim,);
             /**
              What the lookup asks spawn to start from a quoted PATH folder.
              */
             const launch = await windowsProgramLaunch({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               cwd: directory.path,
               environment: { PATH: `"${spaced}"`, PATHEXT: DEFAULT_PATH_EXTENSIONS, },
@@ -298,7 +298,7 @@ await describe({
              */
             const batch = join(
               directory.path,
-              'task-run.CMD',
+              'runner.CMD',
             );
             /**
              The path-qualified executable image.
@@ -341,20 +341,20 @@ await describe({
             await using directory = await usingTempDirectory({ prefix: 'windows-program-', },);
             await touchFile(join(
               directory.path,
-              'task-run',
+              'runner',
             ),);
             await touchFile(join(
               directory.path,
-              'task-run.CMD',
+              'runner.CMD',
             ),);
             expect(await windowsProgramLaunch({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               cwd: directory.path,
               environment: { PATH: directory.path, },
               platform: LINUX_PLATFORM,
             },),).toStrictEqual({
-              file: 'task-run',
+              file: 'runner',
               args: [TASK_WORD,],
               shell: false,
             },);
@@ -396,11 +396,11 @@ await describe({
              */
             const shim = join(
               directory.path,
-              'task-run.CMD',
+              'runner.CMD',
             );
             await touchFile(shim,);
             expect(await windowsProgramLaunch({
-              file: 'task-run',
+              file: 'runner',
               args: ['a b', '50%', 'say "hi"', 'a&b|c',],
               cwd: directory.path,
               environment: { PATH: directory.path, PATHEXT: DEFAULT_PATH_EXTENSIONS, },

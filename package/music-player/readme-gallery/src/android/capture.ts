@@ -91,7 +91,7 @@ export async function captureAndroidGallery(
   expect({
     condition: await pathExists(request.apkPath,),
     message: `the debug APK ${request.apkPath} does not exist; build it with `
-      + '"mise run //package/music-player/android-app:build" before capturing',
+      + '"pants --no-pantsd export-codegen //package/music-player/android-app:build" before capturing',
   },);
   /**
    The first file of each library, which says the `library` task has run.
@@ -119,7 +119,7 @@ export async function captureAndroidGallery(
     expect({
       condition: present[index] === true,
       message: `the library holds no ${path}; write both with `
-        + '"mise run //package/music-player/readme-gallery:library" before capturing',
+        + '"pants --no-pantsd export-codegen //package/music-player/readme-gallery:library" before capturing',
     },);
   },);
   /**

@@ -161,7 +161,7 @@ export async function executeWithCollapsedOutput({
  
  @example
  ```ts
- commandLineOf({ command: 'mise', commandArgs: ['run', 'build'], },); // 'mise run build'
+ commandLineOf({ command: 'node', commandArgs: ['build.ts',], },); // 'node build.ts'
  ```
  */
 function commandLineOf({
@@ -184,7 +184,7 @@ function commandLineOf({
  const options: DumpAndHandleErrorOptions = {
    error: new Error('boom'),
    allowFailure: false,
-   commandLine: 'mise run build',
+   commandLine: 'node build.ts',
  };
  ```
  */

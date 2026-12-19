@@ -1,16 +1,13 @@
 /**
- Library entry for `@monochromatic-dev/monorepo-task-pants-build`: planning
- and rendering Pants BUILD files from the repository's mise task files, plus
- the write and check commands.
+ Library entry for `@monochromatic-dev/monorepo-task-pants-build`: builds and
+ checks the `sandbox-deps.json` manifest that Pants sandbox setup reads.
 
  @module
  */
 
-
 export {
-  checkBuilds,
-  printNotices,
-  writeBuilds,
+  checkSandboxDeps,
+  sandboxDepsText,
   writeSandboxDeps,
 } from './commands.ts';
 
@@ -20,56 +17,6 @@ export {
 } from './cli.ts';
 
 export {
-  findRepositoryRoot,
-  generateRepository,
-} from './repository.ts';
-
-export {
-  binaryTargetName,
-  resolveAddress,
-  targetName,
-} from './words.ts';
-
-export {
-  fanoutPackages,
-  isWriterTask,
-  planTask,
-} from './plan.ts';
-
-export {
-  simpleArgv,
-} from './words.ts';
-
-export {
-  collectBinaries,
-  renderPackageBuild,
-  renderRootBuild,
-} from './render.ts';
-
-export {
-  stringList,
-} from './starlark.ts';
-
-export {
-  activePackages,
-  expandTemplate,
-  readToml,
-  resolveTask,
-  tasksOf,
-} from './toml.ts';
-
-export type {
-  GenerationResult,
-  PackageInfo,
-  RepositoryTasks,
-  SandboxConfig,
-  SequenceStep,
-  TaskDefinition,
-  TaskPlacement,
-  TaskPlan,
-  TomlTable,
-} from './types.ts';
-
-export type {
-  Generation,
-} from './repository.ts';
+  buildSandboxManifest,
+  parseLockImporters,
+} from './sandbox.ts';

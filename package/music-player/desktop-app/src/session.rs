@@ -124,6 +124,7 @@ impl Session {
             Session {
                 source_root: stored.source_root,
                 selected: stored.selected,
+                selected_sealed: stored.selected_sealed,
                 position_secs: stored.position_secs,
                 volume: stored.volume,
                 playback_mode,

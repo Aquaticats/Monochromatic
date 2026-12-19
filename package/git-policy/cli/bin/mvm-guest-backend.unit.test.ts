@@ -234,119 +234,48 @@ function aBackendCase(
 }
 
 /**
- This package's `mise.toml`, read once, so a task's command line is what the claims below are about.
+ This package's committed Pants `BUILD` file, read once, so each target's arguments are what the claims below are about.
  */
-const MISE_TOML: string = readFileSync(
-  join(import.meta.dirname, '..', 'mise.toml',),
+const BUILD_TEXT: string = readFileSync(
+  join(import.meta.dirname, '..', 'BUILD',),
   'utf8',
 );
 
 /**
- The lines of this package's `mise.toml` that start a task's command, one command line each.
+ Every `args` line of this package's committed `BUILD`, one command line each.
  */
-const TASK_RUN_LINES: readonly string[] = MISE_TOML
+const TASK_ARG_LINES: readonly string[] = BUILD_TEXT
   .split('\n',)
-  .filter((line: string,): boolean => line.startsWith('run = ',),);
+  .filter((line: string,): boolean => line.trim().startsWith('args='),);
 
 /**
- The program of a guest driver that a `mise.toml` command line starts, and the symbol saying a line starts none.
+ Whether one `args` line holds exactly one guest driver's path and no other word.
 
- A driver's word is what the line writes after `node e2e/`, read to the space or tab that ends it, so a task that named a
- backend beside the driver is still found and fails the claim below instead of dropping out of the reading.
- */
-const NO_DRIVER: unique symbol = Symbol('command line of a task that starts no guest driver');
+ @param line - one `args=` line of the package's committed `BUILD`
 
-/**
- Characters that end a word of a command line, which are every character a line may write between two of its words.
- */
-const wordEndingCharacters = ' \t\n\r\f\v';
-
-/**
- What a search of one text inside another answers when the text is not there, as `String#indexOf` gives it.
- */
-const NOT_FOUND = -1;
-
-/**
- Whether a text holds a character that ends a word of a command line.
-
- @param text - the text one word of a command line was read from
-
- @returns whether any character of the text ends a word
+ @returns whether the line starts exactly one guest driver alone
 
  @example
  ```ts
- holdsAWordEnd('node e2e/x-guest.ts'); // false
+ isGuestDriverArgLine('    args=["e2e/forced-act-guest.ts"],'); // true
  ```
  */
-function holdsAWordEnd(text: string,): boolean {
-  for (let index = 0; index < text.length; index += 1) {
-    if (wordEndingCharacters.includes(text.charAt(index,),))
-      return true;
-  }
-  return false;
+function isGuestDriverArgLine(line: string,): boolean {
+  const trimmed = line.trim();
+  const prefix = 'args=["e2e/';
+  const suffix = '-guest.ts"],';
+  if ((!trimmed.startsWith(prefix)) || (!trimmed.endsWith(suffix)))
+    return false;
+  const path = trimmed.slice(prefix.length, -suffix.length);
+  return (path.length > 0) && (!path.includes('"')) && (!path.includes(','));
 }
 
 /**
- The driver program one `mise.toml` command line starts, or {@link NO_DRIVER} for a line that starts none.
-
- A driver's word is the line's text from `node ` to the end of the driver's own name, and a word a space interrupts is
- no driver: a line that names two programs starts neither alone.
-
- @param line - one `run = "..."` line of this package's `mise.toml`
-
- @returns the `node e2e/<name>-guest.ts` word the line starts, or {@link NO_DRIVER}
-
- @example
- ```ts
- guestDriverOf('run = "node e2e/forced-act-guest.ts"'); // 'node e2e/forced-act-guest.ts'
- ```
+ The args line of one target that starts a guest driver, or no line for a target that starts none.
  */
-function guestDriverOf(line: string,): string | typeof NO_DRIVER {
-  /**
-   The word a task starts a guest driver's program with.
-   */
-  const programWord = 'node ';
-  /**
-   The folder of this package that holds every guest driver, as a task writes it after `node `.
-   */
-  const driverFolder = 'e2e/';
-  /**
-   What a driver program's name ends in, which is how every driver this package starts a guest with is named.
-   */
-  const driverSuffix = '-guest.ts';
-  /**
-   Where the program's own word starts, or {@link NOT_FOUND} for a line that starts no program this way.
-   */
-  const at = line.indexOf(programWord,);
-  if (at === NOT_FOUND)
-    return NO_DRIVER;
-  /**
-   Where the driver's own name ends, or {@link NOT_FOUND} for a program that is no guest driver.
-   */
-  const namedAt = line.indexOf(driverSuffix, at,);
-  if (namedAt === NOT_FOUND)
-    return NO_DRIVER;
-  /**
-   The path the word holds after `node `, which no space may interrupt and which lives in the drivers' own folder.
-   */
-  const path = line.slice(at + programWord.length, namedAt + driverSuffix.length,);
-  if ((!path.startsWith(driverFolder,)) || holdsAWordEnd(path,))
-    return NO_DRIVER;
-  return line.slice(at, namedAt + driverSuffix.length,);
-}
-
-/**
- The tasks of this package's `mise.toml` whose program is a guest driver, one command line each, found whatever else the
- line says.
-
- A task's program ends in `-guest.ts`, which is how every driver this package starts a guest with is named, and the words
- before and after the driver are kept in what this reading finds, so a task that named a backend beside the driver is
- still found and fails the claim below instead of dropping out of the reading. A driver under another name is outside
- this reading, and so is a `run` written over several lines (`run = [`, `run = """`); the resolver's own refusal is what
- stops a run of the first, and the controls above hold what that refusal says.
- */
-const GUEST_DRIVER_TASK_LINES: readonly string[] = TASK_RUN_LINES
-  .filter((line: string,): boolean => guestDriverOf(line,) !== NO_DRIVER,);
+const GUEST_DRIVER_ARG_LINES: readonly string[] = TASK_ARG_LINES.filter(function startsGuestDriver(line: string,): boolean {
+  return isGuestDriverArgLine(line,);
+},);
 
 /**
  The flag every backend names itself on, read from one backend's own argument words rather than written a second time.
@@ -354,30 +283,29 @@ const GUEST_DRIVER_TASK_LINES: readonly string[] = TASK_RUN_LINES
 const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
 
 await describe({
-  name: 'the tasks that start a guest driver',
+  name: 'the targets that start a guest driver',
   children: [
     it({
-      name: 'every one of them is the driver alone, so the run names the backend and no task decides for it',
+      name: 'every one of them is the driver alone, so the run names the backend and no target decides for it',
       fn: async () => {
-        // A reading that found no task would pass every claim below.
-        expect(GUEST_DRIVER_TASK_LINES.length,).toBeGreaterThan(0,);
-        for (const line of GUEST_DRIVER_TASK_LINES) {
-          /**
-           The driver this task starts, which the line finds whatever else the task names beside it.
-           */
-          const driver = guestDriverOf(line,);
-          expect(driver,).not.toBe(NO_DRIVER,);
-          expect(line,).toBe(`run = "${String(driver,)}"`,);
+        // A reading that found no target would pass every claim below.
+        expect(GUEST_DRIVER_ARG_LINES.length,).toBeGreaterThan(0,);
+        for (const line of GUEST_DRIVER_ARG_LINES) {
+          expect(isGuestDriverArgLine(line,),).toBe(true,);
+          const trimmed = line.trim();
+          const path = trimmed.slice('args=["'.length, -'"],'.length);
+          expect(path.startsWith('e2e/'),).toBe(true,);
+          expect(path.endsWith('-guest.ts'),).toBe(true,);
         }
       },
     },),
     it({
-      name: 'no task of this package names a backend or sets the backend variable in its command',
+      name: 'no target of this package names a backend or sets the backend variable in its command',
       fn: async () => {
         // A reading that found no command would pass every claim below, and the flag would then be unnamed.
-        expect(TASK_RUN_LINES.length,).toBeGreaterThan(0,);
+        expect(TASK_ARG_LINES.length,).toBeGreaterThan(0,);
         expect(BACKEND_FLAG,).toBe(GUEST_BACKENDS.ovh.mvmArgumentWords.at(0,),);
-        for (const line of TASK_RUN_LINES) {
+        for (const line of TASK_ARG_LINES) {
           expect(line,).not.toContain(GUEST_BACKEND_ENV_VAR,);
           expect(line,).not.toContain(BACKEND_FLAG,);
         }

@@ -35,36 +35,26 @@ import {
   pantsExportCodegenArgsOf,
 } from './pants-task-invocation.ts';
 import {
+  declaresTarget,
   pathWithPackageBins,
 } from './ci-push-checks-oxlint-program-helpers.ts';
 
 //region The task declarations and answer shapes
 
 /**
- The task declaration lines a package's `mise.toml` carries when it has the Oxlint task.
+ Pants target name a package's Oxlint task carries.
  */
-const OXLINT_TASK_HEADINGS: ReadonlySet<string> = new Set([
-  '[tasks."lint:oxlint"]',
-  '[tasks.lint:oxlint]',
-],);
+const OXLINT_TARGET_NAME = 'lint.oxlint';
 
 /**
- The task declaration lines a package's `mise.toml` carries when it has a build task, which a fresh checkout needs
- before its tests can import the built output.
+ Pants target name a package's full build task carries.
  */
-const BUILD_TASK_HEADINGS: ReadonlySet<string> = new Set([
-  '[tasks.build]',
-  '[tasks."build"]',
-],);
+const BUILD_TARGET_NAME = 'build';
 
 /**
- The task declaration lines a package's `mise.toml` carries when its JavaScript build task fans out the outputs its
- tests import, without also building unrelated native artifacts.
+ Pants target name a package's JavaScript-only build task carries.
  */
-const JS_BUILD_TASK_HEADINGS: ReadonlySet<string> = new Set([
-  '[tasks."build:js"]',
-  '[tasks.build:js]',
-],);
+const JS_BUILD_TARGET_NAME = 'build.js';
 
 /**
  What one program the check runs answered.
@@ -307,31 +297,26 @@ export async function buildTaskNameOf({
   readonly useFullBuild?: boolean;
 },): Promise<Absence<string>> {
   /**
-   The package's task declarations, empty when it has no `mise.toml`.
+   The package's committed task definitions, empty when it has no `BUILD` file.
    */
   const text = await readTextIfPresent(join(
     cwd,
     folder,
-    'mise.toml',
+    'BUILD',
   ),);
-  /**
-   The trimmed declaration headings the package declares.
-   */
-  const headings = text.split('\n',)
-    .map(function trimmedLine(rawLine: string,): string {
-      return rawLine.trim();
-    },);
   /**
    Whether the package declares the JavaScript-only build task.
    */
-  const hasJsBuild = headings.some(function isJsBuild(line: string,): boolean {
-    return JS_BUILD_TASK_HEADINGS.has(line,);
+  const hasJsBuild = declaresTarget({
+    buildText: text,
+    targetName: JS_BUILD_TARGET_NAME,
   },);
   /**
    Whether the package declares the full build task.
    */
-  const hasFullBuild = headings.some(function isBuild(line: string,): boolean {
-    return BUILD_TASK_HEADINGS.has(line,);
+  const hasFullBuild = declaresTarget({
+    buildText: text,
+    targetName: BUILD_TARGET_NAME,
   },);
   if ((!hasJsBuild) && (!hasFullBuild)) return NOTHING_FOUND;
   /**
@@ -473,7 +458,8 @@ export async function buildDependencyFolders({
 }
 
 /**
- Whether one package folder's `mise.toml` declares the Oxlint task.
+ Whether one package folder's committed `BUILD` file declares the Oxlint
+ target.
 
  @param folder - repository-relative package directory
 
@@ -494,17 +480,17 @@ export async function hasOxlintTask({
   readonly cwd: string;
 },): Promise<boolean> {
   /**
-   The package's task declarations, empty when it has no `mise.toml`.
+   The package's committed task definitions, empty when it has no `BUILD` file.
    */
   const text = await readTextIfPresent(join(
     cwd,
     folder,
-    'mise.toml',
+    'BUILD',
   ),);
-  for (const rawLine of text.split('\n',)) {
-    if (OXLINT_TASK_HEADINGS.has(rawLine.trim(),)) return true;
-  }
-  return false;
+  return declaresTarget({
+    buildText: text,
+    targetName: OXLINT_TARGET_NAME,
+  },);
 }
 
 //endregion Running the programs

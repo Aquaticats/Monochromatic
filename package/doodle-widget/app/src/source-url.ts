@@ -11,7 +11,7 @@ import { join, } from 'node:path';
 
 import {
   findRootCached,
-  MISE_MONOREPO,
+  GIT_REPOSITORY,
 } from '@monochromatic-dev/fs-path-core/ts';
 import spawn from 'nano-spawn';
 
@@ -33,9 +33,9 @@ const FALLBACK_DIRECTORY = 'package/doodle-widget/app';
 async function resolveRepoUrl(): Promise<string> {
   try {
     /**
-     Monorepo root so `git remote` runs against the correct working tree.
+     Git repository root so `git remote` runs against the correct working tree.
      */
-    const repoRoot = await findRootCached({ marker: MISE_MONOREPO, },);
+    const repoRoot = await findRootCached({ marker: GIT_REPOSITORY, },);
     /**
      Captured so the trailing `.git` can be trimmed before returning.
      */

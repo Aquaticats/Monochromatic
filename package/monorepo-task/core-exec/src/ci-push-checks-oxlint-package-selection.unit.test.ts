@@ -19,10 +19,19 @@ import {
   decodeOxlintRecordState,
   encodeOxlintRecordState,
   type DependencyGraph,
+  mergeOxlintRecordStates,
   OXLINT_ALL_PACKAGES,
+  OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS,
+  OXLINT_MEASURED_PACKAGE_MILLISECONDS,
+  OXLINT_MEASURED_SETUP_MILLISECONDS,
+  OXLINT_PACKAGES_CHECK_ID,
+  OXLINT_PACKAGES_MARKER,
+  OXLINT_SHARD_TARGET_MILLISECONDS,
   NOTHING_FOUND,
   outputLinesOf,
-  OXLINT_PACKAGES_CHECK_ID,
+  oxlintShardMatrixOf,
+  OxlintShardError,
+  parseOxlintShard,
   present,
   type PushCheck,
   planOf,
@@ -30,6 +39,10 @@ import {
   recordedOf,
   type RecordState,
   selectOxlintPackages,
+  shardCountOf,
+  shardFoldersOf,
+  shardOfText,
+  shardTokenOf,
   stepsOf,
   type ChangedPaths,
 } from '../dist/final/node/ci-push-checks-testing.mjs';
@@ -141,6 +154,74 @@ await describe({
             }
           },
         },),
+      ],
+    },),
+    describe({
+      name: 'the Oxlint shards',
+      children: [
+        it({
+          name: 'parses a shard value, defaults an unset one to the only shard, and refuses a malformed value',
+          fn: async () => {
+            expect(shardOfText({ text: '2/4', },),).toStrictEqual(present({ index: 2, total: 4, },),);
+            expect(shardOfText({ text: '0/4', },),).toStrictEqual(NOTHING_FOUND,);
+            expect(shardOfText({ text: '5/4', },),).toStrictEqual(NOTHING_FOUND,);
+            expect(shardOfText({ text: '1', },),).toStrictEqual(NOTHING_FOUND,);
+            expect(parseOxlintShard({ text: '', },),).toStrictEqual({ index: 1, total: 1, },);
+            expect(parseOxlintShard({ text: '1/4', },),).toStrictEqual({ index: 1, total: 4, },);
+            let caught: unknown;
+            try {
+              parseOxlintShard({ text: 'none', },);
+            }
+            catch (error) {
+              caught = error;
+            }
+            expect(caught,).toBeInstanceOf(OxlintShardError,);
+            expect((caught as Error).message,).toContain('SHARD is not <index>/<total>: none',);
+          },
+        },),
+        it({
+          name: 'sizes four shards for every package from the measured total and one shard for a small selection',
+          fn: async () => {
+            const workBudget = OXLINT_SHARD_TARGET_MILLISECONDS - OXLINT_MEASURED_SETUP_MILLISECONDS;
+            expect(shardCountOf({ packages: OXLINT_ALL_PACKAGES, },),)
+              .toBe(Math.ceil(OXLINT_MEASURED_FULL_SELECTION_MILLISECONDS / workBudget,),);
+            expect(shardCountOf({ packages: 'package/a/core package/b/core', },),).toBe(1,);
+            const many = Array.from(
+              { length: Math.ceil(workBudget / OXLINT_MEASURED_PACKAGE_MILLISECONDS,) + 1, },
+              function folderAt(_value: unknown, index: number,): string {
+                return `package/a/p${String(index,)}`;
+              },
+            ).join(' ',);
+            expect(shardCountOf({ packages: many, },),).toBe(2,);
+            expect(oxlintShardMatrixOf({ packages: 'package/a/core', },),)
+              .toBe('[{"shard":1,"shards":1}]',);
+          },
+        },),
+        it({
+          name: 'assigns sorted folders round-robin and writes a part token only when there is more than one shard',
+          fn: async () => {
+            expect(shardFoldersOf({
+              folders: ['package/a/one', 'package/a/two', 'package/a/three',],
+              shard: { index: 1, total: 2, },
+            },),).toStrictEqual(['package/a/one', 'package/a/three',],);
+            expect(shardFoldersOf({
+              folders: ['package/a/one', 'package/a/two',],
+              shard: { index: 2, total: 2, },
+            },),).toStrictEqual(['package/a/two',],);
+            expect(shardTokenOf({ shard: { index: 1, total: 1, }, },),).toBe('',);
+            expect(shardTokenOf({ shard: { index: 2, total: 4, }, },),).toBe('part=2/4',);
+          },
+        }),
+        it({
+          name: 'merges shard state tokens into one sorted union and keeps a malformed token so the plan lints every package',
+          fn: async () => {
+            expect(mergeOxlintRecordStates({ states: ['state=0', 'state=1:package/a/core',], },),)
+              .toBe('state=1:package/a/core',);
+            expect(mergeOxlintRecordStates({ states: ['state=2:package/b/core,package/a/core', 'state=1:package/c/core',], },),)
+              .toBe('state=3:package/a/core,package/b/core,package/c/core',);
+            expect(mergeOxlintRecordStates({ states: ['state=broken',], },),).toBe('state=broken',);
+          },
+        }),
       ],
     },),
     describe({
@@ -325,23 +406,75 @@ await describe({
               decisions,
               recordsDetail: '1 run(s) read',
             },),).toContain('check-oxlint-packages-packages=package/app/core package/consumer/core package/logger/core package/red/core',);
-            expect(recordedOf('record oxlint-packages ci-push-checks-oxlint-packages-v3 state=1:package/red/core',),)
+            expect(outputLinesOf({
+              event: 'push',
+              headCommit: HEAD,
+              decisions,
+              recordsDetail: '1 run(s) read',
+            },),).toContain('check-oxlint-packages-matrix=[{"shard":1,"shards":1}]',);
+            expect(recordedOf(`record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/red/core`,),)
               .toStrictEqual([{
                 id: 'oxlint-packages',
-                marker: 'ci-push-checks-oxlint-packages-v3',
+                marker: OXLINT_PACKAGES_MARKER,
                 state: 'state=1:package/red/core',
               },],);
+            expect(recordedOf(`record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=0 part=2/4`,),)
+              .toStrictEqual([{
+                id: 'oxlint-packages',
+                marker: OXLINT_PACKAGES_MARKER,
+                state: 'state=0',
+                part: { index: 2, total: 4, },
+              },],);
+            expect(recordedOf(`record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=0 part=5/4`,),)
+              .toStrictEqual([],);
             expect(recordEntriesInJobsOf({
               jobs: stepsOf({
                 jobs: [{
                   steps: [
-                    { name: 'record oxlint-packages ci-push-checks-oxlint-packages-v3 state=1:package/red/core', conclusion: 'success', },
-                    { name: 'record oxlint-packages ci-push-checks-oxlint-packages-v3 state=0', conclusion: 'failure', },
+                    { name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/red/core`, conclusion: 'success', },
+                    { name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=0`, conclusion: 'failure', },
                   ],
                 },],
               },),
               checks: [oxlintCheck(),],
             },),).toStrictEqual(new Map([['oxlint-packages', { state: 'state=1:package/red/core', },],],),);
+          },
+        },),
+        it({
+          name: 'joins a complete sharded record into the union of its red packages and ignores one with a missing shard',
+          fn: async () => {
+            const complete = recordEntriesInJobsOf({
+              jobs: stepsOf({
+                jobs: [
+                  { steps: [{ name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/a/core part=1/2`, conclusion: 'success', },], },
+                  { steps: [{ name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/b/core part=2/2`, conclusion: 'success', },], },
+                ],
+              },),
+              checks: [oxlintCheck(),],
+            },);
+            expect(complete,).toStrictEqual(new Map([['oxlint-packages', { state: 'state=2:package/a/core,package/b/core', },],],),);
+            const incomplete = recordEntriesInJobsOf({
+              jobs: stepsOf({
+                jobs: [
+                  { steps: [{ name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=0 part=1/2`, conclusion: 'success', },], },
+                ],
+              },),
+              checks: [oxlintCheck(),],
+            },);
+            expect(incomplete.size,).toBe(0,);
+            const carried = recordEntriesInJobsOf({
+              jobs: stepsOf({
+                jobs: [
+                  { steps: [{ name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=1:package/red/core passed=${RECORDED}`, conclusion: 'success', },], },
+                  { steps: [{ name: `record oxlint-packages ${OXLINT_PACKAGES_MARKER} state=0 part=1/2`, conclusion: 'success', },], },
+                ],
+              },),
+              checks: [oxlintCheck(),],
+            },);
+            expect(carried.get('oxlint-packages',),).toStrictEqual({
+              state: 'state=1:package/red/core',
+              passed: RECORDED,
+            },);
           },
         },),
       ],

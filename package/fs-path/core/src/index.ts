@@ -10,9 +10,9 @@
  neutral one names no `node:` module.
 
  Root discovery is one walker, `findRoot`, driven by a `RootMarker` value:
- the shipped presets and factories cover mise monorepos, Git repositories,
- pnpm workspaces, named files and directories, and named packages, and a
- custom marker is one object literal. `createMemoryRootFilesystem` walks a
+ the shipped presets and factories cover Git repositories, pnpm workspaces,
+ named files and directories, and named packages, and a custom marker is one
+ object literal. `createMemoryRootFilesystem` walks a
  tree held in memory through the same seam the runtime adapters fill.
 
  Helpers that only make sense over a real filesystem (`ensureDir`,
@@ -50,7 +50,6 @@ export {
   directoryNamed,
   fileNamed,
   GIT_REPOSITORY,
-  MISE_MONOREPO,
   packageNamed,
   PNPM_WORKSPACE,
 } from './root-marker.ts';

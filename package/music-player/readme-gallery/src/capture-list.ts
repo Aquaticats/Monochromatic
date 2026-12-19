@@ -192,7 +192,7 @@ export function renderCaptureList(
           .host
           ?? 'unknown'}), headless, with a private appearance portal and a private PipeWire`
         + ' null sink.',
-      'Every desktop image below was written by `mise run //package/music-player/readme-gallery:capture:desktop`,'
+      'Every desktop image below was written by `pants --no-pantsd export-codegen //package/music-player/readme-gallery:capture.desktop`,'
         + ' which builds the invented library, drives the app and strips each screenshot;'
         + ' `avif` then searches the AVIF settings of each capture.',
       '',
@@ -237,7 +237,7 @@ export function renderCaptureList(
           .host
           ?? 'unknown'}), headful on the host GPU, from a private copy-on-write copy of the`
         + ' owned Pixel 9 Pro Fold AVD and a 360 dp phone AVD made from the installed system image.',
-      'Every Android image below was written by `mise run //package/music-player/readme-gallery:capture:android`,'
+      'Every Android image below was written by `pants --no-pantsd export-codegen //package/music-player/readme-gallery:capture.android`,'
         + ' which pushes the invented library into the emulator, rescans MediaStore, drives the app over adb, crops'
         + ' the status bar, the display cutout and the navigation bar away, and strips each capture.',
       '',

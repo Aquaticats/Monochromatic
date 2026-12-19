@@ -252,7 +252,7 @@ for (const item of cases) {
         notice.includes(names.command)
       ],
       [
-        'the server falls back to PATH and its shim is not started',
+        'the server falls back to PATH',
         notice.includes('bash-language-server is not available: the program \'bash-language-server\' for bash-language-server was not found on PATH')
       ]
     );
@@ -260,8 +260,8 @@ for (const item of cases) {
   if (item.name === 'uninstalled-project') {
     checks.push(
       [
-        'the notice says the toolchain is not installed and names the install task',
-        notice.includes(`mise run ${  names.install}`)
+        'the notice says the toolchain is not installed and names the install command',
+        notice.includes(names.install)
       ],
       [
         'the server falls back to PATH',

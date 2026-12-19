@@ -9,7 +9,6 @@
  */
 import {
   shellProgram,
-  taskRunnerProgram,
 } from '@monochromatic-dev/mutation-test-cli-cargo-mutants/ts/constants.ts';
 
 import type { GateCaps } from './native-gate-caps.ts';
@@ -19,7 +18,7 @@ import { gateImageTagVariable } from './native-gate-image-tag.ts';
  The task whose run is a gate: the authority of the wrapper, which builds the image and runs the suite and Clippy in
  bounded containers with pacman's current Git.
  */
-export const gateTask = '//package/git-policy/cli:native:test:container';
+export const gateTask = '//package/git-policy/cli:native.test.container';
 
 /**
  Text the gate's log carries on its last line, followed by the run's own exit status.
@@ -48,7 +47,7 @@ export function gateUnitShellCommand({ caps }: { readonly caps: GateCaps; }): st
    The memory bound the task is told, empty when the gate runs its own measured bounds.
    */
   const memory = caps.containerMemory === undefined ? '' : ` --memory ${caps.containerMemory}`;
-  return `${taskRunnerProgram} run ${gateTask} -- --pids-limit ${String(caps.containerPidsLimit)}${memory}; status=$?; printf "\\n${gateExitStatusMarker}%s\\n" "$status"; exit "$status"`;
+  return `pants --no-pantsd run ${gateTask} -- --pids-limit ${String(caps.containerPidsLimit)}${memory}; status=$?; printf "\\n${gateExitStatusMarker}%s\\n" "$status"; exit "$status"`;
 }
 
 /**

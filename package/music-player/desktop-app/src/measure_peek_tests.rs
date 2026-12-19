@@ -13,10 +13,7 @@ use truepeak_core::{
     DecisionKind,
 };
 
-use crate::peakcache::{
-    self,
-    CacheHandle,
-};
+use crate::peakcache::CacheHandle;
 
 // What:     `fn fixture(name: &str) -> PathBuf` names a committed fixture file under the package.
 // Why:      The tones have a known header length, so the peek can be checked against a real file.
@@ -55,20 +52,19 @@ fn peek_measures_keeps_queue_order_and_pairs_each_path() {
 
 #[test]
 fn cached_exact_decision_supplies_the_peak_and_its_length() {
-    let db = crate::test_scratch::scratch_root().join(format!("mp-peek-{}.db", std::process::id()));
+    let db = crate::test_scratch::scratch_root().join(format!("mp-peek-{}", std::process::id()));
     let cache = CacheHandle::open_at(db.clone());
     let track = fixture("tone.wav");
-    let key = peakcache::fingerprint(&track).expect("the fixture has a fingerprint");
     let decision = Decision {
         gain: 1.0,
         kind: DecisionKind::ShortFullScan,
         measured_peak: 0.0891,
         duration_secs: 3.5,
     };
-    cache.upsert(key, decision);
+    cache.upsert_path(&track, decision);
     let mut stored = false;
     for _ in 0..100 {
-        if cache.get(key).is_some() {
+        if cache.get_path(&track).is_some() {
             stored = true;
             break;
         }
@@ -80,7 +76,5 @@ fn cached_exact_decision_supplies_the_peak_and_its_length() {
     assert_eq!(measure.duration_secs, Some(3.5));
     let peak = measure.peak_dbtp.expect("a cached decision carries a peak");
     assert!((peak + 21.0).abs() < 0.05, "peak was {peak}");
-    let _ = std::fs::remove_file(&db);
-    let _ = std::fs::remove_file(db.with_extension("db-wal"));
-    let _ = std::fs::remove_file(db.with_extension("db-shm"));
+    let _ = std::fs::remove_dir_all(&db);
 }

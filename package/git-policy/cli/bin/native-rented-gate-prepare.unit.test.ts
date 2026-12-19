@@ -2,8 +2,8 @@
  The one program a rented gate's checks start by name, held in the preparation that installs it.
 
  `package/git-policy/cli/bin/the-crate-split-rounds-left-linter-reading.ts` starts the repository linter by the name
- `monochromatic-lint`, which this workstation resolves through the gitignored `.cache/chromapm-bin` its mise environment
- puts first on the search path. A rented machine carries neither that folder nor a distribution package of the program,
+ `monochromatic-lint`, which this workstation resolves through the gitignored `.cache/chromapm-bin` folder on the
+ repository search path. A rented machine carries neither that folder nor a distribution package of the program,
  and the post-split checks run of 2026-12-10 answered every reading of it with `spawn monochromatic-lint ENOENT`.
 
  The three readings below hold the three halves of the fix: the release, its archive and that archive's digest come from
@@ -30,11 +30,9 @@ import {
   gateScriptOf,
 } from './native-rented-gate-script.ts';
 import {
+  RENTED_LAUNCHER_PATH,
   RENTED_LINTER_PREFIX,
-  RENTED_MISE_PREFIX,
-  RENTED_MISE_RELEASE,
-  RENTED_MISE_TARBALL_SHA256,
-  RENTED_MISE_TARBALL_URL,
+  RENTED_PANTS_PREFIX,
 } from './native-rented-machine-prepare.ts';
 import {
   type RentedMachinePins,
@@ -63,6 +61,11 @@ const FIXTURE_PINS: RentedMachinePins = {
     release: '0.5.2-alpha.31',
     tarballUrl: 'https://example.invalid/monochromatic-lint-0.5.2-alpha.31.tar.gz',
     tarballSha256: '5aeb06f82056800ac23cd2d30c5172d23d33640923a1b8664b62bb2c1f845784',
+  },
+  pants: {
+    release: '2.33.2',
+    tarballUrl: 'https://example.invalid/pants.2.33.2-cp314-linux_x86_64',
+    tarballSha256: '07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112',
   },
 };
 
@@ -98,18 +101,18 @@ await describe({
     },),
 
     it({
-      name: 'installs the pinned mise release and links both its paths, without a toolchain lock row',
+      name: 'installs the locked Pants release and the environment launcher command',
       fn: async () => {
         /**
          The preparation's whole text.
          */
         const script = gatePreparationScriptOf({ pins: FIXTURE_PINS, },);
-        expect(script,).toContain(RENTED_MISE_TARBALL_URL,);
-        expect(RENTED_MISE_TARBALL_URL.endsWith(`mise-v${RENTED_MISE_RELEASE}-linux-x64.tar.gz`,),).toBe(true,);
-        expect(script,).toContain(`printf '%s  %s\\n' ${RENTED_MISE_TARBALL_SHA256} /root/mise.tar.gz | sha256sum --check --strict -`,);
-        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/local/bin/mise`,);
-        expect(script,).toContain(`ln --force --symbolic ${RENTED_MISE_PREFIX}/bin/mise /usr/bin/mise`,);
-        expect(script,).toContain('mise --version',);
+        expect(script,).toContain(FIXTURE_PINS.pants.tarballUrl,);
+        expect(script,).toContain(`printf '%s  %s\\n' ${FIXTURE_PINS.pants.tarballSha256} /root/pants | sha256sum --check --strict -`,);
+        expect(script,).toContain(`if test ! -x ${RENTED_PANTS_PREFIX}/pants; then`,);
+        expect(script,).toContain(`ln --force --symbolic ${RENTED_PANTS_PREFIX}/pants /usr/local/bin/pants`,);
+        expect(script,).toContain('pants --version',);
+        expect(script,).toContain(RENTED_LAUNCHER_PATH,);
       },
     },),
 

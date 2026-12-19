@@ -2278,6 +2278,36 @@
         "version": "7.1.0-beta"
       }
     },
+    "package/environment/launcher": {
+      "@monochromatic-dev/caught-value-core": {
+        "kind": "workspace",
+        "path": "package/caught-value/core"
+      },
+      "@monochromatic-dev/config-rolldown": {
+        "kind": "workspace",
+        "path": "package/config/rolldown"
+      },
+      "@monochromatic-dev/config-typescript": {
+        "kind": "workspace",
+        "path": "package/config/typescript"
+      },
+      "@monochromatic-dev/fs-path-core": {
+        "kind": "workspace",
+        "path": "package/fs-path/core"
+      },
+      "@monochromatic-dev/test-harness-core": {
+        "kind": "workspace",
+        "path": "package/test-harness/core"
+      },
+      "@types/node": {
+        "kind": "store",
+        "version": "26.6.12"
+      },
+      "typescript": {
+        "kind": "store",
+        "version": "7.1.0-beta"
+      }
+    },
     "package/figma/kiwi": {
       "@monochromatic-dev/caught-value-core": {
         "kind": "workspace",
@@ -3420,24 +3450,6 @@
       "valibot": {
         "kind": "store",
         "version": "1.6.0(typescript@7.1.0-beta)"
-      }
-    },
-    "package/monorepo-task/cli": {
-      "@monochromatic-dev/config-rolldown": {
-        "kind": "workspace",
-        "path": "package/config/rolldown"
-      },
-      "@monochromatic-dev/config-typescript": {
-        "kind": "workspace",
-        "path": "package/config/typescript"
-      },
-      "@monochromatic-dev/test-harness-core": {
-        "kind": "workspace",
-        "path": "package/test-harness/core"
-      },
-      "@types/node": {
-        "kind": "store",
-        "version": "26.6.12"
       }
     },
     "package/monorepo-task/core-exec": {

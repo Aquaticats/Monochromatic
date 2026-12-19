@@ -1078,7 +1078,7 @@ llama-cpu-cli \
   makes the postinstall links and removes the ones an earlier run made that the lock no longer declares
   (see "Postinstall links the lock no longer declares"),
   rebuilds the exposure directory (see "What the exposure folder holds"),
-  writes the tool environment for mise (see "Tool environment"),
+  writes the tool environment declaration (see "Tool environment"),
   runs the postinstall commands
   and then retires the old copies of this repository's tools
   (see "Old copies of this repository's tools").
@@ -1536,25 +1536,21 @@ A tool's `env` block names environment variables the tool needs in every process
 `JAVA_HOME` for the JDK,
 `ANDROID_HOME` and `ANDROID_SDK_ROOT` for the Android SDK.
 Nothing exports them by itself:
-`install` writes them into a generated mise configuration fragment,
-and mise,
-which runs every task and shell of the repository,
-reads that fragment.
+`install` writes them into a generated JSON declaration,
+and the environment launcher reads that declaration for every child it starts.
 
-- The repository scope writes `.config/mise/conf.d/30-toolchain-env.local.toml` in the worktree.
-  The `.local.` part keeps it out of git through the `*.local.*` ignore pattern,
-  the way file-enforcer's `10-bin.local.toml` is.
+- The repository scope writes `.cache/chromapm.env.json` in the worktree.
+  The `.cache` folder is gitignored,
+  so the declaration stays out of git.
   The machine-global scope (`install --global`) writes no tool environment at all:
   tool variables are exported in this repository's worktrees only,
   never in a shell outside the repository,
   so a global lock's `env` block (its `RUSTUP_TOOLCHAIN`,
   for one) reaches no process through `install --global`.
   The hand-written global `config.toml` is never edited.
-- Mise reads every file of a `conf.d` directory in name order,
-  so no committed file points at the fragment.
-  An `include` of the generated file from a committed one would make mise fail on a fresh clone,
-  before the first `install`,
-  because mise refuses an include of a file that is missing.
+- The file is a JSON object mapping each variable name to its resolved string value,
+  with members in name order and a trailing newline.
+  A process that does not run through the environment launcher does not read it.
 - A value with a `/` is relative to the repository scope's toolchain root
   (`<data home>/monochromatic-dev/toolchain`) and is written as an absolute path:
   `android-sdk/23.0` becomes `<toolchain root>/android-sdk/23.0`.
@@ -1573,30 +1569,22 @@ reads that fragment.
   Any other value is a literal (`nightly-2026-11-01`).
   A literal that itself contains a `/` would be read as a path;
   no tool declares one.
-- The fragment is rewritten whole from the lock on every full `install`,
+- The declaration is rewritten whole from the lock on every full `install`,
   so a tool removed from the lock loses its variables,
-  and a lock with no `env` leaves no fragment.
+  and a lock with no `env` removes the declaration.
   `update` and other partial syncs leave it alone.
   Tools for another OS family are skipped.
 - A name that is not a plain identifier,
   a relative value that is absolute or holds an empty,
   `.` or `..` segment,
   a value with a control character,
-  a brace or a dollar sign,
   and one name declared with two values are refused.
-  Mise reads every value as a Tera template (`{{ }}`,
-  `{% %}`,
-  `{# #}`) and expands `$NAME`,
-  so these are not escaped but refused.
   The refusal fails the `install` with the tool,
   the variable and the remedy,
-  and leaves the fragment of the last good run as it was.
-  Quotes and backslashes are escaped,
-  since mise reads them back as they were.
-- The variables reach mise only through directory activation,
-  so a process started from outside the worktree (and outside any activated shell) does not have them.
-  `mise exec`,
-  `mise run` and an activated shell in the worktree do.
+  and leaves the declaration of the last good run as it was.
+  JSON string escaping carries quotes and backslashes back unchanged.
+- The variables reach a process only when the environment launcher computes its environment;
+  the launcher itself is the subject of `package/environment/launcher`.
 
 ### Updating named tools
 
@@ -5361,11 +5349,12 @@ entry of it in the state the pass keeps every copy for:
 it hides what it runs,
 and its start cannot be read.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
-which the `test` tasks build with,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-A test target built without the feature reads `/proc` again,
-so the guarantee above is the guarantee of a test run that was built with it,
-and each of this crate's three tasks that run a test binary passes it,
+The crate's dev-dependency on itself enables that feature for every test build Cargo makes,
+the built program included,
+so a test target reads its own table however `cargo test` or `cargo nextest` is invoked;
+a release build ignores dev-dependencies and carries no read of the variable.
+Each of this crate's three tasks that run a test binary also passes it,
 which are `test`,
-`test:debug`
-and `test:filter` in `mise.toml`.
+`test.debug`
+and `test.filter` in the package's `BUILD` file.

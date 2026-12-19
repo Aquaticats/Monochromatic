@@ -36,9 +36,9 @@ import { isMissingPathError, } from './native-gate-paths.ts';
  code runs, the type checker, then the lint.
  */
 export const recordedCheckTasks: readonly string[] = [
-  '//package/git-policy/cli:test:unit',
-  '//package/git-policy/cli:lint:types',
-  '//package/git-policy/cli:lint:oxlint',
+  '//package/git-policy/cli:test.unit',
+  '//package/git-policy/cli:lint.types',
+  '//package/git-policy/cli:lint.oxlint',
 ];
 
 /**
@@ -90,7 +90,7 @@ function labelCharacter({ character }: { readonly character: string; }): string 
 
  @example
  ```ts
- scopeLabelOfTask({ task: '//package/git-policy/cli:test:unit' });
+ scopeLabelOfTask({ task: '//package/git-policy/cli:test.unit' });
  ```
  */
 export function scopeLabelOfTask({ task }: { readonly task: string; }): string {

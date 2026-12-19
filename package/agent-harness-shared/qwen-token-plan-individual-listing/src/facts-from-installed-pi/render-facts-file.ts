@@ -63,7 +63,7 @@ export function renderPiOwnedFactsFile({
   return [
     '/**',
     ' Written by',
-    ' `mise run //package/agent-harness-shared/qwen-token-plan-individual-listing:build:generate`',
+    ' `pants --no-pantsd export-codegen //package/agent-harness-shared/qwen-token-plan-individual-listing:build.generate`',
     ` from the installed \`@earendil-works/pi-ai\` ${installedPiVersion}, never by hand,`,
     ' and ignored by Git.',
     '',

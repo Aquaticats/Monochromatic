@@ -1,0 +1,156 @@
+# Owner answers of 2026-12-19: the end of Mise, and file-enforcer's watch at login
+
+The owner answered eight questions on 2026-12-19,
+in two sittings of the question tool that ended at about 09:22 and 09:25 (-05:00),
+while step 29 of [`the end of task-run`](../planning/the-end-of-task-run.md) ran.
+The questions are the open questions of [`the end of Mise`](../planning/the-end-of-mise.md),
+section "Open questions",
+plus one on the old-issue hold and one on file-enforcer's watch.
+Each answer covers only what its option's text said;
+the text is quoted below.
+Two more of that section's questions were settled by answers the owner had already given,
+and are recorded as adopted.
+
+## Which program injects the repository environment
+
+The owner chose "New launcher package (Recommended)".
+The option's text:
+"New package/environment/launcher reads chromapm's declaration,
+file-enforcer's bin list and a repo declaration;
+offers `exec` plus optional fish and bash hooks.
+Pros:
+one owner for the environment,
+plain data with no trust list,
+same command for shells,
+agents,
+IDE and units;
+chromapm stays declare-only.
+Cons:
+a new package to write and a hook per shell."
+
+## Whether entering the checkout changes the environment
+
+The owner chose "Explicit command only (Recommended)".
+The option's text:
+"cd changes nothing;
+tools run through the launcher or named shell functions.
+Pros:
+no hidden state,
+identical in every shell,
+no stale variables.
+Cons:
+a plain tool name won't pick the checkout's toolchain unless run through the launcher."
+So the launcher's optional shell hooks are not built.
+
+## How secrets reach children and output
+
+The owner chose "env-local-json exec (Recommended)".
+The option's text:
+"Programs that can read the store keep doing so;
+external tools that need variables run through `env-local-json exec --keys <names>`,
+which redacts values from output.
+Pros:
+decryption,
+identity and redaction in one package;
+values never enter the parent shell.
+Cons:
+streaming redaction needs tests;
+every caller names its keys."
+
+## Where the age identity lives
+
+The owner chose "Move to monochromatic-dev",
+against the recommendation to keep the file where it is.
+The option's text:
+"Move it under ~/.config/monochromatic-dev/ with a fallback read of the old path and a migration step.
+Pros:
+removes the Mise name.
+Cons:
+updates the reader,
+driver,
+tests and docs;
+a failed move makes the store unreadable,
+so the old copy must stay for rollback."
+The coordinating session judged the choice sound:
+with the fallback read and the old copy kept,
+the risk to the encrypted store is small.
+The question also said the plan drops the `MISE_*` environment fallbacks in `env-local-json` and the agent driver once Mise is gone;
+the owner did not ask to keep them.
+
+## What replaces `mise.toml` as the task source
+
+The owner chose "BUILD files are the tasks (Recommended)".
+The option's text:
+"The committed Pants BUILD files become the task definitions;
+the generator retires after one final rewrite (only a small sandbox-deps.json writer stays if Pants still needs it).
+Pros:
+one source,
+Pants-native edits,
+no Mise-named compiler.
+Cons:
+editing a task means editing Starlark,
+and the generator's convenience checks go."
+
+## What happens to the owner's Mac
+
+The owner chose "Keep Mise on Mac for now (Recommended)".
+The option's text:
+"Remove Mise from the Linux workstation first;
+the Mac keeps Mise until chromapm records macOS tool rows.
+Pros:
+no Mac breakage,
+no Mac parity work blocking Linux.
+Cons:
+the Mac still runs Mise until then."
+
+## When the held old issues may start
+
+The owner chose "Wait for the Mac too",
+against the recommendation to start them once the repository and the Linux workstation are clear.
+The option's text:
+"The old issues wait until Mise is also gone from the Mac.
+Pros:
+matches \"completely\" in the widest sense.
+Cons:
+they wait on chromapm's macOS support,
+which has no date."
+So the owner's hold of 2026-12-18,
+"Sorry,
+changed my mind - the old issues must not be started before mise is completely removed.",
+is read in its widest sense:
+the held old review issues start only when Mise is gone from the repository,
+this workstation and the Mac.
+
+## file-enforcer's watch at login
+
+The owner chose "Start watch at login (Recommended)".
+The option's text:
+"A systemd user service starts `file-enforcer watch` over the main checkout at login;
+the session-start hook and the push checks' file check stay as backstops.
+Pros:
+generated files follow sources within seconds all day.
+Cons:
+one more always-running process;
+a future watch defect would write generated files with no command run."
+The evidence the question gave is the second overnight trial,
+recorded in `package/file-enforcer/core-rust/README.md`,
+section "Running watch all day".
+This answers the owner's words of 2026-12-16,
+"we'll enable it and run it as a service at login once we are more confident in it",
+recorded in `doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`.
+
+## Adopted from earlier answers, not asked again
+
+- "Paused packages,
+  historical records and fixtures":
+  option 1,
+  "Keep their wording as history and check only the live scope",
+  is the owner's answer of 2026-12-18 "Keep history as written (Recommended)".
+- "What proves a task after `mise.toml` is gone":
+  option 1,
+  "Reuse the owner's 2026-12-18 probe and masked-field rules for any moved task …
+  plus direct Pants runs of representative packages",
+  is the owner's answer of 2026-12-18 "Probe,
+  create nothing (Recommended)".
+
+The owner may veto either adoption.

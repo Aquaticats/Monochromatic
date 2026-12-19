@@ -28,6 +28,24 @@
   },
   "private": true,
   "sideEffects": false,
+  "pants": {
+    "inputs": [
+      ".claude-plugin/marketplace.json",
+      "doc/troubleshooting/claude-code-opus-5-premature-turn-end.md",
+      "package/claude-code-plugin/bash-output-filter/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/claude-spawn/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/claude-spawn/README.md",
+      "package/claude-code-plugin/claude-spawn/bundle/node/cli.mjs",
+      "package/claude-code-plugin/correction-reminder/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/guardrail/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/prompt-time/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/research-agent/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/session-start-housekeeping/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/stop-reminder/.claude-plugin/plugin.json",
+      "package/claude-code-plugin/stop-reminder/README.md",
+      "package/claude-code-plugin/terminal-title/.claude-plugin/plugin.json"
+    ]
+  },
   "dependencies": {
     "@monochromatic-dev/agent-harness-shared-session-discovery": "workspace:*",
     "@monochromatic-dev/agent-harness-shared-text-scan": "workspace:*",

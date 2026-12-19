@@ -5,7 +5,7 @@
 //! `mirror`,
 //! `toml-keys`,
 //! `json-keys`,
-//! `mise-path-list`,
+//! `directory-path-list`,
 //! `split-lines`
 //! and `publish-exports`.
 //! Why:
@@ -24,7 +24,7 @@
 //! function decodeMirror(...): RuleConfig
 //! function decodeTomlKeys(...): RuleConfig
 //! function decodeJsonKeys(...): RuleConfig
-//! function decodeMisePathList(...): RuleConfig
+//! function decodeDirectoryPathList(...): RuleConfig
 //! ```
 
 /// Imports `is_octal_mode` from `crate::config_decode`.
@@ -203,30 +203,21 @@ pub(crate) fn decode_publish_exports(
     };
 }
 
-/// Decodes the fields of a `mise-path-list` rule into a `RuleConfig`,
+/// Decodes the fields of a `directory-path-list` rule into a `RuleConfig`,
 /// recording every problem in the reader.
-pub(crate) fn decode_mise_path_list(
+pub(crate) fn decode_directory_path_list(
     reader: &mut Reader,
     object: &Map<String, Value>,
     pointer: &str,
     id: String,
 ) -> RuleConfig {
-    reader.reject_unknown(
-        object,
-        pointer,
-        &["kind", "id", "output", "directories", "header"],
-    );
+    reader.reject_unknown(object, pointer, &["kind", "id", "output", "directories"]);
     let output = repo_path(reader, object, "output", pointer);
     let directories = reader.text_list(object, "directories", pointer);
-    let header = match object.get("header") {
-        None | Some(Value::Null) => None,
-        Some(raw) => Some(reader.value_expr(raw, &format!("{pointer}/header"))),
-    };
-    return RuleConfig::MisePathList {
+    return RuleConfig::DirectoryPathList {
         id,
         output,
         directories,
-        header,
     };
 }
 

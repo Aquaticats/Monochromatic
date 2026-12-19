@@ -1,7 +1,7 @@
 //! Recognizes the processes whose network traffic the wg tools keep outside the tunnel.
 //! This list is owned by the wg packages,
 //! and the toolchain knows nothing about it.
-//! A test reads the root and package `mise.toml` tasks,
+//! A test reads the root and package `BUILD` targets,
 //! the `chromapm` verb grammar
 //! and the launcher script,
 //! and fails when this list falls behind or names something that no longer exists.
@@ -14,20 +14,20 @@ use std::path::{
     PathBuf,
 };
 
-/// `mise` task names that fetch from the network.
-/// The `:global` forms and the aliases that run a fetching task are listed too.
-/// The tasks `chromapm:list`,
-/// `chromapm:list:global` and `chromapm:lock:check` stay off the list:
+/// Root Pants target addresses that fetch from the network.
+/// The `.global` forms and the targets that delegate to a fetching target are listed too.
+/// The targets `//:chromapm.list`,
+/// `//:chromapm.list.global` and `//:chromapm.lock.check` stay off the list:
 /// they read the lock and the file system and open no connection.
-pub const MISE_TASKS: &[&str] = &[
-    "chromapm:update",
-    "chromapm:update:global",
-    "chromapm:install",
-    "chromapm:install:global",
-    "chromapm:outdated",
-    "chromapm:outdated:global",
-    "bootstrap",
-    "prepare:android",
+pub const PANTS_TARGETS: &[&str] = &[
+    "//:chromapm.update",
+    "//:chromapm.update.global",
+    "//:chromapm.install",
+    "//:chromapm.install.global",
+    "//:chromapm.outdated",
+    "//:chromapm.outdated.global",
+    "//:bootstrap",
+    "//:prepare.android",
 ];
 
 /// `chromapm` verbs that fetch from the network,
@@ -36,11 +36,11 @@ pub const MISE_TASKS: &[&str] = &[
 /// and pnpm's own aliases of `update`.
 pub const CHROMAPM_VERBS: &[&str] = &["install", "i", "add", "update", "up", "upgrade", "outdated"];
 
-/// Path tails of the TypeScript launcher that every root `chromapm:*` task runs to find or download `chromapm`:
+/// Path tails of the TypeScript launcher that every root `chromapm.*` target runs to find or download `chromapm`:
 /// the source,
-/// and the built entry that the tasks prefer when it exists.
+/// and the built entry that the targets prefer when it exists.
 /// Run directly,
-/// outside `mise`,
+/// outside Pants,
 /// it downloads the locked archive before any `chromapm` process exists.
 pub const TOOLCHAIN_SCRIPT_TAILS: &[&str] = &[
     "/monorepo-task/core-exec/src/chromapm.ts",
@@ -55,8 +55,8 @@ pub const PI_CLI_TAIL: &str = "/pi-coding-agent/dist/bundle/cli.js";
 /// Why a process is kept outside the tunnel.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum MatchReason {
-    /// A `mise run` of a fetching toolchain task.
-    MiseTask,
+    /// A Pants run of a fetching toolchain target.
+    PantsTask,
     /// A `chromapm` fetching verb.
     ChromapmVerb,
     /// The TypeScript `chromapm` launcher run by `node`.
@@ -74,7 +74,7 @@ impl MatchReason {
     /// Plain wording for log lines.
     pub fn describe(self) -> &'static str {
         return match self {
-            MatchReason::MiseTask => "a mise toolchain task that fetches from the network",
+            MatchReason::PantsTask => "a Pants toolchain target that fetches from the network",
             MatchReason::ChromapmVerb => "a chromapm command that fetches from the network",
             MatchReason::ToolchainScript => {
                 "the TypeScript chromapm launcher, which downloads from the network"
@@ -91,7 +91,7 @@ impl MatchReason {
     /// where the long wording above would push the origin off the line.
     pub fn method_label(self) -> &'static str {
         return match self {
-            MatchReason::MiseTask => "a mise task that fetches from the network",
+            MatchReason::PantsTask => "a Pants target that fetches from the network",
             MatchReason::ChromapmVerb => "a chromapm command that fetches from the network",
             MatchReason::ToolchainScript => "the TypeScript chromapm launcher",
             MatchReason::ToolchainPath => "a program under the toolchain install roots",
@@ -228,8 +228,8 @@ pub fn classify(
     if is_under_any(exe, install_roots) {
         return Some(MatchReason::ToolchainPath);
     }
-    if is_program(exe, "mise") && has_argument_in(args, MISE_TASKS) {
-        return Some(MatchReason::MiseTask);
+    if is_program(exe, "pants") && has_argument_in(args, PANTS_TARGETS) {
+        return Some(MatchReason::PantsTask);
     }
     if is_program(exe, "chromapm") && first_word_in(args, CHROMAPM_VERBS) {
         return Some(MatchReason::ChromapmVerb);

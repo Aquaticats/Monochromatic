@@ -51,48 +51,6 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
-## Shall `file-enforcer watch` run as a service at login, waiting until Pants is done (written 2026-12-19T08:35:00-05:00)
-
-The owner's answer of 2026-12-16 was "At session start for now.
-file-enforcer should have a watch mode - we'll enable it and run it as a service at login once we are more confident in it."
-(`doc/decision/owner-answers-of-2026-12-15-the-backup-client-dead-issues-the-documentation-pass-the-watcher-fix-and-a-cpu-sign.md`,
-section "Generated files are brought up to date at session start for now").
-That record named two things standing before the service:
-a half-saved source emptied the copies for a moment,
-and a merge conflict copied its markers into them.
-The second overnight trial,
-recorded in `package/file-enforcer/core-rust/README.md`,
-section "Running watch all day",
-met both every hour for 18 hours and saw neither,
-with 0 faults in 209 rounds.
-The question is whether to start `file-enforcer watch` over the main checkout as a user service at login now,
-or to keep session start only.
-Pants is the priority,
-so it is asked when the last step of `doc/planning/the-end-of-task-run.md` lands.
-
-## Eight design choices for the end of Mise, waiting until Pants is done (written 2026-12-18T23:07:00-05:00)
-
-`doc/planning/the-end-of-mise.md`,
-section `Open questions`,
-asks eight choices,
-each with its options,
-their pros and cons,
-a ranking and a recommended first option:
-which program injects the repository environment,
-whether shell directory-entry activation stays,
-how secrets reach children and output,
-where the age identity lives,
-what replaces `mise.toml` as the task source,
-what happens to the owner's Mac,
-what happens to paused packages,
-historical records and fixtures,
-and what proves a task after `mise.toml` is gone.
-The owner put the rest of Mise after Pants ("Migrate now";
-the rest of Mise "After Pants"),
-so these wait and are asked once the last package is on Pants;
-the plan's section `When the old issues may start` names the gate that releases the hold on the old issues.
-Write an answer under the plan's question to give it sooner.
-
 ## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
 
 Nothing waits for this,

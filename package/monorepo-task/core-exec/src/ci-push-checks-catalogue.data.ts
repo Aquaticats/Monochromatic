@@ -393,7 +393,7 @@ const QUICK_CHECKS: readonly PushCheck[] = [
     tier: 'quick',
     platform: 'linux',
     job: 'oxlint-packages',
-    marker: `${MARKER_MASTHEAD}-oxlint-packages-v3`,
+    marker: `${MARKER_MASTHEAD}-oxlint-packages-v4`,
     reads: [
       'package/',
     ],

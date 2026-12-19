@@ -4,7 +4,7 @@ import {
 } from '@monochromatic-dev/config-rolldown/.node.ts';
 
 /**
- Node-side rolldown build for the Pants BUILD-file generator.
+ Node-side rolldown build for the sandbox dependency manifest tool.
 
  The command line entry and the library surface land under `dist/final/node/`
  as `.mjs`, preserving the shebang on the command line entry. Node runs the

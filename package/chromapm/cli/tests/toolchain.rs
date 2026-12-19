@@ -379,6 +379,27 @@ fn text(bytes: &[u8]) -> String {
     return String::from_utf8_lossy(bytes).to_string();
 }
 
+/// What:
+/// The test build's `test-seams` feature,
+/// which the controls of this file need to hand the built program a process table
+/// of their own.
+/// Why:
+/// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
+/// and a test build without the feature ignores that variable and reads `/proc` again,
+/// so the line it says counts whichever processes this account happens to be running (issue 7030).
+/// The crate's dev-dependency on itself enables the feature for every test build Cargo makes;
+/// this control fails if that dev-dependency is dropped,
+/// before a machine with an unreadable process turns a control of the prune red.
+#[test]
+fn the_test_build_enables_the_process_table_seam() {
+    let seam_enabled: bool = cfg!(feature = "test-seams");
+    assert!(
+        seam_enabled,
+        "the test build has no `test-seams` feature, so the controls here hand the built program a table it ignores \
+         and read /proc instead: keep the crate's dev-dependency on itself with `features = [\"test-seams\"]`"
+    );
+}
+
 #[test]
 fn lock_check_refuses_a_lock_without_a_digest_and_passes_once_it_is_signed() {
     let fixture = Fixture::new();

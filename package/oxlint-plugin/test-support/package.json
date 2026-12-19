@@ -1,6 +1,6 @@
 {
   "name": "@monochromatic-dev/oxlint-plugin-test-support",
-  "version": "0.0.59",
+  "version": "0.0.62",
   "private": true,
   "type": "module",
   "description": "Dev-only shared test harness helpers for Monochromatic oxlint plugin fixtures.",
@@ -20,6 +20,11 @@
     "src",
     "LICENSES"
   ],
+  "pants": {
+    "inputs": [
+      "package/test-fixture/oxlint-tsdoc"
+    ]
+  },
   "exports": {
     ".": {
       "types": "./dist/final/node/index.d.mts",

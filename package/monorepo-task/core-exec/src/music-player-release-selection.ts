@@ -109,7 +109,7 @@ export const SHARED_INPUTS: readonly SharedInput[] = [
   {
     path: 'package/monorepo-task/',
     match: 'folder',
-    reason: "the task CLI every job runs this repository's tasks with",
+    reason: 'the release programs and task tooling every job runs',
   },
 ];
 

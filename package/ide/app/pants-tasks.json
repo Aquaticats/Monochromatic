@@ -1,4 +1,5 @@
 {
+  "inputs": ["rustfmt.toml"],
   "tasks": {
     "image:release": {
       "env": ["IDE_RELEASE", "IDE_CONTAINER_CPUS", "IDE_CONTAINER_MEMORY", "CONTAINER_LIMIT_DISK_WEIGHT"]
