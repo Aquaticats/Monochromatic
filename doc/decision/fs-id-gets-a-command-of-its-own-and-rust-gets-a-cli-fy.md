@@ -143,10 +143,20 @@ the owner answered the questions of
     `rustdoc-types` has to match the format version of the nightly rustdoc it reads,
     and both crates enter `rust-catalog.toml` through the repository's dependency vetting.
 
-## What is not decided
+## Building it
 
-Whether to start building the Rust `cli-fy` with these answers,
-which the owner is asked next.
+Asked whether to start building with these answers,
+the owner chose "Build now (Recommended)",
+whose text read:
+"A Pi writer builds package/fy/cli-rust in its own worktree from the proposal plus your answers,
+prototyping the Tokio detection first and showing each test fails when its code is broken;
+it also brings the proposal in line with your answers.
+A Claude Sonnet reviewer reads it before I merge."
+It is built in pieces,
+each run short enough to finish:
+first the plain-word call end to end,
+then `--expr` and async functions,
+then `--list`.
 
 ## Who did what
 
