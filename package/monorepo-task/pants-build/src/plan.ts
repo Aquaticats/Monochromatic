@@ -452,6 +452,30 @@ const HOST_SESSION_ENV_NAMES = [
 ];
 
 /**
+ Host display terminal programs whose declared use needs the host session
+ variables, even when the task body names none of them.
+ */
+const HOST_DISPLAY_TERMINAL_PROGRAMS = new Set([
+  'odytty',
+]);
+
+/**
+ Whether declared host programs include a display terminal.
+
+ @param commands - declared host program names
+
+ @returns true when one is a known display terminal
+ */
+function declaresDisplayTerminal(commands: ReadonlySet<string>,): boolean {
+  for (const command of commands) {
+    if (HOST_DISPLAY_TERMINAL_PROGRAMS.has(command,)) {
+      return true;
+    }
+  }
+  return false;
+}
+
+/**
  User home configuration folders copied into a target that reads or writes them.
  */
 const HOST_HOME_ENV_NAMES = [
@@ -1195,7 +1219,8 @@ function hostSignalsOf({
    */
   const isWayland = nameLower.includes('wayland',)
     || allText.includes('WAYLAND_DISPLAY',)
-    || allText.includes('XDG_SESSION_TYPE',);
+    || allText.includes('XDG_SESSION_TYPE',)
+    || declaresDisplayTerminal(declared,);
   /**
    Whether the task is an Android or Java Gradle task.
    */

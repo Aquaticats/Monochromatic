@@ -20,6 +20,16 @@
   "pi": {
     "extensions": ["./dist/final/node/index.mjs"]
   },
+  "pants": {
+    "tasks": {
+      "verify:terminal": {
+        "binaries": ["odytty"]
+      },
+      "verify:terminal:run": {
+        "binaries": ["odytty"]
+      }
+    }
+  },
   "files": [
     "dist/final",
     "src"

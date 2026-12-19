@@ -839,6 +839,38 @@ run = "node plain.ts"
           },
         },),
         it({
+          name: 'passes the host session environment to a task that declares a display terminal',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/terminal/package.json', JSON.stringify({
+              name: '@demo/terminal',
+              pants: {
+                tasks: {
+                  'verify:terminal': { binaries: ['odytty',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/terminal/mise.toml', `
+[tasks."verify:terminal"]
+run = "node verify.js"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/terminal\0verify:terminal',);
+            expect(plan?.extraEnvNames,).toEqual([
+              'DBUS_SESSION_BUS_ADDRESS',
+              'DISPLAY',
+              'WAYLAND_DISPLAY',
+              'XDG_CURRENT_DESKTOP',
+              'XDG_RUNTIME_DIR',
+              'XDG_SESSION_TYPE',
+            ],);
+            const text = generation.files.get('package/demo/terminal/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="verify.terminal"',),) ?? '';
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).toContain('"WAYLAND_DISPLAY"',);
+          },
+        },),
+        it({
           name: 'ignores host programs named only in inline TypeScript comments',
           fn: async () => {
             const fixture = await makeFixture();

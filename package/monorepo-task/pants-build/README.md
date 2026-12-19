@@ -444,14 +444,13 @@ In a container with no desktop both arms fail fast or both time out,
 so the comparison matches there while a desktop run differs.
 
 Declaring `binaries: ["odytty"]` under `pants.tasks` makes the target a host
-tool in the workspace and adds the system binary,
-but it does not add the session variables,
-because the generator adds them only for a task whose name or body names
-Wayland (`package/monorepo-task/pants-build/src/plan.ts`,
-`isWayland`).
-Passing these tasks requires a generator change:
-copy the host session variables for a declared display terminal,
-or add a package declaration that names the variables to pass.
+tool in the workspace,
+adds the system binary,
+and copies the six host session variables,
+because a declared display terminal marks the task as a Wayland task in
+`package/monorepo-task/pants-build/src/plan.ts`.
+`package/pi-plugin/ask-user-question` declares `odytty` for `verify:terminal`
+and `verify:terminal:run`.
 
 ## Which generated files are committed
 
