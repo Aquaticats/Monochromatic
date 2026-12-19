@@ -825,7 +825,7 @@ No report,
 comment or patch is filed.
 `.out-of-scope/` holds no entry for pressure-vessel or Steam,
 so the decision rests on the six constraints.
-The draft below is kept as an auditable record and marked "do not file as-is".
+The draft under "Draft issue, do not file as-is" is kept as an auditable record and marked "do not file as-is".
 
 ### Duplicate and work-in-progress searches
 
@@ -894,7 +894,7 @@ and this record makes no recommendation.
 ### Readiness check
 
 Not run for filing because constraint 1 fails.
-Checked and recorded above:
+Checked and recorded in this record:
 source trace,
 tracker duplicate and in-progress searches,
 and the contribution policy.

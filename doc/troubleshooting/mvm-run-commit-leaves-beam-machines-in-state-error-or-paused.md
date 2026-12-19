@@ -374,7 +374,7 @@ not the error-state record.
   `Error: concurrency_limit_reached: cpu quota exceeded` of 2026-12-17 in
   [what the Beam backend learns from Beam](../../package/mvm/cli/doc/what-the-beam-backend-learns-from-beam.md).
 - No real Beam machine was made for this verification or for the fix.
-  Every command below ran against the hand-written stand-in
+  Every command in this verification ran against the hand-written stand-in
   `package/mvm/cli/src/backend/beam/fixture.beam-cli-stand-in.ts`,
   which reaches no provider and is not a capture of a provider answer
   (`fixture.beam-cli-stand-in.ts:1-15`).
@@ -693,7 +693,7 @@ Recorded on 2026-12-18 against the installed `beam-client` 0.2.245 and
   no triage or trust-list automation was found.
 - Duplicate,
   work-in-progress and trust-system searches:
-  run on 2026-12-18 as recorded above.
+  run on 2026-12-18 as recorded under "Readiness check".
 - Draft reproduction:
   not run,
   because no upstream draft exists.

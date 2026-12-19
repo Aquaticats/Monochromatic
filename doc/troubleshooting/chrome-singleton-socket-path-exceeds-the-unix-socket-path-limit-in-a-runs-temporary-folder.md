@@ -434,7 +434,7 @@ not a recommendation to file.
 5.  Duplicate,
     work-in-progress,
     and trust searches on the day:
-    duplicate and work-in-progress searches are the list above;
+    duplicate and work-in-progress searches are the list under "Searches on 2026-12-18";
     trust-system search was not run.
 6.  The draft's own reproduction:
     the container harness under "Verification" was run exactly as written on 2026-12-18,

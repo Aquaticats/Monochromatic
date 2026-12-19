@@ -483,7 +483,7 @@ mise run //package/mvm/cli:run -- --backend libvirt exec qemu-ga-ne-a -- 'C:\qa-
 mise run //package/mvm/cli:run -- --backend libvirt exec qemu-ga-ne-a -- 'C:\mvm\qemu-ga.exe -V'
 ```
 
-Each command above was wrapped in `systemd-run --user --scope --slice=agent-work.slice` with CPU,
+Each command in the ReactOS run harness was wrapped in `systemd-run --user --scope --slice=agent-work.slice` with CPU,
 memory and task limits during this session,
 per the host rules.
 The failing command exited 128 with no output under the template's error mode 2.

@@ -280,7 +280,7 @@ The hard tail runs `catalog:tighten` and then `sync:files`
 The catalog sync reports an issue when a workspace dependency has no catalog entry
 and writes nothing on that error (`package/dependency-catalog/core-native/src/sync.rs:311-316`,
 `package/file-enforcer/cli/src/kind_rust_catalog.rs:257-263`).
-That produced the `catalog-sync-failed` line above at 06:26:01Z.
+That produced a `catalog-sync-failed` line at 06:26:01Z.
 The step is hard,
 so `runSteps` restores every snapshot file for the group:
 
