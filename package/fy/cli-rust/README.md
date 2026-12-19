@@ -7,6 +7,7 @@ It is the Rust counterpart of [`cli-fy`](../cli/README.md).
 The plain-word call,
 the `--expr` expression form,
 and `--list` are built.
+Both call forms await a future before printing its value.
 
 ## Use
 
@@ -115,9 +116,9 @@ because the compiler still resolves it.
 Unsafe functions and names needing raw-identifier syntax are left out,
 because the plain-word call cannot reach them.
 The list still includes `async fn`,
-generic and `impl Trait` functions,
-though the current plain-word call cannot call generic or `impl Trait` functions
-and awaits the later async piece for `async fn`.
+generic and `impl Trait` functions.
+A call awaits an `async fn` future;
+the plain-word call still cannot call generic or `impl Trait` functions.
 
 `--list` checks the crate's `Cargo.lock` before creating any target folder entry.
 A missing or stale lock exits nonzero with the same message and fix the call path gives.
@@ -238,7 +239,8 @@ and a returned `Result::Err` prints on standard error and exits nonzero in the s
   is not a single expression;
   wrap it in a braced block expression such as `{ if cond { ... } 5 }`.
 - The called crate's own dependencies are not nameable unless the crate re-exports them;
-  the generated program depends only on the called crate and `std`.
+  the generated program depends only on the called crate and `std`,
+  plus Tokio at the called crate's locked version when the crate declares a direct normal Tokio dependency.
 - The generated Cargo script uses Rust edition 2024.
 - A returned value needs `Display` or `Debug`;
   a type with neither gives a compiler error about a missing printing method,
@@ -247,6 +249,36 @@ and a returned `Result::Err` prints on standard error and exits nonzero in the s
   `<target_directory>/rust-cli-fy/<hash>/rust_cli_fy_call_<hash>.rs`.
   Each new expression rewrites that single per-crate program and relinks its binary;
   a repeated expression reuses the build only when it was the last call on that crate.
+
+### Async functions
+
+Both the plain-word call and `--expr` await a returned future before printing its value:
+a call whose value implements `std::future::Future` is polled to completion,
+and its output goes to the same `Display`/`Debug` and `Result` handling.
+A value that is not a future prints directly.
+
+A runtime is chosen from the called crate's own manifest.
+When the crate declares a direct normal dependency named `tokio`,
+the generated program adds `tokio` with `default-features = false`,
+the `rt` feature only,
+and the exact version pinned in the crate's `Cargo.lock`,
+then awaits the future on a current-thread Tokio runtime with `enable_all`.
+Tokio's `rt` feature adds no dependency entry,
+so the copied lock and `--locked` build still hold.
+A crate with no direct normal Tokio dependency gets a small standard-library `block_on` and no new dependency.
+A Tokio dev or build dependency does not select the Tokio runtime,
+and a transitive Tokio dependency does not either,
+because only a direct normal dependency means the library itself chose Tokio.
+
+A function that is not async runs outside any runtime:
+in a crate that uses Tokio,
+`tokio::runtime::Handle::try_current()` fails inside a plain function,
+while an async function sees the runtime that awaits it.
+An async function returning `Result::Err` prints that error on standard error and exits nonzero,
+as a plain `Result::Err` does.
+An expression that returns a future is awaited automatically;
+to use `.await` syntax inside the expression itself,
+write an async block such as `--expr 'async { fetch().await }'`.
 
 ### Output and errors
 
@@ -431,6 +463,35 @@ The scan reads `package/*/*/Cargo.toml` directly without a Git file listing or a
 about 4 ms at the root,
 far below the 160.8 ms the design proposal measured for a search without an index.
 
+### Async call build cost
+
+Measured on 2026-12-19 on this machine with the release binary of this package,
+using fresh copies of two fixture crates for each trial.
+The control was a crate without Tokio whose async function yields once before answering,
+built and run through the standard-library executor.
+The Tokio arm was a crate with a direct normal `tokio` dependency (features `rt` and `time`)
+whose async function awaits a Tokio timer,
+built and run through the locked Tokio runtime.
+Seven trials ran interleaved,
+alternating which arm ran first in each paired trial.
+Each trial used fresh fixture copies,
+so both arms measured a fresh build of the called crate and generated program.
+
+- First call,
+  crate without Tokio (control):
+  median 249.3 ms,
+  range 240.0 to 296.5 ms.
+- First call,
+  crate with Tokio runtime:
+  median 784.1 ms,
+  range 775.3 to 932.0 ms.
+- Ratio of Tokio to control:
+  median 3.17,
+  range 2.74 to 3.74.
+
+The absolute times include the command's Cargo metadata lookup and build overhead on this machine;
+the ratio is the paired comparison (rule `TVC`).
+
 ## Checks
 
 ```text
@@ -493,7 +554,14 @@ a broken rustdoc build,
 a closed output pipe,
 missing and stale locks,
 a stale JSON removed before rustdoc,
-and format-version mismatch at the unit and binary boundaries.
+format-version mismatch at the unit and binary boundaries,
+and the async controls:
+an awaited future without Tokio,
+a Tokio timer and runtime check through the crate's locked Tokio,
+Tokio's feature addition leaving lock entries unchanged,
+a plain function running outside a runtime,
+an awaited `Result` keeping its exit status,
+and a Tokio dev dependency not selecting the Tokio runtime.
 
 ## Status
 
@@ -506,7 +574,9 @@ revised by Pi on 2026-12-19 to answer the gate review of that search;
 revised by Pi on 2026-12-19 to answer the gate review of `--list`;
 the `--expr` form was added by Pi on 2026-12-19,
 revised by Pi on 2026-12-19 to answer its first gate review,
-and revised by Pi on 2026-12-19 to answer its second gate review.
+revised by Pi on 2026-12-19 to answer its second gate review,
+and revised by Pi on 2026-12-19 to await async functions on the standard executor
+or the called crate's locked Tokio.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;
