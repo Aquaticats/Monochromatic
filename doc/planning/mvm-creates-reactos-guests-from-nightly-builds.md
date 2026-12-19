@@ -584,7 +584,9 @@ Filing is the owner's to decide,
 and nothing is posted for the owner.
 After the owner chose "Prepare the strongest",
 three drafts were taken further,
-each with a fix prototype and a reproduction repository in the owner's GitHub account:
+each with a fix prototype and a reproduction repository in the owner's GitHub account,
+and each written in Jira wiki markup,
+which ReactOS Jira renders in place of Markdown:
 
 - SetupAPI's `AddService=,2`:
   ready for the owner to review,
@@ -594,9 +596,9 @@ each with a fix prototype and a reproduction repository in the owner's GitHub ac
   drafted with a public reproduction;
   a run attempting the HAL fix prototype is going.
 - `cmd` `exit /b 7` returning 0:
-  a one-line `cmd.exe` fix was tested in a guest;
-  its reproduction stays private until its nightly CI job gets past setup,
-  and a run finishing it is going.
+  ready for the owner to review,
+  with a one-line `cmd.exe` fix tested in a guest
+  and a public reproduction red on both the nightly and the 0.4.16 release.
 
 The other drafts stay marked not to be filed as written.
 
@@ -611,7 +613,7 @@ The other drafts stay marked not to be filed as written.
 
 ## Next steps
 
-- Finish the CORE-20869 and `cmd` `exit /b` drafts named under "Troubleshooting records",
+- Finish the CORE-20869 draft named under "Troubleshooting records",
   then hand all three to the owner to review and post.
 - Nothing else is planned.
   Deleting `qga.state` at each boot would let a ReactOS guest start again after a forced stop;
