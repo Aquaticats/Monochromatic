@@ -880,7 +880,6 @@ targets.
 The Android package masks its Gradle caches and build outputs and the generated
 `jniLibs` binaries, whose bytes embed the fresh copy root,
 ignores the Gradle build folders and `jniLibs` in `pants.toml`,
-does not load package script commands for an external script path,
 points its detekt input at `app/src` relative to the shared linter project,
 and purges the nested Cargo `opusic-sys` build-script CMake cache when a
 checkout moves.
