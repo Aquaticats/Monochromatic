@@ -1592,6 +1592,12 @@ a rule left out because its Dylint driver is missing where `cargo-dylint` exists
 (`package/linter/monochromatic-lint/src/run_output.rs`),
 and the step treats it as a run it cannot judge.
 
+A run on the main checkout reads whatever other sessions have uncommitted there:
+the whole-tree arm walks the checkout,
+so a page CI names can lint clean here while its edits are in flight.
+To see what CI read,
+read the file at the CI commit with `git show <commit>:<path>`.
+
 ### The Oxlint package check
 
 Status:
