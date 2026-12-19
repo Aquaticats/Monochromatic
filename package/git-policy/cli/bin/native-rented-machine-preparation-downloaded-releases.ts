@@ -322,7 +322,8 @@ export function pantsLinesOf(release: PantsRelease,): readonly string[] {
 
 /**
  The lines that install the environment launcher command pointing at the workspace package built inside the unpacked
- tree.
+ tree. A tree unpacked from the fallback archive carries no `.git` marker, so the command keeps the package bin folders
+ on the search path there instead of asking the launcher to find a repository root it cannot see.
 
  @returns the lines, one step each
 
@@ -335,7 +336,7 @@ export function launcherLinesOf(): readonly string[] {
   return [
     `if test ! -x ${RENTED_LAUNCHER_PATH}; then`,
     '  echo "RENTED-MACHINE: installing the environment launcher"',
-    `  printf '%s\\n' '#!/bin/sh' 'exec node ${RENTED_ENVIRONMENT_LAUNCHER_ENTRY} "$@"' > ${RENTED_LAUNCHER_PATH}`,
+    `  printf '%s\\n' '#!/bin/sh' 'repository=${RENTED_MACHINE_ROOT}/repository' 'if test -e "$repository/.git"; then' '  exec node ${RENTED_ENVIRONMENT_LAUNCHER_ENTRY} "$@"' 'fi' 'PATH="$repository/node_modules/.bin:$PATH" exec "$@"' > ${RENTED_LAUNCHER_PATH}`,
     `  chmod 0755 ${RENTED_LAUNCHER_PATH}`,
     'fi',
   ];
