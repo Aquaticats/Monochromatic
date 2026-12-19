@@ -248,6 +248,14 @@ A task that needs a credential therefore reads it that way where the program can
 and passing a credential's name through a runner is the exception,
 taken only with its reason written beside the declaration.
 
+The owner added:
+"We might also need new packages and whatever."
+So such a fix may add a package,
+for example a shared way for programs to find the project's installed tools without a runner's `PATH`,
+the way `env-local-json/core` is the shared way to read secrets;
+a new package goes under `package/<category>/<name>` as `AGENTS.md` says
+and is placed under Pants from the start.
+
 ## The generated `BUILD` files are committed
 
 Recorded 2026-12-17T19:34:00-05:00,
