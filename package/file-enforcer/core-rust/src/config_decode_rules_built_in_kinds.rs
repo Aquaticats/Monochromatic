@@ -1,11 +1,12 @@
 //! What:
-//!  Decode the eight rule kinds this crate implements itself whose fields fit beside one reader each:
+//!  Decode the nine rule kinds this crate implements itself whose fields fit beside one reader each:
 //! `concat`,
 //! `mode-only`,
 //! `mirror`,
 //! `toml-keys`,
 //! `json-keys`,
 //! `mise-path-list`,
+//! `directory-path-list`,
 //! `split-lines`
 //! and `publish-exports`.
 //! Why:
@@ -25,6 +26,7 @@
 //! function decodeTomlKeys(...): RuleConfig
 //! function decodeJsonKeys(...): RuleConfig
 //! function decodeMisePathList(...): RuleConfig
+//! function decodeDirectoryPathList(...): RuleConfig
 //! ```
 
 /// Imports `is_octal_mode` from `crate::config_decode`.
@@ -37,8 +39,12 @@ use crate::config_decode_rules_path_and_mode_readers::{
     mode_text,
     repo_path,
 };
-/// Imports `TomlBlock` from `crate::config_parts`.
-use crate::config_parts::TomlBlock;
+/// Imports `TomlBlock`,
+/// `ValueExpr` from `crate::config_parts`.
+use crate::config_parts::{
+    TomlBlock,
+    ValueExpr,
+};
 /// Imports `Reader` from `crate::config_reader`.
 use crate::config_reader::Reader;
 /// Imports `RuleConfig` from `crate::config_types`.
@@ -218,7 +224,7 @@ pub(crate) fn decode_mise_path_list(
     );
     let output = repo_path(reader, object, "output", pointer);
     let directories = reader.text_list(object, "directories", pointer);
-    let header = match object.get("header") {
+    let header: Option<ValueExpr> = match object.get("header") {
         None | Some(Value::Null) => None,
         Some(raw) => Some(reader.value_expr(raw, &format!("{pointer}/header"))),
     };
@@ -227,6 +233,24 @@ pub(crate) fn decode_mise_path_list(
         output,
         directories,
         header,
+    };
+}
+
+/// Decodes the fields of a `directory-path-list` rule into a `RuleConfig`,
+/// recording every problem in the reader.
+pub(crate) fn decode_directory_path_list(
+    reader: &mut Reader,
+    object: &Map<String, Value>,
+    pointer: &str,
+    id: String,
+) -> RuleConfig {
+    reader.reject_unknown(object, pointer, &["kind", "id", "output", "directories"]);
+    let output = repo_path(reader, object, "output", pointer);
+    let directories = reader.text_list(object, "directories", pointer);
+    return RuleConfig::DirectoryPathList {
+        id,
+        output,
+        directories,
     };
 }
 

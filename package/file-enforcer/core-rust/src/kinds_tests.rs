@@ -1305,6 +1305,60 @@ fn mise_path_list_escapes_control_characters_and_quotes_in_toml_strings() {
 }
 
 #[test]
+fn directory_path_list_lists_sorted_non_empty_directories_only() {
+    let dir = scratch_dir();
+    write_files(
+        dir.path(),
+        &[
+            ("package/b/c/node_modules/.bin/tool", "x"),
+            ("package/a/c/node_modules/.bin/tool", "x"),
+        ],
+    );
+    fs::create_dir_all(dir.path().join("package/z/c/node_modules/.bin")).expect("empty bin");
+    let config = r##"{"rules": [{"kind": "directory-path-list", "id": "bin", "output": ".cache/package-bin-dirs.json",
+        "directories": ["package/*/*/node_modules/.bin"]}]}"##;
+    let (code1, events1) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code1, 0, "{events1:?}");
+    let text = read_text(dir.path(), ".cache/package-bin-dirs.json");
+    assert_eq!(
+        text,
+        "[\n  \"package/a/c/node_modules/.bin\",\n  \"package/b/c/node_modules/.bin\"\n]\n"
+    );
+}
+
+#[test]
+fn directory_path_list_writes_an_empty_json_array_when_nothing_matches() {
+    let dir = scratch_dir();
+    let config = r##"{"rules": [{"kind": "directory-path-list", "id": "bin", "output": ".cache/package-bin-dirs.json",
+        "directories": ["package/*/*/node_modules/.bin"]}]}"##;
+    let (code, events) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    assert_eq!(
+        read_text(dir.path(), ".cache/package-bin-dirs.json"),
+        "[]\n"
+    );
+}
+
+#[test]
+fn directory_path_list_escapes_control_characters_and_quotes_in_json_strings() {
+    let dir = scratch_dir();
+    let bin_dir = "package/a\u{1}\r\"\\/b/node_modules/.bin";
+    write_files(dir.path(), &[(&format!("{bin_dir}/tool"), "x")]);
+    let config = r##"{"rules": [{"kind": "directory-path-list", "id": "bin", "output": ".cache/package-bin-dirs.json",
+        "directories": ["package/*/*/node_modules/.bin"]}]}"##;
+    let (code, events) = run_config(dir.path(), config, RunMode::Write);
+    assert_eq!(code, 0, "{events:?}");
+    let text = read_text(dir.path(), ".cache/package-bin-dirs.json");
+    assert!(text.contains("\\u0001"), "{text:?}");
+    assert!(text.contains("\\r"), "{text:?}");
+    assert!(text.contains("\\\""), "{text:?}");
+    assert!(text.contains("\\\\"), "{text:?}");
+    let listed: Vec<String> =
+        serde_json::from_str(&text).expect("the generated file is valid JSON");
+    assert_eq!(listed, [bin_dir]);
+}
+
+#[test]
 fn split_lines_splits_overflow_on_paragraph_boundaries_and_prunes_stale_chunks() {
     let dir = scratch_dir();
     let source = concat!(

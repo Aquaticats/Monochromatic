@@ -289,7 +289,7 @@ pub mod scope;
 /// The `list` command.
 pub mod status_cmd;
 
-/// The tool environment (`ANDROID_HOME` and the like) as a generated mise fragment.
+/// The tool environment (`ANDROID_HOME` and the like) as a generated JSON declaration.
 pub mod tool_env;
 
 /// The `install` command.
@@ -696,6 +696,6 @@ mod archive_staging_tests;
 #[cfg(test)]
 mod the_sentences_about_a_killed_install_tests;
 
-/// The unit tests of the tool environment fragment.
+/// The unit tests of the tool environment declaration.
 #[cfg(test)]
 mod tool_env_tests;

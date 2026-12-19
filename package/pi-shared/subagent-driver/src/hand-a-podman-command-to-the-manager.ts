@@ -38,18 +38,9 @@ import {
   spawn,
 } from 'node:child_process';
 import { once } from 'node:events';
-import {
-  access,
-  constants,
-  readFile,
-} from 'node:fs/promises';
-import {
-  dirname,
-  join,
-  resolve,
-} from 'node:path';
+import { readFile, } from 'node:fs/promises';
+import { dirname, } from 'node:path';
 import { randomUUID, } from 'node:crypto';
-import { errorCodeOf, } from './error-code-of.ts';
 import {
   containerNameOf,
   runNameOf,
@@ -68,11 +59,10 @@ import {
 import { refusalOfAPodmanCommandThatReachesOthers, } from './the-containers-a-podman-command-reaches.ts';
 import { PODMAN_GUARD_REFUSAL_EXIT_STATUS, } from './refusal-of-a-podman-command-that-reaches-the-containers-of-others.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
+import { accountPodmanOf, } from './the-account-podman-of-a-run.ts';
+import { runtimeDirectoryTheManagerKeepsItsSocketIn, } from './the-user-manager-this-machine-has.ts';
 
-/**
- The code the operating system gives a path that is not there.
- */
-const MISSING_PATH_CODE = 'ENOENT';
+export * from './the-account-podman-of-a-run.ts';
 
 /**
  How many characters of a fresh identifier the service's name carries, which is enough to tell two of them apart.
@@ -253,91 +243,52 @@ export function handOverOf(request: ContainerServiceRequest,): ContainerHandOver
 }
 
 /**
- Finds the account's own `podman` on a search path, skipping the folder this program's own link is in.
+ Adds the user manager's runtime directory to an environment that lacks one, when the account's standard runtime folder holds
+ the manager's own socket.
 
- Why: the run's `podman` is this program, so a service that searched the run's path would run this program again, which would ask for
- another service from inside a service, for ever.
+ Why: Pants fingerprints a `system_binary` candidate with no `PATH`, `XDG_RUNTIME_DIR` or `DBUS_SESSION_BUS_ADDRESS`, so
+ `systemd-run` would find no manager to ask without the folder its socket lives in.
 
- @param request - the search path to look through, and the folder this program's own link is in
+ @param environment - this program's own environment
 
- @returns the absolute path of the account's `podman`, and the search path without this program's folder
-
- @throws Error when no other `podman` is on the path, naming the path it looked through
-
- @example
- ```ts
- const account = await accountPodmanOf({ path: '/runs/a-1/bin:/usr/bin:/bin', ownFolder: '/runs/a-1/bin', });
- ```
+ @returns that environment, with `XDG_RUNTIME_DIR` added when it names the manager's socket
  */
-export async function accountPodmanOf(request: {
-  /**
-   The search path to look through.
-   */
-  readonly path: string;
-
-  /**
-   The folder this program's own link is in, which is skipped.
-   */
-  readonly ownFolder: string;
-},): Promise<{
-  readonly podman: string;
-  readonly path: string
-}> {
-  /**
-   The search path and the folder to skip, each on its own line.
-   */
-  const {
-    path,
-    ownFolder,
-  } = request;
-  /**
-   The folders of the search path, without the one holding this program.
-   */
-  const folders = path.split(':',)
-    .filter(function isNotOurs(folder,) {
-      return (folder !== '') && (resolve(folder,) !== resolve(ownFolder,));
-    },);
-  /**
-   Each candidate, and whether it is an executable.
-   */
-  const checked = await Promise.all(folders.map(async function isExecutable(folder,) {
-    /**
-     A candidate this folder holds.
-     */
-    const candidate = join(
-      folder,
-      'podman',
-    );
-    try {
-      await access(
-        candidate,
-        constants.X_OK,
-      );
-      return candidate;
-    }
-    catch (error) {
-      // A folder without a podman is what the search is looking past; any other failure would hide what it meant to check.
-      if (errorCodeOf(error,) !== MISSING_PATH_CODE) {
-        throw error;
-      }
-      return '';
-    }
-  },),);
-  /**
-   The first candidate that is there.
-   */
-  const found = checked.find(function isThere(candidate,) {
-    return candidate !== '';
-  },);
-  if (found !== undefined) {
-    return {
-      podman: found,
-      path: folders.join(':',),
-    };
+async function managerEnvironmentOf({ environment }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): Promise<Readonly<NodeJS.ProcessEnv>> {
+  if ((environment.XDG_RUNTIME_DIR !== undefined) && (environment.XDG_RUNTIME_DIR !== '')) {
+    return environment;
   }
-  throw new Error(
-    `no podman of the account's own is on the search path ${folders.join(':',)}, so this program cannot hand the run's command to it: install podman, or put its folder on the path this run's unit gets.`,
-  );
+  /**
+   What the account manager's standard runtime folder holds.
+   */
+  const standard = await runtimeDirectoryTheManagerKeepsItsSocketIn({
+    runtimeDirectory: `/run/user/${String(process.geteuid?.() ?? 0,)}`,
+  },);
+  if (standard.runtimeDirectory === undefined) {
+    return environment;
+  }
+  return {
+    ...environment,
+    XDG_RUNTIME_DIR: standard.runtimeDirectory,
+  };
+}
+
+/**
+ Turns the environment a child program is started with into its string map, leaving out an empty `PATH` so the operating
+ system's default search can find the manager's own `systemd-run`.
+
+ @param environment - this program's own environment
+
+ @returns the child's environment variables
+ */
+function childEnvironmentOf({ environment }: { readonly environment: Readonly<NodeJS.ProcessEnv> },): Record<string, string> {
+  /**
+   Every set variable, without an empty `PATH`.
+   */
+  const strings = stringsOfEnvironment({ environment, },);
+  if (strings.PATH === '') {
+    delete strings.PATH;
+  }
+  return strings;
 }
 
 /**
@@ -396,10 +347,15 @@ export async function handTheCommandToTheManager(request: {
       NAME_IDENTIFIER_CHARACTERS,
     )}`;
   /**
+   The environment the manager is asked with, carrying `XDG_RUNTIME_DIR` when the account's standard runtime folder holds its
+   socket.
+   */
+  const managerEnvironment = await managerEnvironmentOf({ environment: request.environment, },);
+  /**
    The account's own `podman`, and the search path that finds it rather than this program.
    */
   const account = await accountPodmanOf({
-    path: request.environment
+    path: managerEnvironment
       .PATH
       ?? '',
     ownFolder: dirname(process.argv[1] ?? '',),
@@ -428,7 +384,7 @@ export async function handTheCommandToTheManager(request: {
         // The listing needs no worktree, and a Podman whose pause process cannot see a worktree mounted later still answers ps.
         workingFolder: '/',
         environment: {
-          ...request.environment,
+          ...managerEnvironment,
           PATH: account.path,
         },
         unitName: queryUnitName,
@@ -437,7 +393,7 @@ export async function handTheCommandToTheManager(request: {
       return runCommandWithChildProcess({
         command: queryHandOver.command,
         words: queryHandOver.words,
-        environment: stringsOfEnvironment({ environment: request.environment, },),
+        environment: childEnvironmentOf({ environment: managerEnvironment, },),
       },);
     },
   },);
@@ -456,7 +412,7 @@ export async function handTheCommandToTheManager(request: {
     words: request.words,
     workingFolder: request.workingFolder,
     environment: {
-      ...request.environment,
+      ...managerEnvironment,
       PATH: account.path,
     },
     unitName,
@@ -470,7 +426,7 @@ export async function handTheCommandToTheManager(request: {
     [...handOver.words,],
     {
       stdio: 'inherit',
-      env: stringsOfEnvironment({ environment: request.environment, },),
+      env: childEnvironmentOf({ environment: managerEnvironment, },),
     },
   );
   // The manager is asked once; a question that never answers is not retried here, because the run's unit bounds this program.
