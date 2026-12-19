@@ -1,3 +1,4 @@
+import { join, } from 'node:path';
 import { NO_OPTIONAL_READS, } from './optional-source-reports.ts';
 import { surveySources, } from './survey.ts';
 import { resolvePaths, } from '../paths.ts';
@@ -14,7 +15,13 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import type { SourceReport, } from '../types.ts';
+
+/**
+ Fixture state folder the source survey controls resolve paths in.
+ */
+const FIXTURE_STATE_DIR = join(scratchRoot(), 'hardware-error-watch-state',);
 
 /**
  A machine whose account may read every counter but not the kernel's buffer or the firmware error tables, and
@@ -121,7 +128,7 @@ await describe({
       name: 'names a source the unit gave a command for and that answered as read, not as not given',
       fn: async function answered() {
         const reports = await reportsFor({
-          stateDir: '/home/user/.local/state/hardware-error-watch',
+          stateDir: FIXTURE_STATE_DIR,
           optional: {
             'kernel-buffer': found({ answered: true, findings: [], },),
             'drive-error-log': found({ answered: true, findings: [], },),
@@ -142,7 +149,7 @@ await describe({
       name: 'names a source whose command failed as failed, with what the command said, and never as not given',
       fn: async function failed() {
         const reports = await reportsFor({
-          stateDir: '/home/user/.local/state/hardware-error-watch',
+          stateDir: FIXTURE_STATE_DIR,
           optional: {
             'kernel-buffer': found({
               answered: false,
@@ -171,7 +178,7 @@ await describe({
       name: 'names a source nothing was given for as not given, and says what would give it',
       fn: async function notGiven() {
         const reports = await reportsFor({
-          stateDir: '/home/user/.local/state/hardware-error-watch',
+          stateDir: FIXTURE_STATE_DIR,
           optional: NO_OPTIONAL_READS,
         },);
         for (const id of [

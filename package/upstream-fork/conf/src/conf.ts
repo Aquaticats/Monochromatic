@@ -77,7 +77,7 @@ import type { Options, } from './options.ts';
  
  @example
  ```ts
- resolveConfigPath(prepared); // => '/home/me/.config/foo-nodejs/config.json'
+ resolveConfigPath(prepared); // => '~/.config/foo-nodejs/config.json'
  ```
  */
 function resolveConfigPath<T extends Record<string, unknown>>(options: PreparedOptions<T>,): string {

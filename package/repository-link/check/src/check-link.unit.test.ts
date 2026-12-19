@@ -25,7 +25,7 @@ import { join, } from 'node:path';
 import { fileURLToPath, } from 'node:url';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
-const LINK = '/home/u/Monochromatic';
+const LINK = '/srv/u/Monochromatic';
 const ROOT = '/mnt/860/repository/Monochromatic';
 const MOUNT = '/mnt/860';
 

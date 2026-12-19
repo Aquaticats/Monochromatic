@@ -404,7 +404,7 @@ export async function pantsdIsBusy({
 
  @example
  ```ts
- await readCheckout({ procRoot: '/proc', pid: 33, }); // '/home/user/Monochromatic'
+ await readCheckout({ procRoot: '/proc', pid: 33, }); // '~/Monochromatic'
  ```
  */
 async function readCheckout({

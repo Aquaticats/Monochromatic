@@ -11,7 +11,7 @@
 ## What you are picking up
 
 The package `package/dev-script/deps-cube/` is being built per the approved plan at
-`/home/user/.claude/plans/make-a-new-workspace-serialized-puppy.md`.
+`~/.claude/plans/make-a-new-workspace-serialized-puppy.md`.
 Read that plan first;
 it has the full design,
 the dimension mapping,

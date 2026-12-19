@@ -50,7 +50,7 @@ const EXPOSURE_DIRECTORIES: ReadonlySet<string> = new Set([
 
  @example
  ```ts
- coversInstallRoot({ path: '/home/me/.local/share/monochromatic-dev/toolchain/bin/pnpm', dataHomes: ['/home/me/.local/share',] });
+ coversInstallRoot({ path: '/srv/me/.local/share/monochromatic-dev/toolchain/bin/pnpm', dataHomes: ['/srv/me/.local/share',] });
  ```
  */
 export function coversInstallRoot(
@@ -81,7 +81,7 @@ export function coversInstallRoot(
 
  @example
  ```ts
- coversExposureLink({ path: '/home/me/repo/.cache/chromapm-bin/node', repositoryRoots: ['/home/me/repo',] });
+ coversExposureLink({ path: '/srv/me/repo/.cache/chromapm-bin/node', repositoryRoots: ['/srv/me/repo',] });
  ```
  */
 export function coversExposureLink(
@@ -132,7 +132,7 @@ export function coversExposureLink(
 
  @example
  ```ts
- coversRustTool({ path: '/home/me/.cargo/bin/rustup', cargoHomes: ['/home/me/.cargo',], rustupHomes: [] });
+ coversRustTool({ path: '/srv/me/.cargo/bin/rustup', cargoHomes: ['/srv/me/.cargo',], rustupHomes: [] });
  ```
  */
 export function coversRustTool(

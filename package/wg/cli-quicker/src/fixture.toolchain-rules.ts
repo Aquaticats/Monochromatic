@@ -23,11 +23,11 @@ import {
 } from '../dist/final/node/opensnitch-toolchain-rule-patterns.mjs';
 
 /**
- Host alias the real machine uses for homes.
+ Fixture alias pair standing for the two spellings of a home folder.
  */
 export const HOME_ALIAS: readonly PathAliasPair[] = [[
-  '/home',
-  '/var/home',
+  '/srv',
+  '/mnt/srv',
 ],];
 
 /**
@@ -35,19 +35,19 @@ export const HOME_ALIAS: readonly PathAliasPair[] = [[
  */
 export const ROOTS: ToolchainRuleRoots = {
   dataHomes: pathSpellings({
-    path: '/var/home/tester/.local/share',
+    path: '/mnt/srv/tester/.local/share',
     aliasPairs: HOME_ALIAS,
   },),
   cargoHomes: pathSpellings({
-    path: '/var/home/tester/.cargo',
+    path: '/mnt/srv/tester/.cargo',
     aliasPairs: HOME_ALIAS,
   },),
   rustupHomes: pathSpellings({
-    path: '/var/home/tester/.rustup',
+    path: '/mnt/srv/tester/.rustup',
     aliasPairs: HOME_ALIAS,
   },),
   repositoryRoots: pathSpellings({
-    path: '/var/home/tester/Monochromatic',
+    path: '/mnt/srv/tester/Monochromatic',
     aliasPairs: HOME_ALIAS,
   },),
 };

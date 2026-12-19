@@ -560,6 +560,58 @@ await describe({
             expect(planning.retirements,).toEqual([],);
           },
         },),
+        it({
+          name: 'plans no retirement for the Vercel Token Pass featured catalog',
+          fn: async function runVercelTokenPassProtected() {
+            /**
+             Planning over the rolling alias and both dated DeepSeek snapshots
+             of the Vercel Token Pass provider.
+             */
+            const planning = planProviderFilters({
+              read: readOf({
+                chat: [
+                  chatModel({
+                    provider: 'vercel-token-pass',
+                    id: 'deepseek/deepseek-v4.1-flash',
+                    api: 'anthropic-messages',
+                  },),
+                  chatModel({
+                    provider: 'vercel-token-pass',
+                    id: 'deepseek/deepseek-v4.1-flash-1017',
+                    api: 'anthropic-messages',
+                  },),
+                  chatModel({
+                    provider: 'vercel-token-pass',
+                    id: 'deepseek/deepseek-v4.1-flash-1214',
+                    api: 'anthropic-messages',
+                  },),
+                  chatModel({
+                    provider: 'openrouter',
+                    id: 'deepseek/deepseek-v4.1-flash',
+                    api: 'anthropic-messages',
+                  },),
+                  chatModel({
+                    provider: 'openrouter',
+                    id: 'deepseek/deepseek-v4.1-flash-1017',
+                    api: 'anthropic-messages',
+                  },),
+                ],
+                configs: { openrouter: {}, },
+              },),
+            },);
+            expect(planning.plans.map(function providerOf(plan,) {
+              return plan.provider;
+            },),)
+              .toEqual(['openrouter',],);
+            expect(planning.retirements,)
+              .toEqual([{
+                provider: 'openrouter',
+                api: 'anthropic-messages',
+                retiredId: 'deepseek/deepseek-v4.1-flash-1017',
+                keeperId: 'deepseek/deepseek-v4.1-flash',
+              },],);
+          },
+        },),
       ],
     },),
     describe({

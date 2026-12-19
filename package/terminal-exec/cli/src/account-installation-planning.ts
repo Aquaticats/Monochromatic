@@ -279,7 +279,7 @@ export async function planAccountLink({
 
  @example
  ```ts
- await reachesSameFile({ linkPath: '/home/example/.local/bin/xdg-terminal-exec', expectedTarget: '/home/example/.local/bin/.terminal-launches/index.mjs' });
+ await reachesSameFile({ linkPath: '~/.local/bin/xdg-terminal-exec', expectedTarget: '~/.local/bin/.terminal-launches/index.mjs' });
  ```
  */
 async function reachesSameFile({
