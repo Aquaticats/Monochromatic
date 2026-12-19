@@ -197,7 +197,9 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   because `:build_outputs` must see build outputs;
   `.*`,
   `node_modules/`,
-  `target/` and the retired package folders stay ignored.
+  `target/` and the retired package folders stay ignored,
+  except a dot directory a `pants.inputs` entry needs,
+  which `pants.toml` re-includes with a `!` pattern.
 - Workspace dependency entries include `package.json` workspace links and
   Cargo `path` dependencies;
   a change to a dependency package invalidates both
@@ -213,6 +215,12 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
   sandboxed tasks depend on them,
   and workspace tasks invalidate on
   them.
+  A declared input under a dot directory reaches Pants only when `pants.toml`
+  re-includes that directory in `pants_ignore`,
+  because the `.*/` entry ignores every dot directory;
+  `package/mutation-test/cli-cargo-mutants` declares
+  `package/forbidden-strings/core/.cargo/mutants.toml`
+  this way.
   A declared path outside the tracked tree is kept as an explicit ignored
   runtime input,
   as a file or as a folder when its declaration ends with a
