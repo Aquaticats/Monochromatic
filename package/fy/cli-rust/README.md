@@ -501,26 +501,26 @@ Each arm used a fresh fixture copy and build directory,
 so both binaries measured a fresh first call.
 
 - Crate without Tokio:
-  - branch median 298.6 ms,
-    range 278.2 to 408.6 ms;
-  - main median 232.9 ms,
-    range 213.9 to 280.0 ms;
+  - branch median 285.8 ms,
+    range 276.0 to 301.4 ms;
+  - main median 215.8 ms,
+    range 207.7 to 232.3 ms;
   - branch/main ratio median 1.30,
-    range 1.25 to 1.64.
+    range 1.20 to 1.42.
 - Crate with direct Tokio:
-  - branch median 874.8 ms,
-    range 778.6 to 935.2 ms;
-  - main median 827.5 ms,
-    range 702.7 to 1061.3 ms;
-  - branch/main ratio median 1.03,
-    range 0.83 to 1.11.
+  - branch median 770.7 ms,
+    range 750.6 to 810.4 ms;
+  - main median 712.9 ms,
+    range 685.5 to 795.4 ms;
+  - branch/main ratio median 1.09,
+    range 0.97 to 1.14.
 - Crate with transitive Tokio:
-  - branch median 853.8 ms,
-    range 785.5 to 1043.4 ms;
-  - main median 757.7 ms,
-    range 670.4 to 966.1 ms;
-  - branch/main ratio median 1.12,
-    range 1.07 to 1.20.
+  - branch median 774.7 ms,
+    range 761.9 to 835.7 ms;
+  - main median 710.0 ms,
+    range 694.3 to 747.1 ms;
+  - branch/main ratio median 1.10,
+    range 1.08 to 1.13.
 
 The absolute times include each command's Cargo metadata lookup and build overhead on this machine;
 each ratio is the paired comparison against main on the same crate and trial (rule `TVC`).
