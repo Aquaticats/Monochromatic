@@ -5,6 +5,39 @@
   "version": "0.0.1",
   "private": true,
   "type": "module",
+  "pants": {
+    "tasks": {
+      "run:stack-overflow": {
+        "manual": true
+      },
+      "run:oom": {
+        "manual": true
+      },
+      "run:unhandled-rejection": {
+        "manual": true
+      },
+      "run:infinite-loop": {
+        "manual": true
+      },
+      "run:null-deref": {
+        "manual": true
+      },
+      "run:not-a-function": {
+        "manual": true
+      },
+      "run:uncaught-throw": {
+        "manual": true
+      },
+      "run:abort": {
+        "manual": true
+      },
+      "test:unit": {
+        "binaries": [
+          "bun"
+        ]
+      }
+    }
+  },
   "dependencies": {
     "@monochromatic-dev/const-core": "workspace:*"
   },

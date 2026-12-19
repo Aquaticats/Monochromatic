@@ -484,6 +484,8 @@ files(name="workspace_sources_package_zip-writer_core", sources=["package/async-
 
 files(name="external_inputs_package_chromapm_cli", sources=[".github/workflows/cargo-publish.yml"])
 
+files(name="external_inputs_package_codex-plugin_bash-limit", sources=[".agents/skills/testing-practices/SKILL.md", "AGENTS.md", "doc/decision/codex-shell-worker-limits.md", "doc/handover/pi-auto-mode-current-frontier.md", "doc/planning/codex-shell-worker-budget.md", "doc/troubleshooting/codex-background-commands.md", "doc/troubleshooting/codex-hook-exit-127-missing-bash-limit.md", "doc/troubleshooting/codex-shell-worker-limits.md"])
+
 files(name="external_inputs_package_config_oxlint", sources=["package/test-fixture/**"])
 
 files(name="external_inputs_package_config_pnpr", sources=[".github/workflows/pnpr-publish.yml", "package/*/*/package.json", "package/test-fixture/**"])
@@ -546,6 +548,7 @@ system_binary(name="cargo-nextest", binary_name="cargo-nextest", fingerprint_arg
 system_binary(name="cargo-shadow", binary_name="cargo-shadow", fingerprint_args=["--version"])
 system_binary(name="changeset", binary_name="changeset", fingerprint_args=["--version"])
 system_binary(name="claude", binary_name="claude", fingerprint_args=["--version"])
+system_binary(name="codex", binary_name="codex", fingerprint_args=["--version"])
 system_binary(name="corepack", binary_name="corepack", fingerprint_args=["--version"])
 system_binary(name="cp", binary_name="cp", fingerprint_args=["--version"])
 system_binary(name="dbus-daemon", binary_name="dbus-daemon", fingerprint_args=["--version"])
@@ -559,7 +562,7 @@ system_binary(name="emulator", binary_name="emulator", fingerprint_args=["--vers
 system_binary(name="explorer", binary_name="explorer", fingerprint_args=["--version"])
 system_binary(name="fc-match", binary_name="fc-match", fingerprint_args=["--version"])
 system_binary(name="ffmpeg", binary_name="ffmpeg", fingerprint_args=["--version"])
-system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["--version"])
+system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["-version"])
 system_binary(name="file-enforcer", binary_name="file-enforcer", fingerprint_args=["--version"])
 system_binary(name="flock", binary_name="flock", fingerprint_args=["--version"])
 system_binary(name="gdbus", binary_name="gdbus", fingerprint_args=["--version"])

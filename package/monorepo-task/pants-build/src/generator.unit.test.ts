@@ -1394,9 +1394,49 @@ run = "node test-empty.ts"
           name: 'probes system binaries with their version argument',
           fn: async () => {
             const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}\n[tasks.play]\nrun = "ffplay sample.mp3"\n`,
+            );
             const generation = generateRepository(fixture.root,);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["-version"])',);
+          },
+        },),
+        it({
+          name: 'applies leading environment assignments to a single task invocation',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}
+[tasks."verify:live"]
+shell = "node --input-type=module-typescript -e"
+run = "console.log('live')"
+
+[tasks."verify:installed"]
+run = "CHECK_INSTALLED=1 mise run //package/demo/ts:verify:live"
+
+[tasks."forward:with-env"]
+run = "CHECK_ARGUMENTS=1 mise run //package/demo/ts:test:unit -- file.ts"
+`,
+            );
+            const generation = generateRepository(fixture.root,);
+            const installed = generation.packagePlans.get('package/demo/ts\0verify:installed',);
+            expect(installed?.kind,).toBe('node-inline',);
+            expect(installed?.extraEnv?.CHECK_INSTALLED,).toBe('1',);
+            expect(installed?.extraEnv?.MISE_TASK_NAME,).toBe('//package/demo/ts:verify:live',);
+            const forwarded = generation.packagePlans.get('package/demo/ts\0forward:with-env',);
+            expect(forwarded?.kind,).toBe('argv',);
+            expect(forwarded?.argv,).toContain('file.ts',);
+            expect(forwarded?.extraEnv?.CHECK_ARGUMENTS,).toBe('1',);
           },
         },),
         it({
