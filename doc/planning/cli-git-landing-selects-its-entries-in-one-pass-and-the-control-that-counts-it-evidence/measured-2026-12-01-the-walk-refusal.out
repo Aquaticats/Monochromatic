@@ -6,7 +6,7 @@ then the tree object the walk could not read, measured in the same fixture.
 ## The diagnostic run
 
 MEASURE: the diagnostic build is made at 2026-12-02T03:35:54+00:00
-measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/diagnose-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/diagnose/d/service-one-pass.log
+measure shape=d arm=one-pass build=~/git-policy-cli-rented/diagnose-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/diagnose/d/service-one-pass.log
 measure shape=d arm=one-pass pass=0 side=direct ms=22.0
 measure shape=d arm=one-pass pass=0 side=wrapped ms=933.1
 MEASURE: 2026-12-02T03:36:14+00:00 ends

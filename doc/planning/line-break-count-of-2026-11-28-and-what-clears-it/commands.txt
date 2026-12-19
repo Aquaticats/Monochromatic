@@ -15,7 +15,7 @@ The one run over the whole repository
 
     systemd-run --user --scope --slice=agent-work.slice \
       -p MemoryMax=12G -p CPUQuota=600% -p TasksMax=512 -p IOWeight=1 -p RuntimeMaxSec=7200 \
-      /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
+      ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint \
       > whole-repository-run.jsonl 2> whole-repository-run.stderr.log
 
 No path argument, so the walk is `.` under the repository's own ignore rules.
@@ -36,7 +36,7 @@ for `whole-repository-run.by-rule.txt`,
 whose file column is `jq --raw-output --arg c <code> 'select(.code==$c) | .filename'`
 piped through `sort -u | wc -l`.
 
-    /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --version
+    ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --version
     monochromatic-lint 0.5.2-alpha.25
 
 Whether the walk reached the documentation tree
@@ -44,7 +44,7 @@ Whether the walk reached the documentation tree
 
     systemd-run --user --scope --slice=agent-work.slice \
       -p MemoryMax=8G -p CPUQuota=400% -p TasksMax=256 -p IOWeight=1 -p RuntimeMaxSec=900 \
-      /home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc \
+      ~/Monochromatic/.cache/toolchain-bin/monochromatic-lint doc \
       > control-run-over-doc-tree.jsonl
 
 `30,189` findings of the rule over `doc`,

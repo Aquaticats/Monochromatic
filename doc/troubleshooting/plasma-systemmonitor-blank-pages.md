@@ -37,7 +37,7 @@ This page is missing some sensors and will not display correctly.
 
 ## Root cause of missing pages
 
-The original application's environment contained `TMPDIR=/home/user/temp/agent/kimi133-e2e/tmp`.
+The original application's environment contained `TMPDIR=~/temp/agent/kimi133-e2e/tmp`.
 That directory did not exist.
 The current user service manager no longer advertised `TMPDIR`,
 but restarting the application was necessary to discard its inherited value.

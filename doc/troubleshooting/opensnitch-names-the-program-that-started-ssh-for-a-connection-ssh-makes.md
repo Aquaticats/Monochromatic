@@ -1810,13 +1810,54 @@ and the prompts for programs that only start connectors (`make`,
 the service manager),
 which are the owner's rules to write.
 
+## The mended patch installed on the workstation: 2026-12-19T16:58:51-05:00
+
+Done by the coordinating session,
+after the owner chose "Install the mended patch (Recommended)"
+(`doc/decision/owner-answers-of-2026-12-19-the-end-of-mise-and-the-file-enforcer-watch-at-login.md`,
+section "Six answers on the open work outside the hold").
+
+- The recipe in `~/aur/opensnitch-ebpf-module-git` is release 3,
+  kept beside the recipe as it stood in `PKGBUILD.before-the-mended-patch-of-2026-12-19`.
+  Its `0002` is this record's patch file,
+  copied as `0002-The-table-of-programs-evicts-is-keyed-by-process-and-ends-an-entry-at-the-last-thread.patch`
+  and checked by its SHA-256 in the recipe.
+- The running kernel was 7.3.8,
+  whose header folder the upgrade to 7.3.9 had already removed,
+  so the build read the 7.3.9 headers the next boot runs.
+  The recipe's `build()` takes them from `OPENSNITCH_KERNEL_BUILD_DIR` when that is set,
+  and otherwise from the running kernel's folder as before.
+- The build's control held:
+  `opensnitch.o` and `opensnitch-dns.o`,
+  which the patch does not touch,
+  came out byte for byte as the installed ones,
+  and only `opensnitch-procs.o` changed.
+- `sudo pacman --upgrade` installed `opensnitch-ebpf-module-git 1.8.0.r224.a1353848-3`,
+  and the daemon restarted at 16:58:51 and was active eight seconds later.
+  `bpftool map show name execMap` printed `lru_hash`,
+  `max_entries 1024` before and after,
+  as expected,
+  since the mended condition is in the loaded exit handler and not in the map's type.
+  The daemon's log held ten lines from the restart on,
+  none naming an error or a kernel program,
+  and an HTTPS listing of a GitHub repository answered after the restart.
+- The way back is the release 2 package file in the same folder,
+  installed with `sudo pacman --upgrade` and followed by a restart of the daemon.
+
+The public reproduction carries the mended patch since its commit of 2026-12-19,
+and its first run with it,
+[run 50544995474](https://github.com/Aquaticat/opensnitch-forked-child-judged-as-its-parent-reproduction/actions/runs/50544995474),
+ended as designed:
+the stock `v1.8.0` job failed on the step "Assert that the child is judged as itself",
+and the patched `v1.8.0` job passed it.
+
 ## Installed on the workstation: 2026-11-30T15:36:12-05:00
 
 Unapproved and non-final.
 This section records the earlier two-change patch installed on 2026-11-30.
-On 2026-12-19 the record's patch file became the mended patch;
-the installed package and the recipe's `0002` still hold that earlier patch
-(SHA-256 `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`).
+On 2026-12-19 it was replaced by the mended patch,
+as the section before this one says;
+the earlier patch's SHA-256 was `ccc229a0e0dffaa0d992ce8ef4ed209bb3ab0ce4db9901cbac2adf8c14905efb`.
 Done by the coordinating session,
 after the owner chose "Build here,
 show,
@@ -1826,7 +1867,7 @@ section "The firewall's patched kernel program goes onto the workstation").
 
 ### What was built
 
-The recipe in `/home/user/aur/opensnitch-ebpf-module-git` was changed in place,
+The recipe in `~/aur/opensnitch-ebpf-module-git` was changed in place,
 with the recipe as it stood kept beside it as `PKGBUILD.before-the-program-table-patch-of-2026-11-30`:
 
 - `pkgrel` is 2,

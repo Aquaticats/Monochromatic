@@ -23,7 +23,7 @@ inside `systemd-run --user --scope` or `--unit` with `CPUQuota`,
 `MemoryMax`,
 `TasksMax` and `IOWeight` of at most 50.
 Fixtures were throwaway worktrees under `.claude/worktrees/` and a clone under
-`/var/home/user/.cache/main-ignored-copy`;
+`~/.cache/main-ignored-copy`;
 all were removed.
 
 ## Owner decisions that bound this design
@@ -94,12 +94,12 @@ I didn't say speed is unnecessary!"
 
 ### The main checkout
 
-- `findmnt --target /var/home/user/Monochromatic`:
+- `findmnt --target ~/Monochromatic`:
   btrfs,
   `rw,relatime,seclabel,compress=zstd:1,ssd,discard=async,
   space_cache=v2,user_subvol_rm_allowed,subvolid=257,subvol=/home` (the mount holds `/var/home`).
 - The checkout root is already a btrfs subvolume:
-  `btrfs inspect-internal rootid /var/home/user/Monochromatic` printed 3569 (the home subvolume is 257),
+  `btrfs inspect-internal rootid ~/Monochromatic` printed 3569 (the home subvolume is 257),
   the root directory has inode 256,
   and its birth time is 2026-11-01 17:58.
   The brief and the coordinator's follow-up said it was not yet a subvolume;
@@ -112,7 +112,7 @@ I didn't say speed is unnecessary!"
   (`node nested.ts` in the scratch directory,
   which `stat`s each root).
   A worktree created by the released wrapper (0.5.13 and 0.5.14) is an ordinary directory.
-- Git's own exclusion stack (`git -C /var/home/user/Monochromatic ls-files --others --ignored --exclude-standard
+- Git's own exclusion stack (`git -C ~/Monochromatic ls-files --others --ignored --exclude-standard
   --directory`,
   0.055 s) names 949 ignored roots.
   Without the 139 nested worktrees they hold 693,346 entries and about 75 GiB apparent
@@ -212,13 +212,13 @@ nested worktrees excluded (`inner.ts` and `scan-ignored.ts`):
 ### pnpm and the store
 
 - `pnpm store path` in a fresh ordinary-directory worktree under the main checkout printed
-  `/var/home/user/Monochromatic/.pnpm-store/v11`,
-  with the warning "The store at /home/user/.local/share/pnpm/store/v11
+  `~/Monochromatic/.pnpm-store/v11`,
+  with the warning "The store at ~/.local/share/pnpm/store/v11
   is not used because packages cannot be hard linked from it into this project."
   The same command in a worktree that is its own subvolume printed that worktree's own `node_modules/.pnpm-store/v11`,
   and `pnpm install --frozen-lockfile --offline` there failed after 18.8 s with
   `ERR_PNPM_NO_OFFLINE_TARBALL ... mute-stream@3.0.0 ... snapshot not present in local store`.
-  The same install with `--store-dir /var/home/user/Monochromatic/.pnpm-store` succeeded in 1.8 s:
+  The same install with `--store-dir ~/Monochromatic/.pnpm-store` succeeded in 1.8 s:
   pnpm clones across subvolumes (`package-import-method` is `clone-or-copy` here).
 - In an ordinary-directory worktree,
   `pnpm install --frozen-lockfile --offline` took 2.1 s and 2.0 s and succeeded for the
@@ -590,7 +590,7 @@ The throwaway fixture holds main's ignored state without the nested worktrees:
 190,087 entries after the rule (152,944 regular files cloned under a stamp),
 reflinked from the real checkout.
 Commands:
-`bench-add.ts` (in `/var/home/user/temp/agent/main-ignored-copy`) alternates four arms in shuffled order,
+`bench-add.ts` (in `~/temp/agent/main-ignored-copy`) alternates four arms in shuffled order,
 each as `systemd-run --user --scope` with `CPUQuota=800%`,
 `MemoryMax=8G`,
 `TasksMax=256`,
@@ -722,7 +722,7 @@ see "The ladder".
 
 Requested by the owner on 2026-11-02 ("Hold until snapshot measured");
 `main-ignored-copy` stays unmerged until the owner chooses.
-Everything ran on a throwaway fixture under `/var/home/user/.cache/snapmeas`,
+Everything ran on a throwaway fixture under `~/.cache/snapmeas`,
 on the main checkout's filesystem;
 the real checkout and every real worktree were only read.
 The ladder branch `btrfs-worktree-ladder` (head `414bb552d1`) owns the snapshot rung;
@@ -1467,7 +1467,7 @@ clear failure" over a silent wrong result.
   on a failure it stays for the service.
 - A real add of a main snapshot spent about ten seconds waiting for the service and then 4.7 minutes emptying the trash in
   the foreground,
-  with nothing said (the log of that run is in `/var/home/user/temp/agent/slow-route/add.err`).
+  with nothing said (the log of that run is in `~/temp/agent/slow-route/add.err`).
   Cause:
   each worktree has a service instance of its own,
   and its socket is created by provisioning,
@@ -1574,7 +1574,7 @@ their races are listed under what stays open.
 
 ## Assumptions and limits
 
-- The fixture is `git clone --shared` of the main checkout in `/var/home/user/.cache/main-ignored-copy`,
+- The fixture is `git clone --shared` of the main checkout in `~/.cache/main-ignored-copy`,
   with the main checkout's ignored roots reflinked into it (`cp --archive --reflink=always`,
   693 thousand entries,
   no `.claude`).
@@ -2618,7 +2618,7 @@ whose provisioning belongs to the service lock family.
   and the wrapper also reads abbreviated long options (unique prefix,
   as Git's parse-options does) and the global `--git-dir` and `--work-tree`,
   so fewer adds skip the copy.
-- The rules were taken from Git 2.56.0 (clone at `/var/home/user/temp/agent/git-2026-11-03`),
+- The rules were taken from Git 2.56.0 (clone at `~/temp/agent/git-2026-11-03`),
   not recalled:
   - `parse-options.c`,
     `parse_long_opt` (lines 520 to 593):
@@ -3167,7 +3167,7 @@ Each is the owner's choice by the question tool or verbatim.
 The stub link:
 
 - The link is `package/rolldown-plugin/import-attributes/node_modules/@monochromatic-dev/pnpm-override-stub-silent`,
-  an absolute link to `/var/home/user/Monochromatic/package/pnpm-override/stub-silent`,
+  an absolute link to `~/Monochromatic/package/pnpm-override/stub-silent`,
   dated 2026-11-01T15:01:28-05:00.
   The package it names,
   `@monochromatic-dev/pnpm-override-stub-silent` at `package/pnpm-override/stub-silent`,

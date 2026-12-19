@@ -280,7 +280,7 @@ The guest does not measure the future host layout.
   as its pnpm repair.
   That separate task (`mise.toml:1204-1322`) repairs broken `link:` overrides **inside** global-store slots,
   not the inherited links **to** them.
-  The host `realpath "$HOME"` returned `/home/user` in this run;
+  The host `realpath "$HOME"` returned `~` in this run;
   the
   date-specific symlinked-home problem in `doc/troubleshooting/pnpm-symlinked-store-path.md` was not reproduced here.
 - Snapshots:
@@ -386,7 +386,7 @@ None of these choices requires moving `~/Monochromatic` or its worktrees.
 ### Cargo
 
 No new dataset crossing on the normal build path.
-`~/.cargo/config.toml:10` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`.
+`~/.cargo/config.toml:10` sets `build-dir = "~/.cargo/build/{workspace-path-hash}"`.
 `findmnt --target ~/.cargo/build` reports `zpcachyos/nosnap/cargo-build`.
 Intermediate output is already separate from checkout `target/`;
 [the project decision](../decision/cargo-build-dir-host-cache.md) distinguishes it from final artifacts.

@@ -14,7 +14,7 @@ from the skill catalog (the loader drops the skill on any frontmatter parse erro
 
 ```text
 [Skill conflicts]
-  /var/home/user/Monochromatic/.agents/skills/android-emulator/SKILL.md
+  ~/Monochromatic/.agents/skills/android-emulator/SKILL.md
     Implicit keys need to be on a single line at line 3, column 1:
 
 description: Android emulator or AVD work. Use before launching, scripting or b…
@@ -175,7 +175,7 @@ before and after the repair:
 
 ```bash
 # node_modules/.pnpm/@earendil-works+pi-coding-agent@1.2.0/node_modules/@earendil-works/pi-coding-agent/dist/core/skills.js
-node --input-type=module -e "import { loadSkills } from 'node_modules/.pnpm/@earendil-works+pi-coding-agent@1.2.0/node_modules/@earendil-works/pi-coding-agent/dist/core/skills.js'; const r = loadSkills({ cwd: process.cwd(), skillPaths: ['.agents/skills', '/var/home/user/.agents/skills'], includeDefaults: false }); console.log('skills loaded:', r.skills.length); console.log('diagnostics:', r.diagnostics.length);"
+node --input-type=module -e "import { loadSkills } from 'node_modules/.pnpm/@earendil-works+pi-coding-agent@1.2.0/node_modules/@earendil-works/pi-coding-agent/dist/core/skills.js'; const r = loadSkills({ cwd: process.cwd(), skillPaths: ['.agents/skills', '~/.agents/skills'], includeDefaults: false }); console.log('skills loaded:', r.skills.length); console.log('diagnostics:', r.diagnostics.length);"
 ```
 
 Before the repair:

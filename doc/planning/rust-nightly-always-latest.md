@@ -107,7 +107,7 @@ The new nightly ran every task.
 The old nightly (`nightly-2026-11-01`,
 in a second worktree at `d1a9c90cc2`) ran every task that failed on the new one,
 because a package that passes on the new nightly cannot be harmed by the move.
-Logs are in `/var/home/user/temp/agent/rust-nightly/logs/`.
+Logs are in `~/temp/agent/rust-nightly/logs/`.
 
 Two facts about the gates change what a pass means:
 
@@ -253,7 +253,7 @@ and it already failed on the old pin.
   "`CallerBoundsAccessor<TyCtxt<'_>, _, _>` is not an iterator" at `src/static_bound.rs:105`
   (`environment.caller_bounds()` no longer returns an iterator).
 - A scratch fix on latest (not committed;
-  saved as `/var/home/user/temp/agent/rust-nightly/closure-fix-on-latest.diff`):
+  saved as `~/temp/agent/rust-nightly/closure-fix-on-latest.diff`):
   `#![feature(default_field_values)]` in `src/lib.rs` (the compiler's own suggestion,
   for the macro expansion),
   and `environment.caller_bounds().all_clauses(cx.tcx).iter()` with `use rustc_middle::ty::CallerBoundsIterator;`

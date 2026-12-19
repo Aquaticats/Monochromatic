@@ -9,7 +9,7 @@ what was chosen,
 and what is open.
 
 Worktree:
-`/home/user/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`,
+`~/Monochromatic/.claude/worktrees/pi-git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`,
 on the branch `fix/git-policy-cli-issue-6744-a-landing-reads-the-commits-tree-once-and-not-once-for-every-changed-path`.
 The work rests on `main` at `238d7fb0e5`,
 which is where the worktree was made from,

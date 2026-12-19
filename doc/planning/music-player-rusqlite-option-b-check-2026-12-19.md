@@ -137,7 +137,7 @@ Tested with a minimal library crate (`cdylib` and `rlib`) running a WAL round-tr
   `x86_64`,
   `16384`-byte page size,
   `sdk_gphone16k_x86_64`,
-  using `/home/user/Android/Sdk/platform-tools/adb` with `ADB_VENDOR_KEYS`):
+  using `~/Android/Sdk/platform-tools/adb` with `ADB_VENDOR_KEYS`):
   `ANDROID_RUNTIME_OK sqlite=3.55.0 mode=wal rows=10000 exact=6667 wal=true shm=true integrity=ok elapsed_ms=11.8`,
   with the static `SQLITE_SOURCE_ID` and downgrade guard passing.
 - **Windows (`x86_64-pc-windows-gnu`,

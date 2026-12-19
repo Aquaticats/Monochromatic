@@ -83,7 +83,7 @@ Versions under test:
 
 - `vibe --version` reports `3.0.4`;
   `vibe --check-upgrade` on 2026-10-31 reports it is the latest.
-- The uv tool at `/var/home/user/.local/share/uv/tools/mistral-vibe` vendors `mcp` 2.3.0 and `mcp_types` 2.3.0.
+- The uv tool at `~/.local/share/uv/tools/mistral-vibe` vendors `mcp` 2.3.0 and `mcp_types` 2.3.0.
 - The server artifact was rebuilt with `mise run //package/search-fetch/mcp:build`
   before registration,
   because commits through 2026-10-29 postdated the previous build.
@@ -112,7 +112,7 @@ registration through Vibe's own CLI
 ```sh
 vibe mcp add search-fetch --transport stdio \
   --command node \
-  --arg /var/home/user/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs
+  --arg ~/Monochromatic/package/search-fetch/mcp/dist/final/node/index.mjs
 ```
 
 A fresh one-shot session then shows the warning verbatim:

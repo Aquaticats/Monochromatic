@@ -25,7 +25,7 @@ the rule or any option.
 Cites:
 `page:N` is a line of `doc/planning/a-polkit-rule-that-refuses-an-agents-request-to-the-system-service-manager.md`;
 `questions:N` is a line of
-`/home/user/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/polkit-page-five-questions.txt`
+`~/temp/agent/merge-owner-digest-2026-11-29/stretch-ten/questions/polkit-page-five-questions.txt`
 (I diffed it against the page's "Questions for the owner" section:
 byte-identical);
 `evidence/` is the page's `-evidence/` folder.
@@ -1200,4 +1200,4 @@ Where:
   none was printed or kept.
 
 Scratch:
-this review and nothing else under `/home/user/temp/agent/third-gate-read-of-the-polkit-rule-proposal-2026-11-30/` (mode 700).
+this review and nothing else under `~/temp/agent/third-gate-read-of-the-polkit-rule-proposal-2026-11-30/` (mode 700).

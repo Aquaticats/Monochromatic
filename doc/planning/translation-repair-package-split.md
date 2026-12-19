@@ -55,7 +55,7 @@ The estimate in the paragraph just before this heading was wrong.
 All runs are at `8d09e8e092` in the keyless worktree `w165`,
 with the pre-split package at `76eb00d8fc` in `w175`,
 on a host shared with another session (one-minute load 3 to 14);
-the outputs are under `/var/home/user/temp/agent/tr-fan/s245/split/lint/`.
+the outputs are under `~/temp/agent/tr-fan/s245/split/lint/`.
 
 - Three rounds,
   each linting the pre-split package and then every family package once,
@@ -848,7 +848,7 @@ in a fresh keyless worktree:
 
 All at `8d09e8e092` in the keyless worktree `w165`,
 by the family gate g101 (`s245/split/gate-family.ts`) and the controls after it (`s245/split/control/run-controls.ts`);
-a path written `s245/...` is under `/var/home/user/temp/agent/tr-fan`.
+a path written `s245/...` is under `~/temp/agent/tr-fan`.
 
 - Every step of g101 exited 0:
   install,

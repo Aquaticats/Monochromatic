@@ -401,7 +401,7 @@ so the hit is a coincidence of the words two of them share.
 ## The linter and the renderer
 
 Every Markdown file this run wrote passes the repository's linter:
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint --config monochromatic-lint.config.jsonc`
 over the twenty-three Markdown files of the two batches,
 run from the worktree's root,
 exits 0 and prints no finding.

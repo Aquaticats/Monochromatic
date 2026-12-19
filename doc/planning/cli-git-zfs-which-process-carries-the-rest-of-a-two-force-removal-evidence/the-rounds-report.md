@@ -4,7 +4,7 @@ Unapproved and non-final;
 the owner declares completion.
 Written by a Pi run on DeepSeek,
 started in the worktree
-`/home/user/Monochromatic/.claude/worktrees/pi-planning-git-policy-cli-the-page-on-which-process-carries-a-removals-rest-is-corrected-against-its-gate-read-of-2026-12-01-and-the-read-is-kept-beside-it`,
+`~/Monochromatic/.claude/worktrees/pi-planning-git-policy-cli-the-page-on-which-process-carries-a-removals-rest-is-corrected-against-its-gate-read-of-2026-12-01-and-the-read-is-kept-beside-it`,
 made from `main` at `328036081b`.
 The work rests on `main` at `1c83cc6e70`,
 which is what `origin/main` held at the last merge of it into this branch;
@@ -14,7 +14,7 @@ the page's own head still names the base its first revision was written at,
 `3247ad8457`.
 
 The round's scratch folder is
-`/home/user/temp/agent/planning-git-policy-cli-the-page-on-which-process-carries-a-removals-rest-is-corrected-against-its-gate-read-of-2026-12-01-and-the-read-is-kept-beside-it-scratch`,
+`~/temp/agent/planning-git-policy-cli-the-page-on-which-process-carries-a-removals-rest-is-corrected-against-its-gate-read-of-2026-12-01-and-the-read-is-kept-beside-it-scratch`,
 and its `keep/` holds this report,
 the two commit messages that hold backticks and every linter and checker run.
 
@@ -26,7 +26,7 @@ one new file and nothing else:
 - `doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal-evidence/gate-read-of-2026-12-01-a-second-pass-read.md`,
   1,224 lines,
   copied from
-  `/home/user/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/review.md`.
+  `~/temp/agent/gate-read-of-the-page-on-which-process-carries-a-two-force-removals-rest-2026-12-01/keep/review.md`.
 
 Its words are unchanged.
 Only its line breaks moved,
@@ -606,7 +606,7 @@ none missing.
 
 ## The linter's answer on each file
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint <path>`,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint <path>`,
 run from the worktree's root:
 
 - ``doc/planning/cli-git-zfs-which-process-carries-the-rest-of-a-two-force-removal.md``:

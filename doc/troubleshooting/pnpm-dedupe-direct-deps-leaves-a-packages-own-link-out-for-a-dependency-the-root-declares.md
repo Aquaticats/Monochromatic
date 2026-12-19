@@ -483,7 +483,7 @@ whose commit is `2939f3827a5cfc0de8d1c4b678c7fae58a04cb9e`
 read from a depth-1 clone of that tag).
 
 The binary under test is the one this workstation has installed:
-`/home/user/.local/share/monochromatic-dev/toolchain/bin/pnpm`.
+`~/.local/share/monochromatic-dev/toolchain/bin/pnpm`.
 It is an ELF 64-bit executable,
 so the running code is the Rust implementation under `pnpm/crates/`,
 not the TypeScript tree.
