@@ -150,17 +150,13 @@ Invoke-WebRequest -Uri "https://aka.ms/vs/17/release/vc_redist.x64.exe" -OutFile
 Start-Process -FilePath "$env:TEMP\vc_redist.x64.exe" -ArgumentList "/install","/quiet","/norestart" -Wait
 ```
 
-## `mise where` vs `mise which`
+## Finding the executable path on Windows
 
-`mise where node` returns the **install root** (e.g. `.../node/26.3.1`).
-`mise which node` returns the **full path to the executable** (e.g. `.../node/26.3.1/bin/node.exe`).
-
-If you use `mise where` to set PATH,
-you get the directory without `bin/`.
-`node` will not be found.
-
-Fix:
-`$env:PATH = ((& mise.exe which node 2>$null) | Split-Path) + ";" + $env:PATH`
+`launcher exec -- node --version` runs the repository's Node
+with the computed environment.
+On Windows,
+ask the program itself for its full path:
+`$env:PATH = (Split-Path (Get-Command node).Source) + ";" + $env:PATH`.
 
 ## `mise.jdx.dev` serves stale releases
 

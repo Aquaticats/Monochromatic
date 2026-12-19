@@ -31,7 +31,7 @@ See [the published versions and checks](../../../doc/decision/static-musl-releas
 
 ## Why it exists
 
-The catalog's `>=` ranges are raised by `catalog:tighten` and rendered into the manifests by `mise run sync:files`;
+The catalog's `>=` ranges are raised by `catalog:tighten` and rendered into the manifests by `pants --no-pantsd export-codegen //:sync.files`;
 nothing regenerated the lockfiles.
 A lockfile its own manifest refuses is rewritten by the next plain cargo run,
 through cargo's own resolver,
@@ -719,7 +719,7 @@ never block:
 After a successful run the shadow reads the nearest `Cargo.toml` (or the `--manifest-path` one) and warns on standard error about each dependency that is not `workspace = true`,
 `path` or `git`,
 the way `pnpm-shadow` warns about specifiers that are not `catalog:`.
-The warning names `mise run sync:files`,
+The warning names `pants --no-pantsd export-codegen //:sync.files`,
 which adopts the literal into `rust-catalog.toml`.
 
 Straight to cargo,
@@ -883,8 +883,8 @@ cargo-shadow update                        # pnpm update for every first-party C
 cargo-shadow update --dry-run              # report what would change, then restore every Cargo.lock; settles a kept journal first
 ```
 
-The commands that were the mise tasks `rust:install`,
-`rust:update` and `rust:verify` are `install` and `update`;
+The commands that were the old `rust:install`,
+`rust:update` and `rust:verify` tasks are `install` and `update`;
 the third task is folded in.
 The crate roots those commands work on are the folders exactly two and three levels below `package/`
 that hold a `Cargo.lock` (`CRATE_ROOT_DEPTHS` in `src/crates.rs`),
@@ -978,8 +978,8 @@ A full update whose strict release-age cutoff cannot resolve (a manifest needs a
 resolves without the cutoff and then holds every crate that is not exempt to it,
 setting its young releases aside or refusing.
 After a floor raise the order is the pnpm one:
-edit the catalog (`cargo-shadow update` and `mise run catalog:tighten`),
-render the manifests (`mise run sync:files`),
+edit the catalog (`cargo-shadow update` and `pants --no-pantsd export-codegen //:catalog.tighten`),
+render the manifests (`pants --no-pantsd export-codegen //:sync.files`),
 then any cargo command,
 or `cargo-shadow install`,
 makes the lockfiles satisfy them.
@@ -4800,13 +4800,13 @@ Release workflows that build with `cargo build --locked` fail on a stale lockfil
 
 ```sh
 # package/cargo-shadow/cli/README.md
-mise run //package/cargo-shadow/cli:test
-mise run //package/cargo-shadow/cli:lint:clippy
-mise run //package/cargo-shadow/cli:format:rust
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:test
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:lint.clippy
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:format.rust
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `mise run //package/cargo-shadow/cli:format:rust -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //:cargo -- fmt -- --check` prints every file it would rewrite,
 changing nothing.
 As of 7a3f027ca7 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 118 files and 646 hunks.
@@ -5229,7 +5229,7 @@ The tests run where this account has a user manager on a cgroup v2 mount:
 
 ```sh
 # package/cargo-shadow/cli/README.md
-systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test
+systemd-run --user --scope --property=Delegate=yes -- pants --no-pantsd export-codegen //package/cargo-shadow/cli:test
 ```
 
 Measured 2026-11-14 in a scope without `Delegate=yes` and with `$DBUS_SESSION_BUS_ADDRESS` and `$XDG_RUNTIME_DIR` unset:
@@ -5288,11 +5288,11 @@ so a caller that reads only the status cannot take a run which left tests out fo
   where the question itself could not be asked:
   such a run left nothing out.
 
-`mise` passes a task's status through unchanged,
-measured 2026-12-02 with mise `2026.11.14`:
-a task whose own command ended `69` ended the `mise run` at `69`,
+The old task runner passed a task's status through unchanged,
+measured 2026-12-02:
+a task whose own command ended `69` ended the run at `69`,
 one that ended `100` at `100`,
-and a `mise run` naming no such task at `1`.
+and a task naming no such task at `1`.
 nextest's own documented statuses are `0`,
 `4`,
 `5`,
@@ -5308,7 +5308,7 @@ read 2026-12-02),
 so `69` is none of them either.
 
 The endings are held by `src/test_task_endings_tests.rs`,
-which runs the task's own program out of `mise.toml` with a stand-in for the suite:
+which runs the target's own program out of `BUILD` with a stand-in for the suite:
 a whole run that passed ends `0`,
 a degraded run whose tests passed ends `69` and says how many tests it left out,
 and a run in which a test failed keeps the failure's status.
@@ -5319,12 +5319,12 @@ instead of reading the task's success as a run of every test:
 
 ```sh
 # package/cargo-shadow/cli/README.md
-mise run //package/cargo-shadow/cli:test || [ $? -eq 69 ]
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:test || [ $? -eq 69 ]
 ```
 
 The repository's root `test` task does not accept it:
 its package fanout names every package whose task ended non-zero as a failed package
-(`mise.toml`,
+(`BUILD`,
 the `test:packages` task),
 so on a host without a user manager a root run names `//package/cargo-shadow/cli:test` as failed,
 where before it passed with the tests that need a scope never executed.
@@ -5376,7 +5376,7 @@ Run alone,
 the control says why in a line of its own:
 
 ```text
-cargo-shadow tests: not run [control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope]: this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is (systemctl failed (Failed to connect to user scope bus via local transport: Argument list too long))); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- mise run //package/cargo-shadow/cli:test`
+cargo-shadow tests: not run [control_group::sweep::tests::a_run_sweeps_before_it_asks_for_its_own_scope]: this host cannot give it a delegated control group (the user manager cannot be asked where app.slice is (systemctl failed (Failed to connect to user scope bus via local transport: Argument list too long))); it runs where a user manager answers on a cgroup v2 mount, for example inside `systemd-run --user --scope --property=Delegate=yes -- pants --no-pantsd export-codegen //package/cargo-shadow/cli:test`
 ```
 
 `Summary [  51.085s] 1288 tests run: 1288 passed, 200 skipped`,
@@ -5434,8 +5434,8 @@ Run the archive task on the worker after fetching the locked dependencies.
 It builds offline and writes `target/verification/cargo-shadow-tests.tar.zst` under this package.
 
 ```sh
-# package/cargo-shadow/cli/mise.toml on the build worker
-mise run //package/cargo-shadow/cli:test:archive
+# package/cargo-shadow/cli/BUILD on the build worker
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.archive
 ```
 
 Transfer the trusted archive to the same package-relative path in the other checkout
@@ -5446,8 +5446,8 @@ It runs the selected tests directly and reports nextest's exit status.
 Run it on a host with a working user manager and delegated control groups.
 
 ```sh
-# package/cargo-shadow/cli/mise.toml on the replay host
-mise run //package/cargo-shadow/cli:test:replay
+# package/cargo-shadow/cli/BUILD on the replay host
+pants --no-pantsd export-codegen //package/cargo-shadow/cli:test.replay
 ```
 
 See the [path diagnosis][test-archive-paths] for missing source files or a reference to the worker's directories.

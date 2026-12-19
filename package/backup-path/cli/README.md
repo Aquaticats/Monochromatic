@@ -30,7 +30,7 @@ Or against the built output once the package is installed as a workspace depende
 node node_modules/@monochromatic-dev/backup-path-cli/dist/final/node/index.mjs ./some/file-or-dir
 ```
 
-There is no `mise run` task wrapper;
+There is no Pants task wrapper;
 invoke `node` directly.
 
 ## Arguments

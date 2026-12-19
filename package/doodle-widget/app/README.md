@@ -101,7 +101,7 @@ before the URL is revoked.
 ## Build
 
 ```sh
-mise run //package/doodle-widget/app:build
+pants --no-pantsd export-codegen //package/doodle-widget/app:build
 ```
 
 Output:
@@ -122,7 +122,7 @@ it exists so unit tests load a bundle rather than sibling source.
 ## Test
 
 ```sh
-mise run //package/doodle-widget/app:test:unit
+pants --no-pantsd export-codegen //package/doodle-widget/app:test.unit
 ```
 
 Unit tests live beside the modules they cover as `*.unit.test.ts`

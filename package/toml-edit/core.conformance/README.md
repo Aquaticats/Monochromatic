@@ -40,8 +40,8 @@ and ways to fix it.
 ## Run
 
 ```sh
-mise run //package/toml-edit/core.conformance:test:conformance
-mise run //package/toml-edit/core.conformance:test:unit
+pants --no-pantsd export-codegen //package/toml-edit/core.conformance:test.conformance
+pants --no-pantsd export-codegen //package/toml-edit/core.conformance:test.unit
 ```
 
 The encoder boundary file is also a `*.unit.test.ts`,

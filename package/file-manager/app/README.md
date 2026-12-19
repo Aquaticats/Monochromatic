@@ -62,10 +62,10 @@ Run on the host with mise (Cargo builds against the system GTK 4.22 via pkg-conf
 
 ```sh
 # debug build, then run on native Wayland (GDK_BACKEND=wayland, never XWayland)
-mise run //package/file-manager/app:run
+pants --no-pantsd export-codegen //package/file-manager/app:run
 ```
 
-The package's other tasks are defined in [`mise.toml`](mise.toml).
+The package's other targets are defined in [`BUILD`](BUILD).
 
 ## Platform notes
 

@@ -424,7 +424,7 @@ every prefix of that message is read without a panic as well.
 
 ## Controls
 
-`mise run //package/git-policy/cli.fuzz:test` runs the generator controls.
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:test` runs the generator controls.
 They count that the generators reach every layout outcome,
 both loading decisions,
 non-default accepted configurations,
@@ -447,7 +447,7 @@ running,
 exited and malformed stat lines,
 so an invariant that is never reached cannot pass unnoticed.
 
-`mise run //package/git-policy/cli.fuzz:test:planted` proves the invariants can fail.
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:test.planted` proves the invariants can fail.
 It copies the subject and this package to a temporary directory,
 plants one defect at a time
 (a mutating `branch` letter accepted as presentation,
@@ -518,7 +518,7 @@ and `package/git-policy/cli/bin/native-rented-machine-sidecar-check.unit.test.ts
 naming this package,
 when the words drift from this package's task,
 or when the snapshot stops carrying the files its compile reads.
-`mise run //package/git-policy/cli.fuzz:lock:members` records the versions again,
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:lock.members` records the versions again,
 and `lock:subject` seeds this lock from the subject's,
 so both lock the same registry versions.
 
@@ -548,7 +548,7 @@ and the rest on the argument list that view reads.
 and `Seed::bytes` writes the answers little endian in the width of `Mode` and separates the arguments with NUL,
 so a seed's bytes are decided in one place
 and a wider mode re-encodes every seed instead of leaving a byte count to a person.
-`mise run //package/git-policy/cli.fuzz:seed:write` writes `seed/wrapper_controls/` from that table
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:seed.write` writes `seed/wrapper_controls/` from that table
 and prints what each seed asks for and spells.
 `controls::tests::every_seed_spells_its_scenario` reads the files back,
 fails while one disagrees with its entry,
@@ -565,7 +565,7 @@ which is why a seed's name is the scenario it must spell.
 
 ## Campaigns
 
-`mise run //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
+`pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:smoke` builds AddressSanitizer targets with the read-only nightly compiler,
 runs the controls and Clippy in the same bounded container,
 then fuzzes each target for 30 seconds without host mounts under the shared container bounds
 (`defaultContainerLimits`,
@@ -583,7 +583,7 @@ The containers that run a target keep the shared bound,
 which the manifest's `memory` records beside `buildMemory`.
 A target must exit 0 and report at least one executed unit.
 A longer campaign passes the time per target after the task name,
-for example `mise run //package/git-policy/cli.fuzz:smoke -- --seconds-per-target=1800`;
+for example `pants --no-pantsd export-codegen //package/git-policy/cli.fuzz:smoke -- --seconds-per-target=1800`;
 the value is a whole number of seconds from 1 to 86,400,
 and the manifest in the evidence directory records it.
 `--targets=<name,...>` limits the run to the named targets.

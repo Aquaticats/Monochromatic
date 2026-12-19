@@ -13,7 +13,7 @@ The desktop app's task builds the release binary and then calls this package's c
 
 ```sh
 # shell
-mise run //package/music-player/desktop-app:test:e2e
+pants --no-pantsd export-codegen //package/music-player/desktop-app:test.e2e
 ```
 
 The command can also run alone against an existing release build.
@@ -54,10 +54,10 @@ it refuses to start while another run of this suite is active.
    ImageMagick (`magick`),
    and `wl-paste`.
 - The nested compositor `monochromatic-nested-wayland-session`,
-  installed by `mise run chromapm:install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
+  installed by `pants --no-pantsd export-codegen //:chromapm.install` (`cargo:monochromatic-nested-wayland-session` in `chromapm.lock.json`),
   or any executable named by `E2E_COMPOSITOR`.
   The run starts the first `monochromatic-nested-wayland-session` on `PATH`,
-  which `mise run` gives `.cache/chromapm-bin`,
+  which the environment launcher gives `.cache/chromapm-bin`,
   whatever its version:
   the runner pins no version,
   and the path it uses is absolute,
@@ -75,7 +75,7 @@ it refuses to start while another run of this suite is active.
   is always accepted.
   An older version,
   or output with no version,
-  is refused with a plain message that names `mise run chromapm:update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
+  is refused with a plain message that names `node package/monorepo-task/core-exec/src/chromapm.ts update -- cargo:monochromatic-nested-wayland-session` and `E2E_COMPOSITOR` as the ways out.
   Version 0.4.0 added the key names the checks press (Menu,
   F10 and the other F keys,
   chords,
@@ -209,7 +209,7 @@ and the run goes on with the next session instead of ending without a report.
 - `E2E_COMPOSITOR`:
    path of the compositor executable;
    default the first `monochromatic-nested-wayland-session` on `PATH`,
-  the toolchain's link when the run starts through `mise run`.
+  the toolchain's link when the run starts through Pants.
    Use it to run against a build that is not installed yet,
    such as `package/nested-wayland-session/cli/target/release/monochromatic-nested-wayland-session`.
 - `E2E_LIBRARY_GENERATOR`:
@@ -309,8 +309,8 @@ and the run goes on with the next session instead of ending without a report.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/music-player/desktop-e2e:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/music-player/desktop-e2e:<task>`.
 
 The unit tests cover everything that needs no display:
 the log parser,

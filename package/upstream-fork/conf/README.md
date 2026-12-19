@@ -229,20 +229,20 @@ and encryption fixtures.
 ### Testing
 
 ```bash
-# package/upstream-fork/conf/mise.toml
+# package/upstream-fork/conf/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/conf:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/conf:buildAndTest
 
 # Same suite inside a capped podman container with a disposable HOME
-mise run //package/upstream-fork/conf:test:container
+pants --no-pantsd export-codegen //package/upstream-fork/conf:test.container
 
 # Container-isolated oxc mutation testing
-mise run //package/upstream-fork/conf:test:mutation
+pants --no-pantsd export-codegen //package/upstream-fork/conf:test.mutation
 
 # Property fuzzing and the upstream differential oracle
-mise run //package/upstream-fork/conf.fuzz:fuzz
+pants --no-pantsd export-codegen //package/upstream-fork/conf.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-mise run //package/upstream-fork/conf.fuzz:fuzz:coverage
+pants --no-pantsd export-codegen //package/upstream-fork/conf.fuzz:fuzz.coverage
 ```

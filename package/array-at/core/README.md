@@ -199,9 +199,9 @@ The compiler therefore prevents their static and runtime message templates from 
 Run package verification through mise:
 
 ```sh
-mise run //package/array-at/core:lint:types
-mise run //package/array-at/core:lint:oxlint
-mise run //package/array-at/core:buildAndTest
+pants --no-pantsd export-codegen //package/array-at/core:lint.types
+pants --no-pantsd export-codegen //package/array-at/core:lint.oxlint
+pants --no-pantsd export-codegen //package/array-at/core:buildAndTest
 ```
 
 Unit tests import the built artifact from `dist/final/neutral/index.mjs`.

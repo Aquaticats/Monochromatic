@@ -131,7 +131,7 @@ reads stay anonymous),
 never the token),
 `created`,
 `expires` and `revoked`.
-Rows are written and revoked by mise tasks that call `wrangler d1 execute`;
+Rows are written and revoked by Pants targets that call `wrangler d1 execute`;
 there is no endpoint that writes them.
 
 A write is authorized when the Basic user name is a row's id,
@@ -156,9 +156,9 @@ measured in "What the per-machine build landed,
 2026-11-29" in `doc/troubleshooting/lfs-credential-in-url.md`.
 
 ```sh
-mise run //package/config/lfs-r2-worker:client:add --label "<what this machine is>"
-mise run //package/config/lfs-r2-worker:clone:credential-helper "<path of the clone>"
-mise run //package/config/lfs-r2-worker:client:revoke --id "<client id>"
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.add -- --label "<what this machine is>"
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:clone.credential-helper "<path of the clone>"
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.revoke -- --id "<client id>"
 ```
 
 `client:add` prints the client id and the private file,
@@ -186,7 +186,7 @@ so replacing an image produces a new URL and the rule refreshes stale ones on th
 Verify every embedded URL against production:
 
 ```sh
-mise run //package/config/lfs-r2-worker:check:markdown-urls
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:check.markdown-urls
 ```
 
 The task performs a `HEAD` request for each `<oid>/<path>` URL found in repository Markdown and asserts status `200`,
@@ -203,16 +203,16 @@ instead of hanging the task.
 Deploy,
 dry run,
 schema,
-and secret changes are mise tasks;
+and secret changes are Pants targets;
 each needs a prior `wrangler login`.
 The operator procedure is `doc/runbook/lfs-r2-worker.md`.
 
 ```sh
-mise run //package/config/lfs-r2-worker:deploy
-mise run //package/config/lfs-r2-worker:deploy:dry-run
-mise run //package/config/lfs-r2-worker:index:schema
-mise run //package/config/lfs-r2-worker:secret:write-token < "${HOME}/temp/lfs-write-token.txt"
-mise run //package/config/lfs-r2-worker:secret:remove
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:deploy
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:deploy.dry-run
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:index.schema
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:secret.write-token < "${HOME}/temp/lfs-write-token.txt"
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:secret.remove
 ```
 
 `index:schema` is idempotent and creates whichever table the database lacks:
@@ -254,8 +254,8 @@ and the helper named in that clone's own settings answers with the client id and
 
 ```sh
 # package/config/lfs-r2-worker/README.md
-mise run //package/config/lfs-r2-worker:client:add --label "work laptop"
-mise run //package/config/lfs-r2-worker:clone:credential-helper ~/src/Monochromatic
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.add -- --label "work laptop"
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:clone.credential-helper ~/src/Monochromatic
 ```
 
 `client:add` draws the token,
@@ -318,7 +318,7 @@ or in `http.extraHeader`:
 and every copy of `.git` carries Git config.
 Guards that fail on it:
 
-- `mise run //package/config/lfs-r2-worker:check:no-credential-in-git-config` checks every Git config scope and the tracked tool configs
+- `pants --no-pantsd export-codegen //package/config/lfs-r2-worker:check.no-credential-in-git-config` checks every Git config scope and the tracked tool configs
   and prints only the key names (credentials masked) and `credential-free: yes` or `no`.
 - The `url-userinfo-credential` rule in `forbidden-strings.append.txt` blocks a committed file that holds
   `scheme://user:password@host`.
@@ -345,9 +345,9 @@ The open decision on how CI authenticates is in `doc/troubleshooting/lfs-credent
 ## Develop
 
 ```sh
-mise run //package/config/lfs-r2-worker:build
-mise run //package/config/lfs-r2-worker:test:unit
-mise run //package/config/lfs-r2-worker:lint
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:build
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:test.unit
+pants --no-pantsd export-codegen //package/config/lfs-r2-worker:lint
 ```
 
 `src/worker.ts` is the wrangler entry and exports only the `fetch` handler,

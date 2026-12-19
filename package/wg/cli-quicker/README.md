@@ -950,7 +950,7 @@ empties it when it is present and fills it,
 so a `down` that is run again after a failed one,
 with its routing already gone,
 never has a moment without the block.
-`mise run //package/wg/cli-quicker:test:integration:block` shows it with the real `nft` in a disposable user and network namespace,
+`pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.block` shows it with the real `nft` in a disposable user and network namespace,
 which needs no privilege:
 replacing a block in place is one transaction,
 where deleting the table and installing it again is two,
@@ -1130,7 +1130,7 @@ It carries the exceptions for the clearnet traffic when they could be read just 
 (the refusal is usually the failure to read them,
 so often they cannot),
 and the remark above it says which.
-`mise run //package/wg/cli-quicker:test:integration:block` installs the block both ways in a disposable namespace
+`pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.block` installs the block both ways in a disposable namespace
 and requires the same table and a single nft transaction from the printed form.
 
 
@@ -1173,7 +1173,7 @@ which has no mark rule,
 so the mark gains it nothing:
 it reaches the update hosts only,
 like any guest.
-`mise run //package/wg/cli-quicker:test:integration:block` shows all of this with the real `nft`
+`pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.block` shows all of this with the real `nft`
 in a disposable user and network namespace:
 a packet with the exempt mark and a packet to an update host are counted by their accept rules,
 a packet with the mark one higher,
@@ -1376,7 +1376,7 @@ as before this branch.
 So `up` throws a `WatcherMissingError` from the exemption step,
 the rollback of `up` removes what that up made and nothing another start made,
 and the message names the locations searched,
-the build command `mise run //package/wg/cli-quicker-exempt:build`,
+the build command `pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build`,
 and the option of installing the program where sudo's `secure_path` finds it.
 The caller's own `PATH` is still never searched.
 A config without `ExemptMark` is not affected,
@@ -1417,7 +1417,7 @@ and a test fails if one appears in either wg package.
 1. The process watch:
    `wg-quicker-exempt`'s root watcher moves a process that is an update entry point into the exempt slice,
    so it and its later children inherit the socket mark.
-   The entry points are `mise run` of a toolchain task that fetches,
+   The entry points are the Pants targets of a toolchain task that fetches,
    `chromapm install`,
    `add`,
    `update` and `outdated`,
@@ -1954,14 +1954,14 @@ a kill of the watcher's whole cgroup no longer takes the sentinel with it.
 Run package checks through mise:
 
 ```console
-mise run //package/wg/cli-quicker:buildAndTest
-mise run //package/wg/cli-quicker:test:integration:bypass
-mise run //package/wg/cli-quicker:test:integration:route
-mise run //package/wg/cli-quicker:test:integration:shell-quote
-mise run //package/wg/cli-quicker:test:integration:teardown-manual
-mise run //package/wg/cli-quicker:test:integration:link-delete
-mise run //package/wg/cli-quicker:lint:oxlint
-mise run //package/wg/cli-quicker:lint:types
+pants --no-pantsd export-codegen //package/wg/cli-quicker:buildAndTest
+pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.bypass
+pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.route
+pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.shell-quote
+pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.teardown-manual
+pants --no-pantsd export-codegen //package/wg/cli-quicker:test.integration.link-delete
+pants --no-pantsd export-codegen //package/wg/cli-quicker:lint.oxlint
+pants --no-pantsd export-codegen //package/wg/cli-quicker:lint.types
 ```
 
 A unit test says something about the code on any computer,

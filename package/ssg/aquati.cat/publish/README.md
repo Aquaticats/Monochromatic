@@ -6,14 +6,14 @@ The site-update design it implements
 Part 2 step 8 and Part 3) is itself unapproved,
 and no task here has been run against a live resource.
 
-Five `mise` tasks write and check one build of the site.
-They are TypeScript run through `mise` (`AGENTS.md` rule `CM3`),
+Five Pants targets write and check one build of the site.
+They are TypeScript run through Pants (`AGENTS.md` rule `CM3`),
 and every one of them is driven by the tests beside them:
 no test reaches AWS,
 Fastly,
 CloudFront or the network beyond a server the test itself starts on loopback.
 
-## `publish:manifest -- --build <id>`
+## `publish.manifest -- --build <id>`
 
 Walks `dist/` once and writes `dist/site-build.json`:
 one entry per file a visitor is served,
@@ -38,7 +38,7 @@ and no visitor asks for one by name),
 `site-build.json` itself (it lists every file but not itself),
 and the package's own built artifact under `final/`.
 
-## `publish:verify -- --build <id> --base <url> [--base <url> ...]`
+## `publish.verify -- --build <id> --base <url> [--base <url> ...]`
 
 Asks every named base for its build manifest,
 for the routes the design names plus two tag pages taken from the manifest,
@@ -71,7 +71,7 @@ It prints one line per assertion and fails only after every assertion has been r
   every content request asks for `Accept-Encoding: identity` and is compared against the file's own digest,
   because the three edges encode differently.
 
-## `publish:verify -- --only-content`
+## `publish.verify -- --only-content`
 
 No request at all:
 it asserts the content tree alone,
@@ -83,7 +83,7 @@ because the owner's decisions file keeps `guess-the-tagline` English-only.
 The exemption is itself checked,
 so a list entry whose page is gone fails the run.
 
-## `publish:aws -- --build <id> --bucket <bucket> --release-assets <dir> [--rewrite-all]`
+## `publish.aws -- --build <id> --bucket <bucket> --release-assets <dir> [--rewrite-all]`
 
 Writes one build to the S3 bucket CloudFront reads,
 in this order:
@@ -137,7 +137,7 @@ and both overrides Part 2 step 12 needs are those same options pointed at a thro
 and validated,
 but every `aws` call reads its region from the environment the caller set up.
 
-## `publish:cloudfront-function`
+## `publish.cloudfront-function`
 
 Renders `../cloudfront/clean-url-rewrite.js` from
 `../cloudfront/clean-url-rewrite.template.js` and the languages the content tree holds.
@@ -146,7 +146,7 @@ so it is a build output and never edited by hand:
 `test:cloudfront-function` fails when the two disagree,
 which is what makes a language added to the content reach the distribution in the same publish.
 
-## `publish:fastly -- --build <id> [--service <id>] [--local]`
+## `publish.fastly -- --build <id> [--service <id>] [--local]`
 
 Publishes `dist/` into the Fastly KV Store as a collection named for the build,
 promotes that collection to `live`,

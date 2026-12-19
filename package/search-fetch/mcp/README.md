@@ -82,7 +82,7 @@ and in a plain checkout it resolves nowhere:
 }
 ```
 
-Build it first with `mise run //package/search-fetch/mcp:build`.
+Build it first with `pants --no-pantsd export-codegen //package/search-fetch/mcp:build`.
 Environments that link the package into a `node_modules/.bin` on `PATH`,
 or install it globally,
 may keep the bare `"command": "search-fetch-mcp"` form.
@@ -140,7 +140,7 @@ the server still starts with the blocklist and GitHub-routed `web_fetch` through
 Calls that need a missing provider key fail with a value-free store diagnostic.
 
 The old `exaApiKey` and `linkupApiKey` fields are rejected.
-A config still carrying them raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
+A config still carrying them raises `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`.
 
 ## Tests
 

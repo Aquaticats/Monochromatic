@@ -4,14 +4,14 @@ AI-powered task aggregator that surfaces what to do next based on location and f
 
 ## How it runs
 
-Client JS is bundled by tsdown as a separate build step (`mise run build:js:client`).
+Client JS is bundled by tsdown as a separate build step (`pants --no-pantsd export-codegen //package/done/app:build.js.client`).
 In development,
-`mise run dev:site` uses `mise watch` to restart the process on any source change.
+`pants --no-pantsd export-codegen //package/done/app:dev.site` watches source changes and restarts the process.
 
 ```sh
-mise run build:js:client  # bundle client scripts
+pants --no-pantsd export-codegen //package/done/app:build.js.client  # bundle client scripts
 node src/server.ts        # start server (default database: ~/.local/share/done/done.db)
-mise run dev:site         # development (auto-restart on src/ change via mise watch)
+pants --no-pantsd export-codegen //package/done/app:dev.site         # development (auto-restart on src/ change)
 ```
 
 ## Browser tests
@@ -23,8 +23,8 @@ Build the app first,
 then run the file in the Playwright container:
 
 ```sh
-mise run //package/done/app:build
-mise run test:browser -- package/done/app/src/user-flows.browser.test.ts
+pants --no-pantsd export-codegen //package/done/app:build
+pants --no-pantsd export-codegen //:test.browser -- package/done/app/src/user-flows.browser.test.ts
 ```
 
 The cases cover the implemented task create,
@@ -58,7 +58,7 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
     in-progress,
     task-details,
     search,
-    settings) via `mise run build:js:client`
+    settings) via `pants --no-pantsd export-codegen //package/done/app:build.js.client`
 3. **Server**:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
 4. **Database**:

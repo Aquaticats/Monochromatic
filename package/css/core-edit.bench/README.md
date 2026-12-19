@@ -20,5 +20,5 @@ css-tree builds a detailed value-level AST and emits minified output (lossy).
 ## Running
 
 ```bash
-mise run //package/css/core-edit.bench:bench
+pants --no-pantsd export-codegen //package/css/core-edit.bench:bench
 ```

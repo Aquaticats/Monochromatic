@@ -845,7 +845,7 @@ saying so and naming both ways and both backends:
 No task of this package names a backend:
 every guest task's command is its driver alone,
 so the run's own word decides and nothing decides for it.
-`mise` hands the run's own environment to that command,
+`pants --no-pantsd run` hands the run's own environment to that command,
 so the variable a run exports reaches the driver,
 and the driver's own command line wins over it.
 Both runs below therefore drive one rented machine,
@@ -861,7 +861,7 @@ pants --no-pantsd run //package/git-policy/cli:e2e.forced-act -- create --backen
 A driver started by hand names it the same way,
 and the the secret launcher in front of `node` is what hands the command the provider names
 (`OVH_APPLICATION_KEY` and the rest):
-those reach a program of this repository through `mise`'s environment and not through a shell's,
+those reach a program of this repository through `env-local-json exec --keys` and not through a shell's,
 so a bare `node e2e/<driver>-guest.ts` refuses at once with `OVH_APPLICATION_KEY is required for the ovh backend`.
 
 ```sh
@@ -1249,12 +1249,12 @@ and `guest-backend.check.ts` refuses a recipe that names the run's name instead.
 The second run,
 with the crate's build already in the guest,
 passed in 64 s.
-Every command of that run went through a mise task of this worktree
+Every command of that run went through a Pants target of this worktree
 (`pants --no-pantsd export-codegen //package/git-policy/cli:e2e.doctor-zfs-route` or
 `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:e2e`),
 which is what puts the five OVHcloud names in the environment;
 the recipe's own `spawnSync('mvm')` inherits them,
-and `mvm` itself is the one mise puts first on `PATH`
+and `mvm` itself is the one the environment launcher puts first on `PATH`
 (`<repository>/node_modules/.bin/mvm`,
 from the main checkout,
 whose source is `main`'s;
@@ -3161,7 +3161,7 @@ where a step's duration is its whole step:
   and one a task in another mount namespace holds),
   gathers each with `LiveCloneFactsReads`,
   and prints one `CLONE-FACTS-GUEST` claim per state plus one that the gather wrote no record.
-  No task in this package's `mise.toml` runs the doctor driver,
+  No target in this package's `BUILD` file runs the doctor driver,
   so a round runs it by hand:
 
   ```sh

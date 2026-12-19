@@ -41,14 +41,14 @@ here is byte-identical to the one every page used to fetch.
 
 ## The guards that read this directory
 
-`mise run //package/music-player/design:test:offline-pages` holds every page and this record to the same tree:
+`pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages` holds every page and this record to the same tree:
 a recorded build whose digest no longer matches,
 a file with no record,
 a missing licence file,
 and a runtime that asks
 a network instead of this directory are each reported.
 
-`mise run //package/music-player/design:test:offline-pages:render` renders every page in a headless browser and fails
+`pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages.render` renders every page in a headless browser and fails
 when any request leaves the loopback server it serves the tree on.
 
 ## Changing a build
@@ -57,8 +57,8 @@ when any request leaves the loopback server it serves the tree on.
    keeping the `<package>-<version>` naming,
    and update its `builds.json` entry.
 2. Compute the new digest with `openssl dgst -sha384 -binary <file> | openssl base64 -A` and prefix `sha384-`.
-3. Run `mise run //package/music-player/design:test:offline-pages`.
-   Run `mise run //package/music-player/design:test:offline-pages:render`.
+3. Run `pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages`.
+   Run `pants --no-pantsd export-codegen //package/music-player/design:test.offline-pages.render`.
 
 The runtime resolves these files relative to its own script URL,
 through the `VENDOR_BASE` line at the top of its

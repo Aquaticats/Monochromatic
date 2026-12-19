@@ -228,12 +228,12 @@ stands in [the planning page's evidence][goal-budget-evidence].
 Build and verify before changing global Pi settings:
 
 ```bash
-mise run //package/pi-plugin/goal:build
-mise run //package/pi-plugin/goal:lint:types
-mise run //package/pi-plugin/goal:lint:oxlint
-mise run //package/pi-plugin/goal:test:unit
-mise run //package/pi-plugin/goal:verify:extension
-mise run //package/pi-plugin/goal:verify:pi-runtime
+pants --no-pantsd export-codegen //package/pi-plugin/goal:build
+pants --no-pantsd export-codegen //package/pi-plugin/goal:lint.types
+pants --no-pantsd export-codegen //package/pi-plugin/goal:lint.oxlint
+pants --no-pantsd export-codegen //package/pi-plugin/goal:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/goal:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/goal:verify.pi-runtime
 ```
 
 Inspect global package settings before migration:

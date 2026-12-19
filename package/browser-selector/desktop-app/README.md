@@ -17,7 +17,7 @@ Installation uses `update-desktop-database` from `desktop-file-utils`.
 
 ```sh
 # From the repository root.
-mise run //package/browser-selector/desktop-app:install
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:install
 ```
 
 The install task also makes **Browser Selector** the default handler for every type its desktop entry declares
@@ -62,7 +62,7 @@ then remove the installed files.
 
 ```sh
 # From the repository root.
-mise run //package/browser-selector/desktop-app:uninstall
+pants --no-pantsd export-codegen //package/browser-selector/desktop-app:uninstall
 ```
 
 ## Moved from the old handover

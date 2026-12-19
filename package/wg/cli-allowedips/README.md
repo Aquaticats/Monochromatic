@@ -167,16 +167,16 @@ Both `wg-allowedips` and `wg-quicker` import the shared TypeScript source static
 Run package checks through mise:
 
 ```console
-mise run //package/wg/cli-allowedips:lint
-mise run //package/wg/cli-allowedips:lint:types
-mise run //package/wg/cli-allowedips:test:unit
-mise run //package/wg/cli-allowedips:build
+pants --no-pantsd export-codegen //package/wg/cli-allowedips:lint
+pants --no-pantsd export-codegen //package/wg/cli-allowedips:lint.types
+pants --no-pantsd export-codegen //package/wg/cli-allowedips:test.unit
+pants --no-pantsd export-codegen //package/wg/cli-allowedips:build
 ```
 
 `buildAndTest` rebuilds the consumed artifacts before running unit and built-CLI tests:
 
 ```console
-mise run //package/wg/cli-allowedips:buildAndTest
+pants --no-pantsd export-codegen //package/wg/cli-allowedips:buildAndTest
 ```
 
 [iana-ipv4-special]: https://www.iana.org/assignments/iana-ipv4-special-registry/iana-ipv4-special-registry.xhtml

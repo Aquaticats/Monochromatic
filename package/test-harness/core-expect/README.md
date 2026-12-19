@@ -79,8 +79,8 @@ see the [harness assertion reference](../core/README.md#expectactual).
 
 ```bash
 # From the repository root.
-mise run //package/test-harness/core-expect:buildAndTest
-mise run //package/test-harness/core-expect:lint
+pants --no-pantsd export-codegen //package/test-harness/core-expect:buildAndTest
+pants --no-pantsd export-codegen //package/test-harness/core-expect:lint
 ```
 
 Unit tests exercise this package's built artifact.

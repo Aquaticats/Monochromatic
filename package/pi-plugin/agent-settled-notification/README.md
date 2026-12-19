@@ -114,11 +114,11 @@ Restart Pi or run `/reload` after updating the setting.
 Run package validation from the repository root:
 
 ```sh
-mise run //package/pi-plugin/agent-settled-notification:build
-mise run //package/pi-plugin/agent-settled-notification:lint
-mise run //package/pi-plugin/agent-settled-notification:test:unit
-mise run //package/pi-plugin/agent-settled-notification:verify:extension
-mise run //package/pi-plugin/agent-settled-notification:verify:pi-runtime
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:build
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:lint
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:verify.pi-runtime
 ```
 
 `verify:pi-runtime` loads the built package through Pi's extension discovery API,
@@ -131,7 +131,7 @@ so a D-Bus monitor sees it without a model request:
 dbus-monitor --session "interface='org.freedesktop.Notifications',member='Notify'"
 
 # Terminal 2
-mise run //package/pi-plugin/agent-settled-notification:verify:pi-runtime
+pants --no-pantsd export-codegen //package/pi-plugin/agent-settled-notification:verify.pi-runtime
 ```
 
 ## Files

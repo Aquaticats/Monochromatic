@@ -29,5 +29,5 @@ Remove that table and this folder once a published `jni` release compiles on the
 without the three bounds.
 
 Checked on 2026-12-18:
-`mise run //package/music-player/android-app:lint:clippy` passed with the patch,
+`pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` passed with the patch,
 after failing with E0478, E0311 and E0309 in `jni-0.22.5/src/refs/` without it.

@@ -40,14 +40,14 @@ const result = await compare({
 Unit tests cover the client and CLI without network calls:
 
 ```sh
-mise run //package/llm/image-diff:test:unit
+pants --no-pantsd export-codegen //package/llm/image-diff:test.unit
 ```
 
 The live provider tests call the paid Voyage and Gemini embedding APIs and need
 `IMAGE_DIFF_VOYAGE_API_KEY` and `IMAGE_DIFF_GEMINI_API_KEY`:
 
 ```sh
-mise run //package/llm/image-diff:test:live
+pants --no-pantsd export-codegen //package/llm/image-diff:test.live
 ```
 
 A maintainer holding both API keys runs this suite by hand before a change to the

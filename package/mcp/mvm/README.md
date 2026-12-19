@@ -175,7 +175,7 @@ Build the server,
 then register the built bin by absolute path:
 
 ```sh
-mise run //package/mcp/mvm:build
+pants --no-pantsd export-codegen //package/mcp/mvm:build
 claude mcp add --scope user mvm -- node /path/to/package/mcp/mvm/dist/final/node/index.mjs
 ```
 
@@ -208,7 +208,7 @@ All three of this package's unit test files read `dist/final/node`,
 through `exports-for-built-artifact-tests.mjs` or the built bin:
 `response.unit.test.ts` and `tool-handlers.unit.test.ts` import the first,
 and `index.unit.test.ts` spawns the second.
-So every task that reads that copy declares the build in `mise.toml`:
+So every target that reads that copy declares the build in its `BUILD` file:
 `test:unit` depends on `build`,
 and `lint:types`,
 `lint:oxlint` and `format:oxlint` depend on `build:js:node`.

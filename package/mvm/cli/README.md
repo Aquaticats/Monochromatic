@@ -470,9 +470,9 @@ mvm --backend libvirt leftovers
 Or via mise:
 
 ```sh
-mise run //package/mvm/cli:run -- --backend libvirt create dev-01
-mise run //package/mvm/cli:run -- create --image fedora build-box
-mise run //package/mvm/cli:run -- create --image windows win-box
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend libvirt create dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts create --image fedora build-box
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts create --image windows win-box
 ```
 
 `mvm create` and `mvm run` take `--network <mode>`,
@@ -1169,14 +1169,14 @@ and Node strips the types on the way in.
 No build output stands between the command and its code,
 so a change that lands in the source reaches the next run,
 and no worktree runs a build older than the source beside it (issue 6655).
-`mise run //package/mvm/cli:run` runs the same file.
+`pants --no-pantsd export-codegen //package/mvm/cli:run` runs the same file.
 
 `dist/final/node/cli.mjs` is a launcher for that source,
 never a copy of the program:
 a `node_modules/.bin/mvm` shim written by an install older than this manifest names that path,
 so the build writes a file there that runs the source beside it.
 `pnpm install` in a checkout writes a shim naming the source directly,
-and `mise run //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
+and `pants --no-pantsd export-codegen //package/mvm/cli:build` refreshes the launcher in a worktree whose build is older than this change.
 The ways weighed,
 their costs and the measurements:
 [`doc/what-the-mvm-command-runs.md`](doc/what-the-mvm-command-runs.md).
@@ -1193,11 +1193,11 @@ what the previous build left,
 or what this build just put there.
 
 What a person running `mvm` in a checkout can rely on,
-while `mise run //package/mvm/cli:build` or `:test:unit` runs beside them:
+while `pants --no-pantsd export-codegen //package/mvm/cli:build` or `:test:unit` runs beside them:
 
 - A command that starts keeps running:
   the launcher imports `src/cli.ts`,
-  so it reads the source the same way `mise run //package/mvm/cli:run` does,
+  so it reads the source the same way `pants --no-pantsd export-codegen //package/mvm/cli:run` does,
   and a build of the output folder does not touch that source.
 - A command that starts just as the launch file is replaced runs the previous build's launcher or this build's,
   never a missing or half-written file.
@@ -1223,7 +1223,7 @@ and two read the built launcher `dist/final/node/cli.mjs`.
 A fixture they import,
 `src/backend/ovh/fixture.ovh-api-stand-in.ts`,
 imports it too.
-So every task that reads that copy declares the build in `mise.toml`:
+So every target that reads that copy declares the build in its `BUILD` file:
 `test:unit` depends on `build`,
 the two live provisioners `test:hetzner` and `test:ovh` depend on `build`,
 and `lint:types`,
@@ -1775,7 +1775,7 @@ by a command this package carries beside `mvm`:
 
 ```sh
 # package/mvm/cli/README.md
-mise run //package/mvm/cli:scan:branch -- --base origin/main --backend ovh
+pants --no-pantsd run //:node -- package/mvm/cli/src/scan-a-branch.ts --base origin/main --backend ovh
 ```
 
 That is the command of the session that merges the branch,
@@ -2551,7 +2551,7 @@ billed Hetzner servers,
 so an `HCLOUD_TOKEN` must be available in the environment or the repository's
 encrypted `.env.local.json`.
 
-Store `HCLOUD_TOKEN` through `mise run --raw secrets:edit`.
+Store `HCLOUD_TOKEN` through `pants --no-pantsd export-codegen //:secrets.edit`.
 mvm reads it from the environment first and,
 when that lacks it,
 from `.env.local.json` through `@monochromatic-dev/env-local-json-core`,
@@ -2559,24 +2559,24 @@ keeping a store value out of `process.env` and out of child processes.
 
 ```sh
 # Create a server (defaults: cheapest non-deprecated type, locations fsn1,nbg1,hel1)
-mise run //package/mvm/cli:run -- --backend hetzner create dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner create dev-01
 
 # Pick a server type and location series (first available wins)
-mise run //package/mvm/cli:run -- --backend hetzner create big \
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner create big \
   --server-type cpx41 --location ash,hil
 
 # Run a command (over SSH), copy files (over SCP), open a shell, then destroy
-mise run //package/mvm/cli:run -- --backend hetzner exec dev-01 -- uname -a
-mise run //package/mvm/cli:run -- --backend hetzner push dev-01 ./setup.sh /root/setup.sh
-mise run //package/mvm/cli:run -- --backend hetzner shell dev-01
-mise run //package/mvm/cli:run -- --backend hetzner destroy dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner exec dev-01 -- uname -a
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner push dev-01 ./setup.sh /root/setup.sh
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner shell dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner destroy dev-01
 
 # Ask for at least two vCPUs and 4 GB of memory; the smallest type that fits wins
-mise run //package/mvm/cli:run -- --backend hetzner create --vcpus 2 --memory 4 build-box
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner create --vcpus 2 --memory 4 build-box
 
 # List or destroy every mvm-managed server (scoped by the mvm=true label)
-mise run //package/mvm/cli:run -- --backend hetzner list
-mise run //package/mvm/cli:run -- --backend hetzner destroy --all
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner list
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend hetzner destroy --all
 ```
 
 `destroy` returns only once the action Hetzner answered the delete with has reported the server gone.
@@ -2651,7 +2651,7 @@ It is excluded from `test:unit` (the `.expensive.` marker) and only runs when
 `HCLOUD_TOKEN` is set in the environment or `.env.local.json`:
 
 ```sh
-mise run //package/mvm/cli:test:hetzner
+pants --no-pantsd export-codegen //package/mvm/cli:test.hetzner
 ```
 
 ## OVHcloud Public Cloud backend
@@ -2726,7 +2726,7 @@ the application secret (`AS`) and the consumer key (`CK`).
 
 ### Storing the keys
 
-Store the five names with `mise run --raw secrets:edit`:
+Store the five names with `pants --no-pantsd export-codegen //:secrets.edit`:
 
 - `OVH_ENDPOINT`:
   the API host,
@@ -2793,39 +2793,39 @@ as `MVM_VIRSH_COMMAND` does for libvirt.
 # Create an instance (defaults: the first region of the project whose quota holds
 # the cheapest size that meets the default floors of 4 vCPUs and 8 GiB, and the
 # newest plain Ubuntu image that size boots)
-mise run //package/mvm/cli:run -- --backend ovh create dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh create dev-01
 
 # Copy the region names exactly as listed by the project, including capitalization.
 # Pick a flavor and a region series (the first region with stock wins)
-mise run //package/mvm/cli:run -- --backend ovh create big \
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh create big \
   --server-type b3-16 --location BHS5,GRA11
 
 # Run a command (over SSH), copy files (over SCP), open a shell, then destroy
-mise run //package/mvm/cli:run -- --backend ovh exec dev-01 -- uname -a
-mise run //package/mvm/cli:run -- --backend ovh push dev-01 ./setup.sh /tmp/setup.sh
-mise run //package/mvm/cli:run -- --backend ovh shell dev-01
-mise run //package/mvm/cli:run -- --backend ovh destroy dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh exec dev-01 -- uname -a
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh push dev-01 ./setup.sh /tmp/setup.sh
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh shell dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh destroy dev-01
 
 # List or destroy every mvm-owned instance and snapshot (scoped by the mvm-
 # name prefix inside the project)
-mise run //package/mvm/cli:run -- --backend ovh list
-mise run //package/mvm/cli:run -- --backend ovh destroy --all
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh list
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh destroy --all
 
 # End one machine of two that carry one name, by the identifier the listing
 # prints at the end of each of those two rows
-mise run //package/mvm/cli:run -- --backend ovh destroy --by id <identifier>
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh destroy --by id <identifier>
 
 # End every machine the listing holds under a name, and say that is the reading
-mise run //package/mvm/cli:run -- --backend ovh destroy --by name dev-01
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh destroy --by name dev-01
 
 # Ask for at least two vCPUs and 4 GiB of memory; the cheapest size that fits wins
-mise run //package/mvm/cli:run -- --backend ovh create --vcpus 2 --memory 4 build-box
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh create --vcpus 2 --memory 4 build-box
 
 # The same floors on a one-shot run: the machine is created, the command runs, it is destroyed
-mise run //package/mvm/cli:run -- --backend ovh run --vcpus 2 --memory 4 -- uname -a
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh run --vcpus 2 --memory 4 -- uname -a
 
 # Report each region's smallest flavor in stock and its instance quota
-mise run //package/mvm/cli:run -- --backend ovh update
+pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh update
 ```
 
 `destroy` returns only once OVHcloud has stopped billing the machine,
@@ -2883,7 +2883,7 @@ A round whose destroy ends nonzero reads the line it printed:
 a machine the line names still stands,
 so the round repeats `mvm --backend ovh destroy <name>` until a destroy answers done,
 and a machine the line says no read answered for is read once with
-`mise run //package/mvm/cli:run -- --backend ovh list` before anything else is believed about it.
+`pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh list` before anything else is believed about it.
 See the troubleshooting records:
 `doc/troubleshooting/mvm-ovh-destroy-answered-done-while-the-machine-stood.md`,
 for a machine that stood while a destroy answered done,
@@ -3226,7 +3226,7 @@ destroys the instance,
 and fails if any mvm-owned machine is left:
 
 ```sh
-mise run //package/mvm/cli:test:ovh
+pants --no-pantsd export-codegen //package/mvm/cli:test.ovh
 ```
 
 [billing]: https://docs.ovhcloud.com/en/guides/public-cloud/cross-functional/analyze-billing

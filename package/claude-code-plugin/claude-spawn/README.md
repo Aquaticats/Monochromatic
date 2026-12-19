@@ -67,7 +67,7 @@ with no build step;
 rebuild only after editing sources:
 
 ```bash
-mise run //package/claude-code-plugin/claude-spawn:build:js:node
+pants --no-pantsd export-codegen //package/claude-code-plugin/claude-spawn:build.js.node
 ```
 
 The SessionStart hook symlinks `bundle/node/cli.mjs`,
@@ -129,7 +129,7 @@ claude plugin install claude-spawn@Monochromatic
 
 1. Remove `"private": true` from `package.json` (or publish under a scope).
 2. Ensure `bundle/node/` is built:
-    `mise run //package/claude-code-plugin/claude-spawn:build:js:node`
+    `pants --no-pantsd export-codegen //package/claude-code-plugin/claude-spawn:build.js.node`
 3. Publish:
     `npm publish`
 4. Reference in `marketplace.json`:

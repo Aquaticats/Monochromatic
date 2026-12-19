@@ -594,8 +594,8 @@ run in the worktree that holds the prototype branch:
 
 ```sh
 # package/ide/app/mise.toml, task inspect:native
-IDE_NATIVE_MCP_PORT=9378 mise run //package/ide/app:inspect:native dark scroll
-IDE_NATIVE_MCP_PORT=9379 mise run //package/ide/app:inspect:native light scroll
+IDE_NATIVE_MCP_PORT=9378 pants --no-pantsd export-codegen //package/ide/app:inspect.native dark scroll
+IDE_NATIVE_MCP_PORT=9379 pants --no-pantsd export-codegen //package/ide/app:inspect.native light scroll
 ```
 
 The variable `IDE_NATIVE_MCP_PORT` in this command and in the later `inspect:native` commands of this file chose the port of
@@ -706,8 +706,8 @@ one session per scene and scheme:
 
 ```sh
 # package/ide/app/mise.toml, task inspect:native
-IDE_NATIVE_MCP_PORT=9394 mise run //package/ide/app:inspect:native dark scroll
-IDE_NATIVE_MCP_PORT=9395 mise run //package/ide/app:inspect:native light scroll
+IDE_NATIVE_MCP_PORT=9394 pants --no-pantsd export-codegen //package/ide/app:inspect.native dark scroll
+IDE_NATIVE_MCP_PORT=9395 pants --no-pantsd export-codegen //package/ide/app:inspect.native light scroll
 ```
 
 - Fixture,
@@ -811,7 +811,7 @@ with `-2x` for the scale 2 frames.
 
 ### Build and copy
 
-`mise run //package/ide/app:bundle` assembled `dist/monochromatic-ide` from the application sources of `aab809c54`.
+`pants --no-pantsd export-codegen //package/ide/app:bundle` assembled `dist/monochromatic-ide` from the application sources of `aab809c54`.
 The binary's SHA-256 starts with `522415c723cc2156`.
 It was built with a 10 s safety sweep,
 a 150 ms quiet time for an open write,
@@ -941,8 +941,8 @@ with injected annotations unless stated:
 
 ```sh
 # package/ide/app/mise.toml, task inspect:native
-IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:inspect:native dark annotations
-IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:inspect:native light annotations
+IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 pants --no-pantsd export-codegen //package/ide/app:inspect.native dark annotations
+IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 pants --no-pantsd export-codegen //package/ide/app:inspect.native light annotations
 ```
 
 - Fixture:
@@ -981,7 +981,7 @@ and a copy of `typescript@7.0.2` with its native binary):
 ```sh
 # package/ide/app/mise.toml, task inspect:native
 IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 IDE_NATIVE_PROJECT=<project> IDE_NATIVE_FILE=src/main.ts \
-  mise run //package/ide/app:inspect:native dark basic
+  pants --no-pantsd export-codegen //package/ide/app:inspect.native dark basic
 ```
 
 The light and scale 2 frames of that session follow the control commands `color-scheme light` and `scale 2`,
@@ -998,14 +998,14 @@ the recordings themselves are not.
 # Arrival, and a reload after which annotations return within the hold:
 IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 \
   IDE_NATIVE_ANNOTATION_DELAYS=4000,7000 IDE_NATIVE_ANNOTATION_RELOAD_DELAYS=300,700 \
-  mise run //package/ide/app:inspect:native dark annotations
+  pants --no-pantsd export-codegen //package/ide/app:inspect.native dark annotations
 # A reload after which diagnostics return later than the hold:
 IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 \
   IDE_NATIVE_ANNOTATION_DELAYS=9000,13000 IDE_NATIVE_ANNOTATION_RELOAD_DELAYS=300,3000 \
-  mise run //package/ide/app:inspect:native dark annotations
+  pants --no-pantsd export-codegen //package/ide/app:inspect.native dark annotations
 # Wheel scrolling across the arrival:
 IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 IDE_NATIVE_ANNOTATION_DELAYS=5500,8000 \
-  mise run //package/ide/app:inspect:native dark annotations
+  pants --no-pantsd export-codegen //package/ide/app:inspect.native dark annotations
 ```
 
 - The external change replaces one word of the first comment line by a word of equal length,
@@ -1148,8 +1148,8 @@ run in the worktree that holds the build:
 
 ```sh
 # package/ide/app/mise.toml, task inspect:native
-IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:inspect:native dark annotations
-IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:inspect:native light annotations
+IDE_NATIVE_MCP_PORT=9424 IDE_NATIVE_SIZE=1400x1000 pants --no-pantsd export-codegen //package/ide/app:inspect.native dark annotations
+IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 pants --no-pantsd export-codegen //package/ide/app:inspect.native light annotations
 ```
 
 - Fixture:
@@ -1200,7 +1200,7 @@ IDE_NATIVE_MCP_PORT=9425 IDE_NATIVE_SIZE=1400x1000 mise run //package/ide/app:in
 
 ### Build and copy
 
-`mise run //package/ide/app:bundle` copied the release binary of the branch `feat/ide-single-file`
+`pants --no-pantsd export-codegen //package/ide/app:bundle` copied the release binary of the branch `feat/ide-single-file`
 to `dist/monochromatic-ide`,
 one 81,743,984-byte executable whose SHA-256 starts with `abe24454268bca01`.
 It embeds its language runtime and license texts
@@ -1397,8 +1397,8 @@ run in the worktree that holds the prototype branch with the option's `ui` and `
 
 ```sh
 # package/ide/app/mise.toml, task inspect:native
-IDE_NATIVE_MCP_PORT=9394 mise run //package/ide/app:inspect:native dark scroll
-IDE_NATIVE_MCP_PORT=9395 mise run //package/ide/app:inspect:native light scroll
+IDE_NATIVE_MCP_PORT=9394 pants --no-pantsd export-codegen //package/ide/app:inspect.native dark scroll
+IDE_NATIVE_MCP_PORT=9395 pants --no-pantsd export-codegen //package/ide/app:inspect.native light scroll
 ```
 
 The `watch-limit` sessions add `IDE_PROTOTYPE_WATCH_LIMIT=1`,
@@ -1788,7 +1788,7 @@ It takes each screenshot once two captures in a row are identical and the window
 The hints and diagnostics come from the debug-only inspection path (`IDE_INSPECT_ANNOTATIONS`,
 `src/native/inspect.rs`),
 which release builds do not contain,
-so the application must be a debug build (`mise run //package/ide/app:build:debug`).
+so the application must be a debug build (`pants --no-pantsd export-codegen //package/ide/app:build.debug`).
 The script needs `WAYLAND_DISPLAY` and `XDG_RUNTIME_DIR` of a running Wayland session:
 
 ```sh

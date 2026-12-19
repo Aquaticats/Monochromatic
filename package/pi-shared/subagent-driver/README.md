@@ -1904,10 +1904,10 @@ starts the driver as a capped unit,
 and clears the folder beside its `keep/` once the run has ended
 (the section "The scratch folder of a run").
 The unit runs the driver on the node that is running this launcher (`process.execPath`),
-not on a node found by a question of the mise environment.
+not on a node found by a question of the task runner.
 The launcher already runs on a node,
 so no answer is known before the question is asked,
-and on 2026-11-30 a start was given up because `mise exec -- bash -c 'command -v node'` took more than the thirty seconds a question of the machine gets under a mass start (issue 6785).
+and on 2026-11-30 a start was given up because asking Mise for node took more than the thirty seconds a question of the machine gets under a mass start (issue 6785).
 It takes these options:
 
 - `--name`,
@@ -2173,7 +2173,7 @@ so a second one started in the same window is what left two worktrees on 2026-11
 whose ignored-state copy could never finish,
 with a warning about each on every `git` command of every session until they were removed
 (issue 6339).
-It used to run `mise exec -- pnpm install --offline --frozen-lockfile` in the new worktree straight after the add
+It used to run `pnpm install --offline --frozen-lockfile` through Mise in the new worktree straight after the add
 and print `dependencies: status <n>`:
 the same install as the wrapper's relink,
 which it could only repeat,
@@ -2375,7 +2375,7 @@ This repository's tools install their launchers there,
 and a tool that makes the folder itself would be refused without the grant.
 It stays writable in the `--branch=none` mode too.
 Measured:
-a real `mise run …:build` and `…:lint:types` pass with `.cache` read-only,
+a real Pants build and type-lint pass with `.cache` read-only,
 so the grant is wider than the build needs.
 A run could overwrite `<checkout>/.cache/chromapm-bin/<tool>`,
 and a session that runs that tool afterwards runs the run's text.
@@ -2621,7 +2621,7 @@ asked twice,
 because a manager that missed one answer on a loaded machine is not a missing manager.
 What runs outside the run's unit runs no branch code:
 the git questions,
-the mise environment questions,
+the environment questions,
 and the question about Pi,
 each a tool of this machine.
 
@@ -4878,8 +4878,8 @@ each written as `--name=value`:
   instead of taking readings.
 
 ```sh
-pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build.write-four-kibibytes-and-sync-it &&
-pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:hold-the-write-and-sync-probe -- \
+pants --no-pantsd export-codegen //package/pi-shared/subagent-driver:build-write-four-kibibytes-and-sync-it &&
+pants --no-pantsd run //:node -- package/pi-shared/subagent-driver/src/hold-the-write-and-sync-probe.ts \
   --level=20 --hold-seconds=28800 --period-seconds=60 \
   --readings-file=<the session's folder>/probe-readings.jsonl \
   --program=<the checkout>/package/pi-shared/subagent-driver/target/write-four-kibibytes-and-sync-it/write-four-kibibytes-and-sync-it \
@@ -5386,7 +5386,7 @@ no account and no key:
 a count,
 the two letters of a prefix and a round's own name are all its lines carry.
 A listing kept as a file is what a branch scan reads as a place to mend,
-so `pants --no-pantsd export-codegen //package/mvm/cli:run -- --backend ovh list --prefix <yours>`
+so `pants --no-pantsd run //:node -- package/mvm/cli/src/cli.ts --backend ovh list --prefix <yours>`
 remains the way the session sees one round's own machines,
 and this command counts the rows of every round without naming one.
 A round asks for no listing of its own on that backend:
@@ -6398,7 +6398,7 @@ inside an enclosed run that needs the host profile widened
 Git's configured `gh auth git-credential` helper answers `git credential fill` with a password
 under the stripped environment,
 commit signing here signs with the key file (a throwaway commit signed with and without `SSH_AUTH_SOCK`),
-and `mise` runs.
+and the environment launcher runs.
 
 `mise` can read a GitHub token from its own store
 (`github.credential_command` or `mise token github`),
@@ -6602,7 +6602,7 @@ and what it does not:
 The environment rule above bounds what a command inherits.
 It does not bound what a command can print,
 and a tool result is sent to the model whole:
-on 2026-11-14 at 09:11:15 a run ran `mise env 2>&1 | head -3`
+on 2026-11-14 at 09:11:15 a run dumped the Mise environment
 and the answer held a credential of `.env.local.json`.
 So every value of this machine's secret environment is masked before it reaches the model,
 and the run's own files are read back for a value a tool printed.
@@ -8010,9 +8010,9 @@ check-in-on-pi-runs --runs-folder=$HOME/temp/agent/pi-runs --unit=pi-copy-route.
 ```text
 === pi-copy-route.service
 up 48 min; main pid 3269231; /home/user/temp/agent/pi-runs/copy-route-4/feed.jsonl
-feed quiet 6 min; last call open: bash, started 41 min into the run: mise run //package/x:test
+feed quiet 6 min; last call open: bash, started 41 min into the run: pants --no-pantsd export-codegen //package/<category>/<name>:test.unit
 processes under the agent: 6; the 6 oldest:
-  pid 4300 ppid 4242 12m S wait=do_wait 0 processors on average bash -c mise run //package/x:test
+  pid 4300 ppid 4242 12m S wait=do_wait 0 processors on average bash -c pants --no-pantsd export-codegen //package/<category>/<name>:test.unit
   pid 4301 ppid 4300 8m R - 1.2 processors on average node tools/lint.mjs --config=oxlint.mjs
 ```
 

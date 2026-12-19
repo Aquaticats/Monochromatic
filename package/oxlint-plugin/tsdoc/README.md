@@ -30,7 +30,7 @@ The shared `@monochromatic-dev/config-oxlint` package enables the TSDoc rules it
 and keeps the yield rules off because `@yields` is not part of TSDoc.
 
 The package default export resolves to the prebuilt,
-self-contained `dist/final/node/index.mjs` (run `mise run //package/oxlint-plugin/tsdoc:build` first).
+self-contained `dist/final/node/index.mjs` (run `pants --no-pantsd export-codegen //package/oxlint-plugin/tsdoc:build` first).
 TypeScript source is available at the `/ts` subpath (`/ts/*` for individual files) for development.
 
 ## Rules
@@ -242,8 +242,8 @@ Fixture-based integration tests cover all plugin rules,
 and focused unit tests cover the scanner and text helpers:
 
 ```bash
-mise run buildAndTest -- package/oxlint-plugin/tsdoc/src/oxlint-tsdoc.unit.test.ts
-mise run //package/oxlint-plugin/tsdoc:test:unit
+pants --no-pantsd export-codegen //:buildAndTest
+pants --no-pantsd export-codegen //package/oxlint-plugin/tsdoc:test.unit
 ```
 
 Test fixtures live in `package/test-fixture/oxlint-tsdoc/src/` with `valid/` and `invalid/` directories.

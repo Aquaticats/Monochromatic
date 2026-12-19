@@ -166,8 +166,8 @@ and the coordinating session has not reviewed it.
 
 ## Running
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/logger/core.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/logger/core.fuzz:<task>`.
 The unit suite runs each property 60 times by default.
 Both layers build `//package/logger/core` first,
 because the properties compare that build with the reference model:
@@ -182,4 +182,4 @@ because a stale build made a property report a model disagreement
 that no current source produced.
 The browser property layer runs locally in podman:
 build the bundle with `bundle:browser-properties` first,
-then run `mise run test:browser -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.
+then run `pants --no-pantsd export-codegen //:test.browser -- package/logger/core.fuzz/src/browser/properties.browser.test.ts`.

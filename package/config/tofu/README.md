@@ -82,7 +82,7 @@ Main Terraform configuration that:
    neither key is added to the task's process environment:
 
 ```bash
-mise run --raw secrets:edit
+pants --no-pantsd export-codegen //:secrets.edit
 ```
 
 2. Copy `hetzner.auto.tfvars.json.example` to `hetzner.auto.tfvars.json` and fill in the non-secret,
@@ -104,9 +104,9 @@ pnpm install
    and apply through mise:
 
 ```bash
-mise run //package/config/tofu:init
-mise run //package/config/tofu:plan
-mise run //package/config/tofu:apply
+pants --no-pantsd export-codegen //package/config/tofu:init
+pants --no-pantsd export-codegen //package/config/tofu:plan
+pants --no-pantsd export-codegen //package/config/tofu:apply
 ```
 
 ## Firewall rules
