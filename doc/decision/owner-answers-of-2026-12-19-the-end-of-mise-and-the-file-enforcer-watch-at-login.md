@@ -300,6 +300,23 @@ Asked whether `AGENTS.md` gains a rule for the ban,
 the owner answered "No rule,
 just these two files".
 
+Pi's start then warned that `file-enforcer` and `pants` were not on `PATH`
+(the owner:
+"Did you break this too?"):
+Mise had also put the launcher's fixed folders,
+`.cache/chromapm-bin` among them,
+on `PATH`.
+The lines now append the folders `package/environment/launcher/repository-declaration.json` declares,
+then the package folders,
+and from a clean environment both shells found `pi`,
+`pants` and `file-enforcer` while `git` stayed the account's own copy.
+The owner then wrote "Eliminate jq too.
+Make file-enforcer write files that bash and fish then load."
+So file-enforcer gains a rule that writes one bash file and one fish file,
+holding no regular expression,
+which the two shell files only `source`;
+the `jq` lines stay until a file-enforcer release with that rule is installed and its rule is in the config.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,
