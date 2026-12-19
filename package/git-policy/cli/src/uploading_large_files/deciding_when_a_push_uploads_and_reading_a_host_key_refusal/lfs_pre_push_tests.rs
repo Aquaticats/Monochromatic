@@ -15,6 +15,7 @@ use crate::uploading_large_files::running_the_large_file_upload_before_a_push::l
     ProgramSearch,
     missing_program_message,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -527,9 +528,12 @@ Host key verification failed.\n";
 /// measured the same way:
 /// OpenSSH names the file that revoked it,
 /// and then prints the same last line an unknown key gets.
-const A_HOST_KEY_REVOKED_BY_A_FILE: &str = "Host key ED25519 SHA256:hxi5iW5hp0qrgMwSe0Hxb1aY0bOOHuIp6qZxsZ+Prf4 revoked by file \
-/home/someone/revoked-host-keys\n\
-Host key verification failed.\n";
+fn a_host_key_revoked_by_a_file() -> String {
+    return format!(
+        "Host key ED25519 SHA256:hxi5iW5hp0qrgMwSe0Hxb1aY0bOOHuIp6qZxsZ+Prf4 revoked by file {}\nHost key verification failed.\n",
+        control_home("someone", "revoked-host-keys")
+    );
+}
 
 /// What:
 ///  A host key this machine does not know is read,
@@ -590,7 +594,7 @@ fn a_host_key_marked_revoked_is_no_unknown_key() {
 #[test]
 fn a_host_key_revoked_by_a_file_is_no_unknown_key() {
     assert!(
-        !reads_as_unknown_host_key(A_HOST_KEY_REVOKED_BY_A_FILE),
+        !reads_as_unknown_host_key(a_host_key_revoked_by_a_file().as_str()),
         "a key revoked by a file is not an unknown one, and adding it is what the account forbade"
     );
 }
@@ -638,12 +642,17 @@ const A_CERTIFICATE_THAT_DOES_NOT_FIT: &str =
 /// an arm on `127.0.0.1` was allowed the connection instead,
 /// because OpenSSH turns this check off for a loopback address
 /// (`sshconnect.c` at `V_10_6_P2` lines 1043 to 1045).
-const A_HOST_KEY_THAT_DIFFERS_FOR_THE_IP_ADDRESS_UNDER_STRICT_CHECKING: &str = "Warning: the ED25519 host key for \
-'[container.invalid]:22022' differs from the key for the IP address '192.168.253.119:22022'\n\
-Offending key for IP in /home/someone/.ssh/known_hosts:2\n\
-Matching host key in /home/someone/.ssh/known_hosts:1\n\
+fn a_host_key_that_differs_for_the_ip_address_under_strict_checking() -> String {
+    return format!(
+        "Warning: the ED25519 host key for '[container.invalid]:22022' differs from the key for the IP address '192.168.253.119:22022'\n\
+Offending key for IP in {}/.ssh/known_hosts:2\n\
+Matching host key in {}/.ssh/known_hosts:1\n\
 Exiting, you have requested strict checking.\n\
-Host key verification failed.\n";
+Host key verification failed.\n",
+        control_home("someone", ""),
+        control_home("someone", "")
+    );
+}
 
 /// The same refusal under the account's default `ask`,
 /// measured the same way:
@@ -702,7 +711,7 @@ fn each_other_refusals_sentence_alone_is_no_unknown_key() {
         A_REVOKED_HOST_KEYS_BANNER_ALONE,
         A_REVOKED_HOST_KEYS_MARKED_LINE_ALONE,
         A_CERTIFICATE_THAT_DOES_NOT_FIT,
-        A_HOST_KEY_THAT_DIFFERS_FOR_THE_IP_ADDRESS_UNDER_STRICT_CHECKING,
+        a_host_key_that_differs_for_the_ip_address_under_strict_checking().as_str(),
     ] {
         assert!(!reads_as_unknown_host_key(text), "{text}");
     }
@@ -739,7 +748,7 @@ fn a_host_key_that_differs_for_the_ip_address_is_read_by_whether_its_warning_was
     );
     assert!(
         !reads_as_unknown_host_key(
-            A_HOST_KEY_THAT_DIFFERS_FOR_THE_IP_ADDRESS_UNDER_STRICT_CHECKING
+            a_host_key_that_differs_for_the_ip_address_under_strict_checking().as_str()
         ),
         "under strict checking OpenSSH prints the warning, so the refusal is told by its own words"
     );

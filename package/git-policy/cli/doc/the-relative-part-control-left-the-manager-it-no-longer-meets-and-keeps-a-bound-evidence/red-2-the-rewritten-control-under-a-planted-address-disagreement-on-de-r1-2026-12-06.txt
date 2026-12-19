@@ -30,7 +30,7 @@ RENTED-MACHINE: prepared
 git-policy rented machine: pushing the worktree's snapshot
 git-policy rented machine: running test-binary on 'de-r1', whose log of this call is /mnt/shared/rented-action-test-binary-<masked 32-hex>.log
 RENTED-MACHINE: sources changed since the last unpack: package/git-policy/cli/src/native/service/service_server_start_what_a_start_needs.rs (given the time of this unpack)
-   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (/home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.61 (~/git-policy-cli-rented/repository/package/git-policy/cli)
 warning: unused variable: `name`
    --> src/native/service/service_server_start_what_a_start_needs.rs:148:28
     |
@@ -62,7 +62,7 @@ warning: `monochromatic-git-policy-cli` (lib) generated 1 warning (run `cargo fi
     monochromatic-git-policy-cli-service: ready at_ms=1796568639679
 
     thread 'long_runtime_directory::a_first_commit_is_made_where_the_long_runtime_directory_has_a_relative_part_and_is_not_there_yet' (38096) panicked at src/native/binary/binary_long_runtime_directory_tests.rs:352:5:
-    assertion `left == right` failed: the commit was made: The commit service could not be set up, so this commit was not made: the commit service of this worktree was started and sent no greeting within 10 seconds, so this command was not served. The program this command starts for the worktree's service is /home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-38095/native-binary-38095-0-long-runtime-relative-part/wrapper/monochromatic-git-policy-cli, and a program that cannot open the files it needs to load never reaches its first line: a limit on open files is what refuses it. This command's limit on open files is 1048576, which `ulimit -n` prints and raises when it is given another number. Its output is in /home/ubuntu/temp/agent/lr7e63df/7a35488a/name/missing/../run/monochromatic-git-policy-cli/<masked 32-hex>.log; if it says nothing, remove that file and the address beside it and run the command again. Fix that and run the commit again. Nothing in the repository changed.
+    assertion `left == right` failed: the commit was made: The commit service could not be set up, so this commit was not made: the commit service of this worktree was started and sent no greeting within 10 seconds, so this command was not served. The program this command starts for the worktree's service is ~/git-policy-cli-rented/btrfs-fixture/process-38095/native-binary-38095-0-long-runtime-relative-part/wrapper/monochromatic-git-policy-cli, and a program that cannot open the files it needs to load never reaches its first line: a limit on open files is what refuses it. This command's limit on open files is 1048576, which `ulimit -n` prints and raises when it is given another number. Its output is in ~/temp/agent/lr7e63df/7a35488a/name/missing/../run/monochromatic-git-policy-cli/<masked 32-hex>.log; if it says nothing, remove that file and the address beside it and run the command again. Fix that and run the commit again. Nothing in the repository changed.
 
       left: Some(1)
      right: Some(0)

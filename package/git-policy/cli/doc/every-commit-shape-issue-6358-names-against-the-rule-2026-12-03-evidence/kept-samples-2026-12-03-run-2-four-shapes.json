@@ -1,5 +1,5 @@
 {
- "binary": "/home/ubuntu/bins/measured",
+ "binary": "~/bins/measured",
  "spread_rounds": 4,
  "paired_rounds": 6,
  "plant_milliseconds": 0.0,

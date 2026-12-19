@@ -32,7 +32,7 @@ export const POOL = 'git-policy-cli-slot-state';
 /**
  The file-backed vdev the pool stands on.
  */
-const POOL_IMAGE = '/home/git-policy-cli-slot-state-fixture/pool.img';
+const POOL_IMAGE = '/var/lib/git-policy-cli-slot-state-fixture/pool.img';
 
 /**
  The folder the pool's vdev stands in, which the guest makes before it truncates the vdev.

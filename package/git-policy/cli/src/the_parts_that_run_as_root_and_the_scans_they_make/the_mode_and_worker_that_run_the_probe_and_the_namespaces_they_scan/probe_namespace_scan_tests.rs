@@ -22,6 +22,7 @@ use super::{
     scan_namespaces,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use std::path::{
     Path,
@@ -31,8 +32,12 @@ use std::path::{
 /// The mount line a probe's namespace would hold for the source.
 const MENTIONING: &str = "41 30 0:32 / /run/probe/scratch/slot ro,nosuid,nodev - zfs zpcachyos/nosnap/git-worktree-probe@ready ro\n";
 /// A mount line of the same dataset that is no source the probe asked for.
-const OTHER_SOURCE: &str =
-    "41 30 0:32 / /home/user/Monochromatic rw - zfs zpcachyos/ROOT/cos/home rw\n";
+fn other_source() -> String {
+    return format!(
+        "41 30 0:32 / {} rw - zfs zpcachyos/ROOT/cos/home rw\n",
+        control_home("user", "Monochromatic")
+    );
+}
 
 /// One fixture thread of one task,
 /// in the namespace its link names,
@@ -87,7 +92,7 @@ fn a_successful_table_read_needs_no_more_roots_in_that_namespace() {
     };
 
     let root = fixture("probe-counts-roots");
-    let proc = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let proc = proc_root(root.as_path(), MENTIONING, other_source().as_str());
     let threads = ["11", "12", "21"];
     for pid in threads {
         std::os::unix::fs::symlink(&root, proc.join(pid).join("task").join(pid).join("root"))
@@ -113,7 +118,7 @@ fn an_unknown_root_waits_for_known_roots_even_when_a_preferred_thread_ends() {
     let proc = root.join("proc");
     let namespace = "mnt:[4026531840]";
     let probe = "zpcachyos/nosnap/git-worktree-probe@ready";
-    thread(&proc, "2", namespace, OTHER_SOURCE);
+    thread(&proc, "2", namespace, other_source().as_str());
     thread(&proc, "10", namespace, MENTIONING);
     let known = proc.join("10/task/10");
     std::os::unix::fs::symlink(&root, known.join("root")).expect("a preferred root");
@@ -131,7 +136,7 @@ fn an_unknown_root_waits_for_known_roots_even_when_a_preferred_thread_ends() {
 #[test]
 fn a_bad_namespace_link_still_refuses_after_a_readable_thread() {
     let root = fixture("probe-link-refusal");
-    let proc = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let proc = proc_root(root.as_path(), MENTIONING, other_source().as_str());
     let task = proc.join("12/task/12");
     let links = task.join("ns");
     std::fs::rename(&links, task.join("old")).expect("move the namespace links aside");
@@ -147,14 +152,14 @@ fn a_bad_namespace_link_still_refuses_after_a_readable_thread() {
 #[test]
 fn one_namespace_is_one_table_and_only_the_source_counts() {
     let root: PathBuf = fixture("start-probe-scan");
-    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, other_source().as_str());
     let mentioned: Vec<String> =
         scan_namespaces(proc.as_path(), "zpcachyos/nosnap/git-worktree-probe@ready")
             .expect("the scan reads");
     assert_eq!(mentioned, vec![String::from("mnt:[4026531840]")]);
     let tables: Vec<NamespaceTable> = namespaces_outside(proc.as_path()).expect("the scan reads");
     assert_eq!(tables.len(), 2);
-    let other = parse_mount_table(OTHER_SOURCE.as_bytes());
+    let other = parse_mount_table(other_source().as_str().as_bytes());
     assert!(
         !NamespaceTable {
             namespace: String::from("x"),
@@ -205,7 +210,7 @@ fn an_unlistable_proc_root_is_a_refusal() {
 #[test]
 fn a_task_gone_between_listing_and_read_is_skipped() {
     let root: PathBuf = fixture("start-probe-scan-gone");
-    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, other_source().as_str());
     std::fs::remove_file(proc.join("11/task/11/mountinfo"))
         .expect("the vanished thread's table is removed");
     let tables: Vec<NamespaceTable> =
@@ -230,7 +235,7 @@ fn a_task_gone_between_listing_and_read_is_skipped() {
 #[test]
 fn a_persistent_read_error_on_a_live_task_still_refuses() {
     let root: PathBuf = fixture("start-probe-scan-error");
-    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, OTHER_SOURCE);
+    let proc: PathBuf = proc_root(root.as_path(), MENTIONING, other_source().as_str());
     std::fs::remove_file(proc.join("21/task/21/mountinfo")).expect("the table is removed");
     std::fs::create_dir(proc.join("21/task/21/mountinfo"))
         .expect("a directory stands where the table was");

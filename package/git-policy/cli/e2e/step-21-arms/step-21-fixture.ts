@@ -25,7 +25,7 @@ export const pool = 'zfsstep21';
 /**
  The guest folder the file-backed pool's image lives in.
  */
-export const fixtureRoot = '/home/step21-fixture';
+export const fixtureRoot = '/var/lib/step21-fixture';
 
 /**
  The checkout the design's dataset is mounted at.

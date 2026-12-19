@@ -422,7 +422,7 @@ taken with the check action's line out for one run
 and its fail line by name is
 
 ```text
-[error] [the check action's script] [runs the sidecar's compile, in the sidecar's own folder and after its fetch] [FAIL] (4.6ms) AssertionError: expected 'set -eu\nexport HOME=/home/ubuntu\nex…' to include 'cd \'/home/ubuntu/git-policy-cli-rent…'
+[error] [the check action's script] [runs the sidecar's compile, in the sidecar's own folder and after its fetch] [FAIL] (4.6ms) AssertionError: expected 'set -eu\nexport HOME=~\nex…' to include 'cd \'~/git-policy-cli-rent…'
 ```
 
 Its green is `keep/logs/03-the-sidecar-control-green-with-the-line-back-in.log`,

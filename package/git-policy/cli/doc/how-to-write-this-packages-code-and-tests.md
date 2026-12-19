@@ -2148,7 +2148,7 @@ What two calls of one machine share,
 and what that means for a round:
 
 - **the build folder**,
-  `/home/ubuntu/git-policy-cli-rented/target`,
+  `~/git-policy-cli-rented/target`,
   which outlives every call.
   `cargo` locks a build directory (`.cargo-build-lock` and `.cargo-lock` in cargo's own binary),
   so two calls' `cargo` lines do not compile at once:
@@ -2156,7 +2156,7 @@ and what that means for a round:
   That lock is cargo's and it covers a `cargo` line,
   not the rest of what a call does;
 - **the tree folder**,
-  `/home/ubuntu/git-policy-cli-rented/repository`,
+  `~/git-policy-cli-rented/repository`,
   which every call replaces whole before it builds (`treeStepsLinesOf`).
   A call started while another is building replaces the sources under it,
   so two calls at once compile the worktree's tree twice in turn,
@@ -2167,7 +2167,7 @@ and what that means for a round:
   Two calls of one action at once adopt each other's comparison;
   two different actions keep one each;
 - **the machine's memory readings**,
-  `/home/ubuntu/git-policy-cli-rented/meminfo-used-mib`,
+  `~/git-policy-cli-rented/meminfo-used-mib`,
   which each action truncates at its start and appends to once a second.
   A call's highest figure is therefore the machine's while both calls ran,
   not that call's alone;
@@ -2442,7 +2442,7 @@ so only a second variable can say "this run has a real subvolume".
 A call that names a directory on btrfs runs those controls for real:
 
 ```sh
-CLI_GIT_REAL_BTRFS_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture \
+CLI_GIT_REAL_BTRFS_ROOT=~/git-policy-cli-rented/btrfs-fixture \
   cargo nextest run --locked --offline --lib --features test-only-switches subvolume_no_data_is_lost
 ```
 

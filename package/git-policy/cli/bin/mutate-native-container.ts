@@ -69,9 +69,9 @@ const outstanding: { current: readonly PlantedObligation[] } = { current: [] };
  */
 const imageTag = gateImageTagOf(process.env);
 /**
- Report directory inside the container; the tester's home is the only writable place outside the package.
+ Report directory inside the container; `/work` is owned by the test account and is outside the package sources.
  */
-const containerReport = '/home/tester/mutation-report';
+const containerReport = '/work/mutation-report';
 /**
  Container limits parsed from the command line (`--memory`, `--cpus`, `--pids-limit`), and the other options.
  */

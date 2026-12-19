@@ -12,12 +12,13 @@
 //! expect(whatTheRemovalHasChangedBesideTheEndings(slot, NothingYet)).not.toContain('nothing was ended');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::what_the_removal_has_changed_beside_the_endings;
 use crate::removing_a_worktree_clone_and_settling_what_it_leaves::removing_a_clone_the_kernel_will_not_release::the_refusal_sentences::WhatTheRemovalHasChanged;
 
 /// A slot with a space in it,
 /// so the quoting is shown rather than assumed.
-const A_SLOT: &str = "/home/user/work/.claude/worktrees/a slot";
+const A_SLOT: &ControlHome = &ControlHome::named("user", "work/.claude/worktrees/a slot");
 
 /// What:
 ///  The clause of the sentence that names the processes it ended claims no ending,
@@ -49,8 +50,10 @@ fn the_clause_beside_the_endings_never_says_nothing_was_ended() {
             !clause.contains("nothing was ended"),
             "the clause claims no ending of its own in {changed:?}: {clause}"
         );
+        let unmounted_clause: String =
+            format!("this removal has unmounted nothing at '{}'", A_SLOT);
         for part in [
-            "this removal has unmounted nothing at '/home/user/work/.claude/worktrees/a slot'",
+            unmounted_clause.as_str(),
             "read no mount there",
             "look at what is mounted there before you work in the slot",
         ] {

@@ -22,6 +22,8 @@
 //! expect(checkTheFacts(facts({ type: 'tmpfs' }), checkout, dataset)).toEqual({ word: 'type', why: /tmpfs/ });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_descriptor_read::DescriptorMount;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::mount_propagation_set::MountPropagation;
@@ -32,7 +34,7 @@ use std::path::{
 };
 
 /// The checkout path every control here is about.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// The dataset the checkout's mount must serve.
 const DATASET: &str = "pool/home/monochromatic-git-checkout";
@@ -42,7 +44,7 @@ const DATASET: &str = "pool/home/monochromatic-git-checkout";
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const checkout = () => '/home/user/Monochromatic';
+/// const checkout = () => '~/Monochromatic';
 /// ```
 fn checkout() -> &'static Path {
     return Path::new(CHECKOUT);
@@ -110,7 +112,7 @@ fn the_checkout_own_instance_passes_every_check() {
 #[test]
 fn another_mount_point_refuses_with_the_point_word() {
     let mut one: DescriptorMount = facts(None);
-    one.mount_point = PathBuf::from("/home/user/Monochromatic/.claude");
+    one.mount_point = PathBuf::from(control_home("user", "Monochromatic/.claude"));
     let refusal: MountRefusal = check_the_facts(&one, checkout(), DATASET).expect("a refusal");
     assert_eq!(refusal.word, "point");
     assert!(

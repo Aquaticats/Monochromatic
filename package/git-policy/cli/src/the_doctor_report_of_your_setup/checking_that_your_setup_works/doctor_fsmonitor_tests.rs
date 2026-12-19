@@ -6,6 +6,7 @@
 //! the doctor only lists the configuration,
 //! and every home and global file is a fixture.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::running_the_real_git_program::what_a_finished_command_hands_back_and_what_a_forward_carries::a_finished_command::Finished;
 use crate::extra_working_folders_for_one_project::running_the_doctor_command_and_deciding_its_exit_status::doctor::doctor_action;
@@ -37,6 +38,11 @@ fn record(
     key_and_value: &str,
 ) -> Vec<u8> {
     return format!("{scope}\0{origin}\0{key_and_value}\0").into_bytes();
+}
+
+/// Standard error of a doctor run that must exit with `code`.
+fn global_origin() -> String {
+    return format!("file:{}", control_home("a", ".gitconfig"));
 }
 
 /// Standard error of a doctor run that must exit with `code`.
@@ -93,7 +99,7 @@ fn the_listing_keeps_the_fsmonitor_entries_with_scope_origin_and_value() {
     listing.extend(record("system", "file:/etc/gitconfig", "core.bare\nfalse"));
     listing.extend(record(
         "global",
-        "file:/home/a/.gitconfig",
+        global_origin().as_str(),
         "core.fsmonitor\ntrue",
     ));
     listing.extend(record("local", "file:.git/config", "core.fsmonitor"));
@@ -109,7 +115,7 @@ fn the_listing_keeps_the_fsmonitor_entries_with_scope_origin_and_value() {
         vec![
             FsmonitorEntry {
                 scope: "global".into(),
-                origin: "file:/home/a/.gitconfig".into(),
+                origin: global_origin(),
                 value: Some(b"true".to_vec())
             },
             FsmonitorEntry {
@@ -151,7 +157,7 @@ fn the_last_entry_decides_and_false_is_off() {
     let entries: Vec<FsmonitorEntry> = vec![
         FsmonitorEntry {
             scope: "global".into(),
-            origin: "file:/home/a/.gitconfig".into(),
+            origin: global_origin(),
             value: Some(b"true".to_vec()),
         },
         FsmonitorEntry {
@@ -172,13 +178,17 @@ fn the_last_entry_decides_and_false_is_off() {
 fn true_in_the_global_file_names_the_file_the_scope_and_the_command() {
     let entries: Vec<FsmonitorEntry> = vec![FsmonitorEntry {
         scope: "global".into(),
-        origin: "file:/home/a/.gitconfig".into(),
+        origin: global_origin(),
         value: Some(b"true".to_vec()),
     }];
     assert_eq!(
         render_fsmonitor(entries.as_slice()),
         on_finding(
-            "core.fsmonitor is true in file:/home/a/.gitconfig, global scope",
+            format!(
+                "core.fsmonitor is true in {}, global scope",
+                global_origin()
+            )
+            .as_str(),
             "Turn it off with: git config --global core.fsmonitor false"
         )
     );
@@ -335,14 +345,17 @@ fn a_false_spelling_other_than_false_is_named_as_written() {
     ] {
         let entries: Vec<FsmonitorEntry> = vec![FsmonitorEntry {
             scope: "global".into(),
-            origin: "file:/home/a/.gitconfig".into(),
+            origin: global_origin(),
             value: Some(written.as_bytes().to_vec()),
         }];
         assert_eq!(
             render_fsmonitor(entries.as_slice()),
             off_line(
-                format!("core.fsmonitor is {shown} in file:/home/a/.gitconfig, global scope")
-                    .as_str()
+                format!(
+                    "core.fsmonitor is {shown} in {}, global scope",
+                    global_origin()
+                )
+                .as_str()
             )
         );
     }

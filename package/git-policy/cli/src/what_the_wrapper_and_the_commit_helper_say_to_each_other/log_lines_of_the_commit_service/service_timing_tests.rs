@@ -14,6 +14,7 @@
 //! // expect(fields(answeredLine(record)).queued_ms).toBe(String(queued));
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use crate::waits_logs_names_and_checksums_used_everywhere::what_a_wait_for_the_index_lock_found_and_where_its_time_went::service_index_found::WaitNotes;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_answered_line::answered_line;
 use crate::what_the_wrapper_and_the_commit_helper_say_to_each_other::log_lines_of_the_commit_service::service_timing_life_lines::{
@@ -91,7 +92,7 @@ const QUEUED_BEHIND: usize = 4;
 /// Why:
 ///  One journal covers every worktree of the machine,
 ///  so the line about a batch names the worktree it landed in.
-const REPOSITORY: &str = "/home/a person/repo";
+const REPOSITORY: &ControlHome = &ControlHome::named("a person", "repo");
 
 /// The `key=value` words of a line (a quoted value is taken whole),
 /// after the leading word.
@@ -949,8 +950,8 @@ fn two_repositories_whose_paths_differ_only_in_bytes_that_are_no_text_are_named_
 ///  so the line keeps its shape and the journal has the whole path.
 /// Why:
 ///  Paths with spaces are ordinary,
-///  and a field written as `repository=/home/a person/repo` splits the moment anything reads the line by its spaces:
-///  the field reads `/home/a` and the rest becomes text nothing owns
+///  and a field written as `repository=~/a person/repo` splits the moment anything reads the line by its spaces:
+///  the field reads `~/a` and the rest becomes text nothing owns
 ///  (found by this branch's own control of the `answered` line,
 ///  whose fixture root holds a space).
 ///  The `repository` field is therefore written with Rust's quoted form,

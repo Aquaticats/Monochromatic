@@ -186,7 +186,7 @@ fn places_this_account_offers() -> Vec<PathBuf> {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// runtimeDirectoryParent('pr', 32) // '/home/tester/temp/agent/pr3f9a1c'
+/// runtimeDirectoryParent('pr', 32) // '~/temp/agent/pr3f9a1c'
 /// ```
 pub(crate) fn runtime_directory_parent(
     prefix: &str,

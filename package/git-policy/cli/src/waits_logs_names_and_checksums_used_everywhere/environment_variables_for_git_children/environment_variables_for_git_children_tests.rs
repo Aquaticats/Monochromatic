@@ -10,6 +10,7 @@
 //! // expect(lockfilePidOverlay([])).toEqual([['GIT_CONFIG_COUNT', '1'], ...]);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 /// Import the functions under test and native string types.
 use super::{
     ASKPASS_REQUIRE_FORCE,
@@ -294,7 +295,7 @@ fn native_git_reads_the_overlay_and_explicit_configuration_wins() {
 #[test]
 fn an_overlaid_environment_keeps_the_callers_variables_and_appends_the_overlay() {
     let caller = environment(&[
-        ("HOME", "/home/user"),
+        ("HOME", control_home("user", "")),
         ("PATH", "/usr/bin"),
         ("SSH_AUTH_SOCK", "/run/agent"),
     ]);
@@ -302,7 +303,7 @@ fn an_overlaid_environment_keeps_the_callers_variables_and_appends_the_overlay()
     assert_eq!(
         environment_with_overlay(caller.as_slice(), overlay.as_slice()),
         environment(&[
-            ("HOME", "/home/user"),
+            ("HOME", control_home("user", "")),
             ("PATH", "/usr/bin"),
             ("SSH_AUTH_SOCK", "/run/agent"),
             ("CLI_GIT_NATIVE_FORWARD_TARGET", "/usr/bin/git"),
@@ -316,7 +317,7 @@ fn an_overlaid_environment_keeps_the_callers_variables_and_appends_the_overlay()
 fn an_overlaid_environment_replaces_a_name_the_overlay_sets() {
     let caller = environment(&[
         ("GIT_CONFIG_COUNT", "1"),
-        ("HOME", "/home/user"),
+        ("HOME", control_home("user", "")),
         ("GIT_CONFIG_COUNT", "7"),
     ]);
     let overlay = environment(&[
@@ -326,7 +327,7 @@ fn an_overlaid_environment_replaces_a_name_the_overlay_sets() {
     assert_eq!(
         environment_with_overlay(caller.as_slice(), overlay.as_slice()),
         environment(&[
-            ("HOME", "/home/user"),
+            ("HOME", control_home("user", "")),
             ("GIT_CONFIG_COUNT", "2"),
             ("GIT_CONFIG_KEY_1", "core.lockfilePid"),
         ])
@@ -338,7 +339,7 @@ fn an_overlaid_environment_replaces_a_name_the_overlay_sets() {
 /// the overlay alone.
 #[test]
 fn an_overlaid_environment_with_an_empty_side_is_the_other_side() {
-    let caller = environment(&[("HOME", "/home/user")]);
+    let caller = environment(&[("HOME", control_home("user", ""))]);
     assert_eq!(environment_with_overlay(caller.as_slice(), &[]), caller);
     assert_eq!(environment_with_overlay(&[], caller.as_slice()), caller);
 }
@@ -381,7 +382,7 @@ fn last_value(
 /// then the two variables that leave OpenSSH no program to answer with.
 #[test]
 fn the_service_overlay_is_the_lockfile_overlay_then_the_never_prompt_pair_then_opensshs() {
-    let inherited = environment(&[("HOME", "/home/someone")]);
+    let inherited = environment(&[("HOME", control_home("someone", ""))]);
     let mut expected = lockfile_pid_overlay(inherited.as_slice());
     expected.extend(never_prompt_overlay());
     expected.extend(ssh_no_answer_overlay());
@@ -524,7 +525,7 @@ fn the_service_overlay_replaces_every_inherited_prompt_setting() {
 /// ```
 #[test]
 fn every_command_the_wrapper_forwards_never_prompts() {
-    let inherited = environment(&[("HOME", "/home/someone")]);
+    let inherited = environment(&[("HOME", control_home("someone", ""))]);
     let mut expected = child_environment_overlay(inherited.as_slice(), Path::new("/usr/bin/git"));
     expected.extend(never_prompt_overlay());
     expected.extend(ssh_no_answer_overlay());

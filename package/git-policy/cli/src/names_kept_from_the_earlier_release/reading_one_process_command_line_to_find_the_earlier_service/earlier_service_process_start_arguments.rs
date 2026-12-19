@@ -141,8 +141,8 @@ fn folder_a_word_names(
 /// Why:
 ///   The word is compared as it is spelled,
 /// then by the folder it resolves to (device and inode):
-/// the service derives `/var/home/user/...`,
-/// and an earlier helper started with `/home/user/...` names the same folder through the link `/home`;
+/// the service derives `~/...`,
+/// and an earlier helper started with `~/...` names the same folder through the link `/home`;
 /// a relative word means the folder in the working directory of the process that was started with it,
 /// which `/proc/<pid>/cwd` gives (the kernel follows it).
 /// A stat that fails for a reason other than the folder being absent says nothing about which folder the word names,

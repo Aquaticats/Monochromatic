@@ -15,9 +15,11 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! expect(theOneMountedCheckout(table).dataset).toBe('pool/home/monochromatic-git-checkout');
+//! expect(theOneMountedCheckout(table).dataset).toBe('pool~');
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     instances_of,
     the_checkout_dataset_at,
@@ -55,7 +57,7 @@ const CONTAINER: &str = "zpcachyos/ROOT/cos/home/monochromatic-git-worktree-clon
 const PROBE_DATASET: &str = "zpcachyos/nosnap/git-worktree-probe";
 
 /// The checkout the controls name.
-const CHECKOUT: &str = "/home/user/Monochromatic";
+const CHECKOUT: &ControlHome = &ControlHome::named("user", "Monochromatic");
 
 /// The dataset the account's `create` delegation on the container let it make in the guest of 2026-11-22.
 const CLONE_UNDER_THE_CONTAINER: &str =
@@ -82,7 +84,7 @@ fn two_pools_holding_the_leaf_name_are_several_and_are_listed() {
             50,
             1,
             "/",
-            "/home/user/second",
+            control_home("user", "second"),
             "zfs",
             "otherpool/ROOT/cos/home/monochromatic-git-checkout",
         ),
@@ -110,7 +112,14 @@ fn two_pools_holding_the_leaf_name_are_several_and_are_listed() {
 fn one_dataset_mounted_at_two_paths_is_several() {
     let rows: Vec<String> = vec![
         row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET),
-        row(41, 1, "/", "/home/user/again", "zfs", CHECKOUT_DATASET),
+        row(
+            41,
+            1,
+            "/",
+            control_home("user", "again"),
+            "zfs",
+            CHECKOUT_DATASET,
+        ),
     ];
     let table: ScriptedMountTable = ScriptedMountTable::holding(&rows);
     let refusal: MountedDatasetRefusal =
@@ -118,7 +127,7 @@ fn one_dataset_mounted_at_two_paths_is_several() {
     assert!(
         refusal
             .message(Path::new("/etc/config"))
-            .contains("/home/user/again"),
+            .contains(control_home("user", "again")),
         "{}",
         refusal.message(Path::new("/etc/config"))
     );
@@ -129,7 +138,14 @@ fn one_dataset_mounted_at_two_paths_is_several() {
 fn a_bind_mount_of_the_datasets_own_root_elsewhere_is_several() {
     let rows: Vec<String> = vec![
         row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET),
-        row(41, 1, "/", "/home/user/bound", "zfs", CHECKOUT_DATASET),
+        row(
+            41,
+            1,
+            "/",
+            control_home("user", "bound"),
+            "zfs",
+            CHECKOUT_DATASET,
+        ),
     ];
     let table: ScriptedMountTable = ScriptedMountTable::holding(&rows);
     let refusal: MountedDatasetRefusal =
@@ -137,7 +153,7 @@ fn a_bind_mount_of_the_datasets_own_root_elsewhere_is_several() {
     assert!(
         refusal
             .message(Path::new("/etc/config"))
-            .contains("/home/user/bound"),
+            .contains(control_home("user", "bound")),
         "{}",
         refusal.message(Path::new("/etc/config"))
     );
@@ -153,7 +169,7 @@ fn a_bind_mount_of_a_subtree_is_no_instance() {
             41,
             1,
             "/.claude",
-            "/home/user/subtree",
+            control_home("user", "subtree"),
             "zfs",
             CHECKOUT_DATASET,
         ),
@@ -172,7 +188,7 @@ fn no_instance_names_the_leaf_it_looked_for_and_the_rows_that_carried_it() {
         41,
         1,
         "/sub",
-        "/home/user/bound",
+        control_home("user", "bound"),
         "zfs",
         CHECKOUT_DATASET,
     )];
@@ -186,7 +202,7 @@ fn no_instance_names_the_leaf_it_looked_for_and_the_rows_that_carried_it() {
         "the refusal names the leaf: {said}"
     );
     assert!(
-        said.contains("/home/user/bound"),
+        said.contains(control_home("user", "bound")),
         "the refusal lists the row it found: {said}"
     );
     assert!(
@@ -232,7 +248,7 @@ fn a_clone_inside_the_container_is_no_candidate_for_the_checkout() {
             41,
             1,
             "/",
-            "/home/user/Monochromatic/.claude/worktrees/clone",
+            control_home("user", "Monochromatic/.claude/worktrees/clone"),
             "zfs",
             CLONE_UNDER_THE_CONTAINER,
         ),
@@ -244,7 +260,7 @@ fn a_clone_inside_the_container_is_no_candidate_for_the_checkout() {
     assert!(super::is_a_managed_clone(
         &MountedDatasetInstance {
             dataset: String::from(CLONE_UNDER_THE_CONTAINER),
-            mount_point: PathBuf::from("/home/user/x"),
+            mount_point: PathBuf::from(control_home("user", "x")),
             root: PathBuf::from("/")
         },
         None,
@@ -272,7 +288,7 @@ fn a_clone_row_in_the_container_the_file_names_is_ignored() {
             41,
             1,
             "/",
-            "/home/user/Monochromatic/.claude/worktrees/clone",
+            control_home("user", "Monochromatic/.claude/worktrees/clone"),
             "zfs",
             clone.as_str(),
         ),
@@ -295,7 +311,7 @@ fn an_automounted_snapshot_row_is_no_instance_of_the_checkout() {
             41,
             1,
             "/",
-            "/home/user/Monochromatic/.zfs/snapshot/account-origin",
+            control_home("user", "Monochromatic/.zfs/snapshot/account-origin"),
             "zfs",
             snapshot_source.as_str(),
         ),
@@ -306,7 +322,10 @@ fn an_automounted_snapshot_row_is_no_instance_of_the_checkout() {
     assert_eq!(one.dataset, CHECKOUT_DATASET);
     let snapshot: MountedDatasetInstance = MountedDatasetInstance {
         dataset: snapshot_source,
-        mount_point: PathBuf::from("/home/user/Monochromatic/.zfs/snapshot/account-origin"),
+        mount_point: PathBuf::from(control_home(
+            "user",
+            "Monochromatic/.zfs/snapshot/account-origin",
+        )),
         root: PathBuf::from("/"),
     };
     assert_eq!(
@@ -327,7 +346,7 @@ fn a_row_in_a_container_this_run_does_not_use_still_counts() {
             41,
             1,
             "/",
-            "/home/user/clone",
+            control_home("user", "clone"),
             "zfs",
             CLONE_UNDER_THE_CONTAINER,
         ),
@@ -346,7 +365,7 @@ fn a_table_whose_only_leaf_row_is_a_clone_is_refused_and_the_clone_is_listed() {
         41,
         1,
         "/",
-        "/home/user/Monochromatic/.claude/worktrees/clone",
+        control_home("user", "Monochromatic/.claude/worktrees/clone"),
         "zfs",
         CLONE_UNDER_THE_CONTAINER,
     )];
@@ -399,18 +418,25 @@ fn a_named_dataset_with_no_mount_is_refused() {
 fn a_named_dataset_mounted_twice_is_refused_and_both_paths_listed() {
     let rows: Vec<String> = vec![
         row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET),
-        row(41, 1, "/", "/home/user/again", "zfs", CHECKOUT_DATASET),
+        row(
+            41,
+            1,
+            "/",
+            control_home("user", "again"),
+            "zfs",
+            CHECKOUT_DATASET,
+        ),
     ];
     let table: ScriptedMountTable = ScriptedMountTable::holding(&rows);
     let refusal: MountedDatasetRefusal =
         the_one_mount_of(CHECKOUT_DATASET, &table).expect_err("two mounts name no single path");
     let said: String = refusal.message(Path::new("/etc/config"));
     assert!(
-        said.contains(CHECKOUT),
+        said.contains(CHECKOUT.text()),
         "the refusal lists the first path: {said}"
     );
     assert!(
-        said.contains("/home/user/again"),
+        said.contains(control_home("user", "again")),
         "the refusal lists the second: {said}"
     );
 }
@@ -511,7 +537,14 @@ fn the_probe_dataset_is_under_the_pools_nosnap_container() {
 fn the_instances_of_one_dataset_are_the_rows_of_its_own_root() {
     let text: String = [
         row(40, 1, "/", CHECKOUT, "zfs", CHECKOUT_DATASET),
-        row(41, 1, "/sub", "/home/user/subtree", "zfs", CHECKOUT_DATASET),
+        row(
+            41,
+            1,
+            "/sub",
+            control_home("user", "subtree"),
+            "zfs",
+            CHECKOUT_DATASET,
+        ),
     ]
     .join("\n");
     let rows: Vec<MountedDatasetInstance> = dataset_mounts_of(text.as_bytes());

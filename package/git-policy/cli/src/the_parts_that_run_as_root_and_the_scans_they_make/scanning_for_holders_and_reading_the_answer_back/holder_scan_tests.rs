@@ -30,6 +30,7 @@
 //! expect(scanOf(procRoot).holders.map((h) => h.namespace)).toEqual(['mnt:[9]']);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::{
     HolderScan,
     HolderScanRequest,
@@ -65,7 +66,7 @@ use std::path::{
 const SOURCE: &str = "zpcachyos/nosnap/clones/one";
 
 /// The path a managed attach of the clone stands at.
-const SLOT: &str = "/home/user/Monochromatic/.claude/worktrees/one";
+const SLOT: &ControlHome = &ControlHome::named("user", "Monochromatic/.claude/worktrees/one");
 
 /// The nonce every fixture result answers under.
 const NONCE: &str = "00112233445566778899aabbccddeeff";

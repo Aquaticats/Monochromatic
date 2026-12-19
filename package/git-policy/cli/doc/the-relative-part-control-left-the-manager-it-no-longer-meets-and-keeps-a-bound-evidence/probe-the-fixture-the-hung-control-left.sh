@@ -4,8 +4,8 @@
 # Why:  the control's own claims are about a commit that landed and about a directory the spelling folds to, and
 #       both are read here rather than taken on the code's word.
 set -u
-F=/home/ubuntu/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part
-H=/home/ubuntu/temp/agent/relative-part-22936
+F=~/git-policy-cli-rented/btrfs-fixture/process-22936/native-binary-22936-0-long-runtime-relative-part
+H=~/temp/agent/relative-part-22936
 echo "===== the fixture"
 ls -la "$F" 2>&1 | head -20
 echo

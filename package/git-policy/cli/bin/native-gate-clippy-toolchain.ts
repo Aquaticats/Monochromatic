@@ -141,7 +141,7 @@ async function isProgramIn({
 
  @example
  ```ts
- await missingClippyToolchainPrograms({ sysroot: '/home/a/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu' });
+ await missingClippyToolchainPrograms({ sysroot: '~/.rustup/toolchains/nightly-2026-11-16-x86_64-unknown-linux-gnu' });
  ```
  */
 export async function missingClippyToolchainPrograms({ sysroot }: { readonly sysroot: string; }): Promise<readonly string[]> {

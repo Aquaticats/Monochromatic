@@ -14,12 +14,22 @@
  */
 
 /**
+ The account an OVHcloud Ubuntu image logs in as, which owns the tree, the build folder and the toolchain a machine keeps.
+ */
+export const RENTED_MACHINE_ACCOUNT = 'ubuntu';
+
+/**
+ That account's home directory, read from the account name the image gives.
+ */
+export const RENTED_ACCOUNT_HOME: string = `/home/${RENTED_MACHINE_ACCOUNT}`;
+
+/**
  The folder a rented machine keeps this crate's build in, its build folder and its memory samples beside the tree.
 
  The whole path is written here once, so the action's script names it literally where the rule for a deletion
  (`AGENTS.md` rule `RLW`) asks for a literal path rather than a shell variable.
  */
-export const RENTED_MACHINE_ROOT = '/home/ubuntu/git-policy-cli-rented';
+export const RENTED_MACHINE_ROOT: string = `${RENTED_ACCOUNT_HOME}/git-policy-cli-rented`;
 
 /**
  The Git release a rented machine builds, which is the release the container gate's own image carries.

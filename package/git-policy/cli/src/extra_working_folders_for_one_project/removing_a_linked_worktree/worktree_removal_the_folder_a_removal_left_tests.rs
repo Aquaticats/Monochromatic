@@ -5,6 +5,7 @@
 //! which stands and is said to be kept,
 //! and the records the words name a writer by.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
@@ -325,7 +326,7 @@ fn something_this_program_did_not_write_that_stays_makes_the_removal_answer_with
 ///  read from the words alone.
 #[test]
 fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_command() {
-    let folder: PathBuf = PathBuf::from("/home/someone/worktrees/one");
+    let folder: PathBuf = PathBuf::from(control_home("someone", "worktrees/one"));
     let record: PathBuf =
         PathBuf::from("/repo/.git/monochromatic-git-policy-cli/work/pending/relink-abc");
     let names: Vec<String> = vec![
@@ -368,7 +369,7 @@ fn the_words_name_the_folder_what_it_holds_the_writer_the_meeting_and_the_comman
         "the line says what met the removal: {report}"
     );
     assert!(
-        report.contains("rm --recursive -- /home/someone/worktrees/one"),
+        report.contains(format!("rm --recursive -- {}", folder.to_str().expect("UTF-8")).as_str()),
         "the line names the command that ends it: {report}"
     );
     assert!(

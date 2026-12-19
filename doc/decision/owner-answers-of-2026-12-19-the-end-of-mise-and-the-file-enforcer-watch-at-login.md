@@ -458,6 +458,46 @@ Leaving the local machine follows the standing rule `LXO` in `AGENTS.md`:
 local resources first,
 external ones once 60% or more of any one resource is in use or the work cannot run locally.
 
+### The design's questions, answered at about 18:40
+
+The design page `doc/planning/mvm-google-cloud-backend-and-the-local-beam-google-provider.md` put five questions.
+Question 5,
+whether local `run-commit` is built,
+is settled by the owner's own order "local -> Beam -> gcloud",
+so it is built and was not asked.
+Asked in the question tool:
+
+- Network:
+  "IAP and Cloud NAT (Recommended)":
+  no external address,
+  SSH and file transfer through an IAP tunnel,
+  outbound traffic through Cloud NAT;
+  the option named the IAP firewall rule,
+  the IAP tunnel role and the Cloud Router and Cloud NAT it needs.
+- Identity:
+  "Your gcloud login (Recommended)";
+  the machines themselves get no Google credential.
+- Region:
+  "global,
+  everywhere,
+  auto fallback."
+  in place of the three offered:
+  no default region;
+  `mvm` tries regions and zones itself and moves on when one refuses.
+- `run-commit` templates:
+  "A kept disk (Recommended)".
+  A persistent disk lives in one zone,
+  so a `run-commit` run for a worktree tries its kept disk's zone first
+  and,
+  when that zone refuses,
+  falls back to another zone and prepares there from the start.
+  An earlier wording of this record,
+  committed at 18:42,
+  made the kept template a global snapshot per worktree;
+  that was the coordinating session's idea,
+  not the owner's answer,
+  and whether to keep a snapshot as well is open.
+
 ## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
 
 At about 18:04 the owner wrote:
@@ -474,6 +514,43 @@ At about 18:17 the owner added:
 "Trial ember 1.1 in vercel AI gateway in Pi too.
 Should have fewer rate limits."
 so the muse-ember-1.1 trial runs on `vercel-ai-gateway/meta/muse-ember-1.1` as well as on Vertex.
+
+## What a run costs, and Neuralwatt's free daily energy first
+
+At about 18:20 the owner asked whether Ember is cheaper and faster than DeepSeek
+"(with DeepSeek's subsidization of our DeepSeek providers)",
+then corrected a report that gave the DeepSeek writer's run a cost of zero:
+"You're supposed to calculate DeepSeek's cost by doing the math and not stop at 0."
+and gave the plans:
+Qwen Token Plan Pro at USD 124 a quarter,
+Synthetic Bigger at USD 300 a month,
+OpenCode Go Plus at USD 40 a month,
+and Neuralwatt Max quarterly
+(USD 550 a quarter by Neuralwatt's pricing changelog),
+adding "Be careful with Neuralwatt:
+I have a lot of Overage on that".
+Asked to add a rule that prices a flat-rate plan's usage,
+the owner answered "Don't add".
+The owner then wrote "Of course per run.":
+model trials compare what each run costs.
+A run on a plan costs the plan's share of list price times the run's tokens at list price,
+the share being the plan's fee and overage over the list value it served in the same period;
+over 2026-11-19 to 2026-12-19 that share was about 11% for the Qwen plan,
+14% for OpenCode Go,
+46% for Synthetic and at least 86% for Neuralwatt,
+valued at Qwen Cloud's pay-as-you-go DeepSeek V4.1 Flash prices.
+
+Asked whether the writer should use Neuralwatt's free daily energy
+(825 Wh a day on DeepSeek-V4.1-Flash and GLM-5.3-Flash,
+not `-speed`,
+until 2027-03-31,
+of which 13 Wh was used on 2026-12-19)
+before the paid members,
+the owner answered "Free energy first (Recommended)":
+the writer's router asks Neuralwatt first while the day's free energy lasts,
+read from Neuralwatt's quota API,
+then falls back to its order;
+whether the flex member counts as DeepSeek-V4.1-Flash for the promotion is checked first.
 
 ## Two held issues fixed by mistake stay fixed
 

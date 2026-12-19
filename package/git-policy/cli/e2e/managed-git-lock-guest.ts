@@ -88,7 +88,7 @@ const POOL = 'git-policy-cli-store';
 /**
  The file the pool's one vdev stands on, inside the guest.
  */
-const POOL_IMAGE = '/home/git-policy-cli-lock-fixture/lock.img';
+const POOL_IMAGE = '/var/lib/git-policy-cli-lock-fixture/lock.img';
 
 /**
  The `PATH` the guest's OpenZFS 2.4.4 userspace needs, which the recipe installs under `/opt`.

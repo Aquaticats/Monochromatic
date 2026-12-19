@@ -251,7 +251,7 @@ async function commandOf(pid: number): Promise<string> {
 
  @example
  ```ts
- await findHolders('/home/user/temp/agent/scratch');
+ await findHolders('~/temp/agent/scratch');
  ```
  */
 export async function findHolders(root: string): Promise<readonly Holder[]> {
@@ -334,7 +334,7 @@ async function waitForNoHolders({
 
  @example
  ```ts
- await removeScratchRoot({ root: '/home/user/temp/agent/scratch' });
+ await removeScratchRoot({ root: '~/temp/agent/scratch' });
  ```
  */
 export async function removeScratchRoot({

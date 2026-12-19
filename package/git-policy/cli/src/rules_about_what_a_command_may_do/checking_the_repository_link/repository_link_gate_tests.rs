@@ -4,6 +4,7 @@
 //! in phase `before`,
 //! and what a dangling link prints.
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::*;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_fixture_probe::{
     FixtureProbe,
@@ -26,7 +27,7 @@ use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_t
     remove,
 };
 
-const LINK: &str = "/home/u/Monochromatic";
+const LINK: &ControlHome = &ControlHome::named("u", "Monochromatic");
 
 /// Writes an identity file below a home folder.
 fn write_identity(
@@ -138,7 +139,7 @@ fn phase_before_refuses_a_path_that_is_not_a_folder() {
     let LinkGate::Stop(text) = gate else {
         panic!("the gate should stop")
     };
-    assert!(text.contains(LINK) && text.ends_with('\n'), "{text}");
+    assert!(text.contains(LINK.text()) && text.ends_with('\n'), "{text}");
     remove(home.as_path());
 }
 
@@ -339,7 +340,7 @@ fn a_command_whose_identity_file_cannot_be_used_says_so_once() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // invocationLinkGate({ home, cwd: '/', prefix: [], environment: [] }); linkGate({ home, paths: ['/home/u/Monochromatic'] });
+    // invocationLinkGate({ home, cwd: '/', prefix: [], environment: [] }); linkGate({ home, paths: ['~/Monochromatic'] });
     // ```
     let home: PathBuf = fixture("link-gate-says-once");
     let path: PathBuf = home.join(IDENTITY_RELATIVE_PATH);

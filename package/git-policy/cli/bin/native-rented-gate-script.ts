@@ -55,9 +55,9 @@ import type { RentedFetchedCommit, } from './native-rented-commit-source.ts';
  Only the container engine stays root, because a rootful engine is the mode whose bounds need nothing else prepared. The
  tree, the workspace's dependencies, the crate's registry and the three checks are the account's, and root preparing any
  of them leaves files the account cannot read: measured on a fresh gate machine on 2026-12-02,
- `/home/ubuntu/.cargo/registry/src/…/fnv-1.0.7/lib.rs` stood `-rw-r----- root root` after the gate's own `cargo fetch`,
+ `~/.cargo/registry/src/…/fnv-1.0.7/lib.rs` stood `-rw-r----- root root` after the gate's own `cargo fetch`,
  so the account's compile answered `permission denied when opening file`, and
- `/home/ubuntu/temp` stood `drwx------ root root` after the root-run checks, so a control could not create its socket
+ `~/temp` stood `drwx------ root root` after the root-run checks, so a control could not create its socket
  directory (`doc/troubleshooting/a-fresh-gate-machines-account-cannot-read-what-root-prepared-for-it.md`).
  */
 export const ACCOUNT_WORDS: readonly string[] = [
@@ -254,7 +254,7 @@ const SAMPLE_SECONDS = '1';
 
  @example
  ```ts
- samplerLinesOf(); // [': > /home/ubuntu/.../rented-samples.txt', ...]
+ samplerLinesOf(); // [': > ~/.../rented-samples.txt', ...]
  ```
  */
 function samplerLinesOf(): readonly string[] {

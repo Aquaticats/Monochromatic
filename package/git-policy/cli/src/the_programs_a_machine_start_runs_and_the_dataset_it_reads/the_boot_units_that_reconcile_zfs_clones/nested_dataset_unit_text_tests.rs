@@ -41,7 +41,7 @@ use std::path::PathBuf;
 /// The route's facts.
 fn facts() -> CheckoutBootFacts {
     return CheckoutBootFacts {
-        checkout: PathBuf::from("/home/user/Monochromatic"),
+        checkout: PathBuf::from("/srv/routefixture/account/Monochromatic"),
         root_file: PathBuf::from(ROOT_MODE_INSTALL_PATH),
         key_unit: None,
     };
@@ -52,7 +52,9 @@ fn facts() -> CheckoutBootFacts {
 fn nested() -> NestedDatasetMount {
     return NestedDatasetMount {
         dataset: String::from("zpcachyos/nosnap/vm-builder-output"),
-        mountpoint: PathBuf::from("/home/user/Monochromatic/package/vm-builder/cli/output"),
+        mountpoint: PathBuf::from(
+            "/srv/routefixture/account/Monochromatic/package/vm-builder/cli/output",
+        ),
         slug: String::from("output"),
     };
 }
@@ -92,7 +94,7 @@ fn the_condition_skips_an_already_mounted_dataset() {
         holds(
             &text,
             "[Unit]",
-            "ConditionPathIsMountPoint=!/home/user/Monochromatic/package/vm-builder/cli/output"
+            "ConditionPathIsMountPoint=!/srv/routefixture/account/Monochromatic/package/vm-builder/cli/output"
         ),
         "a skipped unit counts as success where `zfs mount` would exit one: {text}"
     );
@@ -143,7 +145,7 @@ fn a_dataset_name_with_a_space_is_refused() {
 #[test]
 fn a_mountpoint_with_a_space_is_refused() {
     let spaced: NestedDatasetMount = NestedDatasetMount {
-        mountpoint: PathBuf::from("/home/user/Monochromatic/out put"),
+        mountpoint: PathBuf::from("/srv/routefixture/account/Monochromatic/out put"),
         ..nested()
     };
     assert!(matches!(

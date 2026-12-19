@@ -17,7 +17,7 @@ and moved one real folder:
 `src/native/checkout_underlay_entry/` became `src/native/the_dataset_the_checkout_sits_on/`.
 
 Every log this page names is a file of the round's kept folder,
-`/home/user/temp/agent/git-policy-cli-the-placement-data-moves-a-source-folder-through-one-tool-that-refuses-an-unplaced-file-scratch/keep/`,
+`~/temp/agent/git-policy-cli-the-placement-data-moves-a-source-folder-through-one-tool-that-refuses-an-unplaced-file-scratch/keep/`,
 under the name given beside the claim.
 The scratch folder expires a day after its last change,
 so what must outlast the round is in this page and in the commits it names.

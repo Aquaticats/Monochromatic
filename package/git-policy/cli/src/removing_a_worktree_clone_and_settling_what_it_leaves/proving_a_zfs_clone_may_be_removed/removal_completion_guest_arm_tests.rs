@@ -83,7 +83,7 @@ const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_COMPLETION_PREFIX";
 const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_REMOVAL_COMPLETION_ROOT";
 
 /// The guest directory the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-step-16-completion-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-step-16-completion-fixture";
 /// The pool the arm builds when the driver names none.
 const DEFAULT_POOL: &str = "zfsstep16completion";
 /// The clone's own first snapshot.
@@ -91,7 +91,7 @@ const MANUAL_SNAPSHOT: &str = "manual-2026-11-21";
 /// The clone's own second snapshot.
 const SANOID_SNAPSHOT: &str = "sanoid-hourly-2026-11-22";
 /// Where the mounted arm mounts the clone.
-const MOUNT_POINT: &str = "/home/zfs-step-16-mount-point";
+const MOUNT_POINT: &str = "/var/lib/zfs-step-16-mount-point";
 /// The add's own origin snapshot name,
 /// which begins with the prefix and the nonce the cleanup record's grammar requires.
 const ADD_ORIGIN: &str = "git-worktree-clone-origin-2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f2f";

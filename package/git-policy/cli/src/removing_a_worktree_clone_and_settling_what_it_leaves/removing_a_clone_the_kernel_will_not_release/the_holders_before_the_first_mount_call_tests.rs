@@ -23,6 +23,7 @@
 //! expect(scanFile.readTheScanFile(dataset, nonce).incompleteReads).toBe(1);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::ThePreflightTheUnmountTurnMakes;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_values_and_refusals_of_a_holder_answer_and_the_forced_removal_seam::namespace_holder::NamespaceHolder;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
@@ -55,7 +56,7 @@ use std::path::{
 const SOURCE: &str = "zpcachyos/nosnap/clones/one";
 
 /// The path the clone stands at in this command's own namespace.
-const SLOT: &str = "/home/user/Monochromatic/.claude/worktrees/one";
+const SLOT: &ControlHome = &ControlHome::named("user", "Monochromatic/.claude/worktrees/one");
 
 /// The nonce every fixture scan answers under,
 /// which is also the force word the request carries.

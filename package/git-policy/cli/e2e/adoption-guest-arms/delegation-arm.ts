@@ -83,7 +83,7 @@ export async function delegation({
     `ACCOUNT=${delegationAccount}`,
     `POOL=${delegationPool}`,
     `IMAGE=${delegationImage}`,
-    'IMAGE_SECOND=/home/git-policy-cli-delegation-second.img',
+    'IMAGE_SECOND=/var/lib/git-policy-cli-delegation-second.img',
     'POOL_SECOND="$POOL-second"',
     `CHECKOUT=${delegationCheckout}`,
     'HOME_DS="$POOL/ROOT/cos/home"',
@@ -116,7 +116,7 @@ export async function delegation({
     // A: create under the container, which `create` on it allows.
     'if as_account create "$CONTAINER/plain" > /root/delegation-create.log 2>&1; then say create-under-container allowed; else say create-under-container refused; sed "s/^/  /" /root/delegation-create.log; fi',
     // B: create the design's leaf name with a mountpoint the account chooses.
-    'if as_account create -o mountpoint=/home/account-second "$CONTAINER/monochromatic-git-checkout" > /root/delegation-create-mountpoint.log 2>&1; then say create-with-mountpoint allowed; else say create-with-mountpoint refused; sed "s/^/  /" /root/delegation-create-mountpoint.log; fi',
+    'if as_account create -o mountpoint=/var/lib/account-second "$CONTAINER/monochromatic-git-checkout" > /root/delegation-create-mountpoint.log 2>&1; then say create-with-mountpoint allowed; else say create-with-mountpoint refused; sed "s/^/  /" /root/delegation-create-mountpoint.log; fi',
     // C: snapshot the checkout, which it is delegated.
     'if as_account snapshot "$CHECKOUT_DS@account-origin" > /root/delegation-snapshot.log 2>&1; then say snapshot-of-checkout allowed; else say snapshot-of-checkout refused; sed "s/^/  /" /root/delegation-snapshot.log; fi',
     // D: clone it to the design's leaf name, which `clone` and `create` allow.
@@ -127,7 +127,7 @@ export async function delegation({
     // F: mount it into the host's namespace as the account.
     'if as_account mount "$CONTAINER/monochromatic-git-checkout" > /root/delegation-mount.log 2>&1; then say mount-as-account allowed; else say mount-as-account refused; sed "s/^/  /" /root/delegation-mount.log; fi',
     // G and H: the properties a mount needs, which it is not delegated.
-    'if as_account set mountpoint=/home/account-third "$CONTAINER/monochromatic-git-checkout" > /root/delegation-set-mountpoint.log 2>&1; then say set-mountpoint-as-account allowed; else say set-mountpoint-as-account refused; sed "s/^/  /" /root/delegation-set-mountpoint.log; fi',
+    'if as_account set mountpoint=/var/lib/account-third "$CONTAINER/monochromatic-git-checkout" > /root/delegation-set-mountpoint.log 2>&1; then say set-mountpoint-as-account allowed; else say set-mountpoint-as-account refused; sed "s/^/  /" /root/delegation-set-mountpoint.log; fi',
     'if as_account set canmount=on "$CONTAINER/monochromatic-git-checkout" > /root/delegation-set-canmount.log 2>&1; then say set-canmount-as-account allowed; else say set-canmount-as-account refused; sed "s/^/  /" /root/delegation-set-canmount.log; fi',
     // I and J: a pool of its own, and one to import.
     // The image a pool of the account's own would stand on is made readable and writable by it first,
@@ -145,7 +145,7 @@ export async function delegation({
     // K: root mounts every dataset the pool holds, which is what a boot does.
     'echo "DELEGATION before-root-mount-a: $(rows)"',
     'zfs mount -a',
-    'if rows | grep --quiet --fixed-strings "/home/account"; then say root-mount-a mounted-the-accounts; else say root-mount-a mounted-nothing-of-the-accounts; fi',
+    'if rows | grep --quiet --fixed-strings "/var/lib/account"; then say root-mount-a mounted-the-accounts; else say root-mount-a mounted-nothing-of-the-accounts; fi',
     'zfs list -H -o name,mountpoint,canmount -r "$POOL" | sed "s/^/  /"',
     'echo "DELEGATION done"',
   ].join('\n',);

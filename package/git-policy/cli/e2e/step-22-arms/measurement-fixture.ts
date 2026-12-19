@@ -27,7 +27,7 @@ export const pool = 'zfsstep22';
 /**
  The guest folder the file-backed pool's image lives in.
  */
-export const fixtureRoot = '/home/step22-fixture';
+export const fixtureRoot = '/var/lib/step22-fixture';
 
 /**
  The pool the holder-scan arm beside this one builds its own layout under.

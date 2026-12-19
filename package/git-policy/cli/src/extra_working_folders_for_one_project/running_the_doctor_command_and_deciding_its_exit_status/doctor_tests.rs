@@ -11,6 +11,7 @@ use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doct
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::doctor_hook_entries::scan_hooks_directory_with;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::is_lfs_shim;
 use crate::the_doctor_report_of_your_setup::checking_that_your_setup_works::lfs_shims::lfs_shim_text;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::fixture;
 use monochromatic_disposable_test_folders::folders_child_processes_and_sinks_a_test_throws_away::disposable_test_folders::{
     remove,
@@ -1581,11 +1582,14 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let route_text: String = crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::the_route_section(&gathered);
     // What:     `filesystem_text` stands for the section every other part of the report appends before this one.
     // Why:      The order of the two sections is what a person reads, and this control pins it.
-    let filesystem_text: &str = "git monochromatic-git-policy-cli doctor: filesystem: /home/user/fixture is on a btrfs subvolume.\n";
+    let filesystem_text: String = format!(
+        "git monochromatic-git-policy-cli doctor: filesystem: {} is on a btrfs subvolume.\n",
+        control_home("user", "fixture")
+    );
     // What:     the two section functions, bound to names so the struct below borrows values that outlive it.
     // Why:      Each is a closure the report calls with the checkout it named, and this control supplies both texts itself.
     let filesystem_section =
-        |_: &CheckoutViewpoint<'_>| -> String { return String::from(filesystem_text) };
+        |_: &CheckoutViewpoint<'_>| -> String { return filesystem_text.clone() };
     let route_section = |_: &CheckoutViewpoint<'_>| -> String {
         // The system bus client needs its own bounded wait when the checkout
         // is encrypted. Exercise that wait where doctor reads the route.
@@ -1605,12 +1609,12 @@ fn the_route_section_prints_after_the_filesystem_section_and_leaves_the_exit_sta
     let finished: Finished = doctor_action_with_sections(&context, repo.as_path(), None, sections);
     let (code, stdout, stderr) = exit_parts(finished);
     assert_eq!((code, stdout.as_str()), (0, ""));
-    assert!(stderr.contains(filesystem_text), "{stderr}");
+    assert!(stderr.contains(filesystem_text.as_str()), "{stderr}");
     assert!(stderr.contains(route_text.as_str()), "{stderr}");
     // What:     the index of the filesystem section's first word and of the route's marker, so the order reads.
     // Why:      A section printed before the other would put a person's filesystem facts after the route's lines.
     let filesystem_at: usize = stderr
-        .find(filesystem_text)
+        .find(filesystem_text.as_str())
         .expect("the filesystem section");
     let route_at: usize = stderr
         .find(crate::extra_working_folders_for_one_project::printing_the_zfs_route_section_from_one_gather_of_facts::ROUTE_SECTION_MARKER)

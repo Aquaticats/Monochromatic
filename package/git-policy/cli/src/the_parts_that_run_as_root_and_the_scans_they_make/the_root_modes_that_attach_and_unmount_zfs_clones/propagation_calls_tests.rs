@@ -15,7 +15,7 @@
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! const calls = new ScriptedCalls(); expect(calls.opened()).toBe('/home/user/Monochromatic');
+//! const calls = new ScriptedCalls(); expect(calls.opened()).toBe('~/Monochromatic');
 //! ```
 
 use super::*;

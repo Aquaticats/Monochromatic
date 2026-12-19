@@ -26,6 +26,7 @@ use super::root_mode_names::{
     ZEDLET_START_NAME,
     root_mode_start,
 };
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::ffi::{
     OsStr,
     OsString,
@@ -101,7 +102,7 @@ fn the_words_select_a_mode_on_any_file() {
     );
     assert_eq!(
         decided(&[
-            "/home/user/.cache/monochromatic-git-policy-cli-bin/git",
+            control_home("user", ".cache/monochromatic-git-policy-cli-bin/git"),
             PROGRAM_WORD,
             ROOT_GROUP_WORD,
             "start-probe"
@@ -130,13 +131,16 @@ fn the_words_carry_the_modes_arguments() {
             ROOT_GROUP_WORD,
             "adopt-worktree-parent",
             "--checkout",
-            "/home/user/Monochromatic",
+            control_home("user", "Monochromatic"),
             "--device",
             "66306",
             "--inode",
             "1234567"
         ]),
-        "arguments [\"adopt-worktree-parent\", \"--checkout\", \"/home/user/Monochromatic\", \"--device\", \"66306\", \"--inode\", \"1234567\"]"
+        format!(
+            "arguments [\"adopt-worktree-parent\", \"--checkout\", \"{}\", \"--device\", \"66306\", \"--inode\", \"1234567\"]",
+            control_home("user", "Monochromatic")
+        )
     );
     assert_eq!(
         decided(&[
@@ -145,9 +149,12 @@ fn the_words_carry_the_modes_arguments() {
             ROOT_GROUP_WORD,
             "record-checkout",
             "--checkout",
-            "/home/user/Monochromatic"
+            control_home("user", "Monochromatic")
         ]),
-        "arguments [\"record-checkout\", \"--checkout\", \"/home/user/Monochromatic\"]"
+        format!(
+            "arguments [\"record-checkout\", \"--checkout\", \"{}\"]",
+            control_home("user", "Monochromatic")
+        )
     );
     assert_eq!(
         decided(&[
@@ -288,17 +295,29 @@ fn five_near_miss_names_are_the_wrapper() {
 #[test]
 fn a_stray_copy_answers_by_its_name_alone() {
     assert_eq!(
-        decided(&["/home/user/Monochromatic/.cache/git", "boot-reconcile"]),
+        decided(&[
+            control_home("user", "Monochromatic/.cache/git"),
+            "boot-reconcile"
+        ]),
         "wrapper"
     );
-    assert_eq!(decided(&["/home/user/Monochromatic/.cache/git"]), "wrapper");
     assert_eq!(
-        decided(&["/home/user/temp/history_event-mount_git_worktree_clone_datasets"]),
+        decided(&[control_home("user", "Monochromatic/.cache/git")]),
+        "wrapper"
+    );
+    assert_eq!(
+        decided(&[control_home(
+            "user",
+            "temp/history_event-mount_git_worktree_clone_datasets"
+        )]),
         "arguments []"
     );
     assert_eq!(
         decided(&[
-            "/home/user/temp/history_event-mount_git_worktree_clone_datasets",
+            control_home(
+                "user",
+                "temp/history_event-mount_git_worktree_clone_datasets"
+            ),
             "boot-reconcile"
         ]),
         "refused the word `boot-reconcile`"

@@ -149,6 +149,28 @@ The plugin still sends the reload,
 because the owner's answer of 2026-11-30 asks for it and a later Pi may import the module again;
 the test in `src/index.unit.test.ts` covers the command and the loop guard either way.
 
+## The context a late answer uses
+
+Pi invalidates an extension context on reload,
+session replacement and disposal,
+so a captured context or `pi` API throws
+`This extension ctx is stale after session replacement or reload`
+when a background answer uses it afterwards
+(`dist/core/extensions/runner.js:489`,
+and `dist/core/agent-session.js:1087-1098` for disposal).
+The plugin therefore keeps the fresh context and API Pi hands over
+on every `session_start` and `agent_settled`,
+and forgets them on `session_shutdown`,
+which Pi emits before it invalidates the runtime.
+A refresh or local file write that finishes while the session lives
+shows its line on that fresh context;
+one that finishes after the session was torn down
+drops its answer instead of touching the stale one.
+In `--print` mode Pi disposes the session after the answer,
+so a rebuild that finishes afterwards exits cleanly with no stale-context error;
+in RPC mode a reload hands a fresh context to the next `session_start`,
+which a pending answer uses.
+
 ## The local generated files of the session's checkout
 
 The plugin's `session_start` handler also runs `file-enforcer write --outputs local` once for the checkout the session
@@ -168,6 +190,9 @@ at the worktree's own `.git` file.
 The write starts in the background like the plugin refresh and the handler returns before it answers,
 so the start
 does not wait.
+Its warning uses the live session context too,
+so a write that finishes after a session replacement warns the fresh session,
+and one that finishes after shutdown shows nothing.
 A configuration that cannot be read,
 a missing `file-enforcer` program and a write that fails each
 show one warning line in the session through `context.ui.notify`,
@@ -303,6 +328,9 @@ that nothing is shown and nothing reloads when every file was current,
 that a refusal is a warning and reloads nothing,
 that the reload waits for `agent_settled` when the agent is running,
 that a reload's own `session_start` starts no refresh (the loop guard),
+that a pending refresh answer in `--print` mode is dropped after `session_shutdown` and a stale context,
+that a pending answer in RPC mode is shown on the fresh context Pi hands a reload,
+that the local file write warning is dropped or shown on the fresh context the same way,
 that the registered command calls `ctx.reload()`,
 the settings folder and file,
 reading a settings file that is absent,
@@ -314,9 +342,9 @@ No `verify:extension` task runs here,
 and an unexpected registration is allowed by it,
 because Pi loads this package from TypeScript source and the package builds no file,
 so there is no built extension for the shared fake host to import;
-instead the case `registers the reload command and the two handlers, and starts no refresh of its own`
-in `src/index.unit.test.ts` compares the two event names and the command name exactly
-(`:715` and `:716`),
+instead the case `registers the reload command and the three handlers, and starts no refresh of its own`
+in `src/index.unit.test.ts` compares the three event names and the command name exactly
+(`:791` and `:792`),
 so a registration nobody reviewed fails it.
 
 That the plugin actually does this in a real Pi was measured outside the suite,

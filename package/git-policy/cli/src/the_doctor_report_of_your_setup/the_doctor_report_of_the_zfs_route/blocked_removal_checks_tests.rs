@@ -25,6 +25,7 @@
 //! expect(checkBlockedRemoval(facts)).toMatchObject({ kind: 'finding', field: 'removal' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{
     BlockedRemovalFacts,
     check_blocked_removal,
@@ -79,7 +80,7 @@ fn one_holder() -> HolderFacts {
             namespace: String::from("mnt:[4026532001]"),
             representative_pid: 4242,
             source: String::from(CLONE),
-            mount_point: PathBuf::from("/home/u/repo/.claude/worktrees/topic"),
+            mount_point: PathBuf::from(control_home("u", "repo/.claude/worktrees/topic")),
             process_words: String::from(
                 "process 4242 (catatonit), which has run since 2026-12-15T17:20:14.000Z",
             ),

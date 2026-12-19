@@ -1,6 +1,7 @@
 //! Controls for the deadline of the repository link check;
 //! the answers of the check itself are in the shared table (`repository_link_shared_table_tests.rs`).
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::*;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_answer::AnswerKind;
 use crate::rules_about_what_a_command_may_do::checking_the_repository_link::repository_link_identity::LinkPhase;
@@ -59,7 +60,7 @@ impl LinkProbe for StalledProbe {
 /// An identity that names a link path and nothing else.
 fn identity() -> LinkIdentity {
     return LinkIdentity {
-        link_path: String::from("/home/u/Monochromatic"),
+        link_path: String::from(control_home("u", "Monochromatic")),
         link_text: String::from("/mnt/860/repository/Monochromatic"),
         canonical_root: String::from("/mnt/860/repository/Monochromatic"),
         mount_point: String::from("/mnt/860"),
@@ -81,7 +82,7 @@ fn a_stalled_drive_is_answered_within_the_deadline() {
     assert_eq!(answer.kind, AnswerKind::DriveDidNotAnswer);
     assert!(!answer.ready);
     assert!(
-        answer.message.contains("/home/u/Monochromatic"),
+        answer.message.contains(control_home("u", "Monochromatic")),
         "{}",
         answer.message
     );

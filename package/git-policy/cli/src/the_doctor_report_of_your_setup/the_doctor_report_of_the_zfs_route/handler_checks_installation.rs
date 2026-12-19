@@ -200,7 +200,7 @@ fn mode_arguments(word: &str) -> Vec<OsString> {
     return vec![
         OsString::from(word),
         OsString::from("--checkout"),
-        OsString::from("/home/user/Monochromatic"),
+        OsString::from("/srv/checkout/Monochromatic"),
         OsString::from("--device"),
         OsString::from("1"),
         OsString::from("--inode"),

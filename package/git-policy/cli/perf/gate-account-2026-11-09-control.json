@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "date": "2026-11-09T21:01:38.856Z",
   "label": "control",
-  "binary": "/home/user/temp/agent/gitp-bin/gate/arm/copy-removed-only",
+  "binary": "~/temp/agent/gitp-bin/gate/arm/copy-removed-only",
   "binaryBuild": "ef56ae07c10b567a58896ab4a19265fe2f4be5585a59c4d184a4d85aa3c2ec90",
   "repository": "/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-commit-post-commit-gate-cost",
   "agents": 8,

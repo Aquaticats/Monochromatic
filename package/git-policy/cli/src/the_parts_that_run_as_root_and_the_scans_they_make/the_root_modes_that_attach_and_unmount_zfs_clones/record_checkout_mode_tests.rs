@@ -15,6 +15,7 @@
 //! const line = runWith(places, { checkout: fixture.checkout }, true, 0);
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::run_with;
 use crate::your_settings_for_this_wrapper::the_settings_file_cli_git_config_jsonc::a_fixture_configuration_only_this_account_may_write::write_a_fixture_configuration_only_this_account_may_write;
 use crate::the_parts_that_run_as_root_and_the_scans_they_make::the_root_modes_that_attach_and_unmount_zfs_clones::handler_mode_arguments_requests::RecordCheckoutRequest;
@@ -402,7 +403,7 @@ fn a_path_inside_the_mount_is_not_a_mount_point() {
     let failure: RecordCheckoutFailure = record(
         &fixture,
         &pool,
-        Path::new("/home/user"),
+        Path::new(control_home("user", "")),
         &fixture.request(),
         true,
     )
@@ -469,7 +470,7 @@ fn a_dataset_whose_mountpoint_property_is_another_path_is_refused() {
         fixture.checkout().display().to_string().as_str(),
         CONTAINER,
     );
-    let pool: ScriptedPool = beside.with_the_property("/home/user/elsewhere");
+    let pool: ScriptedPool = beside.with_the_property(control_home("user", "elsewhere"));
     let mountpoint: PathBuf = fixture.checkout();
     let failure: RecordCheckoutFailure = record(
         &fixture,
@@ -484,7 +485,9 @@ fn a_dataset_whose_mountpoint_property_is_another_path_is_refused() {
         "{failure:?}"
     );
     assert!(
-        failure.message().contains("/home/user/elsewhere"),
+        failure
+            .message()
+            .contains(control_home("user", "elsewhere")),
         "the refusal names the property: {}",
         failure.message()
     );

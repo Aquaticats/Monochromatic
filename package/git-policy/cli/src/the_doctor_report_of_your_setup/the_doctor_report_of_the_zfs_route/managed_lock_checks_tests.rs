@@ -26,6 +26,7 @@
 //! expect(checkManagedLock({ slot: SLOT, classification: lost() })).toMatchObject({ kind: 'finding', field: 'lock' });
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::ControlHome;
 use super::{
     ManagedLockFacts,
     check_managed_lock,
@@ -50,7 +51,7 @@ const SLOT: &str = "one";
 const NONCE: &str = "9f2c41d7b0a34e6c8f5d1a2b3c4d5e6f";
 
 /// The registration the sentences name.
-const REGISTRATION: &str = "/home/user/Monochromatic/.git/worktrees/one";
+const REGISTRATION: &ControlHome = &ControlHome::named("user", "Monochromatic/.git/worktrees/one");
 
 /// One slot's name and the state a control writes.
 fn facts(

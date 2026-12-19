@@ -1,7 +1,7 @@
 {
   "comment": "One table of fixture states for the repository link check. The TypeScript suite package/repository-link/check/src/check-link.unit.test.ts and the Rust suite src/rules_about_what_a_command_may_do/checking_the_repository_link/repository_link_shared_table_tests.rs both run every row against their own check and assert rowCount; edit a row here and both follow. A world answers the check's filesystem questions: entries (lstat kind by path), links (readlink text), real (realpath result; absent means it does not resolve), texts (small file text), uuids (filesystem UUID of the filesystem holding a path; absent means none), mounted (paths that are mount points). Each row gives the identity as changes to baseIdentity.",
   "baseIdentity": {
-    "linkPath": "/home/u/Monochromatic",
+    "linkPath": "/fixture/u/Monochromatic",
     "linkText": "/mnt/860/repository/Monochromatic",
     "canonicalRoot": "/mnt/860/repository/Monochromatic",
     "mountPoint": "/mnt/860",
@@ -20,15 +20,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -55,12 +55,12 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {},
         "texts": {
@@ -75,7 +75,7 @@
       "expect": {
         "kind": "drive-not-mounted",
         "ready": false,
-        "message": "the 860 drive is not mounted yet (/mnt/860 is empty), so the repository at /home/u/Monochromatic is not there; unlock it (the mount-860 service does that at login) and run this again"
+        "message": "the 860 drive is not mounted yet (/mnt/860 is empty), so the repository at /fixture/u/Monochromatic is not there; unlock it (the mount-860 service does that at login) and run this again"
       }
     },
     {
@@ -86,12 +86,12 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
           "/mnt/860": "/mnt/860"
@@ -121,15 +121,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "directory",
+          "/fixture/u/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -146,7 +146,7 @@
       "expect": {
         "kind": "real-folder-replaced-link",
         "ready": false,
-        "message": "/home/u/Monochromatic is a real folder, not the link to the 860; nothing was written"
+        "message": "/fixture/u/Monochromatic is a real folder, not the link to the 860; nothing was written"
       }
     },
     {
@@ -161,10 +161,10 @@
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -191,15 +191,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/elsewhere"
+          "/fixture/u/Monochromatic": "/elsewhere"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -230,15 +230,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "file",
+          "/fixture/u/Monochromatic": "file",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -265,15 +265,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Other",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Other",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -300,15 +300,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -339,15 +339,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -376,14 +376,14 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -410,15 +410,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -445,15 +445,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {},
@@ -478,15 +478,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -518,15 +518,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -554,15 +554,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -591,17 +591,17 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory",
           "/mnt/860/real": "directory",
           "/mnt/860/real/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/a\nb"
+          "/fixture/u/Monochromatic": "/mnt/860/a\nb"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/real",
+          "/fixture/u/Monochromatic": "/mnt/860/real",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -633,17 +633,17 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory",
           "/mnt/860/real": "directory",
           "/mnt/860/real/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/a b"
+          "/fixture/u/Monochromatic": "/mnt/860/a b"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/real",
+          "/fixture/u/Monochromatic": "/mnt/860/real",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -675,17 +675,17 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory",
           "/mnt/860/real": "directory",
           "/mnt/860/real/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/x/../y"
+          "/fixture/u/Monochromatic": "/mnt/860/x/../y"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/real",
+          "/fixture/u/Monochromatic": "/mnt/860/real",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -717,17 +717,17 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory",
           "/mnt/860/real": "directory",
           "/mnt/860/real/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/$(touch z)"
+          "/fixture/u/Monochromatic": "/mnt/860/$(touch z)"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/real",
+          "/fixture/u/Monochromatic": "/mnt/860/real",
           "/mnt/860": "/mnt/860"
         },
         "texts": {
@@ -758,14 +758,14 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "directory",
-          "/home/u/Monochromatic/.git": "directory"
+          "/fixture/u/Monochromatic": "directory",
+          "/fixture/u/Monochromatic/.git": "directory"
         },
         "links": {},
         "real": {},
         "texts": {},
         "uuids": {
-          "/home/u/Monochromatic": "NVME"
+          "/fixture/u/Monochromatic": "NVME"
         },
         "mounted": []
       },
@@ -783,13 +783,13 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link"
+          "/fixture/u/Monochromatic": "link"
         },
         "links": {},
         "real": {},
         "texts": {},
         "uuids": {
-          "/home/u/Monochromatic": "NVME"
+          "/fixture/u/Monochromatic": "NVME"
         },
         "mounted": []
       },
@@ -807,14 +807,14 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "directory",
-          "/home/u/Monochromatic/.git": "directory"
+          "/fixture/u/Monochromatic": "directory",
+          "/fixture/u/Monochromatic/.git": "directory"
         },
         "links": {},
         "real": {},
         "texts": {},
         "uuids": {
-          "/home/u/Monochromatic": "OTHER"
+          "/fixture/u/Monochromatic": "OTHER"
         },
         "mounted": []
       },
@@ -832,13 +832,13 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "directory"
+          "/fixture/u/Monochromatic": "directory"
         },
         "links": {},
         "real": {},
         "texts": {},
         "uuids": {
-          "/home/u/Monochromatic": "NVME"
+          "/fixture/u/Monochromatic": "NVME"
         },
         "mounted": []
       },
@@ -855,15 +855,15 @@
       },
       "world": {
         "entries": {
-          "/home/u/Monochromatic": "link",
+          "/fixture/u/Monochromatic": "link",
           "/mnt/860/repository/Monochromatic": "directory",
           "/mnt/860/repository/Monochromatic/.git": "directory"
         },
         "links": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic"
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic"
         },
         "real": {
-          "/home/u/Monochromatic": "/mnt/860/repository/Monochromatic",
+          "/fixture/u/Monochromatic": "/mnt/860/repository/Monochromatic",
           "/mnt/860": "/mnt/860"
         },
         "texts": {

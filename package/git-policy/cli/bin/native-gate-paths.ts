@@ -100,7 +100,7 @@ export type GatePathEnvironment = {
 
  @example
  ```ts
- defaultGateLogDirectory({ home: '/home/a' });
+ defaultGateLogDirectory({ home: '~' });
  ```
  */
 export function defaultGateLogDirectory({ home }: { readonly home: string; }): string {
@@ -363,7 +363,7 @@ export async function gateRepositoryOf({
 
  @example
  ```ts
- gateLogDirectoryOf({ environment: {}, home: '/home/a' });
+ gateLogDirectoryOf({ environment: {}, home: '~' });
  ```
  */
 export function gateLogDirectoryOf({

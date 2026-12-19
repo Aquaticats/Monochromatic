@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "date": "2026-11-09T20:23:44.649Z",
   "label": "before-b",
-  "binary": "/home/user/temp/agent/gitp-bin/gate/before-b9000c1929",
+  "binary": "~/temp/agent/gitp-bin/gate/before-b9000c1929",
   "binaryBuild": "fe3dbbccf07b0dadccc08d7415d882fc55fd33ae5696b561f72fd62951be91da",
   "repository": "/var/mnt/encrypted/repository/Monochromatic/.claude/worktrees/pi-commit-post-commit-gate-cost",
   "agents": 8,

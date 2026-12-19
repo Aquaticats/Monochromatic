@@ -19,6 +19,7 @@ use super::{
     SHARED_FIELD_PREFIX,
 };
 use crate::linux_file_and_disk_calls::which_disk_a_folder_is_on::mounted_disks_and_their_options::parse_mount_table;
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use std::path::{
     Path,
     PathBuf,
@@ -45,7 +46,7 @@ fn a_checkout_mount(shared: Option<&str>) -> CheckoutMount {
     return CheckoutMount {
         source: String::from("zpcachyos/ROOT/cos/home/monochromatic-git-checkout"),
         filesystem_type: String::from("zfs"),
-        mount_point: PathBuf::from("/home/user/Monochromatic"),
+        mount_point: PathBuf::from(control_home("user", "Monochromatic")),
         shared: shared.map(String::from),
     };
 }
@@ -127,7 +128,10 @@ fn a_path_that_is_not_there_cannot_be_read() {
 /// and the propagation is read from them rather than from the option lists.
 #[test]
 fn the_optional_fields_are_the_kernels_own() {
-    let line: &str = "36 25 0:32 / /home/user rw,nosuid shared:217 master:3 - zfs zpcachyos/ROOT/cos/home rw,xattr,posixacl";
+    let line: String = format!(
+        "36 25 0:32 / {} rw,nosuid shared:217 master:3 - zfs zpcachyos/ROOT/cos/home rw,xattr,posixacl",
+        control_home("user", "")
+    );
     let table = parse_mount_table(line.as_bytes());
     assert_eq!(table.len(), 1, "the line parses: {line}");
     let mount = &table[0];
@@ -143,7 +147,7 @@ fn the_optional_fields_are_the_kernels_own() {
         !mount.has_option("shared"),
         "propagation is no mount option"
     );
-    assert_eq!(mount.mount_point, PathBuf::from("/home/user"));
+    assert_eq!(mount.mount_point, PathBuf::from(control_home("user", "")));
     assert_eq!(mount.source, String::from("zpcachyos/ROOT/cos/home"));
 }
 
@@ -151,7 +155,10 @@ fn the_optional_fields_are_the_kernels_own() {
 /// which is the private case the design requires.
 #[test]
 fn a_mount_with_no_optional_field_answers_none() {
-    let line: &str = "36 25 0:32 / /home/user rw,nosuid - zfs zpcachyos/ROOT/cos/home rw,xattr";
+    let line: String = format!(
+        "36 25 0:32 / {} rw,nosuid - zfs zpcachyos/ROOT/cos/home rw,xattr",
+        control_home("user", "")
+    );
     let table = parse_mount_table(line.as_bytes());
     assert_eq!(table.len(), 1);
     assert!(table[0].optional_fields.is_empty());

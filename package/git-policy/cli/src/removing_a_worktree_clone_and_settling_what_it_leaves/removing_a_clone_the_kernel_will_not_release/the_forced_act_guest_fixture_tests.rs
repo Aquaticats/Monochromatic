@@ -59,7 +59,7 @@ pub(crate) const PREFIX_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_PREFIX";
 pub(crate) const ROOT_VARIABLE: &str = "CLI_GIT_ZFS_FORCED_ACT_ROOT";
 
 /// The guest directory the fixture lives in when the driver names none.
-const DEFAULT_ROOT: &str = "/home/zfs-forced-act-fixture";
+const DEFAULT_ROOT: &str = "/var/lib/zfs-forced-act-fixture";
 /// The pool the arm builds when the driver names none.
 const DEFAULT_POOL: &str = "forcedact";
 /// The image the pool stands on,

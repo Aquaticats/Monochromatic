@@ -16,6 +16,7 @@
 //! const file = ReadinessFile.at(fixture('readiness'), process.getuid()); file.publish(record); file.read();
 //! ```
 
+use crate::the_real_git_and_the_stand_ins_a_control_starts::git_fixtures_shared_by_the_controls::control_home;
 use super::{READINESS_DIRECTORY, READINESS_DIRECTORY_MODE, READINESS_NAME, ReadinessFile};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::clone_mount_readiness_file_publish::{READINESS_STAGING_NAME, readiness_staging_name};
 use crate::making_and_mounting_a_worktree_clone::the_receipts_and_requests_of_a_clone_mount::clone_mount_readiness_file::clone_mount_readiness_file_refusals::ReadinessFileRefusal;
@@ -46,7 +47,7 @@ fn record() -> ReadinessRecord {
         boot: String::from(BOOT),
         pool_name: String::from("zpcachyos"),
         pool_state: ReadyState::Ready,
-        checkout_path: String::from("/home/user/Mono"),
+        checkout_path: String::from(control_home("user", "Mono")),
         checkout_state: ReadyState::Ready,
         sweep_nonce: RequestNonce::parse("0".repeat(NONCE_HEX_DIGITS).as_str()).ok(),
         sweep_state: SweepState::Finished,
