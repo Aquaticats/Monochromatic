@@ -104,6 +104,7 @@ export function buildShellBody({
     quoteWord(gateSlotPath),
     ...gateSlotArguments.map(function quoteArgument(argument) { return quoteWord(argument); }),
     taskRunnerProgram,
+    '--no-pantsd',
     'run',
     quoteWord(task),
     '--',

@@ -255,8 +255,8 @@ await describe({
           name: 'collapses a line-initial home path to the tilde shorthand',
           fn: async () => {
             if (HOME_DIR === PATH_PREFIX_ABSENT) {
-              expect(collapseHomePaths('/home/alice/notes.md',),)
-                .toBe('/home/alice/notes.md',);
+              expect(collapseHomePaths('/elsewhere/notes.md',),)
+                .toBe('/elsewhere/notes.md',);
               return;
             }
             expect(collapseHomePaths(`${HOME_DIR}/notes.md`,),)
@@ -268,8 +268,8 @@ await describe({
           fn: async () => {
             if (REAL_HOME_DIR === PATH_PREFIX_ABSENT) {
               // `$HOME` is already canonical, so there is no second spelling to match.
-              expect(collapseHomePaths('/home/alice/notes.md',),)
-                .toBe('/home/alice/notes.md',);
+              expect(collapseHomePaths('/elsewhere/notes.md',),)
+                .toBe('/elsewhere/notes.md',);
               return;
             }
             expect(collapseHomePaths(`${REAL_HOME_DIR}/notes.md`,),)
@@ -280,8 +280,8 @@ await describe({
           name: 'leaves a mid-line home path alone',
           fn: async () => {
             if (HOME_DIR === PATH_PREFIX_ABSENT) {
-              expect(collapseHomePaths('/home/alice/notes.md',),)
-                .toBe('/home/alice/notes.md',);
+              expect(collapseHomePaths('/elsewhere/notes.md',),)
+                .toBe('/elsewhere/notes.md',);
               return;
             }
             expect(collapseHomePaths(`read ${HOME_DIR}/notes.md`,),)

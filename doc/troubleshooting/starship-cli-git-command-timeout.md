@@ -15,7 +15,7 @@ After an interactive command returns in the Monochromatic repository,
 Starship can print:
 
 ```text
-[WARN] - (starship::utils): Executing command "/var/home/user/Monochromatic/node_modules/.bin/git" timed out.
+[WARN] - (starship::utils): Executing command "~/Monochromatic/node_modules/.bin/git" timed out.
 [WARN] - (starship::utils): You can set command_timeout in your config to a higher value to allow longer-running commands to keep executing.
 ```
 
@@ -317,12 +317,12 @@ STARSHIP_LOG=trace starship module git_status
 The trace must show this executable and command shape:
 
 ```text
-Using "/var/home/user/Monochromatic/node_modules/.bin/git" as "git"
-GIT_OPTIONAL_LOCKS="0" "/var/home/user/Monochromatic/node_modules/.bin/git" \
-  "-C" "/var/home/user/Monochromatic" \
-  "--git-dir" "/var/home/user/Monochromatic/.git" \
+Using "~/Monochromatic/node_modules/.bin/git" as "git"
+GIT_OPTIONAL_LOCKS="0" "~/Monochromatic/node_modules/.bin/git" \
+  "-C" "~/Monochromatic" \
+  "--git-dir" "~/Monochromatic/.git" \
   "-c" "core.fsmonitor=" \
-  "--work-tree" "/var/home/user/Monochromatic" \
+  "--work-tree" "~/Monochromatic" \
   "for-each-ref" "--format" "%(upstream) %(upstream:track)" "refs/heads/main"
 ```
 
@@ -352,8 +352,8 @@ and output behavior:
 
 ```console
 hyperfine --warmup 3 --runs 20 --shell=none \
-  '/usr/bin/git -C /var/home/user/Monochromatic --git-dir /var/home/user/Monochromatic/.git -c core.fsmonitor= --work-tree /var/home/user/Monochromatic for-each-ref --format "%(upstream) %(upstream:track)" refs/heads/main' \
-  '/var/home/user/Monochromatic/node_modules/.bin/git -C /var/home/user/Monochromatic --git-dir /var/home/user/Monochromatic/.git -c core.fsmonitor= --work-tree /var/home/user/Monochromatic for-each-ref --format "%(upstream) %(upstream:track)" refs/heads/main'
+  '/usr/bin/git -C ~/Monochromatic --git-dir ~/Monochromatic/.git -c core.fsmonitor= --work-tree ~/Monochromatic for-each-ref --format "%(upstream) %(upstream:track)" refs/heads/main' \
+  '~/Monochromatic/node_modules/.bin/git -C ~/Monochromatic --git-dir ~/Monochromatic/.git -c core.fsmonitor= --work-tree ~/Monochromatic for-each-ref --format "%(upstream) %(upstream:track)" refs/heads/main'
 ```
 
 ### Failing catalog

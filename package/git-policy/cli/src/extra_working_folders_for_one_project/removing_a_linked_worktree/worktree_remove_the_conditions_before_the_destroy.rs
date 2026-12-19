@@ -257,6 +257,7 @@ pub(super) fn a_registration_that_is_served_and_unlocked(
                 );
             if managed_cut_off {
                 match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+                    request.context,
                     target,
                     registration.admin.as_path(),
                     request.common_dir,
@@ -578,11 +579,13 @@ pub(super) fn the_names_and_the_lock_still_hold(
 /// const kept = noCutOffAddChangedBeforeTheDestroy(target, admin, commonDir); // RemoveOutcome | undefined
 /// ```
 pub(super) fn no_cut_off_add_changed_before_the_destroy(
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     target: &Path,
     admin: &Path,
     common_dir: &Path,
 ) -> Option<RemoveOutcome> {
     match crate::extra_working_folders_for_one_project::removing_a_linked_worktree::worktree_removal_cut_off_add_gate::the_worktree_is_an_add_cut_off_before_its_index(
+        context,
         target,
         admin,
         common_dir,

@@ -86,7 +86,7 @@ type SpawnState = {
  
  @example
  ```typescript
- piAgentDir({ HOME: '/home/me' }); // '/home/me/.pi/agent'
+ piAgentDir({ HOME: '~' }); // '~/.pi/agent'
  ```
  */
 function piAgentDir(env: Environment = process.env,): string {

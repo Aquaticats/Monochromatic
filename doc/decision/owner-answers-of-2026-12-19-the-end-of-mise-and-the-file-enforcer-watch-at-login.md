@@ -265,6 +265,163 @@ each quoted here with the option chosen.
   the owner's pick fixes the rule breach first,
   and the session builds it.
 
+## How the package commands reach an interactive shell
+
+At 17:05 on 2026-12-19 the owner found `pi` missing in fish in `~/Monochromatic`
+("Did you break this?").
+Removing Mise had removed the `mise activate` lines that put the package bin folders on `PATH`,
+and nothing took their place in an interactive shell.
+The session first wrote a fish function for `pi`;
+the owner wrote "No I do not want bash or fish fn.",
+"It's fine for pi to only work in ~/Monochromatic"
+and "The file-enforcer path sync was part of our solution to this problem.",
+and,
+asked in the question tool how plain `pi` should reach the shell,
+answered "Put something at the end of ~/.bashrc and ~/.fishrc to do this.
+My fn objection was to pi as an fn specifically."
+So the end of `~/.bashrc`,
+and of `~/.config/fish/config.fish` just above its `before-enter` lines that must stay last,
+reads the folders file-enforcer lists in `.cache/package-bin-dirs.json` with `jq`
+and appends each under `~/Monochromatic` to `PATH`,
+behind every other copy,
+as the machine-wide toolchain's fish line does.
+Measured at 17:13:
+`pi --version` printed 1.10.0 from a new fish and a new bash,
+in the checkout and outside it,
+`git` stayed the account's own copy,
+and a nested bash added no folder twice.
+
+The first version of those lines matched the folder names with a regular expression
+(fish's `string match --regex`,
+and `sed` in bash).
+The owner then wrote "I'm banning regex in fish and bash.",
+so both read the list with `jq --raw-output '.[]'` instead.
+Asked whether `AGENTS.md` gains a rule for the ban,
+the owner answered "No rule,
+just these two files".
+
+Pi's start then warned that `file-enforcer` and `pants` were not on `PATH`
+(the owner:
+"Did you break this too?"):
+Mise had also put the launcher's fixed folders,
+`.cache/chromapm-bin` among them,
+on `PATH`.
+The lines now append the folders `package/environment/launcher/repository-declaration.json` declares,
+then the package folders,
+and from a clean environment both shells found `pi`,
+`pants` and `file-enforcer` while `git` stayed the account's own copy.
+The owner then wrote "Eliminate jq too.
+Make file-enforcer write files that bash and fish then load."
+So file-enforcer gained the `shell-path` rule,
+which writes one bash file and one fish file holding no regular expression,
+and the two shell files only `source` them.
+At 2026-12-19T18:01:36-05:00,
+with file-enforcer's command line 0.1.4-alpha.9 and core 0.1.3-alpha.9 released,
+locked and installed,
+and the login watch restarted on the new binary,
+the rule went into `file-enforcer.config.jsonc` (`4336f14b977`)
+and wrote `.cache/path.bash` and `.cache/path.fish`;
+`bash -n` and `fish --no-execute` passed on them,
+and they name no `jq`,
+`sed`,
+`grep` or `awk`.
+The `jq` blocks in `~/.bashrc` and the fish configuration were replaced by a `source` of those files,
+with the earlier text kept in `~/.local/share/monochromatic-dev/mise-removal-2026-12-19/` as
+`bashrc.before-path-file` and `config.fish.before-path-file`.
+From a clean environment with only the system `PATH`,
+bash and fish both found `pi`,
+`pants` and `file-enforcer`,
+`node` resolved to the distribution's `/usr/bin/node`,
+`pi --version` exited 0,
+and `bash --norc` found no `pi`.
+The desktop notification the owner asked for ("Send a desktop notification whenever pi is fixed.")
+was sent at 18:08:29.
+
+## Node comes from the distribution on a distribution that is not immutable
+
+At about 17:17 on 2026-12-19,
+told that an interactive shell now finds `/usr/bin/node` before the checkout's locked copy,
+the owner wrote:
+"Picking up system node rather than locked node is good behavior:
+We're supposed to prefer system pms on non-immutable distros
+and we aren't even supposed to install locked latest node at all
+and we are supposed to remove it too."
+Measured then:
+`/usr/bin/node` was v26.15.1 from Arch's `nodejs` 26.15.1-2,
+the same version as the lock's `node` row,
+yet `.cache/chromapm-bin/node` linked to chromapm's own copy under
+`~/.local/share/monochromatic-dev/toolchain/node/`,
+which held four versions (26.13.1 to 26.15.1,
+449 MiB).
+The row lists `node`,
+`npm` and `npx`,
+and Arch ships `npm` and `npx` in a separate `npm` package,
+so the rule of `doc/decision/chromapm-adoption.md` (section "Selection on 2026-12-14")
+that every primary executable belong to the one matching package ruled the system package out.
+So chromapm takes `node` from the distribution on a Linux that is not immutable,
+installs no locked `node` there,
+and removes the copies it installed.
+Told that `npm` and `npx` were what ruled the system package out,
+the owner added:
+"We don't need npm and npx at all.
+Like,
+just think about it."
+The repository installs with `pnpm`,
+so the `node` row lists `node` alone.
+On a system without `node`,
+the owner wrote:
+"No system node:
+The install does that if sudo is given,
+falling back to a desktop dialog (this is inaccurate language but you know what I mean) managed by the desktop env,
+falling back to printing the commands to copypaste."
+So chromapm installs the distribution's package itself:
+through `sudo` when it works without a password,
+else through the desktop environment's authorization prompt,
+else by printing the commands to copy.
+Inside an agent run,
+or with no desktop session,
+the prompt is skipped,
+because the repository keeps password dialogs off the owner's desktop.
+The owner added:
+"If the install is launched with sudo,
+even if sudo isn't configured to be passwordless,
+it should still be able to just install the system packages."
+So an install that runs as root because it was launched with `sudo` installs the package directly,
+before any of the three routes,
+and does everything else as the user who ran `sudo`,
+so no link,
+cache or toolchain file ends up owned by root.
+
+## The IVPN and OpenSnitch reports are filed
+
+At about 17:52 on 2026-12-19,
+with both records' readiness checks complete
+(the IVPN reproduction repository public with two runs red on its asserting step;
+the OpenSnitch public reproduction's two runs with the mended patch,
+stock misjudging 10 of 10 tries and the patch 0 of 10)
+and both records making no recommendation to file,
+the owner answered in the question tool,
+each question stating the risk to the poster:
+
+- IVPN:
+  "File,
+  account name only".
+  The option's text:
+  the issue and a pull request with the prototype fix from the Aquaticat account,
+  the OS field reading CachyOS Linux rolling,
+  no real name in the text,
+  disclosing AI assistance and what was checked.
+- OpenSnitch:
+  "File issue and pull request".
+  The option's text:
+  the issue and a pull request with the mended patch from the account,
+  disclosing AI assistance,
+  the measurements,
+  and that the form for kernels before 6.16 was never run.
+
+An agent prepares each filing in a fork under the account and posts nothing;
+the coordinating session reads every text and opens the issue and the pull request.
+
 ## Two held issues fixed by mistake stay fixed
 
 On 2026-12-19 the coordinating session read the plan's line "the hold covers every old review issue" as leaving other issues free,

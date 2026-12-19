@@ -3084,7 +3084,7 @@ which is what a resumed run and a run of a name whose earlier attempt left a `ke
 and the launcher's line says which of the two it did:
 
 ```text
-refused: scratch folder: /home/a/temp/agent/refused-scratch was made, and the run reads its path in its first prompt
+refused: scratch folder: ~/temp/agent/refused-scratch was made, and the run reads its path in its first prompt
 ```
 
 The folder is made the way the run's own folder in the runs folder is,
@@ -4295,7 +4295,7 @@ which carries the note and the branch,
 and the batch list of one entry that resumes the round's own session:
 
 ```text
-resumes: a-round | run 2 | note of 10 words | prompt /home/a/temp/agent/pi-runs/a-round-resume-2-the-guards-list-prompt.md
+resumes: a-round | run 2 | note of 10 words | prompt ~/temp/agent/pi-runs/a-round-resume-2-the-guards-list-prompt.md
 BATCH one-round-resumed-with-a-note-the-guards-list
 ```
 
@@ -4359,7 +4359,7 @@ because a unit inherits a `PATH` and nothing else of the session's shell:
 ```text
 2026-12-07T19:00:00-05:00 resumes: a-round | ended 17:50 | run 1 | uncommitted 2
 2026-12-07T19:00:00-05:00 BATCH rounds-resumed-at-175045
-2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 18 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 2; the batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 2 of 3 round(s)
+2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 18 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 2; the batch list ~/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 2 of 3 round(s)
 2026-12-07T19:00:40-05:00 starting rounds-resumed-at-175045 (2 rounds; 18 running)
 2026-12-07T19:00:40-05:00 rounds-resumed-at-175045: 0 of 2 rounds not yet started, 0 failed to start; 20 rounds running
 2026-12-07T19:00:41-05:00 A RUNNING ROUND HAS BEEN SILENT FOR 46 MINUTES: a-silent-round
@@ -4385,7 +4385,7 @@ A launcher that started nothing gets one line of this command's own beside them,
 naming the batch and what the launcher met:
 
 ```text
-2026-12-07T19:00:05-05:00 NOT STARTED: rounds-resumed-at-175045 (Error: Cannot find module '/home/a/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs'); nothing was started for it, and the next pass resumes its rounds again
+2026-12-07T19:00:05-05:00 NOT STARTED: rounds-resumed-at-175045 (Error: Cannot find module '~/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs'); nothing was started for it, and the next pass resumes its rounds again
 ```
 
 The reason is the launcher's own `FAILED TO START:` line when it printed one,
@@ -4417,7 +4417,7 @@ and a pass that kept every cut round waiting would read as a pass that found not
 A pass that may start none therefore writes `keeps 0 of N`:
 
 ```text
-2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 20 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 0; the batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 0 of 3 round(s)
+2026-12-07T19:00:03-05:00 the pool cut 0 run(s) in the last 5 minutes; 20 round(s) are running against a ceiling of 20 and a step of 6; this pass starts at most 0; the batch list ~/temp/agent/pi-runs/batch-of-2026-12-01-rounds-resumed-at-175045.json keeps 0 of 3 round(s)
 ```
 
 A pass that could not count the rounds at all,
@@ -4507,22 +4507,22 @@ The command line the switch used is kept as the record,
 with its log appended where the old unit wrote it:
 
 ```sh
-cd /home/user/Monochromatic &&
+cd ~/Monochromatic &&
 systemd-run --user --unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes \
   --slice=agent-work.slice --collect --expand-environment=no \
   --property=RuntimeMaxUSec=3d --property=MemoryMax=1G \
   --property=CPUQuota=50% --property=TasksMax=256 --property=IOWeight=1 \
-  --property=StandardOutput=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
-  --property=StandardError=append:/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
-  --setenv=HOME=/home/user --setenv=PATH=/home/user/Monochromatic/.cache/chromapm-bin:/usr/bin \
-  --working-directory=/home/user/Monochromatic \
-  /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs \
-    --resume=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs \
-    --pace=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs \
-    --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
-    --silent-rounds-file=/home/user/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt \
-    --runs-folder=/home/user/temp/agent/pi-runs \
-    --checkout-folder=/home/user/Monochromatic \
+  --property=StandardOutput=append:~/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+  --property=StandardError=append:~/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+  --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin \
+  --working-directory=~/Monochromatic \
+  ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes.mjs \
+    --resume=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/resume-every-round-a-provider-error-ended.mjs \
+    --pace=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/how-many-cut-rounds-to-resume-this-pass.mjs \
+    --launcher=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
+    --silent-rounds-file=~/temp/agent/watches-that-outlive-a-claude-code-restart-2026-11-30/keep/silent-rounds.txt \
+    --runs-folder=~/temp/agent/pi-runs \
+    --checkout-folder=~/Monochromatic \
     --ceiling-rounds=40
 ```
 
@@ -4592,7 +4592,7 @@ and the launcher finds it by the round's name whatever day the list's own name h
 It starts nothing:
 
 ```text
-wrote /home/a/temp/agent/pi-runs/a-round-prompt.md (628 words) and /home/a/temp/agent/pi-runs/batch-of-2026-12-02-a-round.json, a batch of one entry
+wrote ~/temp/agent/pi-runs/a-round-prompt.md (628 words) and ~/temp/agent/pi-runs/batch-of-2026-12-02-a-round.json, a batch of one entry
 ```
 
 A limit the caller leaves out is the launcher's own default,
@@ -4656,11 +4656,11 @@ A brief that fails a check gets one line naming the brief and the key or rule it
 and the command exits nonzero with nothing written for it and nothing queued:
 
 ```text
-/home/a/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
+~/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
 ```
 
 That line is one run's own of 2026-12-04,
-with the round's scratch folder written as `/home/a/temp/agent`,
+with the round's scratch folder written as `~/temp/agent`,
 as the sections above write it.
 
 The checks are the brief's shape,
@@ -4674,7 +4674,7 @@ A file whose later brief names a file its earlier brief names and does not wait 
 and its line names both briefs:
 
 ```text
-/home/a/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
+~/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
 ```
 
 A brief whose `waits_for` is empty is held at the next order:
@@ -4694,14 +4694,14 @@ and the launcher finds the list by that name whatever day the list's own name ho
 The provider and the model are the virtual writer's unless `--provider` names another.
 
 ```text
-a-round: prompt /home/a/temp/agent/pi-runs/a-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
-b-round: prompt /home/a/temp/agent/pi-runs/b-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
-c-round: prompt /home/a/temp/agent/pi-runs/c-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+a-round: prompt ~/temp/agent/pi-runs/a-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt ~/temp/agent/pi-runs/b-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt ~/temp/agent/pi-runs/c-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
 the next free order is 100
 ```
 
 Those four lines are one run's own of 2026-12-04,
-with the round's scratch folder written as `/home/a/temp/agent`.
+with the round's scratch folder written as `~/temp/agent`.
 
 A prompt and a batch list are written under a dotted name and renamed into place,
 as `write-a-prompt-and-its-batch-entry-from-a-frame` writes them,
@@ -4770,23 +4770,23 @@ and kept that entry's file.
    with the command in place of the script:
 
    ```sh
-   cd /home/user/Monochromatic &&
+   cd ~/Monochromatic &&
    systemd-run --user --unit=start-held-batches-at-the-writers-pace \
      --slice=agent-work.slice --collect --expand-environment=no \
      --property=RuntimeMaxSec=259200 --property=MemoryMax=2G \
      --property=CPUQuota=100% --property=TasksMax=512 --property=IOWeight=1 \
-     --property=StandardOutput=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
-     --property=StandardError=append:/home/user/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
-     --setenv=HOME=/home/user --setenv=PATH=/home/user/Monochromatic/.cache/chromapm-bin:/usr/bin \
-     --working-directory=/home/user/Monochromatic \
-     node /home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
-       --waiting-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
-       --started-folder=/home/user/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
-       --runs-folder=/home/user/temp/agent/pi-runs \
-       --checkout-folder=/home/user/Monochromatic \
-       --gate=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
-       --launcher=/home/user/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
-       --resume-log=/home/user/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
+     --property=StandardOutput=append:~/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
+     --property=StandardError=append:~/temp/agent/start-held-batches-at-the-writers-pace-several-a-pass-2026-12-01.log \
+     --setenv=HOME=~ --setenv=PATH=~/Monochromatic/.cache/chromapm-bin:/usr/bin \
+     --working-directory=~/Monochromatic \
+     node ~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-held-batches-at-the-writers-pace.mjs -- \
+       --waiting-folder=~/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/waiting \
+       --started-folder=~/temp/agent/held-batches-started-at-the-writers-pace-2026-12-01/started \
+       --runs-folder=~/temp/agent/pi-runs \
+       --checkout-folder=~/Monochromatic \
+       --gate=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/say-whether-a-held-batch-may-start-this-pass.mjs \
+       --launcher=~/Monochromatic/package/pi-shared/subagent-driver/dist/final/node/start-batches-in-turn-and-say-which-rounds-did-not-start.mjs \
+       --resume-log=~/temp/agent/resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.log \
        --resume-unit=resume-rounds-at-the-writers-pace-and-name-silent-ones-every-five-minutes-2026-12-01.service
    ```
 
@@ -5827,7 +5827,7 @@ and `--runs-folder`,
 
 ```text
 # --agent=copy-route --agent=a-round-that-wrote-no-file
-=== /home/a/temp/agent/pi-runs/copy-route-1: idle, 40 turns, 4,812 characters
+=== ~/temp/agent/pi-runs/copy-route-1: idle, 40 turns, 4,812 characters
 the work is done,
 the branch is pushed,
 and these lines are of the report the run ended with.
@@ -5894,8 +5894,8 @@ repeatable,
 one per run.
 
 ```text
-# --name=a-correction.txt --text=/home/a/temp/agent/note.txt --run-folder=/home/a/temp/agent/pi-runs/a-round-1
-PUBLISHED: /home/a/temp/agent/pi-runs/a-round-1 a-correction.txt (312 characters)
+# --name=a-correction.txt --text=~/temp/agent/note.txt --run-folder=~/temp/agent/pi-runs/a-round-1
+PUBLISHED: ~/temp/agent/pi-runs/a-round-1 a-correction.txt (312 characters)
 ```
 
 The note is written under a dot name and then renamed,
@@ -5919,8 +5919,8 @@ a note is a prompt.
 repeatable.
 
 ```text
-# --run-folder=/home/a/temp/agent/pi-runs/a-round-1
-=== /home/a/temp/agent/pi-runs/a-round-1
+# --run-folder=~/temp/agent/pi-runs/a-round-1
+=== ~/temp/agent/pi-runs/a-round-1
 TAKEN: a-correction.txt as steer after 312 s
 KEPT: a-second-note.txt is not taken after 640 s: the agent is already processing
 WAITING: a-third-note.txt stands in the inbox and the feed holds no line for it yet
@@ -6560,7 +6560,7 @@ and the files still land in the folder:
   what a reader who lists the run folder finds,
   and what the run's session transcript leads back to;
 - the link is `<the folder every run's scratch lives in>/temporary-folder-links/<key>`,
-  which is 57 bytes with `${HOME}` at `/home/user`,
+  which is 57 bytes with `${HOME}` at `~`,
   under Chrome's 62;
 - the key is the first twelve hexadecimal characters of a SHA-256 of the folder's path,
   so the same run folder asks for the same link every time
@@ -8007,7 +8007,7 @@ check-in-on-pi-runs --runs-folder=$HOME/temp/agent/pi-runs --unit=pi-copy-route.
 
 ```text
 === pi-copy-route.service
-up 48 min; main pid 3269231; /home/user/temp/agent/pi-runs/copy-route-4/feed.jsonl
+up 48 min; main pid 3269231; ~/temp/agent/pi-runs/copy-route-4/feed.jsonl
 feed quiet 6 min; last call open: bash, started 41 min into the run: pants --no-pantsd export-codegen //package/<category>/<name>:test.unit
 processes under the agent: 6; the 6 oldest:
   pid 4300 ppid 4242 12m S wait=do_wait 0 processors on average bash -c pants --no-pantsd export-codegen //package/<category>/<name>:test.unit
@@ -8286,8 +8286,8 @@ A landing:
    or runs `pnpm install --offline --frozen-lockfile` in that worktree when a plain Git add left it with a lockfile and
    `node_modules` and no relink record,
    and runs each check the settings name there,
-   adding a package's `build` target before its first check when that worktree holds the package's `BUILD` file and its
-   target for the check does not already depend on `build`,
+   adding a package's `build` target before its first check when that worktree's `BUILD` file declares a `build` target and
+   its target for the check does not already depend on `build`,
    and always runs the root `//:check:files` task,
    each with `FILE_ENFORCER_IDLE_SECONDS=1`;
    one second is the smallest whole number of seconds the setting accepts,

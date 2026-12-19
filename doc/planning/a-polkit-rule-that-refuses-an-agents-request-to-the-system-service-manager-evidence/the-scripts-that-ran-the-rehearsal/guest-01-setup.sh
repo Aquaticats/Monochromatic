@@ -40,13 +40,13 @@ log=/var/tmp/za/results/setup.log
   if [ ! -f /var/tmp/za/gitkey ]; then
     ssh-keygen -q -t ed25519 -N '' -f /var/tmp/za/gitkey
   fi
-  mkdir -p /home/the-account/.ssh
-  touch /home/the-account/.ssh/authorized_keys
-  grep -qxF "$(cat /var/tmp/za/gitkey.pub)" /home/the-account/.ssh/authorized_keys \
-    || cat /var/tmp/za/gitkey.pub >> /home/the-account/.ssh/authorized_keys
-  chown -R the-account:the-account /home/the-account/.ssh
-  chmod 700 /home/the-account/.ssh
-  chmod 600 /home/the-account/.ssh/authorized_keys
+  mkdir -p ~/.ssh
+  touch ~/.ssh/authorized_keys
+  grep -qxF "$(cat /var/tmp/za/gitkey.pub)" ~/.ssh/authorized_keys \
+    || cat /var/tmp/za/gitkey.pub >> ~/.ssh/authorized_keys
+  chown -R the-account:the-account ~/.ssh
+  chmod 700 ~/.ssh
+  chmod 600 ~/.ssh/authorized_keys
   cp /var/tmp/za/gitkey /var/tmp/za/gitkey-for-the-account
   chown the-account:the-account /var/tmp/za/gitkey-for-the-account
   chmod 600 /var/tmp/za/gitkey-for-the-account

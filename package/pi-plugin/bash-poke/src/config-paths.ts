@@ -22,7 +22,7 @@ import {
  
  @example
  ```ts
- configPathForHome({ home: '/home/user', },);
+ configPathForHome({ home: '~', },);
  ```
  */
 function configPathForHome({ home, }: { readonly home: string; },): string {

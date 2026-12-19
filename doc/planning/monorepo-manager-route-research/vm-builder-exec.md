@@ -15,7 +15,7 @@ and rule `IWT` kept this session to reads plus this document.
 
 Every claim carries `Verified` with the command or `path:line` that backs it,
 or `Unverified`.
-Repository paths are relative to `/var/home/user/Monochromatic`.
+Repository paths are relative to `~/Monochromatic`.
 
 
 Merged into "vm-builder migration" in `doc/planning/monorepo-manager-from-scratch-design.md` on 2026-09-17.
@@ -1557,7 +1557,7 @@ so hand-maintaining a generated file buys nothing before then.
 
 ## Evidence index
 
-Every command in this document was run from `/var/home/user/Monochromatic` with no repository mutation.
+Every command in this document was run from `~/Monochromatic` with no repository mutation.
 
 - Consumer discovery:
   `rg --line-number --glob '!node_modules' --glob '!**/dist/**' "dev-search" ...`

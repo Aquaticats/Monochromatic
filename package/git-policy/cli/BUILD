@@ -227,7 +227,7 @@ run_shell_command(
 # Workspace: reads host session variables or host state from the workspace
 run_shell_command(
     name="native.mutation.parallel",
-    command="exec node bin/native-mutation-parallel.ts --task //package/git-policy/cli:native:mutation:scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/ --unit-prefix cli-git-mutpar \"$@\"",
+    command="exec node bin/native-mutation-parallel.ts --task //package/git-policy/cli:native.mutation.scoped --tag-env GIT_POLICY_NATIVE_IMAGE_TAG --scope-prefix src/ --unit-prefix cli-git-mutpar \"$@\"",
     execution_dependencies=[":sources", "//:gitignore"],
     workdir=".",
 )

@@ -752,7 +752,7 @@ not a rank taken here.
 The first road's readings,
 taken on 2026-11-27 by the round of issue 6578.
 Their transcripts were kept in that round's scratch folder,
-`/home/user/temp/agent/issue-6578-scope-that-no-retire-follows-is-found-and-closed-scratch/keep/`,
+`~/temp/agent/issue-6578-scope-that-no-retire-follows-is-found-and-closed-scratch/keep/`,
 which expires a day after its last change and is not a repository record,
 so what each one showed is stated here in full:
 

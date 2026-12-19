@@ -71,7 +71,7 @@ named for that subject and listed here.
 Subject:
 `package/module/translation-repair` (moved on 2026-10-18 to the packages under `package/translation-repair`) at
 `b20120fbb`
-(worktree `/var/home/user/worktrees/translation-repair`,
+(worktree `~/worktrees/translation-repair`,
 branch `translation-repair-rebased`).
 
 The source is partitioned into ten slices,

@@ -145,6 +145,57 @@ fn copy_program(
     return target.to_path_buf();
 }
 
+/// C source for a compiled fixture that prints its arguments separated by spaces and ends with a newline.
+const ECHO_PROGRAM_SOURCE: &str = r#"#include <stdio.h>
+int main(int argc, char **argv) {
+  for (int index = 1; index < argc; index += 1) {
+    if (index > 1) { putchar(' '); }
+    fputs(argv[index], stdout);
+  }
+  putchar('\n');
+  return 0;
+}
+"#;
+
+/// C source for a compiled fixture that sleeps for its first argument or 120 seconds.
+const SLEEP_PROGRAM_SOURCE: &str = r#"#include <stdlib.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+  unsigned seconds = 120;
+  if (argc > 1) { seconds = (unsigned) strtoul(argv[1], 0, 10); }
+  sleep(seconds);
+  return 0;
+}
+"#;
+
+/// Compiles one C fixture at `target`.
+fn compile_fixture_program(
+    source: &str,
+    target: &Path,
+) -> PathBuf {
+    fs::create_dir_all(target.parent().expect("a parent folder")).expect("make the fixture folder");
+    let source_path: PathBuf = target.with_extension("c");
+    fs::write(&source_path, source).expect("write the fixture source");
+    let status = Command::new("cc")
+        .arg("-o")
+        .arg(target)
+        .arg(&source_path)
+        .status()
+        .expect("a C compiler named cc must be on PATH: the identity tests compile small fixture programs");
+    assert!(status.success(), "the C fixture did not compile");
+    return target.to_path_buf();
+}
+
+/// Compiles the argument-printing fixture at `target`.
+fn compile_echo_program(target: &Path) -> PathBuf {
+    return compile_fixture_program(ECHO_PROGRAM_SOURCE, target);
+}
+
+/// Compiles the sleeping fixture at `target`.
+fn compile_sleep_program(target: &Path) -> PathBuf {
+    return compile_fixture_program(SLEEP_PROGRAM_SOURCE, target);
+}
+
 /// Writes a launcher record beside a launcher:
 /// the shape `chromapm` writes.
 fn write_record(
@@ -645,10 +696,7 @@ fn a_compiled_program_is_started_through_the_file_that_was_checked_even_when_its
     // ```
     let roots: PathBuf = folder.path().join("start-names");
     use_root_for_test(Some(RootChoice::Use(roots)));
-    let program: PathBuf = copy_program(
-        Path::new("/usr/bin/echo"),
-        &folder.path().join("real").join("echo"),
-    );
+    let program: PathBuf = compile_echo_program(&folder.path().join("real").join("echo"));
     let vetted = vet(&program, OsStr::new("echo")).expect("a real program is accepted");
     // The path is made to name a shadow after the check: a rename over the checked file.
     let shadow: PathBuf =
@@ -730,10 +778,7 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
     // makes it with a mode no other account may write in and passes over a folder that carries another.
     let roots: PathBuf = folder.path().join("start-names");
     use_root_for_test(Some(RootChoice::Use(roots.clone())));
-    let program: PathBuf = copy_program(
-        Path::new("/usr/bin/sleep"),
-        &folder.path().join("real").join("sleep"),
-    );
+    let program: PathBuf = compile_sleep_program(&folder.path().join("real").join("sleep"));
     let vetted = vet(&program, OsStr::new("sleep")).expect("a real program is accepted");
 
     let mut child: Child = vetted
@@ -790,10 +835,7 @@ fn a_started_program_shows_the_tools_name_where_the_kernel_names_a_process() {
 fn a_start_with_no_folder_of_its_own_runs_the_checked_file_under_the_descriptors_number() {
     let folder = scratch();
     use_root_for_test(Some(RootChoice::Unavailable));
-    let program: PathBuf = copy_program(
-        Path::new("/usr/bin/sleep"),
-        &folder.path().join("real").join("sleep"),
-    );
+    let program: PathBuf = compile_sleep_program(&folder.path().join("real").join("sleep"));
     let vetted = vet(&program, OsStr::new("sleep")).expect("a real program is accepted");
     let mut child: Child = vetted
         .command()
@@ -1551,10 +1593,7 @@ fn a_script_is_started_by_its_path() {
 fn a_program_that_cannot_be_read_is_still_started_by_its_path() {
     let folder = scratch();
     // A compiled program runs without read permission (a script does not: its interpreter must read it).
-    let program: PathBuf = copy_program(
-        Path::new("/usr/bin/echo"),
-        &folder.path().join("execute-only"),
-    );
+    let program: PathBuf = compile_echo_program(&folder.path().join("execute-only"));
     fs::set_permissions(&program, fs::Permissions::from_mode(0o111)).expect("make it execute-only");
     // The test may run as a user for whom the owner bits do not hide the file (root); only the readable case is a skip.
     if fs::File::open(&program).is_ok() {
@@ -2199,7 +2238,7 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const sentence = unreadableFileSentence('grep', '/home/a/copy grep\xFF');
+/// const sentence = unreadableFileSentence('grep', '~/copy grep\xFF');
 /// assert(!sentence.includes('\n'));
 /// assert(sentence.includes('"grep"'));
 /// ```
@@ -2207,7 +2246,11 @@ fn a_stop_that_is_not_the_cap_says_nothing_about_the_count() {
 fn an_unreadable_copies_line_says_it_cannot_be_read_and_never_says_a_search_chose_it() {
     // The path holds a space and a byte that is no text, so the sentence has to escape it:
     // this is the shape of a real copy's path, never a path that only looks tidy.
-    let own: PathBuf = PathBuf::from(OsStr::from_bytes(b"/home/a/copy grep\xff"));
+    let directory = scratch();
+    let home: PathBuf = directory.path().join("home");
+    let mut own_bytes: Vec<u8> = home.as_os_str().as_bytes().to_vec();
+    own_bytes.extend_from_slice(b"/copy grep\xff");
+    let own: PathBuf = PathBuf::from(OsStr::from_bytes(&own_bytes));
 
     let sentence: String = unreadable_file_sentence("grep", &own);
 

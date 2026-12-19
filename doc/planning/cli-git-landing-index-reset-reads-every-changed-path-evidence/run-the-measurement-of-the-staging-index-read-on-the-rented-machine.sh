@@ -6,15 +6,15 @@ set -eu
 # round keeps in the page's evidence folder and never commits.
 # The test runs as the test binary cargo builds, run by its path, because nextest ends a test at five minutes and
 # this measurement's fixture is built in the same run.
-export HOME=/home/ubuntu
-export CARGO_HOME=/home/ubuntu/.cargo
-export RUSTUP_HOME=/home/ubuntu/.rustup
-export PATH=/opt/git/bin:/home/ubuntu/.cargo/bin:/usr/local/bin:/usr/bin:/bin
-export CARGO_TARGET_DIR=/home/ubuntu/git-policy-cli-rented/target
-export CLI_GIT_TEST_ROOT=/home/ubuntu/git-policy-cli-rented/btrfs-fixture
+export HOME=~
+export CARGO_HOME=~/.cargo
+export RUSTUP_HOME=~/.rustup
+export PATH=/opt/git/bin:~/.cargo/bin:/usr/local/bin:/usr/bin:/bin
+export CARGO_TARGET_DIR=~/git-policy-cli-rented/target
+export CLI_GIT_TEST_ROOT=~/git-policy-cli-rented/btrfs-fixture
 ulimit -n "$(ulimit -Hn)"
 echo "MEASURE: $(date --iso-8601=seconds) starts arm=$1"
-cd /home/ubuntu/git-policy-cli-rented/repository/package/git-policy/cli
+cd ~/git-policy-cli-rented/repository/package/git-policy/cli
 # The pushed copy of the controls' file, and then the round's harness after it, so a second run starts from the
 # same text and never from the run before.
 cp /mnt/shared/tests-pushed.rs src/native/index/index_reset_worktree_stat_carried_tests.rs

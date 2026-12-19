@@ -1735,23 +1735,23 @@
         "prefixedEventLines": [
           {
             "timestamp": "2026-10-16T02:45:11.846Z",
-            "prefix": "TSFILE: /home/runner/work/Monochromatic/Monochromatic/source/package/dev-script/file-enforcer/.cache/typescript/tsconfig.tsbuildinfo"
+            "prefix": "TSFILE: ~/work/Monochromatic/Monochromatic/source/package/dev-script/file-enforcer/.cache/typescript/tsconfig.tsbuildinfo"
           },
           {
             "timestamp": "2026-10-16T02:45:19.329Z",
-            "prefix": "TSFILE: /home/runner/work/Monochromatic/Monochromatic/source/package/dev-script/vm-builder/.cache/typescript/tsconfig.tsbuildinfo"
+            "prefix": "TSFILE: ~/work/Monochromatic/Monochromatic/source/package/dev-script/vm-builder/.cache/typescript/tsconfig.tsbuildinfo"
           },
           {
             "timestamp": "2026-10-16T02:45:21.695Z",
-            "prefix": "TSFILE: /home/runner/work/Monochromatic/Monochromatic/source/package/module/toml-edit/.cache/typescript/tsconfig.tsbuildinfo"
+            "prefix": "TSFILE: ~/work/Monochromatic/Monochromatic/source/package/module/toml-edit/.cache/typescript/tsconfig.tsbuildinfo"
           },
           {
             "timestamp": "2026-10-16T02:46:05.486Z",
-            "prefix": "TSFILE: /home/runner/work/Monochromatic/Monochromatic/source/package/module/toml-edit.fuzz/.cache/typescript/tsconfig.tsbuildinfo"
+            "prefix": "TSFILE: ~/work/Monochromatic/Monochromatic/source/package/module/toml-edit.fuzz/.cache/typescript/tsconfig.tsbuildinfo"
           },
           {
             "timestamp": "2026-10-16T02:46:08.887Z",
-            "prefix": "TSFILE: /home/runner/work/Monochromatic/Monochromatic/source/package/test-fixture/file-enforcer-perf/.cache/typescript/tsconfig.tsbuildinfo"
+            "prefix": "TSFILE: ~/work/Monochromatic/Monochromatic/source/package/test-fixture/file-enforcer-perf/.cache/typescript/tsconfig.tsbuildinfo"
           }
         ],
         "limitation": "Task invocation, result identities, and log-summary equivalence verified. Individual passing case/artifact completeness is not inferred from exit codes."
@@ -54977,7 +54977,7 @@
           "args": [
             "--daemon",
             "--pid-file",
-            "/home/runner/temp/agent/depot-complete-vm-home-OEnKBv/runtime/virtlogd.pid"
+            "~/temp/agent/depot-complete-vm-home-OEnKBv/runtime/virtlogd.pid"
           ],
           "startedAt": "2026-10-16T03:37:09.891Z",
           "finishedAt": "2026-10-16T03:37:09.897Z",
@@ -54990,7 +54990,7 @@
           "args": [
             "--daemon",
             "--pid-file",
-            "/home/runner/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirtd.pid"
+            "~/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirtd.pid"
           ],
           "startedAt": "2026-10-16T03:37:09.897Z",
           "finishedAt": "2026-10-16T03:37:09.912Z",
@@ -55014,9 +55014,9 @@
         },
         {
           "id": "mvm-help",
-          "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
-            "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+            "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
             "--help"
           ],
           "startedAt": "2026-10-16T03:37:10.114Z",
@@ -55026,9 +55026,9 @@
         },
         {
           "id": "prepare-ubuntu",
-          "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
-            "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+            "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
             "create",
             "depot-preparation-ubuntu",
             "--image",
@@ -55179,7 +55179,7 @@
           "args": [
             "--daemon",
             "--pid-file",
-            "/home/runner/temp/agent/depot-complete-vm-home-OEnKBv/runtime/virtlogd.pid"
+            "~/temp/agent/depot-complete-vm-home-OEnKBv/runtime/virtlogd.pid"
           ],
           "startedAt": "2026-10-16T03:37:09.891Z",
           "finishedAt": "2026-10-16T03:37:09.897Z",
@@ -55192,7 +55192,7 @@
           "args": [
             "--daemon",
             "--pid-file",
-            "/home/runner/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirtd.pid"
+            "~/temp/agent/depot-complete-vm-home-OEnKBv/runtime/libvirtd.pid"
           ],
           "startedAt": "2026-10-16T03:37:09.897Z",
           "finishedAt": "2026-10-16T03:37:09.912Z",
@@ -55216,9 +55216,9 @@
         },
         {
           "id": "mvm-help",
-          "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
-            "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+            "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
             "--help"
           ],
           "startedAt": "2026-10-16T03:37:10.114Z",
@@ -55228,9 +55228,9 @@
         },
         {
           "id": "prepare-ubuntu",
-          "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+          "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
           "args": [
-            "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+            "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
             "create",
             "depot-preparation-ubuntu",
             "--image",
@@ -80597,9 +80597,9 @@
           },
           {
             "id": "mvm-help",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "--help"
             ],
             "startedAt": "2026-10-16T03:52:49.749Z",
@@ -80609,9 +80609,9 @@
           },
           {
             "id": "prepare-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "create",
               "depot-preparation-ubuntu",
               "--image",
@@ -80799,9 +80799,9 @@
           },
           {
             "id": "mvm-help",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "--help"
             ],
             "startedAt": "2026-10-16T03:52:49.749Z",
@@ -80811,9 +80811,9 @@
           },
           {
             "id": "prepare-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "create",
               "depot-preparation-ubuntu",
               "--image",
@@ -81136,9 +81136,9 @@
           },
           {
             "id": "mvm-help",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "--help"
             ],
             "startedAt": "2026-10-16T03:59:49.353Z",
@@ -81148,9 +81148,9 @@
           },
           {
             "id": "prepare-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "create",
               "depot-preparation-ubuntu",
               "--image",
@@ -81178,9 +81178,9 @@
           },
           {
             "id": "cleanup-mvm-depot-preparation-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "destroy",
               "depot-preparation-ubuntu"
             ],
@@ -81351,9 +81351,9 @@
           },
           {
             "id": "mvm-help",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "--help"
             ],
             "startedAt": "2026-10-16T03:59:49.353Z",
@@ -81363,9 +81363,9 @@
           },
           {
             "id": "prepare-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "create",
               "depot-preparation-ubuntu",
               "--image",
@@ -81393,9 +81393,9 @@
           },
           {
             "id": "cleanup-mvm-depot-preparation-ubuntu",
-            "command": "/home/runner/.local/share/mise/installs/node/26.11.1/bin/node",
+            "command": "~/.local/share/mise/installs/node/26.11.1/bin/node",
             "args": [
-              "/home/runner/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
+              "~/work/Monochromatic/Monochromatic/source/package/cli/mvm/src/cli.ts",
               "destroy",
               "depot-preparation-ubuntu"
             ],
@@ -81461,7 +81461,7 @@
       ],
       "preparationLogs": {
         "stdout": {
-          "text": "[info] [2026-10-16T03:59:49.546Z] [mvm] [create] creating VM depot-preparation-ubuntu (image: ubuntu)\n[info] [2026-10-16T03:59:49.549Z] [mvm] [ensureLinuxTemplate] creating template template-ubuntu.qcow2 with qemu-guest-agent pre-installed...\n[info] [2026-10-16T03:59:49.549Z] [mvm] [ensureImage] downloading to /home/runner/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/noble-server-cloudimg-amd64.img\n[info] [2026-10-16T03:59:55.848Z] [mvm] [ensureImage] saved to /home/runner/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/noble-server-cloudimg-amd64.img\n[info] [2026-10-16T03:59:55.849Z] [mvm] [ensureLinuxTemplate] creating overlay disk from base image...\n[info] [2026-10-16T03:59:55.865Z] [mvm] [createSeedIso] created seed ISO at /home/runner/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/vms/template-setup/seed.iso\n[info] [2026-10-16T03:59:56.561Z] [mvm] [waitForGuestAgent] waiting for guest agent on template-setup...\n[info] [2026-10-16T04:00:16.795Z] [mvm] [waitForGuestAgent] guest agent on template-setup is ready\n[info] [2026-10-16T04:00:16.795Z] [mvm] [ensureLinuxTemplate] guest agent ready, shutting down template VM...\n[info] [2026-10-16T04:00:17.715Z] [mvm] [waitForShutdown] waiting for VM template-setup to shut down...\n[info] [2026-10-16T04:00:17.726Z] [mvm] [waitForShutdown] VM template-setup has shut down\n[info] [2026-10-16T04:00:17.726Z] [mvm] [ensureLinuxTemplate] converting overlay to standalone template image...\n[info] [2026-10-16T04:00:19.047Z] [mvm] [ensureLinuxTemplate] template image saved to /home/runner/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/template-ubuntu.qcow2\n[info] [2026-10-16T04:00:19.088Z] [mvm] [create] creating disk from template image...\n[info] [2026-10-16T04:00:19.106Z] [mvm] [createSeedIso] created seed ISO at /home/runner/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/vms/depot-preparation-ubuntu/seed.iso\n",
+          "text": "[info] [2026-10-16T03:59:49.546Z] [mvm] [create] creating VM depot-preparation-ubuntu (image: ubuntu)\n[info] [2026-10-16T03:59:49.549Z] [mvm] [ensureLinuxTemplate] creating template template-ubuntu.qcow2 with qemu-guest-agent pre-installed...\n[info] [2026-10-16T03:59:49.549Z] [mvm] [ensureImage] downloading to ~/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/noble-server-cloudimg-amd64.img\n[info] [2026-10-16T03:59:55.848Z] [mvm] [ensureImage] saved to ~/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/noble-server-cloudimg-amd64.img\n[info] [2026-10-16T03:59:55.849Z] [mvm] [ensureLinuxTemplate] creating overlay disk from base image...\n[info] [2026-10-16T03:59:55.865Z] [mvm] [createSeedIso] created seed ISO at ~/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/vms/template-setup/seed.iso\n[info] [2026-10-16T03:59:56.561Z] [mvm] [waitForGuestAgent] waiting for guest agent on template-setup...\n[info] [2026-10-16T04:00:16.795Z] [mvm] [waitForGuestAgent] guest agent on template-setup is ready\n[info] [2026-10-16T04:00:16.795Z] [mvm] [ensureLinuxTemplate] guest agent ready, shutting down template VM...\n[info] [2026-10-16T04:00:17.715Z] [mvm] [waitForShutdown] waiting for VM template-setup to shut down...\n[info] [2026-10-16T04:00:17.726Z] [mvm] [waitForShutdown] VM template-setup has shut down\n[info] [2026-10-16T04:00:17.726Z] [mvm] [ensureLinuxTemplate] converting overlay to standalone template image...\n[info] [2026-10-16T04:00:19.047Z] [mvm] [ensureLinuxTemplate] template image saved to ~/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/images/template-ubuntu.qcow2\n[info] [2026-10-16T04:00:19.088Z] [mvm] [create] creating disk from template image...\n[info] [2026-10-16T04:00:19.106Z] [mvm] [createSeedIso] created seed ISO at ~/temp/agent/depot-complete-vm-home-l9KTXR/.local/share/mvm/vms/depot-preparation-ubuntu/seed.iso\n",
           "sha256": "bb08828abb47cf4b3a325f412ff0b04fbe3716e3c0530fe82afd1c417b163d01"
         },
         "stderr": {

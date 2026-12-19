@@ -118,7 +118,7 @@ in the state directory of the control's own fixture
 (`the_note_of_a_record_that_is_a_link_names_the_remedy_and_the_pass_after_it`):
 
 ```text
-mount record: /home/user/.cargo/build/18/39fdcac4151afa/tmp/.tmppw8JOs/state/cargo-shadow/lean-mount-points is a symbolic link, and this tool reads its record from a regular file at that name and never through a link (the file the link leads to may be one you can read: if it holds a record this tool wrote, copy its text into a file at the name and take the link away; if it holds no record this tool wrote, take the link away, and a pass with no record there writes a new one from the mount table it reads), so no folder is read as one a file system was mounted at, and nothing is removed or retired on an absence this pass could not qualify
+mount record: ~/.cargo/build/18/39fdcac4151afa/tmp/.tmppw8JOs/state/cargo-shadow/lean-mount-points is a symbolic link, and this tool reads its record from a regular file at that name and never through a link (the file the link leads to may be one you can read: if it holds a record this tool wrote, copy its text into a file at the name and take the link away; if it holds no record this tool wrote, take the link away, and a pass with no record there writes a new one from the mount table it reads), so no folder is read as one a file system was mounted at, and nothing is removed or retired on an absence this pass could not qualify
 ```
 
 The mount table's and the register's lines keep their clause,

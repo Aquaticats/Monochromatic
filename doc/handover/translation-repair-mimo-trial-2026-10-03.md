@@ -267,7 +267,7 @@ so the owner can veto it on return.
 
 Run each line as its own call,
 from the worktree the snapshot's "Repository state" names
-(`/var/home/user/worktrees/translation-repair` when it was written;
+(`~/worktrees/translation-repair` when it was written;
 confirm with `git rev-parse --show-toplevel`).
 
 ```sh

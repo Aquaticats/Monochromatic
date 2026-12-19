@@ -299,6 +299,21 @@ and the warning says the rule's outputs are neither written nor checked.
   Each path is quoted as a JSON string,
   with quotes,
   backslashes and control characters escaped.
+- `shell-path`:
+  writes two files an interactive shell loads to append the checkout's tool directories to `PATH`.
+  `declaration` names the launcher's `repository-declaration.json`,
+  whose `pathEntries` are the fixed folders,
+  read through the view so the declaration has one owner and watch follows it.
+  `directories` names package bin globs such as `package/*/*/node_modules/.bin`,
+  and `bashOutput` and `fishOutput` name the two repo-relative output files.
+  Existing non-empty directories are listed with the declaration entries first in declared order,
+  then the package folders sorted as `directory-path-list` sorts its own.
+  Every path is absolute under the checkout root and quoted for its shell at the point it is written.
+  Bash appends each folder once behind the current `PATH` with a `case ":$PATH:" in` guard and exports `PATH`;
+  fish uses `fish_add_path --path --append`.
+  The generated code holds no regular expression and calls no other program.
+  A directory whose name holds `:` or a line break is refused with `path-entry-unrepresentable` naming it;
+  a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.
 - `split-lines`:
   splits one UTF-8 text file on line boundaries (preferring blank-line breaks outside fenced code blocks)
   into byte-bounded files `<directory>/<prefix><number><suffix>` whose total size including an optional `header`
@@ -582,7 +597,7 @@ never `$XDG_RUNTIME_DIR`.
   instead of skipping the entry.
 - Columns count Unicode scalar values and only LF ends a line,
   the rule `monochromatic-jsonc-edit` documents for its spans.
-- `check` of `directory-path-list` depends on installed `node_modules`,
+- `check` of `directory-path-list` and `shell-path` depends on installed `node_modules`,
   as the accepted design says.
 - The `JsonSchema` derive and `serde_json::json!` trip the repository's `disallowed_methods` lint;
   see

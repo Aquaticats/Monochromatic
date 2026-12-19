@@ -2,7 +2,7 @@
 cargo-shadow: snapshotted 1 lockfiles
 cargo-shadow: package/search-shadow/cli: lockfile already satisfies its manifests
 cargo-shadow: comparing lockfiles with @{upstream} (663511afaaeca2fd1e744fb30e9511931f3de03b)
-   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (/home/user/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
+   Compiling monochromatic-search-shadow v0.2.3-alpha.6 (~/Monochromatic/.claude/worktrees/pi-search-shadow-cli-a-refused-start-prints-three-parts-and-the-third-says-what-its-126-means/package/search-shadow/cli)
 warning: unreachable statement
    --> src/refused_start.rs:606:5
     |

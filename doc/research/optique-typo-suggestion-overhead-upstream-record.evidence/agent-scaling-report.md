@@ -22,27 +22,27 @@ Final collection:
 Rebuild the image:
 
 ```text
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman build --tag localhost/optique-measure:2026-11-12 --file Containerfile .
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman build --tag localhost/optique-measure:2026-11-12 --file Containerfile .
 ```
 
 Rerun all three parts plus both extra probes,
 then every host-side fit and summary:
 
 ```text
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && node scripts/measure-scaling.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && node scripts/measure-scaling.ts
 ```
 
 One part at a time,
 if wanted:
 
 ```text
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/scaling-all.ts
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 arms/0.7.0/bench/search-cost.ts
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/separator-all.ts --mode=spread --rounds=6 --reps=8 --warmup=2 --timed=5
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/separator-all.ts --mode=matrix --rounds=7 --warmup=2 --timed=5
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/profile-run2.ts
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/scaling-token-probe.ts
-cd -- /home/user/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/profile-separator-sizes.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/scaling-all.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 arms/0.7.0/bench/search-cost.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/separator-all.ts --mode=spread --rounds=6 --reps=8 --warmup=2 --timed=5
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/separator-all.ts --mode=matrix --rounds=7 --warmup=2 --timed=5
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/profile-run2.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/scaling-token-probe.ts
+cd -- ~/temp/agent/optique-measure-2026-11-12 && podman run --rm --cpus 2 --memory 4g --pids-limit 512 --blkio-weight 10 localhost/optique-measure:2026-11-12 scripts/profile-separator-sizes.ts
 ```
 
 Raw files:
@@ -55,7 +55,7 @@ derived:
 and the `summarise-*.txt` / `fit-scaling.txt` printouts.
 `results/` from round one is untouched.
 The folder the commands name,
-`/home/user/temp/agent/optique-measure-2026-11-12`,
+`~/temp/agent/optique-measure-2026-11-12`,
 (scratch,
 deleted on 2026-11-27;
 not kept),

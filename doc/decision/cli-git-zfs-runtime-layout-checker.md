@@ -445,7 +445,7 @@ so it adds no second bound.
 
 The check is the diff-only gate check of the design's sixth revision.
 It is kept at
-`/home/user/temp/agent/zfs-runtime-layout-checker-design-sixth-revision-diff-only-gate-check-2026-11-19/keep/review.md`
+`~/temp/agent/zfs-runtime-layout-checker-design-sixth-revision-diff-only-gate-check-2026-11-19/keep/review.md`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here).

@@ -294,7 +294,7 @@ so no later writer can take an identity from a folder that moved under it.
 One probe,
 `probe_publish_primitives.py`,
 kept in this round's scratch folder at
-`/home/user/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/keep/`
+`~/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/keep/`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -305,7 +305,7 @@ which is a transient systemd scope with a runtime,
 CPU,
 memory,
 task and I/O weight limit sized to one probe,
-inside `/home/user/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/probe-home`
+inside `~/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/probe-home`
 (scratch,
 deleted on 2026-11-27;
 what this record uses from it is stated here),
@@ -316,7 +316,7 @@ It printed these lines,
 and every fact below is one of them:
 
 ```text
-MEASURE store-folder = /home/user/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/probe-home/store
+MEASURE store-folder = ~/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/probe-home/store
 MEASURE O_TMPFILE-value-chosen = 0o20200000 (__O_TMPFILE | O_DIRECTORY)
 MEASURE O_TMPFILE-value-the-earlier-probe-used = 0o20000000 (__O_TMPFILE alone, refused EINVAL)
 MEASURE openat-O_TMPFILE-accepted = ok, nlink 0
@@ -530,7 +530,7 @@ unlink and `fsync` is relative to that one descriptor" is a requirement on code 
 
 ### The example store
 
-One store for the checkout at `/home/user/Monochromatic`,
+One store for the checkout at `~/Monochromatic`,
 after the setup run and two sweeps,
 carrying the access ACL bytes the specification's own example uses (`package/git-policy/cli/SPEC.md:5362`):
 
@@ -2353,14 +2353,14 @@ and the last two are flagged because they need a decision this design cannot mak
   `package/git-policy/cli/src/native/foundation/private_storage.rs`.
 - The probe:
   `probe_publish_primitives.py` and its printed output in
-  `/home/user/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/keep/`
+  `~/temp/agent/zfs-slot-identity-store-per-slot-files-design-2026-11-21/scratch/keep/`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),
   which is this round's scratch and not a repository file.
 - The gate review this round answers,
   and its own probe checks:
-  `/home/user/temp/agent/gate-review-zfs-slot-identity-store-per-slot-files-design-2026-11-21/keep/review.md`
+  `~/temp/agent/gate-review-zfs-slot-identity-store-per-slot-files-design-2026-11-21/keep/review.md`
   (scratch,
   deleted on 2026-11-27;
   what this record uses from it is stated here),

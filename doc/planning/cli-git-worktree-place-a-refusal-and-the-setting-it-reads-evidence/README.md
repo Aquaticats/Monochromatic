@@ -19,7 +19,7 @@ and every run measures the installed wrapper as it stands.
 - `the-first-rounds-measurements-of-the-add-forms-and-doctor-2026-11-30.txt`:
   the measurements of the round that wrote the page,
   copied verbatim from that round's scratch folder on 2026-11-30,
-  `/home/user/temp/agent/git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposal-page-scratch/keep/measurements-of-the-add-forms-and-doctor-2026-11-30.md`,
+  `~/temp/agent/git-policy-cli-the-four-open-questions-of-a-worktrees-place-have-a-proposal-page-scratch/keep/measurements-of-the-add-forms-and-doctor-2026-11-30.md`,
   because the page cited them by a path that expires.
   It carries a `.txt` name because it is kept byte for byte,
   and the repository's Markdown linter asks for line breaks a verbatim copy cannot have.

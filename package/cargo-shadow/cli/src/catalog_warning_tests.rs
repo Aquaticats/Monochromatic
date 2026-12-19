@@ -74,6 +74,6 @@ fn the_warning_names_the_manifest_the_dependency_and_the_remedy_and_a_clean_mani
     let text: String = String::from_utf8(dirty_sink).expect("text");
     assert!(text.contains("Cargo.toml"));
     assert!(text.contains("serde"));
-    assert!(text.contains("sync:files"));
+    assert!(text.contains("//:sync.files"));
     assert!(clean_sink.is_empty());
 }

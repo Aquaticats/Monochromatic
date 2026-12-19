@@ -634,10 +634,10 @@ so re-run them after one.
 
 ```bash
 # Linux workstation: a no-store static server (Simulator Safari caches aggressively), on 4174.
-# The multiplexing variant also serves /home/user/temp/agent/wt-<name> at /@wt-<name>/, which the style-diff tools
+# The multiplexing variant also serves ~/temp/agent/wt-<name> at /@wt-<name>/, which the style-diff tools
 # and their iframe harness (/@wt-harness/blank.html) need; restarted this way after the 2026-10-19 reboot.
 systemd-run --user --unit=xinyanchen-no-store --collect --property=MemoryMax=256M \
-  "$(command -v node)" /var/home/user/temp/agent/xinyanchen-build/no-store-server-mux.mjs
+  "$(command -v node)" ~/temp/agent/xinyanchen-build/no-store-server-mux.mjs
 # m1's localhost:4173 becomes the Linux 4174 server, for the Simulator and (through the vm-tunnel agent) the VM
 systemd-run --user --unit=xinyanchen-m1-tunnel --collect --property=MemoryMax=64M \
   ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=30 -R 127.0.0.1:4173:127.0.0.1:4174 m1
@@ -659,7 +659,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
-const ROOT = '/var/home/user/xinyanchen-portfolio/portfolio-xinyanchen0124';
+const ROOT = '~/xinyanchen-portfolio/portfolio-xinyanchen0124';
 const PORT = 4174;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8',
@@ -705,7 +705,7 @@ paths.forEach((path, index) => {
   const [base, fragment] = path.split('#');
   const url = `http://localhost:4173/${base}${base.includes('?') ? '&' : '?'}sim=${Date.now()}${fragment ? `#${fragment}` : ''}`;
   ssh(`xcrun simctl --set ${SET} openurl ${UDID} '${url}' && sleep 7 && xcrun simctl --set ${SET} io ${UDID} screenshot /Volumes/XinyanSimDevices/${name} >/dev/null 2>&1`);
-  execFileSync('scp', ['-q', `m1:/Volumes/XinyanSimDevices/${name}`, `/home/user/temp/agent/xinyanchen-build/sim/${name}`]);
+  execFileSync('scp', ['-q', `m1:/Volumes/XinyanSimDevices/${name}`, `~/temp/agent/xinyanchen-build/sim/${name}`]);
   console.log(name, url);
 });
 ```

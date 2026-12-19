@@ -88,7 +88,7 @@ ran only while holding one of the two slot files the coordinating session made:
 ```sh
 # the worktree: the slot wrapper every container build and the image build of this round ran under
 flock --exclusive --nonblocking --conflict-exit-code 200 \
-  /home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
+  ~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one \
   sh -c 'date --iso-8601=seconds > <marker>; exec podman run ...'
 
 # the worktree: one round's container build
@@ -612,7 +612,7 @@ and each result line is here.
   that every `arms-passed` is `yes` or `no`,
   that every control ratio is a number,
   and that the summary names all three arms.
-- `/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over this `README.md`:
+- `~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` over this `README.md`:
   no finding.
 - `pandoc --from=gfm --to=html5` over this `README.md`:
   exit 0,

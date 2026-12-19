@@ -238,7 +238,7 @@ async function ownStartTicks(): Promise<number> {
 
  @example
  ```ts
- hookRunClaimFolder({}); // '/home/user/.local/state/monochromatic/hook-run-claims'
+ hookRunClaimFolder({}); // '~/.local/state/monochromatic/hook-run-claims'
  hookRunClaimFolder({ XDG_RUNTIME_DIR: '/run/user/1000' }); // '/run/user/1000/monochromatic/hook-run-claims'
  ```
  */

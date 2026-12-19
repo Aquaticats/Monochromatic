@@ -99,7 +99,7 @@ and the traceback becomes the 240-character "why" of a batch held for ever.
 which is "fewer than 25",
 which starts four batches a pass.
 - `ls "$H/waiting"` on a folder that is gone gives no count and no line.
-- The `cd /home/user/Monochromatic || exit 2` ends the unit before any line is printed.
+- The `cd ~/Monochromatic || exit 2` ends the unit before any line is printed.
 - `sort` over the file names is lexical,
 so an order number of three digits sorts before a two-digit one:
 the queue holds `100-survey-...` today,
@@ -774,7 +774,7 @@ read on 2026-12-02 while this round wrote the reason reader.
 
 ## The repository's linter on every file this round changed
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint` was run from the worktree's root on the 35 files this branch changes under `package/pi-shared/subagent-driver`.
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint` was run from the worktree's root on the 35 files this branch changes under `package/pi-shared/subagent-driver`.
 It answers 43 findings,
 every one of them on a line this round did not write:
 the package's `README.md` at 66,

@@ -16,9 +16,9 @@ that can deadlock an agent after an interruption.
 Files and resources involved:
 
 - `https://github.com/Aquaticat/Monochromatic/issues/360`
-- `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`
-- `/var/home/user/.pi/agent/npm/node_modules/@narumitw/pi-goal/README.md`
-- `/home/user/.pi/agent/skills/grilling/SKILL.md`
+- `~/.pi/agent/npm/node_modules/@narumitw/pi-goal/src/goal.ts`
+- `~/.pi/agent/npm/node_modules/@narumitw/pi-goal/README.md`
+- `~/.pi/agent/skills/grilling/SKILL.md`
 - `doc/limitation/kimi.md` (this file)
 
 ### What was inspected before the session
@@ -33,7 +33,7 @@ Kimi did look up relevant facts before responding:
 - Fetched issue 360 with `gh issue view 360`.
 - Listed sibling Pi plugins under `package/pi-plugin/` to understand package conventions.
 - Read the Pi extension lifecycle docs at
-`/var/home/user/Monochromatic/node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
+`~/Monochromatic/node_modules/.pnpm/@earendil-works+pi-coding-agent@0.80.6/node_modules/@earendil-works/pi-coding-agent/docs/extensions.md`.
 - Read the upstream `@narumitw/pi-goal` source file `src/goal.ts` and its `README.md`.
 
 Despite that preparation,

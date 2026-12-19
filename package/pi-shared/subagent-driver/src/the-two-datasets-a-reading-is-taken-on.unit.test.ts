@@ -90,12 +90,12 @@ await describe({
              The two datasets a hold named that folder for.
              */
             const datasets = datasetsOfTheReading({
-              homeFolder: '/home/a/temp/agent/a-probe',
-              homeDirectory: '/home/a',
+              homeFolder: '/fixture/homedir/temp/agent/a-probe',
+              homeDirectory: '/fixture/homedir',
             },);
             expect(datasets[0],).toStrictEqual({
               name: HOME_DATASET_NAME,
-              folder: '/home/a/temp/agent/a-probe',
+              folder: '/fixture/homedir/temp/agent/a-probe',
             },);
           },
         },),
@@ -106,12 +106,12 @@ await describe({
              The two datasets a hold named that folder for.
              */
             const datasets = datasetsOfTheReading({
-              homeFolder: '/home/a/temp/agent/a-probe',
-              homeDirectory: '/home/a',
+              homeFolder: '/fixture/homedir/temp/agent/a-probe',
+              homeDirectory: '/fixture/homedir',
             },);
             expect(datasets[1],).toStrictEqual({
               name: SNAPSHOT_FREE_DATASET_NAME,
-              folder: '/home/a/.cargo/build',
+              folder: '/fixture/homedir/.cargo/build',
             },);
           },
         },),
@@ -152,13 +152,13 @@ await describe({
              The datasets as the machine answered them.
              */
             const found = await datasetsAsFoundAtRunTime({
-              datasets: [{ name: SNAPSHOT_FREE_DATASET_NAME, folder: '/home/a/.cargo/build', },],
+              datasets: [{ name: SNAPSHOT_FREE_DATASET_NAME, folder: '/fixture/homedir/.cargo/build', },],
               run,
             },);
             expect(found,).toStrictEqual([
               {
                 name: SNAPSHOT_FREE_DATASET_NAME,
-                folder: '/home/a/.cargo/build',
+                folder: '/fixture/homedir/.cargo/build',
                 source: 'zpcachyos/nosnap/cargo-build',
                 fileSystemType: 'zfs',
               },
@@ -168,7 +168,7 @@ await describe({
                 command: 'findmnt',
                 words: [
                   '--target',
-                  '/home/a/.cargo/build',
+                  '/fixture/homedir/.cargo/build',
                   '--output',
                   'TARGET,SOURCE,FSTYPE',
                   '--json',
@@ -332,14 +332,14 @@ await describe({
               },
               {
                 name: SNAPSHOT_FREE_DATASET_NAME,
-                folder: '/home/a/.cargo/build',
+                folder: '/fixture/homedir/.cargo/build',
                 source: 'zpcachyos/nosnap/cargo-build',
                 fileSystemType: 'zfs',
               },
             ];
             expect(datasetsLineOf(found,),).toBe(
               'the reading is taken on home (/a/probe, zpcachyos/ROOT/cos/home, zfs) '
-                + 'and cargo-build (/home/a/.cargo/build, zpcachyos/nosnap/cargo-build, zfs)',
+                + 'and cargo-build (/fixture/homedir/.cargo/build, zpcachyos/nosnap/cargo-build, zfs)',
             );
           },
         },),

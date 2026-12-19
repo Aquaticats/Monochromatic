@@ -141,7 +141,7 @@ The replacement rule is covered by fixtures in `package/test-fixture/oxlint-no-r
 The package unit test command exercised both catalogs:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/oxlint-plugin/no-restricted-syntax:test:unit
 ```
 
@@ -155,7 +155,7 @@ Observed passing suites included:
 The implementation also passed the package oxlint and type checks:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise run //package/oxlint-plugin/no-restricted-syntax:lint:oxlint
 mise run //package/oxlint-plugin/no-restricted-syntax:lint:types
 ```
@@ -239,7 +239,7 @@ No exemption mentions oxlint or this rule.
 The upstream tracker was searched with these commands:
 
 ```sh
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 gh search issues --repo oxc-project/oxc 'no-array-callback-reference unary call expression' --limit 10
 gh search prs --repo oxc-project/oxc 'no-array-callback-reference unary call expression' --limit 10
 gh search issues --repo oxc-project/oxc 'no-array-callback-reference' --limit 20

@@ -1,5 +1,5 @@
 Running as unit: run-p3502793-i24482843.scope; invocation ID: 3bfeb80064a64479bfbd616484dbc8e7
-pushed <local path> -> /home/ubuntu/reading-checked.sh in VM <machine>
+pushed <local path> -> ~/reading-checked.sh in VM <machine>
 
 ##[check] 1. the package names: bpftool, linux-headers-7.0.0-28-generic, nftables, bc, libelf-dev
 bpftool:

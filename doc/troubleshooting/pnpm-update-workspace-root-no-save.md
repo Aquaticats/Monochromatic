@@ -10,7 +10,7 @@ From the repository root,
 these commands can look like they prove the workspace is fully current:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm update -i -w --no-save
 pnpm update --no-save
 ```
@@ -214,7 +214,7 @@ export const recursiveByDefault = true
 Version under test:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise exec -- pnpm --version
 # 11.9.0
 ```
@@ -241,7 +241,7 @@ Root-only check,
 clean:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise exec -- pnpm outdated --format json
 # {}
 ```
@@ -250,7 +250,7 @@ Recursive check,
 stale:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 mise exec -- pnpm outdated --format json --recursive
 # reports @types/node, browserslist, rolldown, @oxlint/plugins,
 # expect-type, oxlint, stylelint, and @anthropic-ai/sdk
@@ -283,7 +283,7 @@ and rewrites only `pnpm-lock.yaml` when `--no-save --lockfile-only` is used:
 
 ```shell
 # /tmp/agent/monochromatic-pnpm-lockfile-only-20260626
-/var/home/user/.local/share/mise/installs/pnpm/11.9.0/pnpm \
+~/.local/share/mise/installs/pnpm/11.9.0/pnpm \
   update --recursive --no-save --lockfile-only --reporter append-only
 
 git status --short
@@ -318,7 +318,7 @@ for example:
 Use recursive inspection when the question is workspace freshness:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm outdated --recursive
 ```
 
@@ -329,7 +329,7 @@ so scripts must treat that exit code as expected when the command is used as a r
 Use recursive update when the goal is to update every workspace importer inside existing ranges:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm update --recursive --no-save
 ```
 
@@ -342,7 +342,7 @@ whose build outputs do not exist yet.
 Use the lockfile-only form when the goal is only the lockfile bump:
 
 ```shell
-# /var/home/user/Monochromatic
+# ~/Monochromatic
 pnpm update --recursive --no-save --lockfile-only
 ```
 

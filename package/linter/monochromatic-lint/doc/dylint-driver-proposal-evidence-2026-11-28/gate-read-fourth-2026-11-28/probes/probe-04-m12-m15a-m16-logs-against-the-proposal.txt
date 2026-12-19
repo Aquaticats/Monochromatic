@@ -144,8 +144,8 @@ set -uo pipefail
 13:podman run --detach --name "$container" --cpus=4 --memory=8g --pids-limit=1024 \
 
 ## where the Containerfile is (the proposal gives third-round-2026-11-28/scripts/Containerfile)
-/home/user/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/Containerfile
-ls: cannot access '/home/user/temp/agent/fourth-narrow-read-
+~/temp/agent/fourth-narrow-read-of-the-dylint-driver-proposal-2026-11-28/tree/package/linter/monochromatic-lint/doc/dylint-driver-proposal-evidence-2026-11-28/third-round-2026-11-28/Containerfile
+ls: cannot access '~/temp/agent/fourth-narrow-read-
 
 ## M12 arm A record: is the error[E0603] header line in it, and how many packages were linted?
 records holding the text error[E0603]: 0

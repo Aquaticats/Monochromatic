@@ -186,7 +186,7 @@ export type PiStartAnswer = {
 
  @example
  ```ts
- const problem = await piProblemIn({ run, sessionPath, home: '/home/user', folder: '/repo', runsFolder: '/runs', },);
+ const problem = await piProblemIn({ run, sessionPath, home: '~', folder: '/repo', runsFolder: '/runs', },);
  ```
  */
 export async function piProblemIn({
@@ -403,7 +403,7 @@ function reusedPiStartCheck({ record, }: { readonly record: PiStartCheckRecord }
 
  @example
  ```ts
- const remembered = await rememberedPiStartCheck({ runsFolder: '/runs', sessionPath: '/bin', home: '/home/a', folder: '/repo', },);
+ const remembered = await rememberedPiStartCheck({ runsFolder: '/runs', sessionPath: '/bin', home: '~', folder: '/repo', },);
  ```
  */
 async function rememberedPiStartCheck({

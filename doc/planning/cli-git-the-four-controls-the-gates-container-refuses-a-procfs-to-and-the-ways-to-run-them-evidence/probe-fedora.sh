@@ -14,7 +14,7 @@ podman --version
 
 echo
 echo '################ the arms on the machine own kernel, outside any container'
-/bin/sh /home/fedora/arms2.sh 'the machine own kernel, no container'
+/bin/sh ~/arms2.sh 'the machine own kernel, no container'
 
 BOUNDS='--init --network=none --memory=4g --cpus=4 --pids-limit=1024 --blkio-weight=10 --cgroup-conf=io.weight=10'
 
@@ -24,8 +24,8 @@ echo '################ N1: gate bounds, apparmor=unconfined, nothing unmasked'
 podman run --rm $BOUNDS \
   --security-opt apparmor=unconfined \
   --security-opt label=disable \
-  --volume /home/fedora/arms2.sh:/home/fedora/arms2.sh:ro \
-  docker.io/library/debian:stable-slim /bin/sh /home/fedora/arms2.sh 'a container of the gate bounds, nothing unmasked'
+  --volume ~/arms2.sh:~/arms2.sh:ro \
+  docker.io/library/debian:stable-slim /bin/sh ~/arms2.sh 'a container of the gate bounds, nothing unmasked'
 echo "################ N1 container exit=$?"
 
 echo
@@ -35,8 +35,8 @@ podman run --rm $BOUNDS \
   --security-opt apparmor=unconfined \
   --security-opt label=disable \
   --security-opt unmask=ALL \
-  --volume /home/fedora/arms2.sh:/home/fedora/arms2.sh:ro \
-  docker.io/library/debian:stable-slim /bin/sh /home/fedora/arms2.sh 'a container of the gate bounds, unmask=ALL'
+  --volume ~/arms2.sh:~/arms2.sh:ro \
+  docker.io/library/debian:stable-slim /bin/sh ~/arms2.sh 'a container of the gate bounds, unmask=ALL'
 echo "################ N2 container exit=$?"
 
 echo
@@ -44,6 +44,6 @@ echo '################ N3: no bounds at all, nothing unmasked'
 podman run --rm \
   --security-opt apparmor=unconfined \
   --security-opt label=disable \
-  --volume /home/fedora/arms2.sh:/home/fedora/arms2.sh:ro \
-  docker.io/library/debian:stable-slim /bin/sh /home/fedora/arms2.sh 'a container with no bounds'
+  --volume ~/arms2.sh:~/arms2.sh:ro \
+  docker.io/library/debian:stable-slim /bin/sh ~/arms2.sh 'a container with no bounds'
 echo "################ N3 container exit=$?"

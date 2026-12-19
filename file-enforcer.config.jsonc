@@ -462,5 +462,13 @@
       "output": ".cache/package-bin-dirs.json",
       "directories": ["package/*/*/node_modules/.bin"],
     },
+    {
+      "kind": "shell-path",
+      "id": "shell-path",
+      "declaration": "package/environment/launcher/repository-declaration.json",
+      "directories": ["package/*/*/node_modules/.bin"],
+      "bashOutput": ".cache/path.bash",
+      "fishOutput": ".cache/path.fish",
+    },
   ],
 }

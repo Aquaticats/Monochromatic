@@ -224,7 +224,7 @@ The runtime ledger's run identity is `422d0eb0-7fb4-42d5-acb7-fe29b3351054`.
 Only the owner's `mise.lock` remains modified outside the documentation update.
 
 The combined identity/supporting-byte guard proof uses a main-created disposable worktree at
-`/var/home/user/temp/agent/translation-repair-selection-guard-20260913`,
+`~/temp/agent/translation-repair-selection-guard-20260913`,
 checkpoint `0d8460433`,
 without overlays or copied ignored state.
 Its container has no network,
@@ -242,7 +242,7 @@ Peak container memory is 681996288 bytes,
 with no OOM or PID-limit event.
 Wrongful-refusal and metadata checks are not reported as unsafe acceptance.
 
-The retained proof at `/var/home/user/temp/agent/selection-guard-proof-20260913` contains 108 hash-checked files,
+The retained proof at `~/temp/agent/selection-guard-proof-20260913` contains 108 hash-checked files,
 including source and test copies,
 run/phase-bound runtime observations,
 plans,
@@ -279,7 +279,7 @@ The run uses the same no-network 2 GiB,
 2 CPU,
 512 PID isolation with read-only source/corpus/dependencies and masked root credentials.
 `preparation-root-semantic-20260913.out` records the successful run.
-The report is `/var/home/user/temp/agent/preparation-root-semantic-3JTXjn/report.json`.
+The report is `~/temp/agent/preparation-root-semantic-3JTXjn/report.json`.
 All sixty-three artifacts receive checked roles:
 policy pool,
 current and prior reading journals,

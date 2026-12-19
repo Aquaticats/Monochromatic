@@ -71,7 +71,7 @@ TODO
     the `cutover` command needs no agent working in any worktree.
 2.  Open a shell in the coordinator's normal user session,
     not root,
-    with a current folder outside the repository (`cd /var/home/user`).
+    with a current folder outside the repository (`cd ~`).
     The runner refuses to start as root or from inside the repository.
 3.  The runner runs from the repository's TypeScript source,
     which imports only node's own modules,
@@ -82,7 +82,7 @@ TODO
     ```bash
     # Run from a folder outside the repository.
     NODE="$(readlink -f "$(command -v node)")"
-    "$NODE" /var/home/user/Monochromatic/package/repository-move/cli/src/run-repository-move.ts status
+    "$NODE" ~/Monochromatic/package/repository-move/cli/src/run-repository-move.ts status
     ```
 
 4.  Optional dry run,
@@ -90,7 +90,7 @@ TODO
     records nothing and creates no folder:
 
     ```bash
-    "$NODE" /var/home/user/Monochromatic/package/repository-move/cli/src/run-repository-move.ts prepare --dry-run
+    "$NODE" ~/Monochromatic/package/repository-move/cli/src/run-repository-move.ts prepare --dry-run
     ```
 
     Expected:
@@ -107,7 +107,7 @@ The runner has five commands:
 `thaw`,
 `rollback` and `status`.
 Rerun the same command to resume:
-completed stages are skipped (the progress files are under `/var/home/user/repository-move-state/wizard/done/`),
+completed stages are skipped (the progress files are under `~/repository-move-state/wizard/done/`),
 and the stage that failed is offered again.
 `--redo=<stage id>` offers a completed stage again.
 
@@ -434,7 +434,7 @@ Stages marked window run inside the window and are refused once its maximum has 
 registrations in `.git/worktrees` whose folders had been deleted
 (34 under `/var/mnt/encrypted/temp/agent`,
 removed with the old agent scratch the owner chose to delete,
-and 2 under `/var/home/user/temp/agent`).
+and 2 under `~/temp/agent`).
 `git worktree prune --dry-run --verbose` listed exactly those 36 as "gitdir file points to non-existent location";
 with the encrypted drive confirmed mounted and the folders confirmed absent,
 `git worktree prune` removed them and a second dry run listed none.
@@ -582,7 +582,7 @@ Not established:
 whether the stage's own loop compared `tr-s406`
 (17 folders exist and 16 `sudo` lines were logged).
 A control on a scratch pair failed with `rsync` status 3,
-because `rsync` under `sudo` refuses the symlink at `/var/home/user/temp`;
+because `rsync` under `sudo` refuses the symlink at `~/temp`;
 it says nothing about the move.
 
 The check of `c20-through-link` can never pass through a link:
@@ -942,21 +942,21 @@ After `prepare`:
 
 1.  The last line says `prepare finished.`
 2.  `status` lists every prepare stage as completed.
-3.  `ls /var/home/user/repository-move-state/wizard` shows `first-pass-seconds`,
+3.  `ls ~/repository-move-state/wizard` shows `first-pass-seconds`,
     `du-seconds`,
     `subvolume-sizes.txt` and `first-pass-print.txt`.
 
 After `cutover`:
 
 1.  The last line says `cutover finished.`
-2.  `ls -ld /var/home/user/Monochromatic` prints a line starting with `l` and ending with
+2.  `ls -ld ~/Monochromatic` prints a line starting with `l` and ending with
     `-> /var/mnt/encrypted/repository/Monochromatic`.
-3.  `ls /var/home/user/repository-move-state/wizard/window-end` exists and the release stage printed `window length:`.
-4.  `/var/home/user/repository-move-state/wizard/baseline-frozen.tsv` and `through-link.tsv` in the same folder
+3.  `ls ~/repository-move-state/wizard/window-end` exists and the release stage printed `window length:`.
+4.  `~/repository-move-state/wizard/baseline-frozen.tsv` and `through-link.tsv` in the same folder
     differ in exactly one line,
     the main worktree's,
     and only by the spelling of its path
-    (`/var/home/user/Monochromatic` in the baseline,
+    (`~/Monochromatic` in the baseline,
     `/var/mnt/encrypted/repository/Monochromatic` through the link).
 5.  `~/.local/share/monochromatic-dev/repository-link/repository-link-check` prints `ready (on the 860)`.
 
@@ -985,7 +985,7 @@ TODO
   before the release stage:
   the `rollback` command.
   Expected:
-  `/var/home/user/Monochromatic` is a real folder again,
+  `~/Monochromatic` is a real folder again,
   the links sit beside it as `Monochromatic.link-rolled-back-<timestamp>` and `worktrees.link-rolled-back-<timestamp>`,
   the identity file says phase `before`,
   and the thaw checks pass.

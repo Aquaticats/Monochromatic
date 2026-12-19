@@ -171,7 +171,7 @@ which is the same image the gate's suite container starts
 
 ```text
 $ cargo test --locked --offline --lib --no-run
-$ BIN=/home/user/.cargo/build/cf/fb5e846135e9ad/debug/build/monochromatic-git-policy-cli/0516cc94cb03a25b/out/git_policy_cli-0516cc94cb03a25b
+$ BIN=~/.cargo/build/cf/fb5e846135e9ad/debug/build/monochromatic-git-policy-cli/0516cc94cb03a25b/out/git_policy_cli-0516cc94cb03a25b
 $ TEST=worktree_clone_mount_handler::sweep_standing_mount_source::tests::the_answer_reads_its_strings_at_the_offsets_it_names
 $ podman run --rm --cpus=2 --memory=2g --pids-limit=256 --network=none \
     --tmpfs /gate-fixtures:rw,size=256m,mode=1777 --env CLI_GIT_TEST_ROOT=/gate-fixtures \

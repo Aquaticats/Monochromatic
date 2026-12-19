@@ -17,7 +17,7 @@ This file is kept as evidence.
 - Scope:
    read-only design deep dive of three Kotlin stacks for the daemon in
    `doc/planning/monorepo-manager-from-scratch-design.md`.
-  Nothing under `/var/home/user/Monochromatic` was modified.
+  Nothing under `~/Monochromatic` was modified.
 - Options:
   - Option 1,
      Kotlin/Native `linuxX64`,
@@ -1259,7 +1259,7 @@ Ranked by severity.
 Commands run in this session,
 with the load-bearing output.
 
-- `mise which java --cd /var/home/user/Monochromatic` printed `.../java/temurin-21.0.12+8.0.LTS/bin/java`;
+- `mise which java --cd ~/Monochromatic` printed `.../java/temurin-21.0.12+8.0.LTS/bin/java`;
    `ls ~/.konan` printed `kotlin-native-prebuilt-linux-x86_64-1.9.21`.
 - `ldd --version`:
    `ldd (GNU libc) 2.43`.
@@ -1313,7 +1313,7 @@ with the load-bearing output.
 - `java -Xmx1g -cp commons-codec-1.17.1.jar scratchpad/probe/HashBench.java`:
    `sha256-jdk MiB/s min=2016 median=2062 max=2069`;
    `blake3-commons-codec MiB/s min=306 median=312 max=314`.
-- `java scratchpad/probe/StoreType.java /var/home/user/Monochromatic /sys/fs/cgroup`:
+- `java scratchpad/probe/StoreType.java ~/Monochromatic /sys/fs/cgroup`:
    `type=btrfs`,
    `type=cgroup2`,
    `availableProcessors=16`.

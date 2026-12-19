@@ -8,7 +8,7 @@ a rootless `podman build` that takes the repository root as its build context ex
 status 125 and prints:
 
 ```text
-Error: mounting an overlay over build context directory: creating overlay scaffolding for build context directory: mount overlay:/home/user/Monochromatic/buildah-context-3934951524/overlay/4006369752/merge, data: lowerdir=/home/user/Monochromatic,upperdir=/home/user/Monochromatic/buildah-context-3934951524/overlay/4006369752/upper,workdir=/home/user/Monochromatic/buildah-context-3934951524/overlay/4006369752/work,userxattr: invalid argument
+Error: mounting an overlay over build context directory: creating overlay scaffolding for build context directory: mount overlay:~/Monochromatic/buildah-context-3934951524/overlay/4006369752/merge, data: lowerdir=~/Monochromatic,upperdir=~/Monochromatic/buildah-context-3934951524/overlay/4006369752/upper,workdir=~/Monochromatic/buildah-context-3934951524/overlay/4006369752/work,userxattr: invalid argument
 ```
 
 The kernel log carries the matching line:
@@ -41,7 +41,7 @@ Controlled probes in a throwaway folder show the boundary:
   a child mount owned by the outer namespace fails with
   `EINVAL`.
 - On this host,
-  `/home/user/Monochromatic` has the standing ZFS worktree mounts below it,
+  `~/Monochromatic` has the standing ZFS worktree mounts below it,
   which is why the
   repository-root build fails.
 
@@ -65,7 +65,7 @@ from the repository root with standing worktrees:
 podman build \
   --file package/mutation-test/cli/runtime/Containerfile \
   --ignorefile package/mutation-test/cli/runtime/containerignore \
-  /home/user/Monochromatic
+  ~/Monochromatic
 # status 125; Error: mounting an overlay over build context directory ... invalid argument
 ```
 

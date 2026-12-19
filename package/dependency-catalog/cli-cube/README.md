@@ -20,7 +20,7 @@ See `../../../doc/decision/deps-cube.md` for the design rationale.
 # bin entry
 deps-cube
 
-# mise task
+# Pants target
 pants --no-pantsd export-codegen //package/dependency-catalog/cli-cube:run
 ```
 

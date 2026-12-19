@@ -3,7 +3,7 @@
 # refused it: the AppArmor label the container's processes carry, the capabilities they hold, and the kernel's own
 # restriction on unprivileged user namespaces.
 #
-# Run inside a container as `sh /home/ubuntu/arms2.sh <name>`, with both streams on one descriptor so the lines stay in
+# Run inside a container as `sh ~/arms2.sh <name>`, with both streams on one descriptor so the lines stay in
 # order.
 set -u
 exec 2>&1

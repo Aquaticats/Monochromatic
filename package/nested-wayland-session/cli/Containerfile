@@ -56,7 +56,7 @@ RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
       | env CARGO_HOME=/usr/local sh -s -- -y --no-modify-path --profile minimal \
           --default-toolchain "${RUST_TOOLCHAIN}" --component clippy
 
-# cargo-nextest is the test runner the `test` mise task invokes. Install the
+# cargo-nextest is the test runner the `test` Pants target invokes. Install the
 # prebuilt binary from get.nexte.st into /usr/local/bin (on PATH, persistent)
 # rather than `cargo install cargo-nextest`, which would add a multi-minute source
 # compile to every image rebuild. NEXTEST_VERSION is the cargo-nextest version

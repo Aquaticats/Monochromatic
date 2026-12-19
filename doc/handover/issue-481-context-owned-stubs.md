@@ -111,7 +111,7 @@ The worktree used Node 26.7.0 from its tracked lock.
 It was removed after restoring source,
 checking root ignored sentinels,
 and unlinking the read-only dependency links.
-The worktree path was `/home/user/temp/agent/issue-481-routing.thixd4dI`.
+The worktree path was `~/temp/agent/issue-481-routing.thixd4dI`.
 
 ### Logger consumer
 
@@ -215,7 +215,7 @@ The final scoped Markdown gate passed in `proc_2054` before closure.
 ## Tooling and concurrent work
 
 Repository:
-`/var/home/user/Monochromatic`.
+`~/Monochromatic`.
 Commits auto-push.
 Use explicit owned pathspecs;
 concurrent music-player changes may already be staged.

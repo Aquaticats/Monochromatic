@@ -153,7 +153,7 @@ function retryCapOf({
 
  @example
  ```ts
- const option = scratchFolderOfAnOption({ value: '/home/a/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
+ const option = scratchFolderOfAnOption({ value: '~/temp/agent/a-scratch', name: 'scratch-folder', usage, errorOf, },);
  ```
  */
 function scratchFolderOfAnOption({

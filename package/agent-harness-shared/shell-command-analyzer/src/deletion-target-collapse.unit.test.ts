@@ -25,7 +25,7 @@ import {
 /**
  Home folder every case is judged against, so no case depends on this account.
  */
-const FIXTURE_HOME = '/home/user';
+const FIXTURE_HOME = '/fixture/homedir';
 
 /**
  Targets that collapsed to a broader path, with the reading that fires.
@@ -36,12 +36,12 @@ const COLLAPSED_TARGETS: readonly { readonly value: string; readonly reason: str
   { value: '/home', reason: 'a top-level folder', },
   { value: '/usr', reason: 'a top-level folder', },
   { value: '/home/', reason: 'a top-level folder', },
-  { value: '/home/user', reason: 'the account home folder', },
-  { value: '/home/user/', reason: 'the account home folder', },
-  { value: '//home/user/x', reason: 'a doubled separator', },
-  { value: '/home/user//x', reason: 'a doubled separator', },
-  { value: '/home/user/undefined/x', reason: 'a segment named undefined or null', },
-  { value: '/home/user/null', reason: 'a segment named undefined or null', },
+  { value: '/fixture/homedir', reason: 'the account home folder', },
+  { value: '/fixture/homedir/', reason: 'the account home folder', },
+  { value: '//fixture/homedir/x', reason: 'a doubled separator', },
+  { value: '/fixture/homedir//x', reason: 'a doubled separator', },
+  { value: '/fixture/homedir/undefined/x', reason: 'a segment named undefined or null', },
+  { value: '/fixture/homedir/null', reason: 'a segment named undefined or null', },
   { value: 'undefined', reason: 'a segment named undefined or null', },
   { value: 'null/x', reason: 'a segment named undefined or null', },
 ];
@@ -50,10 +50,10 @@ const COLLAPSED_TARGETS: readonly { readonly value: string; readonly reason: str
  Targets that name one readable path.
  */
 const READABLE_TARGETS: readonly string[] = [
-  '/home/user/temp/agent/x',
-  '/home/user/temp/agent/x/',
-  '/home/userx',
-  '/home/user2/x',
+  '/fixture/homedir/temp/agent/x',
+  '/fixture/homedir/temp/agent/x/',
+  '/fixture/homedirx',
+  '/fixture/homedir2/x',
   '/usr/local/bin/x',
   './build.log',
   'build/*',
@@ -76,7 +76,7 @@ await describe({
         it({
           name: 'drops the separators after the last named segment',
           fn: async function testDropsSeparators() {
-            expect(withoutTrailingSeparators('/home/user/',),).toBe('/home/user',);
+            expect(withoutTrailingSeparators('/fixture/homedir/',),).toBe('/fixture/homedir',);
           },
         },),
         it({
@@ -88,7 +88,7 @@ await describe({
         it({
           name: 'keeps a path that ends in a named segment',
           fn: async function testKeepsNamedEnd() {
-            expect(withoutTrailingSeparators('/home/user',),).toBe('/home/user',);
+            expect(withoutTrailingSeparators('/fixture/homedir',),).toBe('/fixture/homedir',);
           },
         },),
       ],
@@ -105,7 +105,7 @@ await describe({
         it({
           name: 'reads a deeper folder as no top-level folder',
           fn: async function testDeeperFolder() {
-            expect(isTopLevelFolder('/home/user',),).toBe(false,);
+            expect(isTopLevelFolder('/fixture/homedir',),).toBe(false,);
           },
         },),
         it({
@@ -204,7 +204,7 @@ await describe({
               fn: async function testAnotherAccount() {
                 expect(
                   collapsedTargetReason({
-                    value: '/home/other',
+                    value: '/fixture/other',
                     homeFolder: FIXTURE_HOME,
                   },),
                 ).toBe(NOT_COLLAPSED,);
@@ -215,7 +215,7 @@ await describe({
               fn: async function testEmptyHome() {
                 expect(
                   collapsedTargetReason({
-                    value: '/home/user/temp/agent/x',
+                    value: '/fixture/homedir/temp/agent/x',
                     homeFolder: '',
                   },),
                 ).toBe(NOT_COLLAPSED,);

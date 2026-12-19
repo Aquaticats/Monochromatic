@@ -3,7 +3,7 @@
 # preprocessor reading taken the same way for every cell, and sizes that do not
 # carry the build path.
 set -o pipefail
-XP=/home/ubuntu/xp
+XP=${HOME}/xp
 LOG=$XP/logs
 OUT=$XP/out
 

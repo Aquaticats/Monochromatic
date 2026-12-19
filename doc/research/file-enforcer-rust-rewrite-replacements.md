@@ -20,14 +20,14 @@ I an inference.
 Scope:
 read-only research.
 No repo file was edited or committed.
-Fixtures live under `/var/home/user/temp/agent/fe-rust/fx-*`.
-Doc sources saved under `/var/home/user/temp/agent/fe-rust/docs/`.
+Fixtures live under `~/temp/agent/fe-rust/fx-*`.
+Doc sources saved under `~/temp/agent/fe-rust/docs/`.
 Clones (depth 1,
 2026-10-29):
 `cargo-2026-10-29` (06413ecf8c),
 `mise-2026-10-29` (70d216e92b),
 `lsp4ij-2026-10-29` (116a18d1a4),
-all under `/var/home/user/temp/agent/`.
+all under `~/temp/agent/`.
 Tool versions used for probes:
 Claude Code 2.1.312,
 npm 11.20.0,
@@ -771,5 +771,5 @@ Cross-cutting facts that change several answers:
   Markdown `harper:ignore`;
   IDE launch directories for cargo config.
 
-All fixture dirs and clones remain under `/var/home/user/temp/agent/fe-rust/` and `/var/home/user/temp/agent/{cargo,mise,lsp4ij}-2026-10-29/`.
+All fixture dirs and clones remain under `~/temp/agent/fe-rust/` and `~/temp/agent/{cargo,mise,lsp4ij}-2026-10-29/`.
 No background process was left running.

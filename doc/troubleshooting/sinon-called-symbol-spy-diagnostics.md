@@ -24,7 +24,7 @@ The measured distinction is whether the symbol-named spy already has recorded ca
 The installed distribution is Sinon `22.1.0`.
 Source was read from tag `v22.1.0`,
 commit `ab289e92cdd76caf8cec2b0a8c9a391283e6c9df`,
-in `/var/home/user/temp/agent/sinon-symbol-diagnostic-20260912`.
+in `~/temp/agent/sinon-symbol-diagnostic-20260912`.
 The npm metadata endpoint also returned `22.1.0` during this investigation.
 GitHub's latest-release endpoint returned an old `v4.2.2` release and was not used as current npm-version evidence.
 
@@ -86,7 +86,7 @@ The standalone probe runs against the installed ESM distribution:
 
 ```bash
 # Run from the translation-repair worktree
-node /var/home/user/temp/agent/probe-sinon-symbol-diagnostic-20260912.mts
+node ~/temp/agent/probe-sinon-symbol-diagnostic-20260912.mts
 ```
 
 `sinon-symbol-diagnostic-probe-20260912.json` records Node `26.8.2` and these catalogs:
@@ -127,7 +127,7 @@ No installed dependency was patched.
 
 ## Disposable source prototype
 
-A fresh clone at `/var/home/user/temp/agent/sinon-prototype.licfEjmZ`
+A fresh clone at `~/temp/agent/sinon-prototype.licfEjmZ`
 was verified against the same origin and commit before this change:
 
 ```diff

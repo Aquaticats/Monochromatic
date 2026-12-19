@@ -211,7 +211,7 @@ then removed by the operator (D21).
 
 ### Host wiring keeps one home, and mise keeps its loader (D18, D20)
 
-`.bashrc` exports `ENV_LOCAL_JSON_PATH=/var/home/user/Monochromatic/.env.local.json`.
+`.bashrc` exports `ENV_LOCAL_JSON_PATH=~/Monochromatic/.env.local.json`.
 The `EXA_API_KEY` and `LINKUP_API_KEY` exports are removed,
 so no shadowing copy silently wins.
 The age identity stays at `~/.config/mise/age.txt`.

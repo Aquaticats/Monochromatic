@@ -90,7 +90,7 @@ serde = { workspace = true, features = ["derive"] }
 # a read-modify-write, which the committed lock's diffs depend on.
 serde_json = { workspace = true, features = ["preserve_order"] }
 # The installer exchanges version folders and checks the account owning its temporary files.
-rustix = { workspace = true, features = ["fs", "process"] }
+rustix = { workspace = true, features = ["fs", "process", "thread"] }
 # SHA-256 of downloaded archives and the lock's digest.
 sha2 = { workspace = true }
 # A current-thread runtime inside the HTTP client only; the rest of the crate stays synchronous.

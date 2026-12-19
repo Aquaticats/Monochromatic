@@ -65,7 +65,7 @@ export {
 
  @example
  ```ts
- noGlobalPlanLine('/home/x/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc',);
+ noGlobalPlanLine('~/.config/monochromatic-dev/toolchain/chromapm.plan.jsonc',);
  ```
  */
 export function noGlobalPlanLine(globalPlanPath: string,): string {
@@ -83,7 +83,7 @@ export function noGlobalPlanLine(globalPlanPath: string,): string {
 
  @example
  ```ts
- const groups = dailyUpdateGroups({ globalLockPath: '/home/user/.config/monochromatic-dev/toolchain/chromapm.lock.json', },);
+ const groups = dailyUpdateGroups({ globalLockPath: '~/.config/monochromatic-dev/toolchain/chromapm.lock.json', },);
  ```
  */
 export function dailyUpdateGroups({

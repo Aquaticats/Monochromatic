@@ -158,13 +158,71 @@ pub(crate) fn scratch_root() -> PathBuf {
     let target: Option<PathBuf> = std::env::current_exe().ok().and_then(|executable| {
         return executable.ancestors().nth(3).map(Path::to_path_buf);
     });
-    let root: PathBuf = target
+    let candidate: PathBuf = target
         .unwrap_or_else(|| {
             return crate_folder().join("target");
         })
         .join("test-scratch");
+    // What: whether an ancestor of the candidate holds this repository's catalog marker.
+    // Why: a build directory inside a catalog repository would put every fixture below the repository's own Cargo workspace
+    //      and catalog marker, which the workspace and outside-catalog controls must not see.
+    let inside_catalog: bool = candidate.ancestors().any(|directory| {
+        return directory.join(crate::constants::CATALOG_MARKER).is_file();
+    });
+    let root: PathBuf = if inside_catalog {
+        // The build directory's device, so the fallback stays on the same file system for hard links.
+        let build_device: u64 = candidate
+            .ancestors()
+            .find_map(|directory| {
+                return std::fs::metadata(directory)
+                    .ok()
+                    .map(|metadata| return std::os::unix::fs::MetadataExt::dev(&metadata));
+            })
+            .unwrap_or(0);
+        scratch_root_outside_every_catalog(build_device)
+    } else {
+        candidate
+    };
     std::fs::create_dir_all(&root).expect("make the scratch root");
     return root;
+}
+
+/// What:
+/// `fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf` answers a writable directory outside every
+/// catalog repository.
+/// Why:
+/// The GitHub-hosted runner has no build directory outside its checkout,
+/// while the workspace and outside-catalog tests need fixtures with no repository manifest or catalog marker above them,
+/// and hard links of the running test executable require the same file system.
+fn scratch_root_outside_every_catalog(build_device: u64) -> PathBuf {
+    let mut fallback: Option<PathBuf> = None;
+    let name: String = format!(
+        "cargo-shadow-test-scratch-{}",
+        rustix::process::geteuid().as_raw()
+    );
+    for parent in ["/var/tmp", "/dev/shm"] {
+        let candidate: PathBuf = Path::new(parent).join(&name);
+        if std::fs::create_dir_all(&candidate).is_err() {
+            continue;
+        }
+        let same_device: bool = std::fs::metadata(parent)
+            .map(|metadata| {
+                return std::os::unix::fs::MetadataExt::dev(&metadata) == build_device;
+            })
+            .unwrap_or(false);
+        if same_device {
+            return candidate;
+        }
+        if fallback.is_none() {
+            fallback = Some(candidate);
+        }
+    }
+    if let Some(candidate) = fallback {
+        return candidate;
+    }
+    panic!(
+        "this host has no writable directory outside every catalog repository, and the build directory lies inside one"
+    );
 }
 
 /// One empty directory under the scratch root,
@@ -197,4 +255,94 @@ pub(crate) fn skip_or_fail(reason: &str) {
         "this host cannot build the schedule ({reason}); set {ALLOW_SKIPS}=1 to skip the test"
     );
     eprintln!("skipped: {reason}");
+}
+
+/// What:
+/// C source for a fixture program that prints its arguments separated by spaces and ends with a newline.
+/// Why:
+/// The hosted runner's coreutils programs are one multi-call binary that refuses to run under another name,
+/// so a copied `echo` is not a stand-in for a compiled program that ignores its name.
+const ECHO_PROGRAM_SOURCE: &str = r#"#include <stdio.h>
+int main(int argc, char **argv) {
+  for (int index = 1; index < argc; index += 1) {
+    if (index > 1) { putchar(' '); }
+    fputs(argv[index], stdout);
+  }
+  putchar('\n');
+  return 0;
+}
+"#;
+
+/// What:
+/// C source for a fixture program that sleeps for its first argument or 120 seconds.
+/// Why:
+/// A process-scan fixture needs a real sleeping program whose copied name does not change its behaviour.
+const SLEEP_PROGRAM_SOURCE: &str = r#"#include <stdlib.h>
+#include <unistd.h>
+int main(int argc, char **argv) {
+  unsigned seconds = 120;
+  if (argc > 1) { seconds = (unsigned) strtoul(argv[1], 0, 10); }
+  sleep(seconds);
+  return 0;
+}
+"#;
+
+/// What:
+/// C source for a fixture program that does nothing and succeeds.
+/// Why:
+/// A launcher or real-tool fixture needs a program whose copied name cannot change whether it succeeds.
+const TRUE_PROGRAM_SOURCE: &str = r#"int main(void) { return 0; }
+"#;
+
+/// What:
+/// `pub(crate) fn compile_fixture_program(source: &str, target: &Path) -> PathBuf` compiles one C fixture at `target`.
+/// Why:
+/// It gives a copied-name fixture a real compiled program independent of the names the system coreutils multi-call
+/// binary accepts,
+/// and every target folder is made first.
+fn compile_fixture_program(
+    source: &str,
+    target: &Path,
+) -> PathBuf {
+    if let Some(parent) = target.parent() {
+        std::fs::create_dir_all(parent).expect("make the fixture program's folder");
+    }
+    let source_path: PathBuf = target.with_extension("c");
+    std::fs::write(&source_path, source).expect("write the fixture program's source");
+    // What: `cc -o target source` compiles the fixture, and `status()` waits for it.
+    // Why: The compiler is the system's own; the tests already require `cc` for other fixtures.
+    let status = std::process::Command::new("cc")
+        .arg("-o")
+        .arg(target)
+        .arg(&source_path)
+        .status()
+        .expect("a C compiler named cc must be on PATH: the tests compile small fixture programs");
+    assert!(status.success(), "the C fixture did not compile");
+    // What: `target` is the compiled program's path, returned as owned.
+    // Why: The caller starts it by that path.
+    return target.to_path_buf();
+}
+
+/// What:
+/// `pub(crate) fn compile_echo_program(target: &Path) -> PathBuf` compiles the argument-printing fixture at `target`.
+/// Why:
+/// The shadow tests need a compiled program that prints the arguments a start gave it.
+pub(crate) fn compile_echo_program(target: &Path) -> PathBuf {
+    return compile_fixture_program(ECHO_PROGRAM_SOURCE, target);
+}
+
+/// What:
+/// `pub(crate) fn compile_sleep_program(target: &Path) -> PathBuf` compiles the sleeping fixture at `target`.
+/// Why:
+/// The process-scan controls need a compiled program that holds its tree while it sleeps.
+pub(crate) fn compile_sleep_program(target: &Path) -> PathBuf {
+    return compile_fixture_program(SLEEP_PROGRAM_SOURCE, target);
+}
+
+/// What:
+/// `pub(crate) fn compile_true_program(target: &Path) -> PathBuf` compiles the no-op fixture at `target`.
+/// Why:
+/// The launcher and real-tool controls need a compiled program that succeeds under any copied name.
+pub(crate) fn compile_true_program(target: &Path) -> PathBuf {
+    return compile_fixture_program(TRUE_PROGRAM_SOURCE, target);
 }

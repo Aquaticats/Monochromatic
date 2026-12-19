@@ -14,7 +14,7 @@ section "Measured picks" records the numbers with the owner's veto open,
 and each item of "Open questions for the owner" now names its answer.
 
 Scope:
-every build directory of the monorepo at `/var/home/user/Monochromatic`:
+every build directory of the monorepo at `~/Monochromatic`:
 Rust `target/` directories,
 the Cargo build directory the host configuration keys by workspace path,
 fuzz and verification output,

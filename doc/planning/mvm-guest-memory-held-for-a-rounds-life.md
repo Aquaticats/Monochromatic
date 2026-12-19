@@ -2137,7 +2137,7 @@ The paths the binaries carry are the ones the guest will hold them at:
   89,659,368 bytes,
   names `/opt/forced-act` 111 times and the lock driver's path not at all;
 - neither lock artifact carries this host's checkout path,
-  and the one occurrence of `/home/user/Monochromatic` in the test binary is a fixture string in the crate's own tests
+  and the one occurrence of `~/Monochromatic` in the test binary is a fixture string in the crate's own tests
   (`package/git-policy/cli/src/native/worktree/worktree_clone_domain_tests.rs`,
   the fixture's own path string).
 
@@ -4037,7 +4037,7 @@ and so not questions:
 #### What the first gate read found in this part
 
 A gate read of the first version came back on 2026-11-29
-(`/home/user/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`,
+(`~/temp/agent/gate-review-of-the-route-with-the-fewest-minutes-section-2026-11-29/keep/review.md`,
 with its probes beside it),
 reading the repository at `b7c3fd3320`.
 It is a second pass by a reader of the same vendor as this project's coordinating session,
@@ -4304,7 +4304,7 @@ which is why the findings are carried here.
 #### What the second gate read found in this part
 
 A second gate read came back on 2026-11-29
-(`/home/user/temp/agent/second-gate-review-of-the-route-with-the-fewest-minutes-2026-11-29/keep/review.md`,
+(`~/temp/agent/second-gate-review-of-the-route-with-the-fewest-minutes-2026-11-29/keep/review.md`,
 with its probes beside it),
 reading this part at commit `9a5ef68dbb` (2026-11-29T07:08:08-05:00).
 It is a second pass by a reader of the same vendor as this project's coordinating session,

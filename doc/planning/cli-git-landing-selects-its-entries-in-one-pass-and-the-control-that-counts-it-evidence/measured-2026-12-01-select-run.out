@@ -2,8 +2,8 @@ MEASURE: 2026-12-01T20:50:47+00:00 starts, as ubuntu
 MEASURE: the one-pass tree is ready
 MEASURE: the every-entry tree is ready
 MEASURE: the two instrumented selection files differ in this:
---- /home/ubuntu/git-policy-cli-rented/one-pass/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:47.672712746 +0000
-+++ /home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:48.140741528 +0000
+--- ~/git-policy-cli-rented/one-pass/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:47.672712746 +0000
++++ ~/git-policy-cli-rented/every-entry/package/git-policy/cli/src/native/index/index_reset_selection.rs	2026-12-01 20:50:48.140741528 +0000
 @@ -7,12 +7,9 @@
  //! and the index holds one entry for every file of the checkout,
  //! so a question asked of every name about every entry grows with the entries times the names:
@@ -378,7 +378,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling bincode v1.3.3
    Compiling gix-commitgraph v0.43.0
    Compiling gix-fs v1.0.0
-   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/one-pass/package/forbidden-strings/core)
+   Compiling forbidden-regex v0.1.2 (~/git-policy-cli-rented/one-pass/package/forbidden-strings/core)
    Compiling icu_provider v2.4.0
    Compiling gix-revwalk v0.39.0
    Compiling gix-tempfile v27.0.0
@@ -414,7 +414,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling ra_ap_stdx v0.0.336
    Compiling ra_ap_parser v0.0.336
    Compiling rowan v0.15.18
-   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/one-pass/package/forbidden-strings/cli)
+   Compiling forbidden-strings v0.6.2 (~/git-policy-cli-rented/one-pass/package/forbidden-strings/cli)
    Compiling hyper v1.13.0
    Compiling sharded-slab v0.1.7
    Compiling clap v4.6.10
@@ -439,7 +439,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling fallible-iterator v0.3.0
    Compiling tower-service v0.3.3
    Compiling unicase v2.10.0
-   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/one-pass/package/jsonc-edit/core-rust)
+   Compiling monochromatic-jsonc-edit v0.1.3 (~/git-policy-cli-rented/one-pass/package/jsonc-edit/core-rust)
    Compiling triomphe v0.1.17
    Compiling smol_str v0.3.7
    Compiling ra_ap_syntax v0.0.336
@@ -462,15 +462,15 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling hex v0.4.3
    Compiling miniz_oxide v0.9.1
    Compiling hyper-rustls v0.27.10
-   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/one-pass/package/linter/monochromatic-lint)
-   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/one-pass/package/zfs/request-to-openzfs-kernel-device)
-   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/one-pass/package/catalog-specifier/core-rust)
+   Compiling monochromatic-lint v0.5.2-alpha.31 (~/git-policy-cli-rented/one-pass/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (~/git-policy-cli-rented/one-pass/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (~/git-policy-cli-rented/one-pass/package/catalog-specifier/core-rust)
    Compiling http-body-util v0.1.5
    Compiling sha1 v0.11.0
    Compiling sysinfo v0.40.4
    Compiling similar v3.2.1
    Compiling zbus v6.5.0
-   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/one-pass/package/git-policy/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (~/git-policy-cli-rented/one-pass/package/git-policy/cli)
     Finished `release` profile [optimized] target(s) in 3m 21s
    Compiling unicode-ident v1.0.24
    Compiling proc-macro2 v1.0.107
@@ -652,7 +652,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling bincode v1.3.3
    Compiling gix-actor v0.45.0
    Compiling gix-fs v1.0.0
-   Compiling forbidden-regex v0.1.2 (/home/ubuntu/git-policy-cli-rented/every-entry/package/forbidden-strings/core)
+   Compiling forbidden-regex v0.1.2 (~/git-policy-cli-rented/every-entry/package/forbidden-strings/core)
    Compiling tokio v1.54.1
    Compiling icu_provider v2.4.0
    Compiling gix-object v0.67.0
@@ -689,7 +689,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling rowan v0.15.18
    Compiling futures-util v0.3.34
    Compiling hyper v1.13.0
-   Compiling forbidden-strings v0.6.2 (/home/ubuntu/git-policy-cli-rented/every-entry/package/forbidden-strings/cli)
+   Compiling forbidden-strings v0.6.2 (~/git-policy-cli-rented/every-entry/package/forbidden-strings/cli)
    Compiling ra_ap_parser v0.0.336
    Compiling clap v4.6.10
    Compiling ra_ap_stdx v0.0.336
@@ -716,7 +716,7 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling fallible-iterator v0.3.0
    Compiling tower-service v0.3.3
    Compiling unicase v2.10.0
-   Compiling monochromatic-jsonc-edit v0.1.3 (/home/ubuntu/git-policy-cli-rented/every-entry/package/jsonc-edit/core-rust)
+   Compiling monochromatic-jsonc-edit v0.1.3 (~/git-policy-cli-rented/every-entry/package/jsonc-edit/core-rust)
    Compiling btf-rs v2.0.1
    Compiling hyper-util v0.1.21
    Compiling tracing-subscriber v0.3.23
@@ -737,20 +737,20 @@ MEASURE: the two instrumented selection files differ in this:
    Compiling endi v1.1.1
    Compiling miniz_oxide v0.9.1
    Compiling hyper-rustls v0.27.10
-   Compiling monochromatic-lint v0.5.2-alpha.31 (/home/ubuntu/git-policy-cli-rented/every-entry/package/linter/monochromatic-lint)
-   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (/home/ubuntu/git-policy-cli-rented/every-entry/package/zfs/request-to-openzfs-kernel-device)
-   Compiling monochromatic-catalog-specifier v0.1.1 (/home/ubuntu/git-policy-cli-rented/every-entry/package/catalog-specifier/core-rust)
+   Compiling monochromatic-lint v0.5.2-alpha.31 (~/git-policy-cli-rented/every-entry/package/linter/monochromatic-lint)
+   Compiling monochromatic-zfs-request-to-openzfs-kernel-device v0.1.0-alpha.1 (~/git-policy-cli-rented/every-entry/package/zfs/request-to-openzfs-kernel-device)
+   Compiling monochromatic-catalog-specifier v0.1.1 (~/git-policy-cli-rented/every-entry/package/catalog-specifier/core-rust)
    Compiling http-body-util v0.1.5
    Compiling sha1 v0.11.0
    Compiling sysinfo v0.40.4
    Compiling similar v3.2.1
    Compiling zbus v6.5.0
-   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (/home/ubuntu/git-policy-cli-rented/every-entry/package/git-policy/cli)
+   Compiling monochromatic-git-policy-cli v0.6.1-alpha.59 (~/git-policy-cli-rented/every-entry/package/git-policy/cli)
     Finished `release` profile [optimized] target(s) in 3m 20s
 MEASURE: both builds made at 2026-12-01T20:57:30+00:00
-measure label=the-rule-that-asked-every-entry-twice one-pass=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
-measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-one-pass.log
-measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/a/service-every-entry.log
+measure label=the-rule-that-asked-every-entry-twice one-pass=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli every-entry=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/a/service-one-pass.log
+measure shape=a arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/a/service-every-entry.log
 measure shape=a arm=one-pass pass=0 side=direct ms=704.4
 measure shape=a arm=one-pass pass=0 side=wrapped ms=2014.6
 measure shape=a arm=one-pass pass=0 scan_ms=55.518 entries=4098 names=4096 questions=8398848 index_update_ms=103 lock_hold_ms=110
@@ -865,8 +865,8 @@ measure shape=a arm=every-entry pass=2 scan_ms=49.051 entries=4098 names=4096 qu
     4096
   ]
 }
-measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-one-pass.log
-measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/b/service-every-entry.log
+measure shape=b arm=one-pass build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/b/service-one-pass.log
+measure shape=b arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/b/service-every-entry.log
 measure shape=b arm=one-pass pass=0 side=direct ms=21.6
 measure shape=b arm=one-pass pass=0 side=wrapped ms=1105.5
 measure shape=b arm=one-pass pass=0 scan_ms=49.806 entries=4098 names=4097 questions=8398850 index_update_ms=72 lock_hold_ms=83
@@ -981,8 +981,8 @@ measure shape=b arm=every-entry pass=2 scan_ms=53.137 entries=4098 names=4097 qu
     4097
   ]
 }
-measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-one-pass.log
-measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/c/service-every-entry.log
+measure shape=c arm=one-pass build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/c/service-one-pass.log
+measure shape=c arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/c/service-every-entry.log
 measure shape=c arm=one-pass pass=0 side=direct ms=21.7
 measure shape=c arm=one-pass pass=0 side=wrapped ms=1262.7
 measure shape=c arm=one-pass pass=0 scan_ms=51.103 entries=4201 names=4200 questions=8830498 index_update_ms=70 lock_hold_ms=81
@@ -1097,8 +1097,8 @@ measure shape=c arm=every-entry pass=2 scan_ms=51.903 entries=4201 names=4200 qu
     4200
   ]
 }
-measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/d/service-one-pass.log
-measure shape=d arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/spread/d/service-every-entry.log
+measure shape=d arm=one-pass build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/d/service-one-pass.log
+measure shape=d arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/spread/d/service-every-entry.log
 measure shape=d arm=one-pass pass=0 side=direct ms=7258.7
 measure shape=d arm=one-pass pass=0 side=wrapped ms=74488.3
 measure shape=d arm=every-entry pass=0 side=direct ms=7454.4
@@ -1172,9 +1172,9 @@ measure shape=d arm=every-entry pass=2 side=wrapped ms=75358.8
   "names": []
 }
 MEASURE: the spread run ended at 2026-12-01T21:08:26+00:00
-measure label=two-builds one-pass=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli every-entry=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
-measure shape=a arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-one-pass.log
-measure shape=a arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/a/service-every-entry.log
+measure label=two-builds one-pass=~/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli every-entry=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli
+measure shape=a arm=one-pass build=~/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/a/service-one-pass.log
+measure shape=a arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/a/service-every-entry.log
 measure shape=a arm=one-pass pass=0 side=direct ms=680.2
 measure shape=a arm=one-pass pass=0 side=wrapped ms=2094.7
 measure shape=a arm=one-pass pass=0 scan_ms=0.193 entries=4098 names=4096 questions=8193 index_update_ms=45 lock_hold_ms=53
@@ -1289,8 +1289,8 @@ measure shape=a arm=every-entry pass=2 scan_ms=49.778 entries=4098 names=4096 qu
     4096
   ]
 }
-measure shape=b arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-one-pass.log
-measure shape=b arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/b/service-every-entry.log
+measure shape=b arm=one-pass build=~/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/b/service-one-pass.log
+measure shape=b arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/b/service-every-entry.log
 measure shape=b arm=one-pass pass=0 side=direct ms=23.6
 measure shape=b arm=one-pass pass=0 side=wrapped ms=1114.3
 measure shape=b arm=one-pass pass=0 scan_ms=0.204 entries=4098 names=4097 questions=8194 index_update_ms=20 lock_hold_ms=25
@@ -1405,8 +1405,8 @@ measure shape=b arm=every-entry pass=2 scan_ms=52.176 entries=4098 names=4097 qu
     4097
   ]
 }
-measure shape=c arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-one-pass.log
-measure shape=c arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/c/service-every-entry.log
+measure shape=c arm=one-pass build=~/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/c/service-one-pass.log
+measure shape=c arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/c/service-every-entry.log
 measure shape=c arm=one-pass pass=0 side=direct ms=24.2
 measure shape=c arm=one-pass pass=0 side=wrapped ms=1172.3
 measure shape=c arm=one-pass pass=0 scan_ms=0.220 entries=4201 names=4200 questions=8400 index_update_ms=21 lock_hold_ms=29
@@ -1521,8 +1521,8 @@ measure shape=c arm=every-entry pass=2 scan_ms=56.937 entries=4201 names=4200 qu
     4200
   ]
 }
-measure shape=d arm=one-pass build=/home/ubuntu/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/d/service-one-pass.log
-measure shape=d arm=every-entry build=/home/ubuntu/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=/home/ubuntu/git-policy-cli-rented/two-builds/d/service-every-entry.log
+measure shape=d arm=one-pass build=~/git-policy-cli-rented/one-pass-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/d/service-one-pass.log
+measure shape=d arm=every-entry build=~/git-policy-cli-rented/every-entry-target/release/monochromatic-git-policy-cli service=~/git-policy-cli-rented/two-builds/d/service-every-entry.log
 measure shape=d arm=one-pass pass=0 side=direct ms=7840.8
 measure shape=d arm=one-pass pass=0 side=wrapped ms=73851.9
 measure shape=d arm=every-entry pass=0 side=direct ms=7429.0

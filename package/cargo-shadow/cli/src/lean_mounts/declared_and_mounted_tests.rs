@@ -1,33 +1,45 @@
 //! The tests of the reading of the two files that say what is mounted and what a register declares.
 
-use std::path::PathBuf;
+use std::path::{
+    Path,
+    PathBuf,
+};
 
 use super::{
     DeclaredMounts,
     declared_mounts,
     mounted_mount_points,
 };
+use crate::test_scratch::scratch;
 
 /// A register as `/etc/fstab` is written:
 /// comments,
 /// a blank line,
 /// a row with two fields,
 /// and a mount point whose name holds a space.
-const REGISTER: &str = "\
-# /etc/fstab: static file system information
-UUID=6f6ba8f2-1a37-4f70-9d4e-0a1f2b3c4d5e /boot vfat defaults 0 2
-/dev/nvme0n1p2 none swap defaults 0 0
-zpcachyos/nosnap/cargo-build /home/user/.cargo/build zfs defaults 0 0
-tank/scratch /mnt/tank\\040scratch zfs defaults 0 0
-";
+fn register(home: &Path) -> String {
+    let build = home.join(".cargo/build");
+    return format!(
+        "# /etc/fstab: static file system information\n\
+         UUID=6f6ba8f2-1a37-4f70-9d4e-0a1f2b3c4d5e /boot vfat defaults 0 2\n\
+         /dev/nvme0n1p2 none swap defaults 0 0\n\
+         zpcachyos/nosnap/cargo-build {build} zfs defaults 0 0\n\
+         tank/scratch /mnt/tank\\040scratch zfs defaults 0 0\n",
+        build = build.display()
+    );
+}
 
 /// Two lines of a mount table,
 /// in the form `proc(5)` gives them,
 /// with the mount point whose name holds a space escaped the way the kernel writes it.
-const TABLE: &str = "\
-25 1 0:22 / / rw,noatime shared:1 - zfs zpcachyos/ROOT/cos/home rw,xattr
-96 25 0:48 / /home/user/.cargo/build rw,relatime shared:44 - zfs zpcachyos/nosnap/cargo-build rw
-";
+fn table(home: &Path) -> String {
+    let build = home.join(".cargo/build");
+    return format!(
+        "25 1 0:22 / / rw,noatime shared:1 - zfs zpcachyos/ROOT/cos/home rw,xattr\n\
+         96 25 0:48 / {build} rw,relatime shared:44 - zfs zpcachyos/nosnap/cargo-build rw\n",
+        build = build.display()
+    );
+}
 
 /// What:
 /// `fn named(found: DeclaredMounts) -> Vec<PathBuf>` is the names a reading answered,
@@ -49,13 +61,16 @@ fn named(found: DeclaredMounts) -> Vec<PathBuf> {
 
 #[test]
 fn a_register_names_the_mount_point_of_every_row_and_skips_comments_and_blank_lines() {
-    let found: Vec<PathBuf> = named(declared_mounts(REGISTER));
+    let root = scratch();
+    let home = root.path().join("home");
+    let build = home.join(".cargo/build");
+    let found: Vec<PathBuf> = named(declared_mounts(&register(&home)));
     assert_eq!(
         found,
         vec![
             PathBuf::from("/boot"),
             PathBuf::from("none"),
-            PathBuf::from("/home/user/.cargo/build"),
+            build,
             PathBuf::from("/mnt/tank scratch"),
         ],
         "every row but the comment and the blank line names its mount point: {found:?}"
@@ -64,10 +79,13 @@ fn a_register_names_the_mount_point_of_every_row_and_skips_comments_and_blank_li
 
 #[test]
 fn a_mount_table_line_names_its_fifth_field_as_the_mount_point() {
-    let found: Vec<PathBuf> = named(mounted_mount_points(TABLE));
+    let root = scratch();
+    let home = root.path().join("home");
+    let build = home.join(".cargo/build");
+    let found: Vec<PathBuf> = named(mounted_mount_points(&table(&home)));
     assert_eq!(
         found,
-        vec![PathBuf::from("/"), PathBuf::from("/home/user/.cargo/build")],
+        vec![PathBuf::from("/"), build],
         "the mount point is the fifth field of each line: {found:?}"
     );
 }

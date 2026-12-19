@@ -455,7 +455,7 @@ which is what the batch of 2026-12-04 did with its twenty-two `.txt` files.
 
 ## The linter, and each render
 
-`/home/user/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
+`~/Monochromatic/.cache/toolchain-bin/monochromatic-lint`,
 run from the worktree's root in a `systemd-run --user --scope --slice=agent-work.slice`:
 
 - `package/git-policy/cli/doc/survey-of-issue-574-candidate-word-lists-report.txt`:

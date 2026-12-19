@@ -606,7 +606,8 @@ system_binary(name="llama-server", binary_name="llama-server", fingerprint_args=
 system_binary(name="loginctl", binary_name="loginctl", fingerprint_args=["--version"])
 system_binary(name="magick", binary_name="magick", fingerprint_args=["--version"])
 system_binary(name="mkdir", binary_name="mkdir", fingerprint_args=["--version"])
-system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["--version"])
+# Pants fingerprints a system_binary with no PATH, and the wrapper runs real Git for --version, so probe its management help instead.
+system_binary(name="monochromatic-git-policy-cli", binary_name="monochromatic-git-policy-cli", fingerprint_args=["monochromatic-git-policy-cli", "--help"])
 system_binary(name="monochromatic-lint", binary_name="monochromatic-lint", fingerprint_args=["--version"])
 system_binary(name="mutation-test", binary_name="mutation-test", fingerprint_args=["--version"])
 system_binary(name="mvm", binary_name="mvm", fingerprint_args=["--version"])
@@ -1817,91 +1818,21 @@ adhoc_tool(
 )
 
 # task //:prepareAndBuild
-# Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
-    name="_prepareAndBuild_step_0",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":prepare"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
-    name="_prepareAndBuild_step_1",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild_step_0", ":build"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
+# Workspace: root task runs in the checkout
+run_shell_command(
     name="prepareAndBuild",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild_step_1"],
+    command="pants --no-pantsd export-codegen //:prepare && pants --no-pantsd export-codegen //:build",
+    execution_dependencies=["//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //:prepareAndBuild--allowFailure
-# Workspace: formats or generates files in the checkout, so it is never cached or replayed
-adhoc_tool(
-    name="_prepareAndBuild--allowFailure_step_0",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":prepare"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
-    name="_prepareAndBuild--allowFailure_step_1",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_0", ":build"],
-    workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
-)
-
-adhoc_tool(
+# Workspace: root task runs in the checkout
+run_shell_command(
     name="prepareAndBuild--allowFailure",
-    runnable="//:node",
-    args=["-e", ""],
-    execution_dependencies=["//:gitignore", ":_prepareAndBuild--allowFailure_step_1"],
+    command="pants --no-pantsd export-codegen //:prepare || true; pants --no-pantsd export-codegen //:build || true",
+    execution_dependencies=["//:gitignore"],
     workdir=".",
-    environment="workspace",
-    cache_scope="session",
-    outputs_match_mode="allow_empty",
-    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
-    timeout=900,
-    log_output=True,
 )
 
 # task //:sync:files
@@ -2214,6 +2145,64 @@ adhoc_tool(
     runnable="//:node",
     args=["-e", ""],
     execution_dependencies=["//:gitignore", ":_changeset.version_step_2"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# The changesets action reads every changed package's changelog, so its own script runs only changeset version.
+adhoc_tool(
+    name="changeset.version_changesets",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=["//:gitignore", ":_changeset.version_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+# Runs on the version pull request's branch after the changesets action, which must not see packages without changelogs.
+adhoc_tool(
+    name="_changeset.version_dependents_step_0",
+    runnable="//:monochromatic-git-policy-cli",
+    args=["monochromatic-git-policy-cli", "fix", "--all", "--policy", "mono/dependent-version-bump"],
+    execution_dependencies=["//:gitignore"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="_changeset.version_dependents_step_1",
+    runnable="//:pnpm",
+    args=["install", "--lockfile-only"],
+    execution_dependencies=["//:gitignore", ":_changeset.version_dependents_step_0"],
+    workdir=".",
+    environment="workspace",
+    cache_scope="session",
+    outputs_match_mode="allow_empty",
+    extra_env_vars=["PATH", "HOME", "CARGO_HOME", "RUSTUP_HOME"],
+    timeout=900,
+    log_output=True,
+)
+
+adhoc_tool(
+    name="changeset.version_dependents",
+    runnable="//:node",
+    args=["-e", ""],
+    execution_dependencies=["//:gitignore", ":_changeset.version_dependents_step_1"],
     workdir=".",
     environment="workspace",
     cache_scope="session",

@@ -338,7 +338,7 @@ the browser no longer reads it from the file.
 
 ## Upstream filing decision
 
-Check of `.out-of-scope/` (`/var/home/user/Monochromatic/.out-of-scope/`):
+Check of `.out-of-scope/` (`~/Monochromatic/.out-of-scope/`):
 11 files,
 none about WebKit,
 Safari,

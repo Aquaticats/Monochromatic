@@ -1,8 +1,8 @@
 # A worktree's `node_modules/.bin` shims name a store path counted from the checkout that wrote them
 
 Observed on 2026-11-23 in the worktree `.claude/worktrees/pi-driver-launcher-takes-the-first-open-pool`,
-a `git worktree` of `/home/user/Monochromatic`,
-with `oxlint` 1.94.0 and `oxlint-tsgolint` 7.0.2008 under the store root `/home/user/.local/share/pnpm/store/v11`.
+a `git worktree` of `~/Monochromatic`,
+with `oxlint` 1.94.0 and `oxlint-tsgolint` 7.0.2008 under the store root `~/.local/share/pnpm/store/v11`.
 
 ## Symptom
 
@@ -10,11 +10,11 @@ with `oxlint` 1.94.0 and `oxlint-tsgolint` 7.0.2008 under the store root `/home/
 
 ```text
 Error running tsgolint: "exit status: exit status: 1"
-Error: Cannot find module '/home/user/Monochromatic/.claude/worktrees/.local/share/pnpm/store/v11/links/@/oxlint-tsgolint/7.0.2008/<hash>/node_modules/oxlint-tsgolint/bin/tsgolint.js'
+Error: Cannot find module '~/Monochromatic/.claude/worktrees/.local/share/pnpm/store/v11/links/@/oxlint-tsgolint/7.0.2008/<hash>/node_modules/oxlint-tsgolint/bin/tsgolint.js'
 ```
 
-`/home/user/Monochromatic/.claude/worktrees/.local` is nobody's store:
-the store is `/home/user/.local/share/pnpm/store/v11`.
+`~/Monochromatic/.claude/worktrees/.local` is nobody's store:
+the store is `~/.local/share/pnpm/store/v11`.
 
 `lint:types` and `build` in the same worktree were unaffected.
 
@@ -26,7 +26,7 @@ not a symlink,
 and its last line records the target it wants:
 
 ```text
-# cmd-shim-target=/home/user/.local/share/pnpm/store/v11/links/@/oxlint/1.94.0/<hash>/node_modules/oxlint/bin/oxlint
+# cmd-shim-target=~/.local/share/pnpm/store/v11/links/@/oxlint/1.94.0/<hash>/node_modules/oxlint/bin/oxlint
 ```
 
 The command it actually runs names the same store with a relative climb:
@@ -37,9 +37,9 @@ exec node "$basedir_abs"/'../../../.local/share/pnpm/store/v11/links/@/oxlint/1.
 
 `basedir_abs` is the shim's own folder,
 `<checkout>/node_modules/.bin`.
-Three levels up from there is `/home/user/` only when the checkout sits directly under the home folder.
-Here it is `/home/user/Monochromatic/.claude/worktrees`,
-so the climb lands on `/home/user/Monochromatic/.claude/worktrees/.local/share/pnpm/store/...`.
+Three levels up from there is `~/` only when the checkout sits directly under the home folder.
+Here it is `~/Monochromatic/.claude/worktrees`,
+so the climb lands on `~/Monochromatic/.claude/worktrees/.local/share/pnpm/store/...`.
 
 Nine of the thirty-nine shims in that folder name a store path in a relative climb,
 and each of the nine climbs resolved from that folder to a path that does not exist there.
@@ -54,7 +54,7 @@ like this one.
 
 pnpm's cmd-shim writes the target as a path relative to the folder that ran the install,
 so the number of `../` counts the depth of that folder below the home folder.
-A shim written by an install in `/home/user/Monochromatic` therefore climbs three levels,
+A shim written by an install in `~/Monochromatic` therefore climbs three levels,
 and a copy of it inside a worktree three levels deeper points at `.../worktrees/.local/...`.
 The shim's own `cmd-shim-target=` comment stays correct,
 which is why the failure names one path and the file names another.
