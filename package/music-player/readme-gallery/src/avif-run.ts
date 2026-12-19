@@ -76,8 +76,22 @@ export function selectedImages(
     readonly only: string;
   },
 ): readonly string[] {
+  if (only === '')
+    return names;
+  /**
+   Validate every name before writing a file. Duplicate requests use one search.
+   */
+  const known = new Set(names,);
+  /**
+   A selection can span both platform records.
+   */
+  const requested = new Set(only.split(',',),);
+  for (const name of requested) {
+    if (!known.has(name,))
+      throw new CheckFailureError(`No capture named "${name}". Use names from the capture list without extensions.`,);
+  }
   return names.filter(function included(name,) {
-    return (only === '') || (name === only);
+    return requested.has(name,);
   },);
 }
 
@@ -146,8 +160,7 @@ export function carriedAvifRecord(
  Searches the AVIF settings of every captured PNG of both halves, writes the AVIFs into the gallery's asset folder,
  records every candidate measured, and writes the list of captures.
 
- @param only - image name to search alone, or the empty string; the other images keep what the earlier run's record
- holds for them, in the record and in the list of captures
+ @param only - comma-separated names to refresh together or an empty string to search the whole gallery
 
  @throws CheckFailureError when a capture's PNG is missing, the earlier record is unreadable, or no candidate reaches the
  threshold
@@ -249,45 +262,81 @@ export async function runAvif({ only, }: { readonly only: string },): Promise<vo
    What an earlier run measured, which a run narrowed by `only` keeps for every image it does not search again.
    */
   const previous = await readAvifRecordOrNone(paths.avifRecord,);
-  for (const entry of entries) {
-    if ((only !== '') && (entry.name !== only))
-      continue;
+  /**
+   Entries requested by this run. Use the same ordering for the final record.
+   */
+  const names = entries.map(function nameOf(entry,) {
+    return entry.name;
+  },);
+  /**
+   Capture names selected for measurement.
+   */
+  const selected = new Set(selectedImages({
+    names,
+    only,
+  },),);
+  /**
+   Each input has a different output and the search owns a private candidate directory.
+   */
+  const inputs = entries.filter(function wanted(entry,) {
+    return selected.has(entry.name,);
+  },);
+  /**
+   Keep full runs serial. In a named batch a single portrait scorer used 883296 KiB on 2026-12-18.
+   Four such scorers fit within the 4 GiB set aside for scoring on the gallery host.
+   */
+  const batchSize = only === '' ? 1 : 4;
+  for (let start = 0; start < inputs.length; start += batchSize) {
     /**
-     Whether the capture's PNG is there.
+     Finish all encoders in this group before starting more or reporting a failed measurement.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture's search at a time holds one capped job
-    const present = await pathExists(entry.input,);
-    expect({
-      condition: present,
-      message: `${entry.input} is not there; the capture that writes it must run first`,
-    },);
+    const batch = inputs.slice(
+      start,
+      start + batchSize,
+    );
     /**
-     What the search measured and kept.
+     One measurement per file. Only this function writes the shared record.
      */
-    // oxlint-disable-next-line eslint/no-await-in-loop -- one capture at a time holds one capped job
-    const report = await searchSettings({
-      input: entry.input,
-      output: join(
-        paths.assetDirectory,
-        avifFileName(entry.name,),
-      ),
-      workRoot,
-    },);
-    rl.info(`${entry.name}: ${describeMeasurement(report.chosen,)}`,);
-    searched.push({
-      chosen: report.chosen,
-      measurements: report.measurements,
-      name: entry.name,
-    },);
+    // oxlint-disable-next-line eslint/no-await-in-loop -- limit concurrent image searches to the current batch
+    const results = await Promise.allSettled(batch.map(async function measure(entry,) {
+      /**
+       Whether the capture's PNG is there.
+       */
+      const present = await pathExists(entry.input,);
+      expect({
+        condition: present,
+        message: `${entry.input} is missing. Run the capture that writes it first.`,
+      },);
+      /**
+       What the search measured and kept.
+       */
+      const report = await searchSettings({
+        input: entry.input,
+        output: join(
+          paths.assetDirectory,
+          avifFileName(entry.name,),
+        ),
+        workRoot,
+      },);
+      rl.info(`${entry.name}: ${describeMeasurement(report.chosen,)}`,);
+      return {
+        chosen: report.chosen,
+        measurements: report.measurements,
+        name: entry.name,
+      };
+    },),);
+    for (const result of results) {
+      if (result.status === 'rejected')
+        throw result.reason;
+      searched.push(result.value,);
+    }
   }
 
   /**
    The record of every candidate measured, this run's and, for the images it did not search, the earlier run's.
    */
   const record = carriedAvifRecord({
-    names: entries.map(function nameOf(entry,) {
-      return entry.name;
-    },),
+    names,
     previous,
     searched,
   },);
