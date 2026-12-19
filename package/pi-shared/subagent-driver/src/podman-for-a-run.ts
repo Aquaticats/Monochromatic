@@ -9,12 +9,13 @@
  `hand-a-podman-command-to-the-manager` entry, so the package's own code is what runs and no shell line is built anywhere. Beside
  the link the launcher writes the account podman's path in `ACCOUNT_PODMAN_RECORD_NAME`, so the hand-over finds the account's
  podman even when it is started with no search path, as Pants fingerprints a `system_binary` candidate.
+ The link's mode is not changed: a symbolic link's own permission bits are not used to run it, and `chmod` on the link's path
+ changes the entry file's mode in the checkout instead.
 
  @module
  */
 
 import {
-  chmod,
   mkdir,
   symlink,
 } from 'node:fs/promises';
@@ -55,11 +56,6 @@ export type PodmanOfARunRequest = {
 };
 
 /**
- The mode the link is given, which makes it a program the unit can run: the owner may read, write and run it, and nobody else may.
- */
-const EXECUTABLE_ONLY_BY_ITS_OWNER = 0o700;
-
-/**
  Makes the `podman` a run's unit finds first on its `PATH`.
 
  @param request - the run's own folder and the entry of the program that hands a command to the manager
@@ -98,15 +94,6 @@ export async function makeThePodmanOfARun(request: PodmanOfARunRequest,): Promis
       folder,
       PODMAN_NAME,
     ),
-  );
-  // The entry is already executable when the package is installed; a link to a source file in a checkout keeps its own mode, which
-  // is the executable one this package's entries carry.
-  await chmod(
-    join(
-      folder,
-      PODMAN_NAME,
-    ),
-    EXECUTABLE_ONLY_BY_ITS_OWNER,
   );
   return folder;
 }
