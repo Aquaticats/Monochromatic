@@ -7,7 +7,7 @@
   "version": "0.0.1",
   "module": "dist/final/node/index.mjs",
   "bin": {
-    "launcher": "dist/final/node/bin.mjs"
+    "launcher": "src/bin/launcher.ts"
   },
   "exports": {
     ".": {
