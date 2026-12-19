@@ -183,8 +183,9 @@ ReactOS `0.4.17-dev-1443-ga9f9b6b`,
 x64 debug build,
 commit `a9f9b6b3564265852255ed984eca1db303a785bb`
 (resolved with `gh api repos/reactos/reactos/commits/a9f9b6b --jq .sha`).
-The guest was created on 2026-12-19 through mvm with `mise run //package/mvm/cli:run -- --backend libvirt create
---image reactos reactos-se-a` and destroyed through mvm at the end.
+The guest was created on 2026-12-19 through mvm and destroyed through mvm at the end.
+The create command was
+`mise run //package/mvm/cli:run -- --backend libvirt create --image reactos reactos-se-a`.
 
 The harness is a freestanding PE executable built on the host with `clang`,
 `lld-link` and `llvm-dlltool`,

@@ -21,6 +21,10 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { usingTempDirectory, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  fixtureGitEnvironment,
+  standingGitProgram,
+} from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { execFileSync, } from 'node:child_process';
 import {
   copyFileSync,
@@ -103,18 +107,20 @@ const filesTheBlanketPatternsMatch = ['contents/code/main.js', 'metadata.json',]
 
  @param cwd - disposable repository holding the root `.gitignore`
 
+ @param environment - fixture Git environment that keeps this account's commit service away
+
  @returns the pattern Git reports for the path
 
  @example
  ```ts
- expect(reportedPattern('package/kwin/key-helper/kwin-script/metadata.json', cwd)).toBe('!/package/kwin/key-helper/kwin-script/metadata.json');
+ expect(reportedPattern('package/kwin/key-helper/kwin-script/metadata.json', cwd, env)).toBe('!/package/kwin/key-helper/kwin-script/metadata.json');
  ```
  */
-function reportedPattern(repositoryPath: string, cwd: string,): string {
+function reportedPattern(repositoryPath: string, cwd: string, environment: NodeJS.ProcessEnv,): string {
   const [verdict,] = execFileSync(
-    'git',
+    standingGitProgram,
     ['check-ignore', '--no-index', '--verbose', '--', repositoryPath,],
-    { cwd, encoding: 'utf8', },
+    { cwd, encoding: 'utf8', env: environment, },
   ).split('\t',);
   // `<source>:<line>:<pattern>`; a pattern may itself hold a colon, so only the
   // first two separators are dropped.
@@ -133,6 +139,7 @@ await describe({
     name: `re-includes ${file}`,
     fn: async () => {
       await using disposable = await usingTempDirectory({ prefix: 'kwin-script-tracking-', },);
+      const environment = fixtureGitEnvironment();
       const repositoryPath = relative(
         repositoryRoot,
         join(
@@ -141,9 +148,9 @@ await describe({
         ),
       );
       execFileSync(
-        'git',
+        standingGitProgram,
         ['init', '--quiet',],
-        { cwd: disposable.path, stdio: 'ignore', },
+        { cwd: disposable.path, stdio: 'ignore', env: environment, },
       );
       copyFileSync(
         join(
@@ -173,16 +180,16 @@ await describe({
       // Git adds the file without `--force` only while the negation keeps it
       // addable, and the index then lists it as the fresh clone needs.
       expect(() => execFileSync(
-        'git',
+        standingGitProgram,
         ['add', '--', repositoryPath,],
-        { cwd: disposable.path, stdio: 'ignore', },
+        { cwd: disposable.path, stdio: 'ignore', env: environment, },
       ),).not.toThrow();
       expect(() => execFileSync(
-        'git',
+        standingGitProgram,
         ['ls-files', '--error-unmatch', '--', repositoryPath,],
-        { cwd: disposable.path, stdio: 'ignore', },
+        { cwd: disposable.path, stdio: 'ignore', env: environment, },
       ),).not.toThrow();
-      const pattern = reportedPattern(repositoryPath, disposable.path,);
+      const pattern = reportedPattern(repositoryPath, disposable.path, environment,);
       // The negation has to name this repository-relative path, so moving the
       // package fails here instead of silently re-ignoring the files.
       expect(pattern,).toBe(`!/${repositoryPath}`,);

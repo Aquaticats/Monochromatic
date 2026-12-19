@@ -26,7 +26,6 @@ extends = "lint"
 
 [tasks."lint:types"]
 extends = "lint:types"
-depends = ["//package/agent-harness-shared/neuralwatt-listing:generate:listing-recording"]
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"

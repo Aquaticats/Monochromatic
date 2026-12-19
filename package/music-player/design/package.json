@@ -1,6 +1,9 @@
 {
   "name": "@monochromatic-dev/music-player-design",
   "private": true,
+  "peerDependencies": {
+    "react": "*"
+  },
   "pants": {
     "tasks": {
       "build": {

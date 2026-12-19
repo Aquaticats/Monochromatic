@@ -921,7 +921,7 @@ were re-read on 2026-12-19 and match `a9f9b6b`.
 The fenced text below is ready for the owner to post on ReactOS Jira after the checks listed outside it.
 The short message at the start of `Description` is left as a marked placeholder:
 the owner writes it in their own words,
-and the facts it must carry are listed below the fence.
+and the facts it must carry are listed after this fence.
 Everything else in the description is AI-written and sits inside one `{quote}` block whose first line labels it AI-generated,
 as [CONTRIBUTING.md][policy-ai] requires of AI text in an issue.
 The text is Jira wiki markup,

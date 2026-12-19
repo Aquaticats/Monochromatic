@@ -551,6 +551,15 @@ The dedicated fixture asserts one diagnostic owned by each rule,
 projected unresolved capability excluded from the mutation rule,
 and one shared evidence computation across four distinct rule contexts.
 
+## Test-only workspace dependencies
+
+The unit tests read sources of sibling packages by path,
+so the manifest declares those packages as workspace dependencies for Pants to carry them:
+
+- `@monochromatic-dev/pi-plugin-statusline` carries `usage-warning.ts` for `effect-summaries.unit.test.ts`;
+- `@monochromatic-dev/test-fixture-effect-subject-toml-edit` carries its effect-subject sources;
+- `@monochromatic-dev/test-fixture-oxlint-no-restricted-syntax` carries the fixture sources the semantic tests read.
+
 ## Verification
 
 Package acceptance includes:

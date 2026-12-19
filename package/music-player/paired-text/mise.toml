@@ -18,6 +18,9 @@ run = "cargo fmt --all"
 description = "Check the package task definitions"
 run = "tsc --ignoreConfig --noEmit --strict --module nodenext --target esnext --allowImportingTsExtensions --types node task.ts"
 
+[tasks."buildAndLint:types"]
+extends = "buildAndLint:types"
+
 [tasks."format:adapters"]
 description = "Format the native adapters and their Slint window checks"
 run = "rustfmt --edition 2024 ../android-app/rust/src/heading_jni.rs ../desktop-app/src/ui_deck_heading.rs ../desktop-app/src/ui_deck_heading_render_tests.rs"

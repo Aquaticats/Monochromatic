@@ -39,6 +39,9 @@ Implementation plan and status:
    grammar-complete generators with an independent string escaper,
    structure-aware corruption mutators,
    and the committed-fixture and live-repository corpus loader.
+   The committed fixtures live in the workspace package
+   `@monochromatic-dev/test-fixture-toml-edit`,
+   declared as a workspace dependency so Pants carries them into the test sandbox.
 - `src/equality.ts`:
    the semantic-equality oracle over the parser's static-value projection.
 - `src/*.property.unit.test.ts`:

@@ -811,7 +811,7 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    No Jira bot or trust-list workflow was found.
 5. Re-run duplicate,
    work-in-progress and trust-system searches on the day:
-   **run on 2026-12-19** with the queries written in the section above;
+   **run on 2026-12-19** with the queries written in "Duplicate and work-in-progress search";
    CORE-20869 remains Untriaged and unassigned,
    the cited source still exists on the default branch at `d352c31`,
    and the trust search found no match.

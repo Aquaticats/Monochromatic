@@ -14,6 +14,7 @@ extends = "format:oxlint"
 description = "Run unit tests in the checkout, where the container start sites ledger can read every tracked file through Git"
 shell = "node --input-type=module-typescript -e"
 run = """
+{{vars.refuse_forwarded_words_without_usage}}
 const { execFileSync, spawn } = await import('node:child_process')
 const { once } = await import('node:events')
 const { glob } = await import('node:fs/promises')
@@ -27,4 +28,5 @@ for (const file of files) {
   if (code !== 0) failed = true
 }
 if (failed) process.exitCode = 1
+{{vars.forwarded_arguments_marker}}
 """
