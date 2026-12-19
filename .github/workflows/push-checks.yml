@@ -802,8 +802,11 @@ jobs:
       - name: Fetch the crates the rust-cli-fy fixtures resolve
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}
         continue-on-error: true
-# The suite resolves its disposable crates with Cargo offline, so the registry packages its Tokio fixtures name are fetched before the suite starts.
-        run: cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
+# The suite resolves its disposable crates and fs-id dependency crates with Cargo offline,
+# so both manifests are fetched before the suite starts.
+        run: |
+          cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml
+          cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml
       - name: Run the rust-cli-fy test suite
         id: rust-cli-fy
         if: ${{ !cancelled() && needs.quick.outputs.check-rust-cli-fy-runs == 'true' }}

@@ -1409,7 +1409,7 @@ await describe({
           },
         },),
         it({
-          name: 'fetches the crates the rust-cli-fy fixtures resolve and runs the suite after the repository tools are installed',
+          name: 'fetches the rust-cli-fy fixture crates and the fs-id locked crates before the suite starts',
           fn: async () => {
             /**
              The heavy Linux job's steps, in the order the runner runs them.
@@ -1431,8 +1431,12 @@ await describe({
             expect(suiteAt,).toBeGreaterThan(fetchAt,);
             expect(steps[fetchAt]?.fields.get('if',) ?? '',).toContain('needs.quick.outputs.check-rust-cli-fy-runs == \'true\'',);
             expect(steps[fetchAt]?.fields.get('continue-on-error',),).toBe('true',);
-            expect(steps[fetchAt]?.fields.get('run',),)
-              .toBe('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
+            /**
+             The fetch step's own lines.
+             */
+            const fetch = (steps[fetchAt]?.lines ?? []).join('\n',);
+            expect(fetch,).toContain('cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml',);
+            expect(fetch,).toContain('cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml',);
           },
         }),
       ],

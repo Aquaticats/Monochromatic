@@ -86,15 +86,18 @@ use support::{
 };
 
 /// What:
-///     Finds the real stable Cargo executable with `rustup which`,
+///     Finds the real stable Cargo executable when rustup reports an installed stable toolchain,
 ///     or prints why the control is skipped and answers `None`.
 /// Why:
 ///     A CI job installs only the locked nightly toolchain,
-///     while this control needs a real stable Cargo beside it to print its `-Z` refusal.
+///     and current rustup installs stable on demand for `rustup which`,
+///     so the installed-toolchain list is read before asking for the path.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function stableCargoIfAvailable(): string | undefined {
+///   const list = spawnSync('rustup', ['toolchain', 'list']);
+///   if (list.error || list.status !== 0 || !installedStableToolchain(list.stdout)) { console.error(`skipping the nightly-Cargo refusal control: ${reason}`); return undefined; }
 ///   const result = spawnSync('rustup', ['which', '--toolchain', 'stable', 'cargo']);
 ///   if (result.error || result.status !== 0) { console.error(`skipping the nightly-Cargo refusal control: ${reason}`); return undefined; }
 ///   return result.stdout.trim();
@@ -104,6 +107,42 @@ use support::{
 fn stable_cargo_if_available() -> Option<PathBuf> {
     // What:     `match` picks the arm whose pattern fits the value; `Ok(output)` carries a started program's `Output` and `Err(error)` a start failure.
     // Why:      A runner without `rustup` skips this control with a printed reason instead of panicking.
+    //
+    // In TS you'd write (pseudocode):
+    // ```ts
+    // let listOutput: SpawnSyncReturns<string>;
+    // try { listOutput = spawnSync('rustup', ['toolchain', 'list'], { encoding: 'utf8' }); }
+    // catch (error) { console.error(`skipping the nightly-Cargo refusal control: ${error}`); return undefined; }
+    // ```
+    let list_output: Output = match Command::new("rustup").args(["toolchain", "list"]).output() {
+        Ok(output) => output,
+        Err(error) => {
+            eprintln!(
+                "skipping the nightly-Cargo refusal control: rustup could not be started: {error}"
+            );
+            return None;
+        }
+    };
+    if !list_output.status.success() {
+        eprintln!(
+            "skipping the nightly-Cargo refusal control: rustup toolchain list failed: {}",
+            String::from_utf8_lossy(&list_output.stderr).trim()
+        );
+        return None;
+    }
+    // `list_text` holds rustup's installed-toolchain listing.
+    let list_text: String = String::from_utf8_lossy(&list_output.stdout).into_owned();
+    // `stable_installed` is true when an installed toolchain has the stable channel name.
+    let stable_installed: bool = list_text.lines().any(|line| {
+        let name: &str = line.split_whitespace().next().unwrap_or("");
+        return name == "stable" || name.starts_with("stable-");
+    });
+    if !stable_installed {
+        eprintln!("skipping the nightly-Cargo refusal control: no stable toolchain is installed");
+        return None;
+    }
+    // What:     `match` picks the arm whose pattern fits the value; `Ok(output)` carries a started program's `Output` and `Err(error)` a start failure.
+    // Why:      The installed-toolchain listing said stable exists, so asking for its Cargo path installs nothing.
     //
     // In TS you'd write (pseudocode):
     // ```ts
@@ -172,7 +211,7 @@ fn stable_cargo_if_available() -> Option<PathBuf> {
     // ```ts
     // return PathBuf::from(trimmed);
     // ```
-    Some(PathBuf::from(trimmed))
+    return Some(PathBuf::from(trimmed));
 }
 
 /// What:

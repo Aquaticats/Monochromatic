@@ -479,27 +479,30 @@ pub(crate) struct TimedOutRun {
 }
 
 /// What:
-///     `clear_inherited_target_directory` removes `CARGO_TARGET_DIR` from one child command's environment.
+///     `clear_inherited_target_directory` removes `CARGO_TARGET_DIR` and `CARGO_BUILD_TARGET_DIR` from one child command's environment.
 /// Why:
-///     Each fixture crate keeps its generated entry and binary under its own `target` folder,
-///     and an inherited target folder would move them somewhere the test's assertions do not look.
+///     Each affected fixture crate keeps its generated entry and binary under its own `target` folder,
+///     and either inherited target variable would move them somewhere the test's assertions do not look.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function clearInheritedTargetDirectory(command: ChildProcess): void {
 ///   delete command.env.CARGO_TARGET_DIR;
+///   delete command.env.CARGO_BUILD_TARGET_DIR;
 /// }
 /// ```
 pub(crate) fn clear_inherited_target_directory(command: &mut Command) {
     // What:     `&mut Command` is a mutable borrow (a borrowed value the callee may change, sibling: `&Command` read-only); `.env_remove` removes one variable from the child's environment.
     // Why:      The fixture's own target folder is what the assertions name,
-    //           so a target directory inherited from the test runner must not reach the tool.
+    //           so either target directory inherited from the test runner must not reach the tool.
     //
     // In TS you'd write (pseudocode):
     // ```ts
     // command.env.CARGO_TARGET_DIR = undefined;
+    // command.env.CARGO_BUILD_TARGET_DIR = undefined;
     // ```
     command.env_remove("CARGO_TARGET_DIR");
+    command.env_remove("CARGO_BUILD_TARGET_DIR");
 }
 
 /// What:
@@ -620,9 +623,6 @@ pub(crate) fn run_tool_with_timeout_group(
         .env("CARGO_NET_OFFLINE", "true")
         .stdout(Stdio::piped())
         .stderr(Stdio::piped());
-    // What: remove an inherited target folder so the fixture keeps its own.
-    // Why: the generated entry and binary are looked up under the fixture's own `target` folder.
-    clear_inherited_target_directory(&mut command);
     // `process_group(0)` puts the tool and the generated program it starts in one killable process group.
     #[cfg(unix)]
     {
@@ -737,7 +737,7 @@ pub(crate) fn run_tool_with_environment(
         .current_dir(cwd)
         .args(arguments)
         .env("CARGO_NET_OFFLINE", "true");
-    // What: remove an inherited target folder before the caller's own overrides apply.
+    // What: remove inherited target folders before the caller's own overrides apply.
     // Why: the fixture's assertions look under its own `target` folder.
     clear_inherited_target_directory(&mut command);
     for (name, value) in environment {

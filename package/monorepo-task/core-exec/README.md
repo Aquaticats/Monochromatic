@@ -1286,6 +1286,8 @@ no reviewer from another vendor has read it.
   each with its own record step.
   The `rust-cli-fy` check fetches the registry crates its disposable fixtures resolve
   with `cargo fetch --manifest-path package/fy/cli-rust/tests/runner-registry-prefetch/Cargo.toml`
+  and the locked crates its fs-id calls need
+  with `cargo fetch --locked --manifest-path package/fs-id/core-rust/Cargo.toml`
   and then runs `//package/fy/cli-rust:test` as its own step.
   The Oxlint package check is its own job,
   `oxlint-packages`,
@@ -2395,17 +2397,3 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
-
-
-## Lint suppressions for the unit-test discovery and Oxlint config helpers
-
-and  are scripts
-run directly by  from generated Pants target bodies.
-They use synchronous
-filesystem calls for the short repository-root and staleness checks,
-one-pass parsing,
-and named local values beside their code.
-Their scoped oxlint disable
-directives name the rules and the reason at the top of each file;
-the type check
-and tests run without those directives.
