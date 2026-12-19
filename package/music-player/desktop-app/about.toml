@@ -63,14 +63,3 @@ ignore-dev-dependencies = true
 # The unpublished crates of this repository (music-player and truepeak-core) carry the project's own license, which
 # the notices task prints first from the repository's LICENSE and LICENSES/ files.
 private = { ignore = true }
-
-# cfg_block (through turso_core) names no SPDX expression, only `license-file = "LICENSE"`, and that file is the
-# Apache License 2.0 short notice with the copyright line "Copyright 2022 Trevor Gross". The checksum is the SHA-256 of
-# that file in cfg_block 0.1.1; if a later release changes the file, cargo-about stops until this is reviewed again.
-[cfg_block.clarify]
-license = "Apache-2.0"
-
-[[cfg_block.clarify.files]]
-path = "LICENSE"
-license = "Apache-2.0"
-checksum = "408bbc4d10bdf74d8c9b74b64ea4910603257e24133da18edc4d16198e3b4010"

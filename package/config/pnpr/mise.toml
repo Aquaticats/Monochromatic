@@ -71,6 +71,7 @@ run = "node src/publish-missing-versions.ts --dry-run"
 
 [tasks."build:image"]
 description = "Build the pnpr registry image locally with bounded podman resources (2 GiB memory, 2 CPUs)"
+env = { TMPDIR = "/dev/shm" }
 run = "node src/build-image.ts"
 
 [tasks."start:image"]

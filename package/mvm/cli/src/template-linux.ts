@@ -15,9 +15,9 @@ import {
 } from './cloud-init.ts';
 import {
   DEFAULT_DISK_SIZE,
-  IMAGES_DIR,
   VMS_DIR,
 } from './config.ts';
+import { newDatedTemplatePath, } from './fixed-image-templates.ts';
 import { ensureImage, } from './image.ts';
 import type { LinuxImageSpec, } from './registry.ts';
 import { qemuImg, } from './qemu-img.ts';
@@ -78,15 +78,12 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
     l,
   },);
   /**
-   Final on-disk path for the baked template qcow2; written after the overlay is flattened.
+   Final on-disk path for the new dated baked template qcow2; written after the overlay is flattened.
    */
-  const templatePath = join(
-    IMAGES_DIR,
-    spec.templateFileName,
-  );
+  const templatePath = await newDatedTemplatePath({ spec, },);
 
   rl.info(
-    `creating template ${spec.templateFileName} with qemu-guest-agent pre-installed...`,
+    `creating template ${templatePath} with qemu-guest-agent pre-installed...`,
   );
 
   /**
@@ -167,6 +164,7 @@ export async function ensureLinuxTemplate(spec: LinuxImageSpec,): Promise<string
   rl.info('converting overlay to standalone template image...',);
   await writeCacheFileIntoPlace({
     destPath: templatePath,
+    replace: false,
     write: async function convertTemplate(temporaryPath,) {
       await qemuImg({
         args: [

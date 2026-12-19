@@ -191,6 +191,7 @@ export {
   guestAllocation,
   guestOfImage,
   type GuestAllocation,
+  reactosMemoryNotes,
 } from './guest-allocation.ts';
 /**
  The local backend's size listing, exposed for built-artifact verification.
@@ -275,6 +276,7 @@ export {
   DEFAULT_VCPUS,
   IMAGES_DIR,
   MEBIBYTES_PER_GIBIBYTE,
+  REACTOS_MEMORY_MIB,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
 } from './config.ts';
@@ -290,6 +292,7 @@ export { domainXml, } from './domain-xml.ts';
 export * from './exec.ts';
 export * from './file-transfer-route.ts';
 export * from './file-transfer.ts';
+export * from './fixed-image-templates.ts';
 /**
  Download progress display, exposed for built-artifact verification of the
  poller's end when a stream fails.
@@ -338,6 +341,7 @@ export * from './reactos-image-files.ts';
 export * from './reactos-template-removal.ts';
 export * from './machine-disks-and-their-backing-files.ts';
 export * from './screen-mode.ts';
+export * from './reactos-device-slots.ts';
 export { parser, } from './index-parsers.ts';
 export * from './screenshot.ts';
 export {
@@ -376,6 +380,22 @@ export { userCacheHome, } from './user-cache-home.ts';
 export * from './path-exists.ts';
 export * from './registry.ts';
 export * from './run.ts';
+/**
+ Credential names read from the encrypted store, exposed for built-artifact
+ verification.
+
+ @internal
+ */
+export {
+  type CredentialStoreReader,
+  CREDENTIAL_NAMES_BY_BACKEND,
+  credentialStoreFailureText,
+  credentialValueOf,
+  forgetStoredCredentials,
+  loadBackendCredentials,
+  NO_CREDENTIAL_STORE_FAILURE,
+  NO_CREDENTIAL_VALUE,
+} from './backend/credentials-from-the-store.ts';
 export * from './session-daemon.ts';
 export * from './session-daemon-fallback.ts';
 export * from './session-daemon-memory.ts';

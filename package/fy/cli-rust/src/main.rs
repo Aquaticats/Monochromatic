@@ -1,0 +1,216 @@
+//! What:
+//!     Calls a function of a local Rust library crate from the command line.
+//! Why:
+//!     It is the Rust counterpart of `cli-fy`:
+//!     a call compiles a small Cargo script that names the crate and function,
+//!     runs it,
+//!     and prints the result or error.
+//!
+//! Files in this folder,
+//! each using only files listed before it:
+//!
+//! - `error.rs`:
+//!   the one failure type carrying a message to standard error.
+//! - `cli.rs`:
+//!   the command line and clap's derive declaration.
+//! - `function_path.rs`:
+//!   checks function paths before they enter generated Rust source.
+//! - `toml_string.rs`:
+//!   escapes paths for TOML strings in the manifest and Cargo config value.
+//! - `crate_target.rs`:
+//!   finds the crate and reads its library target and directories from Cargo metadata.
+//! - `generated_program.rs`:
+//!   renders the Cargo script from its template.
+//! - `lockfile_policy.rs`:
+//!   parses Cargo.lock files and checks generated dependency versions against the crate's lock.
+//! - `entry_files.rs`:
+//!   names the entry files under the crate target and writes and locks them.
+//! - `run_program.rs`:
+//!   names the built binary,
+//!   starts it,
+//!   and explains Cargo build failures.
+//! - `run_call.rs`:
+//!   runs one call from lookup through the build to the built program's exit status.
+//! - `main.rs`:
+//!   parses options and prints a tool failure before returning its exit status.
+//!
+//! In TS you'd write (pseudocode):
+//! ```ts
+//! // rust-cli-fy.ts: parse the command line, then run one call.
+//! ```
+
+/// What:
+///     The command line struct and clap's `Parser` trait.
+/// Why:
+///     `Cli::parse` reads the process arguments and handles help,
+///     version and usage errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Cli } from './cli.ts';
+/// ```
+mod cli;
+/// What:
+///     Finds the called crate through Cargo metadata.
+/// Why:
+///     The library target name can differ from the package name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { locateCrate } from './crate_target.ts';
+/// ```
+mod crate_target;
+/// What:
+///     Creates,
+///     locks and writes the entry files under the crate's target directory.
+/// Why:
+///     Generated source and copied locks live next to the crate's own build output.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { entryPaths } from './entry_files.ts';
+/// ```
+mod entry_files;
+/// What:
+///     The failure type every step returns.
+/// Why:
+///     The entry point prints one error line with the program name.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { CliError } from './error.ts';
+/// ```
+mod error;
+/// What:
+///     Validates a function path as identifier segments joined by `::`.
+/// Why:
+///     The validated path becomes Rust source in the generated call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { validateFunctionPath } from './function_path.ts';
+/// ```
+mod function_path;
+/// What:
+///     Renders the generated Cargo script.
+/// Why:
+///     The script holds the argument adapter,
+///     output choice and library call.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { renderGeneratedProgram } from './generated_program.ts';
+/// ```
+mod generated_program;
+/// What:
+///     Checks the generated Cargo.lock against the called crate's lock.
+/// Why:
+///     Generated resolution may add the script root but no other version.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { verifyGeneratedLockMatchesSource } from './lockfile_policy.ts';
+/// ```
+mod lockfile_policy;
+/// What:
+///     Runs one call end to end.
+/// Why:
+///     The entry point stays short and only prints tool errors.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCall } from './run_call.ts';
+/// ```
+mod run_call;
+/// What:
+///     Names the generated binary,
+///     starts it while holding its entry lock,
+///     and explains build failures.
+/// Why:
+///     Starting the program and translating Cargo failures sit beside the call runner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runGeneratedBinary } from './run_program.ts';
+/// ```
+mod run_program;
+/// What:
+///     Escapes paths for TOML strings.
+/// Why:
+///     Paths enter the generated manifest and Cargo's config override.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { escapeTomlString } from './toml_string.ts';
+/// ```
+mod toml_string;
+
+/// What:
+///     The parsed command line.
+/// Why:
+///     `run_call` reads the crate,
+///     function,
+///     words and release choice from it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type Cli } from './cli.ts';
+/// ```
+use crate::cli::Cli;
+/// What:
+///     `run_call` executes one call and returns the status to hand to the shell.
+/// Why:
+///     `main` only prints tool errors and exits with that status.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { runCall } from './run_call.ts';
+/// ```
+use crate::run_call::run_call;
+/// What:
+///     `Parser` is the trait behind `Cli::parse()`.
+/// Why:
+///     Parsing,
+///     help,
+///     version and usage errors come from clap's declaration.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { parseArgs } from 'node:util';
+/// ```
+use clap::Parser;
+/// What:
+///     `ExitCode` is the status a program returns to the operating system.
+/// Why:
+///     A called function's failure or a tool failure makes the command end nonzero.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // process.exitCode = code
+/// ```
+use std::process::ExitCode;
+
+/// What:
+///     Parses the command line and runs one call.
+/// Why:
+///     Returning `ExitCode` keeps both the tool's and the called program's status visible to a script.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function main(): number {
+///   const cli = parseCli(process.argv.slice(2));
+///   return runCall(cli);
+/// }
+/// ```
+fn main() -> ExitCode {
+    // `Cli::parse` prints help or usage errors and ends the program for those cases.
+    let cli: Cli = Cli::parse();
+    // `match` separates a returned status from a tool failure message.
+    match run_call(cli) {
+        Ok(code) => return code,
+        Err(error) => {
+            eprintln!("rust-cli-fy: {error}");
+            return ExitCode::FAILURE;
+        }
+    }
+}

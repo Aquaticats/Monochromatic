@@ -14,6 +14,12 @@ import {
   DATA_DIR,
   VM_PREFIX,
 } from '../../config.ts';
+import {
+  credentialStoreFailureText,
+  credentialValueOf,
+  NO_CREDENTIAL_STORE_FAILURE,
+  NO_CREDENTIAL_VALUE,
+} from '../credentials-from-the-store.ts';
 
 //region Token
 
@@ -38,10 +44,18 @@ export function requireToken(): string {
   /**
    Raw token from the environment; validated for presence before return.
    */
-  const token = process.env[HCLOUD_TOKEN_ENV];
-  if ((token === undefined) || (token === '')) {
+  const token = credentialValueOf({ name: HCLOUD_TOKEN_ENV, },);
+  if (token === NO_CREDENTIAL_VALUE) {
+    /**
+     Why the encrypted store could not supply a fill-in, when it was tried and failed.
+     */
+    const storeNote = credentialStoreFailureText({ kind: 'hetzner', },);
     throw new Error(
-      `${HCLOUD_TOKEN_ENV} is required for the hetzner backend. Create a token in the Hetzner Cloud Console and export it.`,
+      `${HCLOUD_TOKEN_ENV} is required for the hetzner backend. Create a token in the Hetzner Cloud Console and export it.${
+        storeNote === NO_CREDENTIAL_STORE_FAILURE
+          ? ''
+          : ` The encrypted store could not supply it: ${storeNote}`
+      }`,
     );
   }
   return token;

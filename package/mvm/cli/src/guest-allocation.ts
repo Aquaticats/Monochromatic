@@ -18,6 +18,7 @@ import {
   DEFAULT_VCPUS,
   MEBIBYTES_PER_GIBIBYTE,
   REACTOS_DISK_SIZE,
+  REACTOS_MEMORY_MIB,
   WINDOWS_DISK_SIZE,
 } from './config.ts';
 import type { ReadonlyDeep, } from 'type-fest';
@@ -109,6 +110,15 @@ const DISK_SIZE_OF_FAMILY: Readonly<Record<OsFamily, string>> = {
 };
 
 /**
+ The memory each family's guest gets when its create names none.
+ */
+const DEFAULT_MEMORY_MIB_OF_FAMILY: Readonly<Record<OsFamily, number>> = {
+  linux: DEFAULT_MEMORY_MIB,
+  reactos: REACTOS_MEMORY_MIB,
+  windows: DEFAULT_MEMORY_MIB,
+};
+
+/**
  Reads what a guest of this image is allocated for the numbers a caller asked for.
  
  @param guest - the image's own family, which decides the disk a Windows guest needs
@@ -135,9 +145,39 @@ export function guestAllocation({
 },): GuestAllocation {
   return {
     diskSize: diskSizeOf(guest.osFamily,),
-    memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
+    memoryMiB: (memoryGiB === undefined) ? DEFAULT_MEMORY_MIB_OF_FAMILY[guest.osFamily] : (memoryGiB * MEBIBYTES_PER_GIBIBYTE),
     vcpus: vcpus ?? DEFAULT_VCPUS,
   };
+}
+
+/**
+ What a create says about a ReactOS guest's memory: nothing at
+ `REACTOS_MEMORY_MIB` or less, and that its network and USB devices will not
+ work above it, because ReactOS then hands them buffers above 4 GiB.
+
+ @param allocation - what the guest is allocated
+
+ @param osFamily - the guest's family
+
+ @returns the sentences to print, none for another family or a small enough guest
+
+ @example
+ ```ts
+ reactosMemoryNotes({ allocation: { diskSize: '20G', memoryMiB: 8_192, vcpus: 4 }, osFamily: 'reactos' }); // => ['this ReactOS guest has 8192 MiB, ...']
+ ```
+ */
+export function reactosMemoryNotes({
+  allocation,
+  osFamily,
+}: {
+  readonly allocation: GuestAllocation;
+  readonly osFamily: OsFamily;
+},): readonly string[] {
+  if ((osFamily !== 'reactos') || (allocation.memoryMiB <= REACTOS_MEMORY_MIB))
+    return [];
+  return [
+    `this ReactOS guest has ${String(allocation.memoryMiB,)} MiB, so its network and USB devices will not work: above ${String(REACTOS_MEMORY_MIB,)} MiB ReactOS hands them buffers above 4 GiB they cannot reach (doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md); make it without --memory, or with --memory 3 or less, for a working network`,
+  ];
 }
 
 /**
