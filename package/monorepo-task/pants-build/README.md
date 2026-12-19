@@ -36,7 +36,10 @@ The built command is `dist/final/node/generate.mjs` (`pants-build`).
 
 The compare command runs every task the generator emits for one package or the
 root through `task-run` and through Pants on the same commit,
-each runner in its own fresh clone copy of `HEAD`:
+each runner in its own fresh clone copy of a source snapshot made once before
+the comparison starts,
+so commits landing in the source checkout while it runs
+never reach the copies or appear as differences:
 
 ```sh
 # compares every emitted task of one package
@@ -231,6 +234,13 @@ only one copy is `real`.
 comparison;
 real differences and status differences do.
 The per-arm logs go to `--log-dir` when given.
+While it runs,
+the command prints one `progress <scope>: starting <spec>` line before
+it prepares each task's fresh copies and one `progress <scope>: ...` line when
+that task ends,
+then the final report,
+so a long comparison shows where it stands
+and a stopped run names the last task it started.
 
 ## What a target carries
 
@@ -316,6 +326,8 @@ The per-arm logs go to `--log-dir` when given.
   in the sandbox and receives both the named build target and `:build_outputs`,
   so it reads the built files without writing into the checkout.
   A task that depends on another package's build task,
+  on its own build task when some build task of its package depends on another
+  package's build task (whose generated files may land outside `dist`),
   or a sequence whose run array starts a build,
   still runs in the workspace,
   with session scope when its package declares that placement or when any
@@ -418,6 +430,37 @@ The per-arm logs go to `--log-dir` when given.
   watch tasks get a notice saying the timeout ends them,
   with a one-day default
   timeout unless the task sets its own.
+
+### Tasks that launch a desktop terminal through a library
+
+`package/pi-plugin/ask-user-question`'s `verify:terminal` and
+`verify:terminal:run`
+launch the default terminal through `@monochromatic-dev/terminal-exec-cli`,
+whose source and the task body name no display variable and no terminal binary.
+The generator therefore emits `verify:terminal.run` as a sandbox target whose
+`extra_env_vars` holds only the standard names and the `MISE_*` entries.
+On a desktop the `task-run` arm inherits `WAYLAND_DISPLAY`,
+`DISPLAY`,
+`XDG_RUNTIME_DIR`,
+`DBUS_SESSION_BUS_ADDRESS`,
+`XDG_SESSION_TYPE` and `XDG_CURRENT_DESKTOP`;
+the terminal opens and the answer helper connects.
+The Pants arm strips those variables:
+the terminal exits before the helper
+connects,
+`requestExternalAnswer` waits for an answer that never comes,
+and the target's `timeout=900` ends the task with exit status 124.
+In a container with no desktop both arms fail fast or both time out,
+so the comparison matches there while a desktop run differs.
+
+Declaring `binaries: ["odytty"]` under `pants.tasks` makes the target a host
+tool in the workspace,
+adds the system binary,
+and copies the six host session variables,
+because a declared display terminal marks the task as a Wayland task in
+`package/monorepo-task/pants-build/src/plan.ts`.
+`package/pi-plugin/ask-user-question` declares `odytty` for `verify:terminal`
+and `verify:terminal:run`.
 
 ## Which generated files are committed
 
@@ -1100,6 +1143,9 @@ written by the round of 2026-12-17 and updated by the wave 2 round of 2026-12-18
 the comparison probe,
 mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
+and the runner comparison progress,
+snapshot and terminal diagnosis round of
+2026-12-18,
 the task-comment host-scan round of 2026-12-18,
 the browser batch round of 2026-12-18,
 the host service install packages round of 2026-12-18,
