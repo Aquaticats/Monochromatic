@@ -1093,7 +1093,7 @@ function packageScriptPathsOf({
       ?.path
       ?? '';
     /**
-     Script path normalized for package-relative collection.
+     Script path normalized for the repository package.
      */
     let path = rawPath.replaceAll(
       '{{config_root}}/',
@@ -1120,7 +1120,7 @@ function packageScriptPathsOf({
       ?.path
       ?? '';
     /**
-     Script path normalized for package-relative collection.
+     Script path from the execFileSync call, normalized for the repository package.
      */
     let path = rawPath.replaceAll(
       '{{config_root}}/',
