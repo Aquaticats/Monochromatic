@@ -10,7 +10,8 @@ The coordinating session checked it on 2026-12-19 and corrected the stop address
 the run had copied them from OCR text that read `8` as `B` or `E`.
 The stop was captured on 2026-12-19 in
 [run 50490287728](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50490287728);
-switching QEMU from KVM to TCG avoided it in
+after QEMU was switched from KVM to TCG,
+no job stopped at it in
 [run 50493259632](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50493259632)
 and [run 50494220833](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50494220833).
 
@@ -239,7 +240,10 @@ and the run does not prove every Intel KVM runner avoids the stop.
 
 - Running QEMU with KVM on the AMD EPYC 7763 GitHub runner:
   the 3 GiB control stops in `IoCreateFile`'s `PAGED_CODE` check before the desktop,
-  as recorded in run 50490287728 and the earlier runs 50486320835 and 50486330687.
+  as recorded with the runner CPU logged in run 50490287728;
+  the earlier runs 50484734105,
+  50486320835 and 50486330687 stopped at the same address before CPU logging was added,
+  so their runner CPU is unknown.
 - Treating the stop as a property of the guest CPU model alone:
   the local Ryzen 9 7950X KVM host presented the same `KF_AUTHENTICAMD` guest feature list and booted cleanly,
   so the guest CPU model and vendor bit alone do not explain it.
@@ -251,9 +255,10 @@ and the run does not prove every Intel KVM runner avoids the stop.
 ## Upstream filing decision
 
 No upstream filing is proposed.
-The stop was observed only on a nested AMD KVM GitHub runner,
-not on local AMD KVM,
-and no stack or source path identifies a ReactOS defect that a ReactOS fix could target.
+The one failing job that logged its runner CPU ran on a nested AMD KVM GitHub runner,
+the earlier failing jobs logged none,
+and local AMD KVM booted cleanly;
+no stack or source path identifies a ReactOS defect that a ReactOS fix could target.
 The reproduction repository records the runner workaround instead.
 
 ### Existing issue and duplicate search

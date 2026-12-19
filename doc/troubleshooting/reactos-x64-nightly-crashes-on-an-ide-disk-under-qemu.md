@@ -11,8 +11,9 @@ the GitHub Actions reproduction repository,
 run with QEMU TCG,
 passed its 3 GiB control boot and failed its 8 GiB IDE assertion in two runs on 2026-12-19,
 and its `patched-hal` job passed the 8 GiB IDE boot in both runs;
-the earlier KVM failures of the patched job and of an unpatched control boot were traced to a separate `ntoskrnl.exe` assertion at `IoCreateFile`'s `PAGED_CODE` check,
-captured with a serial debug log and avoided by TCG
+the earlier KVM failures of patched jobs and unpatched control boots stopped at the address of a separate `ntoskrnl.exe` assertion at `IoCreateFile`'s `PAGED_CODE` check,
+identified from a serial debug log,
+and no job stopped at it under TCG
 ([the separate record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md));
 a minimal HAL patch was built as `halmp.dll` and booted in `mvm` guests at 3 and 8 GiB.
 Open:
@@ -581,9 +582,10 @@ both jobs produced the expected result in two runs on 2026-12-19:
   the `patched-hal` job on an AMD EPYC 9V74 runner with `kvm_amd` loaded reached the desktop at 8 GiB under TCG.
 
 The earlier KVM runs had two `patched-hal` passes;
-three job failures hit a separate `ntoskrnl.exe` assertion (two patched jobs and one unpatched control):
+five job failures hit a separate `ntoskrnl.exe` assertion (two patched jobs and three unpatched controls):
 
-- [Run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105)'s `patched-hal` job passed on 2026-12-19.
+- [Run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105)'s `patched-hal` job passed on 2026-12-19,
+  and its unpatched job's 3 GiB control stopped at the same `ntoskrnl.exe` address `FFFFF8000047C44D`.
 - [Run 50486320835](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50486320835):
   the patched 8 GiB boot failed all three attempts,
   and the unpatched job's 3 GiB control failed all three attempts too,
@@ -768,9 +770,10 @@ The filer should check the live repository again on the day of posting.
    The patched 8 GiB `mvm` guest reached the desktop and its agent answered `ver`;
    the 3 GiB control kept `10.0.2.15`;
    the 8 GiB `mvm` guest still had no network adapter in `ipconfig`.
-   The two earlier KVM patched-job failures and the run 50490287728 control failure were the separate
+   The two earlier KVM patched-job failures and the three unpatched control failures stopped at the address of the separate
    `ntoskrnl.exe` assertion at `IoCreateFile`'s `PAGED_CODE` check,
-   captured in run 50490287728 and avoided by TCG
+   identified from the serial capture of run 50490287728;
+   no job stopped at it under TCG
    ([the separate record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)).
    The `mvm` guests,
    on a SATA disk,
@@ -870,7 +873,8 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    all six constraints hold,
    the reproduction passed its 3 GiB control and failed its 8 GiB step on `pciidex.sys` in two TCG runs,
    the `patched-hal` job passed both runs,
-   and the KVM `ntoskrnl.exe` assertion was identified and avoided with TCG
+   and the KVM `ntoskrnl.exe` assertion was identified and did not recur in the four TCG jobs,
+   only one of which ran on an AMD runner
    ([the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)).
    Risk to the poster:
    a public Jira comment is tied to the poster's account;
