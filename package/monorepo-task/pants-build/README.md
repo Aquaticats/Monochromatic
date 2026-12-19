@@ -140,6 +140,10 @@ so task-run's `bash -c <body> task-run` wrapper runs the task body and its
 inner commands hit their own stand-ins while a command without one cannot run.
 The handler records the caller's original `PATH` from the marker the shell shim
 sets.
+Because that bash is restricted,
+a body that changes directory,
+redirects output or names a command by path stops with an error instead of
+running.
 The `mise` shim runs a `mise run` task-run handover through the host mise with
 only the probe shims on `PATH` so the task body's own command reaches its
 stand-in,
@@ -835,6 +839,12 @@ workspace;
 with its path masked in `pants-compare.json`;
 the manual `run`,
 `run:dev` and `install` targets stay tagged manual.
+Its `--probe --only run:dev` probe records
+`mise watch -w src -r -- node src/index.ts` in both arms and differs in the
+environment names `FORBIDDEN_STRINGS_RULES`,
+`PNPM_CONFIG_STORE_DIR`,
+`SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+the root Mise variables the package manifest does not declare.
 
 The package cut over by the declared outputs mechanism for the design pages
 is committed too:
@@ -1419,13 +1429,17 @@ Its `BUILD` file is not committed.
 - `package/ssg/aquati.cat`:
   its 25 non-manual tasks matched with 0 mismatched and 8 manual targets were
   skipped,
-  and its `publish:*` targets are manual,
-  but `compare --probe` on the five manual publish targets had 5 probed and
-  5 mismatched:
-  task-run wraps each string body as `bash -c node publish/... task-run` where
-  Pants starts `node ...` directly,
-  and the arms differ in runner and ambient environment names;
-  the package also needs `pants-compare.json` masking `dist/pagefind/**`.
+  and its `publish:*` targets are manual.
+  `compare --probe --only 'publish:*'` on the five manual publish targets had
+  5 probed and 5 mismatched:
+  both arms record the same `node publish/<task>.ts` command,
+  and each differs in the environment names `FORBIDDEN_STRINGS_RULES`,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  `SLINT_EMIT_DEBUG_INFO` and `SLINT_ENABLE_EXPERIMENTAL_FEATURES`,
+  the four root Mise variables the package manifest does not declare and the
+  ancestor `node_modules/.bin` PATH entries task-run adds;
+  its `pants-compare.json` masks `dist/pagefind/**`.
 
 ## Why not file-enforcer
 
@@ -1507,7 +1521,8 @@ the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
 the rented-machine batch round of 2026-12-19,
-the defined-environment probe round of 2026-12-19
-and the configuration and catalog batch round of 2026-12-19;
+the defined-environment probe round of 2026-12-19,
+the configuration and catalog batch round of 2026-12-19
+and the probe shell and mise handover round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
