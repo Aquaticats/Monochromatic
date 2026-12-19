@@ -16,7 +16,7 @@ and can every program use the Rust one?
 ## Recommendation
 
 Delete the TypeScript package,
-and let its three CI checks run the Rust one.
+and let its CI checks run the Rust one.
 
 No program loses anything:
 none uses the TypeScript package.
@@ -25,7 +25,7 @@ so the first real caller still has to come.
 
 ## Who uses the TypeScript package
 
-Only its own tests and three CI checks:
+Only its own tests and these CI checks:
 `fs-id-linux`,
 `fs-id-macos` and `fs-id-windows` in `.github/workflows/push-checks.yml`.
 
@@ -51,8 +51,8 @@ WebAssembly would not,
 because the library starts programs and asks the kernel.
 No TypeScript program needs this today.
 
-Four places answer a question that sounds alike.
-None of them can switch as it stands:
+Other code answers a question that sounds alike.
+None of it can switch as it stands:
 
 - `package/repository-move/cli/src/filesystem-preflight.ts` (TypeScript)
   names a filesystem by UUID or by mount point,
@@ -80,7 +80,7 @@ The CI checks run `cargo test` and the `print_filesystem_identity` example of th
 
 - For:
   one implementation to keep right.
-  The FUSE defect below had to be fixed in one and avoided in the other.
+  The defect under "A defect found in the TypeScript package" had to be handled in both.
 - For:
   the Rust package's macOS and Windows code then runs on every change to it.
   No check runs it there today.
@@ -88,7 +88,24 @@ The CI checks run `cargo test` and the `print_filesystem_identity` example of th
   a future TypeScript caller has to start a program,
   or bring the package back from Git history.
 
-### Keep both
+### Keep both, held together by one shared list of examples
+
+`package/jsonc-edit` does this:
+its TypeScript and Rust packages read the same examples
+([decision](../decision/jsonc-edit-rust-foundation.md)).
+
+- For:
+  the two cannot drift apart in how they read and write text.
+- Against:
+  both defects of this port were in what the operating system answers,
+  which a list of examples does not reach.
+- Against:
+  `jsonc-edit` keeps its TypeScript package because TypeScript programs import it,
+  and so does `package/dependency-catalog`,
+  the other pair in this repository.
+  Nothing imports this one.
+
+### Keep both as they are
 
 - For:
   a TypeScript caller could start at once.
@@ -107,14 +124,15 @@ The CI checks run `cargo test` and the `print_filesystem_identity` example of th
   the program has to be built and shipped for each system before the first TypeScript caller exists.
 
 Ranking:
-delete > keep both > start the Rust program.
-Deleting beats keeping both because the second copy costs work and serves nobody.
-Keeping both beats starting the Rust program because it at least needs nothing new built and shipped.
+delete > keep both with shared examples > keep both as they are > start the Rust program.
+Deleting beats shared examples because the second copy costs work and serves nobody.
+Shared examples beat keeping both as they are because they at least catch one kind of drift.
+Keeping both as they are beats starting the Rust program because it needs nothing new built and shipped.
 
 ## What a deletion touches
 
 - `package/fs-id/core`.
-- The three checks in `.github/workflows/push-checks.yml` and
+- The `fs-id-*` checks in `.github/workflows/push-checks.yml` and
   `package/monorepo-task/core-exec/src/ci-push-checks-catalogue.data.ts`,
   with the tests beside the catalogue that name the old path.
 - Generated files:
@@ -127,13 +145,13 @@ Keeping both beats starting the Rust program because it at least needs nothing n
 ## What the port was checked against
 
 - Linux (this computer):
-  the built TypeScript and the Rust example print the same text for eight paths on ZFS,
+  the built TypeScript and the Rust example print the same text for paths on ZFS,
   vfat,
   FUSE,
   `/proc` and `/dev`.
 - macOS 27.2.1 on the M1:
   all tests pass,
-  and the Volume UUID and device numbers equal what `diskutil` and `stat` print.
+  and the built TypeScript and the Rust example print the same text for paths on both disks and for `/dev`.
   The run found one defect in the port:
   `/dev` has a negative device number there,
   which Rust printed as another number than `stat`.
@@ -145,7 +163,8 @@ Keeping both beats starting the Rust program because it at least needs nothing n
 
 Linux reports `f_fsid` zero for every FUSE mount,
 so a cloud drive,
-the document portal and gvfs all got the identity `f-fsid_0`.
+the document portal and gvfs all got the identity `f-fsid_0`
+([why](../troubleshooting/linux-statfs-gives-every-fuse-mount-the-filesystem-id-zero.md)).
 Both packages now use the device number there.
 The TypeScript fix is `fb8eaa89f27`.
 
