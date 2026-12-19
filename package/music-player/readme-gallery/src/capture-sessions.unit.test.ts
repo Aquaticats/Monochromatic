@@ -263,7 +263,7 @@ await describe({
         it({
           name: 'shows the two-pane library, expanded text controls and a wrapped heading',
           fn: async () => {
-            const shots = twoPaneSteps('two-pane')
+            const shots = twoPaneSteps()
               .filter(function isShot(step,): step is Extract<ReturnType<typeof twoPaneSteps>[number], { does: 'shot' }> {
                 return step.does === 'shot';
               },)

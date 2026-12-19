@@ -96,10 +96,7 @@ export {
   templateNoneSteps,
   twoPaneSteps,
 } from './capture-step-sessions.ts';
-export {
-  type CaptureStep,
-  seekClick,
-} from './capture-steps.ts';
+export type { CaptureStep, } from './capture-steps.ts';
 export {
   SHAPES,
   SHAPE_NAMES,

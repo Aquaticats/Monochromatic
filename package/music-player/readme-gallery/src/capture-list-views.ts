@@ -21,6 +21,8 @@ import type { AndroidViewName, } from './android/steps.ts';
  What one desktop view shows, in a sentence, so the list says what a reader is looking at.
  */
 export const VIEW_DESCRIPTIONS: Readonly<Record<ViewName, string>> = {
+  wrapped: 'the desktop deck with both names on two lines and their ends preserved',
+  'text-size': 'the text size controls expanded in the Appearance group',
   library: 'the two-pane library with a track playing, its rows carrying their lengths and true peaks',
   search: 'the Search page over a query that matches several invented titles and folders',
   'search-none': 'the Search page over a query that matches nothing, with the page\'s own status text',
@@ -106,6 +108,8 @@ export const ANDROID_VIEW_ORDER: readonly AndroidViewName[] = [
  */
 export const DESKTOP_VIEW_ORDER: readonly ViewName[] = [
   'library',
+  'wrapped',
+  'text-size',
   'menu',
   'hints',
   'search',

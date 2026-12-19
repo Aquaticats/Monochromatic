@@ -132,6 +132,19 @@ await describe({
           },
         },),
         it({
+          name: 'keeps the wide Licenses pane in both themes on the inner display',
+          fn: async () => {
+            const schemes = expectedAndroidImages()
+              .filter(function showsNotices(image,) {
+                return image.setup === 'fold-inner' && image.view === 'licenses';
+              },)
+              .map(function scheme(image,) {
+                return image.scheme;
+              },);
+            expect(schemes.toSorted(),).toEqual([...SCHEMES,].toSorted(),);
+          },
+        },),
+        it({
           name: 'opens the gallery library for every view but the two library states',
           fn: async () => {
             /**

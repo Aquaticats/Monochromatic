@@ -145,7 +145,7 @@ export function trackMessageSteps(): readonly CaptureStep[] {
 export function trashSteps(): readonly CaptureStep[] {
   return [
     ...playingSteps(),
-    ...seekSteps('two-pane',),
+    ...seekSteps(),
     {
       does: 'chord',
       ...REVEAL_PLAYING_CHORD,

@@ -21,16 +21,6 @@ import {
 } from './capture-steps.ts';
 
 /**
- The Settings rows the keyboard passes to reach the Licenses row: the two template rows, the Auto-play switch row, the
- four Text size stepper rows, the Reset text sizes row, and the Licenses row itself.
-
- Producer: `package/music-player/desktop-app/ui/settings.slint`, where `licenses-index` is `rows.length + 6` and the two
- templates make `rows.length` 2.
- */
-export const SETTINGS_ROWS_BEFORE_LICENSES = 8;
-
-
-/**
  The Search query that matches nothing in the invented library, for the page's own no-results state.
 
  It is made up: three letters no invented folder or title holds together, and the capture reads the page's status text
@@ -121,10 +111,10 @@ export function searchNoneSteps(): readonly CaptureStep[] {
 
 
 /**
- The steps of the Settings view and then the Licenses page: open Settings, shoot it, walk the list to its Licenses row,
- open the page, shoot it, and close both.
+ Text size sits directly before Licenses in the collapsed list.
+ End always reaches Licenses, including after the text controls are expanded.
 
- @returns the steps, in order
+ @returns steps for the default list, the expanded controls and the notices
 
  @example
  ```ts
@@ -132,18 +122,6 @@ export function searchNoneSteps(): readonly CaptureStep[] {
  ```
  */
 export function settingsAndLicensesSteps(): readonly CaptureStep[] {
-  /**
-   One press of Down per row between the first template and the Licenses row.
-   */
-  const walks: readonly CaptureStep[] = Array.from(
-    { length: SETTINGS_ROWS_BEFORE_LICENSES, },
-    function down(): CaptureStep {
-      return {
-        does: 'tap',
-        key: 'down',
-      };
-    },
-  );
   return [
     {
       does: 'chord',
@@ -161,7 +139,13 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       does: 'shot',
       view: 'settings',
     },
-    ...walks,
+    { does: 'tap', key: 'end', },
+    { does: 'tap', key: 'up', },
+    { does: 'tap', key: 'enter', },
+    { does: 'wait', ms: SETTINGS_SETTLE_MS, },
+    { does: 'shot', view: 'text-size', },
+    { does: 'tap', key: 'enter', },
+    { does: 'tap', key: 'end', },
     {
       does: 'tap',
       key: 'enter',

@@ -190,6 +190,8 @@ export const ACCENT_ROW = [
  */
 export const VIEWS = [
   'library',
+  'wrapped',
+  'text-size',
   'search',
   'settings',
   'licenses',
@@ -310,6 +312,7 @@ export const FILE_DETAILS_MARKER = 'file details shown';
 export const STATE_CONDITIONS = [
   'player-shown',
   'playing',
+  'minute-in',
   'paused',
   'search-open',
   'settings-shown',
@@ -373,6 +376,21 @@ function isPlayerState(candidate: UiState,): boolean {
  */
 function isPlayingState(candidate: UiState,): boolean {
   return candidate.playing;
+}
+
+/**
+ The Alt+Shift+Right step in the desktop player's ui_keys_actions.rs, in seconds.
+ */
+export const LONG_SEEK_SECONDS = 60;
+
+/**
+ Accept the seek only after the app reports playback at least a minute into the track.
+
+ @param candidate - snapshot from the player after the shortcut
+ @returns whether the deck can be captured
+ */
+function isMinuteIn(candidate: UiState,): boolean {
+  return candidate.playing && candidate.position >= LONG_SEEK_SECONDS;
 }
 
 /**
@@ -532,6 +550,7 @@ function isEmptyLibraryState(candidate: UiState,): boolean {
 const STATE_TESTS: Readonly<Record<StateCondition, (candidate: UiState) => boolean>> = {
   'player-shown': isPlayerState,
   playing: isPlayingState,
+  'minute-in': isMinuteIn,
   paused: isPausedState,
   'search-open': isSearchState,
   'settings-shown': isSettingsState,

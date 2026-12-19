@@ -23,9 +23,7 @@ import {
   SEEK_SETTLE_MS,
   TYPE_SETTLE_MS,
   type CaptureStep,
-  seekClick,
 } from './capture-steps.ts';
-import type { ShapeName, } from './window-shapes.ts';
 
 /**
  The steps that take the app from its first frame to a playing track, with the analysis finished so every row shows
@@ -34,6 +32,8 @@ import type { ShapeName, } from './window-shapes.ts';
  The wait on the log is the app's own finishing line, not a guess: without it the peak column and the deck's duration
  are still empty when the frame is shot.
 
+ @param query - unique search term for the track
+
  @returns the steps, in order
 
  @example
@@ -41,7 +41,7 @@ import type { ShapeName, } from './window-shapes.ts';
  playingSteps().at(0); // { does: 'waitForLog', marker: 'warming sweep finished' }
  ```
  */
-export function playingSteps(): readonly CaptureStep[] {
+export function playingSteps(query = PLAY_TRACK_QUERY,): readonly CaptureStep[] {
   return [
     {
       does: 'waitForLog',
@@ -61,7 +61,7 @@ export function playingSteps(): readonly CaptureStep[] {
     },
     {
       does: 'type',
-      text: PLAY_TRACK_QUERY,
+      text: query,
     },
     {
       does: 'wait',
@@ -88,31 +88,24 @@ export function playingSteps(): readonly CaptureStep[] {
 
 
 /**
- The steps that seek into the playing track and shoot the playing player.
+ Use the player's one-minute seek shortcut. The previous coordinate landed on Previous when modes wrapped.
 
- @param shape - the window shape, which decides where the seek bar is
-
- @returns the steps, in order
-
- @example
- ```ts
- seekSteps('narrow',);
- ```
+ @returns steps that check the new playback position before taking the picture
  */
-export function seekSteps(shape: ShapeName,): readonly CaptureStep[] {
-  /**
-   Where the seek bar is on this shape.
-   */
-  const seek = seekClick(shape,);
+export function seekSteps(): readonly CaptureStep[] {
   return [
     {
       does: 'wait',
       ms: PLAY_SETTLE_MS,
     },
     {
-      does: 'click',
-      x: seek.x,
-      y: seek.y,
+      does: 'chord',
+      mods: ['alt', 'shift',],
+      key: 'right',
+    },
+    {
+      does: 'waitForState',
+      condition: 'minute-in',
     },
     {
       does: 'wait',
