@@ -45,14 +45,14 @@ const OFFLINE_TARGETS: &[&str] = &[
     "//:chromapm.lock.check",
 ];
 
-/// One `adhoc_tool` target of a `BUILD` file.
+/// One `adhoc_tool` or `run_shell_command` target of a `BUILD` file.
 struct Target {
     /// The target address:
     /// `//:name` in the root file,
     /// `//package/path:name` in a package file.
     address: String,
-    /// The `args` line of the target,
-    /// holding the inline script text.
+    /// The target's body line,
+    /// holding the inline script text or the decoded forwarded arguments.
     body: String,
     /// The target addresses its `execution_dependencies` name,
     /// with local `:name` references resolved against its own file.
@@ -85,6 +85,50 @@ fn quoted_strings(line: &str) -> Vec<String> {
         .collect();
 }
 
+/// Decodes standard padded base64 text, answering no bytes when the text holds another character.
+fn decode_base64(text: &str) -> Option<Vec<u8>> {
+    let mut bytes: Vec<u8> = Vec::new();
+    let mut buffer: u32 = 0;
+    let mut bits: u32 = 0;
+    for byte in text.bytes() {
+        let value: u32 = match byte {
+            b'A'..=b'Z' => u32::from(byte - b'A'),
+            b'a'..=b'z' => u32::from(byte - b'a') + 26,
+            b'0'..=b'9' => u32::from(byte - b'0') + 52,
+            b'+' => 62,
+            b'/' => 63,
+            b'=' => break,
+            _ => return None,
+        };
+        buffer = (buffer << 6) | value;
+        bits += 6;
+        if bits >= 8 {
+            bits -= 8;
+            bytes.push(((buffer >> bits) & 0xFF) as u8);
+        }
+    }
+    return Some(bytes);
+}
+
+/// Decodes the base64 argument payloads a converted command passes after its helper script.
+fn decoded_forwarded_arguments(line: &str) -> String {
+    let Some((_, after_script)) = line.split_once("run-task-with-forwarded-arguments.ts ") else {
+        return String::new();
+    };
+    let mut decoded: String = String::new();
+    for token in after_script.split_whitespace() {
+        let trimmed: &str =
+            token.trim_matches(|character: char| matches!(character, '"' | ',' | '\\'));
+        if let Some(bytes) = decode_base64(trimmed)
+            && let Ok(text) = String::from_utf8(bytes)
+        {
+            decoded.push_str(&text);
+            decoded.push('\n');
+        }
+    }
+    return decoded;
+}
+
 /// Resolves one `execution_dependencies` entry against the file it stands in.
 /// `prefix` is `//` for the root file and `//package/path` for a package file.
 fn resolved_dependency(
@@ -100,7 +144,7 @@ fn resolved_dependency(
     return format!("{prefix}:{dependency}");
 }
 
-/// Reads every `adhoc_tool` target of one `BUILD` file.
+/// Reads every `adhoc_tool` and `run_shell_command` target of one `BUILD` file.
 /// `prefix` is `//` for the root file and `//package/path` for a package file.
 fn parse_build_targets(
     text: &str,
@@ -114,7 +158,7 @@ fn parse_build_targets(
     for line in text.lines() {
         let trimmed = line.trim();
         if !inside_target {
-            if trimmed == "adhoc_tool(" {
+            if trimmed == "adhoc_tool(" || trimmed == "run_shell_command(" {
                 inside_target = true;
                 name = None;
                 body.clear();
@@ -139,6 +183,8 @@ fn parse_build_targets(
             name = Some(rest[..end].to_string());
         } else if trimmed.starts_with("args=[") {
             body = trimmed.to_string();
+        } else if trimmed.starts_with("command=\"") {
+            body = format!("{trimmed}\n{}", decoded_forwarded_arguments(trimmed));
         } else if trimmed.starts_with("execution_dependencies=[") {
             for dependency in quoted_strings(trimmed) {
                 dependencies.push(resolved_dependency(prefix, &dependency));
@@ -375,7 +421,7 @@ adhoc_tool(
 )
 "##;
 
-/// The reader takes every `adhoc_tool` target with its body and resolved dependencies,
+/// The reader takes every target of both supported kinds with its body and resolved dependencies,
 /// and leaves other targets out.
 #[test]
 fn the_reader_reads_targets_with_their_bodies_and_dependencies() {
