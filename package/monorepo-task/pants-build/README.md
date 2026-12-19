@@ -229,6 +229,13 @@ The per-arm logs go to `--log-dir` when given.
 - Every `system_binary` target probes its candidate with `--version`,
   because Pants runs a candidate without arguments to test it and a tool that expects a subcommand
   exits non-zero.
+  A host program whose every probe invocation exits nonzero
+  (`dbus-monitor`,
+  `dbus-send`,
+  `gdbus`)
+  gets no `system_binary` target:
+  Pants skips every candidate whose probe fails,
+  and the workspace task finds the program on `PATH`.
 - Every target has `//:gitignore` in `execution_dependencies`.
   The root `BUILD`
   declares `files(name="gitignore", sources=[".gitignore"])`,
