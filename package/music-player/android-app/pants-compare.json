@@ -1,0 +1,7 @@
+{
+  "maskPaths": [
+    "package/music-player/android-app/.gradle/**",
+    "package/music-player/android-app/build/**",
+    "package/music-player/android-app/app/build/**"
+  ]
+}
