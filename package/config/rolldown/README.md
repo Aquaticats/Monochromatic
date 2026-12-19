@@ -133,7 +133,7 @@ and this package as a devDependency.
   (`bundle-import-resolution.ts`).
   The error names the importing file,
   the package that was not found,
-  and `mise exec -- pnpm install --offline --frozen-lockfile`,
+  and `pnpm install --offline --frozen-lockfile`,
   the command that links missing workspace packages.
   Imports externalized by `NODE_ALWAYS_EXTERNAL` or declared dependencies stay untouched.
   The check runs in a post `resolveId` hook and raises before output is generated,

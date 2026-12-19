@@ -8,12 +8,12 @@
 //!  The command therefore lives in a file of its own that both name,
 //!  rather than in either one,
 //!  so neither file uses the other to say one word.
-//!  A checkout keeps the `chromapm:*` tasks,
-//!  so the command names that task and nothing else.
+//!  A checkout keeps the root `//:chromapm.install` target,
+//!  so the command names that target and nothing else.
 //!
 //! In TS you'd write (pseudocode):
 //! ```ts
-//! export const MANUAL_COMMAND = 'mise run chromapm:install';
+//! export const MANUAL_COMMAND = 'pants --no-pantsd export-codegen //:chromapm.install';
 //! ```
 
 /// What:
@@ -29,6 +29,6 @@
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const MANUAL_COMMAND = "mise run chromapm:install";
+/// const MANUAL_COMMAND = "pants --no-pantsd export-codegen //:chromapm.install";
 /// ```
-pub const MANUAL_COMMAND: &str = "mise run chromapm:install";
+pub const MANUAL_COMMAND: &str = "pants --no-pantsd export-codegen //:chromapm.install";

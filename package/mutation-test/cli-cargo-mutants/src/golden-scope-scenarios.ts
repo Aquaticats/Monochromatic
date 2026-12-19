@@ -92,11 +92,11 @@ export function scopeScenarios(): readonly GoldenScenario[] {
     }),
     taskScenario({
       name: 'task-inline-list',
-      task: 'made-up:list',
+      task: 'made-up.list',
     }),
     taskScenario({
       name: 'task-after-report',
-      task: 'made-up:campaign',
+      task: 'made-up.campaign',
       environment: { MADE_UP_AFTER_REPORT: '1', },
     }),
   ];

@@ -364,7 +364,7 @@ fn the_install_program(
         return Some(found);
     }
     // What: the link this checkout exposes under its new or older `.cache` folder, joined onto the worktree.
-    // Why:  a search path that holds no program leaves the link `mise` puts first in the person's path,
+    // Why:  a search path that holds no program leaves the link this checkout exposes in its cache folder,
     //       and a worktree from an older commit has only the older folder name.
     // In TS: `const ownLink = theWorktreesLinkToTheProgram(destination)`
     if let Some(own_link) = the_worktrees_link_to_the_program(destination) {

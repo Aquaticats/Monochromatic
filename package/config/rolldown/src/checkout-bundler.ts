@@ -56,7 +56,8 @@ export function checkoutBundlerPlugin({ installedVersion, }: {
           + 'or install, so the built files would differ from what this checkout builds and a pipeline digest '
           + 'over them would name a build this checkout cannot reproduce. Put this checkout\'s '
           + 'node_modules/.bin ahead of every other checkout\'s on PATH, or run the build through this '
-          + 'checkout\'s mise task from a shell started in this checkout; a systemd unit started with '
+          + 'checkout\'s Pants build target (`pants --no-pantsd export-codegen //package/<path>:build`) '
+          + 'from a shell started in this checkout; a systemd unit started with '
           + '--setenv=PATH carries the launching shell\'s PATH, so name this checkout\'s node_modules/.bin '
           + 'first in it or leave the flag out. If this checkout\'s lockfile moved since its install, '
           + 'reinstall its dependencies so the installed bundler matches it.',
