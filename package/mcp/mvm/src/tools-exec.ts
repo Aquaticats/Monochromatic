@@ -11,8 +11,12 @@ import {
 import {
   NETWORK_MODES,
   isNetworkMode,
+  isScreenMode,
   networkNoneOnACloneMessage,
   type NetworkMode,
+  SCREEN_MODES,
+  screenOnACloneMessage,
+  type ScreenMode,
 } from '@monochromatic-dev/mvm-cli/ts';
 
 import {
@@ -43,11 +47,11 @@ export const execTool: ToolEntry = defineTool({
   name: 'exec_in_vm',
   entry: {
     description:
-      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows); the cloud backends (hetzner, ovh) run it in the remote login shell over SSH.',
+      'Runs a shell command inside a named VM and returns stdout, stderr, and exit code. libvirt uses the QEMU guest agent (bash for Linux, PowerShell for Windows, and for ReactOS a cmd.exe command file, so % follows command-file rules); the cloud backends (hetzner, ovh) run it in the remote login shell over SSH.',
     schema: strictArguments({
       name: requiredString('VM name to execute in',),
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner and ovh: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner and ovh: remote login shell)',
       ),
       backend: BACKEND_ARGUMENT,
     },),
@@ -95,11 +99,18 @@ export const runTool: ToolEntry = defineTool({
   name: 'run_in_vm',
   entry: {
     description:
-      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`. Runs on the selected backend.',
+      'Creates an ephemeral VM, runs a shell command inside it, then destroys the VM. Returns stdout, stderr, and exit code. `vcpus` and `memory` ask for floors on a fresh VM: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. `from` clones an existing VM instead, a clone keeps the source size, so `from` cannot be combined with either floor. `network` says what the ephemeral guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so the command inside it cannot reach a network; `none` is libvirt only, and refused beside `from`. `image` picks the fresh VM\'s image, as create_vm takes it, reactos included on libvirt; `screen` gives it a video card. Both are refused beside `from`. Runs on the selected backend.',
     schema: strictArguments({
       command: requiredString(
-        'Shell command to run inside the VM (libvirt: bash/PowerShell via guest agent; hetzner and ovh: remote login shell)',
+        'Shell command to run inside the VM (libvirt: bash, PowerShell or a ReactOS cmd.exe command file via guest agent; hetzner and ovh: remote login shell)',
       ),
+      image: optionalString(
+        'Image the fresh VM is made from, as create_vm takes it (e.g. ubuntu, the default, or reactos on libvirt); refused beside `from`, because a clone is a copy of its source',
+      ),
+      screen: optionalChoice({
+        description: 'Whether a fresh libvirt VM gets a video card: on (the default for windows and reactos) or off (the default for Linux); refused beside `from` and, when on, on the rented backends',
+        words: SCREEN_MODES,
+      }),
       from: optionalString(
         'Clone from this existing VM name instead of creating fresh. Use list_vms to see available names (e.g. "win-01", not "windows").',
       ),
@@ -140,6 +151,28 @@ export const runTool: ToolEntry = defineTool({
       const network: { readonly network?: NetworkMode; } = isNetworkMode(args.network,)
         ? { network: args.network, }
         : {};
+      /**
+       The image the call asked for, when it asked for one.
+       */
+      const image = ((typeof args.image) === 'string') ? args.image : undefined;
+      /**
+       The screen setting the call asked for, when it asked for one.
+       */
+      const screen: { readonly screen?: ScreenMode; } = isScreenMode(args.screen,)
+        ? { screen: args.screen, }
+        : {};
+      if ((from !== undefined) && (screen.screen !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'run_in_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${screenOnACloneMessage({ source: from, },)}`,
+        },);
+      }
+      if ((from !== undefined) && (image !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'run_in_vm',
+          text: `\`from\` clones the existing VM "${from}", a copy of its own disk, so \`image\` cannot be honoured with it: "${image}" was named. Drop \`from\` to run in a fresh machine of that image, or drop \`image\` and clone as the source is.`,
+        },);
+      }
       // A clone's definition is built from its source's disk and image with the
       // user-mode interface every guest got before this argument existed, so `none`
       // cannot be honoured beside `from`. Dropped, it would run the command in a guest
@@ -165,7 +198,9 @@ export const runTool: ToolEntry = defineTool({
           result,
         } = await backend.run({
           ...(from !== undefined ? { from, } : {}),
+          ...((image === undefined) ? {} : { image, }),
           ...network,
+          ...screen,
           ...(vcpus !== undefined ? { vcpus, } : {}),
           ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
           // One string from this tool is one word, the whole shell line the

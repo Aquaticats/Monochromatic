@@ -1,0 +1,16 @@
+{
+  "tasks": {
+    "test:functional": {
+      "workspace": true,
+      "session": true,
+      "manual": true,
+      "binaries": ["ip", "bash", "sudo", "setpriv", "systemctl", "systemd-run", "busctl", "sh"]
+    },
+    "test:functional:protocols": {
+      "workspace": true,
+      "session": true,
+      "manual": true,
+      "binaries": ["ip", "bash", "sudo", "setpriv", "systemctl", "systemd-run", "busctl", "sh"]
+    }
+  }
+}

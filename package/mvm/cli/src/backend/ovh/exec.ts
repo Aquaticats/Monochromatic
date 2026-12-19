@@ -219,12 +219,14 @@ export async function ovhPull({
  */
 export function ovhRun({
   from,
+  image,
   memoryGiB,
   network,
   vcpus,
   words,
 }: {
   readonly from?: string;
+  readonly image?: string;
   readonly memoryGiB?: number;
   readonly network?: NetworkMode;
   readonly vcpus?: number;
@@ -238,6 +240,7 @@ export function ovhRun({
   },);
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
+    ...((image === undefined) ? {} : { image, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),

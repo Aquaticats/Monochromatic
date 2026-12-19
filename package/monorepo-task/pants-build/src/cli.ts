@@ -41,6 +41,8 @@ export function parseCli(args: readonly string[],): {
   readonly packagePath: string | null;
   readonly write: boolean;
   readonly sandboxDepsOnly: boolean;
+  readonly rootOnly: boolean;
+  readonly rootBuildOnly: boolean;
   readonly check: boolean;
   readonly report: boolean;
 } | { readonly error: string } {
@@ -68,11 +70,28 @@ export function parseCli(args: readonly string[],): {
    SandboxDepsOnly value computed for this task.
    */
   const sandboxDepsOnly = args.includes('--sandbox-deps-only',);
+  /**
+   RootOnly value computed for this task.
+   */
+  const rootOnly = args.includes('--root-only',);
+  /**
+   RootBuildOnly value computed for this task.
+   */
+  const rootBuildOnly = args.includes('--root-build-only',);
   if (write && check) {
     return { error: '--write and --check cannot be used together', };
   }
   if (sandboxDepsOnly && (!write)) {
     return { error: '--sandbox-deps-only can only be used with --write', };
+  }
+  if (rootOnly && rootBuildOnly) {
+    return { error: '--root-only and --root-build-only cannot be used together', };
+  }
+  if ((rootOnly || rootBuildOnly) && (!write)) {
+    return { error: '--root-only and --root-build-only can only be used with --write', };
+  }
+  if ((rootOnly || rootBuildOnly) && sandboxDepsOnly) {
+    return { error: '--sandbox-deps-only cannot be used with --root-only or --root-build-only', };
   }
   if ((!write) && (!check)
     && (!report)) {
@@ -95,6 +114,8 @@ export function parseCli(args: readonly string[],): {
     packagePath: packageArgument ?? null,
     write,
     sandboxDepsOnly,
+    rootOnly,
+    rootBuildOnly,
     check,
     report,
   };
@@ -177,6 +198,8 @@ export function runCli(args: readonly string[] = process.argv
   const generation = writeBuilds({
     rootDir: parsed.rootDir,
     packagePath: parsed.packagePath,
+    rootOnly: parsed.rootOnly,
+    rootBuildOnly: parsed.rootBuildOnly,
   },);
   printNotices(generation.notices,);
   console.log(`wrote ${String(generation.files

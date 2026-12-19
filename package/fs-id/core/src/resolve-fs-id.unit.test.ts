@@ -57,6 +57,13 @@ await describe({
           },
         },),
         it({
+          name: 'reads the stable number of a ZFS dataset',
+          fn: async () => {
+            expect(resolutionFrom('stable\nzfs-fsid\nzfs-fsid_9979e8b900c1ddb3\n',),)
+              .toEqual({ value: 'zfs-fsid_9979e8b900c1ddb3', stable: true, source: 'zfs-fsid', },);
+          },
+        },),
+        it({
           name: 'keeps the line breaks of a reason',
           fn: async () => {
             expect(resolutionFrom('runtime\nf-fsid\nf-fsid_12\nfirst\nsecond',),)

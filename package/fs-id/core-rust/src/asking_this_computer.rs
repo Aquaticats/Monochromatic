@@ -81,6 +81,106 @@ use std::process::{
     Output,
     Stdio,
 };
+/// What:
+///     `OpenOptionsExt` adds `access_mode` and `custom_flags` to `std::fs::OpenOptions` on Windows.
+///     A trait's methods can be called only where the trait is imported.
+/// Why:
+///     The volume serial is read from a path opened with no rights to its contents,
+///     as Rust's own `canonicalize` and `metadata` open it,
+///     so a file that another program holds open still names its volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: Node chooses the rights itself.
+/// ```
+#[cfg(windows)]
+use std::os::windows::fs::OpenOptionsExt;
+
+/// What:
+///     The flag of `CreateFileW` that lets it open a folder as well as a file,
+///     `FILE_FLAG_BACKUP_SEMANTICS` in the Windows headers.
+///     `u32` is an unsigned 32-bit number;
+///     its siblings `i32` and `u64` are not the type `custom_flags` takes.
+/// Why:
+///     A path may name a folder.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const FILE_FLAG_BACKUP_SEMANTICS = 0x02000000;
+/// ```
+#[cfg(windows)]
+const FILE_FLAG_BACKUP_SEMANTICS: u32 = 0x0200_0000;
+
+/// What:
+///     Opens a file or folder with no rights to its contents,
+///     which is enough to read its volume serial.
+///     `winapi_util::Handle` owns the open file and closes it when it goes out of scope.
+/// Why:
+///     `winapi_util::Handle::from_path_any` asks for the right to read,
+///     which a file another program holds open for itself refuses.
+///     Rust's own `canonicalize` opens the path this way,
+///     so every path that resolved can be opened here.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const opened = openSync(path, 'r'); // `openSync` asks to read or write; this asks for neither
+/// ```
+#[cfg(windows)]
+fn opened_without_rights(path: &Path) -> io::Result<winapi_util::Handle> {
+    // Each call returns the options again, so the calls chain.
+    let file: std::fs::File = std::fs::OpenOptions::new()
+        .access_mode(0)
+        .custom_flags(FILE_FLAG_BACKUP_SEMANTICS)
+        .open(path)?;
+    return Ok(winapi_util::Handle::from_file(file));
+}
+
+/// What:
+///     What the Linux kernel says about the filesystem holding a path.
+///     `pub(crate)` shows the struct and its fields to the rest of this crate only.
+///     The `derive` line writes copying,
+///     printing for developers and comparing,
+///     which the tests use.
+/// Why:
+///     The type decides whether the number survives a reboot,
+///     so both travel together.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type KernelFilesystem = { isZfs: boolean; fFsid: string };
+/// ```
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub(crate) struct KernelFilesystem {
+    /// Whether the kernel names the filesystem ZFS,
+    /// which stores the number on the dataset.
+    pub(crate) is_zfs: bool,
+    /// What:
+    ///     The `f_fsid`,
+    ///     spelled as GNU `stat --file-system --format=%i` spells it.
+    ///     `String` is owned text;
+    ///     its sibling `&str` borrows text and could not outlive the call that made it.
+    /// Why:
+    ///     It becomes the value of an identity.
+    pub(crate) f_fsid: String,
+}
+
+/// What:
+///     The type number the Linux kernel reports for a ZFS filesystem,
+///     `ZFS_SUPER_MAGIC` in OpenZFS's `include/sys/fs/zfs.h`.
+///     `i128` is a signed 128-bit number;
+///     its siblings `i64`,
+///     `u32` and `u64` are each the field's own type on some processor.
+/// Why:
+///     Every one of those fits in `i128` unchanged,
+///     so `i128::from` compares them on every processor without a conversion that could cut a number.
+///     `rustix` does not name the field's type outside itself.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const ZFS_SUPER_MAGIC = 0x2fc12fc1;
+/// ```
+#[cfg(target_os = "linux")]
+const ZFS_SUPER_MAGIC: i128 = 0x2fc1_2fc1;
 
 /// What:
 ///     The questions,
@@ -116,15 +216,23 @@ pub(crate) trait Computer {
         arguments: &[&OsStr],
     ) -> io::Result<String>;
 
-    /// The `f_fsid` of the filesystem holding a path,
-    /// spelled as GNU `stat --file-system --format=%i` spells it.
-    fn f_fsid(
+    /// Whether the filesystem holding a path is ZFS,
+    /// and its `f_fsid`.
+    fn kernel_filesystem(
+        &self,
+        path: &Path,
+    ) -> io::Result<KernelFilesystem>;
+
+    /// The number of the device holding a path.
+    fn device_number(
         &self,
         path: &Path,
     ) -> io::Result<String>;
 
-    /// The number of the device holding a path.
-    fn device_number(
+    /// The serial number of the volume holding a path,
+    /// in hexadecimal,
+    /// on Windows.
+    fn volume_serial(
         &self,
         path: &Path,
     ) -> io::Result<String>;
@@ -221,33 +329,46 @@ impl Computer for ThisComputer {
     }
 
     /// What:
-    ///     Asks the kernel and spells the number in hexadecimal.
+    ///     Asks the kernel twice about the path:
+    ///     `statfs` for the type of its filesystem and `statvfs` for the number,
+    ///     spelled in hexadecimal.
     ///     `rotate_left(32)` swaps the two halves of the 64-bit number.
     /// Why:
+    ///     `rustix` keeps the number `statfs` reads to itself and hands it out only through `statvfs`,
+    ///     which leaves the type out.
     ///     `rustix` puts the kernel's first half at the bottom and `stat` prints it on top;
     ///     a test compares the two.
+    /// Gotcha:
+    ///     Something mounted on the path between the two questions would mix two filesystems;
+    ///     the next call asks again.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// spawnSync('stat', ['--file-system', '--format=%i', path]).stdout.trim()
+    /// const [type, fFsid] = spawnSync('stat', ['--file-system', '--format=%t %i', path]).stdout.trim().split(' ');
+    /// return { isZfs: type === '2fc12fc1', fFsid };
     /// ```
     #[cfg(target_os = "linux")]
-    fn f_fsid(
+    fn kernel_filesystem(
         &self,
         path: &Path,
-    ) -> io::Result<String> {
-        return Ok(format!(
-            "{:x}",
-            rustix::fs::statvfs(path)?.f_fsid.rotate_left(32)
-        ));
+    ) -> io::Result<KernelFilesystem> {
+        // `?` hands an error back to the caller.
+        // `i128::from` widens the type field to `i128` without changing it.
+        let kind: i128 = i128::from(rustix::fs::statfs(path)?.f_type);
+        // `u64` is an unsigned 64-bit number, the type `rustix` gives this field.
+        let number: u64 = rustix::fs::statvfs(path)?.f_fsid;
+        return Ok(KernelFilesystem {
+            is_zfs: kind == ZFS_SUPER_MAGIC,
+            f_fsid: format!("{:x}", number.rotate_left(32)),
+        });
     }
 
     /// Other systems use the device number instead.
     #[cfg(not(target_os = "linux"))]
-    fn f_fsid(
+    fn kernel_filesystem(
         &self,
         _path: &Path,
-    ) -> io::Result<String> {
+    ) -> io::Result<KernelFilesystem> {
         return Err(io::Error::from(io::ErrorKind::Unsupported));
     }
 
@@ -292,10 +413,46 @@ impl Computer for ThisComputer {
         &self,
         path: &Path,
     ) -> io::Result<String> {
-        let opened: winapi_util::Handle = winapi_util::Handle::from_path_any(path)?;
+        let opened: winapi_util::Handle = opened_without_rights(path)?;
         return Ok(winapi_util::file::information(&opened)?
             .volume_serial_number()
             .to_string());
+    }
+
+    /// What:
+    ///     The same serial number as `device_number`,
+    ///     as eight hexadecimal digits.
+    ///     `{serial:08x}` writes `serial` in hexadecimal and pads it with zeros to eight digits.
+    ///     `u64` is the unsigned 64-bit number `winapi-util` hands out;
+    ///     Windows stores the serial in its lower 32 bits.
+    /// Why:
+    ///     WMI prints the serial of a drive this way,
+    ///     so a path on a drive keeps the text it had when this package asked PowerShell;
+    ///     a test compares the two.
+    ///     The opened file knows its own volume,
+    ///     also when that volume is mounted in a folder of another drive.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// statSync(path, { bigint: true }).dev.toString(16).padStart(8, '0')
+    /// ```
+    #[cfg(windows)]
+    fn volume_serial(
+        &self,
+        path: &Path,
+    ) -> io::Result<String> {
+        let opened: winapi_util::Handle = opened_without_rights(path)?;
+        let serial: u64 = winapi_util::file::information(&opened)?.volume_serial_number();
+        return Ok(format!("{serial:08x}"));
+    }
+
+    /// Other systems name a volume in other ways.
+    #[cfg(not(windows))]
+    fn volume_serial(
+        &self,
+        _path: &Path,
+    ) -> io::Result<String> {
+        return Err(io::Error::from(io::ErrorKind::Unsupported));
     }
 }
 

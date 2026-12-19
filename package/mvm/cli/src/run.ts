@@ -4,6 +4,7 @@ import { create, } from './create.ts';
 import { destroy, } from './destroy.ts';
 import { exec, } from './exec.ts';
 import type { NetworkMode, } from './network-mode.ts';
+import type { ScreenMode, } from './screen-mode.ts';
 import type { RunOutcome, } from './backend/types.ts';
 
 /**
@@ -18,6 +19,10 @@ import type { RunOutcome, } from './backend/types.ts';
  @param words - words the caller gave, which become the line the guest's shell reads
  
  @param from - source VM to clone from (creates fresh VM when undefined)
+
+ @param image - image a fresh VM is made from, or omitted for the default
+
+ @param screen - whether a fresh VM gets a video card, or omitted for its family's default
  
  @param memoryGiB - least memory a fresh VM must have, in gibibytes
  
@@ -45,22 +50,28 @@ import type { RunOutcome, } from './backend/types.ts';
 export function run(
   {
     from,
+    image,
     memoryGiB,
     network,
+    screen,
     vcpus,
     words,
   }: {
     readonly from?: string;
+    readonly image?: string;
     readonly memoryGiB?: number;
     readonly network?: NetworkMode;
+    readonly screen?: ScreenMode;
     readonly vcpus?: number;
     readonly words: readonly string[];
   },
 ): Promise<RunOutcome> {
   return ephemeralRun({
     ...(from !== undefined ? { from, } : {}),
+    ...((image === undefined) ? {} : { image, }),
     ...((memoryGiB === undefined) ? {} : { memoryGiB, }),
     ...(network === undefined ? {} : { network, }),
+    ...((screen === undefined) ? {} : { screen, }),
     ...((vcpus === undefined) ? {} : { vcpus, }),
     words,
     ops: {

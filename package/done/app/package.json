@@ -19,5 +19,38 @@
     "@playwright/test": "catalog:",
     "@types/node": "catalog:",
     "typescript": "catalog:"
+  },
+  "pants": {
+    "inputs": [
+      "package/done/variant-postcss/src"
+    ],
+    "tasks": {
+      "serve:site": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "dev:site": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "mise"
+        ]
+      },
+      "dev": {
+        "workspace": true,
+        "session": true,
+        "manual": true
+      },
+      "dev:llama": {
+        "workspace": true,
+        "session": true,
+        "manual": true,
+        "binaries": [
+          "llama-server"
+        ]
+      }
+    }
   }
 }

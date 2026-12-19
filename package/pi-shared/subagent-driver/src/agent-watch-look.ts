@@ -14,6 +14,7 @@ import {
   KEYS_FILE_NAME,
   SILENT_TOLD_FILE_NAME,
   SPINNING_TOLD_FILE_NAME,
+  handledEntriesOf,
   silentToldOf,
   spinningToldOf,
   stateFileIn,
@@ -22,6 +23,7 @@ import {
 } from './agent-watch-state-files.ts';
 import {
   endedKeysOf,
+  handledLeaveOf,
   twinNamesOf,
 } from './keys-and-twins-of-a-session.ts';
 import { runCommandWithChildProcess, } from './run-command.ts';
@@ -167,7 +169,7 @@ export async function agentWatchLook({
       folder: stateFolder,
       name: KEYS_FILE_NAME,
     },),),
-    wordsOfStateFile(stateFileIn({
+    handledEntriesOf(stateFileIn({
       folder: stateFolder,
       name: HANDLED_FILE_NAME,
     },),),
@@ -177,10 +179,17 @@ export async function agentWatchLook({
     },),),
   ],);
   /**
+   The handled keys and names that still name the newest run of their name.
+   */
+  const handledLeave = await handledLeaveOf({
+    handled,
+    runsFolder,
+  },);
+  /**
    The keys the session leaves alone.
    */
   const leave = new Set([
-    ...handled,
+    ...handledLeave,
     ...leftForMerge,
   ],);
   /**

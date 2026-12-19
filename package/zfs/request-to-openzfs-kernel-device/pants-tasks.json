@@ -1,0 +1,39 @@
+{
+  "tasks": {
+    "build:gate-image": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "test:guest-ownership": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "test:tooling": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "test": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "e2e": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "release": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    },
+    "release:wait": {
+      "workspace": true,
+      "session": true,
+      "manual": true
+    }
+  }
+}

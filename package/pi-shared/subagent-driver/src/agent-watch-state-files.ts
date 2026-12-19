@@ -46,9 +46,29 @@ const NO_JSON_STATE: unique symbol = Symbol('state file that is not there yet');
 export const KEYS_FILE_NAME = 'keys.txt';
 
 /**
- The file holding the keys the session has handled.
+ The file holding the keys the session has handled, each naming the run folder it handled when it names one.
  */
 export const HANDLED_FILE_NAME = 'handled.txt';
+
+/**
+ The separator between a handled entry's key and the run folder the entry names, on one line of `handled.txt`.
+ */
+export const HANDLED_RUN_SEPARATOR = '\t';
+
+/**
+ One entry of `handled.txt`: the key or run name it holds, and the run folder whose end it handled when it names one.
+ */
+export type HandledEntry = {
+  /**
+   The key or run name the entry leaves out of the watch's ended lines.
+   */
+  readonly key: string;
+
+  /**
+   The run folder the entry handled, or absent for a legacy entry that names only the key.
+   */
+  readonly runFolder?: string;
+};
 
 /**
  The file holding the keys of rounds that ended and whose branches are not merged yet.
@@ -143,6 +163,130 @@ export async function wordsOfStateFile(file: string,): Promise<readonly string[]
     return [];
   }
   return wordsInProse(text,);
+}
+
+/**
+ Reads one state line's key, taking the key before the handled entry's separator when the line names a run folder.
+
+ @param line - one line of a state file
+
+ @returns the key or run name the line starts with
+
+ @example
+ ```ts
+ const key = keyInStateLine('copy-route\tcopy-route-1',);
+ ```
+ */
+export function keyInStateLine(line: string,): string {
+  /**
+   The line without the whitespace around it.
+   */
+  const trimmed = line.trim();
+  /**
+   Where the handled entry's run folder starts.
+   */
+  const separator = trimmed.indexOf(HANDLED_RUN_SEPARATOR,);
+  return (separator === (-1)) ? trimmed : trimmed.slice(
+    0,
+    separator,
+  )
+    .trim();
+}
+
+/**
+ Makes one handled entry's line: the key alone for a legacy entry, or the key and the run folder it handled.
+
+ @param key - the key or run name the entry leaves out
+
+ @param runFolder - the run folder the entry handled, when it names one
+
+ @returns the line without its newline
+
+ @example
+ ```ts
+ const line = handledEntryLineOf({ key: 'copy-route', runFolder: 'copy-route-1', },);
+ ```
+ */
+export function handledEntryLineOf({
+  key,
+  runFolder,
+}: {
+  readonly key: string;
+  readonly runFolder?: string;
+},): string {
+  return (runFolder === undefined) ? key : `${key}${HANDLED_RUN_SEPARATOR}${runFolder}`;
+}
+
+/**
+ Reads the entries of `handled.txt`, each naming a key and, for an entry written since runs were named, the run folder it
+ handled. Legacy lines that hold several keys separated by whitespace are kept word by word.
+
+ @param file - the handled file's path
+
+ @returns the entries, or none for a file that is not there yet
+
+ @example
+ ```ts
+ const entries = await handledEntriesOf('/state/handled.txt',);
+ ```
+ */
+export async function handledEntriesOf(file: string,): Promise<readonly HandledEntry[]> {
+  /**
+   The file's text, or nothing for a file not written yet.
+   */
+  const text = await wordFileTextOf(file,);
+  if (text === NO_WORD_FILE) {
+    return [];
+  }
+  /**
+   The entries found so far.
+   */
+  const entries: HandledEntry[] = [];
+  for (const line of text.split('\n',)) {
+    /**
+     The line without the whitespace around it.
+     */
+    const trimmed = line.trim();
+    if (trimmed === '') {
+      continue;
+    }
+    /**
+     Where the handled entry's run folder starts.
+     */
+    const separator = trimmed.indexOf(HANDLED_RUN_SEPARATOR,);
+    if (separator !== (-1)) {
+      /**
+       The key before the separator.
+       */
+      const key = trimmed.slice(
+        0,
+        separator,
+      )
+        .trim();
+      /**
+       The run folder after the separator.
+       */
+      const runFolder = trimmed.slice(separator + 1,)
+        .trim();
+      if (key === '') {
+        continue;
+      }
+      if (runFolder === '') {
+        entries.push({ key, },);
+      }
+      else {
+        entries.push({
+          key,
+          runFolder,
+        },);
+      }
+      continue;
+    }
+    for (const key of wordsInProse(trimmed,)) {
+      entries.push({ key, },);
+    }
+  }
+  return entries;
 }
 
 /**

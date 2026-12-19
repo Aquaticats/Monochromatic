@@ -11,8 +11,12 @@ import {
 import {
   NETWORK_MODES,
   isNetworkMode,
+  isScreenMode,
   networkNoneOnACloneMessage,
   type NetworkMode,
+  SCREEN_MODES,
+  screenOnACloneMessage,
+  type ScreenMode,
 } from '@monochromatic-dev/mvm-cli/ts';
 import * as v from 'valibot';
 
@@ -43,14 +47,14 @@ export const createTool: ToolEntry = defineTool({
   name: 'create_vm',
   entry: {
     description:
-      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, or a custom template name; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. A clone boots the source\'s own disk and carries no location of its own, so `from` refuses `image` and `location` too. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with.',
+      'Creates and starts a new VM on the selected backend. libvirt supports ubuntu (default), fedora, alpine, windows, reactos, or a custom template name; reactos is the newest 64-bit nightly build of ReactOS\'s master branch, installed the first time a create finds it (about three minutes plus the download), and its commands are cmd.exe command lines; hetzner supports ubuntu/debian/fedora/rocky/centos/alma or a literal Hetzner image slug; ovh takes an image shorthand or a catalogue name. Windows libvirt VMs take 15-30 minutes on first creation. `vcpus` and `memory` ask for floors: libvirt gives exactly those, Hetzner takes the smallest server type with at least both, and OVHcloud the cheapest size that fits, or the smallest numbers when no hourly price can be read. A call that writes neither of them is given the default floors of 4 vCPUs and 8 GiB on every backend, and the answer says the floors were the default\'s and what the machine costs. A clone keeps the source size, so `from` cannot be combined with either floor and refuses `server_type` too; on a cloud backend a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. A clone boots the source\'s own disk and carries no location of its own, so `from` refuses `image` and `location` too. `server_type` names a size outright, so it cannot be combined with either floor. `network` says what the guest\'s network is: `user` (the default) gives it QEMU user-mode networking (SLIRP) for outbound internet access, and `none` gives it no network device at all, so nothing inside it can reach a network while the exec channel, the serial console and the file share keep working; `none` is libvirt only, because a rented machine always has an interface the provider starts it with. `screen` says whether a libvirt guest gets a video card that screenshot_vm reads: on by default for windows and reactos, off for Linux; a clone keeps its source\'s setting.',
     schema: strictArguments({
       name: requiredString(
         'VM name (alphanumeric, hyphens, underscores; hetzner additionally forbids underscores)',
       ),
       from: optionalString('Clone from this existing VM instead of creating fresh',),
       image: optionalString(
-        'Image to use (backend-specific): e.g. ubuntu (default), fedora, alpine, windows, or a custom/literal image name',
+        'Image to use (backend-specific): e.g. ubuntu (default), fedora, alpine, windows, reactos (libvirt only), or a custom/literal image name',
       ),
       server_type: optionalString(
         'Size named outright: a Hetzner server type (e.g. cx23) or an OVHcloud flavor name or id (e.g. b3-8), made exactly as typed. Cannot be combined with vcpus or memory, and refused beside from, because a clone keeps the source size; a clone\'s size is named by MVM_OVH_FLAVOR or MVM_HCLOUD_SERVER_TYPE. Ignored by the libvirt backend',
@@ -67,6 +71,10 @@ export const createTool: ToolEntry = defineTool({
       network: optionalChoice({
         description: 'Network the guest gets: user (the default) is QEMU user-mode networking (SLIRP) for outbound internet access, and none leaves the network device out of the definition, so nothing inside the guest can reach a network while the exec channel, the serial console and the file share keep working; none is refused on hetzner and ovh, whose machines are instances the provider starts with a network interface',
         words: NETWORK_MODES,
+      }),
+      screen: optionalChoice({
+        description: 'Whether a libvirt guest gets a video card that screenshot_vm reads: on (the default for windows and reactos) or off (the default for Linux); on is refused on hetzner, ovh and beam, whose machines\' screens are not reachable from here, and either is refused beside from, because a clone keeps its source\'s setting',
+        words: SCREEN_MODES,
       }),
       backend: BACKEND_ARGUMENT,
     },),
@@ -107,6 +115,12 @@ export const createTool: ToolEntry = defineTool({
         ? { network: args.network, }
         : {};
       /**
+       The screen setting the call asked for, when it asked for one.
+       */
+      const screen: { readonly screen?: ScreenMode; } = isScreenMode(args.screen,)
+        ? { screen: args.screen, }
+        : {};
+      /**
        Floor clauses as a person reads them, one per number asked.
        */
       const asked: string[] = [];
@@ -143,6 +157,12 @@ export const createTool: ToolEntry = defineTool({
       // it cannot be honoured. Refused before a backend is resolved, naming the two
       // variables a clone's size can be named by, because this tool's own caller may
       // select either cloud backend.
+      if ((from !== undefined) && (screen.screen !== undefined)) {
+        return invalidArgumentsResponse({
+          tag: 'create_vm',
+          text: `\`from\` clones the existing VM "${from}", and ${screenOnACloneMessage({ source: from, },)}`,
+        },);
+      }
       if ((from !== undefined) && (serverType !== undefined)) {
         return invalidArgumentsResponse({
           tag: 'create_vm',
@@ -189,13 +209,17 @@ export const createTool: ToolEntry = defineTool({
          CLI prints for the same create. A clone keeps its source's size and made no
          size choice of its own, so it names none.
          */
-        const { sizeLine, } = (from === undefined)
+        const {
+          notes = [],
+          sizeLine,
+        } = (from === undefined)
           ? await backend.create({
             name,
             ...(image !== undefined ? { image, } : {}),
             ...(serverType !== undefined ? { serverType, } : {}),
             ...(location !== undefined ? { location, } : {}),
             ...network,
+            ...screen,
             ...(vcpus !== undefined ? { vcpus, } : {}),
             ...(memoryGiB !== undefined ? { memoryGiB, } : {}),
             overrideFlag: '`server_type`',
@@ -214,7 +238,10 @@ export const createTool: ToolEntry = defineTool({
         return textResponse(
           `VM ${name} created${suffix} and started.${
             (sizeLine === '') ? ' ' : `\n${sizeLine}\n`
-          }Use exec_in_vm to run commands inside it.`,
+          }${notes.map(function noteLine(note,) {
+            return `${note}\n`;
+          },)
+            .join('',)}Use exec_in_vm to run commands inside it.`,
         );
       }
       catch (err: unknown) {

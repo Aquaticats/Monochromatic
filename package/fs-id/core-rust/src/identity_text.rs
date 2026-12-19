@@ -64,7 +64,7 @@ const MAX_VALUE_LENGTH: usize = 512;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type FsIdSource = 'fs-uuid' | 'volume-uuid' | 'volume-serial' | 'f-fsid' | 'device-number';
+/// type FsIdSource = 'fs-uuid' | 'volume-uuid' | 'volume-serial' | 'zfs-fsid' | 'f-fsid' | 'device-number';
 /// ```
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum FsIdSource {
@@ -74,6 +74,9 @@ pub enum FsIdSource {
     VolumeUuid,
     /// The serial number Windows gives a volume when it is formatted.
     VolumeSerial,
+    /// The number ZFS stores on a dataset when it creates it,
+    /// which the Linux kernel reports as `f_fsid`.
+    ZfsFsid,
     /// The `f_fsid` number the Linux kernel gives a filesystem.
     FFsid,
     /// The number the running system gives the device a file is on.
@@ -84,19 +87,20 @@ pub enum FsIdSource {
 impl FsIdSource {
     /// What:
     ///     Every mechanism,
-    ///     as a fixed-length array (`[T; 5]`,
+    ///     as a fixed-length array (`[T; 6]`,
     ///     where `Vec<T>` would be the growing list).
     /// Why:
     ///     Reading an identity back tries each name in turn.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
-    /// static readonly ALL = ['fs-uuid', 'volume-uuid', 'volume-serial', 'f-fsid', 'device-number'] as const;
+    /// static readonly ALL = ['fs-uuid', 'volume-uuid', 'volume-serial', 'zfs-fsid', 'f-fsid', 'device-number'] as const;
     /// ```
-    pub const ALL: [FsIdSource; 5] = [
+    pub const ALL: [FsIdSource; 6] = [
         FsIdSource::FsUuid,
         FsIdSource::VolumeUuid,
         FsIdSource::VolumeSerial,
+        FsIdSource::ZfsFsid,
         FsIdSource::FFsid,
         FsIdSource::DeviceNumber,
     ];
@@ -106,7 +110,7 @@ impl FsIdSource {
     ///     `&'static str` is text built into the program,
     ///     where `String` would be a fresh copy on every call.
     /// Why:
-    ///     These five names are also what the TypeScript package writes.
+    ///     These names are also what the TypeScript package writes.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -118,6 +122,7 @@ impl FsIdSource {
             FsIdSource::FsUuid => return "fs-uuid",
             FsIdSource::VolumeUuid => return "volume-uuid",
             FsIdSource::VolumeSerial => return "volume-serial",
+            FsIdSource::ZfsFsid => return "zfs-fsid",
             FsIdSource::FFsid => return "f-fsid",
             FsIdSource::DeviceNumber => return "device-number",
         }
@@ -126,7 +131,7 @@ impl FsIdSource {
     /// What:
     ///     Whether the value is stored on the volume itself.
     /// Why:
-    ///     The other two are given out by the running system and may change at the next start.
+    ///     The others are given out by the running system and may change at the next start.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
@@ -134,7 +139,10 @@ impl FsIdSource {
     /// ```
     pub fn is_stable(self) -> bool {
         match self {
-            FsIdSource::FsUuid | FsIdSource::VolumeUuid | FsIdSource::VolumeSerial => return true,
+            FsIdSource::FsUuid
+            | FsIdSource::VolumeUuid
+            | FsIdSource::VolumeSerial
+            | FsIdSource::ZfsFsid => return true,
             FsIdSource::FFsid | FsIdSource::DeviceNumber => return false,
         }
     }

@@ -1,10 +1,12 @@
 # mvm creates ReactOS guests from nightly builds
 
 Status:
-in design,
-being settled with the owner question by question.
-Nothing is built.
-Only the owner declares the design accepted.
+the owner accepted this design on 2026-12-18,
+answering "Yes,
+build it" to the summary of it in the question tool.
+It is built on the branch `feat/mvm-cli-reactos-guests-from-nightly-builds`
+and passed a live run on 2026-12-19
+(see "What was built and how it ran").
 
 ## What the owner decided
 
@@ -61,6 +63,27 @@ Only the owner declares the design accepted.
   One image,
   named `reactos`.
 
+- While building,
+  2026-12-18:
+  "ReactOS has no serial console,
+  but we still can implement run and the like gnaringly."
+  So `mvm shell` on a ReactOS guest is not refused:
+  it reads one line at a time and runs each through the guest agent,
+  keeping the working folder between lines
+  (`package/mvm/cli/src/reactos-shell.ts`).
+- Fourth round,
+  answered 2026-12-18 in the question tool:
+  - `mvm run` gains `--image`,
+    for every image.
+  - When the newest nightly and the one before it both fail,
+    a create stops,
+    also when an older working template is installed.
+    That template is kept.
+    The recommendation was to use it and say so.
+  - The whole design:
+    "Yes,
+    build it".
+
 ## What follows from those answers
 
 These were not asked,
@@ -75,7 +98,9 @@ Each is open to the owner's veto.
   It refuses a guest made without a screen and every rented machine,
   with the reason.
 - Only builds whose commit is on ReactOS's `master` are installed.
-- `mvm update` rebuilds the ReactOS template with the others.
+- `mvm update` renews ReactOS last,
+  and only when a ReactOS template is already installed.
+  Its failure is reported at the end and stops no other image.
 - A shared folder is not offered,
   because the file-sharing program mvm uses on Windows does not run on this system.
   `mvm push` and `mvm pull` go through the agent.
@@ -83,6 +108,117 @@ Each is open to the owner's veto.
   as `windows` is.
 - A command line is written to a command file in the guest and run from there,
   because the agent breaks double quotes otherwise.
+- A ReactOS guest cannot be restarted from inside.
+  The README says so.
+
+## What a second read of this design changed
+
+A Claude Sonnet agent read the design and the code on 2026-12-18.
+It is the same vendor as the author,
+so it is a second pass and not an independent review.
+Adopted:
+
+- ReactOS is a third guest family beside Linux and Windows.
+  Every place that asks "is it Windows" becomes a choice between all families that refuses an unknown one,
+  because falling through to Linux or PowerShell fails silently.
+- `create` and `clone` both give it a SATA disk and move files through the agent,
+  never the shared folder,
+  where a push would report success and the file would not arrive.
+- Each install runs under a machine name and folder of its own.
+  Today every image uses the one name `template-setup`,
+  and the install that fails second destroys the other's machine.
+- A finished template is published under its build's name and never replaces a file.
+- An old template is removed only after a newer one is published,
+  never when it is one of the newest two,
+  and never when any guest's disk header names it or cannot be read.
+- "Newest" means newest in `master`'s own history,
+  as the build service lists it
+  (under "Measured before building").
+  GitHub being unreachable counts as the listing being unreachable.
+- A build that failed is remembered until a newer one appears,
+  so the next create does not wait for it again.
+- The build used,
+  a build that failed and a check that failed are reported to MCP callers too,
+  not only in the command's log.
+- The screen setting is stored with the guest.
+  A clone keeps its source's setting,
+  and `--screen` beside `--from` is refused as `--network none` is.
+- The serial driver files are checked by fingerprint like the agent,
+  because `virtio-win.iso` is not pinned.
+- Every rented backend refuses `reactos` by name.
+  Only Hetzner does that for `windows` today.
+- A template is published only after a command returned through the agent on the same devices mvm gives a guest.
+- Each `mvm exec` writes its own command file,
+  and the README says that `%` follows the rules of a command file.
+
+It also proved a fault mvm had:
+`mvm update` renamed a new template over the one that Linux and Windows guests still use as their backing file.
+A running guest is unaffected,
+but one opened again later,
+or copied while shut off,
+reads the new template's bytes under its old changes.
+Fixed in the merge `186cc0039c9` (2026-12-18T22:27:02-05:00):
+`mvm update` now keeps a template a guest's disk is an overlay on,
+renews everything else,
+and ends with an error naming each kept template and its guests,
+using the header check this design added
+(`package/mvm/cli/src/machine-disks-and-their-backing-files.ts`).
+Per-build names were not adopted for those images.
+
+Correction:
+the first round of questions listed `run` among the commands Windows guests have.
+`mvm run` has no way to choose an image
+(`package/mvm/cli/src/index-parsers-cmds.ts`),
+so it reaches a Windows guest only as a copy of an existing one.
+
+## Measured before building
+
+Measured 2026-12-18 between 21:20 and 21:25 EST on this machine.
+
+- The build site answers a list of commits with the builds of exactly those commits,
+  in the order given:
+  `https://iso.reactos.org/scripts/ajax-getfiles-provider.php`,
+  posted `prefixes=reactos-bootcd-`,
+  `suffixes=-x64-msvc-win-dbg`,
+  `filelist=1` and `range=` with short commit names
+  (its source is `www/www.reactos.org/getbuilds/ajax-getfiles-provider.php` in `reactos/web`).
+  Given the newest commits of `master` from one GitHub request,
+  its answer starts with the newest merged 64-bit build,
+  then the one before it,
+  so mvm needs no ordering of its own and never reads the full listing,
+  which was 21.9 MB and took 7.4 seconds.
+- GitHub answered with `x-ratelimit-limit: 60` for an unauthenticated request.
+- The agent package `qemu-ga-x64.msi` of 7.6.2 keeps its files in one cabinet stored whole at byte 512,
+  and `bsdtar` unpacked that slice to files identical to those 7-Zip unpacked.
+  The package's fingerprint keeps that layout fixed.
+- In `virtio-win.iso`,
+  `bsdtar` sees the Server 2003 amd64 serial driver files as hard links to the XP ones.
+  The XP files are byte-identical to the ones tested.
+- ReactOS read a CD written by mvm's own ISO writer (`package/mvm/cli/src/iso9660.ts`)
+  with upper-case names of eight and three letters,
+  and a file copied from it was identical.
+- `virsh screenshot` saved a PNG of a guest that has no `<graphics>` element.
+- A command file run as `cmd.exe /d /c <file>` reports a wrong status for `exit /b 7` (0).
+  Calling the command as a label and ending the file with `exit %errorlevel%` reported 7 for `exit /b 7`,
+  9 for a last command that ended with 9,
+  5 for `exit 5`,
+  1 for a program that does not exist and 1 for a `findstr` that found nothing.
+- Under the devices mvm gives a guest,
+  the devices left waiting for a driver were `ACPI\QEMU0002`,
+  the memory balloon `PCI\VEN_1AF4&DEV_1002&SUBSYS_00051AF4&REV_00`,
+  the agent's port `{6FDE7547-1B65-48ae-B628-80BE62016026}\VIOSerialPort`,
+  and the USB tablet,
+  which ReactOS did not recognise (`USB\Vid_0000&Pid_0000`).
+- ReactOS's `SetupDiInstallDevice` accepts an install section with no services section
+  (`dll/win32/setupapi/devinst.c` at `a9f9b6b`,
+  where `ERROR_SECTION_NOT_FOUND` is tolerated),
+  but fails `AddService=,2`,
+  because it reads a third field from every `AddService` line
+  (`dll/win32/setupapi/install.c`).
+  An INF in `C:\ReactOS\inf` matching the first three devices to an empty section
+  let all three install with no wizard on the next start,
+  and the agent still answered.
+- So a ReactOS guest's screen is a video card without the USB tablet.
 
 ## Facts the design rests on
 
@@ -127,8 +263,7 @@ so a ReactOS guest is usable only when some agent answers from inside it.
   7.6.2 and 100.0.0 from
   [Fedora's agent archive](https://fedorapeople.org/groups/virt/virtio-win/direct-downloads/archive-qemu-ga/)
   hold `guest-exec` and import only older system libraries.
-  Agents 7.5.0 and 7.6.2 started and printed their version
-  on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
+  Agents 7.5.0 and 7.6.2 started and printed their version on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
 - `virtio-win.iso` still carries the virtio serial driver for Windows XP and Server 2003 on x86.
 - ReactOS carries its own virtio network driver and no virtio disk driver,
   so its disk cannot use the virtio bus mvm gives other guests.
@@ -173,8 +308,7 @@ the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
   Setting `ErrorMode` to 2 under `HKLM\SYSTEM\CurrentControlSet\Control\Windows`
   made the same command return with an error message and no box.
 - Debug builds start in debug mode and wait for a debugger on the first serial port.
-  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT`
-  in the ISO's `freeldr.ini`.
+  Setup avoids that with `Options=/SIFOPTIONSOVERRIDE /NODEBUG /FASTDETECT /NOGUIBOOT` in the ISO's `freeldr.ini`.
   The installed system also defaults to a debug entry
   (`base/setup/lib/bootsup.c` at that commit),
   so the install machine has no serial port,
@@ -185,6 +319,35 @@ the 64-bit agent 7.6.2 and the Server 2003 amd64 serial driver:
   so a graphical program started by `mvm exec` can appear in a screenshot.
   An agent run as a service would not give that,
   so mvm starts it at logon.
+
+### Size, disk and shutdown
+
+Tried 2026-12-18 on the 64-bit build,
+each case booted from the same installed disk:
+
+- On an IDE disk,
+  2 GiB and 3 GiB reached the desktop.
+  4 GiB crashed in `fastfat.sys`,
+  and 8 GiB crashed in `pciidex.sys` in both tries.
+- On a SATA disk,
+  mvm's default of 4 processors and 8 GiB reached the desktop
+  and the agent answered in all three tries.
+  Copying 949 files twice worked,
+  and the one file compared afterwards was identical.
+  ReactOS guests therefore get a SATA disk,
+  as the Windows install step already does.
+- The guest reports one processor,
+  whatever number it is given.
+- Shutting down while the virtio serial driver is loaded crashes in `vioser.sys`.
+  mvm never stops a guest,
+  it only destroys it,
+  and the install machine has no virtio serial device,
+  so neither meets this.
+  A restart from inside a ReactOS guest does.
+- The hardware wizard for the agent's port (`vport0p1`) stays on the screen.
+  The agent works behind it,
+  but a screenshot shows it,
+  so the image must answer for that device too.
 
 ### How an install went without input
 
@@ -209,14 +372,117 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
   ReactOS templates therefore get one file per nightly build,
   and an old one is removed when no guest's disk refers to it.
 
-## Dependencies to choose
+## Dependencies chosen
 
-- The nightly build flavour.
-- The guest agent and the channel it answers on.
-- The way the unattended answers reach the installer.
+- The nightly build flavour:
+  `x64-msvc-win-dbg`,
+  the owner's choice in the second round.
+- The guest agent and the channel it answers on:
+  QEMU guest agent 7.6.2 for Windows from Fedora's archive,
+  over VirtIO serial with the `vioserial/xp/amd64` driver from `virtio-win.iso`,
+  as "Facts the design rests on" measured.
+- The way the unattended answers reach the installer:
+  `freeldr.ini` and `amd64/unattend.inf` rewritten in place in the boot CD,
+  padded to their old length.
+- The unpacker:
+  `bsdtar`,
+  the owner's choice in the first round.
+
+## What was built and how it ran
+
+Written by Claude Opus in the session that ran the grilling,
+in commits `1e99c753807` (the feature,
+unverified) and `8c76eef28c0`
+(lint fixes,
+file splits,
+unit tests and the fix the live run found).
+Checked by a second pass from a Claude Sonnet subagent before building,
+which is the same vendor as the author;
+no reviewer of another vendor has read it.
+The owner has not seen the result yet;
+this record cites no acceptance or rejection of it.
+
+The live run ran from 2026-12-19T02:47:26+00:00 to 2026-12-19T02:56:59+00:00,
+on this machine with a throwaway home and cache,
+against build `0.4.17-dev-1443-ga9f9b6b`.
+Its logs were scratch that expires;
+the results that matter are here.
+
+- The first create took 344.2 seconds:
+  the boot CD's download,
+  an install of 154.7 seconds,
+  and 46.1 seconds until the installed system's agent answered.
+- `exec ver` printed the build's version line and exited 0.
+- `exec echo "two words" 50%% & exit 3` printed `"two words" 50%` and exited 3.
+- `push` and `pull` moved files through the agent intact.
+- `exec hostname` printed the machine's own name.
+- `screenshot` saved a picture of a clean desktop,
+  with no hardware wizard open.
+- `shell` kept the folder across `cd` lines and left on `exit`.
+- `run --image reactos -- ver` took 47.3 seconds and destroyed its guest.
+- A second create took 42.9 seconds,
+  using the template the first had saved.
+- `--screen` beside `--from`,
+  and `--image reactos` on `ovh`,
+  were refused with their reasons.
+- `destroy` removed both guests,
+  and `leftovers` found nothing.
+
+What the run found:
+
+- The shell prompted again after piped input had ended and exited 1;
+  fixed in `8c76eef28c0` and passed on the second run.
+- `create --from` fails while the source runs,
+  because `qemu-img convert` cannot take the disk's write lock.
+  This is not new:
+  `doc/handover/mvm-flatpak-libvirt.md` records it for every family,
+  with its two options waiting for a decision.
+
+A third run,
+from 2026-12-19T03:03:43+00:00 to 2026-12-19T03:10:58+00:00,
+checked what the first two left open:
+
+- `exec ros-d -- find '"[fonts]"' 'C:\ReactOS\win.ini'`,
+  three words,
+  found the line,
+  as the same command as one word did,
+  so joining words works.
+  The first run's `findstr /c:"[fonts]"` failed because ReactOS's `findstr` refuses `/c:` even as one word;
+  `findstr fonts` works.
+- The README's example,
+  run through `sh` exactly as written with the line quoted as one word,
+  printed `"two words" 50%` and exited 3.
+- A ReactOS guest stopped by force with `virsh destroy` and then cloned
+  copied its disk in under a second and reached the desktop,
+  but its guest agent never answered in 300 seconds.
+  A ReactOS guest has no clean stop,
+  so `create --from` and `run --from` now refuse a ReactOS source,
+  covered by `a-clone-of-a-reactos-guest-is-refused.unit.test.ts`.
+  Why the agent stays silent after a forced stop is not known.
+- An Alpine guest created with `--screen on` got a VGA card and a USB tablet,
+  and `screenshot` saved its login screen;
+  one created without it had `screenshot` refused.
+- An Alpine guest stopped by force and cloned booted,
+  its agent answered,
+  and `hostname` printed the clone's name,
+  the first live clone since the clone took its source's size,
+  screen and name.
+
+Unit tests cover the texts a guest is built and driven with,
+the build list against a stand-in server,
+the domain definitions with and without a screen,
+the qcow2 header reader,
+the publish that never replaces,
+the guest record's screen setting,
+and which template a create uses.
 
 ## Questions still open
 
-- None for the owner until the design review is read.
-- To measure:
-  whether the guest runs with the processors and memory mvm gives by default.
+- None for the owner.
+
+## Next steps
+
+- Write the troubleshooting records of what ReactOS and its tools did
+  that the design had to work around,
+  and find why a ReactOS guest's agent stays silent after a forced stop.
+- Merge the branch into `main`.

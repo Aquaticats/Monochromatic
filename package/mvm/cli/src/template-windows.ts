@@ -127,7 +127,7 @@ export async function ensureWindowsTemplate(spec: WindowsImageSpec,): Promise<st
   /**
    Disposable guard that tears down the template VM on scope exit, even on early throws.
    */
-  await using _cleanup = templateVmGuard(rl,);
+  await using _cleanup = templateVmGuard({ rl, },);
 
   rl.info('creating empty disk for Windows installation...',);
   await qemuImg({

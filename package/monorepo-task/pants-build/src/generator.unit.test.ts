@@ -801,6 +801,42 @@ run = "node verify.ts"
           },
         },),
         it({
+          name: 'reads task declarations from a pants-tasks.json sidecar when a package has no package.json',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/rust-only/pants-tasks.json', JSON.stringify({
+              tasks: {
+                'test:functional': {
+                  workspace: true,
+                  session: true,
+                  manual: true,
+                  binaries: ['ip', 'ip6tables'],
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/rust-only/Cargo.toml', '[package]\nname = "rust-only"\nversion = "0.0.1"\n',);
+            await writeFixtureFile(fixture.root, 'package/demo/rust-only/mise.toml', `
+[tasks."test:functional"]
+run = "node test-functional.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const plan = generation.packagePlans.get('package/demo/rust-only\0test:functional',);
+            expect(plan?.tags,).toEqual(['manual'],);
+            expect(plan?.extraBinaries,).toEqual(['ip', 'ip6tables'],);
+            expect(plan?.session,).toBe(true,);
+            expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])',);
+            const text = generation.files.get('package/demo/rust-only/BUILD',) ?? '';
+            const block = text.split('adhoc_tool(',).find((candidate) => candidate.includes('name="test.functional"',),) ?? '';
+            expect(block,).toContain('tags=["manual"]',);
+            expect(block,).toContain('runnable_dependencies=["//:ip", "//:ip6tables"]',);
+            expect(block,).toContain('environment="workspace"',);
+            expect(block,).toContain('cache_scope="session"',);
+          },
+        },),
+        it({
           name: 'declares host programs a task runs as system binaries and runnable dependencies',
           fn: async () => {
             const fixture = await makeFixture();
@@ -826,7 +862,8 @@ run = "node plain.ts"
             expect(plan?.workspaceReason,).toBe('runs host programs or toolchains from the workspace',);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             for (const binary of ['bash', 'ip', 'ip6tables',]) {
-              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=["--version"])`,);
+              const args = binary === 'ip' ? ['-Version',] : ['--version',];
+              expect(rootBuild,).toContain(`system_binary(name="${binary}", binary_name="${binary}", fingerprint_args=${JSON.stringify(args,)})`,);
             }
             const text = generation.files.get('package/demo/programs/BUILD',) ?? '';
             const checkBlock = text.split('adhoc_tool(',).find((block) => block.includes('name="check"',),) ?? '';
@@ -1394,9 +1431,71 @@ run = "node test-empty.ts"
           name: 'probes system binaries with their version argument',
           fn: async () => {
             const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}\n[tasks.play]\nrun = "ffplay sample.mp3"\n`,
+            );
             const generation = generateRepository(fixture.root,);
             const rootBuild = generation.files.get('BUILD',) ?? '';
             expect(rootBuild,).toContain('system_binary(name="node", binary_name="node", fingerprint_args=["--version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ffplay", binary_name="ffplay", fingerprint_args=["-version"])',);
+          },
+        },),
+        it({
+          name: 'applies leading environment assignments to a single task invocation',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const configPath = join(fixture.root, 'package/demo/ts/mise.toml',);
+            const currentConfig = await readFile(configPath, 'utf8',);
+            await writeFixtureFile(
+              fixture.root,
+              'package/demo/ts/mise.toml',
+              `${currentConfig}
+[tasks."verify:live"]
+shell = "node --input-type=module-typescript -e"
+run = "console.log('live')"
+
+[tasks."verify:installed"]
+run = "CHECK_INSTALLED=1 mise run //package/demo/ts:verify:live"
+
+[tasks."forward:with-env"]
+run = "CHECK_ARGUMENTS=1 mise run //package/demo/ts:test:unit -- file.ts"
+`,
+            );
+            const generation = generateRepository(fixture.root,);
+            const installed = generation.packagePlans.get('package/demo/ts\0verify:installed',);
+            expect(installed?.kind,).toBe('node-inline',);
+            expect(installed?.extraEnv?.CHECK_INSTALLED,).toBe('1',);
+            expect(installed?.extraEnv?.MISE_TASK_NAME,).toBe('//package/demo/ts:verify:live',);
+            const forwarded = generation.packagePlans.get('package/demo/ts\0forward:with-env',);
+            expect(forwarded?.kind,).toBe('argv',);
+            expect(forwarded?.argv,).toContain('file.ts',);
+            expect(forwarded?.extraEnv?.CHECK_ARGUMENTS,).toBe('1',);
+          },
+        },),
+        it({
+          name: 'probes ip with the version flag iproute2 accepts',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'package/demo/network/package.json', JSON.stringify({
+              name: '@demo/network',
+              pants: {
+                tasks: {
+                  check: { binaries: ['ip', 'ip6tables',], },
+                },
+              },
+            },),);
+            await writeFixtureFile(fixture.root, 'package/demo/network/mise.toml', `
+[tasks.check]
+run = "node check.ts"
+`,);
+            const generation = generateRepository(fixture.root,);
+            const rootBuild = generation.files.get('BUILD',) ?? '';
+            expect(rootBuild,).toContain('system_binary(name="ip", binary_name="ip", fingerprint_args=["-Version"])',);
+            expect(rootBuild,).toContain('system_binary(name="ip6tables", binary_name="ip6tables", fingerprint_args=["--version"])',);
           },
         },),
         it({
@@ -1464,6 +1563,39 @@ run = "node build.ts"
             writeBuilds({ rootDir: fixture.root, packagePath: 'package/demo/ts', },);
             expect(await readFile(join(fixture.root, 'package/demo/ts/BUILD',), 'utf8',),).toContain('files(name="sources"',);
             expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+          },
+        },),
+        it({
+          name: 'writes only the root BUILD and sandbox-deps.json for --write --root-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--write', '--root-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toContain('"storeRoot"',);
+            const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
+            expect(packageEntries,).not.toContain('BUILD',);
+          },
+        },),
+        it({
+          name: 'writes only the root BUILD and leaves sandbox-deps.json alone for --write --root-build-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            await writeFixtureFile(fixture.root, 'sandbox-deps.json', 'sentinel\n',);
+            expect(runCli(['--write', '--root-build-only', '--root', fixture.root,],),).toBe(0,);
+            expect(await readFile(join(fixture.root, 'BUILD',), 'utf8',),).toContain('files(name="gitignore"',);
+            expect(await readFile(join(fixture.root, 'sandbox-deps.json',), 'utf8',),).toBe('sentinel\n',);
+            const packageEntries = await readdir(join(fixture.root, 'package/demo/ts',),);
+            expect(packageEntries,).not.toContain('BUILD',);
+          },
+        },),
+        it({
+          name: 'refuses --root-only and --root-build-only outside --write or combined with each other or --sandbox-deps-only',
+          fn: async () => {
+            const fixture = await makeFixture();
+            expect(runCli(['--check', '--root-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--check', '--root-build-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--write', '--root-only', '--root-build-only', '--root', fixture.root,],),).toBe(2,);
+            expect(runCli(['--write', '--root-only', '--sandbox-deps-only', '--root', fixture.root,],),).toBe(2,);
           },
         },),
       ],
