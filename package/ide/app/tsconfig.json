@@ -1,8 +1,8 @@
 {
   "extends": "@monochromatic-dev/config-typescript/dom",
   "compilerOptions": {
-    // The scripts import the shared container-limit and task-shape modules, so the project root has to contain both
-    // packages.
+    // The scripts import the shared caught-value, container-limit and test-harness modules, so the project root has to
+    // contain those packages.
     "rootDir": "../..",
   },
   // The Rust crate has no TypeScript under src; the maintenance scripts in bin and design are the package's
@@ -16,6 +16,5 @@
     "../../container-limit/core/src/disk-weight-support.ts",
     "../../container-limit/core/src/disk-weight-files.ts",
     "../../test-harness/core/src/scratch-root.ts",
-    "../../monorepo-task/cli/src/types.ts",
   ],
 }

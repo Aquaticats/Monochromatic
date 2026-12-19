@@ -254,7 +254,6 @@ const ledger: readonly { readonly path: string; readonly role: Role; }[] = [
     'package/linter/monochromatic-lint/bin/clippy-container.ts',
     'package/linter/monochromatic-lint/bin/test-container.ts',
     'package/linter/monochromatic-lint/mise.toml',
-    'package/monorepo-task/cli/src/task-script-prelude.ts',
     'package/music-player/desktop-app/mise.toml',
     'package/mutation-test/cli-cargo-mutants/src/container-limits.ts',
     'package/mutation-test/cli/src/host/podman.ts',

@@ -220,7 +220,7 @@ await describe({
           ['.cargo/config.toml',],
           ['.github/workflows/music-player-release.yml',],
           ['.github/actions/task-cli-setup/action.yml',],
-          ['package/monorepo-task/cli/src/run.ts',],
+          ['package/monorepo-task/core-exec/src/music-player-release-plan.ts',],
         ] as const).map(function shared([path,]: readonly [string,]) {
           return it({
             name: `counts ${path} as a shared input, which reaches every platform`,

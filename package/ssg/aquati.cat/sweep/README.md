@@ -256,7 +256,7 @@ and every loop it reports in this folder is one where the wait is the design:
   so a later folder must not be probed before an earlier one answered.
 
 Each loop opens with `/* oxlint-disable eslint/no-await-in-loop -- <reason> */` and closes with its `oxlint-enable`,
-which is the shape `package/monorepo-task/cli/src/task-execution.ts` uses for the same rule.
+which is the shape this repository uses for that rule.
 
 ## Why the numbers a flag carries keep their parser
 

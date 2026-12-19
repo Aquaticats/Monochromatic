@@ -107,4 +107,5 @@ export {
   resolvePlaywrightImageDigest,
 } from './playwright-image-registry-digest.ts';
 
+export { availableProcessors, } from './processor-allowance.ts';
 export * from './testing-daily-update.ts';

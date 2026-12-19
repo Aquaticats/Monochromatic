@@ -1,7 +1,7 @@
 /**
  The heavy Linux job's task loop: which checks it runs, in what order, and what a failure does to the tasks after it.
 
- The loop is the plan's own answer to the fast subsets. The replaced `advisory-core.yml` wrote one `task-run` line per task
+ The loop is the plan's own answer to the fast subsets. The replaced `advisory-core.yml` wrote one task line per task
  into a step, and the runner runs a Linux step that names no shell as `bash -e`, so a failing task ended the step and the
  tasks after it never started (run 46257259129,
  `doc/troubleshooting/github-actions-implicit-bash-stops-at-the-first-failure.md`). Every case here drives a stand-in task
