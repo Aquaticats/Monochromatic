@@ -761,6 +761,31 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     (the installed 0.1.4-alpha.7 answers its renamed rule kind with `config-invalid`;
     `doc/planning/the-end-of-mise.md` step 2 records the order),
     and the mutation-test fix and step 9's build-and-test part were sent back to merge `main`.
+    By 10:45 these landed besides:
+    the build-order generator fix (10:17:51),
+    the mutation-test sandbox fix (10:18:46),
+    step 9's build-and-test part (10:21:40),
+    the Podman hand-over fix (10:23:58,
+    its new test red outside a run until the follow-up at 10:42:27),
+    step 1 (10:38:11;
+    its one red check,
+    `git-clone-size/cli:test.unit`,
+    falls back to the system temporary folder in the Pants sandbox,
+    and step 1's agent fixes it on `fix/git-clone-size-temp-folder-root-in-the-sandbox`),
+    and step 2 in its two parts:
+    the code at 10:29:12,
+    file-enforcer core `0.1.3-alpha.8` and CLI `0.1.4-alpha.8` released through `crate-release` (its `release` targets cannot pass the version words,
+    so the dispatch ran as `pants --no-pantsd run //:node -- package/crate-release/cli/bin/dispatch-release.ts ...`),
+    the lock at `c387de08462`,
+    and the config switch at 10:44:13.
+    `file-enforcer-watch.service` was restarted on 0.1.4-alpha.8 with its 128M cap loaded;
+    the manager reports `NeedDaemonReload=yes` for it,
+    left for the next boot because a reload can end the desktop session.
+    Steps 5 and step 4's Slint part were queued at 10:45;
+    steps 6,
+    7,
+    8 and 11 wait for step 5,
+    and step 10 for steps 5 to 9.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

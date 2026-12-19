@@ -259,7 +259,7 @@ export async function lockedGhosttyCommit(): Promise<string> {
   );
   if (!isRecord(crate,)) {
     throw new Error(
-      'cargo metadata lists no libghostty-vt-sys; fetch the crate with `mise run fetch:rust-dependencies -- package/terminal/app`.',
+      'cargo metadata lists no libghostty-vt-sys; fetch the crate with `node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/terminal/app`.',
     );
   }
   /**
@@ -268,7 +268,7 @@ export async function lockedGhosttyCommit(): Promise<string> {
   const manifestPath = crate.manifest_path;
   if ((typeof manifestPath) !== 'string') {
     throw new Error(
-      'cargo metadata lists no libghostty-vt-sys; fetch the crate with `mise run fetch:rust-dependencies -- package/terminal/app`.',
+      'cargo metadata lists no libghostty-vt-sys; fetch the crate with `node package/monorepo-task/core-exec/src/fetch-rust-dependencies-that-are-missing.ts package/terminal/app`.',
     );
   }
   /**

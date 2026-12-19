@@ -1,4 +1,4 @@
-// Fetch task of the libghostty offline inputs: `mise run //package/terminal/app:fetch:ghostty-offline-inputs`.
+// Fetch task of the libghostty offline inputs: `pants --no-pantsd export-codegen //package/terminal/app:fetch.ghostty-offline-inputs`.
 // What: it leaves target/ghostty-offline/source (Ghostty at the commit libghostty-vt-sys pins), target/ghostty-offline/packages/<zig hash>
 // (every Zig package the library build needs, each from an archive whose SHA-256 the manifest pins) and, last,
 // target/ghostty-offline/ready. libghostty-vt-sys then reads them through GHOSTTY_SOURCE_DIR and GHOSTTY_ZIG_SYSTEM_DIR

@@ -31,10 +31,7 @@ use std::{
     },
     collections::HashMap,
     fs,
-    os::unix::fs::{
-        PermissionsExt,
-        symlink,
-    },
+    os::unix::fs::PermissionsExt,
     path::{
         Path,
         PathBuf,
@@ -239,24 +236,6 @@ fn a_tool_the_lookup_lists_but_does_not_provide_is_explained_with_its_warning() 
         reason.contains("the toolchain lookup reported:\na warning about the machine"),
         "{reason}"
     );
-}
-
-#[test]
-fn a_leftover_mise_shim_is_never_started_for_a_project_the_toolchain_serves() {
-    let (_directory, root) = project();
-    let mise = root.join("bin/mise");
-    tool(mise.parent().expect("parent"), "mise");
-    let shims = root.join("shims");
-    fs::create_dir_all(&shims).expect("directory");
-    symlink(&mise, shims.join("toolchain-only-ls")).expect("shim");
-    answers(vec![provided(&[&shims], "")]);
-    let languages = Languages::new(&root, setup()).expect("registry");
-    let reason = missing_reason(&languages, "toolchain-only-ls");
-    assert!(
-        reason.contains("the only match is the mise shim"),
-        "{reason}"
-    );
-    assert!(reason.contains("cannot run inside the sandbox"), "{reason}");
 }
 
 #[test]

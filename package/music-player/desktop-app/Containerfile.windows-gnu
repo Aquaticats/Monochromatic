@@ -1,5 +1,5 @@
 # Cross-compile the music-player for x86_64-pc-windows-gnu on Linux and run the result under Wine.
-# Used by the `image:windows-gnu`, `build:windows-gnu` and `test:windows-gnu` mise tasks. This is a
+# Used by the `image:windows-gnu`, `build:windows-gnu` and `test:windows-gnu` tasks. This is a
 # proof of the GNU target on a machine without Windows; it is NOT the shipped build (the release
 # binary is built natively on a Windows runner, see the build-desktop job of
 # .github/workflows/music-player-release.yml).

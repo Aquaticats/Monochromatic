@@ -2416,6 +2416,9 @@ When its environment lacks `XDG_RUNTIME_DIR`,
 the hand-over adds the account's `/run/user/<uid>` folder
 when the manager's own socket is there,
 so `systemd-run` reaches the manager from the empty environment Pants fingerprints with.
+A command that only asks for podman's version or help still answers outside a run's unit,
+because it starts no container;
+a container command outside one is refused because there is no run's unit to label the container with.
 A container is not in the run's unit either,
 and its `conmon` runs under the account manager's pause process,
 so stopping the service or its `RuntimeMaxSec` alone left the container running
@@ -2488,6 +2491,7 @@ with a stand-in `systemd-run`,
 so no real podman command and no manager is asked.
 `src/a-podman-hand-over-answers-version-with-no-search-path.unit.test.ts` starts the run's `bin/podman` link with no
 `PATH` and checks that it answers `--version` through the account's podman recorded beside the link,
+both inside a run's unit and outside one,
 and that a record naming the hand-over itself is refused.
 The container lifetime control is `src/an-agent-container-ends-when-its-run-ends.unit.test.ts`:
 it starts its own named container through the hand-over,

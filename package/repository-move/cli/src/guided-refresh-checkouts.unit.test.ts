@@ -1,9 +1,9 @@
 /**
  Test of the cut-over stage that refreshes the moved checkouts: a status in every registered one, which rewrites its
- index, and `mise exec -- pnpm install --offline --frozen-lockfile` in every one whose `node_modules` holds a link that
+ index, and `pnpm install --offline --frozen-lockfile` in every one whose `node_modules` holds a link that
  points nowhere.
 
- The stage runs real Git on real worktrees, with a stand-in `mise` and `pnpm` on the search path, because only the
+ The stage runs real Git on real worktrees, with a stand-in `pnpm` on the search path, because only the
  install is third-party: the stand-in repairs every dangling link the way a new install does, and records the checkout
  it was run in.
 
@@ -234,7 +234,7 @@ async function makeRepository(path: string,): Promise<void> {
 }
 
 /**
- Writes the stand-in `mise` and `pnpm` the stage finds first on its search path.
+ Writes the stand-in `pnpm` the stage finds first on its search path.
 
  @param bin - the folder the stand-ins go in
 
@@ -261,11 +261,6 @@ async function makeStandIns(
   },
 ): Promise<void> {
   await mkdir(bin, { recursive: true, },);
-  await writeFile(join(bin, 'mise',), `#!/usr/bin/env bash
-# The stage calls \`mise exec -- pnpm ...\`; this runs the program after the two words.
-shift 2
-exec "$@"
-`,);
   /**
    What the stand-in does for each link under `node_modules`, which for a repair makes every dangling one resolve.
    */
@@ -281,7 +276,6 @@ done
 printf '%s\\n' "$PWD" >> '${calls}'
 ${repair}exit 0
 `,);
-  await chmod(join(bin, 'mise',), STAND_IN_MODE,);
   await chmod(join(bin, 'pnpm',), STAND_IN_MODE,);
 }
 
@@ -473,7 +467,7 @@ await describe({
   name: 'the stage that refreshes the moved checkouts',
   children: [
     it({
-      name: 'sits after the swap and the through-the-link checks, and before the release',
+      name: 'sits after the swap and the through-the-link checks, and before the release, and calls pnpm directly',
       fn: async () => {
         const subject = await refreshStage();
         /**
@@ -487,6 +481,8 @@ await describe({
         expect(order.indexOf(REFRESH_STAGE_ID,),).toBeGreaterThan(order.indexOf(THROUGH_LINK_STAGE_ID,),);
         expect(order.indexOf(REFRESH_STAGE_ID,),).toBeGreaterThan(order.indexOf(SWAP_STAGE_ID,),);
         expect(order.indexOf(REFRESH_STAGE_ID,),).toBeLessThan(order.indexOf(RELEASE_STAGE_ID,),);
+        expect(subject.command,).toContain('pnpm install --offline --frozen-lockfile',);
+        expect(subject.command,).not.toContain('mise',);
       },
     },),
     it({

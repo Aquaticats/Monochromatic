@@ -28,10 +28,10 @@ object InstrumentedFixtureRequirement {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const PREPARE_COMMAND = 'mise run //package/music-player/android-app:test:instrumented';
+    // const PREPARE_COMMAND = 'pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented';
     // ```
     /** Task that prepares and verifies the disposable device audio fixtures. */
-    const val PREPARE_COMMAND: String = "mise run //package/music-player/android-app:test:instrumented"
+    const val PREPARE_COMMAND: String = "pants --no-pantsd export-codegen //package/music-player/android-app:test.instrumented"
 
     // What:     `fun require(condition, failure)` throws an AssertionError when the condition is false.
     // Why:      A missing fixture or permission must end the device case red and tell the reader how to prepare it.

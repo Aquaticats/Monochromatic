@@ -141,7 +141,7 @@ await describe({
         expect(Error.isError(thrown,),).toBe(true,);
         expect((thrown as Error).name,).toBe('WatcherMissingError',);
         expect((thrown as Error).message,).toContain('/repo/target/release/wg-quicker-exempt, /usr/bin/wg-quicker-exempt',);
-        expect((thrown as Error).message,).toContain('mise run //package/wg/cli-quicker-exempt:build',);
+        expect((thrown as Error).message,).toContain('pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:build',);
       },
     },),
     it({

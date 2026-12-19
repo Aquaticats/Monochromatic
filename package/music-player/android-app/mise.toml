@@ -28,14 +28,14 @@ const { join } = await import("node:path")
 const { execFileSync } = await import("node:child_process")
 const sdk = process.env.ANDROID_HOME
 if (!sdk) {
-  throw new Error("ANDROID_HOME is unset; run `mise install` at the repo root.")
+  throw new Error("ANDROID_HOME is unset; run `pants --no-pantsd export-codegen //:chromapm.install` at the repo root and start the run with the repository environment.")
 }
 const ndkDir = join(sdk, "ndk")
 const ndks = existsSync(ndkDir)
   ? readdirSync(ndkDir).filter((entry) => existsSync(join(ndkDir, entry, "build", "cmake", "android.toolchain.cmake")))
   : []
 if (ndks.length === 0) {
-  throw new Error(`No NDK under ${ndkDir}; run \`mise run prepare:android\` once to install it.`)
+  throw new Error(`No NDK under ${ndkDir}; run \`pants --no-pantsd export-codegen //:prepare.android\` once to install it.`)
 }
 const ndkHome = join(ndkDir, ndks.sort((left, right) => left.localeCompare(right, undefined, { numeric: true })).at(-1))
 const runAndroidClippy = (cargoArgs) => {
@@ -62,7 +62,7 @@ const { existsSync, readdirSync, readFileSync, rmSync } = await import("node:fs"
 const { join } = await import("node:path");
 const sdk = process.env.ANDROID_HOME;
 if (!sdk) {
-  throw new Error("ANDROID_HOME is unset; the android-sdk mise tool exports it. Run `mise install` at the repo root.");
+  throw new Error("ANDROID_HOME is unset; the android-sdk tool exports it. Run `pants --no-pantsd export-codegen //:chromapm.install` at the repo root and start the run with the repository environment.");
 }
 const ndkDir = join(sdk, "ndk");
 // An NDK install is a version dir carrying the CMake toolchain file; ignore anything else.
@@ -70,7 +70,7 @@ const ndks = existsSync(ndkDir)
   ? readdirSync(ndkDir).filter((e) => existsSync(join(ndkDir, e, "build", "cmake", "android.toolchain.cmake")))
   : [];
 if (ndks.length === 0) {
-  throw new Error(`No NDK under ${ndkDir}; run \`mise run prepare:android\` once to install it.`);
+  throw new Error(`No NDK under ${ndkDir}; run \`pants --no-pantsd export-codegen //:prepare.android\` once to install it.`);
 }
 // Pick the highest version, matching cargo-ndk's own autodetect choice.
 const ndkHome = join(ndkDir, ndks.sort((a, b) => a.localeCompare(b, undefined, { numeric: true })).at(-1));
@@ -195,7 +195,7 @@ const { execFileSync } = await import("node:child_process");
 const { join } = await import("node:path");
 const sdk = process.env.ANDROID_HOME;
 if (!sdk) {
-  throw new Error("ANDROID_HOME is unset; the android-sdk mise tool exports it. Run `mise install` at the repo root.");
+  throw new Error("ANDROID_HOME is unset; the android-sdk tool exports it. Run `pants --no-pantsd export-codegen //:chromapm.install` at the repo root and start the run with the repository environment.");
 }
 const adb = join(sdk, "platform-tools", "adb");
 // Install the optimized release APK. Gradle's installRelease already targets every

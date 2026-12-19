@@ -49,7 +49,7 @@ export async function bringWhatTheBuildEmbeds({
     );
     if (!(await pathExists(prepared))) {
       throw new Error(`The editor build embeds ${  prepared
-         }, which is not there. Run \`mise run //package/ide/app:runtime\` and \`mise run //package/ide/app:notices\` first.`);
+         }, which is not there. Run \`pants --no-pantsd export-codegen //package/ide/app:runtime\` and \`pants --no-pantsd export-codegen //package/ide/app:notices\` first.`);
     }
     (await cp(
       prepared,

@@ -314,49 +314,6 @@
           "properties": {
             "kind": {
               "type": "string",
-              "const": "mise-path-list"
-            },
-            "id": {
-              "type": "string",
-              "description": "Unique rule id."
-            },
-            "output": {
-              "type": "string",
-              "description": "Repo-relative output path."
-            },
-            "directories": {
-              "type": "array",
-              "items": {
-                "type": "string"
-              },
-              "description": "Directory globs, for example `package/*/*/node_modules/.bin`."
-            },
-            "header": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/ValueExpr"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Text written before the `[env]` table."
-            }
-          },
-          "required": [
-            "kind",
-            "id",
-            "output",
-            "directories"
-          ],
-          "description": "Write a Mise config listing the existing non-empty directories that match the globs."
-        },
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "kind": {
-              "type": "string",
               "const": "directory-path-list"
             },
             "id": {

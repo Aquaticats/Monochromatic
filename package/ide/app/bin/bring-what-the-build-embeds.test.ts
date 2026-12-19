@@ -55,7 +55,7 @@ void test('a missing runtime is named together with the tasks that make it', asy
 
     await rejects(function embedMissing() {
       return bringWhatTheBuildEmbeds({ origin, cache, profile: 'debug' }); 
-    }, /debug\/runtime, which is not there\. Run `mise run \/\/package\/ide\/app:runtime`/v);
+    }, /debug\/runtime, which is not there\. Run `pants --no-pantsd export-codegen \/\/package\/ide\/app:runtime`/v);
   
   }
 });

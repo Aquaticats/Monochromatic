@@ -125,8 +125,8 @@ const stageLibghosttyRuntimeLibs = (profile) => {
   ]).sort()
   if (libDirs.length === 0) {
     const searched = roots.map((root) => stagePath.join(root, profile, 'build')).join(', ')
-    const buildTask = profile === 'release' ? '//package/terminal/app:build' : '//package/terminal/app:build:debug'
-    throw new Error(`missing ${profile} libghostty-vt build output (searched ${searched}); run "mise run ${buildTask}" first`)
+    const buildTarget = profile === 'release' ? '//package/terminal/app:build' : '//package/terminal/app:build.debug'
+    throw new Error(`missing ${profile} libghostty-vt build output (searched ${searched}); run "pants --no-pantsd export-codegen ${buildTarget}" first`)
   }
   const sourceLibDir = libDirs[libDirs.length - 1]
   const stagedLibDir = stagePath.join(process.cwd(), 'target', 'lib', 'monochromatic-terminal')
@@ -186,8 +186,9 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
+{{vars.stage_runtime_libs}}
 runCargo(['build', '--release'])
-execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+stageLibghosttyRuntimeLibs('release')
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -197,8 +198,9 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
+{{vars.stage_runtime_libs}}
 runCargo(['build'])
-execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:debug'], { stdio: 'inherit' })
+stageLibghosttyRuntimeLibs('debug')
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -224,11 +226,11 @@ stageLibghosttyRuntimeLibs('debug')
 
 [tasks."lint:types"]
 description = "Check the crate with cargo and Clippy and type-check the TypeScript"
-run = ["mise run lint:types:crate", "mise run lint:types:tooling"]
+run = ["pants --no-pantsd export-codegen //package/terminal/app:lint.types.crate", "pants --no-pantsd export-codegen //package/terminal/app:lint.types.tooling"]
 
 [tasks."lint:types:crate"]
 description = "Run the cargo check and Clippy with warnings denied"
-run = ["mise run lint", "mise run lint:clippy"]
+run = ["pants --no-pantsd export-codegen //package/terminal/app:lint", "pants --no-pantsd export-codegen //package/terminal/app:lint.clippy"]
 
 [tasks."buildAndLint:types"]
 extends = "buildAndLint:types"
@@ -310,7 +312,7 @@ process.env.XDG_CONFIG_HOME = join(xdgRoot, 'config')
 process.env.XDG_CACHE_HOME = join(xdgRoot, 'cache')
 process.env.XDG_DATA_HOME = join(xdgRoot, 'data')
 runCargo(['build', '--features', 'slint/mcp'])
-// Stage libghostty-vt beside the binary INLINE (not via a nested `mise run`, which
+// Stage libghostty-vt beside the binary INLINE (not via a nested task, which
 // re-loads this repo's sops-encrypted config and fails without the decrypt key).
 // Same discovery and copy as stage:runtime-libs:debug.
 stageLibghosttyRuntimeLibs('debug')
@@ -342,8 +344,9 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
+{{vars.stage_runtime_libs}}
 containerCargo(['build', '--release'])
-execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+stageLibghosttyRuntimeLibs('release')
 {{vars.forwarded_arguments_marker}}
 """
 
@@ -375,7 +378,7 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
-execFileSync('mise', ['run', 'image'], { stdio: 'inherit' })
+containerImageBuild({ image: 'localhost/monochromatic/terminal', containerfile: 'Containerfile', buildArguments: [...cachyosBuildArguments('terminal'), ...rustToolchainBuildArguments(), ...zigArchiveBuildArguments()], force: true })
 containerCargo(['build', '--release'])
 containerCargo(['clippy', '--release', '--all-targets', '--', '--deny', 'warnings'])
 containerCargo(['nextest', 'run', '--release'])
@@ -388,11 +391,12 @@ shell = "node --input-type=module-typescript -e"
 run = """
 {{vars.refuse_forwarded_words_without_usage}}
 {{vars.cargo_dispatch}}
+{{vars.stage_runtime_libs}}
 const { mkdirSync, copyFileSync } = await import('node:fs')
 const { join } = await import('node:path')
 const home = process.env.HOME ?? ''
 runCargo(['build', '--release'])
-execFileSync('mise', ['run', '//package/terminal/app:stage:runtime-libs:release'], { stdio: 'inherit' })
+stageLibghosttyRuntimeLibs('release')
 const stagedLibDir = 'target/lib/monochromatic-terminal'
 let bin
 if (home !== '') {

@@ -1,11 +1,11 @@
 #!/usr/bin/env node
 /**
- The package's command: `library`, `capture`, `capture-android` or `avif`, run through `mise run` as the package's own
+ The package's command: `library`, `capture`, `capture-android` or `avif`, run through Pants as the package's own
  tasks do.
 
  @example
  ```ts
- // mise run //package/music-player/readme-gallery:capture:android -- --only fold-cover-light
+ // pants --no-pantsd export-codegen //package/music-player/readme-gallery:capture.android
  ```
 
  @packageDocumentation
@@ -136,13 +136,13 @@ async function runCommandByName(
   if (missing.length > 0)
     throw new CheckFailureError(
       `this machine cannot start ${missing.join(', ',)}. ${  {
-        avif: `Install ${PROGRAMS.ssimulacra2} and ${PROGRAMS.monochromaticLint} with "mise run chromapm:install" `
+        avif: `Install ${PROGRAMS.ssimulacra2} and ${PROGRAMS.monochromaticLint} with "pants --no-pantsd export-codegen //:chromapm.install" `
           + '(the lock\'s "cargo:ssimulacra2_rs" row and the linter\'s own row) and the encoder and decoder with the '
           + 'system libavif package.',
         capture: `Install ImageMagick with the system package manager, and ${PROGRAMS.monochromaticLint} with `
-          + '"mise run chromapm:install".',
+          + '"pants --no-pantsd export-codegen //:chromapm.install".',
         'capture-android': 'Install ImageMagick with the system package manager, the Android SDK with '
-          + `"mise run prepare:android", and ${PROGRAMS.monochromaticLint} with "mise run chromapm:install".`,
+          + `"pants --no-pantsd export-codegen //:prepare.android", and ${PROGRAMS.monochromaticLint} with "pants --no-pantsd export-codegen //:chromapm.install".`,
         library: 'Install ffmpeg with the system package manager.',
       }[command]}`,
     );
