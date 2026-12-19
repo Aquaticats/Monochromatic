@@ -1,6 +1,6 @@
 /**
  Task-run steps that start one Node script without a shell wrapper, so the
- command matches the Pants target for the same mise task.
+ command matches its Pants target.
  */
 
 import {

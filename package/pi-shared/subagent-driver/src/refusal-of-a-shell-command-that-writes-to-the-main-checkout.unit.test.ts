@@ -570,7 +570,7 @@ await describe({
             /**
              The path as the analyzer reported the word.
              */
-            const given = '/home/a/Monochromatic/package/a-file.ts';
+            const given = '/fixture/homedir/Monochromatic/package/a-file.ts';
             /**
              The refusal's words.
              */
@@ -578,16 +578,16 @@ await describe({
               given,
               guard: {
                 armed: true,
-                mainCheckout: '/home/a/Monochromatic',
-                worktree: '/home/a/Monochromatic/.claude/worktrees/pi-a',
-                worktreesFolder: '/home/a/Monochromatic/.claude/worktrees',
+                mainCheckout: '/fixture/homedir/Monochromatic',
+                worktree: '/fixture/homedir/Monochromatic/.claude/worktrees/pi-a',
+                worktreesFolder: '/fixture/homedir/Monochromatic/.claude/worktrees',
               },
-              copy: '/home/a/Monochromatic/.claude/worktrees/pi-a/package/a-file.ts',
+              copy: '/fixture/homedir/Monochromatic/.claude/worktrees/pi-a/package/a-file.ts',
             },);
 
             expect(words,).toContain(`"${given}"`,);
             expect(words,).toContain('the main checkout',);
-            expect(words,).toContain('/home/a/Monochromatic/.claude/worktrees/pi-a/package/a-file.ts',);
+            expect(words,).toContain('/fixture/homedir/Monochromatic/.claude/worktrees/pi-a/package/a-file.ts',);
             expect(words,).toContain('Reading the main checkout',);
             expect(words,).toContain('Nothing was written',);
           },

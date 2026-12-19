@@ -1146,12 +1146,15 @@ and the shell's complaint about the missing left side.
 The owner answered "Create it (Recommended)" on 2026-12-19,
 and the repository was created private that day:
 [`ivpn-split-tunnel-ipv6-rules-before-route-reproduction`][repro-repo].
-It is still private.
 The owner's answer makes it public only after two CI runs fail on the asserting step
 and the coordinating session reads every file,
 commit and author line.
-This run created it and pushed it,
-and did not make it public.
+Both runs failed there;
+the coordinating session read the four files,
+the commit and its author and committer lines,
+which hold only the reproduction and the account's noreply address,
+committed a README status line saying so (`7cb8f71`),
+and made the repository public at 2026-12-19T17:15:32-05:00.
 
 The repository holds one commit,
 `6d6dc6239fcf5d8d0386bf38bdc1d883da0fdb52`,
@@ -2059,9 +2062,8 @@ Each item is dated 2026-12-19.
    This run read every file,
    the commit message and the author and committer lines,
    and they hold only the reproduction.
-   The repository is still private;
-   the coordinating session's reading and the public switch are not done by this run,
-   because the brief forbids making it public.
+   The coordinating session read the same and made the repository public at 2026-12-19T17:15:32-05:00,
+   after a README commit (`7cb8f71`) that replaced its "private while checked" status line.
 8. **State the verdict with its evidence.**
    All six constraints still hold;
    the reproduction ran on the latest release `v3.16.1`,

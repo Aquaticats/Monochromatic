@@ -19,7 +19,7 @@ import { KEPT_FOLDER_NAME, } from './scratch-folder-of-a-run.ts';
 
  @example
  ```ts
- const line = scratchFolderLineOf({ folder: '/home/a/temp/agent/copy-route-scratch' },);
+ const line = scratchFolderLineOf({ folder: '~/temp/agent/copy-route-scratch' },);
  ```
  */
 export function scratchFolderLineOf({ folder, }: { readonly folder: string },): string {
@@ -40,7 +40,7 @@ export function scratchFolderLineOf({ folder, }: { readonly folder: string },): 
 
  @example
  ```ts
- const prompt = firstPromptOfARun({ brief: 'do the work\n', scratchFolder: '/home/a/temp/agent/a-scratch' },);
+ const prompt = firstPromptOfARun({ brief: 'do the work\n', scratchFolder: '~/temp/agent/a-scratch' },);
  ```
  */
 export function firstPromptOfARun({

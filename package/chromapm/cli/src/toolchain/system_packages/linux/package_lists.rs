@@ -98,6 +98,7 @@ fn component(name: &str) -> bool {
 pub(super) fn debian(
     database: &Path,
     versions: &BTreeSet<&str>,
+    any_versions: &BTreeSet<&str>,
     commands: &BTreeSet<&str>,
     owner: u32,
 ) -> Option<Owners> {
@@ -122,10 +123,10 @@ pub(super) fn debian(
         let Some(version) = debian_version(value(section, "Version: ")?) else {
             continue;
         };
-        if !versions.contains(version) {
+        let package = value(section, "Package: ")?;
+        if !any_versions.contains(package) && !versions.contains(version) {
             continue;
         }
-        let package = value(section, "Package: ")?;
         let arch = value(section, "Architecture: ")?;
         if !component(package) || !component(arch) {
             return None;
@@ -160,6 +161,7 @@ pub(super) fn debian(
 pub(super) fn alpine(
     file: &Path,
     versions: &BTreeSet<&str>,
+    any_versions: &BTreeSet<&str>,
     commands: &BTreeSet<&str>,
     owner: u32,
 ) -> Option<Owners> {
@@ -178,7 +180,11 @@ pub(super) fn alpine(
             continue;
         }
         let (version, revision) = recorded.rsplit_once("-r")?;
-        if !versions.contains(version) || revision.parse::<u32>().is_err() || package.is_empty() {
+        let declared_any: bool = any_versions.contains(package);
+        if (!declared_any && !versions.contains(version))
+            || revision.parse::<u32>().is_err()
+            || package.is_empty()
+        {
             continue;
         }
         let mut in_bin = false;

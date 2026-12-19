@@ -12,7 +12,7 @@ the README's section and the commits this report names.
 The owner declares completion.
 Brief 5 of the seven briefs a session queued for issue 6893.
 
-Worktree `/home/user/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files`,
+Worktree `~/Monochromatic/.claude/worktrees/pi-pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files`,
 branch `feat/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files`.
 The work rests on `main` at `9d4668d8057a092f69a000006a174f83654ef509`,
 the commit the worktree was made from,
@@ -171,9 +171,9 @@ The three briefs were written into one file:
 `c-round` waits on nothing.
 
 ```text
-a-round: prompt /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/a-round-prompt.md, batch list /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
-b-round: prompt /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/b-round-prompt.md, batch list /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
-c-round: prompt /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/c-round-prompt.md, batch list /home/user/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+a-round: prompt ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/a-round-prompt.md, batch list ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/b-round-prompt.md, batch list ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/c-round-prompt.md, batch list ~/temp/agent/pi-shared-subagent-driver-a-briefs-file-becomes-prompts-batches-and-held-files-scratch/a-real-invocation/a-session-shape/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
 the next free order is 100
 ```
 
@@ -315,11 +315,11 @@ A brief that fails a check gets one line naming the brief and the key or rule it
 and the command exits nonzero with nothing written for it and nothing queued:
 
 ```text
-/home/a/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
+~/temp/agent/briefs-of-2026-12-04-a-key.json: brief 1 (a-round) names a key this command does not read: sized_at. It reads kind, name, branch_type, title, body, report, files, waits_for, sized_as, so a key it would drop is refused.
 ```
 
 That line is one run's own of 2026-12-04,
-with the round's scratch folder written as `/home/a/temp/agent`,
+with the round's scratch folder written as `~/temp/agent`,
 as the sections above write it.
 
 The checks are the brief's shape,
@@ -333,7 +333,7 @@ A file whose later brief names a file its earlier brief names and does not wait 
 and its line names both briefs:
 
 ```text
-/home/a/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
+~/temp/agent/briefs-of-2026-12-04-one-file.json: brief 2 (b-round) names package/pi-shared/subagent-driver/README.md, which brief 1 (a-round) also names, and it does not wait for a-round. The later round must wait for the earlier one, so two rounds stay off one file.
 ```
 
 A brief whose `waits_for` is empty is held at the next order:
@@ -352,14 +352,14 @@ and the held file's content is the round's name.
 The provider and the model are the virtual writer's unless `--provider` names another.
 
 ```text
-a-round: prompt /home/a/temp/agent/pi-runs/a-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
-b-round: prompt /home/a/temp/agent/pi-runs/b-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
-c-round: prompt /home/a/temp/agent/pi-runs/c-round-prompt.md, batch list /home/a/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
+a-round: prompt ~/temp/agent/pi-runs/a-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-a-round.json, held at order 98 as 98-a-round
+b-round: prompt ~/temp/agent/pi-runs/b-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-b-round.json, written and not held: it waits for a-round
+c-round: prompt ~/temp/agent/pi-runs/c-round-prompt.md, batch list ~/temp/agent/pi-runs/batch-of-2026-12-04-c-round.json, held at order 99 as 99-c-round
 the next free order is 100
 ```
 
 Those four lines are one run's own of 2026-12-04,
-with the round's scratch folder written as `/home/a/temp/agent`.
+with the round's scratch folder written as `~/temp/agent`.
 
 A prompt and a batch list are written under a dotted name and renamed into place,
 as `write-a-prompt-and-its-batch-entry-from-a-frame` writes them,

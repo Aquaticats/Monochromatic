@@ -155,7 +155,7 @@ type PluginVerificationFile = {
 
  @example
  ```ts
- const files = await readingPluginVerificationFiles({ root: '/home/user/Monochromatic' });
+ const files = await readingPluginVerificationFiles({ root: '~/Monochromatic' });
  ```
  */
 async function readingPluginVerificationFiles(
@@ -257,7 +257,7 @@ function isMissingPath(error: unknown,): boolean {
 
  @example
  ```ts
- const paths = await pluginVerificationFiles({ root: '/home/user/Monochromatic' });
+ const paths = await pluginVerificationFiles({ root: '~/Monochromatic' });
  ```
  */
 export async function pluginVerificationFiles(
@@ -312,7 +312,7 @@ export type RefusedVerificationFile = {
 
  @example
  ```ts
- const refused = await pluginVerificationsThatFakePiByHand({ root: '/home/user/Monochromatic' });
+ const refused = await pluginVerificationsThatFakePiByHand({ root: '~/Monochromatic' });
  ```
  */
 export async function pluginVerificationsThatFakePiByHand(

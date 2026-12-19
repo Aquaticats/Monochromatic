@@ -6,40 +6,37 @@
 //! the first names the lock that keeps the version,
 //! and the second names the lock whose words the next run prints.
 
-/// Imports the borrowed path type the lines are written about.
-use std::path::Path;
+/// Imports the owned path type the fixture returns.
+use std::path::PathBuf;
 
 /// Imports the two lines themselves.
 use super::the_known_locks_read_again::{
     the_line_about_a_lock_this_run_cannot_read,
     the_line_about_a_version_a_lock_names_now,
 };
+/// Imports the scratch directories.
+use crate::test_scratch::scratch;
 
 /// What:
-/// The directory a kept version stands at,
-/// spelled as one line of a test anyway.
+/// `fixture_paths` is a kept version's directory and the lock whose row names it,
+/// both under a disposable fixture home.
 /// Why:
 /// The line's exact text is the assertion,
-/// so the two paths it names are fixed here and not built from a fixture.
+/// so the two paths it names are built once in a fixture home the test makes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const THE_VERSION: string = '/home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0';
+/// const fixturePaths = () => { const root = scratch(); const home = join(root, 'home'); return [home, join(home, '.local/share/monochromatic-dev/toolchain/fd-find/1.1.0'), join(home, 'work/chromapm.lock.json')]; };
 /// ```
-const THE_VERSION: &str = "/home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0";
-
-/// What:
-/// The lock whose row keeps that version,
-/// or that could not be read.
-/// Why:
-/// Both lines name it,
-/// and a person reads which file to look at.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// const THE_LOCK: string = '/home/a/work/chromapm.lock.json';
-/// ```
-const THE_LOCK: &str = "/home/a/work/chromapm.lock.json";
+fn fixture_paths() -> (tempfile::TempDir, PathBuf, PathBuf) {
+    let root = scratch();
+    let home = root.path().join("home");
+    return (
+        root,
+        home.join(".local/share/monochromatic-dev/toolchain/fd-find/1.1.0"),
+        home.join("work/chromapm.lock.json"),
+    );
+}
 
 #[test]
 fn the_line_about_a_version_a_lock_names_now_names_the_version_and_the_lock() {
@@ -50,11 +47,14 @@ fn the_line_about_a_version_a_lock_names_now_names_the_version_and_the_lock() {
     // ```ts
     // expect(theLineAboutAVersionALockNamesNow(THE_VERSION, THE_LOCK)).toBe('chromapm: kept ...');
     // ```
+    let (_root, version, lock) = fixture_paths();
     assert_eq!(
-        the_line_about_a_version_a_lock_names_now(Path::new(THE_VERSION), Path::new(THE_LOCK)),
-        "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
-         /home/a/work/chromapm.lock.json names this version now, and no lock named it when this run planned the \
-         deletions, so a version a lock names by then stays"
+        the_line_about_a_version_a_lock_names_now(&version, &lock),
+        format!(
+            "chromapm: kept {}: the known lock {} names this version now, and no lock named it when this run planned the deletions, so a version a lock names by then stays",
+            version.display(),
+            lock.display()
+        )
     );
 }
 
@@ -67,10 +67,13 @@ fn the_line_about_a_lock_this_run_cannot_read_names_the_version_the_lock_and_whe
     // ```ts
     // expect(theLineAboutALockThisRunCannotRead(THE_VERSION, THE_LOCK)).toBe('chromapm: kept ...');
     // ```
+    let (_root, version, lock) = fixture_paths();
     assert_eq!(
-        the_line_about_a_lock_this_run_cannot_read(Path::new(THE_VERSION), Path::new(THE_LOCK)),
-        "chromapm: kept /home/a/.local/share/monochromatic-dev/toolchain/fd-find/1.1.0: the known lock \
-         /home/a/work/chromapm.lock.json could not be read again before this deletion, and a lock that cannot be \
-         read keeps the version it may name; the next run reads that lock first and says what is wrong with it"
+        the_line_about_a_lock_this_run_cannot_read(&version, &lock),
+        format!(
+            "chromapm: kept {}: the known lock {} could not be read again before this deletion, and a lock that cannot be read keeps the version it may name; the next run reads that lock first and says what is wrong with it",
+            version.display(),
+            lock.display()
+        )
     );
 }

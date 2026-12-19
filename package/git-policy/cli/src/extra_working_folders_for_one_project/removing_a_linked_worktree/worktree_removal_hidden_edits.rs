@@ -64,6 +64,14 @@ use crate::reading_what_git_saved_on_disk::reading_and_writing_the_index_file_of
 // import { for_context } from './worktree_clean_content_attribute_sources';
 // ```
 use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_content_attribute_sources::for_context;
+// What:     `use` imports the proof that an indexless worktree holds exactly the files of its commit.
+// Why:      A cut-off add with its checkout already written has files and no index, and only that proof can tell clean from uncommitted.
+//
+// In TS you'd write (pseudocode):
+// ```ts
+// import { worktreeWithoutIndexIsClean } from './worktree-clean-tree-without-index';
+// ```
+use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_tree_without_index::worktree_without_index_is_clean;
 // What:     `use crate::running_the_real_git_program::deciding_whether_one_worktree_is_clean_enough_to_copy_from::worktree_clean_stat_verdicts::{ASSUME_VALID, StatEntry};` imports the bit that marks an
 //           `assume-unchanged` entry and the stat fields an index entry records.
 // Why:      The bit is one of the two marks, and the walk that compares files with their entries reads the fields.
@@ -242,7 +250,12 @@ fn hidden_edits_in_one(
         match crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::open_regular_file(index_path.as_path()) {
             Ok(opened) => opened,
             Err(crate::waits_logs_names_and_checksums_used_everywhere::saving_files_so_a_crash_leaves_no_half_file::a_record_read_with_the_reason_it_was_refused::ReadRefusal::Missing) => {
-                return hidden_edits_of_an_index_that_is_absent(worktree, common_dir);
+                return hidden_edits_of_an_index_that_is_absent(
+                    context,
+                    worktree,
+                    admin,
+                    common_dir,
+                );
             }
             Err(refusal) => {
                 return Err(format!(
@@ -341,77 +354,84 @@ fn hidden_edits_in_one(
 /// What:
 ///  The hidden edits a worktree whose registration holds no index can hide.
 /// Why:
-///  An add cut off before its checkout leaves a registered folder holding nothing but its own `.git` file,
-///  where no index exists and no tracked entry can carry a hidden edit.
-///  The worktree is let go only when its folder holds that one file and its add is no longer at work:
-///  any other file keeps it and is named,
-///  and a live add claim keeps it untouched.
+///  An add cut off before its checkout may leave only the `.git` pointer,
+///  and one cut off before its index was published leaves the checked-out files without an index.
+///  No index means no marked entry can carry a hidden edit,
+///  so the folder of only `.git` may go,
+///  and a folder with files may go only when every file equals the tree of `HEAD` and no non-ignored extra file stands beside them.
+///  A live add claim keeps it untouched,
+///  and a modified or extra file keeps it and names what stopped it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function hiddenEditsOfAnIndexThatIsAbsent(worktree: Path, commonDir: Path): string[];
+/// function hiddenEditsOfAnIndexThatIsAbsent(context, worktree, admin, commonDir): string[];
 /// ```
 pub(crate) fn hidden_edits_of_an_index_that_is_absent(
+    context: &crate::waits_logs_names_and_checksums_used_everywhere::the_hooks_off_arguments_and_the_request_and_reply_of_one_git_run::transaction_git_request_and_reply_types::GitContext,
     worktree: &Path,
+    admin: &Path,
     common_dir: &Path,
 ) -> Result<Vec<String>, String> {
-    // The folder's own entries decide whether it is the underlay an interrupted add leaves, so the listing is sorted
-    //  once and every answer below reads that one list.
+    let git_entry: std::path::PathBuf = worktree.join(".git");
+    let metadata: std::fs::Metadata = match std::fs::symlink_metadata(git_entry.as_path()) {
+        Ok(found) => found,
+        Err(error) => {
+            return Err(format!(
+                "the .git of {} cannot be examined ({error}), so no marked entry can be compared with its file",
+                worktree.display()
+            ));
+        }
+    };
+    if !metadata.is_file() && !metadata.is_dir() {
+        return Err(format!(
+            "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file, and {} is not its plain .git file or folder",
+            worktree.display(),
+            git_entry.display()
+        ));
+    }
+    if let Some(holder) = add_still_at_work(worktree, common_dir)? {
+        return Err(format!(
+            "the add of {} is still at work ({holder}), so no marked entry is compared with its file",
+            worktree.display()
+        ));
+    }
+    if folder_holds_only_the_git_file(worktree)? {
+        // What: no index and nothing in the folder but its own `.git` file means no marked entry can exist.
+        // Why:  the add was cut off before its checkout, so the removal may go on and the branch stays.
+        return Ok(Vec::new());
+    }
+    return match worktree_without_index_is_clean(context, worktree, admin, common_dir) {
+        Ok(()) => Ok(Vec::new()),
+        Err(refusal) => Err(refusal.reason),
+    };
+}
+
+/// What:
+///  Whether the worktree folder holds nothing but its own `.git` entry.
+/// Why:
+///  That folder is the underlay an add cut off before its checkout leaves,
+///  where no tracked file exists that could hide an edit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// folderHoldsOnlyTheGitFile(worktree); // boolean
+/// ```
+fn folder_holds_only_the_git_file(worktree: &Path) -> Result<bool, String> {
     let listing: std::fs::ReadDir = match std::fs::read_dir(worktree) {
         Ok(found) => found,
         Err(error) => return Err(folder_listing_failure(worktree, &error)),
     };
-    let mut names: Vec<std::ffi::OsString> = Vec::new();
+    let mut count: usize = 0;
+    let mut only_git: bool = true;
     for listed in listing {
         let entry: std::fs::DirEntry = match listed {
             Ok(found) => found,
             Err(error) => return Err(folder_listing_failure(worktree, &error)),
         };
-        names.push(entry.file_name());
+        count += 1;
+        only_git = only_git && entry.file_name().as_os_str() == std::ffi::OsStr::new(".git");
     }
-    names.sort();
-    if names.len() == 1 && names[0].as_os_str() == std::ffi::OsStr::new(".git") {
-        let git_entry: std::path::PathBuf = worktree.join(".git");
-        let metadata: std::fs::Metadata = match std::fs::symlink_metadata(git_entry.as_path()) {
-            Ok(found) => found,
-            Err(error) => {
-                return Err(format!(
-                    "the .git of {} cannot be examined ({error}), so no marked entry can be compared with its file",
-                    worktree.display()
-                ));
-            }
-        };
-        if metadata.is_file() {
-            if let Some(holder) = add_still_at_work(worktree, common_dir)? {
-                return Err(format!(
-                    "the add of {} is still at work ({holder}), so no marked entry is compared with its file",
-                    worktree.display()
-                ));
-            }
-            // What: no index and nothing in the folder but its own `.git` file means no marked entry can exist.
-            // Why:  the add was cut off before its checkout, so the removal may go on and the branch stays.
-            return Ok(Vec::new());
-        }
-        return Err(format!(
-            "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file, and {} is not its plain .git file",
-            worktree.display(),
-            git_entry.display()
-        ));
-    }
-    let mut named: String = String::new();
-    for name in &names {
-        if name.as_os_str() != std::ffi::OsStr::new(".git") {
-            named = format!(
-                ", and the folder holds {}",
-                worktree.join(name.as_os_str()).display()
-            );
-            break;
-        }
-    }
-    return Err(format!(
-        "the index of {} cannot be read as one plain file (nothing exists at that name), so no marked entry can be compared with its file{named}",
-        worktree.display()
-    ));
+    return Ok(count == 1 && only_git);
 }
 
 /// What:

@@ -121,7 +121,7 @@ an empty entry,
 a repeated path,
 and a plain path with a percent sign.
 
-## Local commands (via mise)
+## Local commands
 
 All commands run on nightly automatically:
 the `RUSTUP_TOOLCHAIN` that `chromapm install` writes from

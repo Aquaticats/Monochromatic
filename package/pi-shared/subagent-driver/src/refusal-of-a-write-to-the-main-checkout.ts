@@ -74,7 +74,7 @@ const FILE_URL_PREFIX = 'file://';
 
  @example
  ```ts
- const path = absolutePathOfAPiToolPath({ given: '@~/repo/a.ts', cwd: '/repo', home: '/home/a', });
+ const path = absolutePathOfAPiToolPath({ given: '@~/repo/a.ts', cwd: '/repo', home: '~', });
  ```
  */
 export function absolutePathOfAPiToolPath({

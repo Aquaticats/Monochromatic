@@ -215,7 +215,15 @@ function makeTrees(scenario: Scenario,): Trees {
   // the dataset name after ` - zfs ` is read.
   if ((scenario.mounts ?? []).length > 0) {
     const lines = (scenario.mounts ?? []).map(function mountLine(dataset: string, index: number,): string {
-      return `53 ${String(index + 29,)} 0:46 / /home/zfs-step-2-fixture/${dataset.split('/')[1] ?? dataset} rw,relatime shared:214 - zfs ${dataset} rw,xattr,noacl,casesensitive`;
+      /**
+       The mountpoint field the stand-in mount table carries.
+       */
+      const mountpoint = join(
+        root,
+        'home',
+        dataset.split('/')[1] ?? dataset,
+      );
+      return `53 ${String(index + 29,)} 0:46 / ${mountpoint} rw,relatime shared:214 - zfs ${dataset} rw,xattr,noacl,casesensitive`;
     },);
     writeFileSync(join(proc, 'self', 'mountinfo',), `${lines.join('\n',)}\n`, { encoding: 'utf8', flag: 'w', },);
   }

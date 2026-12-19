@@ -47,7 +47,7 @@ type ConfigReadResult =
  
  @example
  ```typescript
- await defaultReadConfigFile('/home/user/.pi/agent/extensions/pi-guardrail.json');
+ await defaultReadConfigFile('~/.pi/agent/extensions/pi-guardrail.json');
  ```
  */
 function defaultReadConfigFile(path: string,): Promise<string> {

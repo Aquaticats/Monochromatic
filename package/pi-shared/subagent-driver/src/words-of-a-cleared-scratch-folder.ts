@@ -50,7 +50,7 @@ export type EntriesOfTheScratchFolder =
 
  @example
  ```ts
- const listed = await entriesOrTheAnswer({ folder: '/home/a/temp/agent/a-scratch', ownModeStands: '' });
+ const listed = await entriesOrTheAnswer({ folder: '~/temp/agent/a-scratch', ownModeStands: '' });
  ```
  */
 export async function entriesOrTheAnswer({

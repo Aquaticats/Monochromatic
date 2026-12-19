@@ -108,8 +108,8 @@ await describe({
         it({
           name: 'points below the global Pi extension directory',
           fn: async () => {
-            expect(configPathForHome({ home: '/home/user', }, ), )
-              .toBe(join('/home/user', '.pi', 'agent', 'extensions', 'pi-bash-poke.json', ), );
+            expect(configPathForHome({ home: '/fixture/homedir', }, ), )
+              .toBe(join('/fixture/homedir', '.pi', 'agent', 'extensions', 'pi-bash-poke.json', ), );
           },
         }, ),
       ],

@@ -1,14 +1,12 @@
 /**
- Which checks a landing runs: each task the settings name, the build a package needs before its first check when its Pants
- target does not already run that build, and the root `check:files` task, in the order the scratch script built them.
+ Which checks a landing runs: each task the settings name, the build a package needs before its first check when its `BUILD` file
+ declares a `build` target and its Pants target does not already run that build, and the root `check:files` task, in the order the
+ scratch script built them.
 
  @module
  */
 
-import {
-  access,
-  readFile,
-} from 'node:fs/promises';
+import { readFile, } from 'node:fs/promises';
 import { join, } from 'node:path';
 import { errorCodeOf, } from './error-code-of.ts';
 
@@ -16,31 +14,6 @@ import { errorCodeOf, } from './error-code-of.ts';
  The code the operating system gives a path that is not there.
  */
 const MISSING_PATH_CODE = 'ENOENT';
-
-/**
- Says whether a file is there.
-
- @param path - the path to look for
-
- @returns whether the path exists
-
- @example
- ```ts
- const there = await pathIsThere('/repo/package/x/BUILD',);
- ```
- */
-async function pathIsThere(path: string,): Promise<boolean> {
-  try {
-    await access(path,);
-    return true;
-  }
-  catch (error) {
-    if (errorCodeOf(error,) === MISSING_PATH_CODE) {
-      return false;
-    }
-    throw error;
-  }
-}
 
 /**
  Reads a package's `BUILD` file, answering an empty object when it is not there.
@@ -96,16 +69,6 @@ function settingsNameBuildOrNative({
 }
 
 /**
- The opening of one generated Pants target block.
- */
-const ADHOC_TOOL_OPEN = 'adhoc_tool(';
-
-/**
- The closing of one generated Pants target block.
- */
-const ADHOC_TOOL_CLOSE = '\n)';
-
-/**
  The marker before a generated Pants target's name.
  */
 const TARGET_NAME_OPEN = 'name="';
@@ -141,7 +104,7 @@ const LOCAL_TARGET_MARKER = ':';
 const NOT_A_LOCAL_TARGET: unique symbol = Symbol('dependency address names no local target',);
 
 /**
- Reads every generated `adhoc_tool` target's block by its name.
+ Reads every top-level target call's block, from its opening parenthesis through its closing one, keyed by its target name.
 
  @param buildText - the package's `BUILD` file text
 
@@ -149,7 +112,7 @@ const NOT_A_LOCAL_TARGET: unique symbol = Symbol('dependency address names no lo
 
  @example
  ```ts
- const blocks = targetBlocksOf('adhoc_tool(\n    name="build",\n)',);
+ const blocks = targetBlocksOf('run_shell_command(\n    name="build",\n)',);
  ```
  */
 function targetBlocksOf(buildText: string,): ReadonlyMap<string, string> {
@@ -158,64 +121,109 @@ function targetBlocksOf(buildText: string,): ReadonlyMap<string, string> {
    */
   const blocks = new Map<string, string>();
   /**
-   Where the next block may start.
+   How many call parentheses are open at this point.
    */
-  let from = 0;
-  for (;;) {
+  let depth = 0;
+  /**
+   Where the current top-level call's opening parenthesis stands.
+   */
+  let blockStart = -1;
+  /**
+   The quote character the scan is inside, or empty when outside a string.
+   */
+  let quote = '';
+  /**
+   Whether the next character of a string is escaped.
+   */
+  let escaped = false;
+  /**
+   Whether the scan is inside a line comment.
+   */
+  let inComment = false;
+  for (let index = 0; index < buildText.length; index += 1) {
     /**
-     Where this block starts.
+     The character at this position.
      */
-    const open = buildText.indexOf(
-      ADHOC_TOOL_OPEN,
-      from,
-    );
-    if (open === (-1)) {
-      break;
+    const character = buildText.charAt(index,);
+    if (inComment) {
+      if (character === '\n') {
+        inComment = false;
+      }
+      continue;
+    }
+    if (quote !== '') {
+      if (escaped) {
+        escaped = false;
+      }
+      else if (character === '\\') {
+        escaped = true;
+      }
+      else if (character === quote) {
+        quote = '';
+      }
+      continue;
+    }
+    if (character === '#') {
+      inComment = true;
+      continue;
+    }
+    if ((character === '"') || (character === '\'')) {
+      quote = character;
+      continue;
+    }
+    if (character === '(') {
+      if (depth === 0) {
+        blockStart = index;
+      }
+      depth += 1;
+      continue;
+    }
+    if (character !== ')') {
+      continue;
+    }
+    if (depth === 0) {
+      continue;
+    }
+    depth -= 1;
+    if ((depth !== 0) || (blockStart === (-1))) {
+      continue;
     }
     /**
-     Where this block ends.
-     */
-    const close = buildText.indexOf(
-      ADHOC_TOOL_CLOSE,
-      open,
-    );
-    if (close === (-1)) {
-      break;
-    }
-    /**
-     This block's text.
+     This target's block.
      */
     const block = buildText.slice(
-      open,
-      close + ADHOC_TOOL_CLOSE.length,
+      blockStart,
+      index + 1,
     );
+    blockStart = -1;
     /**
      Where the target's name begins.
      */
     const nameAt = block.indexOf(TARGET_NAME_OPEN,);
-    if (nameAt !== (-1)) {
-      /**
-       Where the name's text begins.
-       */
-      const valueStart = nameAt + TARGET_NAME_OPEN.length;
-      /**
-       Where the name's text ends.
-       */
-      const valueEnd = block.indexOf(
-        '"',
-        valueStart,
-      );
-      if (valueEnd !== (-1)) {
-        blocks.set(
-          block.slice(
-            valueStart,
-            valueEnd,
-          ),
-          block,
-        );
-      }
+    if (nameAt === (-1)) {
+      continue;
     }
-    from = close + ADHOC_TOOL_CLOSE.length;
+    /**
+     Where the name's text begins.
+     */
+    const valueStart = nameAt + TARGET_NAME_OPEN.length;
+    /**
+     Where the name's text ends.
+     */
+    const valueEnd = block.indexOf(
+      '"',
+      valueStart,
+    );
+    if (valueEnd === (-1)) {
+      continue;
+    }
+    blocks.set(
+      block.slice(
+        valueStart,
+        valueEnd,
+      ),
+      block,
+    );
   }
   return blocks;
 }
@@ -381,22 +389,23 @@ function targetRunsBuild({
 }
 
 /**
- Says whether the Pants target for one package check already depends on its package's build.
+ Says whether one package check needs its package's build inserted before it: its `BUILD` file declares a `build` target
+ and the check's own Pants target does not already depend on it.
 
  @param what - the settings' check text
- 
+
  @param packageName - the package path
- 
+
  @param checkoutFolder - the worktree the checks run in
 
- @returns whether a Pants target for the check runs its package's build as a dependency
+ @returns whether a build target is declared and the check target does not run it
 
  @example
  ```ts
- const builds = await pantsTargetRunsBuild({ what: 'logger/core:test:unit', packageName: 'logger/core', checkoutFolder: '/repo', });
+ const needed = await pantsPackageNeedsBuild({ what: 'logger/core:test:unit', packageName: 'logger/core', checkoutFolder: '/repo', });
  ```
  */
-async function pantsTargetRunsBuild({
+async function pantsPackageNeedsBuild({
   what,
   packageName,
   checkoutFolder,
@@ -406,7 +415,7 @@ async function pantsTargetRunsBuild({
   readonly checkoutFolder: string;
 },): Promise<boolean> {
   /**
-   The package's generated `BUILD` file, when it could be read.
+   The package's `BUILD` file, when it could be read.
    */
   const build = await manifestOrEmpty(join(
     checkoutFolder,
@@ -415,6 +424,13 @@ async function pantsTargetRunsBuild({
     'BUILD',
   ),);
   if (build.text === undefined) {
+    return false;
+  }
+  /**
+   Every top-level target block of the package.
+   */
+  const blocks = targetBlocksOf(build.text,);
+  if (!blocks.has(BUILD_TARGET_NAME,)) {
     return false;
   }
   /**
@@ -432,8 +448,8 @@ async function pantsTargetRunsBuild({
    */
   const targetName = taskName.split(COLON,)
     .join(TARGET_NAME_QUALIFIER,);
-  return targetRunsBuild({
-    blocks: targetBlocksOf(build.text,),
+  return !targetRunsBuild({
+    blocks,
     packageName,
     targetName,
     seen: new Set(),
@@ -443,8 +459,9 @@ async function pantsTargetRunsBuild({
 /**
  Adds the build a package's first check needs, and the root `check:files` task, in the order the scratch script built them.
 
- A package check reads what its package built, and a merge does not rebuild it; so a package with a Pants `BUILD` file gets its
- build before its first check unless the settings already name a build or native task, or its check target already depends on it.
+ A package check reads what its package built, and a merge does not rebuild it; so a package whose Pants `BUILD` file declares a
+ `build` target gets its build before its first check unless the settings already name a build or native task, or its check target
+ already depends on it.
 
  @param checks - the settings' check texts and the main checkout the packages lie in
  
@@ -489,13 +506,7 @@ export async function expandedChecksOf({
           packageName,
           checks,
         },))
-        && (await pathIsThere(join(
-          checkoutFolder,
-          'package',
-          packageName,
-          'BUILD',
-        ),))
-        && (!await pantsTargetRunsBuild({
+        && (await pantsPackageNeedsBuild({
           what,
           packageName,
           checkoutFolder,

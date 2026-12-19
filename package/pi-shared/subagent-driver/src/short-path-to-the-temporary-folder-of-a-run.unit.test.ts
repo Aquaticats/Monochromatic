@@ -67,7 +67,7 @@ async function makeFolder(prefix: string,): Promise<DisposableFolder> {
  Makes a scratch folder short enough that the link made inside it leaves room for the socket a browser binds under it.
 
  The harness's own scratch folder is longer than that, so this one is made under `${HOME}/temp`, whose own path is short, and it is
- removed however the test ends. A folder of `/home/user/temp/p` plus six characters is 24 bytes, the links folder's name 22, the key
+ removed however the test ends. A folder of `~/temp/p` plus six characters is 24 bytes, the links folder's name 22, the key
  12: the link is 60 bytes, and the browser's socket under it 106, inside the 108 a socket path holds here.
 
  @returns the folder and its disposer
@@ -92,7 +92,7 @@ async function makeShortScratchRoot(): Promise<DisposableFolder> {
 
  @example
  ```ts
- await using folder = disposable('/home/a/.cache/test-scratch/x');
+ await using folder = disposable('~/.cache/test-scratch/x');
  ```
  */
 function disposable(path: string,): DisposableFolder {
@@ -120,7 +120,7 @@ function disposable(path: string,): DisposableFolder {
 
  @example
  ```ts
- const entries = await entriesIn('/home/a/temp/agent/temporary-folder-links');
+ const entries = await entriesIn('~/temp/agent/temporary-folder-links');
  ```
  */
 async function entriesIn(folder: string,): Promise<readonly string[]> {
@@ -136,7 +136,7 @@ async function entriesIn(folder: string,): Promise<readonly string[]> {
 
  @example
  ```ts
- const mode = permissionBitsOf('/home/a/temp/agent/temporary-folder-links');
+ const mode = permissionBitsOf('~/temp/agent/temporary-folder-links');
  ```
  */
 async function permissionBitsOf(path: string,): Promise<number> {
@@ -157,10 +157,10 @@ await describe({
             /**
              One run's temporary folder.
              */
-            const one = '/home/a/temp/agent/pi-runs/a-1/temporary-files-pi-wrote';
+            const one = '/fixture/homedir/temp/agent/pi-runs/a-1/temporary-files-pi-wrote';
             expect(temporaryFolderLinkNameOf({ temporaryFolder: one, },),).toBe(temporaryFolderLinkNameOf({ temporaryFolder: one, },),);
             expect(temporaryFolderLinkNameOf({ temporaryFolder: one, },),)
-              .not.toBe(temporaryFolderLinkNameOf({ temporaryFolder: '/home/a/temp/agent/pi-runs/a-2/temporary-files-pi-wrote', },),);
+              .not.toBe(temporaryFolderLinkNameOf({ temporaryFolder: '/fixture/homedir/temp/agent/pi-runs/a-2/temporary-files-pi-wrote', },),);
           },
         },),
         it({
@@ -169,7 +169,7 @@ await describe({
             /**
              One run's temporary folder.
              */
-            const name = temporaryFolderLinkNameOf({ temporaryFolder: '/home/a/temp/agent/pi-runs/a-1/temporary-files-pi-wrote', },);
+            const name = temporaryFolderLinkNameOf({ temporaryFolder: '/fixture/homedir/temp/agent/pi-runs/a-1/temporary-files-pi-wrote', },);
             expect(name,).toSatisfy(function hexadecimal(value: unknown,) {
               return ((typeof value) === 'string')
                 && value.split('',).every(function isHexDigit(character,) {

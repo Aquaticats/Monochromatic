@@ -226,7 +226,7 @@ then install it by its repository path:
 
 ```bash
 pants --no-pantsd export-codegen //package/pi-plugin/model-retirement:build
-pi install /var/home/user/Monochromatic/package/pi-plugin/model-retirement
+pi install ~/Monochromatic/package/pi-plugin/model-retirement
 ```
 
 Global settings only.
@@ -234,13 +234,13 @@ Do not add it to a project `.pi/settings.json`,
 and do not pass `--local`.
 
 Pi records a local path relative to your home directory,
-so the stored entry reads `../../../../var/home/user/Monochromatic/package/pi-plugin/model-retirement`.
+so the stored entry reads a relative path to `~/Monochromatic/package/pi-plugin/model-retirement`.
 That is normal and resolves correctly;
 `openai-fast` is stored the same way.
 Removal accepts the absolute path even though the stored entry is relative:
 
 ```bash
-pi remove /var/home/user/Monochromatic/package/pi-plugin/model-retirement
+pi remove ~/Monochromatic/package/pi-plugin/model-retirement
 ```
 
 Install it last in the `packages` array.

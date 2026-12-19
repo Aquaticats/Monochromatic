@@ -4145,30 +4145,42 @@ that entry names,
 under the attributes Git would apply (`paths_whose_content_differs`),
 and a file that differs keeps the worktree with the file,
 the mark and the two ways forward named.
-A registered worktree whose index is absent and whose folder holds nothing but its own `.git` file
-is the state an add cut off before its checkout leaves:
+A registered worktree whose index is absent is the state an add cut off before its index was written leaves:
 no marked entry can hide an edit there,
 so the reading answers no hidden edit,
-and the removal serves that exact folder itself,
+and the removal serves the folder itself,
 file by file without `--force`,
 through the held descriptors a destroy uses,
 clearing its registration the same way,
 and the branch stays.
 Real Git compares every tracked file of the branch with that missing index and refuses,
 which is why this state is not handed to Git.
-The removal serves it only while the folder holds nothing but its plain `.git` file,
-no add is still at work on it,
+The removal serves it while no add is still at work on it,
 no merge,
 rebase,
 cherry-pick,
 revert,
 sequence or held index lock is recorded in its own Git directory,
-and no commit is named only by this worktree's records.
+and no commit is named only by this worktree's records,
+and either the folder holds nothing but its plain `.git` file
+or every checked-out file equals the tree of `HEAD`
+and no file Git's ignore rules do not cover stands beside it.
+That comparison is `worktree_clean_tree_without_index.rs`:
+Git builds a temporary private index from `HEAD`,
+one `git status --porcelain -z` runs against the worktree through it,
+and Git's own attributes,
+filters and ignore rules judge every file.
+A modified,
+missing or untracked file keeps the folder and the refusal names it;
+the same proof is the cleanliness proof a bound slot's removal runs,
+so a managed clone cut off before its index was published is removed the same way.
 The wrapper's own managed lock on the registration goes with it;
 a lock holding another's words keeps the folder and is left to Git's refusal.
-This covers an add cut off before its clone is made and one cut off after the clone is made and before its checkout.
+This covers an add cut off before its clone is made,
+one cut off after the clone is made and before its checkout,
+and one cut off before its index was published.
 Each guard keeps the folder:
-one file of any kind in that folder keeps it and the refusal names that file,
+a modified or untracked file keeps it and the refusal names that file,
 a live add claim keeps it and names the process holding its ZFS clone slot or its ordinary add claim,
 and a recorded operation keeps it and names its marker.
 The landed sweep and the commit service's own removal take the same route,

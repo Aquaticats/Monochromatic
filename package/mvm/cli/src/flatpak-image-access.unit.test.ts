@@ -9,6 +9,7 @@
  @module
  */
 
+import { mkdtempDisposable, } from 'node:fs/promises';
 import { join, } from 'node:path';
 
 import {
@@ -16,12 +17,28 @@ import {
   expect,
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 
 import {
   flatpakFilesystemGrants,
   flatpakGrantReaches,
   sayWhenTheFlatpakCannotSeeTheImages,
 } from '../dist/final/node/index.mjs';
+
+/**
+ The fixture home this test builds under the harness scratch root.
+ */
+await using homeDirectory = await mkdtempDisposable(join(scratchRoot(), 'mvm-flatpak-home-',),);
+
+/**
+ The fixture home path.
+ */
+const HOME = homeDirectory.path;
+
+/**
+ The images folder under the fixture home.
+ */
+const IMAGES_FOLDER = join(HOME, '.cache/mvm/images',);
 
 await describe({
   name: '',
@@ -68,8 +85,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: 'home',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(true,);
           },
         },),
@@ -78,8 +95,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: '~/.cache/mvm',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(true,);
           },
         },),
@@ -88,8 +105,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: '~/.cache/mvmmaker',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(false,);
           },
         },),
@@ -97,9 +114,9 @@ await describe({
           name: 'reads a grant ending in a separator as the same folder',
           fn: async () => {
             expect(flatpakGrantReaches({
-              grant: '/a/home/somebody/.cache/mvm/',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              grant: `${HOME}/.cache/mvm/`,
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(true,);
           },
         },),
@@ -108,8 +125,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: 'xdg-cache',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(false,);
           },
         },),
@@ -118,8 +135,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: 'host-os',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(false,);
           },
         },),
@@ -128,8 +145,8 @@ await describe({
           fn: async () => {
             expect(flatpakGrantReaches({
               grant: 'host',
-              home: '/a/home/somebody',
-              path: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              path: IMAGES_FOLDER,
             },),).toBe(true,);
           },
         },),
@@ -143,8 +160,8 @@ await describe({
           name: 'says nothing when a grant holds the images folder',
           fn: async () => {
             expect(await sayWhenTheFlatpakCannotSeeTheImages({
-              home: '/a/home/somebody',
-              imagesFolder: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              imagesFolder: IMAGES_FOLDER,
               readPermissions: async function granted() {
                 return '[Context]\nfilesystems=~/.cache/mvm;';
               },
@@ -158,16 +175,16 @@ await describe({
              What it said.
              */
             const said = await sayWhenTheFlatpakCannotSeeTheImages({
-              home: '/a/home/somebody',
-              imagesFolder: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              imagesFolder: IMAGES_FOLDER,
               readPermissions: async function granted() {
                 return '[Context]\nfilesystems=xdg-cache;';
               },
             },);
             expect(said,).toHaveLength(1,);
-            expect(said[0],).toContain('/a/home/somebody/.cache/mvm/images',);
+            expect(said[0],).toContain(IMAGES_FOLDER,);
             expect(said[0],).toContain(
-              'flatpak override --user --filesystem=/a/home/somebody/.cache/mvm/images org.virt_manager.virt-manager',
+              `flatpak override --user --filesystem=${IMAGES_FOLDER} org.virt_manager.virt-manager`,
             );
             expect(said[0],).toContain('`--filesystem=xdg-cache` does not do this',);
           },
@@ -176,8 +193,8 @@ await describe({
           name: 'says nothing when the permissions could not be read',
           fn: async () => {
             expect(await sayWhenTheFlatpakCannotSeeTheImages({
-              home: '/a/home/somebody',
-              imagesFolder: '/a/home/somebody/.cache/mvm/images',
+              home: HOME,
+              imagesFolder: IMAGES_FOLDER,
               readPermissions: async function refused() {
                 throw new Error('flatpak is not installed',);
               },

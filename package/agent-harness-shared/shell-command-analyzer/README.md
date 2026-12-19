@@ -467,7 +467,7 @@ a substitution,
 or an arithmetic expression can widen when that value is unset or empty,
 while the command text still looks narrow.
 The rule is about spelling rather than effect,
-so `rm --recursive /home/user/temp/agent/scratch` names one path and stays allowed.
+so `rm --recursive ~/temp/agent/scratch` names one path and stays allowed.
 
 The rule covers `rm`,
 `rmdir`,
@@ -522,7 +522,7 @@ so they stay allowed.
 
 `find -delete` is a finding whatever its starting points spell,
 because the paths that action deletes are never written in the command:
-`find /home/user/temp/agent/x -delete` is refused even though `/home/user/temp/agent/x` is written out.
+`find ~/temp/agent/x -delete` is refused even though `~/temp/agent/x` is written out.
 
 ### What makes a target unacceptable
 
@@ -552,7 +552,7 @@ The home folder is the caller's,
 injected as `homeFolder` and defaulting to this process's home,
 never a username written into this package.
 Literal paths below those shapes stay allowed,
-so `rm --recursive /home/user/temp/agent/scratch` and `rmdir -p /home/user/temp/agent/x/y` pass.
+so `rm --recursive ~/temp/agent/scratch` and `rmdir -p ~/temp/agent/x/y` pass.
 
 A deletion whose paths come from outside the command text is a finding whatever its operands spell:
 one that `xargs` runs (`tr ' ' '\n' | xargs rm -rf`),

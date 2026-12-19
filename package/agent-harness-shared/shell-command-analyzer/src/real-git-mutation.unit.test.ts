@@ -1092,7 +1092,7 @@ await describe({
             it({
               name: 'allows a script stored in a directory named git',
               fn: async ({ expect: e, },) => {
-                e(await fixtureMutates('bash /home/user/git/check-notes.sh',),).toBe(false,);
+                e(await fixtureMutates('bash /fixture/homedir/git/check-notes.sh',),).toBe(false,);
               },
             },),
             it({

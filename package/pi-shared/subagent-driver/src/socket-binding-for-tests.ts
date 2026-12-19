@@ -83,7 +83,7 @@ const BROWSER_SOCKET_FILE_NAME = 'SingletonSocket';
 
  @example
  ```ts
- await using closed = serverClosed({ server, folder: '/home/a/.cache/test-scratch/x/s' });
+ await using closed = serverClosed({ server, folder: '~/.cache/test-scratch/x/s' });
  ```
  */
 function serverClosed({
@@ -124,7 +124,7 @@ function serverClosed({
 
  @example
  ```ts
- const answer = await bindsSocketAt({ path: '/home/a/.cache/test-scratch/x/s' });
+ const answer = await bindsSocketAt({ path: '~/.cache/test-scratch/x/s' });
  ```
  */
 export async function bindsSocketAt({ path, }: { readonly path: string },): Promise<BindAnswer> {
@@ -172,7 +172,7 @@ export async function bindsSocketAt({ path, }: { readonly path: string },): Prom
 
  @example
  ```ts
- const bound = await bindsABrowsersSocketUnder({ folder: '/home/a/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
+ const bound = await bindsABrowsersSocketUnder({ folder: '~/temp/agent/temporary-folder-links/9f2c1ab3d4e5' });
  ```
  */
 export async function bindsABrowsersSocketUnder({ folder, }: { readonly folder: string },): Promise<boolean> {
@@ -221,7 +221,7 @@ const LONGEST_PROBED_SOCKET_PATH = 512;
 
  @example
  ```ts
- const path = pathWithLength({ folder: '/home/a/x', bytes: 200 });
+ const path = pathWithLength({ folder: '~/x', bytes: 200 });
  ```
  */
 export function pathWithLength({
@@ -283,7 +283,7 @@ export function pathWithLength({
 
  @example
  ```ts
- const limit = await platformSocketPathLimit({ folder: '/home/a/x' });
+ const limit = await platformSocketPathLimit({ folder: '~/x' });
  ```
  */
 export async function platformSocketPathLimit({ folder, }: { readonly folder: string },): Promise<number> {

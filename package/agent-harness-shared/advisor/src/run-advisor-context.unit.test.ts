@@ -65,7 +65,7 @@ const advisorConfig: AdvisorConfig = {
   timeoutMs: 1_000,
   maxAdvisorOutputTokens: 100,
   source: {
-    globalPath: '/home/test/.pi/agent/extensions/pi-advisor.json',
+    globalPath: '/fixture/homedir/.pi/agent/extensions/pi-advisor.json',
     projectPath: '/repo/.pi/extensions/pi-advisor.json',
     globalLoaded: false,
     projectLoaded: false,

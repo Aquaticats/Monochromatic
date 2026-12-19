@@ -1143,7 +1143,7 @@ such as the build folder of a machine without ZFS,
 stays as it is and is walked.
 A mount whose own root is below `/` (a bind mount of a subfolder) is not counted as a file system of its own:
 a folder holding one walks its entries,
-and a root of a file system that holds one below it is left to the real `du`.
+and a root of a file system that holds one below it is left to the real `du` when the bind mount's file system is not already one of the file systems counted at or below that root.
 
 Every other `du` command runs as it does today with the same output:
 one that is not summarized,
@@ -1466,7 +1466,7 @@ On a file system that refuses such a name the run says which directory it could 
 this development machine's ZFS answers `EILSEQ` for a name that is not valid UTF-8,
 so here the run is that refusal.
 The line names the argument's own bytes with each byte that is not valid UTF-8 written as `\xHH` inside quotes,
-for example `could not link into "/home/you/bin\xFF": Invalid or incomplete multibyte or wide character`.
+for example `could not link into "~/bin\xFF": Invalid or incomplete multibyte or wide character`.
 The same form names a link,
 a repaired link,
 a removed link or an entry left alone whose name holds such a byte,

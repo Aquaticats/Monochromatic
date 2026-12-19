@@ -22,7 +22,8 @@ or pass `apiKey` in config:
 2. `CLAUDE_API_KEY`
 3. `ANTHROPIC_API_KEY`
 
-Mise auto-injects values from `.env.local`.
+Values from `.env.local.json` reach a program through `env-local-json exec --keys <name> -- <program>`;
+the library reads only the environment or `apiKey` config.
 
 ## Library usage
 

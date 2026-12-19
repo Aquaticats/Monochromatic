@@ -27,7 +27,7 @@ use std::path::{
 
 /// Imports the functions under test.
 use super::{
-    has_partial_mount_below,
+    has_uncounted_partial_mount_below,
     is_filesystem_root,
     is_partial_mount,
     nested_mount_points,
@@ -135,12 +135,41 @@ fn a_partial_mount_is_recognized() {
     assert!(is_partial_mount(&bound_place, &partial_entries).expect("ask whether partial"));
     assert!(!is_partial_mount(&folder_place, &partial_entries).expect("ask whether partial"));
     assert!(
-        has_partial_mount_below(&folder_place, &partial_entries)
-            .expect("ask whether a partial mount is below")
+        !has_uncounted_partial_mount_below(&folder_place, &partial_entries)
+            .expect("ask whether an uncounted partial mount is below")
     );
     let whole_entries: Vec<MountEntry> = vec![MountEntry {
         path: bound,
         whole_filesystem: true,
     }];
     assert!(!is_partial_mount(&bound_place, &whole_entries).expect("ask whether partial"));
+}
+
+/// A bind mount of a subfolder on a file system not already counted below the root makes the root decline,
+/// while one on a file system that is itself mounted below the root does not.
+#[test]
+fn a_partial_mount_is_ignored_when_its_file_system_is_already_counted() {
+    let root_place = place_of(Path::new("/")).expect("read /");
+    let partial_entries: Vec<MountEntry> = vec![MountEntry {
+        path: PathBuf::from("/proc/sys"),
+        whole_filesystem: false,
+    }];
+    assert!(
+        has_uncounted_partial_mount_below(&root_place, &partial_entries)
+            .expect("ask whether an uncounted partial mount is below")
+    );
+    let counted_entries: Vec<MountEntry> = vec![
+        MountEntry {
+            path: PathBuf::from("/proc"),
+            whole_filesystem: true,
+        },
+        MountEntry {
+            path: PathBuf::from("/proc/sys"),
+            whole_filesystem: false,
+        },
+    ];
+    assert!(
+        !has_uncounted_partial_mount_below(&root_place, &counted_entries)
+            .expect("ask whether an uncounted partial mount is below")
+    );
 }

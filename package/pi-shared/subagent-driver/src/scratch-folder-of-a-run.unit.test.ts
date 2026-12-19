@@ -262,7 +262,7 @@ async function entriesInOf({
 
  @example
  ```ts
- await writeProcessAt({ processFolder: '/home/a/processes', pid: '4242', folder: '/home/a/temp/agent/a-scratch' });
+ await writeProcessAt({ processFolder: '~/processes', pid: '4242', folder: '~/temp/agent/a-scratch' });
  ```
  */
 async function writeProcessAt({
@@ -1897,9 +1897,9 @@ await describe({
       name: 'names the folder from the root every run\'s scratch lives in and the run\'s name',
       fn: async () => {
         expect(scratchFolderOfARun({
-          agentScratchFolder: '/home/a/temp/agent',
+          agentScratchFolder: '/fixture/homedir/temp/agent',
           runName: 'copy-route',
-        },),).toEqual({ folder: `/home/a/temp/agent/copy-route${SCRATCH_FOLDER_NAME_END}`, },);
+        },),).toEqual({ folder: `/fixture/homedir/temp/agent/copy-route${SCRATCH_FOLDER_NAME_END}`, },);
       },
     },),
     it({
@@ -1909,10 +1909,10 @@ await describe({
          What the name answered.
          */
         const named = scratchFolderOfARun({
-          agentScratchFolder: '/home/a/temp/agent',
+          agentScratchFolder: '/fixture/homedir/temp/agent',
           runName: 'a/b',
         },);
-        expect(refusalOf(named,),).toContain('/home/a/temp/agent',);
+        expect(refusalOf(named,),).toContain('/fixture/homedir/temp/agent',);
         expect(named,).not.toHaveProperty('folder',);
       },
     },),
@@ -1926,9 +1926,9 @@ await describe({
       name: 'answers the folder a run writes in, which is the one scratchFolderOfARun names',
       fn: async () => {
         expect(namedScratchFolderOfARun({
-          agentScratchFolder: '/home/a/temp/agent',
+          agentScratchFolder: '/fixture/homedir/temp/agent',
           runName: 'copy-route',
-        },),).toBe(`/home/a/temp/agent/copy-route${SCRATCH_FOLDER_NAME_END}`,);
+        },),).toBe(`/fixture/homedir/temp/agent/copy-route${SCRATCH_FOLDER_NAME_END}`,);
       },
     },),
     ...[
@@ -1939,12 +1939,12 @@ await describe({
       },
       {
         name: 'a run name holding a path separator',
-        agentScratchFolder: '/home/a/temp/agent',
+        agentScratchFolder: '/fixture/homedir/temp/agent',
         runName: '../somebody-else',
       },
       {
         name: 'the empty run name',
-        agentScratchFolder: '/home/a/temp/agent',
+        agentScratchFolder: '/fixture/homedir/temp/agent',
         runName: '',
       },
     ].map(function refusesOne(fixture,) {
