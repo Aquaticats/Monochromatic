@@ -52,6 +52,36 @@ import {
 } from './records-readers.ts';
 
 /**
+ Choose images in capture order so a narrowed update can reuse every other measurement.
+
+ @param names - recorded captures
+
+ @param only - comma-separated names to search together or an empty string to search the full gallery
+
+ @returns each requested name once
+
+ @throws CheckFailureError for an unknown name
+
+ @example
+ ```ts
+ selectedImages({ names: ['day', 'night',], only: 'night', },);
+ ```
+ */
+export function selectedImages(
+  {
+    names,
+    only,
+  }: {
+    readonly names: readonly string[];
+    readonly only: string;
+  },
+): readonly string[] {
+  return names.filter(function included(name,) {
+    return (only === '') || (name === only);
+  },);
+}
+
+/**
  The AVIF record a run writes: for each image of the two captures, in their order, what this run measured, or else what
  an earlier run's record holds for it, so a run narrowed to one image keeps every other image's measurements.
 
