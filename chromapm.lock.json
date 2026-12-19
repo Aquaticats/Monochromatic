@@ -461,6 +461,10 @@
         "linux-x64": {
           "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz",
           "sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-darwin-arm64.tar.gz",
+          "sha256": "4df1e454ac5385da12332df159e74c1c834cd59aac80dc084d0dcac3a9ce4876"
         }
       }
     },
@@ -1620,5 +1624,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:caa6edb6316e5cd3a736265faffa3e0870fff977db1e2b45c833bda17ee61622"
+  "digest": "sha256:2aaccc4dc62279f445ebf66f1cf8562df0e52d82596fc3575d6cabc6ee68cd80"
 }
