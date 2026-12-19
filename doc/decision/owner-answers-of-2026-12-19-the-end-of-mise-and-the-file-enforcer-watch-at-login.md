@@ -362,6 +362,15 @@ Inside an agent run,
 or with no desktop session,
 the prompt is skipped,
 because the repository keeps password dialogs off the owner's desktop.
+The owner added:
+"If the install is launched with sudo,
+even if sudo isn't configured to be passwordless,
+it should still be able to just install the system packages."
+So an install that runs as root because it was launched with `sudo` installs the package directly,
+before any of the three routes,
+and does everything else as the user who ran `sudo`,
+so no link,
+cache or toolchain file ends up owned by root.
 
 ## Two held issues fixed by mistake stay fixed
 
