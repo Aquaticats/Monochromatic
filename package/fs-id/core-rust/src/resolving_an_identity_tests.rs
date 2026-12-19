@@ -375,9 +375,16 @@ fn a_preserved_path_is_not_canonicalized() {
         ..ResolveOptions::default()
     };
     resolve_on(&computer, Path::new("/alias"), options).expect("a UUID");
+    // `std::path::absolute` is the same platform call the library makes:
+    // it keeps `/alias` where that is already absolute and adds the current drive on Windows.
+    let absolute: PathBuf =
+        std::path::absolute(Path::new("/alias")).expect("the current folder is readable");
     assert_eq!(
         *computer.commands.borrow(),
-        ["findmnt --target /alias --output=UUID --noheadings"]
+        [format!(
+            "findmnt --target {} --output=UUID --noheadings",
+            absolute.display()
+        )]
     );
 }
 

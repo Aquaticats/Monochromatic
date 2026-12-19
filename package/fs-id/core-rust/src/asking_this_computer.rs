@@ -52,6 +52,20 @@ use std::io;
 #[cfg(unix)]
 use std::os::unix::fs::MetadataExt;
 /// What:
+///     `OpenOptionsExt` adds `access_mode` and `custom_flags` to `std::fs::OpenOptions` on Windows.
+///     A trait's methods can be called only where the trait is imported.
+/// Why:
+///     The volume serial is read from a path opened with no rights to its contents,
+///     as Rust's own `canonicalize` and `metadata` open it,
+///     so a file that another program holds open still names its volume.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // Built in, so there is nothing to import: Node chooses the rights itself.
+/// ```
+#[cfg(windows)]
+use std::os::windows::fs::OpenOptionsExt;
+/// What:
 ///     `Path` is a borrowed path and `PathBuf` one that owns its text.
 /// Why:
 ///     Callers lend the path;
@@ -81,20 +95,6 @@ use std::process::{
     Output,
     Stdio,
 };
-/// What:
-///     `OpenOptionsExt` adds `access_mode` and `custom_flags` to `std::fs::OpenOptions` on Windows.
-///     A trait's methods can be called only where the trait is imported.
-/// Why:
-///     The volume serial is read from a path opened with no rights to its contents,
-///     as Rust's own `canonicalize` and `metadata` open it,
-///     so a file that another program holds open still names its volume.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// // Built in, so there is nothing to import: Node chooses the rights itself.
-/// ```
-#[cfg(windows)]
-use std::os::windows::fs::OpenOptionsExt;
 
 /// What:
 ///     The flag of `CreateFileW` that lets it open a folder as well as a file,
