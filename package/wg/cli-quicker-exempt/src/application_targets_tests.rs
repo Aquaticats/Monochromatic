@@ -221,70 +221,70 @@ fn scan_combines_named_and_process_targets() -> io::Result<()> {
     create_process(
         &proc_root,
         "44",
-        "/home/user/.local/opt/palemoon/palemoon",
+        "/srv/user/.local/opt/palemoon/palemoon",
         "0::/users/app.slice/app-palemoon-44.scope\n",
     )?;
     // `palemoon-bin` is byte-identical in current installation but remains valid launch name.
     create_process(
         &proc_root,
         "45",
-        "/home/user/.local/opt/palemoon/palemoon-bin",
+        "/srv/user/.local/opt/palemoon/palemoon-bin",
         "0::/users/app.slice/app-palemoon-bin-45.scope\n",
     )?;
     // Case and suffix near misses must not exempt unrelated executable names.
     create_process(
         &proc_root,
         "46",
-        "/home/user/.local/opt/palemoon/PALEMOON",
+        "/srv/user/.local/opt/palemoon/PALEMOON",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Prefix lookalike verifies Pale Moon matching stays exact rather than family-wide.
     create_process(
         &proc_root,
         "47",
-        "/home/user/.local/opt/palemoon/palemoon2",
+        "/srv/user/.local/opt/palemoon/palemoon2",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Backup suffix verifies installed binary name cannot carry arbitrary trailing text.
     create_process(
         &proc_root,
         "48",
-        "/home/user/.local/opt/palemoon/palemoon-bin.bak",
+        "/srv/user/.local/opt/palemoon/palemoon-bin.bak",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Firefox Nightly's actual process image must map back to its current cgroup.
     create_process(
         &proc_root,
         "49",
-        "/home/user/.local/opt/firefox-nightly/firefox-bin",
+        "/srv/user/.local/opt/firefox-nightly/firefox-bin",
         "0::/users/app.slice/app-firefox-nightly-bin-49.scope\n",
     )?;
     // Launcher image is also accepted if procfs exposes it before it replaces itself.
     create_process(
         &proc_root,
         "50",
-        "/home/user/.local/opt/firefox-nightly/firefox",
+        "/srv/user/.local/opt/firefox-nightly/firefox",
         "0::/users/app.slice/app-firefox-nightly-launcher-50.scope\n",
     )?;
     // Matching Firefox ESR binary name must remain routed through the tunnel.
     create_process(
         &proc_root,
         "51",
-        "/home/user/.local/opt/firefox-esr/firefox-bin",
+        "/srv/user/.local/opt/firefox-esr/firefox-bin",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Other executables inside Firefox Nightly's install directory must not widen exemption.
     create_process(
         &proc_root,
         "52",
-        "/home/user/.local/opt/firefox-nightly/updater",
+        "/srv/user/.local/opt/firefox-nightly/updater",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Similar parent directory must not impersonate exact Nightly installation name.
     create_process(
         &proc_root,
         "53",
-        "/home/user/.local/opt/firefox-nightly-backup/firefox-bin",
+        "/srv/user/.local/opt/firefox-nightly-backup/firefox-bin",
         "0::/users/app.slice/app-org.example.Other.scope\n",
     )?;
     // Each named desktop application's own program is in the cgroup its name claims.
@@ -303,7 +303,7 @@ fn scan_combines_named_and_process_targets() -> io::Result<()> {
     create_process(
         &proc_root,
         "62",
-        "/var/home/user/.local/share/Steam/ubuntu12_32/steam",
+        "/mnt/srv/user/.local/share/Steam/ubuntu12_32/steam",
         "0::/users/app.slice/app-steam@abc.service\n",
     )?;
     create_process(
@@ -315,7 +315,7 @@ fn scan_combines_named_and_process_targets() -> io::Result<()> {
     create_process(
         &proc_root,
         "64",
-        "/home/user/.local/opt/firefox-nightly/firefox-bin",
+        "/srv/user/.local/opt/firefox-nightly/firefox-bin",
         "0::/users/app.slice/app-firefox\\x2dnightly@abc.service\n",
     )?;
     create_process(
@@ -429,7 +429,7 @@ fn scan_discovers_chatgpt_and_interpreter_cgroups() -> io::Result<()> {
     create_process(
         &proc_root,
         "52",
-        "/home/user/AppImages/interpreter.appimage",
+        "/srv/user/AppImages/interpreter.appimage",
         "0::/users/app.slice/app-interpreter@abc.service\n",
     )?;
     // ChatGPT's Electron image is the process the desktop launcher leaves behind.
@@ -464,7 +464,7 @@ fn scan_discovers_chatgpt_and_interpreter_cgroups() -> io::Result<()> {
     create_process(
         &proc_root,
         "58",
-        "/home/user/AppImages/interpreter.appimage",
+        "/srv/user/AppImages/interpreter.appimage",
         "0::/users/app.slice/app-interpreter-runtime-58.scope\n",
     )?;
     // The mounted Electron image and its renderer helpers share this exact name.
@@ -485,7 +485,7 @@ fn scan_discovers_chatgpt_and_interpreter_cgroups() -> io::Result<()> {
     create_process(
         &proc_root,
         "61",
-        "/home/user/.local/share/mise/installs/github-openinterpreter-openinterpreter/rust-v0.0.55/bin/interpreter",
+        "/srv/user/.local/share/mise/installs/github-openinterpreter-openinterpreter/rust-v0.0.55/bin/interpreter",
         "0::/users/app.slice/app-interpreter-cli-61.scope\n",
     )?;
     // A shorter stem, a prefixed lookalike, and a capitalized name stay tunnel-routed,
@@ -569,14 +569,14 @@ fn scan_discovers_qure_cgroups() -> io::Result<()> {
     create_process(
         &proc_root,
         "64",
-        "/home/user/AppImages/qure.appimage",
+        "/srv/user/AppImages/qure.appimage",
         "0::/users/app.slice/app-qure@abc.service\n",
     )?;
     // Qure's AppImage runtime file is itself a live executable image.
     create_process(
         &proc_root,
         "65",
-        "/home/user/AppImages/qure.appimage",
+        "/srv/user/AppImages/qure.appimage",
         "0::/users/app.slice/app-qure-runtime-65.scope\n",
     )?;
     // The mounted Electron image keeps its exemption after Electron moves itself to its own scope.
@@ -675,14 +675,14 @@ fn scan_discovers_odytty_cgroups() -> io::Result<()> {
     create_process(
         &proc_root,
         "73",
-        "/home/user/AppImages/odytty.appimage",
+        "/srv/user/AppImages/odytty.appimage",
         "0::/users/app.slice/app-odytty@abc.service\n",
     )?;
     // A launch from a shell lands in a scope named after the executable.
     create_process(
         &proc_root,
         "74",
-        "/home/user/AppImages/odytty.appimage",
+        "/srv/user/AppImages/odytty.appimage",
         "0::/users/app.slice/app-odytty-runtime-73.scope\n",
     )?;
     // A shorter stem, a prefixed lookalike, and a capitalized name stay tunnel-routed.
@@ -913,7 +913,7 @@ fn a_cgroup_name_claims_one_application_and_that_application_has_one_program() {
     ));
     assert!(is_application_executable(
         DesktopApplication::Steam,
-        Path::new("/var/home/user/.local/share/Steam/ubuntu12_32/steam")
+        Path::new("/mnt/srv/user/.local/share/Steam/ubuntu12_32/steam")
     ));
     assert!(!is_application_executable(
         DesktopApplication::Steam,

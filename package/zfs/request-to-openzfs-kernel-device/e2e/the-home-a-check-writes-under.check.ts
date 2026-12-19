@@ -163,12 +163,12 @@ async function storeUnder({ home, }: { readonly home: string },): Promise<readon
 }
 
 /**
- The names of the checks the package's `test:tooling` task runs, read from the task itself.
+ The names of the checks the package's `test:tooling` task runs, read from the target dependency chain in its `BUILD`.
 
  A check added to the task is therefore one this file holds, without this file naming it, and a check this file does not
  find in the task is one nothing here covers.
 
- @param taskFile - the package's `BUILD`, whose `test:tooling` task lists the checks
+ @param taskFile - the package's `BUILD`, whose `test:tooling` target chain holds the checks
 
  @returns each check the task runs, as a path from this folder
 
@@ -188,41 +188,112 @@ async function checksTheTaskRuns({ taskFile, }: {
     'utf8',
   );
   /**
-   Every check line of the task's own `run` array, in the order the task runs them.
+   One Pants target's arguments and its internal execution dependencies.
+   */
+  type BuildTarget = {
+    readonly args: readonly string[];
+    readonly executionDependencies: readonly string[];
+  };
+  /**
+   Every target in the file, keyed by its target name.
+   */
+  const targets = new Map<string, BuildTarget>();
+  /**
+   Name, arguments and dependencies of the target whose block is being read.
+   */
+  let name: string | undefined;
+  let args: readonly string[] = [];
+  let executionDependencies: readonly string[] = [];
+  /**
+   Whether the lines read so far are inside a top-level target block.
+   */
+  let insideTarget = false;
+  /**
+   Clear the fields of the target whose block ended or begins.
+   */
+  const clearFields = (): void => {
+    name = undefined;
+    args = [];
+    executionDependencies = [];
+  };
+  /**
+   Read one JSON field of a target line, or `undefined` when the line carries another field.
+
+   @param line - one trimmed line inside a target block
+
+   @param field - the field name before its equals sign
+
+   @returns the parsed field value, or `undefined`
+   */
+  const fieldValue = (line: string, field: string,): unknown => {
+    const prefix = `${field}=`;
+    if (!line.startsWith(prefix,))
+      return undefined;
+    const raw = line.slice(prefix.length,);
+    const textValue = raw.endsWith(',') ? raw.slice(0, (-1)) : raw;
+    return JSON.parse(textValue,);
+  };
+  for (const line of text.split('\n',)) {
+    if (!insideTarget) {
+      if ((line === line.trimStart()) && line.endsWith('(',)) {
+        insideTarget = true;
+        clearFields();
+      }
+      continue;
+    }
+    if (line === ')') {
+      if (name !== undefined)
+        targets.set(name, { args, executionDependencies, },);
+      clearFields();
+      insideTarget = false;
+      continue;
+    }
+    /**
+     The line without its indentation, which is how each target field begins.
+     */
+    const trimmed = line.trim();
+    const parsedName = fieldValue(trimmed, 'name',);
+    if (typeof parsedName === 'string') {
+      name = parsedName;
+      continue;
+    }
+    const parsedArgs = fieldValue(trimmed, 'args',);
+    if (Array.isArray(parsedArgs,) && parsedArgs.every((entry: unknown,): entry is string => typeof entry === 'string'))
+      args = parsedArgs;
+    const parsedDependencies = fieldValue(trimmed, 'execution_dependencies',);
+    if (Array.isArray(parsedDependencies,)
+      && parsedDependencies.every((entry: unknown,): entry is string => typeof entry === 'string'))
+      executionDependencies = parsedDependencies;
+  }
+  /**
+   Every check the task runs, in the order its dependency chain runs them.
    */
   const checks: string[] = [];
   /**
-   Whether the lines read so far are inside the `test:tooling` task's own table.
+   Targets still to visit, starting from the task itself.
    */
-  let insideTheTask = false;
-  for (const line of text.split('\n',)) {
-    /**
-     The line without its indentation, which is how a table header and an array entry begin.
-     */
-    const trimmed = line.trim();
-    if (trimmed.startsWith('[',)) {
-      insideTheTask = trimmed.startsWith('[tasks."test:tooling"]',);
+  const pending: string[] = ['test.tooling',];
+  /**
+   Targets already visited.
+   */
+  const visited = new Set<string>();
+  while (pending.length > 0) {
+    const targetName = pending.pop();
+    if (targetName === undefined || visited.has(targetName))
       continue;
+    visited.add(targetName);
+    const target = targets.get(targetName,);
+    if (target === undefined)
+      continue;
+    const [check,] = target.args;
+    if (check !== undefined && check.startsWith('e2e/',) && check.endsWith('.check.ts',))
+      checks.push(check);
+    for (const dependency of target.executionDependencies) {
+      if (dependency.startsWith(':',))
+        pending.push(dependency.slice(1,));
     }
-    if (!insideTheTask)
-      continue;
-    if (trimmed === ']')
-      break;
-    if (!trimmed.startsWith('"node ',))
-      continue;
-    /**
-     The task's own word for that check, without the quoting the task file writes it with.
-     */
-    const word = trimmed
-      .slice(
-      1,
-      -2,
-      );
-    checks.push(
-      word.slice('node '.length,),
-    );
   }
-  return checks;
+  return checks.reverse();
 }
 
 //endregion Reading the store under a home

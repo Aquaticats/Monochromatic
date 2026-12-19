@@ -13,10 +13,10 @@ const VALID_CONTEXT = {
   environment: {
     HOME: '/home/caller',
     IPINFO_TOKEN: 'token',
-    WG_ALLOWEDIPS_CACHE_DIRECTORY: '/home/caller/.cache/allowedips',
+    WG_ALLOWEDIPS_CACHE_DIRECTORY: '/srv/caller/.cache/allowedips',
     WG_QUICKER_OPENSNITCH_DAEMON_CONFIG: '/etc/opensnitchd/default-config.json',
     WG_QUICKER_OPENSNITCH_SYSTEM_FIREWALL_CONFIG: '/etc/opensnitchd/system-fw.json',
-    XDG_CACHE_HOME: '/home/caller/.cache',
+    XDG_CACHE_HOME: '/srv/caller/.cache',
   },
   uid: 1_000,
   version: 1,
@@ -90,7 +90,7 @@ const INVALID_CONTEXTS = [
       ...VALID_CONTEXT,
       environment: {
         ...VALID_CONTEXT.environment,
-        WG_QUICKER_CALLER_PATH: '/home/caller/bin:/usr/bin',
+        WG_QUICKER_CALLER_PATH: '/srv/caller/bin:/usr/bin',
       },
     },),
     diagnostic: 'environment is invalid',
@@ -101,7 +101,7 @@ const INVALID_CONTEXTS = [
       ...VALID_CONTEXT,
       environment: {
         ...VALID_CONTEXT.environment,
-        WG_QUICKER_RUNTIME_DIRECTORY: '/home/caller/state',
+        WG_QUICKER_RUNTIME_DIRECTORY: '/srv/caller/state',
       },
     },),
     diagnostic: 'environment is invalid',

@@ -49,7 +49,7 @@ export async function typescriptInStore({ store }: { readonly store: string }): 
  @example A store holding one compiler version
 
  ```ts
- packageInStore({ store: '/home/me/.local/share/pnpm/store/v11/links', name: 'typescript' });
+ packageInStore({ store: '~/.local/share/pnpm/store/v11/links', name: 'typescript' });
  ```
  
  @param store - the store directory and the package name as a manifest spells it

@@ -19,7 +19,7 @@
 ## What you are picking up
 
 The package `package/dev-script/watch-restart/` is being built per the approved plan at
-`/home/user/.claude/plans/plan-this-first-question-abstract-hopcroft.md`.
+`~/.claude/plans/plan-this-first-question-abstract-hopcroft.md`.
 Read that plan first;
 it has the full design,
 the option matrix that produced each decision,

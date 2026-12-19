@@ -135,21 +135,43 @@ const PACKAGE_BUILD = readFileSync(
   'utf8',
 );
 
-/** The argument lines of this package's `BUILD` targets, one command's arguments each. */
-const TASK_ARG_LINES: readonly string[] = PACKAGE_BUILD
+/** The argument or command lines of this package's `BUILD` targets, one command each. */
+const TASK_LINES: readonly string[] = PACKAGE_BUILD
   .split('\n',)
   .map((line: string,): string => line.trim(),)
-  .filter((line: string,): boolean => line.startsWith('args=[',));
+  .filter((line: string,): boolean => line.startsWith('args=[',) || line.startsWith('command=',));
 
 /**
- The argument lines whose program is this recipe, found whatever else the line says.
+ The argument or command lines whose program is this recipe, found whatever else the line says.
 
  The words before and after the recipe stay in what this reading finds, so a target that named a backend beside the recipe
  is still found and fails the claim below instead of dropping out of the reading. A target that starts a guest without
  naming this recipe is read by nothing here.
  */
-const RECIPE_TASK_LINES: readonly string[] = TASK_ARG_LINES
+const RECIPE_TASK_LINES: readonly string[] = TASK_LINES
   .filter((line: string,): boolean => line.includes('e2e/run-fixture.ts',));
+
+/**
+ Whether one `BUILD` line starts the recipe alone, with the recipe as its only program word.
+
+ A `run_shell_command` target carries its program in `command=`, while an `adhoc_tool` carries it in `args=`.
+
+ @param line - one trimmed `args=` or `command=` line of this package's `BUILD`
+
+ @returns whether the line runs the recipe alone
+
+ @example
+ ```ts
+ isRecipeAloneLine('args=["e2e/run-fixture.ts"],'); // true
+ ```
+ */
+function isRecipeAloneLine(line: string,): boolean {
+  if (line.startsWith('args=[',))
+    return line === 'args=["e2e/run-fixture.ts"],';
+  const raw = line.slice('command='.length,);
+  const commandText = raw.endsWith(',') ? raw.slice(0, (-1)) : raw;
+  return JSON.parse(commandText,) === 'exec node e2e/run-fixture.ts "$@"';
+}
 
 /** The flag every backend names itself on, read from one backend's own argument words rather than written a second time. */
 const BACKEND_FLAG: string = String(GUEST_BACKENDS.libvirt.mvmArgumentWords.at(0,),);
@@ -160,12 +182,12 @@ hold(
 );
 hold(
   'the task that starts this recipe is the recipe alone, so the run names the backend and no task decides for it',
-  RECIPE_TASK_LINES.every((line: string,): boolean => line === 'args=["e2e/run-fixture.ts"],'),
+  RECIPE_TASK_LINES.every((line: string,): boolean => isRecipeAloneLine(line,)),
 );
 hold(
   'no task of this package names a backend or sets the backend variable in its command',
-  TASK_ARG_LINES.length > 0
-    && TASK_ARG_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
+  TASK_LINES.length > 0
+    && TASK_LINES.every((line: string,): boolean => !line.includes(GUEST_BACKEND_ENV_VAR,)
       && !line.includes(BACKEND_FLAG,)),
 );
 

@@ -193,8 +193,8 @@ fn fixture(
     let routing = UpdateRouting::new(RoutingSetup {
         uid: UID,
         install_roots: install_roots(
-            Path::new("/home/tester"),
-            Some(Path::new("/var/home/tester")),
+            Path::new("/srv/tester"),
+            Some(Path::new("/mnt/srv/tester")),
         )
         .roots,
         proc_root: proc_root.clone(),
@@ -396,7 +396,7 @@ fn a_matching_process_is_adopted_once_and_others_are_left_alone() {
 #[test]
 fn an_executable_under_the_install_roots_is_adopted() {
     let mut fixture = fixture("path", vec![]);
-    let node = "/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node";
+    let node = "/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/bin/node";
     make_process(
         &fixture.proc_root,
         &Fake {
@@ -1519,7 +1519,7 @@ const PI_UNIT: &str = "/user.slice/user-1000.slice/user@1000.service/app.slice/p
 
 /// The toolchain node Pi runs on,
 /// under the install roots of the fixture user.
-const TOOLCHAIN_NODE: &str = "/var/home/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node";
+const TOOLCHAIN_NODE: &str = "/mnt/srv/tester/.local/share/monochromatic-dev/toolchain/node/26.13.0/node-v26.13.0-linux-x64/bin/node";
 
 /// The gap the owner measured:
 /// a Pi process is matched by the toolchain path rule,

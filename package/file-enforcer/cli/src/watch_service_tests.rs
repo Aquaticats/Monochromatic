@@ -114,18 +114,21 @@ fn installing_refuses_a_missing_binary_without_writing() {
 /// The unit directory follows an absolute XDG config home and otherwise the home folder.
 #[test]
 fn the_unit_directory_follows_xdg_then_home() {
-    let home = std::path::Path::new("/home/person");
+    let root = scratch_dir();
+    let home_dir = root.path().join("person-home");
+    std::fs::create_dir_all(&home_dir).expect("the fixture home is made");
+    let home = home_dir.as_path();
     assert_eq!(
         unit_directory_from(home, Some(std::path::Path::new("/config"))),
         std::path::PathBuf::from("/config/systemd/user")
     );
     assert_eq!(
         unit_directory_from(home, None),
-        std::path::PathBuf::from("/home/person/.config/systemd/user")
+        home.join(".config/systemd/user")
     );
     assert_eq!(
         unit_directory_from(home, Some(std::path::Path::new("relative"))),
-        std::path::PathBuf::from("/home/person/.config/systemd/user")
+        home.join(".config/systemd/user")
     );
 }
 

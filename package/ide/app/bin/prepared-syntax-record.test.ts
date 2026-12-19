@@ -15,13 +15,13 @@ const record = ({ path, count }: { path: string; count: string }): string =>
   `debug: source syntax prepared path=${  path  } spans=${  count  }\nstarting window\n`;
 
 void test('reads the count a session printed for the opened file', () => {
-  assert.equal(preparedSyntaxSpanCount(record({ path: '/home/cat/project/fixture.sql', count: '42' })), 42);
+  assert.equal(preparedSyntaxSpanCount(record({ path: '/work/cat/project/fixture.sql', count: '42' })), 42);
   assert.equal(preparedSyntaxSpanCount(record({ path: 'fixture.sql', count: '1' })), 1);
-  assert.equal(preparedSyntaxSpanCount(record({ path: '/home/cat/project/fixture.sql', count: '007' })), 7);
+  assert.equal(preparedSyntaxSpanCount(record({ path: '/work/cat/project/fixture.sql', count: '007' })), 7);
 });
 
 void test('reads a record of no prepared spans as the count zero', () => {
-  assert.equal(preparedSyntaxSpanCount(record({ path: '/home/cat/project/fixture.sql', count: '0' })), 0);
+  assert.equal(preparedSyntaxSpanCount(record({ path: '/work/cat/project/fixture.sql', count: '0' })), 0);
 });
 
 void test('reads the record wherever the line stands in the session output', () => {

@@ -31,7 +31,7 @@ import type {
  ```ts
  describeChanges({
    filePlans: [],
-   manifestPath: '/home/example/.local/bin/.terminal-launches/.terminal-exec-build.json',
+   manifestPath: '~/.local/bin/.terminal-launches/.terminal-exec-build.json',
    manifestExists: true,
    writeManifest: false,
    linkPlans: [],
