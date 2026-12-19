@@ -746,7 +746,21 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     the container test then passed on `main`,
     and agent `tracked-files-are-written-with-their-git-mode` looks for the writer.
     The file-enforcer login service landed at 09:56:37;
-    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`.
+    step 3b conflicted with step 3 in `env-local-json/core` and was sent back at 09:59 to merge `main`,
+    landed at 10:15:12,
+    and its migration ran on this machine at 10:15:41:
+    `~/.config/monochromatic-dev/age.txt` now holds a copy (mode 600,
+    same size) and `~/.config/mise/age.txt` stays untouched for rollback,
+    as the owner's answer asks.
+    Landed besides by 10:16:
+    the oxlint fix (10:05:18),
+    step 4 (10:09:02),
+    the plugin source and `rate-limit-fallback` sandbox fixes (10:09:55,
+    10:11:31) and the regenerated `BUILD` files of the packages that read step 4's new decision record (`9e461d7b788`).
+    Step 2 was sent back at 10:12 to land in two parts around a file-enforcer release
+    (the installed 0.1.4-alpha.7 answers its renamed rule kind with `config-invalid`;
+    `doc/planning/the-end-of-mise.md` step 2 records the order),
+    and the mutation-test fix and step 9's build-and-test part were sent back to merge `main`.
     The push checks' lint was red again on errors from pages other sessions committed;
     `8d4e8e6261f` broke two of them at semantic boundaries with no word changed,
     and the ReactOS session committed its other two pages in `d6f76896835` at 06:36,

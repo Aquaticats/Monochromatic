@@ -39,7 +39,7 @@ import type {
 
  @returns addresses and the unknown dependency names
  */
-function dependsOf({
+export function dependsOf({
   task,
   repo,
 }: {
@@ -1271,6 +1271,8 @@ function renderInlineStepTarget({
 
  @param notices - notice sink for unknown dependencies
 
+ @param inheritedDependencies - dependency addresses inherited from fanout ancestors
+
  @returns Starlark text
  */
 export function renderTarget({
@@ -1282,6 +1284,7 @@ export function renderTarget({
   plansByName,
   tasksByName,
   notices,
+  inheritedDependencies,
 }: {
   readonly task: TaskDefinition;
   readonly plan: TaskPlan;
@@ -1291,6 +1294,7 @@ export function renderTarget({
   readonly plansByName: ReadonlyMap<string, TaskPlan>;
   readonly tasksByName: ReadonlyMap<string, TaskDefinition>;
   readonly notices: string[];
+  readonly inheritedDependencies: readonly string[];
 },): string {
   /**
    Value of name.
@@ -1349,6 +1353,13 @@ export function renderTarget({
     notices.push(`task ${packagePath === '' ? '//' : `//${packagePath}`}:${task.name}: depends on unknown task ${unknown}, which Pants cannot follow`,);
   }
   /**
+   Dependency addresses of this target, including fanout ancestors' declarations.
+   */
+  const dependencyAddresses = [...new Set([
+    ...depends.addresses,
+    ...inheritedDependencies,
+  ],)];
+  /**
    Value of workspaceHeader.
    */
   const workspaceHeader = environment.reason === undefined
@@ -1373,7 +1384,7 @@ export function renderTarget({
         ],
         dependencies: [
           ...baseDeps,
-          ...depends.addresses,
+          ...dependencyAddresses,
         ],
         workdir: '.',
         environment: 'workspace',
@@ -1411,7 +1422,7 @@ export function renderTarget({
       ? withSandboxDependencies({
         base: [
           ...sandboxDeps,
-          ...depends.addresses,
+          ...dependencyAddresses,
           ...children,
         ],
         packagePath,
@@ -1420,7 +1431,7 @@ export function renderTarget({
       },)
       : [
         ...baseDeps,
-        ...depends.addresses,
+        ...dependencyAddresses,
         ...children,
       ];
     return [
@@ -1474,7 +1485,7 @@ export function renderTarget({
       /**
        Value of stepBase.
        */
-      const stepBase = first ? depends.addresses : [];
+      const stepBase = first ? dependencyAddresses : [];
       first = false;
       if ((step.kind === 'plan') && (step.plan !== undefined)) {
         parts.push(renderInlineStepTarget({
@@ -1811,7 +1822,7 @@ export function renderTarget({
       ? withSandboxDependencies({
         base: [
           ...sandboxDeps,
-          ...depends.addresses,
+          ...dependencyAddresses,
           ...(previous === null ? [] : [`:${previous}`,]),
         ],
         packagePath,
@@ -1820,7 +1831,7 @@ export function renderTarget({
       },)
       : [
         ...baseDeps,
-        ...depends.addresses,
+        ...dependencyAddresses,
         ...(previous === null ? [] : [`:${previous}`,]),
       ];
     parts.push(adhocBlock({
@@ -1880,7 +1891,7 @@ export function renderTarget({
     ? withSandboxDependencies({
       base: [
         ...sandboxDeps,
-        ...depends.addresses,
+        ...dependencyAddresses,
       ],
       packagePath,
       repo,
@@ -1888,7 +1899,7 @@ export function renderTarget({
     },)
     : [
       ...baseDeps,
-      ...depends.addresses,
+      ...dependencyAddresses,
     ];
   return [
     comment,

@@ -53,9 +53,9 @@ splitWhitespace('  a b  ');
 Run package validation from the repository root:
 
 ```sh
-mise run //package/agent-harness-shared/text-scan:build
-mise run //package/agent-harness-shared/text-scan:test:unit
-mise run //package/agent-harness-shared/text-scan:lint
+pants --no-pantsd export-codegen //package/agent-harness-shared/text-scan:build
+pants --no-pantsd export-codegen //package/agent-harness-shared/text-scan:test.unit
+pants --no-pantsd export-codegen //package/agent-harness-shared/text-scan:lint
 ```
 
 ## Owner answers of 2026-11-10

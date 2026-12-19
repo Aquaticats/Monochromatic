@@ -31,8 +31,8 @@ The files are:
   `--list` and `--coverage`.
 - `bin/made-up-image-build-adapter.ts` and `made-up-image.Containerfile`:
   image build bounds.
-- `made-up-tasks.toml`:
-  a plain task run and an inline TypeScript task run.
+- `made-up-tasks.BUILD`:
+  a plain Pants target run and an inline TypeScript target run.
 
 To recapture the golden files after an intended change of this package or of an adapter,
 run every scenario through

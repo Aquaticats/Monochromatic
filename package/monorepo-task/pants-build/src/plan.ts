@@ -1102,10 +1102,12 @@ function packageScriptPathsOf({
     if (path.startsWith('./',)) {
       path = path.slice(2,);
     }
-    if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
+    if ((packagePath !== '')
+      && path.startsWith(`${packagePath}/`,)) {
       path = path.slice(packagePath.length + 1,);
     }
-    if ((path !== '') && (!path.startsWith('/',))
+    if ((path !== '')
+      && (!path.startsWith('/',))
       && (!path.startsWith('..',))) {
       paths.add(path,);
     }
@@ -1127,10 +1129,12 @@ function packageScriptPathsOf({
     if (path.startsWith('./',)) {
       path = path.slice(2,);
     }
-    if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
+    if ((packagePath !== '')
+      && path.startsWith(`${packagePath}/`,)) {
       path = path.slice(packagePath.length + 1,);
     }
-    if ((path !== '') && (!path.startsWith('/',))
+    if ((path !== '')
+      && (!path.startsWith('/',))
       && (!path.startsWith('..',))) {
       paths.add(path,);
     }
@@ -1209,10 +1213,12 @@ function scriptCommandsReachedFrom({
       /**
        Target path without its extension, for trying another extension.
        */
-      const withoutExtension = extension === '' ? base : base.slice(
-        0,
-        -extension.length,
-      );
+      const withoutExtension = extension === ''
+        ? base
+        : base.slice(
+          0,
+          -extension.length,
+        );
       for (const candidate of [
         base,
         `${withoutExtension}.ts`,

@@ -189,9 +189,9 @@ export function renderReport({ summary }: { readonly summary: SweepSummary; },):
     : `${String(fatals.length,)} findings block a publish.`;
   return [
     `# Sweep of \`${summary.distDir}\`\n`,
-    'Unapproved and non-final. Written by `mise run //package/ssg/aquati.cat:test:sweep -- --dist <dir>`.',
+    'Unapproved and non-final. Written by `pants --no-pantsd run //:node -- package/ssg/aquati.cat/sweep/run-the-sweep-over-a-build.ts --dist <dir>`.',
     'Re-read it against the fixed defect list before a publish; a null result counts only from a probe',
-    'shown able to fail, which is what `mise run //package/ssg/aquati.cat:test:sweep:control` shows.\n',
+    'shown able to fail, which is what `pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.sweep.control` shows.\n',
     '## What was measured\n',
     `- ${String(summary.pageCount,)} pages, at ${String(summary.arms
       .length,)} arms of one width and one `

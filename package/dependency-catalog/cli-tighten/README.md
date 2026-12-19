@@ -168,7 +168,7 @@ so for Cargo the lockfile is the resolved-version source.
    Run the recursive Cargo update first,
    so each crate's lockfile already holds the newest releases,
    then tighten,
-   then `mise run sync:files` to carry the new floors into the crates,
+   then `pants --no-pantsd export-codegen //:sync.files` to carry the new floors into the crates,
    then any cargo command that resolves dependencies (`cargo check`,
   or `cargo-shadow install` for every crate at once;
    the counterpart of `pnpm install`) to make the lockfiles of the crates that locked a lower

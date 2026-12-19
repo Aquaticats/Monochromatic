@@ -77,14 +77,14 @@ async function isThere(path: string,): Promise<boolean> {
 
  @param packageDir - absolute package folder
 
- @returns a `mise run //<package folder>:build` command
+ @returns a `pants --no-pantsd export-codegen //<package folder>:build` command
 
  @throws Error when no folder up to the filesystem root holds the workspace manifest
 
  @example
  ```ts
  const command = await rebuildCommandOf({ packageDir: '/repo/package/x/cli' });
- // 'mise run //package/x/cli:build'
+ // 'pants --no-pantsd export-codegen //package/x/cli:build'
  ```
  */
 export async function rebuildCommandOf({ packageDir, }: { readonly packageDir: string; },): Promise<string> {
@@ -133,5 +133,5 @@ export async function rebuildCommandOf({ packageDir, }: { readonly packageDir: s
     '\\',
     '/',
   );
-  return `mise run //${folder}:build`;
+  return `pants --no-pantsd export-codegen //${folder}:build`;
 }
