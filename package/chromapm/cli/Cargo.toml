@@ -28,7 +28,8 @@ description = "Chromapm installs and updates pinned development tools and launch
 # repository tags each crate's release monochromatic-chromapm-v<version> and names the archive
 # monochromatic-chromapm-<version>-<target>, so without this table cargo-binstall falls back to compiling.
 # The archive holds the `chromapm` binary (the {bin} below), not a file named after the crate.
-# Releases carry Linux archives only (x86_64 and aarch64, tar.gz); any other target compiles from source.
+# Releases carry Linux (x86_64 and aarch64, gnu and static musl) and macOS arm64 archives (tar.gz); any other target
+# compiles from source.
 [package.metadata.binstall]
 pkg-url = "{ repo }/releases/download/{ name }-v{ version }/{ name }-{ version }-{ target }{ archive-suffix }"
 bin-dir = "{ name }-{ version }-{ target }/{ bin }{ binary-ext }"

@@ -1,5 +1,10 @@
 # The OpenSnitch kernel-program patch, built across upstream's own build matrix
 
+Note 2026-12-19:
+the record's patch file is now the mended patch in [the mended folder](../opensnitch-forked-child-judged-as-its-parent-the-patch-mended-to-remove-an-entry-at-a-programs-last-thread-2026-12-01/README.md),
+which was built in the same matrix.
+The patches this folder built are the earlier two-change patches.
+
 Status:
 unapproved and non-final.
 One Pi round wrote this on 2026-12-01,
