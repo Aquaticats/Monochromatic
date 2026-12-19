@@ -1,0 +1,144 @@
+/**
+ Unit tests for which ReactOS template a create uses when no bake is needed: a
+ template already here, a build that failed before, both newest builds failed,
+ and build lists that cannot be read with and without a template here. Each case
+ runs `fixture.reactos-template-choice.ts` with a throwaway cache folder against
+ a stand-in for GitHub and the build service. No machine is started.
+
+ @module
+ */
+
+import { execFile, } from 'node:child_process';
+import {
+  mkdir,
+  mkdtemp,
+  rm,
+  writeFile,
+} from 'node:fs/promises';
+import { createServer, } from 'node:http';
+import type { AddressInfo, } from 'node:net';
+import { join, } from 'node:path';
+import { promisify, } from 'node:util';
+import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import {
+  describe,
+  expect,
+  it,
+} from '@monochromatic-dev/test-harness-core/ts';
+
+/**
+ The newest build the stand-in lists.
+ */
+const NEWEST = '0.4.17-dev-1443-ga9f9b6b';
+
+/**
+ The build before it.
+ */
+const BEFORE = '0.4.17-dev-1442-gb68e5b8';
+
+/**
+ What a case starts with and what the stand-in answers.
+ */
+type Case = {
+  readonly failed: readonly string[];
+  readonly listsAnswer: boolean;
+  readonly templates: readonly string[];
+};
+
+/**
+ Runs the fixture for one case and returns what it printed.
+ */
+async function choose({ failed, listsAnswer, templates, }: Case,): Promise<{ readonly error?: string; readonly notes?: readonly string[]; readonly templatePath?: string; }> {
+  const home = await mkdtemp(join(await scratchRoot(), 'reactos-choice-',),);
+  await using _home = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(home, { force: true, recursive: true, },);
+    },
+  };
+  const images = join(home, 'cache', 'mvm', 'images',);
+  await mkdir(images, { recursive: true, },);
+  await Promise.all([
+    ...templates.map(async (id,) => await writeFile(join(images, `template-reactos-${id}.qcow2`,), 'template',),),
+    ...failed.map(async (id,) => await writeFile(join(images, `reactos-build-failed-${id}.txt`,), 'did not install',),),
+  ],);
+  const server = createServer(function answer(request, response,) {
+    if (!listsAnswer) {
+      response.statusCode = 503;
+      response.end();
+      return;
+    }
+    response.end((request.url ?? '').startsWith('/commits',)
+      ? JSON.stringify([{ sha: 'a9f9b6b000', }, { sha: 'b68e5b8000', },],)
+      : `<fileinformation><file><name>reactos-bootcd-${NEWEST}-x64-msvc-win-dbg.7z</name></file><file><name>reactos-bootcd-${BEFORE}-x64-msvc-win-dbg.7z</name></file></fileinformation>`,);
+  },);
+  await new Promise<void>((resolve,) => {
+    server.listen(0, '127.0.0.1', resolve,);
+  },);
+  await using _server = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      server.close();
+    },
+  };
+  const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port,)}`;
+  const { stdout, } = await promisify(execFile,)(
+    process.execPath,
+    [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`,],
+    { env: { ...process.env, HOME: join(home, 'home',), XDG_CACHE_HOME: join(home, 'cache',), }, },
+  );
+  const answer = stdout.split('\n',).find((line,) => line.startsWith('CHOICE ',),) ?? 'CHOICE {}';
+  return JSON.parse(answer.slice('CHOICE '.length,),) as { readonly error?: string; readonly notes?: readonly string[]; readonly templatePath?: string; };
+}
+
+await describe({
+  name: '',
+  children: [
+    describe({
+      name: 'the ReactOS template a create uses',
+      children: [
+        it({
+          name: 'is the newest build\'s template when it is here, named in the notes',
+          fn: async () => {
+            const outcome = await choose({ failed: [], listsAnswer: true, templates: [NEWEST, BEFORE,], },);
+            expect(outcome.templatePath ?? '',).toContain(`template-reactos-${NEWEST}.qcow2`,);
+            expect(outcome.notes,).toEqual([`ReactOS build ${NEWEST}`,],);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is the build before when the newest failed before, and says so',
+          fn: async () => {
+            const outcome = await choose({ failed: [NEWEST,], listsAnswer: true, templates: [BEFORE,], },);
+            expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
+            expect(outcome.notes?.[0] ?? '',).toContain(`${NEWEST} failed before`,);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is none when both newest builds failed, even with an older template here',
+          fn: async () => {
+            const outcome = await choose({ failed: [NEWEST, BEFORE,], listsAnswer: true, templates: ['0.4.17-dev-1400-g0000000',], },);
+            expect(outcome.error ?? '',).toContain('no ReactOS guest was made',);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is the template here when the lists cannot be read, and says the lists could not be read',
+          fn: async () => {
+            const outcome = await choose({ failed: [], listsAnswer: false, templates: [BEFORE,], },);
+            expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
+            expect(outcome.notes?.[0] ?? '',).toContain('could not be read',);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is none when the lists cannot be read and no template is here',
+          fn: async () => {
+            const outcome = await choose({ failed: [], listsAnswer: false, templates: [], },);
+            expect(outcome.error ?? '',).toContain('no ReactOS template is on this machine',);
+          },
+          timeout: 30_000,
+        },),
+      ],
+    },),
+  ],
+},);

@@ -19,7 +19,7 @@ import { open, } from 'node:fs/promises';
 /**
  The four bytes every qcow2 file starts with.
  */
-const QCOW2_MAGIC = Buffer.from([0x51, 0x46, 0x49, 0xFB,],);
+const QCOW2_MAGIC = Buffer.from('QFI\xFB', 'latin1',);
 
 /**
  Offset of the backing file name's own offset in the header.
@@ -40,7 +40,7 @@ const HEADER_BYTES = 20;
  Longest backing file name QEMU writes (`PATH_MAX` on Linux, 4096); a header
  claiming more is not read.
  */
-const LONGEST_BACKING_NAME = 4096;
+const LONGEST_BACKING_NAME = 4_096;
 
 /**
  Returned when the disk names no backing file.
@@ -63,7 +63,13 @@ export const NO_BACKING_FILE: unique symbol = Symbol('returned when a qcow2 disk
  ```
  */
 export async function qcow2BackingFileName(path: string,): Promise<string | typeof NO_BACKING_FILE> {
-  await using handle = await open(path, 'r',);
+  /**
+   The disk, open for reading; closed however the read ends.
+   */
+  await using handle = await open(
+    path,
+    'r',
+  );
   /**
    The header's first bytes.
    */
@@ -71,8 +77,16 @@ export async function qcow2BackingFileName(path: string,): Promise<string | type
   /**
    How many bytes the header read gave.
    */
-  const { bytesRead, } = await handle.read(header, 0, HEADER_BYTES, 0,);
-  if ((bytesRead < HEADER_BYTES) || (!header.subarray(0, QCOW2_MAGIC.length,)
+  const { bytesRead, } = await handle.read(
+    header,
+    0,
+    HEADER_BYTES,
+    0,
+  );
+  if ((bytesRead < HEADER_BYTES) || (!header.subarray(
+    0,
+    QCOW2_MAGIC.length,
+  )
     .equals(QCOW2_MAGIC,))) {
     throw new Error(`${path} is not a qcow2 disk`,);
   }
@@ -95,7 +109,12 @@ export async function qcow2BackingFileName(path: string,): Promise<string | type
   /**
    How many of them the read gave.
    */
-  const nameRead = await handle.read(name, 0, length, Number(offset,),);
+  const nameRead = await handle.read(
+    name,
+    0,
+    length,
+    Number(offset,),
+  );
   if (nameRead.bytesRead < length)
     throw new Error(`${path} ends before the backing file name its header points at`,);
   return name.toString('utf8',);

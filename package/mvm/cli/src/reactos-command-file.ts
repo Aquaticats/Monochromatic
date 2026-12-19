@@ -59,7 +59,10 @@ export function reactosCommandFileText({
    The command's own lines, whatever line ending the caller wrote them with.
    */
   const commandLines = command
-    .replaceAll('\r\n', '\n',)
+    .replaceAll(
+    '\r\n',
+    '\n',
+    )
     .split('\n',);
   return [
     '@echo off',
@@ -130,6 +133,9 @@ export async function writeReactosCommandFile({
     },),
     'utf8',
   );
+  /**
+   The command file, open for writing in the guest; closed however the write ends.
+   */
   await using file = await openGuestFile({
     domain,
     mode: 'wb',

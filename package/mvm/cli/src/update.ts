@@ -9,14 +9,13 @@ import {
   refreshVirtioWin,
 } from './image.ts';
 import { moveImagesIntoTheCacheFolder, } from './move-images-into-the-cache-folder.ts';
-import {
-  installedReactosTemplates,
-  reactosTemplateForCreate,
-} from './reactos-templates.ts';
+import { installedReactosTemplates, } from './reactos-image-files.ts';
+import { reactosTemplateForCreate, } from './reactos-templates.ts';
 import {
   type FixedImageSpec,
   IMAGES,
   type ImageSpec,
+  REACTOS_IMAGE,
   type ReactosImageSpec,
   VIRTIO_WIN_FILENAME,
 } from './registry.ts';
@@ -98,7 +97,7 @@ export async function update(): Promise<void> {
   }
 
   rl.info(`all ${String(fixedEntries.length,)} fixed-image templates updated successfully`,);
-  await renewReactosIfInstalled(IMAGES.reactos,);
+  await renewReactosIfInstalled(REACTOS_IMAGE,);
 }
 
 /**
@@ -113,8 +112,16 @@ export async function update(): Promise<void> {
  Object.entries(IMAGES).filter(isFixedEntry);
  ```
  */
-function isFixedEntry(entry: readonly [string, ImageSpec,],): entry is [string, FixedImageSpec,] {
-  return entry[1].osFamily !== 'reactos';
+function isFixedEntry(entry: readonly [
+  string,
+  ImageSpec,
+],): entry is [
+  string,
+  FixedImageSpec,
+] {
+  return entry[1]
+    .osFamily
+    !== 'reactos';
 }
 
 /**
@@ -126,23 +133,24 @@ function isFixedEntry(entry: readonly [string, ImageSpec,],): entry is [string, 
  template is not here, the build before it is tried when it fails, and a build
  list that cannot be read keeps the template here and is no failure.
 
- @param spec - the ReactOS image, or `undefined` in a registry without one
+ @param spec - the ReactOS image
 
  @throws Error when both of the newest builds failed; every other image is already renewed
 
  @example
  ```ts
- await renewReactosIfInstalled(IMAGES.reactos);
+ await renewReactosIfInstalled(REACTOS_IMAGE);
  ```
  */
-async function renewReactosIfInstalled(spec: ImageSpec | undefined,): Promise<void> {
+async function renewReactosIfInstalled(spec: ReactosImageSpec,): Promise<void> {
   /**
    Logger scoped to this step.
    */
-  const rl = tagged({ tag: renewReactosIfInstalled.name, l, },);
-  if (spec?.osFamily !== 'reactos')
-    return;
-  if ((await installedReactosTemplates(spec satisfies ReactosImageSpec,)).length === 0) {
+  const rl = tagged({
+    tag: renewReactosIfInstalled.name,
+    l,
+  },);
+  if ((await installedReactosTemplates(spec,)).length === 0) {
     rl.info('no ReactOS template is on this machine, so none is made',);
     return;
   }

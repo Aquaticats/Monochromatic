@@ -65,16 +65,17 @@ export function isScreenMode(value: unknown,): value is ScreenMode {
  ```
  */
 export function defaultScreenOf(osFamily: OsFamily,): ScreenMode {
-  switch (osFamily) {
-    case 'linux':
-      return 'off';
-    case 'reactos':
-    case 'windows':
-      return 'on';
-    default:
-      throw new Error(`no default screen is known for the guest family ${String(osFamily satisfies never,)}`,);
-  }
+  return DEFAULT_SCREEN_OF_FAMILY[osFamily];
 }
+
+/**
+ The screen each family gets when nothing is asked.
+ */
+const DEFAULT_SCREEN_OF_FAMILY: Readonly<Record<OsFamily, ScreenMode>> = {
+  linux: 'off',
+  reactos: 'on',
+  windows: 'on',
+};
 
 //endregion The modes
 

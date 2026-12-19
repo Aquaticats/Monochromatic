@@ -54,7 +54,10 @@ export function reactosNamingCommand(name: string,): string {
    The computer name ReactOS takes.
    */
   const computerName = name.toUpperCase()
-    .slice(0, REACTOS_COMPUTER_NAME_LENGTH,);
+    .slice(
+    0,
+    REACTOS_COMPUTER_NAME_LENGTH,
+    );
   /**
    The registry key of the network's settings.
    */
@@ -70,6 +73,16 @@ export function reactosNamingCommand(name: string,): string {
     `reg add "${tcpip}" /v "NV Hostname" /t REG_SZ /d ${name} /f`,
   ].join('\n',);
 }
+
+/**
+ The command that names a guest of each family cloud-init does not name.
+ */
+const NAMING_COMMAND_OF_FAMILY: Readonly<Record<Exclude<OsFamily, 'linux'>, (name: string,) => string>> = {
+  reactos: reactosNamingCommand,
+  windows: function windowsNamingCommand(name: string,): string {
+    return `Rename-Computer -NewName '${name}' -Force`;
+  },
+};
 
 /**
  Names a freshly made guest after its machine, when its family needs mvm to.
@@ -93,29 +106,25 @@ export async function nameTheGuest({
   /**
    Logger scoped to this naming.
    */
-  const rl = tagged({ tag: nameTheGuest.name, l, },);
-  /**
-   The command that names this family's guest, or none when cloud-init does.
-   */
-  const command = (function commandOf(): string | undefined {
-    switch (osFamily) {
-      case 'linux':
-        return undefined;
-      case 'reactos':
-        return reactosNamingCommand(name,);
-      case 'windows':
-        return `Rename-Computer -NewName '${name}' -Force`;
-      default:
-        throw new Error(`no way to name a guest of the family ${String(osFamily satisfies never,)} is known`,);
-    }
-  })();
-  if (command === undefined)
+  const rl = tagged({
+    tag: nameTheGuest.name,
+    l,
+  },);
+  // cloud-init names a Linux guest
+  if (osFamily === 'linux')
     return;
+  /**
+   The command that names this family's guest.
+   */
+  const command = NAMING_COMMAND_OF_FAMILY[osFamily](name,);
   rl.info(`naming the ${osFamily} guest ${name}`,);
   /**
    The naming command's result; a failure is logged, not thrown.
    */
-  const result = await exec({ name, words: [command,], },);
+  const result = await exec({
+    name,
+    words: [command,],
+  },);
   if (result.exitCode !== 0) {
     rl.info(`naming the guest returned exit code ${String(result.exitCode,)}: ${result.stderr}`,);
   }

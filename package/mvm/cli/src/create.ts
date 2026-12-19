@@ -285,7 +285,10 @@ export async function create({
     name,
     osFamily: guest.osFamily,
   },);
-  rl.info(readyLine({ name, osFamily: guest.osFamily, },),);
+  rl.info(readyLine({
+    name,
+    osFamily: guest.osFamily,
+  },),);
   progress.ready = true;
   return {
     notes: template.notes,

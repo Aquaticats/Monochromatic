@@ -166,7 +166,9 @@ export async function templateForCreate(resolved: ResolvedImage,): Promise<{
       templatePath: resolved.customTemplatePath,
     };
   }
-  if (resolved.spec.osFamily === 'reactos')
+  if (resolved.spec
+    .osFamily
+    === 'reactos')
     return await reactosTemplateForCreate({ spec: resolved.spec, },);
   return {
     notes: [],

@@ -96,17 +96,17 @@ export function guestOfImage({
  ```
  */
 function diskSizeOf(osFamily: OsFamily,): string {
-  switch (osFamily) {
-    case 'linux':
-      return DEFAULT_DISK_SIZE;
-    case 'reactos':
-      return REACTOS_DISK_SIZE;
-    case 'windows':
-      return WINDOWS_DISK_SIZE;
-    default:
-      throw new Error(`no disk size is known for the guest family ${String(osFamily satisfies never,)}`,);
-  }
+  return DISK_SIZE_OF_FAMILY[osFamily];
 }
+
+/**
+ The disk each family's guest gets.
+ */
+const DISK_SIZE_OF_FAMILY: Readonly<Record<OsFamily, string>> = {
+  linux: DEFAULT_DISK_SIZE,
+  reactos: REACTOS_DISK_SIZE,
+  windows: WINDOWS_DISK_SIZE,
+};
 
 /**
  Reads what a guest of this image is allocated for the numbers a caller asked for.

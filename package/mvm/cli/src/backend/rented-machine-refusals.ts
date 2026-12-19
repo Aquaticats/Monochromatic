@@ -78,12 +78,18 @@ export function refusingWhatOnlyThisMachineMakes({
 },): Backend {
   return {
     ...backend,
-    create: async function createUnlessLocalOnly(args,) {
-      refuseOnARentedMachine({ kind, ...args, },);
+    create: async function createUnlessLocalOnly(args,): ReturnType<Backend['create']> {
+      refuseOnARentedMachine({
+        kind,
+        ...args,
+      },);
       return await backend.create(args,);
     },
-    run: async function runUnlessLocalOnly(args,) {
-      refuseOnARentedMachine({ kind, ...args, },);
+    run: async function runUnlessLocalOnly(args,): ReturnType<Backend['run']> {
+      refuseOnARentedMachine({
+        kind,
+        ...args,
+      },);
       return await backend.run(args,);
     },
   };

@@ -240,18 +240,30 @@ export async function unpackReactosAgent({
    Where the cabinet starts.
    */
   const start = bytes.indexOf(CABINET_SIGNATURE,);
-  if (start === -1)
+  if (start === (-1))
     throw new Error(`${packagePath} holds no cabinet, so the guest agent cannot be unpacked from it`,);
   /**
    The cabinet's own length.
    */
   const length = bytes.readUInt32LE(start + CABINET_LENGTH_OFFSET,);
-  await mkdir(folder, { recursive: true, },);
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   /**
    Where the cabinet is written to be unpacked.
    */
-  const cabinetPath = join(folder, 'agent.cab',);
-  await writeFile(cabinetPath, bytes.subarray(start, start + length,),);
+  const cabinetPath = join(
+    folder,
+    'agent.cab',
+  );
+  await writeFile(
+    cabinetPath,
+    bytes.subarray(
+      start,
+      start + length,
+    ),
+  );
   await spawn({
     args: [
       '-xf',
@@ -265,13 +277,25 @@ export async function unpackReactosAgent({
   },);
   return await Promise.all(
     Object.entries(AGENT_FILE_NAMES,)
-      .map(async function nameAsLoaded([inCabinet, guestName,],): Promise<CarriedFile> {
+      .map(async function nameAsLoaded([inCabinet, guestName,]: readonly [
+        string,
+        string,
+      ],): Promise<CarriedFile> {
         /**
          The file under its guest name.
          */
-        const hostPath = join(folder, guestName,);
+        const hostPath = join(
+          folder,
+          guestName,
+        );
         if (inCabinet !== guestName)
-          await rename(join(folder, inCabinet,), hostPath,);
+          await rename(
+            join(
+              folder,
+              inCabinet,
+            ),
+            hostPath,
+          );
         return {
           hostPath,
           name: guestName,
@@ -314,7 +338,10 @@ export async function unpackSerialDriver({
   readonly folder: string;
   readonly virtioWinIsoPath: string;
 },): Promise<readonly CarriedFile[]> {
-  await mkdir(folder, { recursive: true, },);
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
   await spawn({
     args: [
       '-xf',
@@ -332,7 +359,10 @@ export async function unpackSerialDriver({
     /**
      Where `bsdtar` put it.
      */
-    const hostPath = join(folder, file.isoPath,);
+    const hostPath = join(
+      folder,
+      file.isoPath,
+    );
     refuseUnlessFingerprint({
       bytes: await readFile(hostPath,),
       expected: file.sha256,

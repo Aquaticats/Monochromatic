@@ -166,7 +166,10 @@ async function linkUnlessPresent({
       return 'published';
     }
     catch (error) {
-      if (hasErrorCode({ code: 'EEXIST', error, },)) {
+      if (hasErrorCode({
+        code: 'EEXIST',
+        error,
+      },)) {
         tagged({
           tag: linkUnlessPresent.name,
           l,

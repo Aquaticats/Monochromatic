@@ -13,7 +13,7 @@
  @module
  */
 
-import { MS_PER_SECOND, } from '@monochromatic-dev/const-core/ts';
+import { MS_PER_MINUTE, } from '@monochromatic-dev/const-core/ts';
 
 import { domainXml, } from './domain-xml.ts';
 import { TEMPLATE_VM_NAME, } from './template-shared.ts';
@@ -153,11 +153,21 @@ const REACTOS_INSTALL_MEMORY_MIB = 2_048;
 const REACTOS_INSTALL_VCPUS = 1;
 
 /**
+ Minutes in {@link REACTOS_INSTALL_DEADLINE_MS}.
+ */
+const REACTOS_INSTALL_DEADLINE_MINUTES = 15;
+
+/**
+ Minutes in {@link REACTOS_VERIFY_AGENT_TIMEOUT_MS}.
+ */
+const REACTOS_VERIFY_AGENT_TIMEOUT_MINUTES = 5;
+
+/**
  Longest a ReactOS install may take before its build counts as one that does not
  install: an install of build 0.4.17-dev-1443-ga9f9b6b took 176.2 seconds on
  2026-12-18 while other work ran, and fifteen minutes is five times that.
  */
-export const REACTOS_INSTALL_DEADLINE_MS: number = 15 * 60 * MS_PER_SECOND;
+export const REACTOS_INSTALL_DEADLINE_MS: number = REACTOS_INSTALL_DEADLINE_MINUTES * MS_PER_MINUTE;
 
 /**
  Longest the guest agent of a freshly installed ReactOS may take to answer on its
@@ -165,7 +175,7 @@ export const REACTOS_INSTALL_DEADLINE_MS: number = 15 * 60 * MS_PER_SECOND;
  in every start measured on 2026-12-18, and five minutes is more than three times
  that.
  */
-export const REACTOS_VERIFY_AGENT_TIMEOUT_MS: number = 5 * 60 * MS_PER_SECOND;
+export const REACTOS_VERIFY_AGENT_TIMEOUT_MS: number = REACTOS_VERIFY_AGENT_TIMEOUT_MINUTES * MS_PER_MINUTE;
 
 /**
  The definition the ReactOS bake installs from: an empty IDE disk, the patched

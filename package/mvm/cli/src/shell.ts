@@ -63,7 +63,10 @@ export async function shell({ name, }: { readonly name: string; },): Promise<voi
    Fully prefixed VM name expected by virsh commands.
    */
   const fullName = `${VM_PREFIX}${name}`;
-  if ((await readVmMeta(join(VMS_DIR, name,),)).osFamily === 'reactos') {
+  if ((await readVmMeta(join(
+    VMS_DIR,
+    name,
+  ),)).osFamily === 'reactos') {
     // ReactOS has no console on its serial port, so its shell runs each line through the guest agent
     await reactosShell({ name, },);
     return;

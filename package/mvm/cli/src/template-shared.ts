@@ -30,21 +30,24 @@ export const TEMPLATE_VM_NAME = 'template-setup';
  
  @example
  ```ts
- await using _guard = templateVmGuard(rl);
+ await using _guard = templateVmGuard({ rl });
  // ... VM operations ...
  // cleanupTemplateVm runs automatically on block exit
  ```
  */
-export function templateVmGuard(
-  rl: { readonly debug: (msg: string,) => void; },
-  name: string = TEMPLATE_VM_NAME,
-): AsyncDisposable {
+export function templateVmGuard({
+  name = TEMPLATE_VM_NAME,
+  rl,
+}: {
+  readonly name?: string;
+  readonly rl: { readonly debug: (msg: string,) => void; };
+},): AsyncDisposable {
   return {
     async [Symbol.asyncDispose](): Promise<void> {
-      await cleanupTemplateVm(
-        rl,
+      await cleanupTemplateVm({
         name,
-      );
+        rl,
+      },);
     },
   };
 }
@@ -59,13 +62,16 @@ export function templateVmGuard(
 
  @example
  ```ts
- await cleanupTemplateVm(rl);
+ await cleanupTemplateVm({ name: TEMPLATE_VM_NAME, rl });
  ```
  */
-async function cleanupTemplateVm(
-  rl: { readonly debug: (msg: string,) => void; },
-  name: string,
-): Promise<void> {
+async function cleanupTemplateVm({
+  name,
+  rl,
+}: {
+  readonly name: string;
+  readonly rl: { readonly debug: (msg: string,) => void; };
+},): Promise<void> {
   rl.debug(`cleaning up template VM ${name}...`,);
   try {
     await destroyVm({ name, },);

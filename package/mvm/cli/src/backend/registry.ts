@@ -273,10 +273,14 @@ async function loadedBackend(kind: BackendKind,): Promise<Backend> {
   /**
    The backend as its module exports it.
    */
-  const backend = await BACKENDS[kind].load();
+  const backend = await BACKENDS[kind]
+    .load();
   return (kind === 'libvirt')
     ? backend
-    : refusingWhatOnlyThisMachineMakes({ backend, kind, },);
+    : refusingWhatOnlyThisMachineMakes({
+      backend,
+      kind,
+    },);
 }
 
 //endregion Selection and platform guard

@@ -224,16 +224,24 @@ export async function firstLogonCd({
     ...driverFiles.map(function toDriverPlace(file,) {
       return {
         ...file,
-        guestPath: file.name.endsWith('.inf',)
+        guestPath: file.name
+          .endsWith('.inf',)
           ? `%SystemRoot%\\inf\\${file.name}`
-          : (file.name.endsWith('.sys',) ? `%SystemRoot%\\system32\\drivers\\${file.name}` : `%SystemRoot%\\system32\\${file.name}`),
+          : (file.name
+            .endsWith('.sys',) ? `%SystemRoot%\\system32\\drivers\\${file.name}` : `%SystemRoot%\\system32\\${file.name}`),
       };
     },),
-  ].map(async function read(file, index,): Promise<CdFile> {
+  ].map(async function read(
+    file: Readonly<CarriedFile & { readonly guestPath: string; }>,
+    index: number,
+  ): Promise<CdFile> {
     return {
       bytes: await readFile(file.hostPath,),
       cdName: `F${String(index + 1,)
-        .padStart(2, '0',)}.BIN`,
+        .padStart(
+          2,
+          '0',
+        )}.BIN`,
       guestPath: file.guestPath,
     };
   },),);
@@ -241,14 +249,29 @@ export async function firstLogonCd({
    Files written from text.
    */
   const written: readonly CdFile[] = [
-    { bytes: encoder.encode(agentLoopCommandFile(),), cdName: 'AGENT.CMD', guestPath: `${AGENT_FOLDER}\\agent.cmd`, },
-    { bytes: encoder.encode(quietDevicesInf(),), cdName: 'MVMQUIET.INF', guestPath: String.raw`%SystemRoot%\inf\mvmquiet.inf`, },
-    { bytes: encoder.encode(installedLoaderMenu(),), cdName: 'FREELDR.INI', guestPath: String.raw`C:\freeldr.ini`, },
+    {
+      bytes: encoder.encode(agentLoopCommandFile(),),
+      cdName: 'AGENT.CMD',
+      guestPath: `${AGENT_FOLDER}\\agent.cmd`,
+    },
+    {
+      bytes: encoder.encode(quietDevicesInf(),),
+      cdName: 'MVMQUIET.INF',
+      guestPath: String.raw`%SystemRoot%\inf\mvmquiet.inf`,
+    },
+    {
+      bytes: encoder.encode(installedLoaderMenu(),),
+      cdName: 'FREELDR.INI',
+      guestPath: String.raw`C:\freeldr.ini`,
+    },
   ];
   /**
    Every file the command file copies.
    */
-  const copied = [...carried, ...written,];
+  const copied = [
+    ...carried,
+    ...written,
+  ];
   return createIso({
     files: [
       ...copied.map(function asIsoFile(file,) {

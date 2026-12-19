@@ -72,11 +72,17 @@ export async function screenshot({
   /**
    Logger scoped to this picture.
    */
-  const rl = tagged({ tag: screenshot.name, l, },);
+  const rl = tagged({
+    tag: screenshot.name,
+    l,
+  },);
   /**
    The guest's folder.
    */
-  const vmDir = join(VMS_DIR, name,);
+  const vmDir = join(
+    VMS_DIR,
+    name,
+  );
   /**
    The guest's record, which says whether it has a screen.
    */
@@ -89,18 +95,35 @@ export async function screenshot({
   /**
    Where libvirt writes the picture first.
    */
-  const inFolder = join(vmDir, `.screenshot-${randomUUID()}.png`,);
+  const inFolder = join(
+    vmDir,
+    `.screenshot-${randomUUID()}.png`,
+  );
   /**
    Where the caller asked for it.
    */
   const target = resolve(file,);
-  try {
-    await virsh({ args: ['screenshot', `${VM_PREFIX}${name}`, '--file', inFolder,], },);
-    await copyFile(inFolder, target,);
-  }
-  finally {
-    await rm(inFolder, { force: true, },);
-  }
+  /**
+   Removes the picture's first copy however the copy ends.
+   */
+  await using _firstCopy = {
+    async [Symbol.asyncDispose](): Promise<void> {
+      await rm(
+        inFolder,
+        { force: true, },
+      );
+    },
+  };
+  await virsh({ args: [
+    'screenshot',
+    `${VM_PREFIX}${name}`,
+    '--file',
+    inFolder,
+  ], },);
+  await copyFile(
+    inFolder,
+    target,
+  );
   rl.info(`saved the screen of ${name} to ${target}`,);
   return target;
 }

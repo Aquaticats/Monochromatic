@@ -278,7 +278,10 @@ export async function clone(
     osFamily: guest.osFamily,
   },);
 
-  rl.info(`${readyLine({ name: destination, osFamily: guest.osFamily, },)} (cloned from ${source})`,);
+  rl.info(`${readyLine({
+    name: destination,
+    osFamily: guest.osFamily,
+  },)} (cloned from ${source})`,);
   progress.ready = true;
 }
 

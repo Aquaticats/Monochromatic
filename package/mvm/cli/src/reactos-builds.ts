@@ -66,11 +66,21 @@ const ARCHIVE_EXTENSION = '.7z';
 const SHORT_COMMIT_LENGTH = 7;
 
 /**
+ Seconds in {@link REQUEST_DEADLINE_MS}.
+ */
+const REQUEST_DEADLINE_SECONDS = 30;
+
+/**
+ Characters of a build service error shown in a failure.
+ */
+const SERVICE_ERROR_SHOWN_CHARACTERS = 200;
+
+/**
  Longest either request may take. Both answered within 3 seconds when measured
  on 2026-12-18; ten times that leaves room for a slow day and still ends a create
  whose network is gone.
  */
-const REQUEST_DEADLINE_MS = 30 * MS_PER_SECOND;
+const REQUEST_DEADLINE_MS: number = REQUEST_DEADLINE_SECONDS * MS_PER_SECOND;
 
 //endregion Where the answers come from
 
@@ -159,8 +169,13 @@ function holdsOnlyBuildNameCharacters(text: string,): boolean {
 }
 
 /**
- The build an archive name names, or nothing when the name is not one of this
- flavour's boot CD archives.
+ Returned for a name that is not one of a flavour's boot CD archives.
+ */
+export const NOT_A_BUILD: unique symbol = Symbol('an archive name of another flavour or shape',);
+
+/**
+ The build an archive name names, or {@link NOT_A_BUILD} when the name is not one
+ of this flavour's boot CD archives.
 
  @param bootcdFolderUrl - folder the archive is downloaded from
 
@@ -168,7 +183,7 @@ function holdsOnlyBuildNameCharacters(text: string,): boolean {
 
  @param name - an archive name from the build service's answer
 
- @returns the build, or `undefined`
+ @returns the build, or {@link NOT_A_BUILD}
 
  @example
  ```ts
@@ -183,13 +198,13 @@ export function reactosBuildOfArchiveName({
   readonly bootcdFolderUrl: string;
   readonly flavour: string;
   readonly name: string;
-},): ReactosBuild | undefined {
+},): ReactosBuild | typeof NOT_A_BUILD {
   /**
    What follows the build's own name.
    */
   const ending = `-${flavour}${ARCHIVE_EXTENSION}`;
   if ((!name.startsWith(BOOTCD_PREFIX,)) || (!name.endsWith(ending,)))
-    return undefined;
+    return NOT_A_BUILD;
   /**
    The build's own name.
    */
@@ -198,7 +213,7 @@ export function reactosBuildOfArchiveName({
     name.length - ending.length,
   );
   if (!holdsOnlyBuildNameCharacters(id,))
-    return undefined;
+    return NOT_A_BUILD;
   return {
     archiveName: name,
     archiveUrl: new URL(
@@ -224,28 +239,38 @@ export function reactosBuildOfArchiveName({
  */
 export function archiveNamesOfAnswer(answer: string,): readonly string[] {
   /**
-   Names found so far.
+   Names found so far, and where the search goes on.
    */
-  const names: string[] = [];
-  /**
-   Where the search goes on.
-   */
-  let from = 0;
+  const found: {
+    readonly names: string[];
+    from: number
+  } = {
+    from: 0,
+    names: [],
+  };
   for (;;) {
     /**
      Start of the next opening tag.
      */
-    const open = answer.indexOf('<name>', from,);
-    if (open === -1)
-      return names;
+    const open = answer.indexOf(
+      '<name>',
+      found.from,
+    );
     /**
      Start of the matching closing tag.
      */
-    const close = answer.indexOf('</name>', open,);
-    if (close === -1)
-      return names;
-    names.push(answer.slice(open + '<name>'.length, close,),);
-    from = close + '</name>'.length;
+    const close = (open === (-1)) ? -1 : answer.indexOf(
+      '</name>',
+      open,
+    );
+    if (close === (-1))
+      return found.names;
+    found.names
+      .push(answer.slice(
+        open + '<name>'.length,
+        close,
+      ),);
+    found.from = close + '</name>'.length;
   }
 }
 
@@ -354,12 +379,18 @@ async function newestMasterCommits({ masterCommitsUrl, }: { readonly masterCommi
     /**
      The commit's full name.
      */
-    const sha: unknown = ((typeof entry) === 'object') && (entry !== null) ? Reflect.get(entry, 'sha',) : undefined;
-    if (((typeof sha) !== 'string') || (!holdsOnlyBuildNameCharacters(String(sha,),))) {
+    const sha: unknown = ((typeof entry) === 'object') && (entry !== null) ? Reflect.get(
+      entry,
+      'sha',
+    ) : undefined;
+    if (((typeof sha) !== 'string') || (!holdsOnlyBuildNameCharacters(sha,))) {
       throw new ReactosBuildListUnreadableError({ reason: 'an entry of GitHub\'s list of master commits names no commit', },);
     }
-    return String(sha,)
-      .slice(0, SHORT_COMMIT_LENGTH,);
+    return sha
+      .slice(
+      0,
+      SHORT_COMMIT_LENGTH,
+      );
   },);
 }
 
@@ -411,7 +442,10 @@ export async function newestReactosBuilds({
     what: 'the ReactOS build service',
   },);
   if (answer.includes('<error>',)) {
-    throw new ReactosBuildListUnreadableError({ reason: `the ReactOS build service answered with an error: ${answer.slice(0, 200,)}`, },);
+    throw new ReactosBuildListUnreadableError({ reason: `the ReactOS build service answered with an error: ${answer.slice(
+      0,
+      SERVICE_ERROR_SHOWN_CHARACTERS,
+    )}`, },);
   }
   return archiveNamesOfAnswer(answer,)
     .flatMap(function buildOf(name: string,): readonly ReactosBuild[] {
@@ -423,7 +457,7 @@ export async function newestReactosBuilds({
         flavour,
         name,
       },);
-      return (build === undefined) ? [] : [build,];
+      return (build === NOT_A_BUILD) ? [] : [build,];
     },);
 }
 

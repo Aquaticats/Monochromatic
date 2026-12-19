@@ -28,16 +28,17 @@ import type { OsFamily, } from './registry.ts';
  ```
  */
 export function diskBusOf(osFamily: OsFamily,): DiskBus {
-  switch (osFamily) {
-    case 'linux':
-    case 'windows':
-      return 'virtio';
-    case 'reactos':
-      return 'sata';
-    default:
-      throw new Error(`no disk bus is known for the guest family ${String(osFamily satisfies never,)}`,);
-  }
+  return DISK_BUS_OF_FAMILY[osFamily];
 }
+
+/**
+ The bus each family's disk is on.
+ */
+const DISK_BUS_OF_FAMILY: Readonly<Record<OsFamily, DiskBus>> = {
+  linux: 'virtio',
+  reactos: 'sata',
+  windows: 'virtio',
+};
 
 /**
  How a guest's files move: through the guest agent for ReactOS, and for the

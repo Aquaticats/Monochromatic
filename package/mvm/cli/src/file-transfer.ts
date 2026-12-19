@@ -135,16 +135,17 @@ function isAsciiLetter(c: string,): boolean {
  ```
  */
 function usesDriveLetters(osFamily: OsFamily,): boolean {
-  switch (osFamily) {
-    case 'linux':
-      return false;
-    case 'reactos':
-    case 'windows':
-      return true;
-    default:
-      throw new Error(`no path style is known for the guest family ${String(osFamily satisfies never,)}`,);
-  }
+  return DRIVE_LETTERS_OF_FAMILY[osFamily];
 }
+
+/**
+ Whether each family names files with drive letters.
+ */
+const DRIVE_LETTERS_OF_FAMILY: Readonly<Record<OsFamily, boolean>> = {
+  linux: false,
+  reactos: true,
+  windows: true,
+};
 
 /**
  Checks whether a path names one file in the guest regardless of any working directory:

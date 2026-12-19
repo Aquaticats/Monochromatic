@@ -333,10 +333,18 @@ export * from './reactos-first-logon-cd.ts';
 export * from './reactos-guest-files.ts';
 export * from './reactos-shell.ts';
 export * from './reactos-templates.ts';
+export * from './reactos-image-files.ts';
+export * from './reactos-template-removal.ts';
 export * from './screen-mode.ts';
 export * from './screenshot.ts';
+export {
+  createExecMarker,
+  type ExecMarker,
+} from './exec-shell.ts';
 export { machineFolder, } from './vm-folder.ts';
+export { writeCacheFileIntoPlace, } from './write-cache-file-into-place.ts';
 export * from './template-reactos.ts';
+export * from './reactos-bake-failure.ts';
 /**
  The move of the images an earlier mvm left in the data folder into the account's
  cache folder, exposed for built-artifact verification.

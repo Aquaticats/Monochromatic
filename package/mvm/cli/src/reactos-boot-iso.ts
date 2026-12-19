@@ -158,14 +158,21 @@ export function paddedReplacement({
   /**
    The new text's bytes.
    */
-  const body = Buffer.from(text, 'latin1',);
+  const body = Buffer.from(
+    text,
+    'latin1',
+  );
   if (body.length > length) {
     throw new Error(`the new ${what} is ${String(body.length,)} bytes, longer than the ${String(length,)} the CD gives it, so it cannot be written in place`,);
   }
   /**
    Blank lines the length of the old file, the new text written over their start.
    */
-  const padded = Buffer.alloc(length, CRLF, 'latin1',);
+  const padded = Buffer.alloc(
+    length,
+    CRLF,
+    'latin1',
+  );
   body.copy(padded,);
   return padded;
 }
@@ -201,9 +208,12 @@ export function onlyOffsetOf({
    First place the bytes occur.
    */
   const first = iso.indexOf(original,);
-  if (first === -1)
+  if (first === (-1))
     throw new Error(`${what} was not found in the ISO's bytes, so it cannot be replaced in place`,);
-  if (iso.indexOf(original, first + 1,) !== -1)
+  if (iso.includes(
+    original,
+    first + 1,
+  ))
     throw new Error(`${what} occurs more than once in the ISO's bytes, so which copy setup reads is not known`,);
   return first;
 }
@@ -234,9 +244,24 @@ export async function prepareReactosBootIso({
   /**
    Where the archive is unpacked.
    */
-  const unpacked = join(folder, 'boot-cd',);
-  await mkdir(unpacked, { recursive: true, },);
-  await spawn({ args: ['-xf', archivePath, '-C', unpacked,], command: 'bsdtar', notFoundRemedy: BSDTAR_REMEDY, },);
+  const unpacked = join(
+    folder,
+    'boot-cd',
+  );
+  await mkdir(
+    unpacked,
+    { recursive: true, },
+  );
+  await spawn({
+    args: [
+      '-xf',
+      archivePath,
+      '-C',
+      unpacked,
+    ],
+    command: 'bsdtar',
+    notFoundRemedy: BSDTAR_REMEDY,
+  },);
   /**
    The ISO the archive held.
    */
@@ -248,38 +273,95 @@ export async function prepareReactosBootIso({
   /**
    The ISO's path.
    */
-  const isoPath = join(unpacked, isoName,);
+  const isoPath = join(
+    unpacked,
+    isoName,
+  );
   /**
    Where the two files are read out of the ISO.
    */
-  const originals = join(folder, 'boot-cd-originals',);
-  await mkdir(originals, { recursive: true, },);
-  await spawn({ args: ['-xf', isoPath, '-C', originals, LOADER_MENU_PATH_ON_CD, UNATTEND_PATH_ON_CD,], command: 'bsdtar', notFoundRemedy: BSDTAR_REMEDY, },);
+  const originals = join(
+    folder,
+    'boot-cd-originals',
+  );
+  await mkdir(
+    originals,
+    { recursive: true, },
+  );
+  await spawn({
+    args: [
+      '-xf',
+      isoPath,
+      '-C',
+      originals,
+      LOADER_MENU_PATH_ON_CD,
+      UNATTEND_PATH_ON_CD,
+    ],
+    command: 'bsdtar',
+    notFoundRemedy: BSDTAR_REMEDY,
+  },);
   /**
    The ISO's bytes, read once to find both files.
    */
   const iso = await readFile(isoPath,);
-  await using handle = await open(isoPath, 'r+',);
+  /**
+   The ISO, open for writing in place; closed however the patch ends.
+   */
+  await using handle = await open(
+    isoPath,
+    'r+',
+  );
   for (
     const [path, text,] of [
-      [LOADER_MENU_PATH_ON_CD, reactosSetupLoaderMenu(),],
-      [UNATTEND_PATH_ON_CD, reactosUnattendedAnswers(),],
+      [
+        LOADER_MENU_PATH_ON_CD,
+        reactosSetupLoaderMenu(),
+      ],
+      [
+        UNATTEND_PATH_ON_CD,
+        reactosUnattendedAnswers(),
+      ],
     ] as const
   ) {
     /**
      The file as the CD holds it.
      */
     // oxlint-disable-next-line no-await-in-loop -- two files, each written where it was found
-    const original = await readFile(join(originals, path,),);
+    const original = await readFile(join(
+      originals,
+      path,
+    ),);
     /**
      Its bytes' new contents.
      */
-    const replacement = paddedReplacement({ length: original.length, text, what: path, },);
+    const replacement = paddedReplacement({
+      length: original.length,
+      text,
+      what: path,
+    },);
     // oxlint-disable-next-line no-await-in-loop -- two files, each written where it was found
-    await handle.write(replacement, 0, replacement.length, onlyOffsetOf({ iso, original, what: path, },),);
+    await handle.write(
+      replacement,
+      0,
+      replacement.length,
+      onlyOffsetOf({
+        iso,
+        original,
+        what: path,
+      },),
+    );
   }
-  await rm(originals, { force: true, recursive: true, },);
-  await rm(archivePath, { force: true, },);
+  await rm(
+    originals,
+    {
+      force: true,
+      recursive: true,
+    },
+  );
+  await rm(
+    archivePath,
+    { force: true, },
+  );
   return isoPath;
 }
 

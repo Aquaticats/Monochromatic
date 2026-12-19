@@ -43,6 +43,34 @@ const WORD_ENDS: ReadonlySet<string> = new Set([
 ],);
 
 /**
+ Where the first of some characters stands in a text, read in one pass.
+
+ @param characters - the characters looked for
+
+ @param text - the text
+
+ @returns the index, or -1 when none of them stands in it
+
+ @example
+ ```ts
+ firstIndexOf({ characters: new Set(['.']), text: 'cd..' }); // => 2
+ ```
+ */
+function firstIndexOf({
+  characters,
+  text,
+}: {
+  readonly characters: ReadonlySet<string>;
+  readonly text: string;
+},): number {
+  for (let index = 0; index < text.length; index += 1) {
+    if (characters.has(text.charAt(index,),))
+      return index;
+  }
+  return -1;
+}
+
+/**
  Length of a drive letter and its colon, as in `D:`.
  */
 const DRIVE_SWITCH_LENGTH = 2;
@@ -73,13 +101,17 @@ export function changesFolder(line: string,): boolean {
    Where the first word ends: at a blank, a dot, a slash or a backslash, as `cd..`
    and `cd\\` are typed.
    */
-  const end = [...trimmed,].findIndex(function endsWord(character,) {
-    return WORD_ENDS.has(character,);
+  const end = firstIndexOf({
+    characters: WORD_ENDS,
+    text: trimmed,
   },);
   /**
    The first word.
    */
-  const firstWord = (end === -1) ? trimmed : trimmed.slice(0, end,);
+  const firstWord = (end === (-1)) ? trimmed : trimmed.slice(
+    0,
+    end,
+  );
   return FOLDER_CHANGING_WORDS.has(firstWord,);
 }
 
@@ -116,19 +148,24 @@ export function shellLineCommand({
 }
 
 /**
+ Returned when a command printed nothing.
+ */
+export const NOTHING_PRINTED: unique symbol = Symbol('returned when a command printed nothing',);
+
+/**
  The last line of a command's output that holds anything, which is the folder a
  trailing `cd` printed.
 
  @param stdout - what the command printed
 
- @returns the folder, or `undefined` when it printed nothing
+ @returns the folder, or {@link NOTHING_PRINTED}
 
  @example
  ```ts
  lastPrintedLine('C:\\ReactOS\r\n'); // => 'C:\\ReactOS'
  ```
  */
-export function lastPrintedLine(stdout: string,): string | undefined {
+export function lastPrintedLine(stdout: string,): string | typeof NOTHING_PRINTED {
   return stdout
     .split('\n',)
     .map(function withoutEnding(line,) {
@@ -137,7 +174,36 @@ export function lastPrintedLine(stdout: string,): string | undefined {
     .filter(function holdsSomething(line,) {
       return line.length > 0;
     },)
-    .at(-1,);
+    .at(-1,)
+    ?? NOTHING_PRINTED;
+}
+
+/**
+ The folder a line printed when it printed one, or the folder it started in.
+
+ @param fallback - the folder the line started in
+
+ @param stdout - what the line printed
+
+ @returns the folder
+
+ @example
+ ```ts
+ folderPrinted({ fallback: 'C:\\', stdout: '' }); // => 'C:\\'
+ ```
+ */
+function folderPrinted({
+  fallback,
+  stdout,
+}: {
+  readonly fallback: string;
+  readonly stdout: string;
+},): string {
+  /**
+   The last line printed.
+   */
+  const printed = lastPrintedLine(stdout,);
+  return (printed === NOTHING_PRINTED) ? fallback : printed;
 }
 
 /**
@@ -163,45 +229,88 @@ export async function reactosShell({ name, }: { readonly name: string; },): Prom
    @returns the command's result
    */
   async function inGuest(command: string,): ReturnType<typeof runGuestCommand> {
-    return await runGuestCommand({ command, domain, osFamily: 'reactos', shell: 'cmd.exe', },);
+    return await runGuestCommand({
+      command,
+      domain,
+      osFamily: 'reactos',
+      shell: 'cmd.exe',
+    },);
   }
   /**
    The working folder, starting where the agent starts commands.
    */
-  const state = { folder: lastPrintedLine((await inGuest('cd',)).stdout,) ?? 'C:\\', };
-  process.stderr.write(
+  const state = { folder: folderPrinted({
+    fallback: 'C:\\',
+    stdout: (await inGuest('cd',)).stdout,
+  },), };
+  process.stderr
+    .write(
     `ReactOS guest ${name}: each line runs as a command of its own through the guest agent, in the folder the last cd left; nothing else carries over, and a program reads no input. Type exit or press Ctrl+D to leave.\n`,
-  );
+    );
   /**
    Reads the typed lines.
    */
-  const lines = createInterface({ input: process.stdin, output: process.stdout, prompt: `${state.folder}>`, },);
+  const lines = createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    prompt: `${state.folder}>`,
+  },);
+  /**
+   Whether the input has ended; a prompt after that throws, and piped input ends
+   while its lines are still being run.
+   */
+  const input = { ended: false, };
+  lines.on('close', function inputEnded() {
+    input.ended = true;
+  },);
   lines.prompt();
   for await (const line of lines) {
     if (line.trim()
-      .toLowerCase() === 'exit')
+      .toLowerCase()
+      === 'exit')
       break;
-    if (line.trim().length > 0) {
+    if (line.trim()
+      .length
+      > 0) {
       /**
        What the line printed and its status.
        */
-      // oxlint-disable-next-line no-await-in-loop -- a shell runs one line after the other
-      const result = await inGuest(shellLineCommand({ folder: state.folder, line, },),);
+      const result = await inGuest(shellLineCommand({
+        folder: state.folder,
+        line,
+      },),);
       /**
        Output shown to the person; a folder-changing line's last line is the new folder, not shown.
        */
       const shown = changesFolder(line,)
-        ? result.stdout.slice(0, Math.max(0, result.stdout.trimEnd().lastIndexOf('\n',),),)
+        ? result.stdout
+          .slice(
+          0,
+          Math.max(
+            0,
+            result.stdout
+              .trimEnd()
+              .lastIndexOf('\n',),
+          ),
+          )
         : result.stdout;
-      process.stdout.write(shown,);
-      process.stderr.write(result.stderr,);
+      process.stdout
+        .write(shown,);
+      process.stderr
+        .write(result.stderr,);
       if (changesFolder(line,))
-        state.folder = lastPrintedLine(result.stdout,) ?? state.folder;
+        state.folder = folderPrinted({
+          fallback: state.folder,
+          stdout: result.stdout,
+        },);
       if (result.exitCode !== 0)
-        process.stderr.write(`(status ${String(result.exitCode,)})\n`,);
+        process.stderr
+          .write(`(status ${String(result.exitCode,)})\n`,);
     }
-    lines.setPrompt(`${state.folder}>`,);
-    lines.prompt();
+    if (!input.ended) {
+      lines.setPrompt(`${state.folder}>`,);
+      lines.prompt();
+    }
   }
   lines.close();
 }

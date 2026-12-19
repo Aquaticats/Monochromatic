@@ -36,6 +36,10 @@ import {
   ensureVirtioWin,
 } from './image.ts';
 import { qemuImg, } from './qemu-img.ts';
+import {
+  pictureOfFailure,
+  ReactosBakeError,
+} from './reactos-bake-failure.ts';
 import { prepareReactosBootIso, } from './reactos-boot-iso.ts';
 import type { ReactosBuild, } from './reactos-builds.ts';
 import { firstLogonCd, } from './reactos-first-logon-cd.ts';
@@ -81,115 +85,6 @@ const l = tagged({ tag: 'mvm', },);
  */
 const BAKE_NAME_RANDOM_BYTES = 4;
 
-//region Failure
-
-/**
- Thrown when a build does not install or does not answer once installed. The
- caller remembers the build as failed and may try the one before it.
-
- @example
- ```ts
- throw new ReactosBakeError({ build, picturePath: '/x.png', stage: 'install', cause });
- ```
- */
-export class ReactosBakeError extends Error {
-  /**
-   The build that failed.
-   */
-  readonly buildId: string;
-  /**
-   Where a picture of the machine's screen at the failure was saved, when one
-   could be taken.
-   */
-  readonly picturePath: string | undefined;
-
-  /**
-   @param build - the build that failed
-
-   @param cause - the failure underneath
-
-   @param picturePath - the saved picture of the screen, when there is one
-
-   @param stage - what failed, in words
-   */
-  constructor({
-    build,
-    cause,
-    picturePath,
-    stage,
-  }: {
-    readonly build: ReactosBuild;
-    readonly cause: unknown;
-    readonly picturePath: string | undefined;
-    readonly stage: string;
-  },) {
-    super(
-      `ReactOS build ${build.id} failed: ${stage}: ${String(cause,)}${
-        (picturePath === undefined) ? '' : `; a picture of its screen is at ${picturePath}`
-      }`,
-      { cause, },
-    );
-    this.name = 'ReactosBakeError';
-    this.buildId = build.id;
-    this.picturePath = picturePath;
-  }
-}
-
-/**
- Saves a picture of a bake machine's screen next to the images, so a failed build
- can be looked at after its machine is gone.
-
- @param build - the build being baked
-
- @param name - the bake machine's name without the mvm- prefix
-
- @returns the picture's path, or `undefined` when none could be taken
-
- @example
- ```ts
- const picture = await pictureOfFailure({ build, name: 'reactos-bake-1f2e3d4c' });
- ```
- */
-async function pictureOfFailure({
-  build,
-  name,
-}: {
-  readonly build: ReactosBuild;
-  readonly name: string;
-},): Promise<string | undefined> {
-  /**
-   Where the picture goes.
-   */
-  const picturePath = join(IMAGES_DIR, reactosFailurePictureName(build.id,),);
-  try {
-    await virsh({ args: ['screenshot', `${VM_PREFIX}${name}`, '--file', picturePath,], },);
-    return picturePath;
-  }
-  catch (error) {
-    tagged({ tag: pictureOfFailure.name, l, },)
-      .info(`no picture of the failed install of ${build.id} could be taken: ${String(error,)}`,);
-    return undefined;
-  }
-}
-
-/**
- Name of the picture of a failed build's screen in the images folder.
-
- @param buildId - the build's own name
-
- @returns the file name
-
- @example
- ```ts
- reactosFailurePictureName('0.4.17-dev-1443-ga9f9b6b'); // => 'reactos-build-failed-0.4.17-dev-1443-ga9f9b6b.png'
- ```
- */
-export function reactosFailurePictureName(buildId: string,): string {
-  return `reactos-build-failed-${buildId}.png`;
-}
-
-//endregion Failure
-
 //region The bake
 
 /**
@@ -206,7 +101,10 @@ export function reactosFailurePictureName(buildId: string,): string {
  */
 async function agentFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
   return await unpackReactosAgent({
-    folder: join(folder, 'agent',),
+    folder: join(
+      folder,
+      'agent',
+    ),
     packagePath: await ensureReactosAgentPackage(),
   },);
 }
@@ -225,7 +123,10 @@ async function agentFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
  */
 async function driverFilesFor(folder: string,): Promise<readonly CarriedFile[]> {
   return await unpackSerialDriver({
-    folder: join(folder, 'driver',),
+    folder: join(
+      folder,
+      'driver',
+    ),
     virtioWinIsoPath: await ensureVirtioWin(),
   },);
 }
@@ -253,7 +154,10 @@ async function bootIsoFor({
 },): Promise<string> {
   return await prepareReactosBootIso({
     archivePath: await downloadIfMissing({
-      destPath: join(folder, build.archiveName,),
+      destPath: join(
+        folder,
+        build.archiveName,
+      ),
       refresh: false,
       tag: bootIsoFor.name,
       url: build.archiveUrl,
@@ -294,33 +198,65 @@ async function install({
    The patched boot CD, the agent and the driver, fetched at once.
    */
   const [bootIsoPath, agentFiles, driverFiles,] = await Promise.all([
-    bootIsoFor({ build, folder, },),
+    bootIsoFor({
+      build,
+      folder,
+    },),
     agentFilesFor(folder,),
     driverFilesFor(folder,),
   ],);
   /**
    The CD the first logon reads.
    */
-  const firstLogonIsoPath = join(folder, 'first-logon.iso',);
-  await writeFile(firstLogonIsoPath, await firstLogonCd({ agentFiles, driverFiles, },),);
+  const firstLogonIsoPath = join(
+    folder,
+    'first-logon.iso',
+  );
+  await writeFile(
+    firstLogonIsoPath,
+    await firstLogonCd({
+      agentFiles,
+      driverFiles,
+    },),
+  );
   /**
    The disk ReactOS installs onto.
    */
-  const diskPath = join(folder, 'disk.qcow2',);
-  await qemuImg({ args: ['create', '-f', 'qcow2', diskPath, REACTOS_DISK_SIZE,], },);
+  const diskPath = join(
+    folder,
+    'disk.qcow2',
+  );
+  await qemuImg({ args: [
+    'create',
+    '-f',
+    'qcow2',
+    diskPath,
+    REACTOS_DISK_SIZE,
+  ], },);
   await defineVm({
     vmDir: folder,
-    xml: reactosInstallTemplateDefinition({ bootIsoPath, diskPath, firstLogonIsoPath, name, },),
+    xml: reactosInstallTemplateDefinition({
+      bootIsoPath,
+      diskPath,
+      firstLogonIsoPath,
+      name,
+    },),
   },);
   await startVm({ name, },);
   try {
-    await waitForShutdown({ name, timeoutMs: REACTOS_INSTALL_DEADLINE_MS, },);
+    await waitForShutdown({
+      name,
+      timeoutMs: REACTOS_INSTALL_DEADLINE_MS,
+    },);
   }
   catch (error) {
     throw new ReactosBakeError({
       build,
       cause: error,
-      picturePath: await pictureOfFailure({ build, name, },),
+      picturePath: await pictureOfFailure({
+        build,
+        name,
+      },),
       stage: 'its install did not shut itself down in time',
     },);
   }
@@ -361,12 +297,34 @@ async function prove({
   /**
    The throwaway layer.
    */
-  const layerPath = join(folder, 'proof.qcow2',);
-  await qemuImg({ args: ['create', '-f', 'qcow2', '-b', diskPath, '-F', 'qcow2', layerPath, REACTOS_DISK_SIZE,], },);
-  await defineVm({ vmDir: folder, xml: reactosVerifyTemplateDefinition({ diskPath: layerPath, name, },), },);
+  const layerPath = join(
+    folder,
+    'proof.qcow2',
+  );
+  await qemuImg({ args: [
+    'create',
+    '-f',
+    'qcow2',
+    '-b',
+    diskPath,
+    '-F',
+    'qcow2',
+    layerPath,
+    REACTOS_DISK_SIZE,
+  ], },);
+  await defineVm({
+    vmDir: folder,
+    xml: reactosVerifyTemplateDefinition({
+      diskPath: layerPath,
+      name,
+    },),
+  },);
   await startVm({ name, },);
   try {
-    await waitForGuestAgent({ name, timeoutMs: REACTOS_VERIFY_AGENT_TIMEOUT_MS, },);
+    await waitForGuestAgent({
+      name,
+      timeoutMs: REACTOS_VERIFY_AGENT_TIMEOUT_MS,
+    },);
     /**
      What `ver` answered.
      */
@@ -376,7 +334,8 @@ async function prove({
       osFamily: 'reactos',
       shell: 'cmd.exe',
     },);
-    if ((answer.exitCode !== 0) || (!answer.stdout.includes('ReactOS',))) {
+    if ((answer.exitCode !== 0) || (!answer.stdout
+      .includes('ReactOS',))) {
       throw new Error(`\`ver\` answered status ${String(answer.exitCode,)} with ${JSON.stringify(answer.stdout,)}`,);
     }
   }
@@ -384,7 +343,10 @@ async function prove({
     throw new ReactosBakeError({
       build,
       cause: error,
-      picturePath: await pictureOfFailure({ build, name, },),
+      picturePath: await pictureOfFailure({
+        build,
+        name,
+      },),
       stage: 'the installed system did not answer through the guest agent',
     },);
   }
@@ -421,7 +383,10 @@ export async function bakeReactosTemplate({
   /**
    Logger scoped to this bake.
    */
-  const rl = tagged({ tag: bakeReactosTemplate.name, l, },);
+  const rl = tagged({
+    tag: bakeReactosTemplate.name,
+    l,
+  },);
   /**
    This bake's own machine name.
    */
@@ -430,20 +395,44 @@ export async function bakeReactosTemplate({
   /**
    This bake's own folder.
    */
-  const folder = join(VMS_DIR, name,);
-  await mkdir(folder, { recursive: true, },);
-  await using _cleanup = templateVmGuard(rl, name,);
+  const folder = join(
+    VMS_DIR,
+    name,
+  );
+  await mkdir(
+    folder,
+    { recursive: true, },
+  );
+  /**
+   Ends the bake's machine and removes its folder, however the bake ends.
+   */
+  await using _cleanup = templateVmGuard({
+    name,
+    rl,
+  },);
   rl.info(`installing ReactOS build ${build.id} for a template in ${name}; one install took about three minutes on the machine it was measured on`,);
   /**
    The installed disk.
    */
-  const diskPath = await install({ build, folder, name, },);
+  const diskPath = await install({
+    build,
+    folder,
+    name,
+  },);
   rl.info(`ReactOS build ${build.id} installed; starting it once with a guest's devices`,);
-  await prove({ build, diskPath, folder, name, },);
+  await prove({
+    build,
+    diskPath,
+    folder,
+    name,
+  },);
   /**
    Where the template is published.
    */
-  const templatePath = join(IMAGES_DIR, `${spec.templateFilePrefix}${build.id}.qcow2`,);
+  const templatePath = join(
+    IMAGES_DIR,
+    `${spec.templateFilePrefix}${build.id}.qcow2`,
+  );
   /**
    Whether this bake published it or found it already there.
    */
@@ -451,7 +440,13 @@ export async function bakeReactosTemplate({
     destPath: templatePath,
     replace: false,
     write: async function convertInstalledDisk(temporaryPath,) {
-      await qemuImg({ args: ['convert', '-O', 'qcow2', diskPath, temporaryPath,], },);
+      await qemuImg({ args: [
+        'convert',
+        '-O',
+        'qcow2',
+        diskPath,
+        temporaryPath,
+      ], },);
     },
   },);
   rl.info(

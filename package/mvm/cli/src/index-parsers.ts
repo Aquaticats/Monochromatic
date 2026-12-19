@@ -13,13 +13,15 @@ import type { DestroyReading, } from './backend/types.ts';
 import {
   createCmd,
   execCmd,
-  listCmd,
-  lsCmd,
   runCmd,
-  screenshotCmd,
   shellCmd,
   sizesCmd,
 } from './index-parsers-cmds.ts';
+import {
+  listCmd,
+  lsCmd,
+  screenshotCmd,
+} from './index-parsers-list-and-screenshot.ts';
 import {
   destroyCmd,
   rmCmd,

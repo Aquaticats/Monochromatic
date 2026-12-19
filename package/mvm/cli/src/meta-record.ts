@@ -258,7 +258,8 @@ export function vmMetaRecord({
     metaPath,
     parsed,
   },);
-  if ((osFamily !== 'linux') && (osFamily !== 'reactos') && (osFamily !== 'windows')) {
+  if ((osFamily !== 'linux') && (osFamily !== 'reactos')
+    && (osFamily !== 'windows')) {
     throw new InvalidVmMetaError({
       metaPath,
       problem: `the field \`osFamily\` is ${osFamily} rather than linux, reactos or windows`,
@@ -275,7 +276,8 @@ export function vmMetaRecord({
       'screen',
     )
     : undefined;
-  if (!((screen === undefined) || (screen === 'on') || (screen === 'off'))) {
+  if (!((screen === undefined) || (screen === 'on')
+    || (screen === 'off'))) {
     throw new InvalidVmMetaError({
       metaPath,
       problem: `the field \`screen\` is ${JSON.stringify(screen,)} rather than on or off`,

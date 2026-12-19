@@ -300,9 +300,21 @@ export const MISE_WINDOWS_FILENAME = 'mise.exe';
 //region Built-in image registry
 
 /**
+ The ReactOS image: the newest 64-bit debug nightly build of ReactOS's `master`.
+ */
+export const REACTOS_IMAGE: ReactosImageSpec = {
+  osFamily: 'reactos',
+  buildFlavour: 'x64-msvc-win-dbg',
+  defaultUser: 'Administrator',
+  shell: 'cmd.exe',
+  templateFilePrefix: 'template-reactos-',
+};
+
+/**
  Built-in registry of supported cloud images.
  Each entry maps a shorthand name to a full image specification.
- Linux entries are qcow2 cloud images; the Windows entry is an evaluation ISO.
+ Linux entries are qcow2 cloud images; the Windows entry is an evaluation ISO;
+ the ReactOS entry is {@link REACTOS_IMAGE}.
  
  @example
  ```ts
@@ -332,13 +344,7 @@ export const IMAGES: Readonly<Record<string, ImageSpec>> = {
     url:
       'https://download.fedoraproject.org/pub/fedora/linux/releases/43/Cloud/x86_64/images/Fedora-Cloud-Base-Generic-43-1.6.x86_64.qcow2',
   },
-  reactos: {
-    osFamily: 'reactos',
-    buildFlavour: 'x64-msvc-win-dbg',
-    defaultUser: 'Administrator',
-    shell: 'cmd.exe',
-    templateFilePrefix: 'template-reactos-',
-  },
+  reactos: REACTOS_IMAGE,
   ubuntu: {
     osFamily: 'linux',
     defaultUser: 'ubuntu',
