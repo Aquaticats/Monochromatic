@@ -42,6 +42,10 @@ pub fn retire_after_install(
     report.old_copies = retired.lines;
     report.warnings.extend(retired.warnings);
     report.failed.extend(retired.failed);
+    let system_managed = super::system_packages::retire_system_managed_copies(ctx, &report.failed);
+    report.old_copies.extend(system_managed.lines);
+    report.warnings.extend(system_managed.warnings);
+    report.failed.extend(system_managed.failed);
 }
 
 /// The lines `install` prints for the cleanup of old copies,
