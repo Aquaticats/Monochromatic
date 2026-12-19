@@ -1,7 +1,7 @@
 # Both apps enable the `service` and `fingerprint` features. The crate's own tasks build and test
-# the WHOLE crate, `--all-features`, so the Turso-backed decision cache and the fingerprint are
+# the WHOLE crate, `--all-features`, so the SQLite-backed decision cache and the fingerprint are
 # covered here; `build:default` builds the feature-less surface (meter, gain, window math, policy
-# identity and resolver) that has no Turso or hashing dependency.
+# identity and resolver) that has no SQLite or hashing dependency.
 [tasks.build]
 description = "Build the truepeak-core library in release mode (all features)"
 run = "cargo build --release --all-features"
