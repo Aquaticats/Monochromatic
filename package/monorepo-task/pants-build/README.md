@@ -653,6 +653,26 @@ its release programs resolve their tools from the checkout's `.cache/chromapm-bi
 exposure directory and the system program directories instead of the runner's
 `PATH`,
 and its release tasks declare the repository Mise environment names.
+`package/config/pnpr` is committed too:
+its normal comparison read 14 compared, 0 mismatched:
+`build`, `buildAndLint:types` and `test:unit` exited 1 in both arms in the
+comparison container without podman,
+`inspect:tarballs` and `smoke:tarballs` exited 1 in both arms with no packed
+tarballs,
+`check:docs` exited 97 in both arms because the container lacked pandoc's data
+files,
+`build:js`, `build:js:node`, `lint`, `lint:oxlint`, `format:oxlint`,
+`lint:types`, `generate:config` and `check:config` exited 0 in both arms,
+and the package's unit test files passed when run directly.
+Its four manual targets (`publish`, `publish:dry-run`, `build:image` and
+`start:image`) probed with 0 mismatched without creating an image or publishing:
+the publish tasks start `node` directly through the package task module,
+the image tasks run `src/build-image.ts` and `src/start-image.ts`,
+the manifest declares the hook-type source and the mvm command document in
+`pants.inputs`,
+marks `build:image` manual,
+declares podman for the two image tasks alone,
+and passes the four repository Mise environment names to the manual targets.
 The five host service packages are committed too:
 `package/claude-cpu-cap/daemon`,
 `package/garage-file-sync/linux-client`,
@@ -808,9 +828,6 @@ catalog,
 Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
-- `package/config/pnpr`:
-  `check:config` and `publish:dry-run` read every workspace package manifest,
-  and `build:image` and `start:image` start podman containers.
 - `package/config/tofu`:
   `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
   a gitignored cache of live DNS answers whose contents differ between the two
