@@ -1169,6 +1169,10 @@
         "linux-x64": {
           "url": "https://github.com/Feel-ix-343/markdown-oxide/releases/download/v0.25.12/markdown-oxide-v0.25.12-x86_64-unknown-linux-gnu.tar.gz",
           "sha256": "ad4248cf5d3f0e9d9f120b579501c45dad9c46bfcb4ddec36d2cb85d68a58828"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Feel-ix-343/markdown-oxide/releases/download/v0.25.12/markdown-oxide-v0.25.12-aarch64-apple-darwin.tar.gz",
+          "sha256": "fd851fbec60dc7cda5b21c682232e5c6ae6671c726e64bce3fe20013223c5774"
         }
       }
     },
@@ -1648,5 +1652,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:4c9f64531b3b0fc8e3cbc207dd13f1e18e5061b94da7ce59bf42e841a297b3ab"
+  "digest": "sha256:2f18c6f80f35970c3c9b5d16ae09bde1421955783a97cc2514af0dd674edb4f1"
 }
