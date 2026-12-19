@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:51:29-05:00)
+### The coordinating session's open work (2026-12-18T22:58:26-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -235,35 +235,42 @@ Each is landed when it ends:
   queued at 22:46:
   steps 24 and 25 for the publish and release workflows whose packages all have a `BUILD`,
   never starting a release or publish run.
-- `toml-test-conformance-finds-its-release-past-the-rate-limit`,
-  queued at 22:42,
-  and `landing-lets-the-wrapper-rebuild-built-file-conflicts`,
-  queued at 22:45:
-  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` (around lines 166 to 195) refuses on its own conflict check
-  before the wrapper's merge can rebuild built files,
+- Landed at 22:58:01,
+  no longer running,
+  `landing-lets-the-wrapper-rebuild-built-file-conflicts`:
+  `package/pi-shared/subagent-driver/src/landing-one-branch.ts` refused on its own conflict check
+  before the wrapper's merge could rebuild built files,
   so at 22:44:01 the privileged batch's landing printed `NOT merged: conflicts`
   with only the root `BUILD` and `sandbox-deps.json` conflicted.
-  Until it lands,
-  such a branch is sent back to merge `main`.
+  The check now only reports,
+  and the wrapper's merge decides:
+  in a throwaway repository with the installed wrapper a built-file-only conflict landed rebuilt,
+  and another conflict still printed `NOT merged: conflicts` and left `main` unchanged.
+- Landed at 22:55:58,
+  no longer running,
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`:
+  the release lookup sends `GH_TOKEN` or `GITHUB_TOKEN` when set,
+  and the push-checks step passes `github.token`;
+  the job token exists only in the workflow environment,
+  so passing it by name is the written exception to reading credentials through `env-local-json-core`.
 - Steps 23 and later wait for the last package to be cut over:
   the push checks run every package's tasks through task-run,
   so moving them early would stop checking the packages still on it.
   Every package without a `BUILD` at 22:17 has an agent,
   a probe follow-up,
   or this pair.
-- `route-the-privileged-network-and-guest-batch-through-pants-again`
-  (step 16 after the generator's gaps landed).
-  Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
-  and a trial merge with the probe fix's branch conflicts there.
-  Both agents were told at 22:08 that the probe fix's branch owns that file:
-  the probe fix covers the two commits' cases.
-  It ended at about 22:40 with its four packages (`firewall/ivpn-ipv6-rule-repair`,
+- Landed at 22:49:04,
+  no longer running,
+  `route-the-privileged-network-and-guest-batch-through-pants-again`:
+  `firewall/ivpn-ipv6-rule-repair`,
   `wg/cli-quicker`,
-  `wg/cli-quicker-exempt`,
-  `zfs/request-to-openzfs-kernel-device`) at 0 mismatched on their normal tasks,
-  and was sent back at 22:45 to merge `main` over the root generated files;
-  its two `compare.ts` commits stay,
-  and the probe fix reconciles them when it merges `main`,
+  `wg/cli-quicker-exempt` and `zfs/request-to-openzfs-kernel-device`,
+  each at 0 mismatched on its normal tasks.
+  It also carried two `compare.ts` commits,
+  `557c4b61f44` and `639d7cc19d7`;
+  the probe fix,
+  told at 22:50,
+  resolves `compare.ts` in favour of its own design when it merges `main`,
 - `the-probe-compares-the-environment-a-task-is-defined-with`,
   started at about 20:51 without waiting for the runner comparison to land,
   since the hold prevented only a merge conflict in `src/compare.ts`.
@@ -413,7 +420,9 @@ Each is landed when it ends:
   (`package/toml-edit/core.conformance/src/runner-release.ts:329`,
   a request with no credential);
   the run before passed the same step.
-  `toml-test-conformance-finds-its-release-past-the-rate-limit` was queued for it at 22:42.
+  `toml-test-conformance-finds-its-release-past-the-rate-limit`,
+  landed at 22:55:58,
+  fixes it.
 - Landed at 20:34:44 as `f9ac5647af8`,
   no longer running,
   `pants-tasks-declare-the-environment-names-they-pass-through`:
