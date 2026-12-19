@@ -127,19 +127,18 @@ fn write_vendored_file(
 /// What:
 ///     Creates a synthetic old-shaped Tokio 1.20.0 registry source whose `rt` feature adds `once_cell`.
 /// Why:
-///     The real Tokio 1.20.0 crate is not in every offline cache,
-///     and this shape reproduces the lock change that must trigger the standard-executor fallback.
+///     A `cargo vendor` folder has only the packages the lock uses,
+///     so `once_cell` is absent because the called lock enables only `time`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function writeOldShapedTokio(folder: string): void {
 ///   writeVendoredFile(vendor, 'tokio/Cargo.toml', '[package] name = "tokio" version = "1.20.0" ... rt = ["once_cell"] ...');
 ///   writeVendoredFile(vendor, 'tokio/src/lib.rs', 'pub mod time { pub async fn sleep(_: std::time::Duration) {} }');
-///   writeVendoredFile(vendor, 'once_cell/Cargo.toml', '[package] name = "once_cell" version = "1.21.4"');
 /// }
 /// ```
 fn write_old_shaped_vendor(folder: &Path) {
-    // `vendor` holds the crates.io replacement packages.
+    // `vendor` holds the crates.io replacement packages the called lock uses.
     let vendor: PathBuf = folder.join("vendor");
     write_vendored_file(
         &vendor.join("tokio"),
@@ -156,31 +155,22 @@ fn write_old_shaped_vendor(folder: &Path) {
         ".cargo-checksum.json",
         "{\"files\":{}}\n",
     );
-    write_vendored_file(
-        &vendor.join("once_cell"),
-        "Cargo.toml",
-        "[package]\nname = \"once_cell\"\nversion = \"1.21.4\"\nedition = \"2021\"\n",
-    );
-    write_vendored_file(&vendor.join("once_cell"), "src/lib.rs", "\n");
-    write_vendored_file(
-        &vendor.join("once_cell"),
-        ".cargo-checksum.json",
-        "{\"files\":{}}\n",
-    );
 }
 
 /// What:
-///     Checks that adding `rt` cannot change the called lock without the old-shaped Tokio crate failing.
+///     Checks that a vendored tree without `once_cell` retries the standard executor and keeps the fallback.
 /// Why:
 ///     Tokio 1.20 `rt` adds `once_cell`;
-///     a call that works on `main` must keep working on the standard executor.
+///     a call that works on `main` must keep working without resolving that package and on repeat calls.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// expect(runTool(root, [manifest, 'plain'])).toEqual({ status: 0, stdout: 'sync\n', stderr: /one line/ });
+/// expect(cachePath.exists()).toBe(true);
+/// expect(scriptMtimeBefore).toBe(scriptMtimeAfter);
+/// expect(binaryMtimeBefore).toBe(binaryMtimeAfter);
 /// expect(runTool(root, [manifest, 'ready'])).toEqual({ status: 0, stdout: 'ready\n', stderr: /one line/ });
 /// expect(lockBefore).toEqual(lockAfter);
-/// expect(cachePath.exists()).toBe(false);
 /// ```
 #[test]
 fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line() {
@@ -223,41 +213,125 @@ fn an_old_tokio_runtime_feature_that_changes_the_lock_falls_back_with_one_line()
         !String::from_utf8_lossy(&lock_before).contains("once_cell"),
         "the fixture lock starts without once_cell"
     );
-    for (function, expected_stdout) in [("plain", "sync\n"), ("ready", "ready\n")] {
-        // `output` is one real call on the old-shaped Tokio crate.
-        let output: Output = run_tool(folder.path(), &[path_text(&manifest), function]);
-        assert_eq!(
-            output.status.code(),
-            Some(SUCCESS_STATUS),
-            "{function} failed: {}",
-            String::from_utf8_lossy(&output.stderr)
-        );
-        assert_eq!(String::from_utf8_lossy(&output.stdout), expected_stdout);
-        // `stderr` is the one-line fallback diagnostic.
-        let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
-        assert_eq!(
-            stderr.lines().count(),
-            1,
-            "the fallback prints one diagnostic line: {stderr}"
-        );
-        assert!(stderr.contains("Tokio 1.20.0"), "{stderr}");
-        assert!(stderr.contains("rt"), "{stderr}");
-        assert!(stderr.contains("Cargo.lock"), "{stderr}");
-        assert!(stderr.contains("standard executor"), "{stderr}");
-        assert!(stderr.contains("cargo generate-lockfile"), "{stderr}");
-    }
+    // `first` is the first call, whose Tokio attempt cannot resolve once_cell and retries standard.
+    let first: Output = run_tool(folder.path(), &[path_text(&manifest), "plain"]);
+    assert_eq!(
+        first.status.code(),
+        Some(SUCCESS_STATUS),
+        "plain failed: {}",
+        String::from_utf8_lossy(&first.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&first.stdout), "sync\n");
+    // `stderr` is the one-line fallback diagnostic.
+    let stderr: String = String::from_utf8_lossy(&first.stderr).into_owned();
+    assert_eq!(
+        stderr.lines().count(),
+        1,
+        "the fallback prints one diagnostic line: {stderr}"
+    );
+    assert!(stderr.contains("Tokio 1.20.0"), "{stderr}");
+    assert!(stderr.contains("runtime features"), "{stderr}");
+    assert!(stderr.contains("once_cell"), "{stderr}");
+    assert!(stderr.contains("Cargo.lock"), "{stderr}");
+    assert!(stderr.contains("standard executor"), "{stderr}");
+    assert!(stderr.contains("cargo generate-lockfile"), "{stderr}");
+    assert!(stderr.contains("vendor"), "{stderr}");
+    // `entry_parent` holds the single generated entry folder for this fixture.
+    let entry_parent: PathBuf = folder.path().join("target").join("rust-cli-fy");
+    let entry_path: PathBuf = fs::read_dir(&entry_parent)
+        .expect("list generated entry folders")
+        .next()
+        .expect("one generated entry folder exists")
+        .expect("read the generated entry folder")
+        .path();
+    // `cache_path` holds the cached fallback decision under the manifest and lock key.
+    let cache_path: PathBuf = entry_path.join("tokio-decision.json");
+    let cache_text: String = fs::read_to_string(&cache_path).expect("read fallback cache");
+    let cache_document: serde_json::Value =
+        serde_json::from_str(&cache_text).expect("decode fallback cache JSON");
+    assert!(cache_document["runtime"].is_null());
+    assert!(
+        cache_document["standard_reason"]
+            .as_str()
+            .is_some_and(|reason| return reason.contains("standard executor"))
+    );
+    // `script_path` is the generated standard-executor script inside the entry folder.
+    let script_path: PathBuf = fs::read_dir(&entry_path)
+        .expect("list entry files")
+        .map(|file| return file.expect("read entry file").path())
+        .find(|path| {
+            return path
+                .extension()
+                .is_some_and(|extension| return extension == "rs");
+        })
+        .expect("the generated entry has a script");
+    // `script_stem` names the generated binary built from the script.
+    let script_stem: String = script_path
+        .file_stem()
+        .expect("the generated script has a stem")
+        .to_string_lossy()
+        .into_owned();
+    // `binary_path` is the debug program built for the script.
+    let binary_name: String = if cfg!(windows) {
+        format!("{script_stem}.exe")
+    } else {
+        script_stem
+    };
+    let binary_path: PathBuf = folder.path().join("target").join("debug").join(binary_name);
+    assert!(binary_path.is_file(), "the generated binary exists");
+    // `script_before` and `binary_before` are modification times before the repeat call.
+    let script_before = fs::metadata(&script_path)
+        .expect("read script metadata")
+        .modified()
+        .expect("read script modification time");
+    let binary_before = fs::metadata(&binary_path)
+        .expect("read binary metadata")
+        .modified()
+        .expect("read binary modification time");
+    std::thread::sleep(std::time::Duration::from_millis(50));
+    // `repeat` is the same call on the cached fallback decision.
+    let repeat: Output = run_tool(folder.path(), &[path_text(&manifest), "plain"]);
+    assert_eq!(
+        repeat.status.code(),
+        Some(SUCCESS_STATUS),
+        "repeat failed: {}",
+        String::from_utf8_lossy(&repeat.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&repeat.stdout), "sync\n");
+    assert_eq!(String::from_utf8_lossy(&repeat.stderr), stderr);
+    assert_eq!(
+        fs::metadata(&script_path)
+            .expect("read script metadata after repeat")
+            .modified()
+            .expect("read script modification time after repeat"),
+        script_before,
+        "a cached fallback repeat leaves the script untouched"
+    );
+    assert_eq!(
+        fs::metadata(&binary_path)
+            .expect("read binary metadata after repeat")
+            .modified()
+            .expect("read binary modification time after repeat"),
+        binary_before,
+        "a cached fallback repeat does not rebuild the program"
+    );
+    // `ready` proves an async call also runs on the standard executor through the cached fallback.
+    let ready: Output = run_tool(folder.path(), &[path_text(&manifest), "ready"]);
+    assert_eq!(
+        ready.status.code(),
+        Some(SUCCESS_STATUS),
+        "ready failed: {}",
+        String::from_utf8_lossy(&ready.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&ready.stdout), "ready\n");
+    assert_eq!(
+        String::from_utf8_lossy(&ready.stderr).lines().count(),
+        1,
+        "ready prints the cached fallback line once"
+    );
     assert_eq!(
         fs::read(&lock_path).expect("read fixture lock after calls"),
         lock_before,
         "the calls do not rewrite the called crate's lockfile"
     );
-    // `entry_parent` holds the single generated entry folder for this fixture.
-    let entry_parent: PathBuf = folder.path().join("target").join("rust-cli-fy");
-    for entry in fs::read_dir(entry_parent).expect("list generated entry folders") {
-        let entry_path: PathBuf = entry.expect("read entry folder").path();
-        assert!(
-            !entry_path.join("tokio-decision.json").exists(),
-            "a fallback decision writes no Tokio decision cache"
-        );
-    }
 }

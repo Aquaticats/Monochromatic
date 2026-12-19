@@ -99,6 +99,7 @@ use support::{
     make_workspace_with_members,
     run_tool,
     run_tool_with_environment,
+    write_crate_at,
 };
 
 /// What:
@@ -396,6 +397,66 @@ fn a_changed_manifest_without_an_updated_lock_names_the_fix() {
         diagnostic_lines.len(),
         1,
         "the stale-lock graph diagnostic is one line: {stderr}"
+    );
+}
+
+/// What:
+///     Checks that a stale lock with only removed entries runs the call on the standard executor.
+/// Why:
+///     Removing a manifest dependency leaves orphan lock entries;
+///     the call still runs and the diagnostic must not claim it is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(output.status.code()).toBe(SUCCESS_STATUS);
+/// expect(output.stdout).toBe('sync\n');
+/// expect(output.stderr).toContain('will run on the standard executor until the lock is updated');
+/// expect(output.stderr).not.toContain('this call is refused');
+/// expect(lockAfter).toEqual(lockBefore);
+/// ```
+#[test]
+fn a_stale_lock_that_only_lost_entries_runs_on_the_standard_executor() {
+    let folder = fixture_folder("stale-lock-removed-dependency");
+    // `manifest` starts with a normal Tokio dependency and one extra dependency.
+    let manifest: PathBuf = write_crate_at(
+        folder.path(),
+        "[package]\nname = \"stale-removed\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"time\"] }\nitoa = \"1\"\n",
+        "pub fn plain() -> String {\n    return String::from(\"sync\");\n}\n",
+    );
+    // `lock_path` holds the source lock whose removed-entry state stays unchanged.
+    let lock_path: PathBuf = folder.path().join("Cargo.lock");
+    let lock_before: Vec<u8> = fs::read(&lock_path).expect("read fixture lock");
+    fs::write(
+        &manifest,
+        "[package]\nname = \"stale-removed\"\nversion = \"0.1.0\"\nedition = \"2024\"\n\n[workspace]\n\n[dependencies]\ntokio = { version = \"1\", features = [\"rt\", \"time\"] }\n",
+    )
+    .expect("remove the extra dependency without updating the lock");
+    let output: Output = run_tool(folder.path(), &[path_text(&manifest), "plain"]);
+    assert_eq!(
+        output.status.code(),
+        Some(SUCCESS_STATUS),
+        "the removed-dependency call failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert_eq!(String::from_utf8_lossy(&output.stdout), "sync\n");
+    let stderr: String = String::from_utf8_lossy(&output.stderr).into_owned();
+    assert_eq!(stderr.lines().count(), 1, "one diagnostic line: {stderr}");
+    assert!(
+        stderr.contains("will run on the standard executor until the lock is updated"),
+        "the diagnostic says the call runs on the standard executor: {stderr}"
+    );
+    assert!(
+        !stderr.contains("this call is refused"),
+        "the diagnostic does not claim refusal: {stderr}"
+    );
+    assert!(
+        stderr.contains("--package stale-removed --locked --edges normal,no-proc-macro"),
+        "the suggested cargo tree command carries --locked: {stderr}"
+    );
+    assert_eq!(
+        fs::read(&lock_path).expect("read fixture lock after call"),
+        lock_before,
+        "the call does not rewrite the called crate's lock"
     );
 }
 

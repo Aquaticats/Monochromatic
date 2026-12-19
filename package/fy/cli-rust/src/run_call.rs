@@ -251,11 +251,17 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
     let guard: File = lock_entry(&paths)?;
     // `resolution` is the crate's cached or resolved registry Tokio 1.x runtime for this entry.
     let resolution: TokioResolution = resolved_tokio_runtime(&target, &paths, &source_lock)?;
-    // `tokio_runtime` is the active runtime while the generated lock is verified.
+    // `tokio_runtime` is the active Tokio runtime while the generated lock is verified.
     let mut tokio_runtime: Option<ResolvedTokioRuntime> = resolution.runtime;
+    // `standard_reason` is the cached or fresh one-line fallback diagnostic.
+    let mut standard_reason: Option<String> = resolution.standard_reason;
+    // `refusal_reason` is the fallback line to print when the standard retry also fails.
+    let mut refusal_reason: Option<String> = None;
+    // `graph_failure` holds the graph read failure whose diagnostic waits for the outcome.
+    let graph_failure_info = resolution.graph_failure;
     // `cache_host` and `cache_manifest_paths` are fresh cache inputs written only after verification.
-    let mut cache_host: Option<&'static str> = resolution.host_target;
-    let mut cache_manifest_paths: Option<Vec<String>> = resolution.manifest_paths;
+    let cache_host: Option<&'static str> = resolution.host_target;
+    let cache_manifest_paths: Option<Vec<String>> = resolution.manifest_paths;
     let crate_directory: &str = match target.crate_directory.to_str() {
         Some(text) => text,
         None => {
@@ -265,64 +271,66 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
             )));
         }
     };
-    loop {
-        // `generated_tokio` lends the active runtime fields to the generated call description.
-        let generated_tokio: Option<GeneratedTokioRuntime<'_>> =
-            tokio_runtime.as_ref().map(generated_tokio_runtime);
-        let generated: GeneratedCall<'_> = GeneratedCall {
-            package_name: &target.package_name,
-            library_name: &target.library_name,
+    if let Some(active) = tokio_runtime.as_ref() {
+        // `attempt` renders the Tokio script and verifies its lock.
+        match render_and_ensure_script(
+            &target,
+            &paths,
             crate_directory,
-            input: call_input,
-            tokio_runtime: generated_tokio,
-        };
-        let source: String = render_generated_program(&generated);
-        // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
-        write_if_changed(&paths.script_path, source.as_bytes())?;
-        // `expected_root_dependencies` names the packages the generated script's root record must list.
-        let mut expected_root_dependencies: Vec<&str> = Vec::new();
-        // The called package is always a direct dependency of the generated script.
-        expected_root_dependencies.push(target.package_name.as_str());
-        if tokio_runtime.is_some() {
-            // A Tokio runtime build also lists Tokio as a direct root dependency.
-            expected_root_dependencies.push("tokio");
-        }
-        // `&target` and `&paths` lend the inputs; `?` returns a lock-policy error before building.
-        match ensure_lockfile(&target, &paths, &source_lock, &expected_root_dependencies) {
-            Ok(()) => break,
-            Err(LockfileFailure::UnpinnedPackage {
-                package: error,
-            }) => {
-                // `active` is the Tokio runtime whose added features needed an unpinned package.
-                let active: &ResolvedTokioRuntime = match tokio_runtime.as_ref() {
-                    Some(active) => active,
-                    None => return Err(CliError::new(error.message())),
-                };
-                // `required_features` names the runtime features the generated call adds.
-                let required_features: &str = if active.multi_thread {
-                    "rt and rt-multi-thread"
-                } else {
-                    "rt"
-                };
-                // `eprintln!` writes the one-line standard-executor fallback diagnostic.
-                eprintln!(
-                    "rust-cli-fy: crate {} uses Tokio {} without the {} runtime feature the generated call needs, and adding it would change Cargo.lock by adding {} {} ({}); async calls from this crate will run on the standard executor; enable {} in the crate's tokio dependency and update its Cargo.lock with `cargo generate-lockfile` or `cargo update`, or move to a Tokio version whose runtime feature adds no dependency, then retry",
-                    target.package_name,
-                    active.version,
-                    required_features,
-                    error.name,
-                    error.version,
-                    error.source,
-                    required_features
-                );
-                // Clearing the runtime renders and verifies the standard-executor script next.
+            call_input,
+            &source_lock,
+            Some(active),
+        ) {
+            Ok(()) => {}
+            Err(failure) => {
+                // `lines` are the success and refusal fallback diagnostics for the actual outcome.
+                let lines: (String, String) = tokio_fallback_lines(&target, active, &failure);
+                standard_reason = Some(lines.0);
+                refusal_reason = Some(lines.1);
                 tokio_runtime = None;
-                cache_host = None;
-                cache_manifest_paths = None;
             }
-            Err(error) => return Err(error.into_cli_error()),
         }
     }
+    if tokio_runtime.is_none() {
+        // `standard_result` renders and verifies the standard-executor script.
+        match render_and_ensure_script(
+            &target,
+            &paths,
+            crate_directory,
+            call_input,
+            &source_lock,
+            None,
+        ) {
+            Ok(()) => {}
+            Err(failure) => {
+                emit_call_diagnostic(
+                    &target,
+                    &graph_failure_info,
+                    &standard_reason,
+                    &refusal_reason,
+                    true,
+                );
+                return Err(failure.into_cli_error());
+            }
+        }
+    }
+    if let Err(error) = build_generated_call(&target, &paths, cli.release, is_expression) {
+        emit_call_diagnostic(
+            &target,
+            &graph_failure_info,
+            &standard_reason,
+            &refusal_reason,
+            true,
+        );
+        return Err(error);
+    }
+    emit_call_diagnostic(
+        &target,
+        &graph_failure_info,
+        &standard_reason,
+        &refusal_reason,
+        false,
+    );
     if let (Some(host_target), Some(manifest_paths)) = (cache_host, cache_manifest_paths) {
         // `write_cached_tokio_decision` stores the verified fresh decision and its manifest inputs.
         write_cached_tokio_decision(
@@ -331,14 +339,162 @@ pub(crate) fn run_call(cli: Cli) -> Result<ExitCode, CliError> {
             host_target,
             &manifest_paths,
             &tokio_runtime,
+            standard_reason.as_deref(),
         )?;
     }
-    // `&target` and `&paths` lend the build inputs; `?` returns a build error before starting.
-    build_generated_call(&target, &paths, cli.release, is_expression)?;
     // `&target` and `&paths` lend the path inputs; the returned binary path is owned.
     let binary_path: PathBuf = binary_path_for(&target, &paths, cli.release);
     // The guard moves into the start helper, which releases it after `spawn` returns.
     return run_generated_binary(&binary_path, &cli.words, guard);
+}
+
+/// What:
+///     `render_and_ensure_script` renders one generated script and verifies its copied lock.
+/// Why:
+///     The Tokio attempt and the standard-executor retry share script writing and lock verification.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function renderAndEnsureScript(target, paths, crateDirectory, input, sourceLock, tokioRuntime): void {
+///   writeIfChanged(paths.scriptPath, render({ ...input, tokioRuntime }));
+///   ensureLockfile(target, paths, sourceLock, ['called', ...(tokioRuntime ? ['tokio'] : [])]);
+/// }
+/// ```
+fn render_and_ensure_script(
+    target: &CrateTarget,
+    paths: &EntryPaths,
+    crate_directory: &str,
+    call_input: GeneratedInput<'_>,
+    source_lock: &[u8],
+    tokio_runtime: Option<&ResolvedTokioRuntime>,
+) -> Result<(), LockfileFailure> {
+    // `generated_tokio` lends the active runtime fields to the generated call description.
+    let generated_tokio: Option<GeneratedTokioRuntime<'_>> =
+        tokio_runtime.map(generated_tokio_runtime);
+    // `generated` is the complete generated call description for this attempt.
+    let generated: GeneratedCall<'_> = GeneratedCall {
+        package_name: &target.package_name,
+        library_name: &target.library_name,
+        crate_directory,
+        input: call_input,
+        tokio_runtime: generated_tokio,
+    };
+    // `source` is the rendered Rust program for this attempt.
+    let source: String = render_generated_program(&generated);
+    // Only a changed script rewrites the file, so Cargo sees unchanged freshness on repeated calls.
+    write_if_changed(&paths.script_path, source.as_bytes())?;
+    // `expected_root_dependencies` names the packages the generated script's root record must list.
+    let mut expected_root_dependencies: Vec<&str> = Vec::new();
+    // The called package is always a direct dependency of the generated script.
+    expected_root_dependencies.push(target.package_name.as_str());
+    if tokio_runtime.is_some() {
+        // A Tokio runtime build also lists Tokio as a direct root dependency.
+        expected_root_dependencies.push("tokio");
+    }
+    return ensure_lockfile(target, paths, source_lock, &expected_root_dependencies);
+}
+
+/// What:
+///     `emit_call_diagnostic` prints the graph or fallback diagnostic for the actual call outcome.
+/// Why:
+///     A diagnostic printed before build or lock results would claim a run when the call is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function emitCallDiagnostic(target, graphFailure, standardReason, refusalReason, refused): void {
+///   if (graphFailure) console.error(graphFailure.diagnosticLine(target, refused));
+///   if (refused && refusalReason) console.error(refusalReason);
+///   else if (!refused && standardReason) console.error(standardReason);
+/// }
+/// ```
+fn emit_call_diagnostic(
+    target: &CrateTarget,
+    graph_failure: &Option<crate::tokio_graph_failure::GraphFailureInfo>,
+    standard_reason: &Option<String>,
+    refusal_reason: &Option<String>,
+    refused: bool,
+) {
+    if let Some(failure_info) = graph_failure {
+        // `eprintln!` writes the graph diagnostic for the actual outcome.
+        eprintln!("{}", failure_info.diagnostic_line(target, refused));
+    }
+    if refused {
+        if let Some(reason) = refusal_reason {
+            // `eprintln!` writes the fallback refusal line when the standard retry also fails.
+            eprintln!("{reason}");
+        }
+    } else if let Some(reason) = standard_reason {
+        // `eprintln!` writes the cached or fresh standard-executor fallback line.
+        eprintln!("{reason}");
+    }
+}
+
+/// What:
+///     `first_line` reduces a failure message to its first trimmed line.
+/// Why:
+///     A one-line fallback diagnostic must not embed Cargo's multi-line explanation.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function firstLine(text: string): string { return text.split('\n')[0].trim(); }
+/// ```
+fn first_line(text: &str) -> String {
+    return String::from(text.lines().next().unwrap_or("unknown failure").trim());
+}
+
+/// What:
+///     `tokio_fallback_lines` builds the one-line success and refusal diagnostics for a failed Tokio attempt.
+/// Why:
+///     Any Tokio attempt failure retries the standard executor and states which outcome the call actually gets.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function tokioFallbackLines(target, active, failure): [string, string] {
+///   const reason = failure.kind === 'unpinned' ? `adding the runtime features would pin ${failure.pkg}` : `its generated lock could not be verified: ${firstLine(failure.message)}`;
+///   return [`crate ${target.packageName} could not use Tokio ${active.version} because ${reason}; async calls will run on the standard executor; ...`, `... this call is refused because the standard-executor retry failed; ...`];
+/// }
+/// ```
+fn tokio_fallback_lines(
+    target: &CrateTarget,
+    active: &ResolvedTokioRuntime,
+    failure: &LockfileFailure,
+) -> (String, String) {
+    // `(reason, fixes)` hold the failure cause and the valid repair paths.
+    let (reason, fixes): (String, String) = match failure {
+        LockfileFailure::UnpinnedPackage {
+            package,
+        } => (
+            format!(
+                "adding the runtime features it needs would pin {} {} ({}), which the called crate's Cargo.lock lacks",
+                package.name, package.version, package.source
+            ),
+            String::from(
+                "enable those runtime features in the crate's tokio dependency and update Cargo.lock with `cargo generate-lockfile` or `cargo update`, or use a Tokio version whose runtime features add no dependencies",
+            ),
+        ),
+        LockfileFailure::Other {
+            error,
+        } => (
+            format!(
+                "its generated lock could not be verified: {}",
+                first_line(&error.to_string())
+            ),
+            String::from(
+                "update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, or vendor the packages its Tokio runtime features need, or use a Tokio version whose runtime features add no dependencies",
+            ),
+        ),
+    };
+    // `success_line` states that async calls run on the standard executor.
+    let success_line: String = format!(
+        "rust-cli-fy: crate {} could not use Tokio {} with the Tokio runtime features the generated call needs because {}; async calls from this crate will run on the standard executor; {}, then retry",
+        target.package_name, active.version, reason, fixes
+    );
+    // `refusal_line` states that the standard retry also failed and the call is refused.
+    let refusal_line: String = format!(
+        "rust-cli-fy: crate {} could not use Tokio {} with the Tokio runtime features the generated call needs because {}; this call is refused because the standard-executor retry failed; {}",
+        target.package_name, active.version, reason, fixes
+    );
+    return (success_line, refusal_line);
 }
 
 /// What:

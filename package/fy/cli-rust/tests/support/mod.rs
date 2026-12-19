@@ -451,43 +451,87 @@ pub(crate) fn run_tool(
 }
 
 /// What:
-///     `process_group_id` reads the process group id of one live process on Unix.
+///     `TimedOutRun` carries the timed-out process group id and its generated programs before the kill.
 /// Why:
-///     The timeout control needs the actual group id even when the child did not start a new group.
+///     The timeout control asserts a generated program was running before it checks that the kill removed it.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function processGroupId(pid: number): number | undefined {
-///   return Number(execFileSync('ps', ['-o', 'pgid=', '-p', String(pid)], { encoding: 'utf8' }));
-/// }
+/// type TimedOutRun = { groupId: number; runningGeneratedPrograms: number[] };
 /// ```
-fn process_group_id(pid: u32) -> Option<u32> {
-    // `pid_text` is the decimal process id passed to ps.
-    let pid_text: String = pid.to_string();
-    // `output` captures the one-line process group id query.
-    let output = Command::new("ps")
-        .args(["-o", "pgid=", "-p", &pid_text])
-        .output()
-        .ok()?;
-    if !output.status.success() {
-        return None;
-    }
-    // `text` holds the printed group id.
-    let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
-    return text.trim().parse().ok();
+pub(crate) struct TimedOutRun {
+    /// Process group id equal to the tool child pid.
+    pub(crate) group_id: u32,
+    /// Generated program pids observed just before the group kill.
+    pub(crate) running_generated_programs: Vec<u32>,
 }
 
 /// What:
-///     Starts the built `rust-cli-fy` command in its own process group and returns the group id on timeout.
+///     Finds generated call processes that belong to one process group.
+/// Why:
+///     Matching the group id finds a generated program wherever `CARGO_TARGET_DIR` placed its binary.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function generatedProgramsInGroup(groupId: number): number[] {
+///   return execFileSync('ps', ['-eo', 'pid=,pgid=,args='], { encoding: 'utf8' })
+///     .split('\n').filter(line => Number(fields[1]) === groupId && line.includes('rust_cli_fy_call_'))
+///     .map(line => Number(fields[0]));
+/// }
+/// ```
+pub(crate) fn generated_programs_in_group(group_id: u32) -> Vec<u32> {
+    // `output` captures every process id, process group id and command line.
+    let output = Command::new("ps")
+        .args(["-eo", "pid=,pgid=,args="])
+        .output()
+        .expect("run ps for the timeout-control process list");
+    // `text` is the process table as text.
+    let text: String = String::from_utf8_lossy(&output.stdout).into_owned();
+    // `pids` collects matching generated-program process ids.
+    let mut pids: Vec<u32> = Vec::new();
+    for line in text.lines() {
+        // `fields` reads pid,
+        // pgid and the remaining command arguments.
+        let fields: [&str; 2] = match line
+            .split_whitespace()
+            .take(2)
+            .collect::<Vec<&str>>()
+            .as_slice()
+        {
+            [pid_text, pgid_text] => [*pid_text, *pgid_text],
+            _ => continue,
+        };
+        // `pgid` reads the second process table column.
+        let pgid: u32 = match fields[1].parse() {
+            Ok(pgid) => pgid,
+            Err(_) => continue,
+        };
+        if pgid != group_id || !line.contains("rust_cli_fy_call_") {
+            continue;
+        }
+        // `pid` reads the leading numeric process id.
+        let pid: u32 = match fields[0].parse() {
+            Ok(pid) => pid,
+            Err(_) => continue,
+        };
+        if pid != std::process::id() {
+            pids.push(pid);
+        }
+    }
+    return pids;
+}
+
+/// What:
+///     Starts the built `rust-cli-fy` command in its own process group and reports the timed-out group.
 /// Why:
 ///     The timeout control checks survivors by process group instead of by target-directory arguments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function runToolWithTimeoutGroup(cwd: string, args: string[], timeoutMs: number): Output | number {
+/// function runToolWithTimeoutGroup(cwd: string, args: string[], timeoutMs: number): Output | TimedOutRun {
 ///   const child = spawn(BIN, args, { cwd, env: { ...process.env, CARGO_NET_OFFLINE: 'true' } });
 ///   child.processGroupId = child.pid;
-///   if (timedOut) { killGroup(child.pid); return groupId(child.pid); }
+///   if (timedOut) { const running = generatedProgramsInGroup(child.pid); killGroup(child.pid); return { groupId: child.pid, runningGeneratedPrograms: running }; }
 ///   return captureOutput(child);
 /// }
 /// ```
@@ -495,7 +539,7 @@ pub(crate) fn run_tool_with_timeout_group(
     cwd: &Path,
     arguments: &[&str],
     timeout: Duration,
-) -> Result<Output, u32> {
+) -> Result<Output, TimedOutRun> {
     // `command` starts the built tool with piped streams so its output is read after it ends.
     let mut command: Command = Command::new(BIN);
     command
@@ -513,8 +557,8 @@ pub(crate) fn run_tool_with_timeout_group(
     let mut child = command
         .spawn()
         .expect("start the built rust-cli-fy program");
-    // `group_id` is the child's actual process group id read after spawn.
-    let group_id: u32 = process_group_id(child.id()).unwrap_or(child.id());
+    // `group_id` equals the child pid because `process_group(0)` started its own group.
+    let group_id: u32 = child.id();
     // `deadline` is the instant after which the tool is killed and the timeout reported.
     let deadline: Instant = Instant::now() + timeout;
     loop {
@@ -525,6 +569,8 @@ pub(crate) fn run_tool_with_timeout_group(
             Err(error) => panic!("cannot check the built rust-cli-fy program: {error}"),
         }
         if Instant::now() >= deadline {
+            // `running_generated_programs` records the generated programs running before the kill.
+            let running_generated_programs: Vec<u32> = generated_programs_in_group(group_id);
             // `kill -s KILL -- -PGID` stops the tool and every child such as a hung generated program.
             #[cfg(unix)]
             {
@@ -536,8 +582,11 @@ pub(crate) fn run_tool_with_timeout_group(
             }
             let _ = child.kill();
             let _ = child.wait();
-            // `Err(group_id)` reports the timed-out call's process group to the control.
-            return Err(group_id);
+            // `Err(...)` reports the timed-out group and the programs observed before the kill.
+            return Err(TimedOutRun {
+                group_id,
+                running_generated_programs,
+            });
         }
         thread::sleep(Duration::from_millis(5));
     }
@@ -570,7 +619,7 @@ pub(crate) fn run_tool_with_timeout(
     let outcome = run_tool_with_timeout_group(cwd, arguments, timeout);
     return match outcome {
         Ok(output) => output,
-        Err(_group_id) => panic!(
+        Err(_timed_out) => panic!(
             "the built rust-cli-fy program did not finish within {} ms",
             timeout.as_millis()
         ),

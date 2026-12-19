@@ -286,13 +286,17 @@ Adding a runtime feature can add dependency entries in older Tokio versions:
 Tokio 1.20 `rt` adds `once_cell` and `rt-multi-thread` adds `num_cpus`,
 while Tokio 1.47.1 and later declare `rt = []` and `rt-multi-thread = ["rt"]`.
 The command verifies the generated lock before building.
-When a needed runtime feature is missing from the called graph and adding it would pin a package the called crate's lock lacks,
-the call uses the standard-library executor instead,
-prints one standard-error line naming the crate,
+When the Tokio attempt fails for any reason,
+including a missing runtime feature whose added package the called crate's lock lacks
+or a generated lock Cargo cannot resolve,
+the command retries once with the standard-library executor.
+When the retry works it prints one standard-error line naming the crate,
 Tokio version,
-missing feature,
-unpinned package and lock update fixes,
-and caches nothing for that fallback.
+failure,
+standard-executor outcome and repair paths,
+and stores the standard-executor decision and line with the entry under the same key;
+a repeat call prints that line without rewriting the script or rebuilding the program.
+The call is refused only when the standard-executor retry also fails.
 A crate whose graph has no crates.io Tokio 1.x gets a small standard-library `block_on` and no new dependency.
 That includes a path,
 git,
@@ -304,12 +308,14 @@ use a crates.io Tokio 1.x dependency whose lock can enable the runtime features 
 
 When the graph cannot be read,
 the command prints one line on standard error naming the crate and what failed,
-says that async calls from it run on the standard executor,
-suggests `cargo tree` with `--locked`,
-and caches nothing.
-For a stale lock the line says the call is refused until the called crate's lock is updated,
-and its suggested `cargo tree` command carries `--locked` so it cannot rewrite that lock;
-the lock policy still refuses the call afterward.
+and states what the call actually does:
+async calls run on the standard executor when the standard-executor attempt works,
+or the call is refused when that attempt fails.
+The line suggests `cargo tree` with `--locked`,
+and the failure caches nothing.
+For a stale lock the line says async calls run on the standard executor until the lock is updated when the standard attempt works;
+when the lock needs new packages the call is refused,
+and the suggested `cargo tree` command carries `--locked` so it cannot rewrite that lock.
 
 The resolved runtime decision is kept with the entry in `tokio-decision.json`.
 Its key covers the source lockfile bytes,
@@ -418,8 +424,9 @@ It then checks that every resolved package is pinned in the called crate's lock
 and refuses any mismatch,
 removing the entry lock and snapshot so a later call cannot trust a refused resolution.
 If the called crate's manifest changed without its lock being updated,
-the graph diagnostic says the call is refused and suggests `cargo tree ... --locked` to see the Cargo error,
-and the lock-policy refusal tells the caller to update the called crate's lockfile
+the graph diagnostic says whether async calls run on the standard executor until the lock is updated or the call is refused,
+and suggests `cargo tree ... --locked` to see the Cargo error;
+a lock-policy refusal tells the caller to update the called crate's lockfile
 with `cargo generate-lockfile` or `cargo update`.
 Later builds use the copied lock without updating it,
 and a matching snapshot with the script's root record takes the fast path without running metadata.
@@ -570,66 +577,67 @@ Repeat calls used a separate fixture copy warmed by one call of the same binary,
 so the measured repeat call reused an already-built entry.
 Seven trials ran for each of fresh and repeat calls.
 
-Before this change the last README session put the fresh call without Tokio at a branch/main ratio of 1.45 (1.36 to 1.85);
-the two graph reads now run concurrently.
-After that change:
-
 - Fresh call,
   crate without Tokio:
-  - branch median 270.1 ms,
-    range 258.4 to 292.3 ms;
-  - main median 213.1 ms,
-    range 207.3 to 292.4 ms;
-  - branch/main ratio median 1.24,
-    range 0.92 to 1.30.
+  - branch median 284.6 ms,
+    range 269.7 to 291.9 ms;
+  - main median 231.2 ms,
+    range 219.0 to 275.8 ms;
+  - branch/main ratio median 1.22,
+    range 1.06 to 1.30.
 - Fresh call,
   crate with direct Tokio:
-  - branch median 791.3 ms,
-    range 731.0 to 1055.0 ms;
-  - main median 731.7 ms,
-    range 672.9 to 872.6 ms;
+  - branch median 796.3 ms,
+    range 747.9 to 870.4 ms;
+  - main median 734.4 ms,
+    range 699.2 to 829.6 ms;
+  - branch/main ratio median 1.05,
+    range 0.99 to 1.20.
+- Fresh call,
+  crate with transitive Tokio:
+  - branch median 783.5 ms,
+    range 772.7 to 1068.0 ms;
+  - main median 735.3 ms,
+    range 694.9 to 989.3 ms;
   - branch/main ratio median 1.08,
-    range 1.02 to 1.35.
-- Fresh call,
-  crate with transitive Tokio:
-  - branch median 765.3 ms,
-    range 730.1 to 917.5 ms;
-  - main median 716.9 ms,
-    range 692.9 to 1147.4 ms;
-  - branch/main ratio median 1.03,
-    range 0.74 to 1.32.
+    range 1.03 to 1.14.
 - Repeat call,
   crate without Tokio:
-  - branch median 39.3 ms,
-    range 37.3 to 100.2 ms;
-  - main median 38.9 ms,
-    range 36.2 to 42.9 ms;
-  - branch/main ratio median 1.01,
-    range 0.94 to 2.77.
+  - branch median 40.4 ms,
+    range 38.8 to 56.4 ms;
+  - main median 41.8 ms,
+    range 38.9 to 64.8 ms;
+  - branch/main ratio median 0.96,
+    range 0.87 to 1.04.
 - Repeat call,
   crate with direct Tokio:
-  - branch median 40.8 ms,
-    range 37.1 to 46.9 ms;
-  - main median 40.2 ms,
-    range 38.0 to 55.8 ms;
-  - branch/main ratio median 0.98,
-    range 0.77 to 1.22.
+  - branch median 42.3 ms,
+    range 38.5 to 75.2 ms;
+  - main median 42.6 ms,
+    range 40.7 to 46.6 ms;
+  - branch/main ratio median 0.99,
+    range 0.86 to 1.61.
 - Repeat call,
   crate with transitive Tokio:
-  - branch median 39.6 ms,
-    range 38.5 to 46.2 ms;
-  - main median 40.5 ms,
-    range 38.7 to 45.1 ms;
-  - branch/main ratio median 0.98,
-    range 0.91 to 1.08.
+  - branch median 46.5 ms,
+    range 40.2 to 62.1 ms;
+  - main median 41.6 ms,
+    range 38.4 to 53.4 ms;
+  - branch/main ratio median 1.05,
+    range 0.88 to 1.49.
 
 Strace step split on the repeat calls shows no graph-read process on either binary;
 the branch's locate metadata,
 Cargo freshness build and generated binary steps stay within main's range,
 and the cache check is inside tool overhead.
 On fresh calls the filtered graph read and the offline unfiltered-manifest `cargo tree` read run concurrently,
-with the filtered tree step measuring about 102 to 104 ms under strace
-and the fresh tool overhead staying within about 5 ms of main.
+and the filtered tree step measured 103 to 114 ms under strace in this session.
+
+The repeat fallback call was measured in one interleaved session on the old Tokio 1.20.0 fixture whose `rt` feature needs `once_cell` and falls back to the standard executor,
+seven trials per binary with the cached fallback decision:
+branch median 24.9 ms (range 24.0 to 48.1 ms),
+main median 25.7 ms (24.3 to 29.1 ms),
+branch/main ratio median 0.97 (0.93 to 1.65).
 
 The graph-read commands were compared in one session on the 297-package `package/git-policy/cli`:
 seven rotating trials measured a median of 130.6 ms (range 129.1 to 772.1 ms) for the filtered `cargo tree --edges normal,no-proc-macro`,
@@ -757,9 +765,16 @@ an `async fn` returning a future and non-`Unpin` boxed futures,
 libraries exporting `Some` or a `std` module,
 a park inside `poll` not losing the standard executor wakeup,
 a workspace root excluded by `default-members` and a selected sibling feature keeping the root current-thread,
-an old-shaped Tokio whose `rt` feature adds an unpinned package falling back to the standard executor with one line,
-a timed-out call killing its generated program process group,
-the timeout control finding survivors by process group,
+an old-shaped Tokio whose `rt` feature adds an unpinned package to a vendor folder without it,
+falling back to the standard executor with one line,
+and keeping the cached fallback across a repeat call without rewriting the script or rebuilding the program,
+a stale lock that only lost entries running on the standard executor,
+a stale lock that needs new packages refusing the call,
+a timeout control that sees the hung generated program before the kill and leaves no process after it,
+the unfiltered tree falling back to `normal,build` and staying offline,
+the unfiltered tree command staying offline and locked,
+the workspace-boundary test under the build directory,
+a failed manifest tree thread start becoming the graph diagnostic,
 and the Tokio decision cache:
 its key covering host,
 lock,
@@ -781,6 +796,7 @@ tool version,
 semver and required-manifest validation,
 the tree parser and explicit `package.workspace` override,
 the first-package root-name guard,
+a cached standard-executor reason round-tripping,
 and a corrupt cache file being rebuilt.
 
 ## Status
@@ -801,7 +817,8 @@ revised by Pi on 2026-12-19 to answer the gate review of async calls,
 revised by Pi on 2026-12-19 to cache the Tokio decision in the entry
 so repeat calls pay no extra metadata or `rustc` lookup,
 revised by Pi on 2026-12-19 to answer the second gate review of async calls,
-and revised by Pi on 2026-12-19 to answer the third gate review of async calls.
+revised by Pi on 2026-12-19 to answer the third gate review of async calls,
+and revised by Pi on 2026-12-19 to answer the fourth gate review of async calls.
 No cross-vendor reviewer has read this revision.
 Built,
 linted and tested on Linux;

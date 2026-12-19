@@ -102,8 +102,8 @@ pub(crate) fn parse_tree_packages(stdout: &str) -> Option<Vec<TreePackage>> {
         let package_spec: &str = package_spec_raw.trim();
         // `parts` reads the package name, version token and optional source from the spec.
         let parts: TreePackageSpec<'_> = parse_tree_package_spec(package_spec)?;
-        // `local_manifest_from_spec` finds a local path package's Cargo.toml.
-        let local_manifest: Option<PathBuf> = local_manifest_from_spec(package_spec);
+        // `local_manifest_from_source` finds a local path package's Cargo.toml from the parsed source.
+        let local_manifest: Option<PathBuf> = local_manifest_from_source(parts.source);
         // `features` collects each enabled feature name.
         let mut features: Vec<String> = Vec::new();
         if !feature_text.is_empty() {
@@ -208,24 +208,6 @@ fn parse_tree_package_spec(package_spec: &str) -> Option<TreePackageSpec<'_>> {
 }
 
 /// What:
-///     `local_manifest_from_spec` returns a local path package's Cargo.toml from a cargo tree package field.
-/// Why:
-///     Local package manifests and their workspace roots belong in the cache key.
-///
-/// In TS you'd write (pseudocode):
-/// ```ts
-/// function localManifestFromSpec(spec: string): string | undefined {
-///   const source = parseTreePackageSpec(spec)?.source;
-///   return source && path.isAbsolute(source) && existsSync(join(source, 'Cargo.toml')) ? join(source, 'Cargo.toml') : undefined;
-/// }
-/// ```
-fn local_manifest_from_spec(package_spec: &str) -> Option<PathBuf> {
-    // `parts` reads the optional source text from the package field.
-    let parts: TreePackageSpec<'_> = parse_tree_package_spec(package_spec)?;
-    return local_manifest_from_source(parts.source);
-}
-
-/// What:
 ///     `local_manifest_from_source` returns a local path source's Cargo.toml file.
 /// Why:
 ///     A path package source names its folder,
@@ -307,10 +289,29 @@ pub(crate) fn collect_manifest_paths(
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function workspaceRootManifestFor(manifestPath: string): string {
-///   // Follow package.workspace or walk ancestors until a Cargo.toml with [workspace].
+///   return workspaceRootManifestWithin(manifestPath, undefined);
 /// }
 /// ```
 fn workspace_root_manifest_for(manifest_path: &Path) -> Option<PathBuf> {
+    return workspace_root_manifest_within(manifest_path, None);
+}
+
+/// What:
+///     `workspace_root_manifest_within` finds the governing workspace root and stops at a chosen boundary.
+/// Why:
+///     Production walks to the filesystem root,
+///     while controls under the build directory stop before the package workspace above them.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function workspaceRootManifestWithin(manifestPath: string, stopDirectory: string | undefined): string {
+///   // Follow package.workspace, then walk ancestors until stopDirectory or a Cargo.toml with [workspace].
+/// }
+/// ```
+fn workspace_root_manifest_within(
+    manifest_path: &Path,
+    stop_directory: Option<&Path>,
+) -> Option<PathBuf> {
     // `manifest_text` lets Cargo's explicit package.workspace override take precedence.
     if let Ok(manifest_text) = std::fs::read_to_string(manifest_path)
         && let Ok(document) = toml::from_str::<toml::Value>(&manifest_text)
@@ -338,6 +339,9 @@ fn workspace_root_manifest_for(manifest_path: &Path) -> Option<PathBuf> {
     // `current` walks up from the package folder looking for the nearest Cargo.toml with a [workspace] table.
     let mut current: Option<&Path> = manifest_path.parent();
     while let Some(directory) = current {
+        if Some(directory) == stop_directory {
+            break;
+        }
         // `candidate` is the ancestor Cargo.toml to inspect.
         let candidate: PathBuf = directory.join("Cargo.toml");
         if candidate.is_file()

@@ -366,11 +366,18 @@ fn the_cache_read_requires_matching_host_schema_tool_version_and_semver() {
         version: String::from("1.54.2"),
         multi_thread: false,
     });
-    write_cached_tokio_decision(&paths, b"lock-bytes", "host-a", &manifest_paths, &runtime)
-        .expect("write valid cache");
+    write_cached_tokio_decision(
+        &paths,
+        b"lock-bytes",
+        "host-a",
+        &manifest_paths,
+        &runtime,
+        None,
+    )
+    .expect("write valid cache");
     let hit = read_cached_tokio_decision(&target, &paths, b"lock-bytes", "host-a")
         .expect("the valid cache hits");
-    let choice = hit.expect("the cached runtime is present");
+    let choice = hit.runtime.expect("the cached runtime is present");
     assert_eq!(choice.version, "1.54.2");
     assert!(!choice.multi_thread);
     assert!(
@@ -385,8 +392,15 @@ fn the_cache_read_requires_matching_host_schema_tool_version_and_semver() {
         read_cached_tokio_decision(&target, &paths, b"lock-bytes", "host-a").is_none(),
         "an old schema misses the cache"
     );
-    write_cached_tokio_decision(&paths, b"lock-bytes", "host-a", &manifest_paths, &runtime)
-        .expect("rewrite valid cache");
+    write_cached_tokio_decision(
+        &paths,
+        b"lock-bytes",
+        "host-a",
+        &manifest_paths,
+        &runtime,
+        None,
+    )
+    .expect("rewrite valid cache");
     let mut tool_document: serde_json::Value = read_cache_document(&paths.tokio_decision_path);
     tool_document["tool_version"] = serde_json::Value::String(String::from("0.0.0"));
     write_cache_document(&paths.tokio_decision_path, &tool_document);
@@ -394,8 +408,15 @@ fn the_cache_read_requires_matching_host_schema_tool_version_and_semver() {
         read_cached_tokio_decision(&target, &paths, b"lock-bytes", "host-a").is_none(),
         "another tool version misses the cache"
     );
-    write_cached_tokio_decision(&paths, b"lock-bytes", "host-a", &manifest_paths, &runtime)
-        .expect("rewrite valid cache");
+    write_cached_tokio_decision(
+        &paths,
+        b"lock-bytes",
+        "host-a",
+        &manifest_paths,
+        &runtime,
+        None,
+    )
+    .expect("rewrite valid cache");
     let mut semver_document: serde_json::Value = read_cache_document(&paths.tokio_decision_path);
     let runtime_object = semver_document
         .get_mut("runtime")
@@ -438,8 +459,15 @@ fn the_cache_read_requires_the_called_and_workspace_manifests() {
     });
     // `rewrite_without` rewrites the cache document to keep one manifest and recompute a valid key.
     let rewrite_without = |keep: &str| {
-        write_cached_tokio_decision(&paths, b"lock-bytes", "host-a", &manifest_paths, &runtime)
-            .expect("write valid cache");
+        write_cached_tokio_decision(
+            &paths,
+            b"lock-bytes",
+            "host-a",
+            &manifest_paths,
+            &runtime,
+            None,
+        )
+        .expect("write valid cache");
         // `document` is the valid cache document edited to drop one manifest.
         let mut document: serde_json::Value = read_cache_document(&paths.tokio_decision_path);
         let mut kept_hashes: Vec<(String, String)> = Vec::new();
@@ -505,4 +533,42 @@ fn the_cache_read_requires_the_called_and_workspace_manifests() {
         read_cached_tokio_decision(&target, &paths, b"lock-bytes", "host-a").is_none(),
         "a cache missing the workspace manifest is rejected"
     );
+}
+
+/// What:
+///     Checks that a standard-executor fallback reason round-trips with the cached decision.
+/// Why:
+///     A cached fallback lets repeat calls print the reason and keep the standard script untouched.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// writeCached(paths, lock, host, manifests, undefined, 'standard executor reason');
+/// const hit = readCached(target, paths, lock, host)!;
+/// expect(hit.runtime).toBeUndefined();
+/// expect(hit.standardReason).toBe('standard executor reason');
+/// ```
+#[test]
+fn the_cache_round_trips_a_standard_executor_reason() {
+    let (_folder, target, paths) = cache_fixture();
+    // `manifest_paths` includes the called manifest and its workspace manifest.
+    let manifest_paths: Vec<String> = vec![
+        String::from(target.manifest_path.to_str().expect("called manifest path")),
+        workspace_manifest_path(&target).expect("workspace manifest path"),
+    ];
+    // `reason` is the one-line fallback diagnostic stored with the entry.
+    let reason: &str = "rust-cli-fy: crate fixture will run on the standard executor";
+    write_cached_tokio_decision(
+        &paths,
+        b"lock-bytes",
+        "host-a",
+        &manifest_paths,
+        &None,
+        Some(reason),
+    )
+    .expect("write fallback cache");
+    // `hit` is the cached decision read back with the same inputs.
+    let hit = read_cached_tokio_decision(&target, &paths, b"lock-bytes", "host-a")
+        .expect("the fallback decision hits");
+    assert!(hit.runtime.is_none());
+    assert_eq!(hit.standard_reason.as_deref(), Some(reason));
 }

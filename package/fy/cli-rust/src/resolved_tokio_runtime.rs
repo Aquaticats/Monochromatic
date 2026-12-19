@@ -79,6 +79,16 @@ use crate::tokio_decision_cache::{
     read_cached_tokio_decision,
 };
 /// What:
+///     `GraphFailureInfo` holds the graph failure reason and lock staleness for the caller's diagnostic.
+/// Why:
+///     The diagnostic waits for the standard-executor lock attempt to know whether the call is refused.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type GraphFailureInfo } from './tokio_graph_failure.ts';
+/// ```
+use crate::tokio_graph_failure::GraphFailureInfo;
+/// What:
 ///     `TreeResolutionOutcome`,
 ///     `resolve_tree_packages` and `collect_unfiltered_tree_packages` select the runtime and unfiltered manifests.
 /// Why:
@@ -126,18 +136,24 @@ use std::sync::OnceLock;
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// type TokioResolution = { runtime: ResolvedTokioRuntime | undefined; manifestPaths: string[] | undefined; hostTarget: string | undefined };
+/// type TokioResolution = { runtime: ResolvedTokioRuntime | undefined; standardReason: string | undefined; manifestPaths: string[] | undefined; hostTarget: string | undefined; graphFailure: GraphFailureInfo | undefined };
 /// ```
 pub(crate) struct TokioResolution {
     /// The resolved registry Tokio 1.x runtime,
     /// or no runtime.
     pub(crate) runtime: Option<ResolvedTokioRuntime>,
+    /// One-line reason a Tokio attempt fell back to the standard executor,
+    /// or absent.
+    pub(crate) standard_reason: Option<String>,
     /// Manifest paths from a successful graph read,
     /// or absent on failure or a cache hit.
     pub(crate) manifest_paths: Option<Vec<String>>,
     /// Host target for a fresh cache write,
     /// or absent on failure or a cache hit.
     pub(crate) host_target: Option<&'static str>,
+    /// Facts for the one-line graph failure diagnostic,
+    /// or absent when the graph was read.
+    pub(crate) graph_failure: Option<GraphFailureInfo>,
 }
 
 /// What:
@@ -167,9 +183,11 @@ pub(crate) fn resolved_tokio_runtime(
     if let Some(cached) = read_cached_tokio_decision(target, paths, source_lock, host_target) {
         // `None` cache inputs mark a cache hit without a new cache write.
         return Ok(TokioResolution {
-            runtime: cached,
+            runtime: cached.runtime,
+            standard_reason: cached.standard_reason,
             manifest_paths: None,
             host_target: None,
+            graph_failure: None,
         });
     }
     // `resolution` reads the normal host dependency graph from Cargo tree.
@@ -199,11 +217,75 @@ fn resolve_tokio_runtime_uncached(
     target: &CrateTarget,
     source_lock: &[u8],
 ) -> Result<TokioResolution, CliError> {
+    return resolve_tokio_runtime_with_reader(target, source_lock, start_unfiltered_tree_reader);
+}
+
+/// What:
+///     `ManifestTreeStarter` is the function shape that starts the unfiltered manifest tree thread.
+/// Why:
+///     A unit control can pass a failed start without exhausting OS threads.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type ManifestTreeStarter = (target: CrateTarget) => Result<ThreadHandle<ManifestPackage[] | undefined>, Error>;
+/// ```
+type ManifestTreeStarter =
+    fn(&CrateTarget) -> std::io::Result<std::thread::JoinHandle<Option<Vec<TreePackage>>>>;
+
+/// What:
+///     `start_unfiltered_tree_reader` builds the named unfiltered manifest tree thread.
+/// Why:
+///     `Builder::spawn` reports an OS thread limit as an error instead of panicking like `thread::spawn`.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function startUnfilteredTreeReader(target: CrateTarget): ThreadHandle {
+///   return new Thread('rust-cli-fy-manifest-tree').spawn(() => collectUnfilteredTreePackages(target));
+/// }
+/// ```
+fn start_unfiltered_tree_reader(
+    target: &CrateTarget
+) -> std::io::Result<std::thread::JoinHandle<Option<Vec<TreePackage>>>> {
     // `manifest_target` owns the called crate facts for the unfiltered tree thread.
     let manifest_target: CrateTarget = target.clone();
+    // `Builder::spawn` returns a failed start as an error for the one-line graph diagnostic.
+    return std::thread::Builder::new()
+        .name(String::from("rust-cli-fy-manifest-tree"))
+        .spawn(move || return collect_unfiltered_tree_packages(&manifest_target));
+}
+
+/// What:
+///     `resolve_tokio_runtime_with_reader` reads both trees concurrently and merges their manifests.
+/// Why:
+///     The filtered graph read and unfiltered manifest read run in parallel,
+///     and a failed thread start becomes the one-line graph diagnostic.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resolveTokioRuntimeWithReader(target: CrateTarget, sourceLock: Uint8Array, startReader: ManifestTreeStarter): TokioResolution {
+///   const handle = startReader(target);
+///   if (handle.error) return graphReadFailure(target, `cannot start the unfiltered manifest tree thread: ${handle.error.message}`);
+///   const filtered = resolveFilteredTreeUncached(target, sourceLock);
+///   const manifests = handle.join();
+///   return mergeManifestPaths(filtered, manifests);
+/// }
+/// ```
+fn resolve_tokio_runtime_with_reader(
+    target: &CrateTarget,
+    source_lock: &[u8],
+    start_reader: ManifestTreeStarter,
+) -> Result<TokioResolution, CliError> {
     // `manifest_handle` starts the unfiltered tree read before the filtered graph read runs.
-    let manifest_handle =
-        std::thread::spawn(move || return collect_unfiltered_tree_packages(&manifest_target));
+    let manifest_handle = match start_reader(target) {
+        Ok(handle) => handle,
+        Err(error) => {
+            return Ok(graph_read_failure(
+                target,
+                format!("cannot start the unfiltered manifest tree thread: {error}"),
+                false,
+            ));
+        }
+    };
     // `filtered_result` runs the filtered graph read while the unfiltered tree runs in its thread.
     let filtered_result: Result<TokioResolution, CliError> =
         resolve_filtered_tree_uncached(target, source_lock);
@@ -352,8 +434,10 @@ fn resolve_filtered_tree_uncached(
     let manifest_paths: Option<Vec<String>> = collect_manifest_paths(target, &packages);
     return Ok(TokioResolution {
         runtime,
+        standard_reason: None,
         manifest_paths,
         host_target: None,
+        graph_failure: None,
     });
 }
 
@@ -372,38 +456,19 @@ fn resolve_filtered_tree_uncached(
 /// }
 /// ```
 fn graph_read_failure(
-    target: &CrateTarget,
+    _target: &CrateTarget,
     reason: String,
     stale_lock: bool,
 ) -> TokioResolution {
-    if stale_lock {
-        // `eprintln!` writes the stale-lock diagnostic that says the call is refused.
-        eprintln!(
-            "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); this call is refused; run `cargo tree --manifest-path {} --package {} --locked --edges normal,no-proc-macro` in {} to see the Cargo error, update the called crate's Cargo.lock with `cargo generate-lockfile` or `cargo update`, and retry",
-            target.package_name,
-            target.manifest_path.display(),
-            reason,
-            target.manifest_path.display(),
-            target.package_name,
-            target.crate_directory.display()
-        );
-    } else {
-        // `eprintln!` writes the one-line standard-executor fallback diagnostic.
-        eprintln!(
-            "rust-cli-fy: cannot read the normal dependency graph of crate {} at {} ({}); async calls from this crate will run on the standard executor until Cargo can read the graph; run `cargo tree --manifest-path {} --package {} --locked --edges normal,no-proc-macro` in {} to see the Cargo error, fix it, and retry",
-            target.package_name,
-            target.manifest_path.display(),
-            reason,
-            target.manifest_path.display(),
-            target.package_name,
-            target.crate_directory.display()
-        );
-    }
-    // `manifest_paths: None` prevents writing the fallback decision to the cache.
     return TokioResolution {
         runtime: None,
+        standard_reason: None,
         manifest_paths: None,
         host_target: None,
+        graph_failure: Some(GraphFailureInfo {
+            reason,
+            stale_lock,
+        }),
     };
 }
 

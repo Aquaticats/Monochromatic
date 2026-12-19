@@ -548,7 +548,8 @@ fn a_rustflags_edit_invalidates_the_cached_tokio_decision() {
 /// ```ts
 /// expect(output.status.code()).toBe(1);
 /// expect(output.stderr.split('\n').filter(l => l.includes('cannot read the normal dependency graph')).length).toBe(1);
-/// expect(output.stderr).toContain('standard executor');
+/// expect(output.stderr).toContain('this call is refused');
+/// expect(output.stderr).not.toContain('will run on the standard executor');
 /// expect(output.stderr).toContain('--package cache-graph-failure --locked --edges normal,no-proc-macro');
 /// expect(existsSync(decisionPath)).toBe(false);
 /// ```
@@ -573,8 +574,9 @@ fn a_failed_graph_read_prints_one_line_and_caches_nothing() {
         "the diagnostic names the graph read failure: {stderr}"
     );
     assert!(
-        stderr.contains("async calls from this crate will run on the standard executor"),
-        "the diagnostic names the standard executor fallback: {stderr}"
+        stderr.contains("this call is refused")
+            && !stderr.contains("will run on the standard executor"),
+        "the diagnostic says the call is refused: {stderr}"
     );
     assert!(
         stderr.contains("cache-graph-failure"),
@@ -592,7 +594,7 @@ fn a_failed_graph_read_prints_one_line_and_caches_nothing() {
     let first_line: &str = stderr.lines().next().unwrap_or("");
     assert!(
         first_line.contains("cannot read the normal dependency graph")
-            && first_line.contains("standard executor")
+            && first_line.contains("this call is refused")
             && first_line
                 .contains("--package cache-graph-failure --locked --edges normal,no-proc-macro")
             && first_line.contains("and retry"),

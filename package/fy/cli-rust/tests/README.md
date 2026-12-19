@@ -6,7 +6,8 @@ These tests build and start the real `rust-cli-fy` command against disposable cr
 
 `run_tool_with_timeout_group` starts the command in its own process group,
 so a timed-out call can kill the tool and its generated program together.
-The timeout control finds survivors by process group id,
+The timeout control asserts the generated program was running before the kill,
+then finds survivors by process group id,
 whatever `CARGO_TARGET_DIR` says.
 
 When nextest or an interrupt kills the test process itself,

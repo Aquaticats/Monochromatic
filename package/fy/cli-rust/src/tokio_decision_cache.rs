@@ -73,15 +73,33 @@ pub(crate) struct ResolvedTokioRuntime {
 }
 
 /// What:
+///     `CachedTokioDecision` holds a cached runtime choice and any standard-executor fallback reason.
+/// Why:
+///     A fallback decided on the first call stays with the entry so repeat calls avoid rewriting and rebuilding.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// type CachedTokioDecision = { runtime: ResolvedTokioRuntime | undefined; standardReason: string | undefined };
+/// ```
+pub(crate) struct CachedTokioDecision {
+    /// The cached Tokio runtime,
+    /// or no runtime.
+    pub(crate) runtime: Option<ResolvedTokioRuntime>,
+    /// The one-line reason a Tokio attempt fell back to the standard executor,
+    /// or absent.
+    pub(crate) standard_reason: Option<String>,
+}
+
+/// What:
 ///     `CACHE_SCHEMA` is the cache file format version for a stored Tokio runtime decision.
 /// Why:
 ///     A cache file written by another format is ignored instead of misread.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_SCHEMA = 3;
+/// const CACHE_SCHEMA = 4;
 /// ```
-const CACHE_SCHEMA: u64 = 3;
+const CACHE_SCHEMA: u64 = 4;
 /// What:
 ///     `CACHE_TOOL_VERSION` is this tool's own Cargo package version stored beside the schema.
 /// Why:
@@ -99,9 +117,9 @@ const CACHE_TOOL_VERSION: &str = env!("CARGO_PKG_VERSION");
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v3\n';
+/// const CACHE_KEY_PREFIX = 'rust-cli-fy-tokio-decision-v4\n';
 /// ```
-const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v3\n";
+const CACHE_KEY_PREFIX: &str = "rust-cli-fy-tokio-decision-v4\n";
 
 /// What:
 ///     `workspace_manifest_path` derives the workspace Cargo.toml path beside the called workspace lockfile.
@@ -228,7 +246,7 @@ fn target_rustflags_variable_name(host_target: &str) -> String {
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// function tokioDecisionKey(host: string, rustflags: string | undefined, encodedRustflags: string | undefined, buildRustflags: string | undefined, targetRustflags: string | undefined, targetRustflagsName: string, sourceLock: Uint8Array, manifests: [string, string][]): string {
-///   return sha256Hex(`rust-cli-fy-tokio-decision-v3\n${version}\n${schema}\n${host}\n` + env + sha256Hex(sourceLock) + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
+///   return sha256Hex(`rust-cli-fy-tokio-decision-v4\n${version}\n${schema}\n${host}\n` + env + sha256Hex(sourceLock) + manifests.map(([p, h]) => `${p}\n${h}\n`).join(''));
 /// }
 /// ```
 fn tokio_decision_key(
@@ -274,8 +292,8 @@ fn tokio_decision_key(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function readCachedTokioDecision(target: CrateTarget, paths: EntryPaths, sourceLock: Uint8Array, host: string): (ResolvedTokioRuntime | undefined) | undefined {
-///   // undefined means miss; Some(undefined) means cached no-Tokio.
+/// function readCachedTokioDecision(target: CrateTarget, paths: EntryPaths, sourceLock: Uint8Array, host: string): CachedTokioDecision | undefined {
+///   // undefined means miss; a decision with no runtime means standard executor.
 /// }
 /// ```
 pub(crate) fn read_cached_tokio_decision(
@@ -283,7 +301,7 @@ pub(crate) fn read_cached_tokio_decision(
     paths: &EntryPaths,
     source_lock: &[u8],
     host_target: &str,
-) -> Option<Option<ResolvedTokioRuntime>> {
+) -> Option<CachedTokioDecision> {
     // `read_to_string` treats a missing or unreadable cache as a miss.
     let text = match std::fs::read_to_string(&paths.tokio_decision_path) {
         Ok(text) => text,
@@ -393,8 +411,19 @@ pub(crate) fn read_cached_tokio_decision(
             })
         }
     };
-    // `Some(runtime)` is a hit, including `Some(None)` for a cached absence of Tokio.
-    return Some(runtime);
+    // `standard_reason` is the cached fallback line,
+    // or absent for a runtime or plain standard decision.
+    let standard_reason: Option<String> = match document.get("standard_reason") {
+        None => None,
+        Some(serde_json::Value::Null) => None,
+        Some(serde_json::Value::String(reason_text)) => Some(reason_text.clone()),
+        Some(_) => return None,
+    };
+    // `Some(...)` is a hit with its runtime and optional fallback reason.
+    return Some(CachedTokioDecision {
+        runtime,
+        standard_reason,
+    });
 }
 
 /// What:
@@ -405,10 +434,10 @@ pub(crate) fn read_cached_tokio_decision(
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
-/// function writeCachedTokioDecision(paths: EntryPaths, sourceLock: Uint8Array, host: string, manifestPaths: string[], runtime: ResolvedTokioRuntime | undefined): void {
+/// function writeCachedTokioDecision(paths: EntryPaths, sourceLock: Uint8Array, host: string, manifestPaths: string[], runtime: ResolvedTokioRuntime | undefined, standardReason: string | undefined): void {
 ///   const manifests = hashManifests(manifestPaths);
 ///   if (!manifests) return;
-///   writeAtomic(paths.tokioDecisionPath, JSON.stringify({ schema: 3, key: tokioDecisionKey(host, sourceLock, manifests), manifests, runtime }) + '\n');
+///   writeAtomic(paths.tokioDecisionPath, JSON.stringify({ schema: 4, key: tokioDecisionKey(host, sourceLock, manifests), manifests, runtime, standard_reason: standardReason ?? null }) + '\n');
 /// }
 /// ```
 pub(crate) fn write_cached_tokio_decision(
@@ -417,6 +446,7 @@ pub(crate) fn write_cached_tokio_decision(
     host_target: &str,
     manifest_paths: &[String],
     runtime: &Option<ResolvedTokioRuntime>,
+    standard_reason: Option<&str>,
 ) -> Result<(), CliError> {
     // `hash_manifests` returns no cache write when a manifest cannot be read.
     let manifest_hashes = match hash_manifests(manifest_paths) {
@@ -491,6 +521,12 @@ pub(crate) fn write_cached_tokio_decision(
         serde_json::Value::Array(manifest_values),
     );
     document_object.insert(String::from("runtime"), runtime_value);
+    // `standard_reason_value` is JSON null or the one-line fallback reason.
+    let standard_reason_value = match standard_reason {
+        Some(reason) => serde_json::Value::String(String::from(reason)),
+        None => serde_json::Value::Null,
+    };
+    document_object.insert(String::from("standard_reason"), standard_reason_value);
     // `document` is the complete cache file value.
     let document = serde_json::Value::Object(document_object);
     // `to_string` encodes the JSON cache file body or reports why it failed.

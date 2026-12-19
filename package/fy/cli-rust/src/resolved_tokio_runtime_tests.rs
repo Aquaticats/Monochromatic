@@ -145,3 +145,48 @@ fn a_tree_starting_with_the_called_crate_finds_its_tokio_runtime() {
     assert_eq!(runtime.version, "1.54.2");
     assert!(!runtime.multi_thread);
 }
+
+/// What:
+///     `failing_reader` reports a failed thread start like an exhausted thread limit.
+/// Why:
+///     The control needs a deterministic failed `Builder` start without touching OS limits.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function failingReader(_target: CrateTarget): Result<ThreadHandle, Error> { return Err(new Error('thread limit')); }
+/// ```
+fn failing_reader(
+    _target: &CrateTarget
+) -> std::io::Result<std::thread::JoinHandle<Option<Vec<TreePackage>>>> {
+    return Err(std::io::Error::other("thread limit"));
+}
+
+/// What:
+///     Checks that a failed manifest tree thread start becomes a one-line graph diagnostic.
+/// Why:
+///     A busy OS thread limit must not panic the call;
+///     it reports the failure and lets the standard-executor attempt decide the outcome.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const resolution = resolveTokioRuntimeWithReader(target, lock, failingReader);
+/// expect(resolution.graphFailure.diagnosticLine(target, false)).toContain('cannot start the unfiltered manifest tree thread: thread limit');
+/// ```
+#[test]
+fn a_failed_manifest_tree_thread_start_becomes_a_graph_diagnostic() {
+    // `target` names the called crate.
+    let target = resolution_target();
+    // `resolution` is the graph result from a failed thread start.
+    let resolution = resolve_tokio_runtime_with_reader(&target, b"lock", failing_reader)
+        .expect("a failed thread start becomes a resolution");
+    assert!(resolution.runtime.is_none());
+    assert!(resolution.manifest_paths.is_none());
+    // `failure` holds the graph failure facts carried to the caller.
+    let failure = resolution
+        .graph_failure
+        .expect("a failed thread start records a graph failure");
+    // `line` is the one-line diagnostic formatted for a running standard call.
+    let line: String = failure.diagnostic_line(&target, false);
+    assert!(line.contains("cannot start the unfiltered manifest tree thread: thread limit"));
+    assert!(line.contains("standard executor"));
+}

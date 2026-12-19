@@ -174,19 +174,19 @@ fn a_registry_package_has_no_local_manifest_and_malformed_lines_are_refused() {
 }
 
 /// What:
-///     Checks `local_manifest_from_spec` finds only existing absolute local package manifests.
+///     Checks `local_manifest_from_source` finds only existing absolute local package manifests.
 /// Why:
 ///     A git or registry source text must never become a filesystem cache key input.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
 /// const path = join(fixture, 'lib\\tb');
-/// expect(localManifestFromSpec(`fx v0.1.0 (${path})`)).toBe(join(path, 'Cargo.toml'));
-/// expect(localManifestFromSpec('tokio v1.0.0')).toBeUndefined();
-/// expect(localManifestFromSpec('tokio v1.0.0 (https://example.invalid/tokio)')).toBeUndefined();
+/// expect(localManifestFromSource(path)).toBe(join(path, 'Cargo.toml'));
+/// expect(localManifestFromSource(undefined)).toBeUndefined();
+/// expect(localManifestFromSource('https://example.invalid/tokio')).toBeUndefined();
 /// ```
 #[test]
-fn local_manifest_from_spec_accepts_only_existing_absolute_sources() {
+fn local_manifest_from_source_accepts_only_existing_absolute_sources() {
     let folder = fixture_folder("leading-source");
     // `dependency_folder` is a local package folder whose name contains a tab.
     let dependency_folder: PathBuf = folder.path().join("lib\tb");
@@ -194,15 +194,15 @@ fn local_manifest_from_spec_accepts_only_existing_absolute_sources() {
         &dependency_folder,
         "[package]\nname = \"fx\"\nversion = \"0.1.0\"\n",
     );
-    // `spec` is a cargo tree package field pointing at the local folder.
-    let spec: String = format!("fx v0.1.0 ({})", dependency_folder.display());
+    // `source` is the absolute local folder text from a tree package spec.
+    let source: String = dependency_folder.display().to_string();
     assert_eq!(
-        local_manifest_from_spec(&spec),
+        local_manifest_from_source(Some(&source)),
         Some(dependency_folder.join("Cargo.toml"))
     );
-    assert!(local_manifest_from_spec("tokio v1.0.0").is_none());
-    assert!(local_manifest_from_spec("tokio v1.0.0 (https://example.invalid/tokio)").is_none());
-    assert!(local_manifest_from_spec("fx v0.1.0 (/missing/path/for/normal-tree-test)").is_none());
+    assert!(local_manifest_from_source(None).is_none());
+    assert!(local_manifest_from_source(Some("https://example.invalid/tokio")).is_none());
+    assert!(local_manifest_from_source(Some("/missing/path/for/normal-tree-test")).is_none());
 }
 
 /// What:
@@ -256,11 +256,8 @@ fn an_explicit_package_workspace_override_wins_over_an_ancestor_workspace() {
 /// ```
 #[test]
 fn a_standalone_package_is_its_own_workspace_root() {
-    // `folder` lives outside this package workspace so no ancestor Cargo.toml governs the fixture.
-    let folder = tempfile::Builder::new()
-        .prefix("normal-dependency-tree-standalone-")
-        .tempdir()
-        .expect("make the standalone workspace fixture folder");
+    // `folder` lives under the build directory and is the search boundary below the package workspace.
+    let folder = fixture_folder("standalone-workspace");
     // `standalone_folder` holds a package without a workspace table.
     let standalone_folder: PathBuf = folder.path().join("standalone");
     let standalone_manifest: PathBuf = standalone_folder.join("Cargo.toml");
@@ -269,7 +266,7 @@ fn a_standalone_package_is_its_own_workspace_root() {
         "[package]\nname = \"standalone\"\nversion = \"0.1.0\"\nedition = \"2024\"\n",
     );
     assert_eq!(
-        workspace_root_manifest_for(&standalone_manifest),
+        workspace_root_manifest_within(&standalone_manifest, Some(folder.path())),
         Some(standalone_manifest)
     );
 }

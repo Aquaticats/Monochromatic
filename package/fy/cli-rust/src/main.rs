@@ -52,6 +52,8 @@
 //!   parses cargo tree normal-dependency lines and lists the manifests the decision reads.
 //! - `tokio_tree_resolution.rs`:
 //!   checks the first tree package and resolves Tokio plus unfiltered manifest packages.
+//! - `tokio_graph_failure.rs`:
+//!   formats the graph read failure diagnostic for whether the call runs or is refused.
 //! - `resolved_tokio_runtime.rs`:
 //!   finds or caches a registry Tokio 1.x in the called crate's resolved host dependency graph.
 //! - `call_lockfile.rs`:
@@ -285,6 +287,16 @@ mod source_lock;
 /// import { readCachedTokioDecision } from './tokio_decision_cache.ts';
 /// ```
 mod tokio_decision_cache;
+/// What:
+///     Formats the graph read failure line for whether the call runs on the standard executor or is refused.
+/// Why:
+///     The accurate outcome is known only after the standard-executor lock attempt.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import { type GraphFailureInfo } from './tokio_graph_failure.ts';
+/// ```
+mod tokio_graph_failure;
 /// What:
 ///     Resolves the called package's Tokio runtime and unfiltered manifests from parsed tree lines.
 /// Why:
