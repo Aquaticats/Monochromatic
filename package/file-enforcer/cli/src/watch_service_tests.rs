@@ -15,6 +15,7 @@ use super::{
     CPU_QUOTA,
     MEMORY_MAX,
     SERVICE_NAME,
+    absent_unit,
     install_watch_service,
     render_service,
     unit_directory_from,
@@ -54,8 +55,10 @@ fn the_service_runs_watch_over_the_checkout_at_login_with_measured_limits() {
         "the CPU ceiling is written:\n{unit}"
     );
     assert!(
-        unit.contains("4,084 kB") && unit.contains("2.2 s") && unit.contains("over the night"),
-        "the trial measurement is cited beside the limits:\n{unit}"
+        unit.contains("memory.peak 56,868,864 bytes")
+            && unit.contains("0.432 s")
+            && unit.contains("45 periods"),
+        "the whole-cgroup measurement is cited beside the limits:\n{unit}"
     );
     assert!(
         unit.contains("Restart=on-failure"),
@@ -124,6 +127,15 @@ fn the_unit_directory_follows_xdg_then_home() {
         unit_directory_from(home, Some(std::path::Path::new("relative"))),
         std::path::PathBuf::from("/home/person/.config/systemd/user")
     );
+}
+
+/// The manager's absent-unit refusals are recognized and other refusals are not.
+#[test]
+fn absent_unit_matches_the_manager_refusal_phrases() {
+    assert!(absent_unit("Unit x.service not loaded."));
+    assert!(absent_unit("Unit x.service does not exist"));
+    assert!(absent_unit("No such file or directory"));
+    assert!(!absent_unit("Failed to start x.service: Permission denied"));
 }
 
 /// The installed link is preferred over the older toolchain folder.

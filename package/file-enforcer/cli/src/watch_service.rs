@@ -57,23 +57,20 @@ pub const SERVICE_NAME: &str = "file-enforcer-watch.service";
 
 /// The memory ceiling for the service's whole control group.
 /// Why:
-/// The 18-hour overnight trial of `watch` in `package/file-enforcer/core-rust/README.md`,
-/// section "Running watch all day",
-/// measured a peak resident memory of 4,084 kB over the night;
-/// 32M is about eight times that measured peak,
+/// Measured on the installed service's whole cgroup on 2026-12-19:
+/// `memory.peak` reached 56,868,864 bytes after hand-edit rounds at a 256M runtime cap;
+/// 128M is about 2.4 times that measured peak,
 /// leaving room for a full read or write round while still capping a runaway process.
-pub const MEMORY_MAX: &str = "32M";
+pub const MEMORY_MAX: &str = "128M";
 
 /// The CPU bandwidth ceiling for the service's whole control group.
 /// Why:
-/// The same 18-hour trial measured 1.41 s of user and 0.79 s of system processor time over the night,
-/// 2.2 s in all;
-/// a quarter of one core is far above that measured average and still caps a runaway loop
-/// without slowing a hand edit's single-file write,
-/// which is a small fraction of the 0.81 to 1.00 s of CPU a full repository check took
-/// (`package/file-enforcer/core-rust/README.md`,
-/// section "Cost at rest").
-pub const CPU_QUOTA: &str = "25%";
+/// Measured on the installed service's whole cgroup on 2026-12-19:
+/// three hand-edit rounds at a 100% runtime `CPUQuota` used 0.432 s of processor time in `cpu.stat`
+/// with no throttling,
+/// while an earlier 25% quota was throttled 45 periods (3.43 s) across five edits;
+/// 100% is one core, enough for an edit to finish without throttling and still a cap on a runaway loop.
+pub const CPU_QUOTA: &str = "100%";
 
 /// How long one manager command may take to answer.
 /// Why:
@@ -87,11 +84,24 @@ const COMMAND_LIMIT: Duration = Duration::from_secs(60);
 /// a short poll keeps the wait bounded without another dependency.
 const WAIT_POLL: Duration = Duration::from_millis(10);
 
+/// How long the install waits for the manager to let go of a unit it already holds.
+/// Why:
+/// The troubleshooting record measured the manager letting go 68 to 152 ms after a stop
+/// (`doc/troubleshooting/a-user-manager-reads-a-unit-file-when-it-first-loads-it.md`),
+/// so 5 s is many times that delay.
+const MANAGER_LET_GO: Duration = Duration::from_secs(5);
+
+/// How long to wait between two questions about units the manager holds.
+/// Why:
+/// The same 100 ms poll `package/cargo-shadow/cli/src/lean_manager_commands.rs` uses,
+/// short against the 5 s bound and cheap for a manager that lets go at once.
+const MANAGER_LOOK_AGAIN: Duration = Duration::from_millis(100);
+
 /// What:
 ///  The unit text that runs `watch` over one repository at login.
 /// Why:
 ///  The unit names the checkout it watches and the installed executable it runs,
-/// carries the memory and CPU ceilings with the trial measurement beside them,
+/// carries the memory and CPU ceilings with the whole-cgroup measurement beside them,
 /// and is wanted by `default.target` so a login starts it.
 ///
 /// In TS you'd write (pseudocode):
@@ -118,9 +128,10 @@ pub fn render_service(
          # notify-send and the watch executable are found from this path; the user manager supplies the session bus.\n\
          Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin\n\
          ExecStart={binary} watch\n\
-         # Size of the 18-hour overnight trial of watch (package/file-enforcer/core-rust/README.md, section \"Running watch all day\"):\n\
-         # peak resident memory 4,084 kB and 2.2 s of processor time (1.41 s user and 0.79 s system) over the night.\n\
-         # MemoryMax is about eight times that measured peak; CPUQuota is a quarter of one core, far above the measured average.\n\
+         # Size of the installed service's whole cgroup on 2026-12-19: memory.peak 56,868,864 bytes\n\
+         # after hand-edit rounds at a 256M runtime cap, so MemoryMax is about 2.4 times that peak.\n\
+         # cpu.stat used 0.432 s across three hand-edit rounds at a 100% runtime CPUQuota with no throttling;\n\
+         # at 25% it was throttled 45 periods (3.43 s) across five rounds, so CPUQuota is one core.\n\
          MemoryMax={memory_max}\n\
          CPUQuota={cpu_quota}\n\
          # A watch that fails is started again at the manager's default restart pace; its start limit stops a persistent failure.\n\
@@ -277,12 +288,125 @@ fn run_systemctl(arguments: &[&str]) -> Result<String, String> {
 }
 
 /// What:
+///  Say whether `systemctl` refused because it does not know the unit.
+/// Why:
+///  A unit the manager does not hold has no failed state to clear and nothing to stop,
+/// so those refusals are the state the install wants.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function absentUnit(reason: string): boolean
+/// ```
+fn absent_unit(reason: &str) -> bool {
+    for needle in ["does not exist", "not loaded", "not found", "No such file"] {
+        if reason.contains(needle) {
+            return true;
+        }
+    }
+    return false;
+}
+
+/// What:
+///  Ask the manager which units it holds for this service without loading the unit.
+/// Why:
+///  `list-units` names only units the manager already holds,
+/// while `show` or `is-active` would load the file and hide whether the manager held an older copy.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function heldUnits(): string[]  // throws
+/// ```
+fn held_units() -> Result<Vec<String>, String> {
+    let answered = run_systemctl(&[
+        "list-units",
+        "--all",
+        "--no-pager",
+        "--no-legend",
+        "--plain",
+        SERVICE_NAME,
+    ])?;
+    let mut lines: Vec<String> = Vec::new();
+    for line in answered.lines() {
+        let trimmed = line.trim();
+        if !trimmed.is_empty() {
+            lines.push(trimmed.to_string());
+        }
+    }
+    return Ok(lines);
+}
+
+/// What:
+///  Clear the last run of the service, treating a unit the manager does not hold as already clear.
+/// Why:
+///  A failed unit stays loaded until its state is cleared,
+/// and a loaded unit is an older copy the manager would not read again without a reload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function resetFailed(): void  // throws
+/// ```
+fn reset_failed() -> Result<(), String> {
+    return match run_systemctl(&["reset-failed", SERVICE_NAME]) {
+        Ok(_) => Ok(()),
+        Err(reason) if absent_unit(&reason) => Ok(()),
+        Err(reason) => Err(format!(
+            "could not clear the last run of {SERVICE_NAME}, so the manager keeps its unit loaded: {reason}"
+        )),
+    };
+}
+
+/// What:
+///  Stop the service, treating a unit the manager does not hold as already stopped.
+/// Why:
+///  A stopped service leaves the manager's loaded copy free to be collected,
+/// which is what lets the next start read the newly written file without a reload.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function stopLoadedService(): void  // throws
+/// ```
+fn stop_loaded_service() -> Result<(), String> {
+    return match run_systemctl(&["stop", SERVICE_NAME]) {
+        Ok(_) => Ok(()),
+        Err(reason) if absent_unit(&reason) => Ok(()),
+        Err(reason) => Err(format!(
+            "could not stop {SERVICE_NAME}, so the manager may keep the copy it holds: {reason}"
+        )),
+    };
+}
+
+/// What:
+///  Wait, bounded, until the manager lists no unit for this service.
+/// Why:
+///  A manager that lists none reads the service file again when it next loads the unit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function waitForManagerToLetGo(): string[]  // throws
+/// ```
+fn wait_for_manager_to_let_go() -> Result<Vec<String>, String> {
+    let began = Instant::now();
+    loop {
+        let held = held_units()?;
+        if held.is_empty() {
+            return Ok(held);
+        }
+        if began.elapsed() > MANAGER_LET_GO {
+            return Ok(held);
+        }
+        thread::sleep(MANAGER_LOOK_AGAIN);
+    }
+}
+
+/// What:
 ///  Write the service unit for one checkout and,
 /// when asked,
 /// enable it without reloading the manager and start it by name.
 /// Why:
 ///  `enable --no-reload` writes the `default.target.wants` link without a whole-manager reload,
 /// and `start` makes a manager that has not loaded the unit read the file this call just wrote.
+/// When the manager already holds the unit, stopping it and waiting for the manager to let it go
+/// makes the next start read the file just written rather than the copy the manager held.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -313,6 +437,34 @@ pub fn install_watch_service(
             "{SERVICE_NAME} was written and not enabled (--no-enable); enable and start it with `systemctl --user --no-ask-password enable --no-reload {SERVICE_NAME}` and `systemctl --user --no-ask-password start {SERVICE_NAME}`"
         ));
         return Ok(lines);
+    }
+    let held = match held_units() {
+        Ok(held) => held,
+        Err(reason) => {
+            return Err(format!(
+                "{reason}; {} is written and {SERVICE_NAME} was not touched",
+                service.display()
+            ));
+        }
+    };
+    if !held.is_empty() {
+        reset_failed()?;
+        stop_loaded_service()?;
+        let still_held = wait_for_manager_to_let_go()?;
+        if !still_held.is_empty() {
+            let restart_note = match run_systemctl(&["start", SERVICE_NAME]) {
+                Ok(_) => String::from("the older words were started again"),
+                Err(reason) => format!("starting the older words also failed: {reason}"),
+            };
+            return Err(format!(
+                "the manager still holds {SERVICE_NAME} as it read it ({}); the unit file at {} is read at the manager's next boot, or at the next login after every session of this account ended when the account does not linger, or after a reload a person runs (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`); {restart_note}",
+                still_held.join(" | "),
+                service.display()
+            ));
+        }
+        lines.push(format!(
+            "stopped the loaded {SERVICE_NAME} and waited for the manager to let it go"
+        ));
     }
     if let Err(reason) = run_systemctl(&["enable", "--no-reload", SERVICE_NAME]) {
         return Err(format!(

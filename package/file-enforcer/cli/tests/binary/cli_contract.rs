@@ -119,6 +119,6 @@ fn watch_service_install_without_enabling_writes_the_unit_and_reports_one_json_e
         unit.contains(&format!("ExecStart={} watch", binary.display())),
         "{unit}"
     );
-    assert!(unit.contains("MemoryMax=32M"), "{unit}");
-    assert!(unit.contains("CPUQuota=25%"), "{unit}");
+    assert!(unit.contains("MemoryMax=128M"), "{unit}");
+    assert!(unit.contains("CPUQuota=100%"), "{unit}");
 }

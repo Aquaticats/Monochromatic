@@ -230,15 +230,14 @@ The unit runs `<repository>/.cache/chromapm-bin/file-enforcer watch` with
 `WorkingDirectory=<repository>` and `Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin`,
 which finds `notify-send`,
 and asks the login target to start it (`WantedBy=default.target`).
-It carries two limits sized from the 18-hour overnight trial of `watch`
-(`package/file-enforcer/core-rust/README.md`,
-section "Running watch all day"):
-`MemoryMax=32M`,
-about eight times the measured peak resident memory of 4,084 kB,
-and `CPUQuota=25%`,
-a quarter of one core against the measured 2.2 s of processor time
-(1.41 s user and 0.79 s system) over the night.
-The measurement is written in comments beside the values in the unit.
+It carries two limits sized from measurements of the whole cgroup of the installed service on 2026-12-19:
+`MemoryMax=128M`,
+about 2.4 times the whole cgroup's `memory.peak` of 56,868,864 bytes after hand-edit rounds at a 256M runtime cap,
+and `CPUQuota=100%`,
+one core;
+three whole-cgroup hand-edit rounds used 0.432 s of processor time in `cpu.stat` with no throttling,
+while an earlier 25% quota was throttled 45 periods (3.43 s) across five edits.
+The measurements are written in comments beside the values in the unit.
 `Restart=on-failure` starts a failed watch again at the manager's default pace;
 the manager's default start limit stops a persistent failure,
 and the session-start hook remains the backstop.
@@ -267,10 +266,16 @@ rm ~/.config/systemd/user/file-enforcer-watch.service
 systemctl --user --no-ask-password reset-failed file-enforcer-watch.service
 ```
 
+When the manager already lists the unit,
+the install clears its last run,
+stops it,
+waits up to 5 s for the manager to let it go,
+and then enables and starts the newly written file.
 A manager that started with the unit enabled keeps its copy until the next boot on this account,
 which lingers (`Linger=yes`),
 or until a reload a person runs;
-no step of this package asks for that reload
+the install starts the older words again and ends 1 saying the written file waits for that read.
+No step of this package asks for a reload
 (`doc/troubleshooting/plasma-session-ended-after-service-manager-timeouts.md`).
 `file-enforcer watch-service install` runs again the same way to restore it.
 
