@@ -3348,6 +3348,8 @@ importers:
         specifier: 'catalog:'
         version: 26.6.12
 
+  package/music-player/android-app: {}
+
   package/music-player/desktop-e2e:
     dependencies:
       '@monochromatic-dev/async-time-core':

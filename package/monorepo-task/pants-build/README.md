@@ -911,6 +911,73 @@ These fuzz and conformance sidecars stay on `task-run`:
   300 second comparison deadline in the Pants arm,
   so the package stays on `task-run` until it is compared on the host.
 
+## The two Android packages still on `task-run`
+
+These packages have no committed `BUILD` file because their comparisons did not
+reach 0 mismatched.
+Their declarations are committed:
+`package/music-player/android-app/package.json` marks `test:instrumented` and
+`test:instrumented:device` manual alongside the generator's manual
+`install`,
+`build:release` and `run:release` targets.
+
+- `package/linter/kotlin`:
+  the generator emits its tasks and tags the Maven Central publish and
+  verification tasks manual.
+  Its `--probe` comparison had 8 probed and 8 mismatched.
+  Its normal comparison also mismatched after the locked Android SDK and JDK
+  were installed:
+  every shell task failed in the Pants arm before Gradle started,
+  because the root `system_binary` target for `sh` probes candidates with
+  `--version`,
+  which dash refuses with exit 2,
+  so Pants skipped `/usr/bin/sh` and `/bin/sh` and exited 1,
+  while the task-run arm exited 0 and wrote the Gradle build files.
+  Probe mode finds these command differences:
+  task-run runs a string body as `bash -c <body> task-run`,
+  while the generator emits `sh -c <body>`;
+  task-run wraps an inline Node body in its prelude and block,
+  which the Pants target omits;
+  the detekt argument reads `src/main/kotlin` in `task.ts` and
+  `./src/main/kotlin` from the expanded `{{config_root}}`;
+  and `verify:central`,
+  which has no `task.ts` entry,
+  hands over to `mise`,
+  so its command and environment carry mise's variables.
+  The environments also differ in every task:
+  the task-run arm inherits the process environment,
+  adds `TASK_REPO_ROOT`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_AVAILABLE_PROCESSORS` and its node_modules `PATH`,
+  while the Pants target gets only its declared environment names plus
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and sometimes
+  `_PANTS_SHIM_ROOT`.
+- `package/music-player/android-app`:
+  the generator emits all its tasks in the workspace with session scope and the
+  Android environment.
+  Its `--probe` comparison had 16 probed and 16 mismatched,
+  and its normal comparison of `lint:detekt` failed the same shell startup in
+  the Pants arm.
+  The probe differences are the same `bash -c <body> task-run` against
+  `sh -c <body>` shell form,
+  the task-run wrapper around run-array and simple `node` commands,
+  the omitted Node prelude and block wrapper,
+  the expanded `{{config_root}}` text (`./app/src` against
+  `$TASK_REPO_ROOT/$TASK_PACKAGE_PATH/app/src`),
+  the `mise` handover of `test:heading` with its `MISE_*` variables and
+  `sh -o errexit -c` form,
+  and the same environment differences,
+  with `usage_class` on
+  `test:instrumented:device`.
+  A rerun needs a generator that matches task-run's shell argv,
+  Node prelude and `{{config_root}}` spelling,
+  a `sh` fingerprint dash accepts,
+  and either a comparison that ignores runner-scaffolding variables or a
+  generator that passes the environment task-run gives.
+
 ## Packages of the second browser, emulator and media step still on `task-run`
 
 These packages stay on `task-run` because the generator cannot express the
@@ -918,14 +985,6 @@ route of the plan's step 10 for them yet;
 the generator source is not this step's to change.
 Their `BUILD` files are not committed and their comparisons were not run.
 
-- `package/music-player/android-app`:
-  `./gradlew` and `../../linter/kotlin/gradlew` are relative commands the
-  generator marks unsupported,
-  and the tasks need `ANDROID_HOME`,
-  `JAVA_HOME`,
-  `gradlew`,
-  `adb` and the emulator as declared tools and environment,
-  which the generator cannot emit.
 - `package/music-player/design`:
   `test:offline-pages:render` starts `agent-browser` and the cover validation
   calls `magick` from Node bodies;
@@ -1033,7 +1092,8 @@ mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
 the task-comment host-scan round of 2026-12-18,
 the browser batch round of 2026-12-18,
-the host service install packages round of 2026-12-18
-and the test harness and edit libraries round of 2026-12-18;
+the host service install packages round of 2026-12-18,
+the test harness and edit libraries round of 2026-12-18
+and the Android packages round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

@@ -283,7 +283,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -611,7 +611,7 @@
     "package/agent-harness-shared/truncate": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -2341,7 +2341,7 @@
       },
       "@deepseek-ai/dsh-settings": {
         "kind": "store",
-        "path": "@deepseek-ai/dsh-settings/0.2.2-rc.3/b94e8a5af1c64b67e8719e2c23263ed0228b8319280f73d5ceeea8fe86e61826/node_modules/@deepseek-ai/dsh-settings"
+        "path": "@deepseek-ai/dsh-settings/0.2.2-rc.3/a40828eb0f3ffc50bbc187a684ae28889e60b7cbf2efbc81764c8e672e86fa88/node_modules/@deepseek-ai/dsh-settings"
       },
       "@monochromatic-dev/agent-harness-shared-neuralwatt-listing": {
         "kind": "workspace",
@@ -2397,7 +2397,7 @@
       },
       "@deepseek-ai/dsh-settings": {
         "kind": "store",
-        "path": "@deepseek-ai/dsh-settings/0.2.2-rc.3/b94e8a5af1c64b67e8719e2c23263ed0228b8319280f73d5ceeea8fe86e61826/node_modules/@deepseek-ai/dsh-settings"
+        "path": "@deepseek-ai/dsh-settings/0.2.2-rc.3/a40828eb0f3ffc50bbc187a684ae28889e60b7cbf2efbc81764c8e672e86fa88/node_modules/@deepseek-ai/dsh-settings"
       },
       "@monochromatic-dev/agent-harness-shared-qwen-token-plan-individual-listing": {
         "kind": "workspace",
@@ -3448,7 +3448,7 @@
     "package/kwin/key-helper": {
       "@homebridge/dbus-native": {
         "kind": "store",
-        "path": "@homebridge/dbus-native/0.7.9/d3191762903ce2242ea7af8c37f1345bad18173bb8f7e72bb6d8c5aaf83d6350/node_modules/@homebridge/dbus-native",
+        "path": "@homebridge/dbus-native/0.7.9/61bf01e417b614f706892270d9479d6f9810610549e83926b65e01d55bddb8d1/node_modules/@homebridge/dbus-native",
         "bin": {
           "dbus2js": "bin/dbus2js.js"
         }
@@ -4829,7 +4829,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -4905,7 +4905,7 @@
     "package/pi-plugin/agent-settled-notification": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -4950,7 +4950,7 @@
     "package/pi-plugin/ask-user-question": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5011,7 +5011,7 @@
     "package/pi-plugin/auto-mode": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5055,7 +5055,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5116,7 +5116,7 @@
     "package/pi-plugin/cost-dismissal": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5164,7 +5164,7 @@
     "package/pi-plugin/current-time-context": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5208,7 +5208,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5272,7 +5272,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5340,7 +5340,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5396,7 +5396,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5459,7 +5459,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5507,7 +5507,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5559,7 +5559,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5614,7 +5614,7 @@
     "package/pi-plugin/spawn": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5667,7 +5667,7 @@
     "package/pi-plugin/statusline": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5716,7 +5716,7 @@
     "package/pi-plugin/terminal-title": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5753,7 +5753,7 @@
     "package/pi-plugin/thinking-default": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5797,7 +5797,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -5884,7 +5884,7 @@
     "package/pi-shared/subagent-driver": {
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -6017,7 +6017,7 @@
       },
       "remark-math": {
         "kind": "store",
-        "path": "@/remark-math/6.0.0/9d3b2d3cafdbb3c18cdf3f63f9e97f36155ce401771cfd66f18fac18c4cf5fe3/node_modules/remark-math"
+        "path": "@/remark-math/6.0.0/ac4ef859bf12a677d8e6e65227590b88f06533cc13a2fc2e668e7ba69fb72aa5/node_modules/remark-math"
       },
       "typescript": {
         "kind": "store",
@@ -6536,7 +6536,7 @@
       },
       "@earendil-works/pi-coding-agent": {
         "kind": "store",
-        "path": "@earendil-works/pi-coding-agent/1.10.0/75c8d7e28afad06e6aea93063565991ab95bbba7f3a636c8903a8cfac5dd845e/node_modules/@earendil-works/pi-coding-agent",
+        "path": "@earendil-works/pi-coding-agent/1.10.0/a154a56ac31ad849158a313edd185270b57d3ac10f2fa62d4077b17654cc9a5d/node_modules/@earendil-works/pi-coding-agent",
         "bin": {
           "pi": "dist/bundle/cli.js"
         }
@@ -6646,7 +6646,7 @@
       },
       "@mdx-js/mdx": {
         "kind": "store",
-        "path": "@mdx-js/mdx/3.1.1/e070e9251c111ad1993162c66b528273fc7bb47b2a74669d62dc5bd7a2fdc6b5/node_modules/@mdx-js/mdx"
+        "path": "@mdx-js/mdx/3.1.1/66b65d70cbe13a2a7d67a577a89fe0ab7e9b555412e784a229d7a07310d991b3/node_modules/@mdx-js/mdx"
       },
       "@monochromatic-dev/config-rolldown": {
         "kind": "workspace",
@@ -6714,7 +6714,7 @@
       },
       "rehype-autolink-headings": {
         "kind": "store",
-        "path": "@/rehype-autolink-headings/7.1.0/0a2a4892ca4628fd3c32e3beb2d7c4e3efd0ee31adb0cb2156677031e39cbcd5/node_modules/rehype-autolink-headings"
+        "path": "@/rehype-autolink-headings/7.1.0/32de11d4ad52c8ef372dedcd04aa5c88c3418ed6fd17f309696b7a7c0239d281/node_modules/rehype-autolink-headings"
       },
       "rehype-slug-custom-id": {
         "kind": "store",
@@ -6781,14 +6781,14 @@
       },
       "@fastly/compute-js-static-publish": {
         "kind": "store",
-        "path": "@fastly/compute-js-static-publish/8.1.1/0980fd42009119a144b2c7ec44fd637734380b058e8ff3a71e205e57cc291eb5/node_modules/@fastly/compute-js-static-publish",
+        "path": "@fastly/compute-js-static-publish/8.1.1/380c14fcbe6d6b46d925eee005c4f996fd6c21d8a437e9dc17a0bf1152f3de36/node_modules/@fastly/compute-js-static-publish",
         "bin": {
           "compute-js-static-publish": "build/cli/cli/index.js"
         }
       },
       "@fastly/js-compute": {
         "kind": "store",
-        "path": "@fastly/js-compute/4.4.2/73ce7d85aed9ffd26ece93a04ee4279421e38dfa675efc2d355179ba4aa0e18a/node_modules/@fastly/js-compute",
+        "path": "@fastly/js-compute/4.4.2/6193c947057db22600f26ea1ad14da18f6d777b4681a49481c2ac29b91d1b16e/node_modules/@fastly/js-compute",
         "bin": {
           "js-compute": "dist/cli/js-compute-runtime-cli.js",
           "js-compute-runtime": "dist/cli/js-compute-runtime-cli.js"
