@@ -505,6 +505,31 @@ and which template a create uses.
 
 - None for the owner.
 
+## What the owner decided on 2026-12-19
+
+Answered in the question tool after the fourth round:
+
+- ReactOS memory:
+  "3 GiB by default (Recommended)".
+  A ReactOS guest made without `--memory` gets 3 GiB,
+  so its network works and it gets the USB tablet;
+  a create may still ask for more,
+  and mvm then says the network will not work.
+- ReactOS clone:
+  "Keep refusing (Recommended)".
+- `mvm update`:
+  "Dated template names (Recommended)".
+  Linux and Windows templates get dated names,
+  new guests use the newest,
+  and an old template is removed once no guest disk uses it,
+  replacing the keep-and-error behaviour merged on 2026-12-18.
+- Upstream drafts:
+  "Prepare the strongest".
+  The drafts that pass the most filing checks are prepared,
+  each with a public reproduction,
+  for the owner to review and post;
+  nothing is posted for the owner.
+
 A fourth round,
 from 2026-12-19T04:09:54+00:00 to 2026-12-19T04:36:47+00:00,
 checked what the reviewer of the work asked:

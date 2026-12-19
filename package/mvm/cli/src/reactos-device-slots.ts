@@ -54,7 +54,11 @@ export function pciAddress(slot: number,): string {
       type: 'pci',
       domain: '0x0000',
       bus: '0x00',
-      slot: `0x${slot.toString(HEX,).padStart(2, '0',)}`,
+      slot: `0x${slot.toString(HEX,)
+        .padStart(
+          2,
+          '0',
+        )}`,
       function: '0x0',
     },
   },);

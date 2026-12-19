@@ -101,7 +101,9 @@ await describe({
         const made = await runCli({ args: ['create', '--image', 'reactos', '--screen', 'off', 'headless',], env: fakeVirshEnv(sandbox,), sandbox, },);
         expect(made.exitCode,).toBe(1,);
         expect(made.stderr,).toContain('a ReactOS guest needs its screen',);
-        expect(await exists(join(sandbox.vms, 'headless',),),).toBe(false,);
+        expect(
+          await exists(join(sandbox.vms, 'headless',),),
+        ).toBe(false,);
       },
     },),
     it({

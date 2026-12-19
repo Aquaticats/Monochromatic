@@ -139,7 +139,8 @@ export async function create({
    */
   const resolved = await resolveImage(image,);
   refuseReactosWithoutScreen({
-    osFamily: guestOfImage({ resolved, },).osFamily,
+    osFamily: guestOfImage({ resolved, },)
+      .osFamily,
     ...((screen === undefined) ? {} : { screen, }),
   },);
   rl.info(`creating VM ${name} (image: ${image})`,);

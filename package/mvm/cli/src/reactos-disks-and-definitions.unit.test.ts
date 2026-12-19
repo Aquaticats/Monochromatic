@@ -98,8 +98,8 @@ await describe({
           name: 'puts each device in the slot its template was proven in',
           fn: async () => {
             const xml = domainXml({ diskBus: diskBusOf('reactos',), diskPath: '/d.qcow2', name: 'ros', osFamily: 'reactos', },);
-            for (const [device, slot,] of Object.entries(REACTOS_PCI_SLOTS,)) {
-              expect(xml, device,).toContain(pciAddress(slot,),);
+            for (const slot of Object.values(REACTOS_PCI_SLOTS,)) {
+              expect(xml,).toContain(pciAddress(slot,),);
             }
           },
         },),
