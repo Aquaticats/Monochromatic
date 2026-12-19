@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T23:51:00-05:00)
+### The coordinating session's open work (2026-12-18T23:54:32-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -386,7 +386,7 @@ Each is landed when it ends:
   queued at 18:48,
   each brief naming the report that left its packages:
   `move-the-configuration-packages-to-pants` is the last,
-  sent back at 23:51 to merge `main` over a `package/monorepo-task/pants-build/README.md` conflict.
+  landed at 23:54:20 after one send-back to merge `main` over a `package/monorepo-task/pants-build/README.md` conflict.
   It cut over `config/opensnitch-ebpf-module-rebuild`,
   `dependency-catalog/cli-tighten.matrix` and `env-local-json/core`;
   `config/pnpr`'s four manual tasks were probed before the probe fix landed,
