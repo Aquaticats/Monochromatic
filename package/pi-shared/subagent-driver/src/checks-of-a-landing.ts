@@ -23,6 +23,7 @@ import type {
   RunCommand,
 } from './run-command.ts';
 import { ensurePackageLinksOfChecksWorktree, } from './the-package-links-of-a-checks-worktree.ts';
+import { pantsGoalOfLandingCheck, } from './the-pants-goal-of-a-landing-check.ts';
 import { makeChecksWorktreeOfTheMergedCommit, } from './the-worktree-of-the-merged-commit-checks-read.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
@@ -358,6 +359,17 @@ async function runOneCheck({
       ...request.words,
     ];
   /**
+   The Pants target address of the check.
+   */
+  const target = pantsTargetAddressOf(request.task,);
+  /**
+   The Pants goal that runs the committed target's kind.
+   */
+  const goal = await pantsGoalOfLandingCheck({
+    checkoutFolder,
+    address: target,
+  },);
+  /**
    When the check started.
    */
   const started = Date.now();
@@ -368,8 +380,8 @@ async function runOneCheck({
     command: 'pants',
     words: [
       '--no-pantsd',
-      'export-codegen',
-      pantsTargetAddressOf(request.task,),
+      goal,
+      target,
       ...extra,
     ],
     folder: checkoutFolder,

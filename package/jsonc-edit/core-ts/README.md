@@ -54,7 +54,7 @@ Each sidecar is private and imports this package through its `/ts` source subpat
 Mutation testing runs against this package via container-isolated Stryker:
 
 ```sh
-pants --no-pantsd run //:node -- package/mutation-test/cli/src/cli.ts --package package/jsonc-edit/core-ts --full-suite
+pants --no-pantsd run //package/jsonc-edit/core-ts:test.mutation -- --full-suite
 ```
 
 `--full-suite` is required here because the unit tests are organized by API surface

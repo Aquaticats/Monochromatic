@@ -392,7 +392,7 @@ function adbPath(): string {
       .ANDROID_SDK_ROOT;
   if ((sdk === undefined) || (sdk.trim().length === 0)) {
     throw new Error(
-      'ANDROID_HOME is unset; the android-sdk tool exports it. Run `pants --no-pantsd export-codegen //:chromapm.install` at the repo root and start the run with the repository environment.',
+      'ANDROID_HOME is unset; the android-sdk tool exports it. Run `pants --no-pantsd run //:chromapm.install` at the repo root and start the run with the repository environment.',
     );
   }
   return join(

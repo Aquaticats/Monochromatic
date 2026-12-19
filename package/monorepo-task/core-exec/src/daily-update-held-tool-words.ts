@@ -49,7 +49,7 @@ export function heldToolLine(tool: HeldTool,): string {
 
  @example
  ```ts
- const sentence = heldToolsSentence({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.update', tools, unread: [], },);
+ const sentence = heldToolsSentence({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd run //:chromapm.update', tools, unread: [], },);
  ```
  */
 export function heldToolsSentence({
@@ -101,7 +101,7 @@ export function heldToolsSentence({
 
  @example
  ```ts
- const sentence = noHeldToolNamed({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.update', unread: [], },);
+ const sentence = noHeldToolNamed({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd run //:chromapm.update', unread: [], },);
  ```
  */
 export function noHeldToolNamed({
@@ -119,7 +119,7 @@ export function noHeldToolNamed({
   const lines = [
     `${groupName}: \`${commandLabel}\` ended with the status that means a tool was held and its report named no held `
       + 'tool this update could read, so this night is not counted clean and the tools it held are not known: read the '
-      + "command's own output in the journal and run `pants --no-pantsd export-codegen //:chromapm.update` by hand to see them.",
+      + "command's own output in the journal and run `pants --no-pantsd run //:chromapm.update` by hand to see them.",
   ];
   if (unread.length > 0) {
     lines.push(
@@ -145,7 +145,7 @@ export function noHeldToolNamed({
 
  @example
  ```ts
- const sentence = notCleanNight({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.update', unread, },);
+ const sentence = notCleanNight({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd run //:chromapm.update', unread, },);
  ```
  */
 export function notCleanNight({
@@ -177,7 +177,7 @@ export function notCleanNight({
 
  @example
  ```ts
- const sentence = nothingWasLookedUp({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.update', tools, },);
+ const sentence = nothingWasLookedUp({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd run //:chromapm.update', tools, },);
  ```
  */
 export function nothingWasLookedUp({
@@ -209,7 +209,7 @@ export function nothingWasLookedUp({
 
  @example
  ```ts
- const sentence = installEchoOfTheHold({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd export-codegen //:chromapm.install', tools, },);
+ const sentence = installEchoOfTheHold({ groupName: 'repository toolchain', commandLabel: 'pants --no-pantsd run //:chromapm.install', tools, },);
  ```
  */
 export function installEchoOfTheHold({

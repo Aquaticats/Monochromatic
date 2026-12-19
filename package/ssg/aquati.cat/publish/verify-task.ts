@@ -18,9 +18,9 @@
  `--origin`.
 
  Run through
-`pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.verify -- --build <id> --base <url> ...`,
+`pants --no-pantsd run //package/ssg/aquati.cat:publish.verify -- --build <id> --base <url> ...`,
 and against mirrors alone with
-`pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.verify -- --build <id> --base <url> --mirrors-only`.
+`pants --no-pantsd run //package/ssg/aquati.cat:publish.verify -- --build <id> --base <url> --mirrors-only`.
  */
 
 import { resolve, } from 'node:path';

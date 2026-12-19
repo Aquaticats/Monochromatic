@@ -81,7 +81,7 @@ The unit tests include negative controls:
 each invariant is shown to panic on a deliberately broken input,
 so a quiet campaign is evidence rather than silence.
 The repository linter runs from the repository root
-with `pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/jsonc-edit/core-rust.fuzz`.
+with `pants --no-pantsd run //:lint.monochromatic-lint -- package/jsonc-edit/core-rust.fuzz`.
 `monochromatic-lint.config.jsonc` exempts fuzz sidecars from `rust/max-lines` and `rust/require-rustdoc`.
 
 Campaigns belong in a resource-bounded container rather than on a workstation,

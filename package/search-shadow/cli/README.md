@@ -1500,7 +1500,7 @@ with none of the refusals (issue 6772).
 
 ### After an install or an upgrade
 
-`pants --no-pantsd export-codegen //:chromapm.install` installs the release archive of the locked version,
+`pants --no-pantsd run //:chromapm.install` installs the release archive of the locked version,
 and its postinstall runs `search-shadow link .cache/search-shadow-bin` in the checkout that ran it,
 so that checkout's links are made or repaired by the install itself.
 Every other checkout keeps its own link folder,
@@ -1552,7 +1552,7 @@ named both paths and restored the version line that identifies the shadow.
 
 In this repository it is installed by `chromapm` from the toolchain plan
 (entry `cargo:monochromatic-search-shadow` in `chromapm.plan.jsonc`):
-`pants --no-pantsd export-codegen //:chromapm.install` downloads the release archive of the locked version,
+`pants --no-pantsd run //:chromapm.install` downloads the release archive of the locked version,
 checks its `sha256` against the lock,
 and unpacks it into a folder named for the version,
 with a `current` link beside it;
@@ -1601,7 +1601,7 @@ which holds the locked ripgrep.
 ## Checks
 
 ```bash
-pants --no-pantsd export-codegen //package/search-shadow/cli:format.rust
+pants --no-pantsd run //package/search-shadow/cli:format.rust
 pants --no-pantsd export-codegen //package/search-shadow/cli:lint
 pants --no-pantsd export-codegen //package/search-shadow/cli:lint.clippy
 pants --no-pantsd export-codegen //package/search-shadow/cli:test
@@ -1621,7 +1621,7 @@ A failed lookup names the expected program and command.
 The [process checks](doc/start-names/README.md) include the route for checking an installed binary.
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `pants --no-pantsd run //:cargo -- fmt -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //package/search-shadow/cli:format.rust -- --check` prints every file it would rewrite,
 changing nothing.
 As of d7575e6a7c the crate's Rust is laid out by it:
 that commit holds the formatter's output for 40 files and 231 hunks.

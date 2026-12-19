@@ -23,6 +23,10 @@
         "linux-x64": {
           "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_linux_amd64",
           "sha256": "5fb80bf9741d7b7c01f3ac6768494c13067ccb215c6d5cdf2d0173b8ca111411"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/marcosnils/bin/releases/download/v0.30.0/bin_0.30.0_darwin_arm64",
+          "sha256": "d520366407b33cd5053f4b46e506a8edc5643ef56af3af8a1ca1fcc06e60b835"
         }
       }
     },
@@ -56,6 +60,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-linux-x64-musl.zip",
           "sha256": "f8fbc2b0bdb495733e70306a627e4ea86d82ae6d4193b7f0a1c941a7c33f7d71"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/oven-sh/bun/releases/download/bun-v1.5.0/bun-darwin-aarch64.zip",
+          "sha256": "f194c2c97c18cf3b1e55b5be86bcc6f31d8fb614e196da266986df44027e6e67"
         }
       }
     },
@@ -93,6 +101,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-linux-x64-musl.tar.gz",
           "sha256": "c59267a416546864ad3a7b9497c3d5b012114a7e944570524b15f71a407bd6ff"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/pnpm/pnpm/releases/download/v12.30.1/pnpm-darwin-arm64.tar.gz",
+          "sha256": "b122680cd2a0c6278567d03318348d4bc7236f59d51b4e875ee433386a6df747"
         }
       }
     },
@@ -132,6 +144,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "54268ab4643c00a290a29b0086066d64b3f56236dd805ec64629a86f9bd29fd0"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/BurntSushi/ripgrep/releases/download/16.0.0/ripgrep-16.0.0-aarch64-apple-darwin.tar.gz",
+          "sha256": "5a145656d5067144001bfce6648767fd3254599aa736f1ffdb7fb907760b8ca1"
         }
       }
     },
@@ -184,6 +200,10 @@
         "linux-x64-musl": {
           "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-linux-x64-musl.tar.gz",
           "sha256": "c73d3bc92ade871b5d7a1f325deb7ea411503b3b7094b71833f7562a5b7bf0dd"
+        },
+        "macos-arm64": {
+          "url": "https://nodejs.org/dist/v26.15.1/node-v26.15.1-darwin-arm64.tar.gz",
+          "sha256": "61736b6519adcc3142aba5a7cffe0763cd750f96b58a27ea4c95f109d9fe6515"
         }
       }
     },
@@ -214,6 +234,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "efb4c3c532fd974bd7332f148eea0dabd7ff2239b7bfc9d6d65d20740cfbb605"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Automattic/harper/releases/download/v3.4.0/harper-cli-aarch64-apple-darwin.tar.gz",
+          "sha256": "e69d900b99db2af761f640e0a5dc5c4fa7c40e0c69846c76e95e40b5ac454800"
         }
       }
     },
@@ -242,6 +266,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-x86_64-unknown-linux-musl.zip",
           "sha256": "a93bcc0748dbcbed274d123bbbee415247e06a118157963e54e069588ca8bbb0"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/dprint/dprint/releases/download/0.67.1/dprint-aarch64-apple-darwin.zip",
+          "sha256": "49ff75bcaf8060fe291b9b10cb96ccf1e1aacaaf91e3a6c532a37620b0ef3dba"
         }
       }
     },
@@ -271,6 +299,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
+          "sha256": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
         }
       }
     },
@@ -299,6 +331,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "38e59087bd65520930a13cf513d8a493b7043741e8ad62349a8a9929eb61bc5c"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/sharkdp/hyperfine/releases/download/v2.0.0/hyperfine-v2.0.0-aarch64-apple-darwin.tar.gz",
+          "sha256": "590b839cfea386b384ce0b42d16daf2910277cf30950656194bb3a5f20dea81e"
         }
       }
     },
@@ -319,6 +355,10 @@
         "linux-x64": {
           "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_linux_amd64.tar.gz",
           "sha256": "5b8cb7faf8726a2028ad96a66e54e6e81e8f361bc6175e5d22bbd997cc5177fb"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/caddyserver/caddy/releases/download/v2.11.9/caddy_2.11.9_mac_arm64.tar.gz",
+          "sha256": "d075afc620376679a77b453399bf7ada264cab3280b2833e4ed1372abc0c1c13"
         }
       }
     },
@@ -347,6 +387,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-x86_64-unknown-linux-musl.tar.xz",
           "sha256": "6f453d071770f175eae3114a43003b7d339831a72c14cfc35c05a149f07655c3"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/watchexec/watchexec/releases/download/v2.9.1/watchexec-2.9.1-aarch64-apple-darwin.tar.xz",
+          "sha256": "9aeb8297f52d7abb2f65fcd202fe7ea69de59fd1fe9f66352ba38d5dc93e5eb5"
         }
       }
     },
@@ -367,6 +411,10 @@
         "linux-x64": {
           "url": "https://github.com/seungyeop-lee/directory-watcher/releases/download/v3.2.1/directory-watcher_Linux_x86_64.tar.gz",
           "sha256": "eb07d000d21069f528511a16d56ee529542f70daa1da527016cf74f8d9ba437a"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/seungyeop-lee/directory-watcher/releases/download/v3.2.1/directory-watcher_Darwin_arm64.tar.gz",
+          "sha256": "d90ccc89815f919e894ebf62537f498c3840ddd8bbf1be73d2fe37c830e52be5"
         }
       }
     },
@@ -387,6 +435,10 @@
         "linux-x64": {
           "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64",
           "sha256": "e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.darwin.arm64",
+          "sha256": "b97c0d434aab577dc40310e8d22ff9e45eef4c80638ab978daae9b4681c59286"
         }
       }
     },
@@ -413,6 +465,10 @@
         "linux-x64": {
           "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-linux-amd64.tar.gz",
           "sha256": "63d2f666efd5456eff86c956449ecb322f2b6eb6c5a5af4714ebb318650867cd"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/FiloSottile/age/releases/download/v1.4.0/age-v1.4.0-darwin-arm64.tar.gz",
+          "sha256": "4df1e454ac5385da12332df159e74c1c834cd59aac80dc084d0dcac3a9ce4876"
         }
       }
     },
@@ -477,6 +533,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-x86_64-unknown-linux-musl.tgz",
           "sha256": "228d7123924318c2c1d86dbdac773660d8234e2c3de72f3f364de470b1f79467"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/cargo-bins/cargo-binstall/releases/download/v1.30.0/cargo-binstall-aarch64-apple-darwin.zip",
+          "sha256": "8314c340c0fa8c14e86cc3f7201dbb06b6be9a6a734a40b1dbf0e2f8260594c4"
         }
       }
     },
@@ -555,12 +615,9 @@
       "bins": [
         "pants"
       ],
-      "os": [
-        "linux"
-      ],
       "env": {},
       "options": {
-        "asset": "pants.*-linux_*64",
+        "asset": "pants.*-*_*64",
         "tagPrefix": "release_"
       },
       "artifacts": {
@@ -571,6 +628,10 @@
         "linux-x64": {
           "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-linux_x86_64",
           "sha256": "07621034273e2f61a1c532dd7d7124da32596a096ae3b794582bd87e3ceba112"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/pantsbuild/pants/releases/download/release_2.33.2/pants.2.33.2-cp314-darwin_arm64",
+          "sha256": "1a3a41ff2a68bfecf182518af3baa613ddabdb22d51122243cdc2191df82cd5d"
         }
       }
     },
@@ -601,12 +662,16 @@
         "linux-x64-musl": {
           "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "12b7768df41128c69cc7eefe3bbaac277dcb99206182a62f4bf0355bb4e1d311"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-lint-v0.5.2-alpha.35/monochromatic-lint-0.5.2-alpha.35-aarch64-apple-darwin.tar.gz",
+          "sha256": "e832adf9a2f6b53ecefe84b8ffa38ac7f3ec333a23596997561330f9cd28e479"
         }
       }
     },
     "cargo:monochromatic-git-policy-cli": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.6.1-alpha.117",
+      "version": "0.6.1-alpha.118",
       "route": "archive",
       "bins": [
         "monochromatic-git-policy-cli"
@@ -628,12 +693,12 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.117/monochromatic-git-policy-cli-0.6.1-alpha.117-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "d83782b930fc099360808bd3d80abc14fee8e9d059ff85eea689674d4c4c292f"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.118/monochromatic-git-policy-cli-0.6.1-alpha.118-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "f8eec4fc3440d63d7426998ab2e149cb7ce94b72cd0ff9bf1f14bc6caad709de"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.117/monochromatic-git-policy-cli-0.6.1-alpha.117-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "8500af0595a1996af98cc4e9e97155b0a9bab9843b6da5257242c9d828d82ee6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-git-policy-cli-v0.6.1-alpha.118/monochromatic-git-policy-cli-0.6.1-alpha.118-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "efb2591d4b09991699add733269d704409bc300c9a31a4e7d8458b10f8d03139"
         }
       }
     },
@@ -764,7 +829,7 @@
     },
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.3.0-alpha.6",
+      "version": "0.3.0-alpha.7",
       "route": "archive",
       "bins": [
         "chromapm"
@@ -778,20 +843,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.6/monochromatic-chromapm-0.3.0-alpha.6-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "9c14ed9349b0c7e435d53a74cc1b9ce2ea0483ff964cd4f1d546c55350d18e95"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.7/monochromatic-chromapm-0.3.0-alpha.7-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "55e03add5735d925424122982591a54f6d1e8b6a20ad195c1f73d806ee1cdf8f"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.6/monochromatic-chromapm-0.3.0-alpha.6-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "2ed0cce232b5298301e613fdb4d709de08c36418f8a975068cc99cf47cf8fb43"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.7/monochromatic-chromapm-0.3.0-alpha.7-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "8315abcf22c5acda22b6cbb49a20155bfc24815b6783271389e34e5f7606399b"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.6/monochromatic-chromapm-0.3.0-alpha.6-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "d393df285cc4899ce72ef5eb10aaf71cdbc1caf95abee88997a49c7ed3f6eac6"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.7/monochromatic-chromapm-0.3.0-alpha.7-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "306178d8c50f9c4155452e5be16e9f43ed9bcabda3a8ce84d676632b0cef48bd"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.6/monochromatic-chromapm-0.3.0-alpha.6-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "201b671013d14085ffdb02d4403249284ed20ee3342472657b5d815c941671fc"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-chromapm-v0.3.0-alpha.7/monochromatic-chromapm-0.3.0-alpha.7-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "c63c478ba33321889d5cfc1ce41e7100c930d11f897c19ffaaec0146c5e1f8f5"
         }
       }
     },
@@ -826,6 +891,9 @@
       "route": "archive",
       "bins": [
         "monochromatic-nested-wayland-session"
+      ],
+      "os": [
+        "linux"
       ],
       "env": {},
       "options": {
@@ -863,6 +931,10 @@
         "linux-x64": {
           "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-linux-x86_64.tar.gz",
           "sha256": "0a00a79ae6bf9f829d9b88a9b1a770db7a5d6fc188cc18cdec698916ec9c257a"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Kitware/CMake/releases/download/v4.5.2/cmake-4.5.2-macos-universal.tar.gz",
+          "sha256": "55d0cc30ab949dfa074a84cce5b90b45554ed035e032cd6470bc8dae09e86778"
         }
       }
     },
@@ -902,6 +974,10 @@
         "linux-x64-musl": {
           "url": "https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz",
           "sha256": "3581863e3cbcfd0fce0efc682ce7e9e93da96668a977791d356a26d2a7e9b17a"
+        },
+        "macos-arm64": {
+          "url": "https://ziglang.org/download/0.17.1/zig-aarch64-macos-0.17.1.tar.xz",
+          "sha256": "75f1bc7a1e9852f17ec9a0c1895f767c4ec56d46bc8a834920eece1d0359dd8d"
         }
       }
     },
@@ -980,6 +1056,10 @@
         "linux-x64": {
           "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-linux-x86_64.gz",
           "sha256": "8fe196b894ccf9072f98d4e1013a180306e17d244830b03986ee5e8eabeb6156"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/tamasfe/taplo/releases/download/0.10.0/taplo-darwin-aarch64.gz",
+          "sha256": "713734314c3e71894b9e77513c5349835eefbd52908445a0d73b0c7dc469347d"
         }
       }
     },
@@ -1010,6 +1090,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "d7b4d8e8934e28fce9675e6bab8208c0f640867c1fffc32f611da0203c6b3f3c"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/tombi-toml/tombi/releases/download/v1.12.1/tombi-cli-1.12.1-aarch64-apple-darwin.tar.gz",
+          "sha256": "1ca8be7d5be04c18287559d5021056e85669e36d3e770e65eff5b1674bbbf21e"
         }
       }
     },
@@ -1019,6 +1103,9 @@
       "route": "bin-sourced",
       "bins": [
         "marksman"
+      ],
+      "os": [
+        "linux"
       ],
       "env": {},
       "options": {},
@@ -1066,6 +1153,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "0e095a6c1f26f59fb9afbd5e330ace2fb6a389f8b04faa808d562d02bd95ea35"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/rvben/rumdl/releases/download/v0.4.2/rumdl-v0.4.2-aarch64-apple-darwin.tar.gz",
+          "sha256": "955132f6a20e44fcfb1bac4b1ae53996e463b00679ee27fb752f4f70c70531b6"
         }
       }
     },
@@ -1086,6 +1177,10 @@
         "linux-x64": {
           "url": "https://github.com/Feel-ix-343/markdown-oxide/releases/download/v0.25.12/markdown-oxide-v0.25.12-x86_64-unknown-linux-gnu.tar.gz",
           "sha256": "ad4248cf5d3f0e9d9f120b579501c45dad9c46bfcb4ddec36d2cb85d68a58828"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/Feel-ix-343/markdown-oxide/releases/download/v0.25.12/markdown-oxide-v0.25.12-aarch64-apple-darwin.tar.gz",
+          "sha256": "fd851fbec60dc7cda5b21c682232e5c6ae6671c726e64bce3fe20013223c5774"
         }
       }
     },
@@ -1106,6 +1201,10 @@
         "linux-x64": {
           "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-x86_64-unknown-linux-gnu.tar.gz",
           "sha256": "3e6a301c7a820a2501915f5a9de8c0486da82bdec7965f068477538a98743d43"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/zizmorcore/zizmor/releases/download/v1.33.1/zizmor-aarch64-apple-darwin.tar.gz",
+          "sha256": "68516d45723aac36e9c87c47d56e8418009fcb919c6ceb44514d85b9d0c1c011"
         }
       }
     },
@@ -1178,6 +1277,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/kristoff-it/superhtml/releases/download/v0.7.1/x86_64-linux-musl.tar.xz",
           "sha256": "e5493cb412ea50e3686972f6e114137f0d4f612388d8041a294c8314efa55b35"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/kristoff-it/superhtml/releases/download/v0.7.1/aarch64-macos.zip",
+          "sha256": "0e8a0ecf349ffcb079c336f566817a1a86c8d513331a997c70206b2f583c2086"
         }
       }
     },
@@ -1231,6 +1334,10 @@
         "linux-x64": {
           "url": "https://github.com/docker/docker-language-server/releases/download/v0.20.2/docker-language-server-linux-amd64-v0.20.2",
           "sha256": "62001a70c364b37c91ffc64483ef9da8a38abd23b7bcda1a91379006a018830d"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/docker/docker-language-server/releases/download/v0.20.2/docker-language-server-darwin-arm64-v0.20.2",
+          "sha256": "1a3050ad5e2174f0213f90e16aee26b19c59e3d4ecdaf2acbfb083ee242e6694"
         }
       }
     },
@@ -1281,6 +1388,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/ggml-org/llama.cpp/releases/download/b9829/llama-b9829-bin-ubuntu-x64.tar.gz",
           "sha256": "be52668d34106d1fccf4ddff63ad7be7c938c3cb3bdaf565eaeff01200810e5f"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/ggml-org/llama.cpp/releases/download/b9829/llama-b9829-bin-macos-arm64.tar.gz",
+          "sha256": "11ccfba6c46eafc597e0c9eda4a44587254fdf096607194c54b46b42de24c523"
         }
       }
     },
@@ -1301,6 +1412,10 @@
         "linux-x64": {
           "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_linux_amd64.tar.gz",
           "sha256": "febcebe26ebe2929634b30af516666aa37ca41a96d327c05282180e3f135eaa7"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/opentofu/opentofu/releases/download/v1.13.12/tofu_1.13.12_darwin_arm64.tar.gz",
+          "sha256": "12f61c1179823f2026f62c98c47bbb1a877e6a0b31a895adb864ede393dab655"
         }
       }
     },
@@ -1321,6 +1436,10 @@
         "linux-x64": {
           "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-linux-amd64.tar.gz",
           "sha256": "5b2fa697a333166b316444524d0e3763c9f94240d079acdef9519666c6a74a10"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/hetznercloud/cli/releases/download/v1.72.1/hcloud-darwin-arm64.tar.gz",
+          "sha256": "d29d66796fb8f85055cac6e9c164bdb0503309127e795f156db9cf24b08c11db"
         }
       }
     },
@@ -1417,6 +1536,10 @@
         "linux-x64": {
           "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_linux_x64.tar.gz",
           "sha256": "08300905d9c526a19712779ba05084a734ed9fdcc633da72a8ec4a708a6ba2ac"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/betterleaks/betterleaks/releases/download/v2.0.3/betterleaks_2.0.3_darwin_arm64.tar.gz",
+          "sha256": "66b4ee570aeb0a8183503c89f39c5f619a526756ddc07ceaf67e7903754b7fce"
         }
       }
     },
@@ -1475,6 +1598,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_x64_alpine-linux_hotspot_21.0.13.1_2.tar.gz",
           "sha256": "87af8e1557222db2a29c9d055c34a317916b4ddbdb91474d04b35229d337193e"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/adoptium/temurin21-binaries/releases/download/jdk-21.0.13.1%2B2/OpenJDK21U-jdk_aarch64_mac_hotspot_21.0.13.1_2.tar.gz",
+          "sha256": "48067f2b7c958ed104a9d8a5749be7d25220b0a356b4d2d1bcfaab3e16ad0b14"
         }
       }
     },
@@ -1500,6 +1627,9 @@
         "make_f2fs",
         "make_f2fs_casefold",
         "mke2fs"
+      ],
+      "os": [
+        "linux"
       ],
       "env": {
         "ANDROID_HOME": "android-sdk/24.0",
@@ -1558,5 +1688,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:429ae6d5eed1147a402d72fbfb9b6e589053ce7ef0b3065876c9b97408f9736e"
+  "digest": "sha256:4885b1262d7e0e21fb5cbfc90205f58f166ac9ae6aa2a461275375968d5b051e"
 }

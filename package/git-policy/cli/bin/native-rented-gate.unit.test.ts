@@ -248,7 +248,7 @@ try {
 `;
 
 /**
- The program a case runs to make one whole gate call, as `pants --no-pantsd export-codegen //package/git-policy/cli:native.rented.gate` makes it.
+ The program a case runs to make one whole gate call, as `pants --no-pantsd run //package/git-policy/cli:native.rented.gate` makes it.
  */
 const gateCallDriverProgram = `
 const { main } = await import(process.env.RENTED_GATE_URL)

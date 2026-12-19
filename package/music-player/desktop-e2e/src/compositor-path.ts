@@ -1,7 +1,7 @@
 /**
  Finding the nested compositor that the repository's toolchain installs, without naming its version.
  
- `pants --no-pantsd export-codegen //:chromapm.install` links every locked tool into `.cache/chromapm-bin`,
+ `pants --no-pantsd run //:chromapm.install` links every locked tool into `.cache/chromapm-bin`,
  and the repository environment puts that folder on `PATH`,
  so the runner takes the first `monochromatic-nested-wayland-session` on `PATH` and checks its capability instead of
  its version number (see `compositor-version.ts`).
@@ -160,7 +160,7 @@ export async function installedCompositorPath({ searchPath, }: { readonly search
   throw new CheckFailureError(
     `no executable ${COMPOSITOR_EXECUTABLE} in any of the ${candidates.length} absolute folders of PATH (`
       + `${folders.length === 0 ? 'none' : folders.join(', ',)}); `
-      + `install it with "pants --no-pantsd export-codegen //:chromapm.install" and run it with `
+      + `install it with "pants --no-pantsd run //:chromapm.install" and run it with `
       + `.cache/chromapm-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
   );
 }

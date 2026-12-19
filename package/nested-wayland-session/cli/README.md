@@ -2006,7 +2006,7 @@ so clippy and `cargo fmt` in it read the same repository configuration as the ho
 - `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:test` runs the unit tests.
 - `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:test.all` runs them without stopping at the first failure.
 - `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:lint.clippy` runs clippy with warnings denied.
-- `pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/nested-wayland-session/cli` runs the repo's Rust linter
+- `pants --no-pantsd run //:lint.monochromatic-lint -- package/nested-wayland-session/cli` runs the repo's Rust linter
   (`rust/max-lines` plus `rust/require-rustdoc`) from the repository root.
 - `pants --no-pantsd export-codegen //package/nested-wayland-session/cli:inspect.input` drives a real session through the control socket:
   key names,

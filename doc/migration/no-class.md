@@ -278,7 +278,7 @@ After every file in the inventory above is migrated or has a justified disable c
 1. Edit `package/config/oxlint/src/rule/restriction.ts`:
     change `'no-restricted-syntax/no-class': 'warn'` to `'error'`.
     Remove the `MIGRATION.no-class.md` reference in the comment.
-1. Run `mise run lint; mise run buildAndTest` to confirm no regression.
+1. Run `mise run lint; pants --no-pantsd run //:buildAndTest` to confirm no regression.
 1. Delete this file in the same commit.
 1. Update `AGENTS.md` to encode the rule alongside the other syntax bans in the "TypeScript" section.
 

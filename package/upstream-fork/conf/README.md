@@ -235,14 +235,14 @@ and encryption fixtures.
 pants --no-pantsd export-codegen //package/upstream-fork/conf:buildAndTest
 
 # Same suite inside a capped podman container with a disposable HOME
-pants --no-pantsd export-codegen //package/upstream-fork/conf:test.container
+pants --no-pantsd run //package/upstream-fork/conf:test.container
 
 # Container-isolated oxc mutation testing
-pants --no-pantsd export-codegen //package/upstream-fork/conf:test.mutation
+pants --no-pantsd run //package/upstream-fork/conf:test.mutation
 
 # Property fuzzing and the upstream differential oracle
-pants --no-pantsd export-codegen //package/upstream-fork/conf.fuzz:fuzz
+pants --no-pantsd run //package/upstream-fork/conf.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-pants --no-pantsd export-codegen //package/upstream-fork/conf.fuzz:fuzz.coverage
+pants --no-pantsd run //package/upstream-fork/conf.fuzz:fuzz.coverage
 ```

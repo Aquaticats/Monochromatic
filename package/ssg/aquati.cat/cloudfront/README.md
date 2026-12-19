@@ -102,12 +102,12 @@ The new shape serves each name from its own copy:
 - the managed `UseOriginCacheControlHeaders` cache policy the distribution already uses,
   which honours the origin's `Cache-Control` with a zero minimum TTL;
 - `Cache-Control` and `Content-Type` per object in the object metadata,
-  written from `dist/site-build.json` by `pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.aws`.
+  written from `dist/site-build.json` by `pants --no-pantsd run //package/ssg/aquati.cat:publish.aws`.
 
 The rewrite function is generated,
 never typed:
 `clean-url-rewrite.template.js` holds the logic and a placeholder,
-`pants --no-pantsd export-codegen //package/ssg/aquati.cat:publish.cloudfront-function` renders
+`pants --no-pantsd run //package/ssg/aquati.cat:publish.cloudfront-function` renders
 `clean-url-rewrite.js` from it and the languages the content tree holds,
 and `pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.cloudfront-function` fails when the two disagree.
 So adding a language to the content changes the function in the same publish.

@@ -127,7 +127,7 @@ try {
        String(error.message)
          .split(newline)[0]
        }). `
-      + `Install the repository tools with \`pants --no-pantsd export-codegen //:chromapm.install\` and run this through the package's \`notices\` task (`
+      + `Install the repository tools with \`pants --no-pantsd run //:chromapm.install\` and run this through the package's \`notices\` task (`
       + `\`pants --no-pantsd export-codegen //package/music-player/desktop-app:notices\` or `
       + `\`pants --no-pantsd export-codegen //package/music-player/android-app:notices\`).`,
     { cause: error },

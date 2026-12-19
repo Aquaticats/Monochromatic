@@ -264,22 +264,18 @@
     // (doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md).
     // The release's `pants` asset is the whole program (CPython, the PEX and the native engine embedded), so no
     // `scie-pants` launcher downloads the real program at first start; the `.pex` sibling is excluded by the `*64`
-    // end of the asset glob. It is pinned to 2.33.2 because `pants.toml` names that version; move both together
-    // and take no release candidate (2.34.0rc2 was the newest release on 2026-12-17). Linux only, like the four
-    // platform keys the lock records; issue 1797 closed macOS rows as not planned under the owner's standing
-    // instruction to ignore Windows and macOS.
+    // end of the asset glob, which now matches both the Linux and the macOS arm64 release assets. It is pinned to
+    // 2.33.2 because `pants.toml` names that version; move both together and take no release candidate (2.34.0rc2
+    // was the newest release on 2026-12-17).
     "pants": {
       "request": "github:pantsbuild/pants@2.33.2",
       "route": "archive",
       "bins": [
         "pants"
       ],
-      "os": [
-        "linux"
-      ],
       "options": {
         "tagPrefix": "release_",
-        "asset": "pants.*-linux_*64"
+        "asset": "pants.*-*_*64"
       }
     },
     // The seven repository-published tools install from the GitHub release archive of this repository, the way
@@ -418,7 +414,9 @@
       }
     },
     // Bootstrap chromapm from a checked release archive on a fresh host.
-    // Each lock entry carries a digest for every supported Linux target.
+    // Each lock entry carries a digest for every supported Linux target. The current release names no macOS
+    // archive, so this row keeps `os` linux until a release carries one (the next release must carry a
+    // `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` archive).
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
@@ -447,11 +445,15 @@
         "tagPrefix": "monochromatic-file-enforcer-cli-v"
       }
     },
+    // Linux only: the release names Linux archives only and the session needs Wayland.
     "cargo:monochromatic-nested-wayland-session": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
       "bins": [
         "monochromatic-nested-wayland-session"
+      ],
+      "os": [
+        "linux"
       ],
       "options": {
         "tagPrefix": "monochromatic-nested-wayland-session-v"
@@ -530,11 +532,15 @@
         "asset": "tombi-cli-*"
       }
     },
+    // Linux only: the release's `marksman-macos` asset names no CPU, so it is not recorded as a macOS arm64 row.
     "marksman": {
       "request": "github:artempyanykh/marksman@latest",
       "route": "bin-sourced",
       "bins": [
         "marksman"
+      ],
+      "os": [
+        "linux"
       ]
     },
     "rumdl": {
@@ -775,10 +781,14 @@
       }
     },
     // cmdline-tools from the locked archive; the SDK components below are the
-    // values `prepare:android` installed (compileSdk 37, NDK 29).
+    // values `prepare:android` installed (compileSdk 37, NDK 29). Linux only: the pinned 24.0 release lists no
+    // macOS command-line tools archive (the 21.0 release did, but the resolver pins one version for every platform).
     "android-sdk": {
       "request": "android-sdk@latest",
       "route": "android-sdk",
+      "os": [
+        "linux"
+      ],
       "bins": [
         "android",
         "apkanalyzer",

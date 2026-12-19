@@ -1059,14 +1059,14 @@ with the positive controls that make them readable.
 ## Checks
 
 ```bash
-pants --no-pantsd export-codegen //package/pnpm-shadow/cli:format.rust
+pants --no-pantsd run //package/pnpm-shadow/cli:format.rust
 pants --no-pantsd export-codegen //package/pnpm-shadow/cli:lint
 pants --no-pantsd export-codegen //package/pnpm-shadow/cli:lint.clippy
 pants --no-pantsd export-codegen //package/pnpm-shadow/cli:test
 ```
 
 `format:rust` lays the crate's Rust out as the root `rustfmt.toml` says,
-and `pants --no-pantsd run //:cargo -- fmt -- --check` prints every file it would rewrite,
+and `pants --no-pantsd run //package/pnpm-shadow/cli:format.rust -- --check` prints every file it would rewrite,
 changing nothing.
 As of 25f292e3c8 the crate's Rust is laid out by it:
 that commit holds the formatter's output for 12 files and 73 hunks.

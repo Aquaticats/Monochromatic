@@ -15,7 +15,7 @@
     "@types/node": "catalog:",
     "@monochromatic-dev/config-rolldown": "workspace:*"
   },
-  "version": "0.0.69",
+  "version": "0.0.70",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

@@ -498,7 +498,7 @@ autofixes,
 and symbol-description calibration data:
 
 ```bash
-pants --no-pantsd export-codegen //:buildAndTest
+pants --no-pantsd run //:buildAndTest -- package/oxlint-plugin/no-restricted-syntax/src/oxlint-no-restricted-syntax.unit.test.ts
 ```
 
 Test fixtures live in `package/test-fixture/oxlint-no-restricted-syntax/src/`.

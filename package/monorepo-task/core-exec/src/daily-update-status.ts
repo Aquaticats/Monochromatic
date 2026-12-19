@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `pants --no-pantsd export-codegen //:chromapm.update.daily.status`: says whether the daily update's
+ Command-line entry of `pants --no-pantsd run //:chromapm.update.daily.status`: says whether the daily update's
  timer is enabled and
  running, whether a daily update moved the toolchain lock inside the period the timer allows, and whether the service's
  last run failed, and says nothing when all of that holds. `--repository <path>` names the checkout whose history is
@@ -12,7 +12,7 @@
 
  @example
  ```bash
- pants --no-pantsd export-codegen //:chromapm.update.daily.status
+ pants --no-pantsd run //:chromapm.update.daily.status
  ```
  */
 

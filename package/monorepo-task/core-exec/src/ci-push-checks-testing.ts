@@ -173,7 +173,13 @@ export {
   pantsExportCodegenArgsOf,
   pantsForwardedEnvironmentOf,
   pantsTargetAddressOf,
+  pantsTargetKindOf,
+  pantsTaskInvocationOf,
 } from './pants-task-invocation.ts';
+export {
+  forwardedUsageEnvironment,
+  type ForwardedUsageSpec,
+} from './run-task-with-forwarded-arguments.ts';
 export {
   runTasks as runCheckTasks,
   taskLinesOf,

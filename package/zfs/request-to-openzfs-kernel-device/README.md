@@ -268,8 +268,8 @@ so the live tests are `#[ignore]`d and run only in a throwaway `mvm` guest:
 
 ```text
 # the `e2e` task names no backend; the run does, and this project's guests run on OVHcloud
-pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts all --backend ovh
-pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts run --backend ovh --name my-guest
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
 ```
 
 A plan check run on this host reports every live test as skipped,
@@ -445,7 +445,7 @@ at `30431ecc14`.
 as "The control that the image serves an offline check" below says.
 Its base is passed as `GATE_BASE_IMAGE`,
 the tag the wrapper's resolver prints
-(`pants --no-pantsd export-codegen //package/git-policy/cli:test.git-image`),
+(`pants --no-pantsd run //package/git-policy/cli:test.git-image`),
 never typed in the recipe.
 `build-gate-image.ts` is the repository file that assembles the build context the Containerfile reads
 (the two lock-row archives,
@@ -454,7 +454,7 @@ and the crate with its fuzz sidecar under `deps/`);
 it prints the tag it built:
 
 ```text
-pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/build-gate-image.ts --tag <tag>
+pants --no-pantsd run //package/zfs/request-to-openzfs-kernel-device:build.gate-image -- --tag <tag>
 ```
 
 The build itself is bounded:

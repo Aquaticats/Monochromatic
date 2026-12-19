@@ -47,7 +47,7 @@ The runner separately owns rejection observation and its async-context storage.
 pants --no-pantsd export-codegen //package/test-harness/core-sandbox:buildAndTest
 pants --no-pantsd export-codegen //package/test-harness/core-sandbox:lint
 pants --no-pantsd export-codegen //package/test-harness/core:buildAndTest
-pants --no-pantsd export-codegen //package/test-harness/core:test.browser
+pants --no-pantsd run //package/test-harness/core:test.browser
 ```
 
 Local tests exercise the built factories and disposal paths.

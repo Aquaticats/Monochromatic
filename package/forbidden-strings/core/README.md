@@ -188,7 +188,7 @@ it helps over-64-state table patterns and is fastest when the caller already fee
 The committed [`BUILD`](BUILD) file defines this package's tasks.
 Run one with `pants --no-pantsd export-codegen //package/forbidden-strings/core:<task>`.
 The repository linter runs from the repository root:
-`pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/forbidden-strings/core`.
+`pants --no-pantsd run //:lint.monochromatic-lint -- package/forbidden-strings/core`.
 
 ### Who runs a mutation campaign
 

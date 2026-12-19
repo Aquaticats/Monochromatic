@@ -261,7 +261,7 @@ Firefox and WebKit after the page is built:
 
 ```sh
 pants --no-pantsd export-codegen //package/wc/app:build
-pants --no-pantsd export-codegen //:test.browser -- package/wc/app/src/page.browser.test.ts
+pants --no-pantsd run //:test.browser -- package/wc/app/src/page.browser.test.ts
 ```
 
 ## Open

@@ -355,7 +355,7 @@ await describe({
           return stepNameOf({ step, });
         }),).toEqual([
           'pants --no-pantsd run //:chromapm.update -- cargo:monochromatic-git-policy-cli',
-          'pants --no-pantsd export-codegen //:chromapm.install',
+          'pants --no-pantsd run //:chromapm.install',
           `git commit --message=chore(toolchain): monochromatic-git-policy-cli ${releaseVersion} -- ${lockFileName}`,
         ],);
         expect(steps.every(function checkout(step) {
@@ -576,7 +576,7 @@ await describe({
         });
         expect(printed.status,).toBe(1,);
         expect(printed.stderr,).toContain(`does not name ${releaseVersion}`,);
-        expect(printed.stderr,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
+        expect(printed.stderr,).toContain('pants --no-pantsd run //:chromapm.install',);
         expect(await commitSubjects({ repository: fixture.repository, }),).toEqual(['first',],);
       },
     }),
@@ -686,7 +686,7 @@ await describe({
         expect(printed.status,).toBe(0,);
         expect(printed.stdout,).toContain('would, in',);
         expect(printed.stdout,).toContain('pants --no-pantsd run //:chromapm.update',);
-        expect(printed.stdout,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
+        expect(printed.stdout,).toContain('pants --no-pantsd run //:chromapm.install',);
         expect(printed.stdout,).toContain('git commit',);
         expect(await recordedCalls({
           directory: fixture.directory,

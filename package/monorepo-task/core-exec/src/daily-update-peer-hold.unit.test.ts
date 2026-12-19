@@ -136,7 +136,7 @@ const HOLD_RECORD = `${REPOSITORY}/.cache/chromapm-daily-update-holds.json`;
  The label of the group's first tail command, which runs after the steps that update the locks and so starts on the files
  those steps left.
  */
-const TAIL_FIRST_COMMAND_LABEL = 'pants --no-pantsd export-codegen //:catalog.tighten';
+const TAIL_FIRST_COMMAND_LABEL = 'pants --no-pantsd run //:catalog.tighten';
 
 //endregion The repository the night ran in
 
@@ -405,7 +405,7 @@ function scriptedNight({
       // What the group's tail found when its first command started, which is the lock the step before it left behind.
       if (command.label === TAIL_FIRST_COMMAND_LABEL)
         world.lockSeenByTheTail = textOf('pnpm-lock.yaml',);
-      if (command.label === 'pants --no-pantsd export-codegen //:chromapm.update') {
+      if (command.label === 'pants --no-pantsd run //:chromapm.update') {
         world.files.set(`${REPOSITORY}/chromapm.lock.json`, 'lock-after',);
         return Promise.resolve({
           exitCode: 0,

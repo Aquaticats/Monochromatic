@@ -919,7 +919,7 @@ Direct `cargo` commands drift from the repo task contracts and should not be use
 - Release test gate:
    `pants --no-pantsd export-codegen //package/forbidden-strings/core:test`.
 - Lint gates before declaring a milestone done:
-   `pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/forbidden-strings/core` and
+   `pants --no-pantsd run //:lint.monochromatic-lint -- package/forbidden-strings/core` and
    `pants --no-pantsd export-codegen //package/forbidden-strings/core:lint.clippy`.
 - Stage scoped pathspecs (`git commit package/forbidden-strings/core ...`),
   never `-A`/`.`.
@@ -1027,7 +1027,7 @@ We do NOT need to beat `regex` universally.
 
 ## Verification end state (unchanged from the plan)
 
-- Lint clean (`pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/forbidden-strings/core`,
+- Lint clean (`pants --no-pantsd run //:lint.monochromatic-lint -- package/forbidden-strings/core`,
    `pants --no-pantsd export-codegen //package/forbidden-strings/core:lint.clippy`),
    all nextest tests pass.
 - `tests/integration.rs` crosses the crate boundary:

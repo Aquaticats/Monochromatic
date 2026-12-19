@@ -22,7 +22,7 @@
 //! It never runs a located tool
 //! (that would execute project code to answer a question about paths) and never installs or repairs anything.
 //! A worktree whose plan exists but whose program link does not (nothing installed yet)
-//! is a failed lookup with a notice that names `pants --no-pantsd export-codegen //:chromapm.install`.
+//! is a failed lookup with a notice that names `pants --no-pantsd run //:chromapm.install`.
 
 /// The lookup's command line,
 ///  the sandbox,
@@ -88,7 +88,7 @@ pub const LEGACY_PROGRAM: &str = ".cache/toolchain-bin/chromapm";
 pub const COMMAND_LINE: &str = "chromapm bin --json";
 
 /// The command that installs the worktree's tools.
-pub const INSTALL_COMMAND: &str = "pants --no-pantsd export-codegen //:chromapm.install";
+pub const INSTALL_COMMAND: &str = "pants --no-pantsd run //:chromapm.install";
 
 /// The lookup's arguments after the program name:
 ///  the IDE launcher document the program prints.

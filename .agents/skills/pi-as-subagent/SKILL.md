@@ -285,7 +285,7 @@ The driver asks the `git` that `PATH` resolves in the folder the run works in wh
 and refuses before Pi starts when it is not,
 naming the program it found and the folder to put on `PATH`.
 The wrapper is the `git` link in `.cache/monochromatic-git-policy-cli-bin` under the checkout,
-which `pants --no-pantsd export-codegen //:chromapm.install` makes.
+which `pants --no-pantsd run //:chromapm.install` makes.
 `start-pi-run-in-a-worktree` asks the same question before it starts a unit.
 
 1.  From `~/Monochromatic`,

@@ -107,7 +107,7 @@ const SECONDS_BEFORE_THE_SAMPLE = 1;
 const SECONDS_BEFORE_A_CHECK_ANSWERS = 5;
 
 /**
- The program a case runs to make one whole gate call, as `pants --no-pantsd export-codegen //package/git-policy/cli:native.rented.gate` makes it.
+ The program a case runs to make one whole gate call, as `pants --no-pantsd run //package/git-policy/cli:native.rented.gate` makes it.
 
  The call names the archive commit source that the package's other rented-gate fixtures name: this fixture's stand-in
  Git answers only the tracked-path question the archive makes and refuses every other question, so the call's own remote

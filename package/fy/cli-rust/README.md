@@ -682,7 +682,7 @@ These figures rest on the measured trials described here.
 ```text
 pants --no-pantsd export-codegen //package/fy/cli-rust:lint.types
 pants --no-pantsd export-codegen //package/fy/cli-rust:test
-pants --no-pantsd run //:node -- package/monorepo-task/core-exec/src/lint-monochromatic-lint.ts package/fy/cli-rust
+pants --no-pantsd run //:lint.monochromatic-lint -- package/fy/cli-rust
 ```
 
 Timeout cleanup under an early test-runner kill is described in [tests/README.md](tests/README.md).

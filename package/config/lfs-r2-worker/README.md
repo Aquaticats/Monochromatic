@@ -156,9 +156,9 @@ measured in "What the per-machine build landed,
 2026-11-29" in `doc/troubleshooting/lfs-credential-in-url.md`.
 
 ```sh
-pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.add -- --label "<what this machine is>"
-pants --no-pantsd export-codegen //package/config/lfs-r2-worker:clone.credential-helper "<path of the clone>"
-pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.revoke -- --id "<client id>"
+pants --no-pantsd run //package/config/lfs-r2-worker:client.add -- --label "<what this machine is>"
+pants --no-pantsd run //package/config/lfs-r2-worker:clone.credential-helper -- "<path of the clone>"
+pants --no-pantsd run //package/config/lfs-r2-worker:client.revoke -- --id "<client id>"
 ```
 
 `client:add` prints the client id and the private file,
@@ -254,8 +254,8 @@ and the helper named in that clone's own settings answers with the client id and
 
 ```sh
 # package/config/lfs-r2-worker/README.md
-pants --no-pantsd export-codegen //package/config/lfs-r2-worker:client.add -- --label "work laptop"
-pants --no-pantsd export-codegen //package/config/lfs-r2-worker:clone.credential-helper ~/src/Monochromatic
+pants --no-pantsd run //package/config/lfs-r2-worker:client.add -- --label "work laptop"
+pants --no-pantsd run //package/config/lfs-r2-worker:clone.credential-helper -- ~/src/Monochromatic
 ```
 
 `client:add` draws the token,

@@ -253,7 +253,7 @@ a vague "see PHILOSOPHY" never is.
 ### Implementation details behind a `mise run` task
 
 How a task is wired internally is not an agent-facing rule.
-Agents run tests with `mise run test` (or a package's `:test`),
+Agents run tests with `pants --no-pantsd run //:test` (or a package's `:test`),
 so they never need to know that Rust packages run on `cargo nextest run` instead of `cargo test`,
 that the fuzz crate scopes its run to `--lib`,
 or that Rust unit tests live in co-located `<name>_tests.rs` sidecars declared from the source file
@@ -544,7 +544,7 @@ runs unbounded loops,
 or consumes resources without a tight upper bound.
 Examples:
 stress harnesses and load generators (`mise run //:forge:stress`,
-`mise run //:test` with thousands of cases,
+`pants --no-pantsd run //:test` with thousands of cases,
 k6/wrk runs);
 builds that fan out across many packages without concurrency caps;
 benchmarks that allocate large blobs or fork many workers (`bun bench`,

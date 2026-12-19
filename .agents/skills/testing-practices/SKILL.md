@@ -41,24 +41,25 @@ and sinon integration.
 
 ```bash
 # Build all packages, then run all tests (unit + browser + e2e)
-pants --no-pantsd export-codegen //:buildAndTest
+pants --no-pantsd run //:buildAndTest
 
 # Build and test one package
-pants --no-pantsd export-codegen //package/async-time/core:buildAndTest
+pants --no-pantsd run //:buildAndTest -- package/async-time/core/src/wait.unit.test.ts
 
 # Run tests only when dist is already fresh
-pants --no-pantsd export-codegen //:test
+pants --no-pantsd run //:test
 
 # Watch mode
-pants --no-pantsd export-codegen //:watch.test
+pants --no-pantsd run //:watch.test
 ```
 
 **Required for unit tests**:
 unit tests import package code from built `dist`.
 A package whose committed `BUILD` declares no `build` target is exempt,
 because it ships no artifact.
-Run `pants --no-pantsd export-codegen //:buildAndTest` after source changes,
-because `pants --no-pantsd export-codegen //:test` alone can exercise stale artifacts.
+Run `pants --no-pantsd run //:buildAndTest` after source changes,
+because `pants --no-pantsd run //:test` alone can exercise stale artifacts.
+including when narrowing to one file,
 Use a package-scoped test target only after the same verification sequence rebuilt its artifact.
 Harness self-tests also import built output;
 source/built interoperability tests are deliberate exceptions,
@@ -71,14 +72,14 @@ Build the image first with `pants --no-pantsd export-codegen //:prepare.playwrig
 
 ```bash
 # Run browser tests (all browsers)
-pants --no-pantsd export-codegen //:test.browser
+pants --no-pantsd run //:test.browser
 
 # Run browser tests for a specific browser
-pants --no-pantsd export-codegen //:test.browser.chromium
-pants --no-pantsd export-codegen //:test.browser.firefox
+pants --no-pantsd run //:test.browser.chromium
+pants --no-pantsd run //:test.browser.firefox
 
 # Run e2e tests
-pants --no-pantsd export-codegen //:test.e2e
+pants --no-pantsd run //:test.e2e
 ```
 
 Playwright configuration lives in `playwright.browser.config.ts` and `playwright.e2e.config.ts`.

@@ -90,7 +90,7 @@ await describe({
         expect(message,).toContain('/old/nested is 0.3.0',);
         expect(message,).toContain('compositor 0.4.0 or newer',);
         expect(message,).toContain('node package/monorepo-task/core-exec/src/chromapm.ts update cargo:monochromatic-nested-wayland-session',);
-        expect(message,).toContain('pants --no-pantsd export-codegen //:chromapm.install',);
+        expect(message,).toContain('pants --no-pantsd run //:chromapm.install',);
         expect(message,).toContain('E2E_COMPOSITOR',);
         expect(message,).not.toContain('PINNED',);
       },
