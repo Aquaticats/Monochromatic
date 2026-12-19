@@ -4,7 +4,7 @@
   "private": true,
   "description": "Fork of conf (by Sindre Sorhus, MIT) rewritten to this repository's TypeScript standards: JSON config file store with defaults, schema validation, dot-notation access, encryption, migrations, watching, and change events.",
   "type": "module",
-  "version": "0.0.57",
+  "version": "0.0.58",
   "module": "dist/final/neutral/index.mjs",
   "exports": {
     ".": {
@@ -25,6 +25,21 @@
     "dot-prop": "catalog:",
     "json-schema-typed": "catalog:",
     "semver": "catalog:"
+  },
+  "pants": {
+    "tasks": {
+      "test:container": {
+        "binaries": [
+          "podman"
+        ]
+      },
+      "test:mutation": {
+        "manual": true,
+        "binaries": [
+          "podman"
+        ]
+      }
+    }
   },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
