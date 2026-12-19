@@ -431,6 +431,10 @@
         "linux-x64": {
           "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.linux.amd64",
           "sha256": "e5bec3346a873ae91d871550f3e698c1aad962aff462a080e40f25fde17fef6b"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/getsops/sops/releases/download/v3.13.3/sops-v3.13.3.darwin.arm64",
+          "sha256": "b97c0d434aab577dc40310e8d22ff9e45eef4c80638ab978daae9b4681c59286"
         }
       }
     },
@@ -1616,5 +1620,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:9cb85cd36ebb007d776e8a5553d28ec329a0b383c5e6ffb3507fc15da9d9b946"
+  "digest": "sha256:caa6edb6316e5cd3a736265faffa3e0870fff977db1e2b45c833bda17ee61622"
 }
