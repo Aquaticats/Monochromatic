@@ -141,8 +141,9 @@ export function windowsVirtioVerifyTemplateDefinition({
 /**
  Memory the ReactOS install machine gets: 2 GiB, the size every install tried on
  2026-12-18 ran with. A guest made from the template gets mvm's own size on a SATA
- disk instead; on an IDE disk, 4 GiB and 8 GiB crashed ReactOS while it started
- (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
+ disk instead; on an IDE disk, guests of 4 GiB and 8 GiB crashed while starting,
+ because ReactOS hands the IDE controller buffers above 4 GiB
+ (`doc/troubleshooting/reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md`).
  */
 const REACTOS_INSTALL_MEMORY_MIB = 2_048;
 
@@ -182,9 +183,10 @@ export const REACTOS_VERIFY_AGENT_TIMEOUT_MS: number = REACTOS_VERIFY_AGENT_TIME
  boot CD and the first-logon CD on the second IDE channel, booting from the disk
  once setup has written it and from the CD before.
 
- It has no serial port, because a debug build of ReactOS waits for a kernel
- debugger on the first serial port while setup's own boot entry is still the
- default, and no memory balloon, so the first logon meets no device it has no
+ It has no serial port, because a debug build of ReactOS stalls a long time
+ sending to a kernel debugger on the first serial port while setup's own boot
+ entry is still the default
+ (`doc/troubleshooting/reactos-x64-debug-build-waits-for-a-kernel-debugger-on-com1.md`), and no memory balloon, so the first logon meets no device it has no
  answer for yet.
 
  @param bootIsoPath - the patched boot CD

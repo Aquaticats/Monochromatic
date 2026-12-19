@@ -31,6 +31,7 @@ import {
   it,
 } from '@monochromatic-dev/test-harness-core/ts';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
+import { standingGitProgram, } from '@monochromatic-dev/test-harness-core/ts/git-fixture-environment-for-tests.ts';
 import { fixtureGit, } from './git-of-a-throwaway-repository-fixture.ts';
 
 /**
@@ -822,6 +823,85 @@ await describe({
           { encoding: 'utf8', },
         );
         expect(handled,).toBe('named-run\tnamed-run-0\nnamed-run\tnamed-run-1\n',);
+      },
+    },),
+    it({
+      name: 'lets a conflict on a built file reach the merge and lands when the merge rebuilds it',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/built-file-conflict',
+          file: 'built.txt',
+          text: 'branch build\n',
+        },);
+        await writeFile(
+          join(
+            fixture.repo,
+            'built.txt',
+          ),
+          'main build\n',
+        );
+        await gitIn({
+          fixture,
+          words: ['add', '--', 'built.txt',],
+          folder: fixture.repo,
+        },);
+        await gitIn({
+          fixture,
+          words: ['commit', '-q', '-m', 'main build',],
+          folder: fixture.repo,
+        },);
+        /**
+         What main pointed at before the landing tried.
+         */
+        const before = await gitIn({
+          fixture,
+          words: ['rev-parse', 'main',],
+          folder: fixture.repo,
+        },);
+        // Stand-in for the wrapper's merge: it resolves the conflicted built file by taking main's side and lands.
+        await writeProgram({
+          folder: fixture.bins,
+          name: 'git',
+          body: [
+            'word="$1"',
+            'shift',
+            'if [ "$word" = "merge" ]; then',
+            '  exec "$STAND_IN_REAL_GIT" "$word" --strategy-option=ours "$@"',
+            'fi',
+            'exec "$STAND_IN_REAL_GIT" "$word" "$@"',
+          ].join('\n',),
+        },);
+        /**
+         What the command answered with both sides having changed the built file.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'built-file-conflict',
+            subject: 'feat(example): merge the built-file conflict',
+            body: 'The wrapper rebuilds the built file.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+          extra: { STAND_IN_REAL_GIT: standingGitProgram, },
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(`${ran.stdout}${ran.stderr}`,).toContain('conflicts 1',);
+        expect(`${ran.stdout}${ran.stderr}`,).toContain('LANDED feat/built-file-conflict',);
+        expect(`${ran.stdout}${ran.stderr}`,).not.toContain('NOT merged',);
+        /**
+         What main points at after the landing.
+         */
+        const after = await gitIn({
+          fixture,
+          words: ['rev-parse', 'main',],
+          folder: fixture.repo,
+        },);
+        expect(after.stdout,).not.toBe(before.stdout,);
       },
     },),
     it({

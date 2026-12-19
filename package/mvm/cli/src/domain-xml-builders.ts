@@ -391,9 +391,10 @@ function userModeInterface(): string {
  and OOBE need and `virsh screenshot` reads, and a USB tablet so the mouse
  pointer is not offset.
 
- A ReactOS guest gets no tablet: ReactOS did not recognise QEMU's USB tablet
- (`USB\Vid_0000&Pid_0000`) and asked for a driver on the screen, measured on
- 2026-12-18 (`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md`).
+ A ReactOS guest gets no tablet: with mvm's default 8 GiB, ReactOS hands the USB
+ controller buffers above 4 GiB, so every USB device reads as
+ `USB\Vid_0000&Pid_0000` and asks for a driver on the screen; a 3 GiB guest
+ recognised the tablet (`doc/troubleshooting/reactos-does-not-recognize-qemus-usb-tablet.md`).
 
  @param osFamily - the guest's family
 
