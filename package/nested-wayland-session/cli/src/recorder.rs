@@ -239,10 +239,8 @@ fn prepare_capture_directory(dir: &Path) -> Result<()> {
             );
         }
         Some(Err(error)) => {
-            return Err(anyhow::Error::new(error).context(format!(
-                "listing capture directory {}",
-                dir.display()
-            )));
+            return Err(anyhow::Error::new(error)
+                .context(format!("listing capture directory {}", dir.display())));
         }
     }
 }
