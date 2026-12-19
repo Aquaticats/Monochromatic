@@ -315,7 +315,8 @@ and the warning says the rule's outputs are neither written nor checked.
   so both files have the same content in every checkout of one commit.
   Bash appends each existing folder once behind the current `PATH` with a `[ -d ]` test,
   a `case ":$PATH:" in` guard and exports `PATH`;
-  fish uses `fish_add_path --path --append`, which skips missing folders.
+  fish uses `fish_add_path --path --append`,
+  which skips missing folders.
   The generated code holds no regular expression and calls no other program.
   A directory whose name holds `:` or a line break is refused with `path-entry-unrepresentable` naming it;
   a missing or malformed declaration fails with `input-missing` or `declaration-invalid`.

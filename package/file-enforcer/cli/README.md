@@ -206,7 +206,8 @@ fish from `status dirname` and `path resolve`),
 so the generated files hold no checkout path.
 Bash appends each existing folder once behind the current `PATH` with a `[ -d ]` test,
 a `case ":$PATH:" in` guard and exports `PATH`;
-fish calls `fish_add_path --path --append`, which skips missing folders.
+fish calls `fish_add_path --path --append`,
+which skips missing folders.
 No generated line holds a regular expression or calls `jq`,
 `sed`,
 `grep` or `awk`.

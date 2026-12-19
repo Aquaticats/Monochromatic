@@ -272,7 +272,8 @@ fn quote_fish(text: &str) -> String {
 
 /// What:
 ///  Render the bash file that finds the checkout root,
-/// appends each existing folder once, and exports PATH.
+/// appends each existing folder once,
+///  and exports PATH.
 /// Why:
 ///  The file holds only repo-relative paths,
 /// so every checkout of one commit generates the same text;
@@ -319,7 +320,8 @@ fn render_bash(
 ///  The file holds only repo-relative paths,
 /// so every checkout of one commit generates the same text;
 /// `fish_add_path --path --append` skips a folder this checkout does not have,
-/// appends a missing folder once, and uses no regular expression or other program.
+/// appends a missing folder once,
+///  and uses no regular expression or other program.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
