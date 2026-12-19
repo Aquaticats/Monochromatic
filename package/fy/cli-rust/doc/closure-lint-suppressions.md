@@ -26,6 +26,7 @@ and lowering the severity would also let a replaceable closure in
 `#[derive(Parser)]` generates the missing-argument closures of clap's `FromArgMatches` implementation,
 with the field type as their span.
 The lint reports them at `crate_argument: PathBuf`,
+`list: bool`,
 `function: Option<String>`,
 `words: Vec<String>`,
 `expression: Option<String>` and `release: bool`,

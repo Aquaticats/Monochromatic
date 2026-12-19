@@ -45,6 +45,7 @@ fn the_positional_arguments_and_release_flag_are_read() {
     ])
     .expect("the listed arguments are valid");
     assert_eq!(parsed.crate_argument, PathBuf::from("crate/Cargo.toml"));
+    assert!(!parsed.list);
     assert_eq!(parsed.function.as_deref(), Some("module::function"));
     assert_eq!(
         parsed.words,
@@ -114,9 +115,30 @@ fn the_expression_form_parses_without_a_function_or_words() {
         Cli::try_parse_from(["rust-cli-fy", "crate/Cargo.toml", "--expr", "resolve(1)"])
             .expect("an expression with a crate is a valid call");
     assert_eq!(parsed.crate_argument, PathBuf::from("crate/Cargo.toml"));
+    assert!(!parsed.list);
     assert!(parsed.function.is_none());
     assert!(parsed.words.is_empty());
     assert_eq!(parsed.expression.as_deref(), Some("resolve(1)"));
+    assert!(!parsed.release);
+}
+
+/// What:
+///     Checks that `--list` reads the crate alone and leaves function and words absent.
+/// Why:
+///     Listing the public functions takes no function name or call arguments.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list'])).toMatchObject({ list: true, function: undefined, words: [] });
+/// ```
+#[test]
+fn list_reads_only_the_crate() {
+    let parsed: Cli = Cli::try_parse_from(["rust-cli-fy", "crate", "--list"])
+        .expect("--list with a crate is valid");
+    assert!(parsed.list);
+    assert_eq!(parsed.crate_argument, PathBuf::from("crate"));
+    assert!(parsed.function.is_none());
+    assert!(parsed.words.is_empty());
     assert!(!parsed.release);
 }
 
@@ -153,6 +175,7 @@ fn function_words_and_expression_cannot_be_mixed() {
         Cli::try_parse_from(["rust-cli-fy", "crate", "function", "--expr", "value()"]).is_err()
     );
     assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--expr", "value()", "word"]).is_err());
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "--expr", "value()"]).is_err());
 }
 
 /// What:
@@ -181,5 +204,47 @@ fn help_and_missing_function_errors_mention_the_expression_form() {
     assert!(
         help_text.contains("--expr"),
         "the usage and help name --expr: {help_text}"
+    );
+}
+
+/// What:
+///     Checks that `--list` refuses a function name,
+///     argument words and `--release`.
+/// Why:
+///     A listing has no function to call,
+///     no words to pass and no build profile to choose.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list', 'function'])).toThrow();
+/// expect(Cli.tryParseFrom(['rust-cli-fy', 'crate', '--list', '--release'])).toThrow();
+/// ```
+#[test]
+fn list_refuses_function_words_and_release() {
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "function"]).is_err());
+    assert!(Cli::try_parse_from(["rust-cli-fy", "crate", "--list", "--release"]).is_err());
+    assert!(Cli::try_parse_from(["rust-cli-fy", "--list"]).is_err());
+}
+
+/// What:
+///     Checks that help explains that `--list` replaces the function name.
+/// Why:
+///     Clap prints `[FUNCTION]` as optional without saying `--list` omits it.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// expect(renderHelp()).toContain('omit only with --list');
+/// ```
+#[test]
+fn help_explains_that_list_replaces_the_function() {
+    let error = Cli::try_parse_from(["rust-cli-fy", "--help"]).expect_err("help exits as an error");
+    let help: String = error.to_string();
+    assert!(
+        help.contains("omit only with --list"),
+        "the function help names --list: {help}"
+    );
+    assert!(
+        help.contains("lists its public functions"),
+        "the command help names listing: {help}"
     );
 }

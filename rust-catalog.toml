@@ -110,6 +110,12 @@ rfd = ">=0.18.0"
 ringbuf = ">=0.6.0"
 rustix = ">=1.1.6"
 rusqlite = ">=0.44.0"
+# `rustdoc-types` versions equal rustdoc's JSON FORMAT_VERSION (0.61.0 is 61). The daily Cargo update and
+# `catalog:tighten` raise this floor as releases appear while the daily toolchain update moves nightly rustdoc,
+# so nightly can lead a matching release by a night or a release can wait for `minimumReleaseAge`. `--list`
+# reads the JSON top-level `format_version` before deserializing and refuses, naming both versions, when it
+# differs from `rustdoc_types::FORMAT_VERSION`.
+rustdoc-types = ">=0.61.0"
 rustls = ">=0.23.49"
 schemars = ">=1.2.3"
 serde = ">=1.0.230"

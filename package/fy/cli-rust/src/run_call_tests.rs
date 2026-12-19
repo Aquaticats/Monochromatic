@@ -127,6 +127,7 @@ fn cli(
 ) -> Cli {
     return Cli {
         crate_argument: PathBuf::from("crate"),
+        list: false,
         function: function_path.map(String::from),
         words: Vec::new(),
         expression: expression.map(String::from),
