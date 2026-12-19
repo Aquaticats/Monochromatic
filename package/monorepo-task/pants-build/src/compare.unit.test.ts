@@ -185,6 +185,20 @@ run = "node commitwrite.js"
 
 [tasks.seesold]
 run = "node seesold.js"
+
+[tasks."probe:path"]
+run = "node publish.js"
+
+[tasks."probe:ambient"]
+run = "node publish.js"
+
+[tasks."probe:defined-missing"]
+run = "node publish.js"
+`,);
+  await writeFixtureFile(root, '.config/mise/conf.d/20-env.toml', `
+[env]
+TASK_DEFINED_ONLY = "from-repository-mise-config"
+_.path = [".cache/example-bin"]
 `,);
   const orphanMarker = join(runner.path, 'orphan-pid.txt',);
   const publishOutput = join(runner.path, 'published.txt',);
@@ -215,6 +229,26 @@ if (task === 'distcopied' && !existsSync(join(cwd, 'package/demo/ts/dist/built.t
   process.exit(10)
 }
 if (process.env.PANTS_BUILD_COMPARE_PROBE_CAPTURE) {
+  if (task === 'probe:path') {
+    const childEnv = { ...process.env, PATH: join(cwd, 'copy-bin') + ':' + (process.env.PATH ?? '') }
+    if (ARM === 'task-run') {
+      childEnv.AMBIENT_PATH_CASE = 'host-machine-value'
+    }
+    spawnSync('node', [${JSON.stringify(publishScript)}, '--path'], { cwd, env: childEnv, stdio: 'inherit' })
+    process.exit(0)
+  }
+  if (task === 'probe:ambient') {
+    const childEnv = { ...process.env }
+    if (ARM === 'task-run') {
+      childEnv.AMBIENT_ONLY_VARIABLE = 'host-machine-value'
+    }
+    spawnSync('node', [${JSON.stringify(publishScript)}, '--ambient'], { cwd, env: childEnv, stdio: 'inherit' })
+    process.exit(0)
+  }
+  if (task === 'probe:defined-missing') {
+    spawnSync('node', [${JSON.stringify(publishScript)}, '--defined-missing'], { cwd, env: process.env, stdio: 'inherit' })
+    process.exit(0)
+  }
   if (task === 'publish:match' || task === 'publish:differ') {
     const region = task === 'publish:differ' && ARM === 'pants' ? 'eu' : 'us'
     const childEnv = { ...process.env, PUBLISH_OUTPUT: ${JSON.stringify(publishOutput)} }
@@ -366,6 +400,7 @@ if (task === 'commitwrite') {
     'pnpm-lock.yaml',
     'mise.toml',
     'package/monorepo-task/pants-build/src/sandbox-setup.ts',
+    '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
   ],);
@@ -383,6 +418,7 @@ if (task === 'commitwrite') {
     'pnpm-lock.yaml',
     'mise.toml',
     'package/monorepo-task/pants-build/src/sandbox-setup.ts',
+    '.config/mise/conf.d/20-env.toml',
     'package/demo/ts/package.json',
     'package/demo/ts/mise.toml',
   ],);
@@ -1056,12 +1092,88 @@ await describe({
             expect(probeDifferences.some(function namesRegion(line) {
               return line.includes('--region',);
             },),).toBe(true,);
-            expect(probeDifferences.some(function namesVariable(line) {
+            expect(differed.tasks[0]?.probeAmbientDifferences?.some(function namesVariable(line) {
               return line.includes('PROBE_DIFFERENCE',);
             },),).toBe(true,);
             expect(existsSync(fixture.publishOutput,),).toBe(false,);
             const differedReport = formatCompareReport(differed,);
             expect(differedReport,).toContain('probe difference:',);
+          },
+        },),
+        it({
+          name: 'treats PATH entries that differ only by the copy root as equal and reports ambient variables apart',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:path',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
+            const ambientDifferences = result.tasks[0]?.probeAmbientDifferences ?? [];
+            expect(ambientDifferences.length,).toBe(1,);
+            expect(ambientDifferences[0],).toContain('AMBIENT_PATH_CASE',);
+            expect(ambientDifferences[0],).not.toContain('host-machine-value',);
+            expect(ambientDifferences[0],).not.toContain('PATH',);
+            const report = formatCompareReport(result,);
+            expect(report,).toContain('ambient-only environment (AMBIENT_PATH_CASE)',);
+            expect(report,).not.toContain('probe difference:',);
+          },
+        },),
+        it({
+          name: 'reports an ambient-only variable on its own line without counting it as a mismatch',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:ambient',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(false,);
+            expect(result.tasks[0]?.probeDifferences,).toEqual([],);
+            expect(result.tasks[0]?.probeAmbientDifferences?.length,).toBe(1,);
+            const ambient = result.tasks[0]?.probeAmbientDifferences?.[0] ?? '';
+            expect(ambient,).toContain('AMBIENT_ONLY_VARIABLE',);
+            expect(ambient,).not.toContain('host-machine-value',);
+            const report = formatCompareReport(result,);
+            expect(report,).toContain('ambient-only environment (AMBIENT_ONLY_VARIABLE)',);
+            expect(report,).not.toContain('probe difference:',);
+          },
+        },),
+        it({
+          name: 'counts a variable the task-run side defines that Pants does not pass',
+          fn: async () => {
+            const fixture = await makeFixture();
+            const result = await compareRunners({
+              rootDir: fixture.root,
+              packagePath: 'package/demo/ts',
+              only: ['probe:defined-missing',],
+              workDir: fixture.workDir,
+              taskRunCommand: fixture.taskRunCommand,
+              pantsCommand: fixture.pantsCommand,
+              timeoutSeconds: 10,
+              probe: true,
+            },);
+            expect(result.mismatched,).toBe(true,);
+            const probeDifferences = result.tasks[0]?.probeDifferences ?? [];
+            expect(probeDifferences.some(function namesVariable(line) {
+              return line.includes('TASK_DEFINED_ONLY',);
+            },),).toBe(true,);
+            expect(result.tasks[0]?.probeAmbientDifferences ?? [],).toEqual([],);
+            const report = formatCompareReport(result,);
+            expect(report,).toContain('probe difference: environment differs (TASK_DEFINED_ONLY)',);
+            expect(report,).not.toContain('from-repository-mise-config',);
           },
         },),
       ],
