@@ -67,6 +67,14 @@ versions that exist only on npmjs (older `module-logger` and `module-fs-path` re
    naming the file and every package that differs,
    when the checked-in file is not what the generator renders.
    Never edit it by hand.
+- `src/build-image.ts`:
+   builds the local registry image with the bounded podman arguments from
+   `src/container-arguments.ts`.
+   The `build:image` mise task, its `task-run` mirror and the Pants target start
+   this same script.
+- `src/start-image.ts`:
+   runs the locally built image on `127.0.0.1:17677` with the bounded resources;
+   `start:image` depends on `build:image` and starts this script.
 
 ## Which packages publish
 
