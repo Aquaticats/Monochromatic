@@ -564,10 +564,10 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     it landed at 03:28:00:
     `publish-steps.ts` reads `PNPR_PUBLISH_TOKEN` with `env-local-json-core`,
     and the `config/pnpr` README gives the reason GitHub's per-job OIDC request pair is passed by name.
-    The landing read `config/pnpr:build` and `:test:unit` red on a host Podman fault
-    (`doc/troubleshooting/rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md`,
-    section "The inner error seen on 2026-12-19")
+    The landing read `config/pnpr:build` and `:test:unit` red on a host Podman fault,
     and `//:check:files` red on the stale ignored `10-bin.local.toml`;
+    the Podman fault is in `doc/troubleshooting/rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md`,
+    section "The inner error seen on 2026-12-19";
     after the Podman repair and `file-enforcer write` all three passed on `main` at 03:42.
     None of the eight rewritten workflow lines has run in GitHub Actions yet.
     The probe fix landed at 03:32:51:
