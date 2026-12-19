@@ -1,5 +1,6 @@
 # Source of the user service that updates every lock and commits what moved.
-# `mise run chromapm:timer:install` renders the at-sign placeholders and copies it to ~/.config/systemd/user.
+# `pants --no-pantsd export-codegen //:chromapm.timer.install` renders the at-sign placeholders and copies it to
+# ~/.config/systemd/user.
 # There is deliberately no [Install] section: only toolchain-daily-update.timer starts this service,
 # never a login or a boot.
 [Unit]
@@ -12,7 +13,7 @@ WorkingDirectory=@REPOSITORY@
 # The desktop notification of a failed step needs the session bus; the journal gets the same text.
 Environment=DBUS_SESSION_BUS_ADDRESS=unix:path=%t/bus
 Environment=PATH=@HOME@/.local/bin:/usr/local/bin:/usr/bin:/bin
-ExecStart=@MISE@ run chromapm:update:daily
+ExecStart=@NODE@ @REPOSITORY@/package/environment/launcher/src/bin/launcher.ts exec -- node @REPOSITORY@/package/monorepo-task/core-exec/src/daily-update.ts
 # Nothing here may wait forever: each command in the run has its own bound and this bounds the whole run.
 TimeoutStartSec=@TIMEOUT_START@
 # Caps sized from the measured run in doc/planning/toolchain-always-latest.md ("Measured run").

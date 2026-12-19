@@ -177,12 +177,12 @@ await describe({
              */
             const sentence = holdSentence({
               groupName: 'dependency locks',
-              commandLabel: 'mise run deps:update',
+              commandLabel: 'pants --no-pantsd export-codegen //:deps.update',
               held: HELD,
               conflict: CONFLICT,
               firstHeldAt: '2026-11-29T22:55:39-05:00',
             },);
-            expect(sentence,).toContain('dependency locks: `mise run deps:update` met a version conflict',);
+            expect(sentence,).toContain('dependency locks: `pants --no-pantsd export-codegen //:deps.update` met a version conflict',);
             expect(sentence,).toContain('`@luma.gl/engine` back to 9.4.2 (the version the lock already held) instead of 10.0.0',);
             expect(sentence,).toContain('landed everything else in the group',);
             expect(sentence,).toContain('`@luma.gl/engine` 10.0.0 and `@luma.gl/graph` 10.0.0 need `@luma.gl/core` ~10.0.0',);
@@ -205,7 +205,7 @@ await describe({
              */
             const sentence = holdSentence({
               groupName: 'dependency locks',
-              commandLabel: 'mise run deps:update',
+              commandLabel: 'pants --no-pantsd export-codegen //:deps.update',
               held: HELD,
               conflict: CONFLICT,
             },);

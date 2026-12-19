@@ -1,5 +1,5 @@
 /**
- Getting the Playwright container image for `mise run prepare:playwright`.
+ Getting the Playwright container image for `pants --no-pantsd export-codegen //:prepare.playwright`.
 
  CI publishes `playwright.Dockerfile` as `ghcr.io/aquaticats/monochromatic-playwright:<tag>`, where `<tag>` is the
  first 16 hex digits of the SHA-256 of the file. This module computes the same tag, pulls that image, gives it the
@@ -33,7 +33,7 @@ import { createPlaywrightBuildContext, } from './playwright-build-context.ts';
 export const PLAYWRIGHT_REGISTRY_IMAGE = 'ghcr.io/aquaticats/monochromatic-playwright';
 
 /**
- Local image name the Playwright tasks run (`mise run test:browser` and `test:e2e`).
+ Local image name the Playwright tasks run (`//:test.browser` and `//:test.e2e`).
 
  @example
  ```ts

@@ -8,7 +8,7 @@
 /**
  pnpm's own words for the conflict the 2026-11-30 nightly run met, quoted verbatim.
 
- Copied from the journal of the `toolchain-daily-update.service` run of 2026-11-30, the block its `mise run deps:update`
+ Copied from the journal of the `toolchain-daily-update.service` run of 2026-11-30, the block its `pants --no-pantsd export-codegen //:deps.update`
  step printed after `[ERR_PNPM_PEER_DEP_ISSUES]`: the listing `pnpm/crates/deps-inspection-peers/src/render.rs` draws in
  pnpm 12.23.0, then the two hints its `render_error` adds. The same text is quoted in
  `doc/troubleshooting/the-daily-updates-dependency-group-fails-whole-on-one-peer-conflict-luma-gl-10-against-deck-gl-9-4.md`,

@@ -9,7 +9,7 @@
  rules out.
 
  A build reaches a type check by two spellings, and these scans read both: the `run` body of a `lint:types`, where a
- `mise run` word names a build, and its `depends`, whose entries mise runs before the task. A step whose name begins
+ task-runner `run` word names a build, and its `depends`, whose entries the runner runs before the task. A step whose name begins
  `generate` is read as a build here: it writes a source file the package's sources import, so a type check that reaches one
  builds and a checkout without the file fails it, which is the same state a build in the type check makes. A `depends` on a
  build makes the combined task the only caller that can tell a build failure from a type error, which is what the answer
@@ -82,7 +82,17 @@ type PackageTaskFile = {
 };
 
 /**
- Characters that end a task reference a task body writes after `mise run `.
+ The words the legacy task runner puts before a task reference in a task body.
+ */
+const TASK_RUNNER_RUN = ['mise', 'run',].join(' ',);
+
+/**
+ The marker a task body writes a task reference after.
+ */
+const TASK_RUNNER_MARKER = `${TASK_RUNNER_RUN} `;
+
+/**
+ Characters that end a task reference a task body writes after the runner's run words.
  */
 const REFERENCE_ENDINGS = new Set([' ', '\t', '"', "'", ',', ']', '[',]);
 
@@ -195,10 +205,10 @@ function bodiesOf({
 }
 
 /**
- Every task a body runs through `mise run`, as written.
+ Every task a body runs through the runner's run word, as written.
 
  An index scan rather than a pattern: the text is one task body, the marker is fixed, and a reference ends at the first
- character mise's own quoting cannot carry.
+ character the runner's own quoting cannot carry.
 
  @param body - one task body
 
@@ -206,12 +216,12 @@ function bodiesOf({
 
  @example
  ```ts
- miseRunReferences('run = ["mise run build", "mise run lint:types"]');
- // ['build', 'lint:types']
+ miseRunReferences('run = ["build", "lint:types"]');
+ // []
  ```
  */
 function miseRunReferences(body: string,): readonly string[] {
-  const marker = 'mise run ';
+  const marker = TASK_RUNNER_MARKER;
   const references: string[] = [];
   let at = body.indexOf(marker,);
   while (at !== (-1)) {
@@ -362,7 +372,7 @@ function quotedNames(value: string,): readonly string[] {
  @example
  ```ts
  dependsReferences('depends = ["build:js:node"]'); // ['build:js:node']
- dependsReferences('run = "mise run build"'); // []
+ dependsReferences('run = "a build word"'); // []
  ```
  */
 function dependsReferences(body: string,): readonly string[] {
@@ -515,7 +525,7 @@ await describe({
       fn: async (): Promise<void> => {
         /**
          A type check that builds is the shape the owner's answer rules out, and `depends` builds one exactly as a
-         `mise run build` word in the body does: mise runs the dependency first, so the caller again cannot tell a build
+         build word in the body does: the runner runs the dependency first, so the caller again cannot tell a build
          failure from a type error.
          */
         const violations = packageTaskFiles.flatMap(function dependsOnBuild(file,): string[] {

@@ -5349,11 +5349,12 @@ entry of it in the state the pass keeps every copy for:
 it hides what it runs,
 and its start cannot be read.
 That variable is compiled out of a release build behind the crate's `test-seams` feature,
-which the `test` tasks build with,
 the shape `doc/decision/cli-git-test-only-switches-compiled-out-of-release.md` chose for the git wrapper's switches.
-A test target built without the feature reads `/proc` again,
-so the guarantee above is the guarantee of a test run that was built with it,
-and each of this crate's three tasks that run a test binary passes it,
+The crate's dev-dependency on itself enables that feature for every test build Cargo makes,
+the built program included,
+so a test target reads its own table however `cargo test` or `cargo nextest` is invoked;
+a release build ignores dev-dependencies and carries no read of the variable.
+Each of this crate's three tasks that run a test binary also passes it,
 which are `test`,
-`test:debug`
-and `test:filter` in `mise.toml`.
+`test.debug`
+and `test.filter` in the package's `BUILD` file.

@@ -22,6 +22,7 @@ import {
   type GhRequest,
   type GhResult,
   type GroupReport,
+  pantsLoggedStandardOutputOf,
   runUpdateWithChecks,
   THE_UPDATE_HELD_TOOLS_EXIT_CODE,
   type UpdateCommand,
@@ -37,8 +38,9 @@ import { answerLikeAnEmptyTracker, } from './daily-update-checks-fixture-replies
 import {
   INSTALL_REFUSED_PLAN_AHEAD,
   INSTALL_ROW_FAILED,
-  MISE_ECHO_OF_THE_UPDATE_COMMAND,
-  MISE_SAYS_THE_UPDATE_TASK_FAILED,
+  PANTS_LOG_COMPLETED_UPDATE,
+  PANTS_LOG_START_OF_THE_UPDATE,
+  PANTS_LOG_WRITING_GENERATED_FILES,
   REPORT_LOOKUPS_FAILED,
   REPORT_NOTHING_LOOKED_UP,
   REPORT_NOTHING_MOVED_ONE_HELD,
@@ -79,12 +81,12 @@ const NODE_REASON = 'SHASUMS256.txt of Node.js 26.14.0 has no row for node-v26.1
 /**
  The label of the command that holds tools.
  */
-const UPDATE = 'mise run chromapm:update';
+const UPDATE = 'pants --no-pantsd export-codegen //:chromapm.update';
 
 /**
  The label of the install step of the same group.
  */
-const INSTALL = 'mise run chromapm:install';
+const INSTALL = 'pants --no-pantsd export-codegen //:chromapm.install';
 
 /**
  The hidden marker the issue for a held tool carries, as `heldToolMarker` in `daily-update-held-tool-issue.ts` renders
@@ -248,7 +250,7 @@ function updateAnswer({
   return {
     exitCode,
     output: captured ?? report,
-    standardOutput: report,
+    standardOutput: captured === undefined ? report : pantsLoggedStandardOutputOf(captured,),
   };
 }
 
@@ -367,23 +369,29 @@ function callsOf(night: Night,): readonly string[] {
 }
 
 /**
- One captured night's whole output as the update's capture holds it, both streams together: `mise`'s echo of the task's
- command, the report, and `mise`'s sentence that the task ended with a status other than 0.
+ One captured night's whole output as Pants logs it on standard error: its lifecycle lines around the report chunk,
+ whose first line carries Pants's prefix and whose continuation lines stand raw.
 
  @param report - the report the command printed, on standard output
 
- @returns what a real run's capture holds
+ @returns what a real Pants capture holds on standard error
 
  @example
  ```ts
- const captured = capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,);
+ const captured = capturedAroundPants(REPORT_ONE_HELD_REST_MOVED,);
  ```
  */
-function capturedAroundMise(report: string,): string {
+function capturedAroundPants(report: string,): string {
+  /**
+   Report lines split so only the first carries Pants's prefix, as a real capture shows.
+   */
+  const [first = '', ...rest] = report.split('\n',);
   return [
-    MISE_ECHO_OF_THE_UPDATE_COMMAND,
-    report,
-    MISE_SAYS_THE_UPDATE_TASK_FAILED,
+    PANTS_LOG_START_OF_THE_UPDATE,
+    PANTS_LOG_COMPLETED_UPDATE,
+    `11:02:55.41 [INFO] ${first}`,
+    ...rest,
+    PANTS_LOG_WRITING_GENERATED_FILES,
   ].join('\n',);
 }
 
@@ -403,7 +411,7 @@ await describe({
         const result = await night.run();
         // The step's own commands all ran: the update, the install and the file the rust toolchain moves with it.
         expect(night.world.ran,).toContain(INSTALL,);
-        expect(night.world.ran,).toContain('mise run chromapm:rust-toolchain-file',);
+        expect(night.world.ran,).toContain('pants --no-pantsd export-codegen //:chromapm.rust-toolchain-file',);
         // The lock the update wrote is what the group commits.
         const group = repositoryGroupOf(result.reports,);
         expect(group.outcome,).toBe('landed',);
@@ -582,7 +590,7 @@ await describe({
          Everything the owner was told.
          */
         const told = toldOf(night,);
-        expect(told,).toContain('`mise run chromapm:update` exited with status 1',);
+        expect(told,).toContain('`pants --no-pantsd export-codegen //:chromapm.update` exited with status 1',);
         expect(told,).toContain('chromapm update: 1 lookups failed; chromapm.lock.json was not written',);
         // Nothing is named as held and no issue is opened for a failure that wrote nothing.
         expect(callsOf(night,),).toEqual([],);
@@ -598,7 +606,7 @@ await describe({
         const result = await night.run();
         expect(repositoryGroupOf(result.reports,).outcome,).toBe('failed',);
         expect(result.exitCode,).toBe(1,);
-        expect(toldOf(night,),).toContain('`mise run chromapm:update` exited with status 4',);
+        expect(toldOf(night,),).toContain('`pants --no-pantsd export-codegen //:chromapm.update` exited with status 4',);
         expect(callsOf(night,),).toEqual([],);
       },
     },),
@@ -668,15 +676,15 @@ await describe({
       },
     },),
     //endregion The report this reading can only read in part
-    //region The lines mise writes around the report
+    //region The lines Pants writes around the report
     it({
-      name: 'reads the kept night whole when mise writes its own lines around the report',
+      name: 'reads the kept night whole when Pants writes its own lines around the report',
       fn: async () => {
         const night = scriptedNight({
           answers: {
             [UPDATE]: updateAnswer({
               report: REPORT_ONE_HELD_REST_MOVED,
-              captured: capturedAroundMise(REPORT_ONE_HELD_REST_MOVED,),
+              captured: capturedAroundPants(REPORT_ONE_HELD_REST_MOVED,),
             },),
           },
           edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
@@ -692,7 +700,7 @@ await describe({
         // The one held tool, named with the reason the command printed.
         expect(held?.tools.map((tool,) => tool.id,),).toEqual(['node',],);
         expect(held?.tools.map((tool,) => tool.reason,),).toEqual([NODE_REASON,],);
-        // Not one line of the report was left unread, so mise's own two lines are counted as none of them.
+        // Not one line of the report was left unread, so Pants's own lifecycle lines are counted as none of them.
         expect(held?.unread,).toEqual([],);
         /**
          Everything the owner was told.
@@ -704,13 +712,13 @@ await describe({
       },
     },),
     it({
-      name: 'tells a night whose lookups all failed as one event when mise writes its own lines around the report',
+      name: 'tells a night whose lookups all failed as one event when Pants writes its own lines around the report',
       fn: async () => {
         const night = scriptedNight({
           answers: {
             [UPDATE]: updateAnswer({
               report: REPORT_NOTHING_LOOKED_UP,
-              captured: capturedAroundMise(REPORT_NOTHING_LOOKED_UP,),
+              captured: capturedAroundPants(REPORT_NOTHING_LOOKED_UP,),
             },),
           },
           edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
@@ -722,14 +730,14 @@ await describe({
          Everything the owner was told.
          */
         const told = toldOf(night,);
-        // The one event of a night with no network, which mise's own lines kept this reading from reaching.
+        // The one event of a night with no network, which Pants's own lines kept this reading from reaching.
         expect(told,).toContain('no tool is named as held here',);
         expect(told,).not.toContain('could not read',);
         expect(callsOf(night,),).toEqual([],);
       },
     },),
     it({
-      name: 'still names whole a line that is neither the update\'s nor mise\'s',
+      name: 'still names whole a line that is neither the update\'s nor Pants\'s',
       fn: async () => {
         /**
          A line no command of this night printed, at the end of the report the command printed.
@@ -740,7 +748,7 @@ await describe({
           answers: {
             [UPDATE]: updateAnswer({
               report,
-              captured: capturedAroundMise(report,),
+              captured: capturedAroundPants(report,),
             },),
           },
           edits: { [UPDATE]: { 'chromapm.lock.json': LOCK_AFTER, }, },
@@ -751,7 +759,7 @@ await describe({
          What the group says it held apart.
          */
         const [held,] = repositoryGroupOf(result.reports,).heldTools;
-        // The invented line alone: mise's own two lines are no lines of the report, and the held tool is still read.
+        // The invented line alone: Pants's own lifecycle lines are no lines of the report, and the held tool is still read.
         expect(held?.unread,).toEqual([invented,],);
         expect(held?.tools.map((tool,) => tool.id,),).toEqual(['node',],);
         /**
@@ -762,6 +770,6 @@ await describe({
         expect(told,).toContain(`  ${invented}`,);
       },
     },),
-    //endregion The lines mise writes around the report
+    //endregion The lines Pants writes around the report
   ],
 },);

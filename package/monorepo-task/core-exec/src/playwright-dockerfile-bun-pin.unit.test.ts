@@ -221,8 +221,8 @@ function withDoubledArgumentLine(argument: string,): string {
  Runs the program in a folder of its own, as the mise task runs it, and reports what it left.
 
  The folder holds the files the case gives and is removed before this returns, so a case leaks nothing and no two cases
- share a folder. `MISE_MONOREPO_ROOT` is the variable mise sets for the nightly run, and it names the folder, so the
- program reads and writes the case's files and never the checkout's.
+ share a folder. The program runs with the case folder as its working directory, so it reads and writes the case's files and
+ never the checkout's.
 
  @param files - the files the folder starts with, named as the program reads them
 
@@ -251,7 +251,7 @@ async function runProgramInFolder({
   const run = spawnSync(process.execPath, [cliPath,], {
     cwd: folder.path,
     encoding: 'utf8',
-    env: { ...process.env, MISE_MONOREPO_ROOT: folder.path, },
+    env: { ...process.env, },
     timeout: 60_000,
   },);
   return {
@@ -453,7 +453,7 @@ await describe({
       name: 'the daily update\'s plan for the bun pin',
       children: [
         it({
-          name: `runs \`mise run ${PIN_TASK}\`, which \`mise.toml\` declares and which starts ${CLI_NAME}`,
+          name: `runs \`pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-bun-pin\`, starting ${CLI_NAME}`,
           fn: async function hasATaskTheUpdateStarts() {
             expect(miseToml,).toContain(`[tasks."${PIN_TASK}"]`,);
             expect(miseToml,)
@@ -487,7 +487,7 @@ await describe({
             if (lockGroup === undefined) return;
             const updateSteps = lockGroup.steps.filter(function updatesTheLock(step,) {
               return step.commands.some(function isTheUpdate(command,) {
-                return command.argv.includes('chromapm:update',);
+                return command.argv.includes('//:chromapm.update',);
               },);
             },);
             expect(updateSteps,).toHaveLength(1,);
@@ -495,7 +495,7 @@ await describe({
             if (step === undefined) return;
             expect(
               step.commands.some(function writesThePin(command,) {
-                return command.argv.includes(PIN_TASK,);
+                return command.argv.includes('//:chromapm.playwright-dockerfile-bun-pin',);
               },),
             ).toBe(true,);
             expect(selects({ selector: step.touches, repositoryPath: DOCKERFILE_NAME, },),).toBe(true,);

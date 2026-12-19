@@ -12,6 +12,7 @@ import {
   NOTHING_FOUND,
   present,
 } from './ci-push-checks-types.ts';
+import { pantsCommandLineOf, } from './pants-task-invocation.ts';
 
 //region Constants
 
@@ -250,11 +251,11 @@ export function pluginBuildTaskOf({ plugin, }: { readonly plugin: string; },): s
  @example
  ```ts
  pluginBuildCommandOf({ plugin: 'package/claude-code-plugin/guardrail' });
- // 'mise run //package/claude-code-plugin/guardrail:build'
+ // 'pants --no-pantsd export-codegen //package/claude-code-plugin/guardrail:build'
  ```
  */
 export function pluginBuildCommandOf({ plugin, }: { readonly plugin: string; },): string {
-  return `mise run ${pluginBuildTaskOf({ plugin, },)}`;
+  return pantsCommandLineOf({ task: pluginBuildTaskOf({ plugin, },), },);
 }
 
 //endregion Finding every committed build

@@ -280,7 +280,6 @@ async function runProgramInFolder({
     stdio: ['ignore', 'pipe', 'pipe',],
     env: {
       ...process.env,
-      MISE_MONOREPO_ROOT: folder.path,
       [REGISTRY_URL_VARIABLE]: registryUrl,
     },
   },);
@@ -533,7 +532,7 @@ await describe({
       name: 'the daily update\'s plan for the Playwright image pin',
       children: [
         it({
-          name: `declares \`mise run ${IMAGE_PIN_TASK}\` in \`mise.toml\`, starting ${CLI_NAME}`,
+          name: `runs \`pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin\`, starting ${CLI_NAME}`,
           fn: async function hasATaskTheUpdateStarts() {
             expect(miseToml,).toContain(`[tasks."${IMAGE_PIN_TASK}"]`,);
             expect(miseToml,)
@@ -561,7 +560,7 @@ await describe({
               },);
             },);
             const pin = commands.find(function isTheImagePin(command,) {
-              return command.label === `mise run ${IMAGE_PIN_TASK}`;
+              return command.label === 'pants --no-pantsd export-codegen //:chromapm.playwright-dockerfile-image-pin';
             },);
             expect(pin,).toBeDefined();
             if (pin === undefined) return;
@@ -571,7 +570,7 @@ await describe({
              */
             const at = commands.indexOf(pin,);
             expect(at,).toBeGreaterThan(commands.findIndex(function isTheLockUpdate(command,) {
-              return command.label === 'mise run deps:update';
+              return command.label === 'pants --no-pantsd export-codegen //:deps.update';
             },),);
           },
         },),

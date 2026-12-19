@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 
 /**
- Command-line entry of `mise run chromapm:update:daily:status`: says whether the daily update's timer is enabled and
+ Command-line entry of `pants --no-pantsd export-codegen //:chromapm.update.daily.status`: says whether the daily update's
+ timer is enabled and
  running, whether a daily update moved the toolchain lock inside the period the timer allows, and whether the service's
  last run failed, and says nothing when all of that holds. `--repository <path>` names the checkout whose history is
  read; the default is the current directory, and a linked worktree is read through its main checkout.
@@ -11,7 +12,7 @@
 
  @example
  ```bash
- mise run chromapm:update:daily:status
+ pants --no-pantsd export-codegen //:chromapm.update.daily.status
  ```
  */
 

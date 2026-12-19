@@ -45,7 +45,7 @@ const FALLBACK_PACKAGE = 'package/fixture/fallback';
 /**
  The default owned package configuration: a `test` task declared as a table header.
  */
-const DEFAULT_OWNED_MISE_TOML = '[tasks.test]\nrun = "node owned-suite.ts"\n';
+const DEFAULT_OWNED_TASK_FILE = '[tasks.test]\nrun = "node owned-suite.ts"\n';
 
 /**
  The real repository's TOML reader source, made reachable under the disposable monorepo root.
@@ -107,7 +107,7 @@ if (${JSON.stringify(fails,)}) { throw new Error(${JSON.stringify(`fixture ${nam
 async function writePackages({
   root,
   ownedTestFails,
-  ownedMiseToml = DEFAULT_OWNED_MISE_TOML,
+  ownedMiseToml = DEFAULT_OWNED_TASK_FILE,
 }: {
   readonly root: string;
   readonly ownedTestFails: boolean;
@@ -213,7 +213,7 @@ async function writePackages({
 export async function runRootTestAggregateFixture({
   browserFails = false,
   ownedTestFails = false,
-  ownedMiseToml = DEFAULT_OWNED_MISE_TOML,
+  ownedMiseToml = DEFAULT_OWNED_TASK_FILE,
   task = 'test',
 }: RootTestAggregateFixture,): Promise<RootTestAggregateResult> {
   /**

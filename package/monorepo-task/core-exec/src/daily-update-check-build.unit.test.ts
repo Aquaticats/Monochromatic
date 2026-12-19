@@ -150,7 +150,7 @@ function taskCommandLine({
   readonly packageDirectory: string;
   readonly task: string;
 },): string {
-  return `mise run //${packageDirectory}:${task}`;
+  return `pants --no-pantsd export-codegen //${packageDirectory}:${task.replaceAll(':', '.')}`;
 }
 
 /**
@@ -162,7 +162,7 @@ function taskCommandLine({
 
  @example
  ```ts
- reproduceCommands('```sh\nmise run //package/a/b:build\n```',); // ['mise run //package/a/b:build']
+ reproduceCommands('```sh\npants --no-pantsd export-codegen //package/a/b:build\n```',); // ['pants --no-pantsd export-codegen //package/a/b:build']
  ```
  */
 function reproduceCommands(body: string,): readonly string[] {
@@ -290,7 +290,7 @@ const SOURCE_ONLY_SOURCES: PackageSources = {
  */
 const PACKAGE_TASKS: Readonly<Record<string, string>> = {
   '//package/a/b:build': "runWorkspaceNode('package/a/b', 'build', [])",
-  '//package/a/b:test': 'mise run build && mise run test:unit',
+  '//package/a/b:test': "runWorkspaceNode('package/a/b', 'test', [])",
   '//package/c/d:build': "runWorkspaceNode('package/c/d', 'build', [])",
 };
 
@@ -300,7 +300,7 @@ const PACKAGE_TASKS: Readonly<Record<string, string>> = {
  */
 const PACKAGE_TASKS_WITH_COMBINED: Readonly<Record<string, string>> = {
   ...PACKAGE_TASKS,
-  [`//package/a/b:${COMBINED_TASK_NAME}`]: 'mise run build && mise run lint:types',
+  [`//package/a/b:${COMBINED_TASK_NAME}`]: "runWorkspaceNode('package/a/b', 'buildAndLint', [])",
 };
 
 /**
@@ -431,10 +431,14 @@ await describe({
           fn: async () => {
             expect(buildTaskOf({
               package: 'package/a/b',
-              commands: new Map([
-                ['//package/a/b:build', 'x',],
-                ['//package/a/b:build:js', 'x',],
-                ['//package/a/b:test', 'mise run build:js && mise run test:unit',],
+              tasks: new Map([
+                ['//package/a/b:build', { name: '//package/a/b:build', command: 'x', dependencies: [], },],
+                ['//package/a/b:build:js', { name: '//package/a/b:build:js', command: 'x', dependencies: [], },],
+                ['//package/a/b:test', {
+                  name: '//package/a/b:test',
+                  command: '',
+                  dependencies: ['//package/a/b:build:js',],
+                },],
               ],),
             },),).toBe('build:js',);
           },
@@ -444,11 +448,19 @@ await describe({
           fn: async () => {
             expect(buildTaskOf({
               package: 'package/a/b',
-              commands: new Map([['//package/a/b:build', 'x',],],),
+              tasks: new Map([
+                ['//package/a/b:build', { name: '//package/a/b:build', command: 'x', dependencies: [], },],
+              ],),
             },),).toBe('build',);
             expect(buildTaskOf({
               package: 'package/c/d',
-              commands: new Map([['//package/c/d:test', 'mise run test:unit',],],),
+              tasks: new Map([
+                ['//package/c/d:test', {
+                  name: '//package/c/d:test',
+                  command: '',
+                  dependencies: [],
+                },],
+              ],),
             },),).toBe(NO_BUILD_TASK,);
           },
         },),
@@ -515,7 +527,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -524,10 +536,10 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(ran.map((entry,) => entry.command,),).toEqual([
-              'mise run //package/a/b:build',
-              'mise run //package/a/b:lint:types',
-              'mise run //package/a/b:build',
-              'mise run //package/a/b:lint:types',
+              'pants --no-pantsd export-codegen //package/a/b:build',
+              'pants --no-pantsd export-codegen //package/a/b:lint.types',
+              'pants --no-pantsd export-codegen //package/a/b:build',
+              'pants --no-pantsd export-codegen //package/a/b:lint.types',
             ],);
             // The build is given the check's own bound in both passes; the check then gets what is left of it.
             expect(ran[0]?.timeoutMs,).toBe(TYPESCRIPT_CHECK_TIMEOUT_MS,);
@@ -579,8 +591,8 @@ await describe({
             expect(result.status,).toBe('build-failed',);
             expect(result.build?.outcome,).toBe('failed',);
             // The type check never ran behind the failed build.
-            expect(ran.map((entry,) => entry.command,),).toEqual(['mise run //package/a/b:build',],);
-            expect(journal,).toContain('the build failed in 1 s: mise run //package/a/b:build (TS5083)',);
+            expect(ran.map((entry,) => entry.command,),).toEqual(['pants --no-pantsd export-codegen //package/a/b:build',],);
+            expect(journal,).toContain('the build failed in 1 s: pants --no-pantsd export-codegen //package/a/b:build (TS5083)',);
             expect(result.firstError?.excerpt,).toBe(buildOutput,);
             // Read against a passing first pass, the failure is the build's, in its own words.
             const [comparison,] = compareChecks({
@@ -614,7 +626,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...SOURCE_ONLY_PACKAGE, },
               checks: { '//package/c/d:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -623,8 +635,8 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(ran.map((entry,) => entry.command,),).toEqual([
-              'mise run //package/c/d:lint:types',
-              'mise run //package/c/d:lint:types',
+              'pants --no-pantsd export-codegen //package/c/d:lint.types',
+              'pants --no-pantsd export-codegen //package/c/d:lint.types',
             ],);
             expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
           },
@@ -660,7 +672,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS_WITH_COMBINED,
-              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -766,7 +778,7 @@ await describe({
               tracked: { 'chromapm.lock.json': LOCK_BEFORE, ...BUILT_READING_PACKAGE, },
               checks: { '//package/a/b:lint:types': { before: PASSES, after: PASSES, }, },
               commands: PACKAGE_TASKS,
-              edits: { 'mise run chromapm:update': MOVES_THE_LOCK, },
+              edits: { 'pants --no-pantsd export-codegen //:chromapm.update': MOVES_THE_LOCK, },
               runCheck: checkOverStandIn(runCommand,),
             },);
             const result = await runUpdateWithChecks({
@@ -775,10 +787,10 @@ await describe({
               groups: dailyUpdateGroups({ globalLockPath: FIXTURE_GLOBAL_LOCK, },),
             },);
             expect(ran.map((entry,) => entry.command,),).toEqual([
-              'mise run //package/a/b:build',
-              'mise run //package/a/b:lint:types',
-              'mise run //package/a/b:build',
-              'mise run //package/a/b:lint:types',
+              'pants --no-pantsd export-codegen //package/a/b:build',
+              'pants --no-pantsd export-codegen //package/a/b:lint.types',
+              'pants --no-pantsd export-codegen //package/a/b:build',
+              'pants --no-pantsd export-codegen //package/a/b:lint.types',
             ],);
             expect(result.checks.comparisons.map((entry,) => entry.verdict,),).toEqual(['still-green',],);
           },
@@ -815,7 +827,7 @@ await describe({
               environment: {},
               runCommand,
             },);
-            expect(ran.map((entry,) => entry.command,),).toEqual(['mise run //package/g/h:lint:clippy',],);
+            expect(ran.map((entry,) => entry.command,),).toEqual(['pants --no-pantsd export-codegen //package/g/h:lint.clippy',],);
           },
         },),
       ],

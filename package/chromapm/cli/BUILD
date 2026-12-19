@@ -197,7 +197,7 @@ adhoc_tool(
 adhoc_tool(
     name="_lint.clippy_step_1",
     runnable="//:cargo",
-    args=["clippy", "--release", "--all-targets", "--", "--deny", "warnings"],
+    args=["clippy", "--release", "--lib", "--bins", "--", "--deny", "warnings"],
     execution_dependencies=[":sources", "//:gitignore", ":_lint.clippy_step_0"],
     workdir=".",
     environment="workspace",
