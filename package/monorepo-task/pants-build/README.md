@@ -738,6 +738,44 @@ and its new package manifest declares podman for `build` and `smoke` with
 workspace and session scope.
 Neither package needed a comparison mask.
 
+The configuration and catalog packages are recorded as follows.
+`package/config/opensnitch-ebpf-module-rebuild` is committed:
+its 12-task comparison matched with 0 mismatched before the merge,
+and its targeted rerun of `buildAndTest`,
+`test:unit` and `control:container`
+matched 3 compared with 0 mismatched after it.
+`buildAndTest` and `test:unit` exit 1 in both arms because the fixture refuses
+the Beam guest's root user,
+and `control:container` exits 0 in both arms.
+`package/dependency-catalog/cli-tighten.matrix` is committed:
+its 6-task comparison matched with 0 mismatched before the merge,
+and `test:matrix` matched 1 compared with 0 mismatched after it,
+exiting 1 in both arms because the `/repo` container has no shared pnpm store
+mount and resolves no `nano-spawn`.
+`package/env-local-json/core` is committed:
+its 14-task comparison matched with 0 mismatched after the merge,
+with `watch:build*` timing out in both arms and `test:container` exiting 1 in
+both arms;
+`test:unit` and `buildAndTest` exit 0 in both arms after the no-output fixture
+control stopped depending on a shell loop finishing inside its 500 ms window.
+`package/config/pnpr` stays on `task-run` with its declarations and no committed
+`BUILD`:
+its 14 normal tasks matched with 0 mismatched and its four manual tasks
+were skipped;
+its `--probe` comparison had all 4 manual tasks probed and mismatched.
+`publish`,
+`publish:dry-run` and `build:image` each had 2 probe differences
+(`start:image` had 4):
+the task-run arm wraps commands in `bash -c ... task-run`
+or an inline script where Pants runs the command directly,
+and the arms differ in runner and ambient environment names including `PATH`,
+`MISE_*`,
+`TASK_*`,
+`_PANTS_*` and `__PANTS_*`.
+It waits on a comparison that probes only the selected task's command and
+variables,
+or a generator that matches task-run's command and environment shape.
+
 The packages cut over by the application container step are committed too:
 `package/ide/app`,
 `package/music-player/desktop-app`,
@@ -809,16 +847,14 @@ Oxlint plugin and pnpm override packages left
 on `task-run` are:
 
 - `package/config/pnpr`:
-  `check:config` and `publish:dry-run` read every workspace package manifest,
-  and `build:image` and `start:image` start podman containers.
+  its 14 normal tasks matched with 0 mismatched and its four manual tasks were
+  skipped;
+  its `--probe` comparison had all 4 manual tasks probed and mismatched
+  in command shape and runner and ambient environment names.
 - `package/config/tofu`:
   `test:hosts-resolver:network` writes `src/cache_resolved_hosts.json`,
   a gitignored cache of live DNS answers whose contents differ between the two
   compared copies.
-- `package/dependency-catalog/cli-tighten.matrix`:
-  `test:unit` checks a file of the sibling `cli-tighten` package under the
-  `/repo` container mount path,
-  and `test:matrix` starts podman containers and needs network.
 
 The other wave 2 apps,
 forks and remaining TypeScript packages stay on
@@ -1428,7 +1464,8 @@ the test harness and edit libraries round of 2026-12-18,
 the Android packages round of 2026-12-19,
 the container fuzz batch round of 2026-12-18,
 the development servers and subagent driver round of 2026-12-19,
-the rented-machine batch round of 2026-12-19
-and the defined-environment probe round of 2026-12-19;
+the rented-machine batch round of 2026-12-19,
+the defined-environment probe round of 2026-12-19
+and the configuration and catalog batch round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.
