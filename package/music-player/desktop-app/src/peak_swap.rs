@@ -413,7 +413,7 @@ pub(crate) fn cached_track_decision(
     path: &Path,
     cache: &CacheHandle,
 ) -> Option<Decision> {
-    return cache.get(peakcache::fingerprint(path)?);
+    return cache.get_path(path);
 }
 
 /// What:
@@ -597,18 +597,8 @@ fn measure_and_store_gain(
     // ```ts
     // if (fingerprint) { ... }
     // ```
-    if let Some(key) = fingerprint {
-        // What:     `cache.upsert(key, decision);`. Fire-and-forget the decision to the cache
-        //           actor, which commits it durably (a probe estimate here; warming may later
-        //           upgrade it to exact).
-        // Why:      Warm the cache even if this result later becomes stale for playback; the
-        //           current-track worker must not block on persistence.
-        //
-        // In TS you'd write (pseudocode):
-        // ```ts
-        // cache.upsert(key, decision);
-        // ```
-        cache.upsert(key, decision);
+    if fingerprint.is_some() {
+        cache.upsert_path(path, decision);
     }
     // What:     `Some(decision)`. Tail expression returns the decision, which carries
     //           the gain as well as its path measure.

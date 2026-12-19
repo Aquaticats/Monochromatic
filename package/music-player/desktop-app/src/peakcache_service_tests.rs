@@ -1,117 +1,89 @@
-// What:     Unit tests for `peakcache_service.rs`, pulled in by
-//           `#[cfg(test)] #[path = "peakcache_service_tests.rs"] mod tests;` at the bottom of that file.
-//           `use super::*` reaches the actor's private items because this module is its child.
-// Why:      The write drain decides how many rows share one commit; it is tested here without a database.
+//! Integration tests for the encrypted desktop peak-cache actor.
 
 use super::*;
 use truepeak_core::DecisionKind;
 
-fn put(fingerprint: u64) -> Write {
-    let decision = Decision {
-        gain: 0.5,
+fn sample_decision(gain: f32) -> Decision {
+    return Decision {
+        gain,
         kind: DecisionKind::FullScanExact,
-        measured_peak: 1.2,
+        measured_peak: 0.9,
         duration_secs: 200.0,
     };
-    return Write::Put(Upsert {
-        fingerprint,
-        decision,
-    });
 }
 
-fn keys(batch: &[Upsert]) -> Vec<u64> {
-    return batch
-        .iter()
-        .map(|upsert| return upsert.fingerprint)
-        .collect();
-}
-
-// A lone write with nothing queued behind it is a batch of one: the drain never waits for more.
-#[test]
-fn a_lone_write_is_a_batch_of_one() {
-    let mut queue = VecDeque::new();
-    let batch = drain_writes(put(7), &mut queue);
-    assert_eq!(keys(&batch), vec![7]);
-}
-
-// Writes already queued join the batch in arrival order, after the one just received.
-#[test]
-fn queued_writes_join_the_batch_in_order() {
-    let mut queue = VecDeque::new();
-    for key in 2..=5 {
-        queue.push_back(put(key));
-    }
-    let batch = drain_writes(put(1), &mut queue);
-    assert_eq!(keys(&batch), vec![1, 2, 3, 4, 5]);
-    assert!(queue.is_empty(), "the drain should leave the queue empty");
-}
-
-// A backlog larger than the limit is split: the first batch stops at the limit and the rest stays queued.
-#[test]
-fn a_backlog_is_cut_at_the_batch_limit() {
-    let mut queue = VecDeque::new();
-    let backlog = u64::try_from(WRITE_BATCH_LIMIT).expect("limit fits u64") + 10;
-    for key in 1..=backlog {
-        queue.push_back(put(key));
-    }
-    let first = queue
-        .pop_front()
-        .expect("positive control: the backlog is queued");
-    let batch = drain_writes(first, &mut queue);
-    assert_eq!(batch.len(), WRITE_BATCH_LIMIT);
-    assert_eq!(
-        batch.first().map(|upsert| return upsert.fingerprint),
-        Some(1)
-    );
-    let next = queue
-        .pop_front()
-        .expect("the rows past the limit should stay queued");
-    let rest = drain_writes(next, &mut queue);
-    assert_eq!(rest.len(), 10);
-    assert_eq!(
-        rest.last().map(|upsert| return upsert.fingerprint),
-        Some(backlog)
-    );
-}
-
-// A real actor over a real database file: more writes than one batch holds all become visible,
-// and the exact-decision snapshot a read returns matches what was sent.
-#[test]
-fn the_actor_stores_a_backlog_larger_than_one_batch() {
-    let rows = u64::try_from(WRITE_BATCH_LIMIT).expect("limit fits u64") * 2 + 37;
+fn temp_dir(label: &str) -> PathBuf {
     let nanos = std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .expect("clock is after the epoch")
         .as_nanos();
-    let dir = crate::test_scratch::scratch_root().join(format!("mp_peakcache_batch_{nanos}"));
-    std::fs::create_dir_all(&dir).expect("scratch dir should be created");
-    let (read_tx, write_tx) = spawn(Some(dir.join("decisions.db")));
-    for fingerprint in 1..=rows {
-        assert!(
-            write_tx.send(put(fingerprint)),
-            "the actor should accept a write"
-        );
+    let dir = crate::test_scratch::scratch_root().join(format!("mp_peakcache_{label}_{nanos}"));
+    std::fs::create_dir_all(&dir).expect("scratch dir created");
+    return dir;
+}
+
+#[test]
+fn actor_stores_and_reads_decisions_by_path_without_decisions_db() {
+    let dir = temp_dir("actor");
+    let cache_dir = dir.join("peak-cache");
+    let mut tracks: Vec<PathBuf> = Vec::new();
+    for idx in 0..10_u32 {
+        let track = dir.join(format!("track_{idx:02}.flac"));
+        std::fs::write(&track, format!("audio-{idx}-payload")).expect("track written");
+        tracks.push(track);
     }
-    let mut seen = HashSet::new();
-    for _ in 0..20_000 {
-        let (reply, answer) = std::sync::mpsc::sync_channel(1);
-        assert!(
-            read_tx.send(Read::Known {
-                reply
-            }),
-            "the actor should accept a read"
-        );
-        seen = answer
-            .recv()
-            .expect("the actor should answer a snapshot read");
-        if u64::try_from(seen.len()).expect("length fits u64") == rows {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(1));
+    let (read_tx, write_tx) = spawn(Some(cache_dir.clone()), false, Some([0x5A_u8; 32]));
+    for (idx, track) in tracks.iter().enumerate() {
+        assert!(write_tx.send(Write::PutPath(Upsert {
+            path: track.clone(),
+            decision: sample_decision(0.5 + (idx as f32) * 0.01),
+        })));
     }
-    let expected: HashSet<u64> = (1..=rows).collect();
-    assert_eq!(seen, expected);
+    let (flush_tx, flush_rx) = std::sync::mpsc::sync_channel(1);
+    assert!(read_tx.send(Read::Flush {
+        reply: flush_tx,
+    }));
+    flush_rx.recv().expect("flush answered");
+
+    let (known_tx, known_rx) = std::sync::mpsc::sync_channel(1);
+    assert!(read_tx.send(Read::KnownPaths {
+        paths: tracks.clone(),
+        reply: known_tx,
+    }));
+    let known = known_rx.recv().expect("known paths answered");
+    assert_eq!(known.len(), tracks.len());
+
+    let (get_tx, get_rx) = std::sync::mpsc::sync_channel(1);
+    assert!(read_tx.send(Read::GetPath {
+        path: tracks[0].clone(),
+        reply: get_tx,
+    }));
+    let found = get_rx.recv().expect("get answered");
+    assert_eq!(found, Some(sample_decision(0.5)));
+    assert!(!dir.join("decisions.db").exists());
+    assert!(cache_dir.join("gen-0000000000000001").exists());
     drop(read_tx);
     drop(write_tx);
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn cleanup_legacy_plain_caches_removes_decisions_and_peaks_files() {
+    let dir = temp_dir("cleanup");
+    let legacy = [
+        "decisions.db",
+        "decisions.db-wal",
+        "decisions.db-shm",
+        "peaks.db",
+        "peaks.db-wal",
+        "peaks.db-shm",
+    ];
+    for name in legacy {
+        std::fs::write(dir.join(name), b"legacy").expect("legacy file written");
+    }
+    super::super::cleanup_legacy_plain_caches(&dir);
+    for name in legacy {
+        assert!(!dir.join(name).exists(), "{name} should be removed");
+    }
     let _ = std::fs::remove_dir_all(&dir);
 }
