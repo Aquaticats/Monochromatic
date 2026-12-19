@@ -3,6 +3,8 @@
  filesystem supports copy-on-write, falling back to a byte copy otherwise.
  */
 
+/* oxlint-disable no-restricted-syntax/no-nullish-union -- scoped suppression justified in README.md */
+
 import { constants, } from 'node:fs';
 import {
   mkdir,
@@ -127,7 +129,7 @@ await describe({
   name: '',
   children: [
     describe({
-      name: 'createFreshCopy',
+      name: createFreshCopy.name,
       children: [
         it({
           name: 'copies regular files with COPYFILE_FICLONE',
@@ -141,36 +143,40 @@ await describe({
               copyFile: (source: string, destination: string, mode?: number,) => Promise<void>;
             };
             const originalCopyFile = fsPromises.copyFile;
-            const modes: (number | undefined)[] = [];
+            const copyUsedCloneFlag: boolean[] = [];
             fsPromises.copyFile = async function recordCopyMode(
               source: string,
               destination: string,
               mode?: number,
             ): Promise<void> {
               if (source === fixture.outputPath) {
-                modes.push(mode,);
+                copyUsedCloneFlag.push(mode === constants.COPYFILE_FICLONE,);
               }
               await originalCopyFile(source, destination, mode,);
             };
             syncBuiltinESMExports();
-            try {
-              await createFreshCopy({
-                sourceRoot: fixture.root,
-                destRoot,
-                packagePaths: ['package/demo/ts',],
-              },);
-              const copied = await readFile(
-                join(destRoot, 'package/demo/ts/dist/copied.txt',),
-                'utf8',
-              );
-              expect(copied,).toBe('prebuilt\n',);
-              expect(modes,).toEqual([constants.COPYFILE_FICLONE,],);
-            }
-            finally {
-              await removeFreshCopy({ destRoot, },);
-              fsPromises.copyFile = originalCopyFile;
-              syncBuiltinESMExports();
-            }
+            await using restoreCopyFile = {
+              [Symbol.asyncDispose]: async function restore(): Promise<void> {
+                fsPromises.copyFile = originalCopyFile;
+                syncBuiltinESMExports();
+              },
+            };
+            await using removeCopy = {
+              [Symbol.asyncDispose]: async function remove(): Promise<void> {
+                await removeFreshCopy({ destRoot, },);
+              },
+            };
+            await createFreshCopy({
+              sourceRoot: fixture.root,
+              destRoot,
+              packagePaths: ['package/demo/ts',],
+            },);
+            const copied = await readFile(
+              join(destRoot, 'package/demo/ts/dist/copied.txt',),
+              'utf8',
+            );
+            expect(copied,).toBe('prebuilt\n',);
+            expect(copyUsedCloneFlag,).toEqual([true,],);
           },
         },),
       ],

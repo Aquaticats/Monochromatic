@@ -2127,6 +2127,25 @@ async function copyNodeModules({
 }
 
 /**
+ Read a path's metadata, answering null when the path does not exist.
+
+ @param path - filesystem path
+
+ @returns metadata, or null when the path is absent
+ */
+async function lstatWhenPresent(path: string,): Promise<Stats | null> {
+  try {
+    return await lstat(path,);
+  }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+      return null;
+    }
+    throw error;
+  }
+}
+
+/**
  List the build output folders the requested packages have in the source checkout.
 
  @param sourceRoot - source checkout root
@@ -2158,18 +2177,12 @@ async function buildOutputDirectories({
       /**
        metadata value computed for this task.
        */
-      let metadata: Stats;
-      try {
-        metadata = await lstat(join(
-          sourceRoot,
-          relativePath,
-        ),);
-      }
-      catch (error) {
-        if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-          continue;
-        }
-        throw error;
+      const metadata = await lstatWhenPresent(join(
+        sourceRoot,
+        relativePath,
+      ),);
+      if (metadata === null) {
+        continue;
       }
       if (metadata.isDirectory() || metadata.isSymbolicLink()) {
         found.push(relativePath,);
@@ -3092,7 +3105,10 @@ function buildOutputPackagePathsFor({
   /**
    knownPackages value computed for this task.
    */
-  const knownPackages = new Set(generation.packageInfo.keys(),);
+  const knownPackages = new Set(
+    generation.packageInfo
+      .keys(),
+  );
   for (const selected of selectedTasks) {
     /**
      planText value computed for this task.
@@ -3102,8 +3118,8 @@ function buildOutputPackagePathsFor({
       /**
        candidate value computed for this task.
        */
-      const candidate = match[0];
-      if (knownPackages.has(candidate,)) {
+      const [candidate,] = match;
+      if ((candidate !== undefined) && knownPackages.has(candidate,)) {
         packages.add(candidate,);
       }
     }
@@ -3120,9 +3136,12 @@ function buildOutputPackagePathsFor({
     if (current === undefined) {
       continue;
     }
-    for (const dependency of generation.packageInfo.get(current,)
-      ?.workspaceDeps
-      ?? []) {
+    /**
+     package metadata for the current package.
+     */
+    const info = generation.packageInfo
+      .get(current,);
+    for (const dependency of info?.workspaceDeps ?? []) {
       if (packages.has(dependency,)) {
         continue;
       }
