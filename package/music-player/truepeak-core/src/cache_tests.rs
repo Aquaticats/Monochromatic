@@ -41,39 +41,31 @@ fn exact(gain: f32) -> Decision {
 }
 
 // A stored decision reads back unchanged for a matching key.
-#[tokio::test]
-async fn round_trips_a_decision() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn round_trips_a_decision() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &probe(0.8))
-        .await
         .expect("probe decision should be cached");
 
     let hit = cache
         .get(42, identity())
-        .await
         .expect("cached decision should be read")
         .expect("matching decision should exist");
     assert_eq!(hit, probe(0.8));
 }
 
 // A missing fingerprint, or a mismatched identity, is a miss.
-#[tokio::test]
-async fn misses_on_absent_or_mismatched_key() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn misses_on_absent_or_mismatched_key() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &probe(0.8))
-        .await
         .expect("probe decision should be cached");
 
     assert!(
         cache
             .get(99, identity())
-            .await
             .expect("absent decision lookup should succeed")
             .is_none()
     );
@@ -84,30 +76,24 @@ async fn misses_on_absent_or_mismatched_key() {
     assert!(
         cache
             .get(42, other)
-            .await
             .expect("mismatched decision lookup should succeed")
             .is_none()
     );
 }
 
 // A probe estimate must not overwrite an exact decision for the same key.
-#[tokio::test]
-async fn exact_is_not_downgraded_by_a_probe() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn exact_is_not_downgraded_by_a_probe() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
     cache
         .put(42, identity(), &probe(0.8))
-        .await
         .expect("lower-precedence write should be handled");
 
     let hit = cache
         .get(42, identity())
-        .await
         .expect("cached decision should be read")
         .expect("exact decision should remain cached");
     assert_eq!(hit.kind, DecisionKind::FullScanExact);
@@ -115,23 +101,18 @@ async fn exact_is_not_downgraded_by_a_probe() {
 }
 
 // An exact decision does upgrade a prior probe estimate.
-#[tokio::test]
-async fn probe_is_upgraded_by_an_exact() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn probe_is_upgraded_by_an_exact() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &probe(0.8))
-        .await
         .expect("probe decision should be cached");
     cache
         .put(42, identity(), &exact(0.5))
-        .await
         .expect("exact decision should replace probe");
 
     let hit = cache
         .get(42, identity())
-        .await
         .expect("cached decision should be read")
         .expect("exact decision should remain cached");
     assert_eq!(hit.kind, DecisionKind::FullScanExact);
@@ -139,18 +120,14 @@ async fn probe_is_upgraded_by_an_exact() {
 }
 
 // The exact-fingerprint snapshot lists only exact rows for this identity, not probes.
-#[tokio::test]
-async fn exact_fingerprints_lists_only_exact_rows() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn exact_fingerprints_lists_only_exact_rows() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(1, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
     cache
         .put(2, identity(), &probe(0.8))
-        .await
         .expect("probe decision should be cached");
     let short = Decision {
         kind: DecisionKind::ShortFullScan,
@@ -158,7 +135,6 @@ async fn exact_fingerprints_lists_only_exact_rows() {
     };
     cache
         .put(3, identity(), &short)
-        .await
         .expect("short full-scan decision should be cached");
     let other = CacheIdentity {
         policy_id: 999,
@@ -166,55 +142,43 @@ async fn exact_fingerprints_lists_only_exact_rows() {
     };
     cache
         .put(4, other, &exact(0.4))
-        .await
         .expect("other-identity decision should be cached");
 
     let listed = cache
         .exact_fingerprints(identity())
-        .await
         .expect("exact fingerprints should be listed");
     assert_eq!(listed, HashSet::from([1_u64, 3]));
 }
 
 // Removing an exact key drops only that row: a positive control proves the row was present first.
-#[tokio::test]
-async fn remove_drops_only_the_named_key() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn remove_drops_only_the_named_key() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(1, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
     cache
         .put(2, identity(), &exact(0.6))
-        .await
         .expect("second exact decision should be cached");
     assert!(
         cache
             .get(1, identity())
-            .await
             .expect("cached decision should be read")
             .is_some(),
         "positive control: the row should exist before removal"
     );
 
-    let removed = cache
-        .remove(1, identity())
-        .await
-        .expect("remove should run");
+    let removed = cache.remove(1, identity()).expect("remove should run");
     assert!(removed, "removing a stored key should report a removed row");
     assert!(
         cache
             .get(1, identity())
-            .await
             .expect("removed decision lookup should succeed")
             .is_none()
     );
     assert!(
         cache
             .get(2, identity())
-            .await
             .expect("neighbour lookup should succeed")
             .is_some(),
         "a different fingerprint must keep its decision"
@@ -222,40 +186,31 @@ async fn remove_drops_only_the_named_key() {
 }
 
 // Removing a key that was never stored reports nothing removed.
-#[tokio::test]
-async fn remove_of_absent_key_reports_false() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn remove_of_absent_key_reports_false() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
 
-    let removed = cache
-        .remove(99, identity())
-        .await
-        .expect("remove should run");
+    let removed = cache.remove(99, identity()).expect("remove should run");
     assert!(!removed, "an absent key should report nothing removed");
 }
 
 // Removal is scoped to the identity: the same fingerprint under another identity survives.
-#[tokio::test]
-async fn remove_is_scoped_to_identity() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn remove_is_scoped_to_identity() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
     let other = CacheIdentity {
         policy_id: 999,
         ..identity()
     };
 
-    let removed = cache.remove(42, other).await.expect("remove should run");
+    let removed = cache.remove(42, other).expect("remove should run");
     assert!(!removed, "a mismatched identity must remove nothing");
     assert!(
         cache
             .get(42, identity())
-            .await
             .expect("original identity lookup should succeed")
             .is_some(),
         "the original identity keeps its row"
@@ -263,27 +218,19 @@ async fn remove_is_scoped_to_identity() {
 }
 
 // After removal the key is empty, so a fresh probe is accepted where an exact row would have blocked it.
-#[tokio::test]
-async fn probe_is_stored_after_an_exact_row_is_removed() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn probe_is_stored_after_an_exact_row_is_removed() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(42, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
-    cache
-        .remove(42, identity())
-        .await
-        .expect("remove should run");
+    cache.remove(42, identity()).expect("remove should run");
     cache
         .put(42, identity(), &probe(0.8))
-        .await
         .expect("probe should be stored into the emptied key");
 
     let hit = cache
         .get(42, identity())
-        .await
         .expect("cached decision should be read")
         .expect("probe should now be the stored decision");
     assert_eq!(hit.kind, DecisionKind::ProbeEstimate);
@@ -297,7 +244,7 @@ fn scratch_db_path(name: &str) -> std::path::PathBuf {
     ));
 }
 
-// Delete the throwaway database and any sibling journal files Turso created.
+// Delete the throwaway database and any sibling journal files SQLite created.
 fn remove_scratch_db(path: &std::path::Path) {
     for suffix in ["", "-wal", "-log", "-shm"] {
         let mut sibling = path.as_os_str().to_owned();
@@ -307,7 +254,7 @@ fn remove_scratch_db(path: &std::path::Path) {
 }
 
 // Insert a row with an explicit schema-version literal, bypassing `put`, as an older build wrote it.
-async fn insert_row_at_version(
+fn insert_row_at_version(
     cache: &DecisionCache,
     fingerprint: i64,
     schema_version: i64,
@@ -317,29 +264,19 @@ async fn insert_row_at_version(
         .execute(
             "INSERT INTO decisions (fingerprint, policy_id, meter_id, decoder_stack_id, schema_version, kind, gain, \
              measured_peak, duration_secs) VALUES (?1, 11, 22, 33, ?2, 2, 0.5, 1.5, 200.0)",
-            (fingerprint, schema_version),
+            params![fingerprint, schema_version],
         )
-        .await
         .expect("row should be inserted");
 }
 
 // Count every row in the table, whatever its version.
-async fn count_rows(cache: &DecisionCache) -> i64 {
-    let mut rows = cache
+fn count_rows(cache: &DecisionCache) -> i64 {
+    return cache
         .conn
-        .query("SELECT COUNT(*) FROM decisions", ())
-        .await
+        .query_row("SELECT COUNT(*) FROM decisions", [], |row| {
+            return row.get(0);
+        })
         .expect("count should run");
-    let row = rows
-        .next()
-        .await
-        .expect("count row should be read")
-        .expect("count always returns one row");
-    return *row
-        .get_value(0)
-        .expect("count column should exist")
-        .as_integer()
-        .expect("count should be an integer");
 }
 
 // The shipped schema version is above the first one, so rows written under the retired gxhash
@@ -357,22 +294,19 @@ fn the_schema_version_moved_past_the_gxhash_rows() {
 // A row left by the gxhash build (schema version written as the literal 1) is a miss for the
 // current identity, and reopening the database deletes it. A current-version row survives the
 // reopen as the positive control, and a newer-version row survives too, so a downgrade is harmless.
-#[tokio::test]
-async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
+#[test]
+fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
     let path = scratch_db_path("legacy-cleanup");
     remove_scratch_db(&path);
     let path_text = path.to_str().expect("temp path should be UTF-8");
-    let cache = DecisionCache::open(path_text)
-        .await
-        .expect("fresh database should open");
-    insert_row_at_version(&cache, 0x1234_5678, 1).await;
+    let cache = DecisionCache::open(path_text).expect("fresh database should open");
+    insert_row_at_version(&cache, 0x1234_5678, 1);
     cache
         .put(0x1234_5678, identity(), &exact(0.7))
-        .await
         .expect("current-version decision should be cached");
-    insert_row_at_version(&cache, 0x9999, i64::from(SCHEMA_VERSION) + 1).await;
+    insert_row_at_version(&cache, 0x9999, i64::from(SCHEMA_VERSION) + 1);
     assert_eq!(
-        count_rows(&cache).await,
+        count_rows(&cache),
         3,
         "positive control: three rows before the reopen"
     );
@@ -383,14 +317,12 @@ async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
     assert!(
         cache
             .get(0x1234_5678, legacy_identity)
-            .await
             .expect("legacy lookup should succeed")
             .is_some(),
         "positive control: the legacy row is readable only under its own version"
     );
     let current = cache
         .get(0x1234_5678, identity())
-        .await
         .expect("current lookup should succeed")
         .expect("the current-version row should be found");
     assert_eq!(
@@ -399,18 +331,15 @@ async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
     );
     drop(cache);
 
-    let reopened = DecisionCache::open(path_text)
-        .await
-        .expect("database should reopen");
+    let reopened = DecisionCache::open(path_text).expect("database should reopen");
     assert_eq!(
-        count_rows(&reopened).await,
+        count_rows(&reopened),
         2,
         "the version 1 row should be deleted on open"
     );
     assert!(
         reopened
             .get(0x1234_5678, legacy_identity)
-            .await
             .expect("legacy lookup after reopen should succeed")
             .is_none(),
         "the legacy row must be gone"
@@ -418,7 +347,6 @@ async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
     assert!(
         reopened
             .get(0x1234_5678, identity())
-            .await
             .expect("current lookup after reopen should succeed")
             .is_some(),
         "the current-version row must survive"
@@ -430,7 +358,6 @@ async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
     assert!(
         reopened
             .get(0x9999, newer)
-            .await
             .expect("newer lookup after reopen should succeed")
             .is_some(),
         "a newer-version row must survive"
@@ -440,26 +367,20 @@ async fn reopen_removes_gxhash_era_rows_and_keeps_current_and_newer_rows() {
 }
 
 // A cache written and reopened under the current version hits: the cleanup does not eat live rows.
-#[tokio::test]
-async fn a_current_row_hits_after_reopen() {
+#[test]
+fn a_current_row_hits_after_reopen() {
     let path = scratch_db_path("reopen-hit");
     remove_scratch_db(&path);
     let path_text = path.to_str().expect("temp path should be UTF-8");
-    let cache = DecisionCache::open(path_text)
-        .await
-        .expect("fresh database should open");
+    let cache = DecisionCache::open(path_text).expect("fresh database should open");
     cache
         .put(77, identity(), &exact(0.5))
-        .await
         .expect("decision should be cached");
     drop(cache);
 
-    let reopened = DecisionCache::open(path_text)
-        .await
-        .expect("database should reopen");
+    let reopened = DecisionCache::open(path_text).expect("database should reopen");
     let hit = reopened
         .get(77, identity())
-        .await
         .expect("lookup should succeed")
         .expect("the decision written before the reopen should hit");
     assert_eq!(hit, exact(0.5));
@@ -500,9 +421,9 @@ fn bench_setting(
 // `normal` does the same after `PRAGMA synchronous = NORMAL`, `batch` stores `CACHE_BENCH_BATCH` rows (default
 // 256) per `put_batch` call, and `batch-normal` combines both.
 // The directory must be on a real disk: on tmpfs an fsync costs nothing and the benchmark measures nothing.
-#[tokio::test]
+#[test]
 #[ignore = "benchmark; run through the bench:cache mise task (CACHE_BENCH_DIR defaults to the build directory; set it to choose another real disk)"]
-async fn bench_cold_write() {
+fn bench_cold_write() {
     let directory = match std::env::var("CACHE_BENCH_DIR") {
         Ok(value) => std::path::PathBuf::from(value),
         Err(_) => crate::test_scratch::scratch_root().join("cache-bench"),
@@ -522,14 +443,11 @@ async fn bench_cold_write() {
     let path = directory.join(format!("bench-{}-{mode}.db", std::process::id()));
     remove_scratch_db(&path);
     let path_text = path.to_str().expect("bench path should be UTF-8");
-    let cache = DecisionCache::open(path_text)
-        .await
-        .expect("bench database should open");
+    let cache = DecisionCache::open(path_text).expect("bench database should open");
     if mode.ends_with("normal") {
         cache
             .conn
-            .execute("PRAGMA synchronous = NORMAL", ())
-            .await
+            .execute_batch("PRAGMA synchronous = NORMAL")
             .expect("synchronous pragma should apply");
     }
     let entries: Vec<(u64, Decision)> = (0..rows)
@@ -540,20 +458,18 @@ async fn bench_cold_write() {
         for chunk in entries.chunks(batch_size) {
             cache
                 .put_batch(identity(), chunk)
-                .await
                 .expect("bench batch should be cached");
         }
     } else {
         for (fingerprint, decision) in &entries {
             cache
                 .put(*fingerprint, identity(), decision)
-                .await
                 .expect("bench decision should be cached");
         }
     }
     let elapsed = started.elapsed();
     assert_eq!(
-        count_rows(&cache).await,
+        count_rows(&cache),
         i64::try_from(rows).expect("row count fits i64")
     );
     println!(
@@ -569,21 +485,17 @@ async fn bench_cold_write() {
 //region put_batch: one transaction for many rows, with the same precedence rule as `put`.
 
 // Every row of a batch reads back unchanged.
-#[tokio::test]
-async fn put_batch_stores_every_row() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn put_batch_stores_every_row() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     let entries: Vec<(u64, Decision)> = (0..50_u64).map(|key| return (key, exact(0.25))).collect();
     cache
         .put_batch(identity(), &entries)
-        .await
         .expect("batch should be cached");
-    assert_eq!(count_rows(&cache).await, 50);
+    assert_eq!(count_rows(&cache), 50);
     for (key, decision) in &entries {
         let hit = cache
             .get(*key, identity())
-            .await
             .expect("lookup should run")
             .expect("every batched row should exist");
         assert_eq!(&hit, decision);
@@ -591,68 +503,57 @@ async fn put_batch_stores_every_row() {
 }
 
 // An empty batch opens no transaction and stores nothing.
-#[tokio::test]
-async fn an_empty_put_batch_is_a_no_op() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn an_empty_put_batch_is_a_no_op() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put_batch(identity(), &[])
-        .await
         .expect("an empty batch should succeed");
-    assert_eq!(count_rows(&cache).await, 0);
+    assert_eq!(count_rows(&cache), 0);
 }
 
 // The never-downgrade rule holds inside a batch, against a stored row and against an earlier row of the same batch.
-#[tokio::test]
-async fn put_batch_never_downgrades_an_exact_row() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn put_batch_never_downgrades_an_exact_row() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     cache
         .put(1, identity(), &exact(0.5))
-        .await
         .expect("exact decision should be cached");
     let entries = vec![(1, probe(0.9)), (2, exact(0.4)), (2, probe(0.9))];
     cache
         .put_batch(identity(), &entries)
-        .await
         .expect("batch should be cached");
-    let stored = cache.get(1, identity()).await.expect("lookup should run");
+    let stored = cache.get(1, identity()).expect("lookup should run");
     assert_eq!(stored, Some(exact(0.5)));
-    let in_batch = cache.get(2, identity()).await.expect("lookup should run");
+    let in_batch = cache.get(2, identity()).expect("lookup should run");
     assert_eq!(in_batch, Some(exact(0.4)));
 }
 
 // A row the table refuses (a NaN gain is stored as NULL, which a NOT NULL column rejects) fails the batch's
 // transaction; the rows around it are still stored one by one, and the call reports how many failed.
-#[tokio::test]
-async fn a_refused_row_does_not_discard_its_neighbours() {
-    let cache = DecisionCache::open(":memory:")
-        .await
-        .expect("in-memory cache should open");
+#[test]
+fn a_refused_row_does_not_discard_its_neighbours() {
+    let cache = DecisionCache::open(":memory:").expect("in-memory cache should open");
     let refused = exact(f32::NAN);
     cache
         .put(99, identity(), &refused)
-        .await
         .expect_err("positive control: a NaN gain is refused on its own");
     let entries = vec![(1, exact(0.1)), (2, refused), (3, exact(0.3))];
     let error = cache
         .put_batch(identity(), &entries)
-        .await
         .expect_err("the refused row should be reported");
     assert!(
         error.message.contains("1 of 3"),
         "unexpected message: {}",
         error.message
     );
-    assert_eq!(count_rows(&cache).await, 2);
+    assert_eq!(count_rows(&cache), 2);
     assert_eq!(
-        cache.get(1, identity()).await.expect("lookup should run"),
+        cache.get(1, identity()).expect("lookup should run"),
         Some(exact(0.1))
     );
     assert_eq!(
-        cache.get(3, identity()).await.expect("lookup should run"),
+        cache.get(3, identity()).expect("lookup should run"),
         Some(exact(0.3))
     );
 }
@@ -668,22 +569,19 @@ const CRASH_BATCH: u64 = 64;
 // onward forever, `CRASH_BATCH` rows per commit, and print the running total after every commit.
 // `CACHE_CRASH_WRITE` is `batch` (one `put_batch` per commit) or `row` (one `put` per row, the control).
 // `CACHE_CRASH_SYNC` is `full` (the default) or `normal` (`PRAGMA synchronous = NORMAL`).
-#[tokio::test]
+#[test]
 #[ignore = "child process of the kill -9 tests; needs the CACHE_CRASH_* variables"]
-async fn crash_writer_child() {
+fn crash_writer_child() {
     let path = bench_setting("CACHE_CRASH_DB", None);
     let mut next: u64 = bench_setting("CACHE_CRASH_START", None)
         .parse()
         .expect("CACHE_CRASH_START should be a whole number");
     let write = bench_setting("CACHE_CRASH_WRITE", Some("batch"));
-    let cache = DecisionCache::open(&path)
-        .await
-        .expect("crash database should open");
+    let cache = DecisionCache::open(&path).expect("crash database should open");
     if bench_setting("CACHE_CRASH_SYNC", Some("full")) == "normal" {
         cache
             .conn
-            .execute("PRAGMA synchronous = NORMAL", ())
-            .await
+            .execute_batch("PRAGMA synchronous = NORMAL")
             .expect("synchronous pragma should apply");
     }
     loop {
@@ -694,13 +592,11 @@ async fn crash_writer_child() {
             for (fingerprint, decision) in &entries {
                 cache
                     .put(*fingerprint, identity(), decision)
-                    .await
                     .expect("crash row should be cached");
             }
         } else {
             cache
                 .put_batch(identity(), &entries)
-                .await
                 .expect("crash batch should be cached");
         }
         next += CRASH_BATCH;
@@ -719,7 +615,7 @@ struct CrashOutcome {
 // Run `cycles` rounds: start the child on the same database file, wait until it has reported a few commits, kill it
 // with SIGKILL (`Child::kill`), then reopen the file and check it is a consistent prefix of the invented keys.
 // Returns what each round found, for the caller's alignment assertion.
-async fn run_crash_cycles(
+fn run_crash_cycles(
     write: &str,
     sync: &str,
     cycles: u32,
@@ -777,31 +673,15 @@ async fn run_crash_cycles(
         child.kill().expect("SIGKILL should reach the child");
         child.wait().expect("the killed child should be reaped");
         drop(lines);
-        let reopened = DecisionCache::open(&path_text)
-            .await
-            .expect("the database should open after kill -9");
-        let mut check = reopened
+        let reopened = DecisionCache::open(&path_text).expect("the database should open after kill -9");
+        let verdict: String = reopened
             .conn
-            .query("PRAGMA integrity_check", ())
-            .await
+            .query_row("PRAGMA integrity_check", [], |row| return row.get(0))
             .expect("integrity check should run");
-        let verdict = check
-            .next()
-            .await
-            .expect("integrity row should be read")
-            .expect("integrity returns a row");
-        assert_eq!(
-            verdict
-                .get_value(0)
-                .expect("integrity cell")
-                .as_text()
-                .map(String::as_str),
-            Some("ok")
-        );
-        let found = u64::try_from(count_rows(&reopened).await).expect("row count is not negative");
+        assert_eq!(verdict, "ok");
+        let found = u64::try_from(count_rows(&reopened)).expect("row count is not negative");
         let present = reopened
             .exact_fingerprints(identity())
-            .await
             .expect("fingerprints should be read");
         assert!(
             found >= reported,
@@ -831,10 +711,10 @@ async fn run_crash_cycles(
 
 // After a kill -9 during batched writes the database opens, passes the integrity check, holds every committed
 // batch, and holds only whole batches: no half-stored batch is visible.
-#[tokio::test]
-async fn batched_writes_survive_kill_nine_with_whole_batches_only() {
+#[test]
+fn batched_writes_survive_kill_nine_with_whole_batches_only() {
     for sync in ["full", "normal"] {
-        for outcome in run_crash_cycles("batch", sync, 4).await {
+        for outcome in run_crash_cycles("batch", sync, 4) {
             assert_eq!(
                 outcome.found % CRASH_BATCH,
                 0,
@@ -848,9 +728,9 @@ async fn batched_writes_survive_kill_nine_with_whole_batches_only() {
 
 // Control for the test above: with one commit per row the same kill leaves a partial batch, which shows the kill
 // lands inside a batch's worth of work and that the alignment check can fail.
-#[tokio::test]
-async fn row_writes_after_kill_nine_leave_partial_batches() {
-    let outcomes = run_crash_cycles("row", "full", 12).await;
+#[test]
+fn row_writes_after_kill_nine_leave_partial_batches() {
+    let outcomes = run_crash_cycles("row", "full", 12);
     assert!(
         outcomes
             .iter()
