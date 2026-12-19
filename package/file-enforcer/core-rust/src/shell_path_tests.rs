@@ -128,7 +128,6 @@ fn shell_path_quotes_hostile_folder_names_for_bash_and_fish() {
         "double\"quote",
         "dollar$sign",
         "back\\slash",
-        "line\nbreak",
         "star*name",
     ];
     for name in names {
@@ -174,32 +173,35 @@ fn shell_path_quotes_hostile_folder_names_for_bash_and_fish() {
 }
 
 #[test]
-fn shell_path_refuses_a_directory_whose_name_holds_a_colon() {
-    let dir = scratch_dir();
-    let relative = "package/a/colon:name/node_modules/.bin";
-    let tool = format!("{relative}/tool");
-    write_files(dir.path(), &[(&tool, "x")]);
-    write_declaration(dir.path(), &[]);
-    let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
-    assert_eq!(code, 1, "{events:?}");
-    assert_eq!(
-        count_code(&events, "path-entry-unrepresentable"),
-        1,
-        "{events:?}"
-    );
-    let finding = events
-        .iter()
-        .find(|event| return event.code == "path-entry-unrepresentable")
-        .expect("the refusal names its code");
-    let expected_path = absolute(dir.path(), relative);
-    assert!(
-        finding.message.contains(&expected_path),
-        "message {:?} names {:?}",
-        finding.message,
-        expected_path
-    );
-    assert!(!dir.path().join(BASH_OUTPUT).exists());
-    assert!(!dir.path().join(FISH_OUTPUT).exists());
+fn shell_path_refuses_names_path_cannot_carry_and_names_them() {
+    let names = ["colon:name", "line\nbreak"];
+    for name in names {
+        let dir = scratch_dir();
+        let relative = format!("package/a/{name}/node_modules/.bin");
+        let tool = format!("{relative}/tool");
+        write_files(dir.path(), &[(&tool, "x")]);
+        write_declaration(dir.path(), &[]);
+        let (code, events) = run_config(dir.path(), config_text(), RunMode::Write);
+        assert_eq!(code, 1, "{name:?}: {events:?}");
+        assert_eq!(
+            count_code(&events, "path-entry-unrepresentable"),
+            1,
+            "{name:?}: {events:?}"
+        );
+        let finding = events
+            .iter()
+            .find(|event| return event.code == "path-entry-unrepresentable")
+            .expect("the refusal names its code");
+        let expected_path = absolute(dir.path(), &relative);
+        assert!(
+            finding.message.contains(&expected_path),
+            "message {:?} names {:?}",
+            finding.message,
+            expected_path
+        );
+        assert!(!dir.path().join(BASH_OUTPUT).exists());
+        assert!(!dir.path().join(FISH_OUTPUT).exists());
+    }
 }
 
 #[test]

@@ -472,6 +472,19 @@ pub mod kind_mode_only;
 pub mod kind_directory_path_list;
 
 /// What:
+///  `kind_shell_path` implements the `shell-path` kind:
+/// one bash file and one fish file that append the checkout's tool directories to PATH.
+/// Why:
+///  Interactive shells source the generated files instead of running `jq` over JSON,
+/// and the rule reads the launcher's declaration so the fixed folders have one owner.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// export class ShellPathRule implements Rule { plan(view: View): RulePlan }
+/// ```
+pub mod kind_shell_path;
+
+/// What:
 ///  `kind_split_lines` implements the `split-lines` kind:
 /// split one UTF-8 text file on line boundaries into byte-bounded files under a directory,
 /// optionally skipping a leading byte prefix already covered elsewhere,
