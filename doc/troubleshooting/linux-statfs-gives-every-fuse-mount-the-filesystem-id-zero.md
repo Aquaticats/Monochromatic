@@ -47,8 +47,7 @@ static void convert_fuse_statfs(struct kstatfs *stbuf, struct fuse_kstatfs *attr
 ```
 
 The manual documents the zero:
-"Fields that are undefined for a particular filesystem are set to 0"
-([`statfs(2)`][statfs-man]).
+"Fields that are undefined for a particular filesystem are set to 0" ([`statfs(2)`][statfs-man]).
 Our package was wrong to treat it as a value.
 
 ## Verification
@@ -84,7 +83,7 @@ Mounts with an ID of their own:
 - `/dev`:
   `3db116a4345652e8`.
 
-A scan of every mount of this computer found no other filesystem type with the ID zero.
+A scan of the mounts this account may read found no other filesystem type with the ID zero.
 
 ## Verified workarounds
 

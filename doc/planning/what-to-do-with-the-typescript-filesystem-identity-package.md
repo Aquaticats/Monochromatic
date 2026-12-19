@@ -31,8 +31,7 @@ Only its own tests and these CI checks:
 
 No other `package.json` names `@monochromatic-dev/fs-id-core`,
 and no source file imports it
-(`git grep -n 'fs-id-core' -- '*package.json' pnpm-lock.yaml`
-prints only the package's own name).
+(`git grep -n 'fs-id-core' -- '*package.json' pnpm-lock.yaml` prints only the package's own name).
 It was written for the Git wrapper,
 which has been Rust since 2026-10-13.
 The wrapper had a Rust copy of its own and dropped it in `681791822ce` (2026-11-01),
@@ -54,12 +53,10 @@ No TypeScript program needs this today.
 Other code answers a question that sounds alike.
 None of it can switch as it stands:
 
-- `package/repository-move/cli/src/filesystem-preflight.ts` (TypeScript)
-  names a filesystem by UUID or by mount point,
+- `package/repository-move/cli/src/filesystem-preflight.ts` (TypeScript) names a filesystem by UUID or by mount point,
   for a path that may not exist yet and within a time limit.
   The Rust library needs an existing path and has no time limit.
-- `package/repository-link/check` (TypeScript)
-  compares the UUID of one known drive through `/dev/disk/by-uuid`.
+- `package/repository-link/check` (TypeScript) compares the UUID of one known drive through `/dev/disk/by-uuid`.
 - `package/git-policy/cli`,
   `fs_uuid_of_source.rs` (Rust),
   needs the same UUID but may not start `findmnt`,
@@ -68,8 +65,7 @@ None of it can switch as it stands:
   `git show 681791822ce^:package/git-policy/cli/src/native/filesystem_identity_mount.rs` prints it,
   should a caller need that speed.
 - `package-paused/desktop-daemon/editord` (TypeScript,
-  paused)
-  has its own copy with another text format,
+  paused) has its own copy with another text format,
   which keys what the browser has stored.
 
 ## The options
@@ -114,6 +110,8 @@ its TypeScript and Rust packages read the same examples
   for a caller that does not exist.
   Calling the package deprecated would change nothing,
   because it is private and nobody imports it.
+- Against:
+  its `README.md` still names the Git wrapper as its user and would have to be rewritten.
 
 ### Keep the TypeScript functions and have them start the Rust program
 
@@ -155,9 +153,12 @@ Keeping both as they are beats starting the Rust program because it needs nothin
   The run found one defect in the port:
   `/dev` has a negative device number there,
   which Rust printed as another number than `stat`.
-- Windows:
-  not run yet;
-  a local Windows virtual machine is being made for it.
+- Windows Server 2025 (a local virtual machine):
+  all tests pass,
+  and both print the same text for paths on the drive and for a network share.
+  The Rust side was built for `x86_64-pc-windows-gnu`;
+  it was not built for `x86_64-pc-windows-msvc`,
+  the target of this repository's Windows releases.
 
 ## A defect found in the TypeScript package
 
