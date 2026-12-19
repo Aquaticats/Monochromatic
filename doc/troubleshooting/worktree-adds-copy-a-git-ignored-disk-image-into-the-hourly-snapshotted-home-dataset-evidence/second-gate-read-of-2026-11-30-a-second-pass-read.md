@@ -11,7 +11,7 @@ It is unapproved and not final.
 The owner declares completion of the pages and decides the questions.
 Written at 2026-11-30T06:18:19-05:00.
 Nothing in the repository and nothing on the pool was changed by this read;
-the only files written are in `/home/user/temp/agent/second-gate-read-of-the-free-space-record-and-proposal-2026-11-30/`.
+the only files written are in `~/temp/agent/second-gate-read-of-the-free-space-record-and-proposal-2026-11-30/`.
 
 Pages read whole,
 as they stand at `HEAD` (the two pages are unchanged since the merge `e874184f81`,
@@ -60,10 +60,10 @@ and the proposal states none either;
 what survives is a share of the 646.10 GiB (finding 4).
 
 What the machine says now that the pages did not know:
-the dataset `zpcachyos/nosnap/vm-builder-output` was destroyed at 05:24:32 (the owner's answer,
+the dataset `zp…/no…/vb…` was destroyed at 05:24:32 (the owner's answer,
 `doc/decision/owner-answers-of-2026-11-29-the-zram-rule-mvm-backends-the-old-nvme-and-memory-tests.md`,
 lines 2259 to 2305),
-no file system is mounted inside the checkout now (`findmnt` lists none under `/home/user/Monochromatic`),
+no file system is mounted inside the checkout now (`findmnt` lists none under `~/Monochromatic`),
 the release `0.6.1-alpha.58` holds the other-file-system rule and the installed `0.6.1-alpha.57` cannot (finding 8),
 16 image copies still stand under the worktrees,
 and three stage folders still stand (finding 15).
@@ -85,8 +85,8 @@ and the ranking (lines 502 to 508).
 
 What is wrong:
 the owner was asked on 2026-11-17 which folders get a snapshot-free dataset and chose "A:
-~/.cargo/build only (Recommended)",
-recorded as "`~/.cargo/build` gets a snapshot-free dataset;
+<build folder> only (Recommended)",
+recorded as "`<build folder>` gets a snapshot-free dataset;
 `~/temp/agent` stays snapshotted."
 The proposal cites neither the answer nor the record that holds it,
 recommends the opposite ("Yes (recommended)"),
@@ -108,7 +108,7 @@ Evidence:
   ... `~/temp/agent` stays snapshotted."
 - What the owner saw beside that label is not in the repository:
   the question's own text and its other options are not recorded anywhere I searched
-  (`rg` for "cargo/build only" and "snapshot-free dataset" over `doc/` and `git show` of the old handover at `c84e2f1dbf`
+  (`rg` for "<build folder> only" and "snapshot-free dataset" over `doc/` and `git show` of the old handover at `c84e2f1dbf`
   find only the chosen option's label and gloss).
   "Recommended" there is the session's mark.
   So the answer is certain and its alternatives are not.
@@ -189,7 +189,7 @@ and the page says neither.
 The page's own text agrees that the evening's figures say nothing about it
 ("this question is about live worktrees and not about that fall",
 lines 630 to 631),
-and no clone dataset exists on this machine to measure (`zfs list -r zpcachyos` shows no `monochromatic-git-checkout` or clone container).
+and no clone dataset exists on this machine to measure (`zfs list -r zp…` shows no `monochromatic-git-checkout` or clone container).
 
 Evidence:
 
@@ -426,8 +426,8 @@ lines 90 to 91,
 
 What is wrong:
 
-- `zpcachyos/nosnap/vm-builder-output` no longer exists
-  (`zfs list -r zpcachyos` at 05:5x;
+- `zp…/no…/vb…` no longer exists
+  (`zfs list -r zp…` at 05:5x;
   the owner's answer and the destroy at 05:24:32,
   decision record lines 2259 to 2305).
   The record still reads it at 200K at the checkout's `output` folder (lines 1173 to 1174);
@@ -436,9 +436,9 @@ What is wrong:
   No file system is mounted inside the checkout now.
   `package/vm-builder/cli/output` is an empty folder owned by `root` on the home dataset.
 - The record's "six datasets without snapshots" (lines 88 to 102) was already wrong:
-  it omits `zpcachyos/ROOT/cos/varcache` (no snapshot,
+  it omits `zp…/RO…/co…/vc…` (no snapshot,
   `zfs list -t snapshot -r` empty,
-  and named in the owner's own blocklist) and the unmounted container `zpcachyos/nosnap`.
+  and named in the owner's own blocklist) and the unmounted container `zp…/no…`.
   The first read's finding 14 asked only that the count match the list,
   and the list itself omits `varcache`.
 - "Nine" exclusions and "a tenth" (proposal lines 268 to 270,
@@ -740,7 +740,7 @@ Read against this machine:
   the page does not weigh the same effect for scratch.
 - Properties:
   home is `zstd-3` with a 32K record size and `sync=standard`;
-  the cache datasets under `zpcachyos/nosnap` are `on` with 128K,
+  the cache datasets under `zp…/no…` are `on` with 128K,
   and five cache datasets have `sync=disabled` by the owner's answer for caches
   (decision record lines 1387 to 1427),
   which also says the owner left home at standard.
@@ -750,7 +750,7 @@ Read against this machine:
   the writes since its last transaction-group sync,
   which the decision record reads as up to 26 seconds on this pool (line 1405).
 - The space guard is unaffected and cannot help the new dataset:
-  `/usr/local/sbin/zfs-space-guard` (lines 7 to 9 and 44) destroys only the oldest `zpcachyos/ROOT/cos/home@autosnap_*` snapshots,
+  `/usr/local/sbin/zfs-space-guard` (lines 7 to 9 and 44) destroys only the oldest `zp…/RO…/co…/ho…@autosnap_*` snapshots,
   one dataset (`zfs list -t snapshot -d 1`),
   when the pool is above 85 percent (it is at 63 percent now),
   keeps the newest,
@@ -921,7 +921,7 @@ and 308.
 
 What is wrong:
 two copies were measured,
-the control's (a worktree's copy of the night's image) and the first read's (from `zpcachyos/nosnap/user-cache`,
+the control's (a worktree's copy of the night's image) and the first read's (from `zp…/no…/uc…`,
 not the night's source dataset).
 "Each copy costs" is a universal over 95 files,
 including 16 seen only in stage folders and the copies made by wrapper versions before `0.6.1-alpha.57`.
@@ -1233,8 +1233,8 @@ the clone was in this read's scratch and is deleted):
   which is what `dsl_crypt.c` 585 to 617 unwraps into `zk_guid`;
   `module/os/linux/zfs/zio_crypt.c` 255 draws `zk_guid` at random when a master key is made.
   So four different `keyguid` values (the record's lines 425 to 428;
-  I re-read home 10106188370578227706,
-  `user-cache` 16824159053655465352 and `cargo-build` 6214031945240693122 at 05:5x,
+  I re-read home <key GUID 1>,
+  `user-cache` <key GUID 2> and `cargo-build` <key GUID 3> at 05:5x,
   and `encryption` `aes-256-gcm` for the last two) mean different master keys,
   and `EXDEV` is what `zfs_clone_range` returns for them.
 - `module/os/linux/zfs/zpl_file_range.c` 93 to 135:
@@ -1399,7 +1399,7 @@ A snapshot keeps every file that existed when it was taken,
 so a file deleted afterwards stays allocated until that snapshot is pruned,
 25 hours to 25 hours and 15 minutes after it was taken.
 On 2026-11-17 you chose "A:
-~/.cargo/build only (Recommended)",
+<build folder> only (Recommended)",
 so `~/temp/agent` stays snapshotted.
 What is new:
 scratch is 30.01 GiB now (a comment in `/etc/sanoid/sanoid.conf`,
@@ -1426,7 +1426,7 @@ Options:
     which held at least 9.16 GiB of that evening.
 2.  **Move scratch to a dataset without snapshots.**
     How it works:
-    a new encrypted dataset `zpcachyos/nosnap/agent-scratch` with its own master key is created,
+    a new encrypted dataset `zp…/no…/as…` with its own master key is created,
     the 30.01 GiB folder is copied into it while rounds run
     (11 processes have their working directory in the folder and 62 hold open files there;
     ZFS does not mount over a non-empty folder unless asked),
@@ -1593,7 +1593,7 @@ Say if the evening of 2026-11-29 changes your answer."
   Its output (the timers of `sanoid.service` and `zfs-space-guard.service` run every 15 and 5 minutes) was not used for a finding.
   A `systemctl --user ... list-timers` call was made before it.
   Every `systemd-run` carried `--user`.
-- Reading `/home/.zfs/snapshot/<name>/...` with `stat` (the recount script,
+- Reading `~/.zfs/snapshot/<name>/...` with `stat` (the recount script,
   which the brief told me to run) makes the kernel mount those snapshots read-only.
   No `mount` command was run.
   The same was true of the first read.
@@ -1632,7 +1632,7 @@ Say if the evening of 2026-11-29 changes your answer."
 
 ## Files made
 
-- `/home/user/temp/agent/second-gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/review.md` (this read).
+- `~/temp/agent/second-gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/review.md` (this read).
 - In the same `keep/`:
   `second-read-recompute-scratch-and-entrants.py`,
   `second-read-recompute-worktrees-entrants-and-shares.py`,

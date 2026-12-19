@@ -25,9 +25,9 @@ as merged in `b0dcc80a57` (unchanged at `HEAD`,
   `doc/planning/where-round-worktrees-and-round-scratch-should-keep-their-bulk-data-so-home-s-hourly-snapshots-do-not-hold-it.md`
 
 The round's report and measurement files were read from
-`/home/user/temp/agent/troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space-scratch/keep/`
+`~/temp/agent/troubleshooting-homes-hourly-snapshots-hold-what-rounds-write-and-delete-so-one-evening-took-287-gib-of-free-space-scratch/keep/`
 (called `keep/` of the round below).
-This read's own files are in `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/`
+This read's own files are in `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/`
 (called `review keep/` below).
 Times are `-05:00` on 2026-11-30 unless a date is given.
 
@@ -59,7 +59,7 @@ split in three:
   **no such ratio exists** on the figures taken (finding 4).
 
 This read's own measurement (finding 5),
-`zpool get -Hp allocated,bcloneused,bclonesaved zpcachyos`,
+`zpool get -Hp allocated,bcloneused,bclonesaved zp…`,
 copy of the image from `~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2` into a folder in the home dataset,
 with the wrapper's sequence of calls (`FICLONE`,
 then a `copy_file_range` loop):
@@ -134,11 +134,11 @@ Evidence:
   The same section says of the 177.3 GiB and 61.7 percent:
   "The measurement behind calling those copies real space and not shared blocks is to be checked when the round is merged."
 - Read now (03:45):
-  `zfs list` shows `zpcachyos/nosnap/vm-builder-output` at 200K,
+  `zfs list` shows `zp…/no…/vb…` at 200K,
   mounted at the checkout's `package/vm-builder/cli/output`;
   the folder holds one empty `qcow2/`;
   the image (3,966,238,720 bytes,
-  modified 2026-03-31) stands at `~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2` on `zpcachyos/nosnap/user-cache`.
+  modified 2026-03-31) stands at `~/.cache/monochromatic-dev/vm-builder/output/qcow2/disk.qcow2` on `zp…/no…/uc…`.
 - Four worktrees were made after the move (directory change times 02:56:31,
   02:57:29,
   02:57:49,
@@ -285,7 +285,7 @@ What is wrong:
   four inside 19:00 to 23:00,
   and a fifth at 23:00:04,
   so five inside the loss window of 18:49:52 to 23:49:53
-  (`journalctl --no-pager --unit=sanoid-prune.service --since '2026-11-29 12:00' | rg 'pruning zpcachyos/ROOT/cos/home@'`).
+  (`journalctl --no-pager --unit=sanoid-prune.service --since '2026-11-29 12:00' | rg 'pruning zp…/RO…/co…/ho…@'`).
   The guard destroyed nothing;
   sanoid did,
   five times in the loss window.
@@ -524,8 +524,8 @@ run in a capped scope):
   the home snapshots are taken on the hour,
   so none held it.
 
-The source here was `zpcachyos/nosnap/user-cache`,
-not the night's `zpcachyos/nosnap/vm-builder-output` (now empty),
+The source here was `zp…/no…/uc…`,
+not the night's `zp…/no…/vb…` (now empty),
 and the destination was the home dataset;
 the record's control used the night's source.
 Both datasets,
@@ -555,10 +555,10 @@ the same master encryption key,
 etc.)" (`man zpool-features`,
 `block_cloning`).
 Every dataset here has its own master key:
-`zfs get keyguid` reads 10106188370578227706 for home,
-14827386641139437075 for `zpcachyos/nosnap/vm-builder-output`,
-16824159053655465352 for `zpcachyos/nosnap/user-cache`,
-6214031945240693122 for `zpcachyos/nosnap/cargo-build`;
+`zfs get keyguid` reads <key GUID 1> for home,
+<key GUID 4> for `zp…/no…/vb…`,
+<key GUID 2> for `zp…/no…/uc…`,
+<key GUID 3> for `zp…/no…/cb…`;
 `dmu_objset_crypto_key_equal` compares exactly that guid (`module/zfs/dsl_crypt.c:275-300`).
 So the reason a copy between two of these datasets is real is that their master keys differ,
 by the source and the property read.
@@ -1035,7 +1035,7 @@ together they are why the pages cannot go out unread a second time.
 - Record 155 gives the live worktrees at "02:41";
   the `du` that holds 206.57 GiB ran at about 02:34 to 02:35 (file times;
   the proposal says 02:35).
-- Record 325 to 328 says the datasets' `used` summed "over `zfs get -Hpo name,property,value used -r zpcachyos`" is 5,819,803,975,680.
+- Record 325 to 328 says the datasets' `used` summed "over `zfs get -Hpo name,property,value used -r zp…`" is 5,819,803,975,680.
   Run as written over the sampler's 14 datasets that sum is 18,996,732,518,400 (parents and the root counted with their children).
   The number matches the sum over the leaf datasets (5,819,470,192,640 at 02:12:19) or the root's own `used`,
   so the identity (within 0.4 percent) holds with the method described wrongly.
@@ -1109,7 +1109,7 @@ and whether they say so (none does):
   272 to 296 (Option 6),
   430 to 432 (question 1),
   391 to 396 (ranking reason).
-- Record and proposal lead sentences naming `zpcachyos/nosnap/vm-builder-output` as holding the image (record 55 to 56 and 206 to 208;
+- Record and proposal lead sentences naming `zp…/no…/vb…` as holding the image (record 55 to 56 and 206 to 208;
   proposal 27 to 28).
 - The proposal's "owner's answer of 2026-11-29 already sends the builder's output" to the cache folder (65 to 69):
   now done,
@@ -1204,7 +1204,7 @@ Git run as plain `git`.
 The timer intervals under "What is sound" (sanoid every 15 minutes,
 the guard every five) rest on that read;
 the journal's own timestamps for `sanoid.service` and `zfs-space-guard.service` (every 15 and every five minutes) agree with it.
-Reading `/home/.zfs/snapshot/...` makes the kernel mount those snapshots read-only,
+Reading `~/.zfs/snapshot/...` makes the kernel mount those snapshots read-only,
 as the round's own reads did.
 
 ## What is sound
@@ -1217,7 +1217,7 @@ as the round's own reads did.
   29.00,
   30.72,
   107.95,
-  243.74) reproduce from `zfs list -t snapshot -Hp -o name,creation,written,used -s creation zpcachyos/ROOT/cos/home` read today.
+  243.74) reproduce from `zfs list -t snapshot -Hp -o name,creation,written,used -s creation zp…/RO…/co…/ho…` read today.
   Each snapshot's `creation` confirms the correction that a snapshot's `written` covers the hour before it;
   the pages use 19:00 to 23:00 correctly.
 - Every `du` total in the pages reproduces from the round's files:
@@ -1283,8 +1283,8 @@ as the round's own reads did.
   The reason in finding 5 is a reading of source plus `zfs get keyguid`;
   the outcome is measured.
 - A copy from the night's own source dataset:
-  `zpcachyos/nosnap/vm-builder-output` is empty now,
-  and the file is in `zpcachyos/nosnap/user-cache`.
+  `zp…/no…/vb…` is empty now,
+  and the file is in `zp…/no…/uc…`.
   The two datasets are alike in the properties that bear on the call (both encrypted,
   own master key,
   128K record size),
@@ -1321,16 +1321,16 @@ as the round's own reads did.
 
 ## Scratch folders made
 
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/` (parent of everything below,
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/` (parent of everything below,
   mode 700)
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/` (this review,
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/keep/` (this review,
   the three scripts,
   their three outputs)
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/` (empty;
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/copy-of-the-image-for-the-one-measurement/` (empty;
   the copy is removed)
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/openzfs-source-at-zfs-2.4.4/` (shallow clone of tag `zfs-2.4.4`)
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/kernel-source-files-at-v7.3.6/` (two files)
-- `/home/user/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/rust-std-source-files/` (std source files at the toolchain's commit and master)
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/openzfs-source-at-zfs-2.4.4/` (shallow clone of tag `zfs-2.4.4`)
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/kernel-source-files-at-v7.3.6/` (two files)
+- `~/temp/agent/gate-read-of-the-free-space-record-and-proposal-2026-11-30/rust-std-source-files/` (std source files at the toolchain's commit and master)
 
 Nothing of this read is left running:
 the three scripts ended;
