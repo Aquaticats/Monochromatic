@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-18T22:06:57-05:00)
+### The coordinating session's open work (2026-12-18T22:18:16-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -216,7 +216,24 @@ the older sections are history this page has not yet been cut down from.
 
 Each is landed when it ends:
 
-- `route-the-application-container-batch-through-pants`,
+- `the-generator-runs-tasks-that-write-tracked-files-in-the-workspace`,
+  started at about 22:17:
+  `music-player/design`'s `build:*` tasks and `kwin/key-helper`'s `build` rewrite tracked files in the workspace,
+  and `kwin/key-helper`'s `sea` and `binary` leave an undeclared `key-helper-service` in the package;
+  it routes them as the plan's step 1 and step 4 say
+  and cuts both packages over.
+- `ci-setup-puts-pants-on-path-beside-task-run`,
+  started at about 22:17:
+  the first half of the plan's step 22,
+  Pants on `PATH` in `.github/actions/task-cli-setup/action.yml` with the task-run shims kept.
+  When it lands,
+  queue steps 24 and 25 (the publish and release workflows) for the packages already on Pants.
+  Steps 23 and later wait for the last package to be cut over:
+  the push checks run every package's tasks through task-run,
+  so moving them early would stop checking the packages still on it.
+  Every package without a `BUILD` at 22:17 has an agent,
+  a probe follow-up,
+  or this pair.
 - `route-the-privileged-network-and-guest-batch-through-pants-again`
   (step 16 after the generator's gaps landed).
   Its commits `557c4b61f44` and `639d7cc19d7` also change the probe comparison in `src/compare.ts`,
@@ -339,6 +356,11 @@ Each is landed when it ends:
   `upstream-fork/deepmerge-ts.fuzz` and `zfs/request-to-openzfs-kernel-device.fuzz`,
   cut over at 21:49:18,
   the zfs package proven with a C++ compiler in the Beam guest so its cargo lint tasks ran to their end;
+  `terminal/app`,
+  `search-shadow/cli`,
+  `music-player/desktop-app` and `ide/app`,
+  cut over at 22:14:48,
+  which also took the root `task-run` system binary out since no Pants task calls task-run any more;
   and the music player's Rust lint fix,
   at 20:43.
   The first push run holding that fix,
