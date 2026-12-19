@@ -24,6 +24,10 @@ use std::process::{
     Stdio,
 };
 use std::rc::Rc;
+use std::sync::{
+    Arc,
+    Mutex,
+};
 use std::time::Duration;
 
 use crate::bounded_run::{
@@ -160,18 +164,28 @@ struct Seen {
 fn at_the_launch_boundary(
     directory: &Path,
     move_into: Option<PathBuf>,
-) -> Seen {
+) -> Result<Seen, String> {
     let original: String = group_of("self");
+    let refusal: Arc<Mutex<Option<String>>> = Arc::new(Mutex::new(None));
     let settings: RouteSettings = RouteSettings {
         systemd_run: gated_systemd_run(directory).display().to_string(),
         ..RouteSettings::default()
     };
     let first_settings: RouteSettings = settings.clone();
+    let refusal_for_move: Arc<Mutex<Option<String>>> = Arc::clone(&refusal);
     let first = std::thread::spawn(move || {
         use_route_settings_for_test(Some(first_settings));
         if let Some(procs) = move_into {
             on_start_for_test(Some(Rc::new(move || {
-                fs::write(&procs, std::process::id().to_string()).expect("move the wrapper");
+                if let Err(error) = fs::write(&procs, std::process::id().to_string()) {
+                    if error.kind() == std::io::ErrorKind::PermissionDenied {
+                        *refusal_for_move.lock().expect("the refusal slot") = Some(format!(
+                            "this host refuses writing a member's process number into the scope's cgroup.procs ({error})"
+                        ));
+                        return;
+                    }
+                    panic!("move the wrapper: {error}");
+                }
             })));
         }
         let _ = take_trace_for_test();
@@ -225,7 +239,10 @@ fn at_the_launch_boundary(
     let unrelated_alive: bool = unrelated.try_wait().expect("asks").is_none();
     let _ = unrelated.kill();
     let _ = unrelated.wait();
-    return Seen {
+    if let Some(reason) = refusal.lock().expect("the refusal slot").take() {
+        return Err(reason);
+    }
+    return Ok(Seen {
         original,
         wrapper_first,
         launcher_first,
@@ -242,7 +259,7 @@ fn at_the_launch_boundary(
         first_planned: launched_scope(&first_trace),
         second_planned: launched_scope(&second_trace),
         wrapper_after: group_of("self"),
-    };
+    });
 }
 
 /// Acceptance row "A1,
@@ -262,7 +279,8 @@ fn two_launchers_held_at_the_launch_boundary_and_an_unrelated_spawn_share_the_wr
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let directory = scratch();
 
-    let seen: Seen = at_the_launch_boundary(directory.path(), None);
+    let seen: Seen =
+        at_the_launch_boundary(directory.path(), None).expect("the witness does not move a member");
 
     assert_eq!(
         seen.wrapper_first, seen.original,
@@ -326,7 +344,14 @@ fn moved_wrapper_fixture() {
     let procs: PathBuf =
         PathBuf::from(std::env::var(FIXTURE_MOVE_INTO).expect("a group to move into"));
     let directory: PathBuf = PathBuf::from(gates);
-    let seen: Seen = at_the_launch_boundary(&directory, Some(procs));
+    let seen: Seen = match at_the_launch_boundary(&directory, Some(procs)) {
+        Ok(seen) => seen,
+        Err(reason) => {
+            fs::write(directory.join("skip-reason"), &reason).expect("write the skip reason");
+            crate::test_scratch::skip_or_fail(&reason);
+            return;
+        }
+    };
     fs::write(
         directory.join("seen"),
         format!(
@@ -350,28 +375,6 @@ fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_t
  {
     crate::cgroup_test_support::this_test_needs_a_delegated_scope();
     let holder = start_in_scope(Command::new("sleep").arg("600"));
-    let procs: PathBuf = holder.group.directory().join("cgroup.procs");
-    let probe = fs::OpenOptions::new()
-        .write(true)
-        .open(&procs)
-        .and_then(|mut file| {
-            use std::io::Write;
-            return file.write_all(b"not-a-pid\n");
-        });
-    if let Err(error) = probe {
-        if error.kind() == std::io::ErrorKind::PermissionDenied {
-            crate::test_scratch::skip_or_fail(&format!(
-                "this host refuses writing a member's process number into the scope's cgroup.procs ({error})"
-            ));
-            return;
-        }
-        assert_eq!(
-            error.kind(),
-            std::io::ErrorKind::InvalidInput,
-            "{} cannot be probed for writing ({error})",
-            procs.display()
-        );
-    }
     let directory = scratch();
     let status = Command::new(std::env::current_exe().expect("this test executable"))
         .args([
@@ -389,6 +392,10 @@ fn a_wrapper_moved_before_the_spawn_puts_the_launcher_in_the_wrong_group_which_t
         .expect("the helper");
 
     assert!(status.success(), "the helper failed: {status:?}");
+    if let Ok(reason) = fs::read_to_string(directory.path().join("skip-reason")) {
+        assert!(!reason.is_empty(), "the helper wrote an empty skip reason");
+        return;
+    }
     let seen: String =
         fs::read_to_string(directory.path().join("seen")).expect("what the helper saw");
     let lines: Vec<&str> = seen.lines().collect();
