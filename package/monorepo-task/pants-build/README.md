@@ -122,6 +122,20 @@ The report prints a `probed <spec>` line and one `probe difference:` line for
 each difference in the command arguments or differing environment variable names,
 never printing environment values;
 a probe difference fails the comparison.
+The probe compares every environment variable of each captured command and every
+command an arm starts,
+dependencies included.
+A `task-run` arm that hands a task to mise passes ambient host variables,
+`TASK_*`,
+`MISE_*`,
+`__MISE_*` and mise's rewritten `PATH`,
+and records a mise fanout as one node command;
+the Pants arm passes only `extra_env_vars`,
+adds `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`,
+and records each dependency's own runnable.
+Packages whose manual task differs that way stay on `task-run` until the
+comparison can compare only the selected task's command and the variables it reads,
+or the generator can pass the same environment and dependency commands for both.
 A task body that runs entirely inside the runner without starting a command
 has nothing to intercept and is reported as differing in command count.
 
@@ -640,6 +654,17 @@ non-deterministic:
   `install` writes `~/.local/share/claude-cpu-cap/daemon` and runs its start check,
   and `check:installed-unit` reads
   `~/.config/systemd/user/claude-cpu-watch.service`.
+  Its normal comparison read 0 mismatched,
+  with `test:unit`,
+  `buildAndTest` and `check:installed-unit` exiting 1 in both arms,
+  and the `install` probe differs in command and environment:
+  the `task-run` arm's mise build dependency records its fanout node script
+  while Pants records `rolldown`,
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session,
+  and `check:installed-unit` workspace and session.
 - `package/cloudflare-worker/rand`:
   `deploy` and `deploy:dry-run` start Wrangler;
   `deploy` needs a Cloudflare login.
@@ -654,6 +679,17 @@ non-deterministic:
   and `serve:site` starts the site server.
 - `package/garage-file-sync/linux-client`:
   `install` and `check:installed` write and read `~/.config`.
+  Its normal comparison read 0 mismatched,
+  with `check:installed` exiting 1 in both arms,
+  and the `install` probe differs only in runner and ambient environment names
+  (`PATH`,
+  `MISE_*`,
+  `TASK_*`,
+  `__MISE_*`,
+  `__PANTS_*` and the host's variables).
+  It needs `install` manual,
+  workspace and session,
+  and `check:installed` workspace and session.
 - `package/hardware-error/watch`:
   `check:installed-unit` reads `~/.config/systemd/user/hardware-error-watch.service`
   and runs `systemctl --user show`,
@@ -693,6 +729,11 @@ non-deterministic:
 - `package/plasma/systemtray-two-rows`:
   `install` and `uninstall` call `qdbus6` against plasmashell and write
   `~/.local/share/plasma/plasmoids`.
+  Its normal comparison read 0 mismatched,
+  and each manual task's probe differs only in runner and ambient environment names,
+  `_PANTS_SHIM_ROOT` included.
+  It needs both tasks manual,
+  workspace and session with `binaries: ["qdbus6"]`.
 - `package/upstream-fork/conf`:
   `test:container` and `test:mutation` start podman containers.
 - `package/upstream-fork/make-asynchronous`,
@@ -703,6 +744,27 @@ non-deterministic:
   `package/upstream-fork/pify`
   and `package/upstream-fork/quick-lru`:
   `test:mutation` starts a podman container through the mutation-test CLI.
+- `package/repository-link/check`:
+  `install:outside-repository` copies built binaries to a data folder outside the repository,
+  and the unit tests spawn the built binaries and read
+  `package/git-policy/cli/src/repository_link_check/repository_link_shared_table.json`.
+  Its normal comparison read 0 mismatched with that file in `pants.inputs`
+  and `test:unit` in the workspace with session scope,
+  and the manual install probe differs only in runner and ambient environment names.
+  It needs that input,
+  that placement and `install:outside-repository` manual,
+  workspace and session.
+- `package/terminal-exec/cli`:
+  `install` writes the built launcher into `~/.local/bin` or updates an existing copy.
+  Its normal comparison read 0 mismatched,
+  with `run` exiting 1 in both arms and the three watch tasks timing out in both,
+  and the `install` probe differs in command and environment:
+  the `task-run` arm's mise build dependency records its fanout node script
+  while Pants records `rolldown`,
+  and the arms differ in runner and ambient environment names,
+  `PATH` included.
+  It needs `install` manual,
+  workspace and session.
 - `package/typeface/aquaticat`:
   `build` and `build:font` run opentype.js,
   which stamps `head.created` and `head.modified` from the current time,
@@ -744,8 +806,20 @@ non-deterministic:
   fails before the fanout's `lint:oxlint` sibling writes the config under
   Pants while task-run finishes it.
 - `package/jsonc-edit/core-ts`:
-  `test:mutation` starts a podman container through the mutation-test CLI;
-  other compared tasks match.
+  `test:mutation` starts a podman container through the mutation-test CLI.
+  Its normal comparison read 0 mismatched,
+  and with `test:mutation` tagged manual its probe matches the command and
+  differs in the environment variables Mise and Pants add
+  (`FORBIDDEN_STRINGS_RULES`,
+  `HOSTNAME`,
+  the `MISE_*` bookkeeping names,
+  `PATH`,
+  `PNPM_CONFIG_STORE_DIR`,
+  the two `SLINT_*` names,
+  `__MISE_DIFF`,
+  `container`,
+  `_PANTS_SHIM_ROOT` and `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH`).
+  It needs `test:mutation` manual.
 - `package/runtime-error/bun`:
   the eight `run:*` tasks start the Bun runtime and several crash or hang;
   their four lint tasks match.
@@ -753,17 +827,38 @@ non-deterministic:
   `test:unit` fails in both runners because the guest lacks `sops` and `age`;
   the earlier wave's reason is not gone.
 - `package/test-harness/core`:
-  `test:browser` starts `podman run` with the Playwright image;
-  other compared tasks match.
+  `test:browser` starts `podman run` with the Playwright image.
+  Its normal comparison read 0 mismatched,
+  though `test:unit` and `buildAndTest` exit 1 in both arms on their
+  concurrency timing assertion in the comparison container;
+  with `test:browser` tagged manual its probe matches the browser target's
+  command and its two bundling dependencies and differs in the same Mise and
+  Pants environment names as `package/jsonc-edit/core-ts` above.
+  It needs `test:browser` manual.
 - `package/test-harness/core-expect`:
   `test:unit` fails in both runners on the two-size timing harness's
   `base thread CPU time timing 0 ms` floor,
   and `buildAndTest` exits 1 under task-run and 0 under Pants in fresh copies.
 - `package/toml-edit/core`:
-  `test:mutation` starts a podman container through the mutation-test CLI,
-  and `test:unit` cannot read sibling `package/test-fixture/toml-edit/src`
-  fixtures inside the Pants sandbox (task-run exits 0,
-  Pants exits 1).
+  `test:mutation` starts a podman container through the mutation-test CLI.
+  Its normal comparison read 0 mismatched with
+  `package/test-fixture/toml-edit/src` in `pants.inputs`,
+  and with `test:mutation` tagged manual its probe differs in command because
+  the `task.ts` body's shared prelude differs from the `mise.toml` body the
+  Pants target expands,
+  and in the environment variables `HOSTNAME`,
+  `MISE_CONFIG_ROOT`,
+  `MISE_MONOREPO_ROOT`,
+  `MISE_TASK_NAME`,
+  `MISE_TRUSTED_CONFIG_PATHS`,
+  `PATH`,
+  `TASK_AVAILABLE_PROCESSORS`,
+  `TASK_PACKAGE_PATH`,
+  `TASK_REPO_ROOT`,
+  `usage_args`,
+  `_PANTS_SHIM_ROOT`,
+  `__PANTS_WORKSPACE_INVALIDATION_SOURCES_HASH` and `container`.
+  It needs `test:mutation` manual and the fixture input.
 
 These fuzz and conformance sidecars stay on `task-run`:
 
@@ -996,7 +1091,9 @@ the comparison probe,
 mask and manual-skip round of 2026-12-18,
 the generator gaps round of 2026-12-18,
 the task-comment host-scan round of 2026-12-18,
-the browser batch round of 2026-12-18
+the browser batch round of 2026-12-18,
+the host service install packages round of 2026-12-18,
+the test harness and edit libraries round of 2026-12-18
 and the Android packages round of 2026-12-19;
 no other-vendor review has read it,
 and it cites no owner acceptance.

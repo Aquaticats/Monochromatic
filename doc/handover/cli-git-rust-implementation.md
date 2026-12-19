@@ -236,6 +236,17 @@ Each is landed when it ends:
   It now fixes those,
   may change the generator,
   and merges `main` over a `README` conflict.
+  When it lands,
+  run `queue-the-probe-compares-the-environment-a-task-is-defined-with.py` in the state folder:
+  probes still compare the machine's whole environment,
+  which keeps `crate-release/cli` and five host service packages on task-run
+  (their normal tasks read 0 mismatched).
+  `config/tofu`'s probe also differs by credentials it reads (`HCLOUD_TOKEN`,
+  `IPINFO_TOKEN`),
+  so it needs the declared names as well;
+  the Qwen listing's probe has 8 differences,
+  some in its command sequence,
+  which neither change addresses.
 - `move-nested-wayland-session-to-pants`,
   started once the generator stopped reading tool names in comments.
 - Ten retries of the packages earlier steps left on task-run,
