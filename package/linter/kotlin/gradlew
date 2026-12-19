@@ -116,6 +116,41 @@ esac
 
 
 
+# Resolve the locked JDK when JAVA_HOME is unset or points nowhere, so the
+# wrapper finds the toolchain chromapm installs without a runner exporting it.
+if [ -z "$JAVA_HOME" ] || [ ! -x "$JAVA_HOME/bin/java" ]; then
+    repo_lock=""
+    search_dir="$APP_HOME"
+    while [ "$search_dir" != "/" ]; do
+        if [ -f "$search_dir/chromapm.lock.json" ]; then
+            repo_lock="$search_dir/chromapm.lock.json"
+            break
+        fi
+        search_dir=$(dirname "$search_dir")
+    done
+    if [ -n "$repo_lock" ]; then
+        toolchain_root="${XDG_DATA_HOME:-$HOME/.local/share}/monochromatic-dev/toolchain"
+        locked_java=$(sed -n 's/.*"JAVA_HOME": *"\([^"]*\)".*/\1/p' "$repo_lock" | head -n 1)
+        case "$locked_java" in
+            /*) java_candidate="$locked_java" ;;
+            "") java_candidate="" ;;
+            *) java_candidate="$toolchain_root/$locked_java" ;;
+        esac
+        if [ -n "$java_candidate" ] && [ -d "$java_candidate" ]; then
+            if [ -x "$java_candidate/bin/java" ]; then
+                JAVA_HOME="$java_candidate"
+            else
+                for inner in "$java_candidate"/*; do
+                    if [ -x "$inner/bin/java" ]; then
+                        JAVA_HOME="$inner"
+                        break
+                    fi
+                done
+            fi
+        fi
+    fi
+fi
+
 # Determine the Java command to use to start the JVM.
 if [ -n "$JAVA_HOME" ] ; then
     if [ -x "$JAVA_HOME/jre/sh/java" ] ; then

@@ -62,7 +62,8 @@ use std::sync::{
 ///      `use std::sync::mpsc::SyncSender;`.
 ///  Bounded synchronous reply channel sender (`sync_channel(1)`).
 /// Why:
-///       A read request carries one reply sender; the actor answers once without blocking.
+///       A read request carries one reply sender;
+///      the actor answers once without blocking.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -84,10 +85,14 @@ use std::thread;
 
 /// What:
 ///      `use truepeak_core::{CacheIdentity, Decision, DecisionCache, WRITE_BATCH_LIMIT};`.
-///  The shared cache identity tuple, cached value, SQLite store, and batch bound.
+///  The shared cache identity tuple,
+///      cached value,
+///      SQLite store,
+///      and batch bound.
 /// Why:
-///       The actor opens a `DecisionCache`, keys every operation on the desktop's
-///  `CacheIdentity`, and drains writes up to `WRITE_BATCH_LIMIT` per commit.
+///       The actor opens a `DecisionCache`,
+///      keys every operation on the desktop's `CacheIdentity`,
+///      and drains writes up to `WRITE_BATCH_LIMIT` per commit.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -132,7 +137,8 @@ pub(super) enum Read {
 
 /// What:
 ///      `pub(super) struct Upsert { fingerprint: u64, decision: Decision }`.
-///  One fire-and-forget write request: store or upgrade a resolved decision.
+///  One fire-and-forget write request:
+///      store or upgrade a resolved decision.
 /// Why:
 ///       Writes travel on a separate queue with no reply so workers never block on persistence.
 ///
@@ -149,7 +155,8 @@ pub(super) struct Upsert {
 
 /// What:
 ///      `pub(super) enum Write { Put(Upsert) }`.
-///  One request on the write queue: store a decision.
+///  One request on the write queue:
+///      store a decision.
 /// Why:
 ///       A replaced or edited file gets a new fingerprint and so a new decision (D113).
 ///
@@ -191,13 +198,33 @@ struct ReadLifetime {
     shared: Arc<SharedQueues>,
 }
 
+/// What:
+///      `impl Drop for ReadLifetime`.
+///  Mark the read queue closed when the last reader sender goes away.
+/// Why:
+///       The actor must learn that no more reads can arrive so it can stop once writes are also closed.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // destructor: mark read side closed and wake the actor
+/// ```
 impl Drop for ReadLifetime {
+    /// What:
+    ///      `fn drop(&mut self)`.
+    ///  Clear `read_open` and wake the actor thread.
+    /// Why:
+    ///       Without this signal a waiting actor would never learn the read senders are gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// drop() { this.shared.readOpen = false; this.shared.wake.notify(); }
+    /// ```
     fn drop(&mut self) {
         let mut guard = self
             .shared
             .state
             .lock()
-            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.read_open = false;
         self.shared.wake.notify_one();
     }
@@ -209,13 +236,33 @@ struct WriteLifetime {
     shared: Arc<SharedQueues>,
 }
 
+/// What:
+///      `impl Drop for WriteLifetime`.
+///  Mark the write queue closed when the last writer sender goes away.
+/// Why:
+///       The actor must learn that no more writes can arrive so it can drain them and exit.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // destructor: mark write side closed and wake the actor
+/// ```
 impl Drop for WriteLifetime {
+    /// What:
+    ///      `fn drop(&mut self)`.
+    ///  Clear `write_open` and wake the actor thread.
+    /// Why:
+    ///       Without this signal a waiting actor would never learn the write senders are gone.
+    ///
+    /// In TS you'd write (pseudocode):
+    /// ```ts
+    /// drop() { this.shared.writeOpen = false; this.shared.wake.notify(); }
+    /// ```
     fn drop(&mut self) {
         let mut guard = self
             .shared
             .state
             .lock()
-            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.write_open = false;
         self.shared.wake.notify_one();
     }
@@ -237,6 +284,18 @@ pub(super) struct ReadSender {
     lifetime: Arc<ReadLifetime>,
 }
 
+/// What:
+///      `impl ReadSender`.
+///  The cloning sender's one operation:
+///  queue a read request.
+/// Why:
+///       Callers keep a clone each,
+///  and the actor sees the read side close when the last clone drops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // class ReadSender { send(request) {} }
+/// ```
 impl ReadSender {
     /// Enqueue one read request and wake the actor thread.
     pub(super) fn send(
@@ -248,7 +307,7 @@ impl ReadSender {
             .shared
             .state
             .lock()
-            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.reads.push_back(request);
         self.lifetime.shared.wake.notify_one();
         return true;
@@ -271,6 +330,18 @@ pub(super) struct WriteSender {
     lifetime: Arc<WriteLifetime>,
 }
 
+/// What:
+///      `impl WriteSender`.
+///  The cloning sender's one operation:
+///  queue a write request.
+/// Why:
+///       Callers keep a clone each,
+///  and the actor sees the write side close when the last clone drops.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // class WriteSender { send(request) {} }
+/// ```
 impl WriteSender {
     /// Enqueue one write request and wake the actor thread.
     pub(super) fn send(
@@ -282,7 +353,7 @@ impl WriteSender {
             .shared
             .state
             .lock()
-            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
         guard.writes.push_back(request);
         self.lifetime.shared.wake.notify_one();
         return true;
@@ -292,9 +363,15 @@ impl WriteSender {
 /// Next unit of work popped from the queues under the mutex.
 enum NextWork {
     /// Serve one read request ahead of any pending writes.
-    Read(Read),
+    Read(
+        /// The read request waiting on its reply sender.
+        Read,
+    ),
     /// Store one drained batch of writes in a single transaction.
-    WriteBatch(Vec<Upsert>),
+    WriteBatch(
+        /// The writes gathered from the queue for one commit.
+        Vec<Upsert>,
+    ),
     /// Both senders are gone and both queues are empty.
     Stop,
 }
@@ -336,12 +413,14 @@ pub(super) fn spawn(path: Option<PathBuf>) -> (ReadSender, WriteSender) {
     return (read_tx, write_tx);
 }
 
-/// Wait for the next read (strict priority), write batch, or shutdown.
+/// Wait for the next read (strict priority),
+/// write batch,
+/// or shutdown.
 fn next_work(shared: &SharedQueues) -> NextWork {
     let mut guard = shared
         .state
         .lock()
-        .unwrap_or_else(|poisoned| return poisoned.into_inner());
+        .unwrap_or_else(std::sync::PoisonError::into_inner);
     loop {
         if let Some(read) = guard.reads.pop_front() {
             return NextWork::Read(read);
@@ -355,11 +434,14 @@ fn next_work(shared: &SharedQueues) -> NextWork {
         guard = shared
             .wake
             .wait(guard)
-            .unwrap_or_else(|poisoned| return poisoned.into_inner());
+            .unwrap_or_else(std::sync::PoisonError::into_inner);
     }
 }
 
-/// Actor loop: open the cache, compute identity once, serve reads ahead of writes until closed.
+/// Actor loop:
+/// open the cache,
+/// compute identity once,
+/// serve reads ahead of writes until closed.
 fn run(
     path: Option<PathBuf>,
     shared: Arc<SharedQueues>,
@@ -377,7 +459,9 @@ fn run(
     tracing::info!("peak cache actor stopped");
 }
 
-/// Open the shared decision cache at `path`, creating parent dirs, or `None` on absence/failure.
+/// Open the shared decision cache at `path`,
+/// creating parent dirs,
+/// or `None` on absence/failure.
 fn open_cache(path: Option<PathBuf>) -> Option<DecisionCache> {
     let Some(cache_path) = path else {
         tracing::debug!("no cache path; running degraded (no persistence)");
@@ -422,7 +506,8 @@ fn serve_read(
     }
 }
 
-/// Point-read a decision, or `None` on miss/degraded/error.
+/// Point-read a decision,
+/// or `None` on miss/degraded/error.
 fn get(
     cache: Option<&DecisionCache>,
     identity: CacheIdentity,
@@ -438,7 +523,8 @@ fn get(
     }
 }
 
-/// Snapshot every exact-decision fingerprint, or the empty set on degraded/error.
+/// Snapshot every exact-decision fingerprint,
+/// or the empty set on degraded/error.
 fn known(
     cache: Option<&DecisionCache>,
     identity: CacheIdentity,
@@ -455,7 +541,8 @@ fn known(
     }
 }
 
-/// Start a batch with `first`, then pop waiting writes up to `WRITE_BATCH_LIMIT`.
+/// Start a batch with `first`,
+/// then pop waiting writes up to `WRITE_BATCH_LIMIT`.
 pub(super) fn drain_writes(
     first: Write,
     queue: &mut VecDeque<Write>,
@@ -474,7 +561,8 @@ pub(super) fn drain_writes(
     return batch;
 }
 
-/// Store or upgrade every decision of the batch in one transaction; no-op when degraded.
+/// Store or upgrade every decision of the batch in one transaction;
+/// no-op when degraded.
 fn write_batch(
     cache: Option<&DecisionCache>,
     identity: CacheIdentity,
@@ -493,6 +581,16 @@ fn write_batch(
     }
 }
 
+/// What:
+///      `#[cfg(test)] #[path = "peakcache_service_tests.rs"] mod tests;`.
+///  The test-only sibling module for the peak-cache actor.
+/// Why:
+///       Keep this file production-only while its tests still compile as part of the crate.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// // peakcache_service_tests.ts
+/// ```
 #[cfg(test)]
 #[path = "peakcache_service_tests.rs"]
 mod tests;

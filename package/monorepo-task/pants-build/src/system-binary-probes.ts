@@ -8,6 +8,7 @@
  Version arguments for host programs whose version flag differs from `--version`.
  */
 const SYSTEM_BINARY_FINGERPRINT_ARGS: Readonly<Record<string, readonly string[]>> = {
+  ffmpeg: ['-version',],
   ffplay: ['-version',],
   ip: ['-Version',],
   sh: [

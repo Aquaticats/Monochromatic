@@ -199,8 +199,11 @@ a failed deletion or a damaged database without a lock,
 beginning `cargo-shadow: warning: left`,
 naming the database path and the condition or SQLite's words.
 A healthy or missing database,
-a held Cargo lock and a journal waiting for rollback print nothing,
-and SQLite's multi-line report is joined into that single line.
+a held Cargo lock and a journal waiting for rollback print nothing.
+SQLite's `PRAGMA quick_check` report holds many rows in one value;
+every line that prints SQLite's words leaves SQLite's database heading out
+and names the first damage row SQLite printed and how many more damage rows followed.
+The removal line ends by saying that Cargo makes a fresh database on its next save.
 A closed standard error is ignored so writing the line cannot abort the shadow.
 
 After a healthy check the shadow records the database's device,
@@ -426,7 +429,13 @@ The check is on every cargo call,
 so it resolves nothing when nothing changed.
 After a pass,
 the step saves a SHA-256 digest and file identity for the lock and each workspace manifest
-(members and path dependencies) in `.cache/cargo-shadow/stamps/`.
+(members and path dependencies) in `.cache/cargo-shadow/stamps/`,
+in a file named from the crate directory after escaping `%` as `%25` then `/` as `%2F`,
+so every crate directory has its own stamp file (`package/a/b` is `package%2Fa%2Fb.json`,
+where the older naming made `package/a/b` and `package/a__b` both `package__a__b.json`).
+A stamp written under an older name is never read:
+a crate whose name changed takes the authoritative check once and writes a stamp under the new name,
+and an old file that no crate names any more is left in the directory unused.
 An in-place rewrite can retain the same timestamps,
 inode and size on ZFS.
 Reading the bytes catches that edit without starting Cargo.
@@ -440,8 +449,22 @@ the same settings and the same base revision has passed for this exact lockfile 
 Otherwise the policy check runs again and only the staleness check (a cargo call) is skipped.
 A missing stamp,
 an unreadable file or any difference runs the authoritative check again.
+The Git ignore guard runs whenever the call will do policy or lock-writing work:
+when the stamp is missing or stale,
+when the remembered policy pass is missing for this mode,
+the same settings or the moved base,
+or for `cargo update` and `cargo generate-lockfile`.
+Only the true fast path skips it,
+so the ignore guard starts no Git process on such a cargo call.
+A fresh stamp whose remembered policy pass is missing for a moved base or changed settings rechecks the policy without
+another `cargo metadata` call,
+because the stamp already names the same lockfile and manifests.
 Limits:
-a change to `.cargo/config.toml` `[patch]` tables or to a manifest outside the recorded list is not noticed until a recorded file changes,
+a change to `.cargo/config.toml` `[patch]` tables,
+or a change to a manifest outside the recorded list is not noticed until a recorded file changes,
+a change to Git's ignore rules is not noticed while a crate takes the true fast path with its lockfile,
+manifests,
+remembered pass and base unchanged,
 and the remembered pass is keyed by the commit the base resolves to,
 so a base that moves is a different base.
 The base is read from the repository's files without starting git

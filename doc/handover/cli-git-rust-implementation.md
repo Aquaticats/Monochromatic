@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T03:22:48-05:00)
+### The coordinating session's open work (2026-12-19T05:01:44-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -559,13 +559,46 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     With `config/pnpr` cut over,
     the `npm-publish` and `pnpr-publish` half of step 24 was ready;
     the agent `npm-and-pnpr-publish-workflows-call-pants` was queued at 02:48.
-    It returned at 03:14 with the workflows on Pants,
-    and was sent back:
-    its `publish` task passes `PNPR_PUBLISH_TOKEN` and GitHub's `ACTIONS_ID_TOKEN_REQUEST_*` through by name with no written reason.
-    `publish-steps.ts` calls `PNPR_PUBLISH_TOKEN` a local-test token never set in CI,
-    so the program can read it the `env-local-json-core` way;
-    GitHub mints the OIDC request pair per job,
-    so those two keep a written reason.
+    It returned at 03:14 and was sent back once,
+    because its `publish` task passed two credentials through by name with no written reason;
+    it landed at 03:28:00:
+    `publish-steps.ts` reads `PNPR_PUBLISH_TOKEN` with `env-local-json-core`,
+    and the `config/pnpr` README gives the reason GitHub's per-job OIDC request pair is passed by name.
+    The landing read `config/pnpr:build` and `:test:unit` red on a host Podman fault,
+    and `//:check:files` red on the stale ignored `10-bin.local.toml`;
+    the Podman fault is in `doc/troubleshooting/rootless-podman-invalid-internal-status-when-pause-process-status-is-read.md`,
+    section "The inner error seen on 2026-12-19";
+    after the Podman repair and `file-enforcer write` all three passed on `main` at 03:42.
+    None of the eight rewritten workflow lines has run in GitHub Actions yet.
+    The probe fix landed at 03:32:51:
+    `kwin/key-helper` `run:dev` and the `aquati.cat` publish tasks now record the same command in both arms.
+    Agents `cut-aquati-cat-over-to-pants-after-the-probe-fix` and `cut-the-two-done-packages-over-after-the-probe-fix` were queued at 03:34.
+    `linter/kotlin` and `music-player/android-app` were cut over at 03:59:18
+    (probes 8 and 16 at 0 mismatched;
+    Gradle and `jniLibs` outputs that embed the copy root are masked in `pants-compare.json`),
+    leaving 6 missing:
+    `ssg/aquati.cat`,
+    the two `done` packages and the three `monorepo-task` packages.
+    That made the `kotlin-linter-publish.yml` part of step 25 ready (its one `task-run` line;
+    `ide-release.yml` and `music-player-release.yml` hold none);
+    the agent `kotlin-linter-publish-workflow-calls-pants` was queued at 04:01,
+    briefed that the step's two signing secrets need declaring and a written reason under Pants.
+    It landed at 04:11:02 (the README gives the reason;
+    `JAVA_HOME` needs no passing).
+    The `task-run` lines left in CI then were `site-publish.yml` (11,
+    waits for `aquati.cat`),
+    `push-checks.yml` (5,
+    step 23) and `.github/actions/task-cli-setup/action.yml` (5,
+    step 22).
+    Every push-check run on `main` since the music player's rusqlite commits of 00:53 and 01:05 failed only on lint,
+    with 190 errors in those commits' five files;
+    the agent `music-player-rusqlite-files-pass-the-push-lint` was queued at 04:55 to mend line breaks and missing rustdoc only.
+    `done/app` and `done/variant-postcss` were cut over at 05:00:46
+    (normal comparisons and their four manual probes each at 0 mismatched),
+    leaving `ssg/aquati.cat` and the three `monorepo-task` packages missing.
+    Step 23 needs nothing from `aquati.cat`
+    (the plan's section "Migration tooling itself" moves `core-exec` after the workflows switch),
+    so the agent `push-checks-and-core-exec-run-through-pants` was queued at 05:03.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
@@ -605,19 +638,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     is installed for the account and root since 2026-12-18 at 18:21:55,
     and its gate after release passed 14416 of 14416.
     The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
-5.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
-    the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
-    while the Pants arm passes the `PATH` of the shell that started it.
-    Mise keeps the job of giving shells their search path until after Pants
-    (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
-    section "The other jobs of Mise wait for the tasks"),
-    so a shell running Pants has those entries;
-    the difference is the copy's path,
-    which the comparison already treats as path-only for files.
-    When the comparison agent lands,
-    brief the probe to compare `PATH` entries that differ only by the copy's root as equal,
-    and to name which Git variables differ,
-    then cut `crate-release/cli` over.
+5.  `crate-release/cli` was cut over at 2026-12-18T22:38:04 (`55d9345adb0`).
 6.  The push checks:
     the run at `9eef9cedd76` failed only on lint,
     from music-player pages another writer committed without semantic line breaks;
@@ -629,8 +650,13 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 7.  Two landings at 15:22 were red on `//:check:files`,
     which passed when run again;
     the cause is not known.
-8.  The commit service retries the owed destruction of two clone plans on every pass;
-    that is the held-worktree retry the wrapper still owes a fix for.
+8.  The commit service once retried the owed destruction of two clone plans on every pass.
+    At 2026-12-19 04:52 `git monochromatic-git-policy-cli doctor` read `removal-plan: pass` and `blocked-removal: pass`:
+    no destruction plan stands,
+    so the retry is not present and nothing records how it arose.
+    If it returns,
+    save the doctor's lines and the commit service's journal lines from that pass,
+    and brief the fix from them.
 
 Landed since 16:15:
 step 18 (the wrapper and its fuzz sidecar run through Pants),

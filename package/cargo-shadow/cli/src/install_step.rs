@@ -578,8 +578,12 @@ pub fn run_install_step(request: &StepRequest) -> StepOutcome {
         // policy refusal and stays a warning plus `--locked`.
         return StepOutcome::Refused(lines.join("\n"));
     }
-    // Borrow `&catalog_root`: lends the value without copying or giving it away.
-    write_stamp(request, &catalog_root, &crate_dir, &cargo_root);
+    // A fresh stamp already names the same lockfile and manifests, so a policy recheck under a moved base needs no
+    // second `cargo metadata` call to rewrite it; a changed lockfile makes the stamp stale and asks for one.
+    if !fresh || !is_fresh(&stamp, &lock) {
+        // Borrow `&catalog_root`: lends the value without copying or giving it away.
+        write_stamp(request, &catalog_root, &crate_dir, &cargo_root);
+    }
     if finished.stale.is_empty() {
         return StepOutcome::Passed;
     }

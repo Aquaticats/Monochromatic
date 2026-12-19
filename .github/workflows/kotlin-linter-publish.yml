@@ -136,7 +136,7 @@ jobs:
       env:
         ORG_GRADLE_PROJECT_signingKey: ${{ secrets.MAVEN_SIGNING_KEY }}
         ORG_GRADLE_PROJECT_signingPassword: ${{ secrets.MAVEN_SIGNING_PASSWORD }}
-      run: task-run //package/linter/kotlin:verify:publication
+      run: pants --no-pantsd export-codegen //package/linter/kotlin:verify.publication
 
     - name: Validate Central bundle
       shell: node {0}
