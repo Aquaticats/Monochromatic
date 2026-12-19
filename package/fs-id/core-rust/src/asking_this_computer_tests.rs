@@ -76,20 +76,15 @@ fn a_missing_program_is_named() {
 #[test]
 fn the_kernel_answers_as_stat_does() {
     for path in [env!("CARGO_MANIFEST_DIR"), "/", "/proc", "/dev"].map(Path::new) {
-        let printed: String = stat_output(&["--file-system", "--format=%t %i"], path);
+        // `%T` is the name `stat` keeps for each type, so the test does not lean on the constant it checks.
+        let printed: String = stat_output(&["--file-system", "--format=%i %T"], path);
         // `split_once` cuts the text at the first space into a pair, or gives `None` without one.
-        let (kind, number): (&str, &str) = printed.split_once(' ').expect("a type and a number");
+        let (number, name): (&str, &str) = printed.split_once(' ').expect("a number and a type");
         let kernel: KernelFilesystem = ThisComputer
             .kernel_filesystem(path)
             .expect("the kernel answers");
         assert_eq!(kernel.f_fsid, number, "{}", path.display());
-        // `stat` prints the type in hexadecimal, as `{:x}` does.
-        assert_eq!(
-            kernel.is_zfs,
-            kind == format!("{ZFS_SUPER_MAGIC:x}"),
-            "{}",
-            path.display()
-        );
+        assert_eq!(kernel.is_zfs, name == "zfs", "{}", path.display());
     }
 }
 
