@@ -1092,14 +1092,21 @@ function packageScriptPathsOf({
     const rawPath = match.groups
       ?.path
       ?? '';
-    let path = rawPath.replaceAll('{{config_root}}/', '',);
+    /**
+     Script path normalized for the repository package.
+     */
+    let path = rawPath.replaceAll(
+      '{{config_root}}/',
+      '',
+    );
     if (path.startsWith('./',)) {
       path = path.slice(2,);
     }
     if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
       path = path.slice(packagePath.length + 1,);
     }
-    if ((path !== '') && (!path.startsWith('/',)) && (!path.startsWith('..',))) {
+    if ((path !== '') && (!path.startsWith('/',))
+      && (!path.startsWith('..',))) {
       paths.add(path,);
     }
   }
@@ -1110,14 +1117,21 @@ function packageScriptPathsOf({
     const rawPath = match.groups
       ?.path
       ?? '';
-    let path = rawPath.replaceAll('{{config_root}}/', '',);
+    /**
+     Script path from the execFileSync call, normalized for the repository package.
+     */
+    let path = rawPath.replaceAll(
+      '{{config_root}}/',
+      '',
+    );
     if (path.startsWith('./',)) {
       path = path.slice(2,);
     }
     if ((packagePath !== '') && path.startsWith(`${packagePath}/`,)) {
       path = path.slice(packagePath.length + 1,);
     }
-    if ((path !== '') && (!path.startsWith('/',)) && (!path.startsWith('..',))) {
+    if ((path !== '') && (!path.startsWith('/',))
+      && (!path.startsWith('..',))) {
       paths.add(path,);
     }
   }
@@ -1179,7 +1193,12 @@ function scriptCommandsReachedFrom({
       /**
        Import target normalized inside the package.
        */
-      const base = posix.normalize(posix.join(posix.dirname(file,), specifier,),);
+      const base = posix.normalize(
+        posix.join(
+          posix.dirname(file,),
+          specifier,
+        ),
+      );
       if (base.startsWith('..',)) {
         continue;
       }
@@ -1190,7 +1209,10 @@ function scriptCommandsReachedFrom({
       /**
        Target path without its extension, for trying another extension.
        */
-      const withoutExtension = extension === '' ? base : base.slice(0, -extension.length,);
+      const withoutExtension = extension === '' ? base : base.slice(
+        0,
+        -extension.length,
+      );
       for (const candidate of [
         base,
         `${withoutExtension}.ts`,
@@ -1204,7 +1226,10 @@ function scriptCommandsReachedFrom({
         `${base}/index.tsx`,
         `${base}/index.js`,
       ]) {
-        if (Object.hasOwn(sourceScriptFiles, candidate,)) {
+        if (Object.hasOwn(
+          sourceScriptFiles,
+          candidate,
+        )) {
           queue.push(candidate,);
           break;
         }
