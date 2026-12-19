@@ -2,10 +2,12 @@
  Which of a session's keys name an agent that has ended, and which long names a key cannot tell apart: the keys, handled and
  twin-name rules `wait-leaving-out-the-ended.py` gave.
 
- A key is the first forty characters of a run's name. A key in `handled.txt` or `ended-and-not-merged-yet.txt` is left alone, and
- a key whose text appears in the manager's listing of running units is still running. When two runs share their first forty
- characters, their short key stands in the listing for as long as either runs, so each ended one is named by its whole name as a
- twin, once its own unit and launch unit are gone and its summary is less than a day old.
+ A key is the first forty characters of a run's name. A handled entry names the run folder it handled and leaves the key alone
+ only while that run folder is the newest run of its name, while a legacy entry naming only the key still leaves it alone; a
+ word in `ended-and-not-merged-yet.txt` leaves its key alone too. A key whose text appears in the manager's listing of running
+ units is still running. When two runs share their first forty characters, their short key stands in the listing for as long as
+ either runs, so each ended one is named by its whole name as a twin, once its own unit and launch unit are gone and its summary
+ is less than a day old.
 
  @module
  */
@@ -15,6 +17,7 @@ import {
   stat,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import type { HandledEntry, } from './agent-watch-state-files.ts';
 import { errorCodeOf, } from './error-code-of.ts';
 import { isDigitsOnly, } from './text-of-an-option.ts';
 import {
@@ -72,6 +75,11 @@ const SERVICE_SUFFIX = '.service';
  */
 const LAUNCH_UNIT_PREFIX = 'launch-';
 
+/**
+ A folder that names no numbered run attempt, as a symbol so no folder's answer can be mistaken for one.
+ */
+const NOT_A_RUN_FOLDER: unique symbol = Symbol('folder that names no numbered run attempt');
+
 //endregion Constants
 
 /**
@@ -116,6 +124,122 @@ export function endedKeysOf({
     ended.push(key,);
   }
   return ended;
+}
+
+/**
+ Reads one run folder name as the run's name and its attempt's number, or nothing when the folder names no numbered attempt.
+
+ @param folder - a run folder's name
+
+ @returns the run's name and attempt number, or nothing
+
+ @example
+ ```ts
+ const attempt = attemptOfRunFolder('copy-route-4',);
+ ```
+ */
+function attemptOfRunFolder(folder: string,): {
+  readonly name: string;
+  readonly number: number;
+} | typeof NOT_A_RUN_FOLDER {
+  /**
+   Where the attempt's number starts.
+   */
+  const split = folder.lastIndexOf('-',);
+  if (split <= 0) {
+    return NOT_A_RUN_FOLDER;
+  }
+  /**
+   The attempt's number text.
+   */
+  const written = folder.slice(split + 1,);
+  if (!isDigitsOnly(written,)) {
+    return NOT_A_RUN_FOLDER;
+  }
+  return {
+    name: folder.slice(
+      0,
+      split,
+    ),
+    number: Number(written,),
+  };
+}
+
+/**
+ Reads the keys and names the session still leaves alone because their handled entry names the newest run of that name, or
+ names no run folder at all as a legacy entry does.
+
+ @param handled - the entries of `handled.txt`
+
+ @param runsFolder - the folder the driver writes one run folder per run into
+
+ @returns the keys and names a handled entry still leaves out
+
+ @example
+ ```ts
+ const leave = await handledLeaveOf({ handled: [{ key: 'a', runFolder: 'a-1' }], runsFolder: '/runs' },);
+ ```
+ */
+export async function handledLeaveOf({
+  handled,
+  runsFolder,
+}: {
+  readonly handled: readonly HandledEntry[];
+  readonly runsFolder: string;
+},): Promise<readonly string[]> {
+  /**
+   The entries of the runs folder, or none for a folder that is not there yet.
+   */
+  const entries = await entriesOrNothingIn(runsFolder,);
+  /**
+   The highest attempt number of each run name in the runs folder.
+   */
+  const latest = new Map<string, number>();
+  for (const entry of entries) {
+    /**
+     The run name and attempt number this folder names.
+     */
+    const attempt = attemptOfRunFolder(entry,);
+    if (attempt === NOT_A_RUN_FOLDER) {
+      continue;
+    }
+    /**
+     The highest attempt number seen for this name before.
+     */
+    const earlier = latest.get(attempt.name,);
+    if ((earlier === undefined) || (attempt.number > earlier)) {
+      latest.set(
+        attempt.name,
+        attempt.number,
+      );
+    }
+  }
+  /**
+   The handled keys and names that still leave their runs alone.
+   */
+  const leave: string[] = [];
+  for (const entry of handled) {
+    if (entry.runFolder === undefined) {
+      leave.push(entry.key,);
+      continue;
+    }
+    /**
+     The run name and attempt number the handled entry names.
+     */
+    const handledRun = attemptOfRunFolder(entry.runFolder,);
+    if (handledRun === NOT_A_RUN_FOLDER) {
+      leave.push(entry.key,);
+      continue;
+    }
+    /**
+     The newest attempt number of that run name in the runs folder.
+     */
+    const newest = latest.get(handledRun.name,);
+    if ((newest === undefined) || (newest <= handledRun.number)) {
+      leave.push(entry.key,);
+    }
+  }
+  return leave;
 }
 
 /**

@@ -13,7 +13,13 @@ import {
   readFile,
 } from 'node:fs/promises';
 import { join, } from 'node:path';
+import {
+  handledEntryLineOf,
+  keyInStateLine,
+} from './agent-watch-state-files.ts';
 import { errorCodeOf, } from './error-code-of.ts';
+import { keyOfRunName, } from './send-back-of-an-ended-agent.ts';
+import { isDigitsOnly, } from './text-of-an-option.ts';
 import type { GitRunner, } from './worktree-of-a-run.ts';
 
 /**
@@ -180,6 +186,108 @@ async function entriesOrEmpty(folder: string,): Promise<readonly string[]> {
 }
 
 /**
+ Reads the newest run folder of a key or run name, preferring a folder of that exact name and otherwise one whose run name
+ shares its key.
+
+ @param runsFolder - the folder the driver writes one run folder per run into
+
+ @param key - the key or run name the handled entry will name
+
+ @returns the newest run folder of that key, or nothing when the runs folder holds none
+
+ @example
+ ```ts
+ const folder = await newestRunFolderOfKey({ runsFolder: '/runs', key: 'copy-route' },);
+ ```
+ */
+async function newestRunFolderOfKey({
+  runsFolder,
+  key,
+}: {
+  readonly runsFolder: string;
+  readonly key: string;
+},): Promise<{ readonly folder?: string }> {
+  /**
+   The entries of the runs folder, or none for a folder that is not there yet.
+   */
+  const entries = await entriesOrEmpty(runsFolder,);
+  /**
+   Each matching folder, its attempt number and whether its run name is the key itself.
+   */
+  const candidates: {
+    readonly folder: string;
+    readonly number: number;
+    readonly exact: boolean;
+  }[] = [];
+  /**
+   The key's first forty characters.
+   */
+  const keyText = keyOfRunName({ name: key, },);
+  for (const folder of entries) {
+    /**
+     Where the attempt's number starts.
+     */
+    const split = folder.lastIndexOf('-',);
+    if (split <= 0) {
+      continue;
+    }
+    /**
+     The attempt's number text.
+     */
+    const written = folder.slice(split + 1,);
+    if (!isDigitsOnly(written,)) {
+      continue;
+    }
+    /**
+     The run's name.
+     */
+    const name = folder.slice(
+      0,
+      split,
+    );
+    if ((name !== key) && (keyOfRunName({ name, },) !== keyText)) {
+      continue;
+    }
+    candidates.push({
+      folder,
+      number: Number(written,),
+      exact: name === key,
+    },);
+  }
+  /**
+   The newest candidate whose run name is the key itself.
+   */
+  const exact = candidates.filter(function isExact(candidate,) {
+    return candidate.exact;
+  },)
+    .toSorted(function newestAttemptFirst(
+      left,
+      right,
+    ) {
+      return right.number - left.number;
+    },)
+    .at(0,);
+  /**
+   The newest candidate whose run name only shares the key.
+   */
+  const sharing = candidates.filter(function sharesOnly(candidate,) {
+    return !candidate.exact;
+  },)
+    .toSorted(function newestAttemptFirst(
+      left,
+      right,
+    ) {
+      return right.number - left.number;
+    },)
+    .at(0,);
+  /**
+   The chosen folder's candidate, preferring an exact run name.
+   */
+  const chosen = exact ?? sharing;
+  return (chosen === undefined) ? {} : { folder: chosen.folder, };
+}
+
+/**
  Says whether a character code is a digit.
 
  @param code - the character code
@@ -323,36 +431,52 @@ export async function keyOfBranch({
    The first state line that names this key.
    */
   const named = stateLines.find(function namesKey(line,) {
-    return runKey.startsWith(line,) || line.startsWith(runKey.slice(
+    /**
+     The key the state line names, without a run folder a handled entry adds.
+     */
+    const lineKey = keyInStateLine(line,);
+    return (lineKey !== '') && (runKey.startsWith(lineKey,) || lineKey.startsWith(runKey.slice(
       0,
       KEY_CHARACTERS,
-    ),);
+    ),));
   },);
-  return named ?? runKey.slice(
+  return (named === undefined) ? runKey.slice(
     0,
     KEY_CHARACTERS,
-  );
+  ) : keyInStateLine(named,);
 }
 
 /**
- Appends a handled key to the session's `handled.txt`, making the state folder when it is not there.
+ Appends a handled key to the session's `handled.txt`, naming the run folder it handled when the runs folder holds one, and
+ making the state folder when it is not there.
 
  @param stateFolder - the folder holding the session's state files and the key to append
- 
- @param key - one of the fields the request names.
+
+ @param key - the key or run name the handled entry holds
+
+ @param runsFolder - the folder the driver writes one run folder per run into, whose newest run of that key the entry names
 
  @example
  ```ts
- await appendHandledKey({ stateFolder: '/state', key: 'x', });
+ await appendHandledKey({ stateFolder: '/state', key: 'x', runsFolder: '/runs', });
  ```
  */
 export async function appendHandledKey({
   stateFolder,
   key,
+  runsFolder,
 }: {
   readonly stateFolder: string;
   readonly key: string;
+  readonly runsFolder?: string;
 },): Promise<void> {
+  /**
+   The run folder the handled entry names, when the runs folder was given and holds one.
+   */
+  const runFolderEntry = (runsFolder === undefined) ? {} : await newestRunFolderOfKey({
+    runsFolder,
+    key,
+  },);
   await mkdir(
     stateFolder,
     { recursive: true, },
@@ -362,7 +486,10 @@ export async function appendHandledKey({
       stateFolder,
       HANDLED_FILE_NAME,
     ),
-    `${key}\n`,
+    `${handledEntryLineOf({
+      key,
+      ...((runFolderEntry.folder === undefined) ? {} : { runFolder: runFolderEntry.folder, }),
+    },)}\n`,
     { encoding: 'utf8', },
   );
 }

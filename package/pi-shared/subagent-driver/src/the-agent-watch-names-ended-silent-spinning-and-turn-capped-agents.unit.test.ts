@@ -521,6 +521,56 @@ await describe({
       },
     },),
     it({
+      name: 'reports the end of a later run of a name whose earlier run a handled entry named',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        /**
+         The run name, longer than a key, whose first run was handled and whose second run ended.
+         */
+        const name = 'a-run-name-longer-than-forty-characters-for-reuse';
+        /**
+         The key the session's keys file names the run by.
+         */
+        const key = keyOfRunName({ name, },);
+        await writeFile(
+          join(fixture.state, 'keys.txt',),
+          `${key}\n`,
+        );
+        await writeRun({
+          fixture,
+          name: `${name}-1`,
+          summary: { endReason: 'idle', turns: 10, },
+        },);
+        await writeFile(
+          join(fixture.state, 'handled.txt',),
+          `${key}\t${name}-1\n`,
+        );
+        /**
+         What the watch printed for the handled first run.
+         */
+        const first = await runWatch({
+          fixture,
+          words: ['--deadline-seconds=1', '--period-seconds=1'],
+        },);
+        expect(first.status,).toBe(0,);
+        expect(first.stdout,).not.toContain(`ENDED ${key} `,);
+        await writeRun({
+          fixture,
+          name: `${name}-2`,
+          summary: { endReason: 'idle', turns: 5, },
+        },);
+        /**
+         What the watch printed when the second run ended.
+         */
+        const second = await runWatch({
+          fixture,
+          words: ['--deadline-seconds=5', '--period-seconds=1'],
+        },);
+        expect(second.status,).toBe(0,);
+        expect(second.stdout,).toContain(`ENDED ${key} `,);
+      },
+    },),
+    it({
       name: 'reports the new end of an agent that was handled and then sent back without a named state folder',
       fn: async () => {
         await using fixture = await makeFixture();

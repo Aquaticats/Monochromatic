@@ -662,13 +662,16 @@ await describe({
         expect(logged,).toContain('gh issue comment 102 --repo Aquaticats/Monochromatic --body Read on main.',);
         expect(await pathExists(worktree,),).toBe(false,);
         /**
-         Whether the session's handled file is there.
+         The session's handled file, which holds the key alone when the runs folder holds no run folder of it.
          */
-        const handled = await pathExists(join(
-          fixture.state,
-          'handled.txt',
-        ),);
-        expect(handled,).toBe(true,);
+        const handled = await readFile(
+          join(
+            fixture.state,
+            'handled.txt',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(handled,).toBe('clean-merge\n',);
         /**
          Whether the lock directory was released.
          */
@@ -678,6 +681,68 @@ await describe({
           'land-a-finished-branch-onto-main-one-at-a-time.lock',
         ),);
         expect(lockLeft,).toBe(false,);
+      },
+    },),
+    it({
+      name: 'names the run folder in a handled entry and reads the key of a handled entry that names one',
+      fn: async () => {
+        await using fixture = await makeFixture();
+        await addBranch({
+          fixture,
+          branch: 'feat/named-run',
+          file: 'feature.txt',
+          text: 'feature\n',
+        },);
+        await mkdir(
+          join(
+            fixture.runs,
+            'named-run-1',
+          ),
+          { recursive: true, },
+        );
+        await writeFile(
+          join(
+            fixture.runs,
+            'named-run-1',
+            'summary.json',
+          ),
+          '{}',
+        );
+        await writeFile(
+          join(
+            fixture.state,
+            'handled.txt',
+          ),
+          'named-run\tnamed-run-0\n',
+        );
+        /**
+         What the command answered with a handled entry already naming an earlier run.
+         */
+        const ran = await runLanding({
+          fixture,
+          input: JSON.stringify({
+            find: 'named-run',
+            subject: 'feat(example): merge the branch whose handled entry names a run',
+            body: 'The handled entry names the run folder it handled.',
+            checks: [],
+            close: {},
+            note: {},
+            leave: [],
+          },),
+        },);
+        expect(ran.status,).toBe(0,);
+        expect(ran.stdout,).toContain('feat/named-run | key named-run |');
+        /**
+         The handled entries after the landing.
+         */
+        const handled = await readFile(
+          join(
+            fixture.state,
+            'handled.txt',
+          ),
+          { encoding: 'utf8', },
+        );
+        expect(handled,).toBe('named-run\tnamed-run-0\nnamed-run\tnamed-run-1\n',);
       },
     },),
     it({
