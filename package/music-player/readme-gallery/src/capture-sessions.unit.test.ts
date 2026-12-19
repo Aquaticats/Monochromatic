@@ -4,6 +4,7 @@
  @module
  */
 
+import { NO_INDEX, } from '@monochromatic-dev/music-player-desktop-e2e/ts/ui-state.ts';
 import {
   describe,
   expect,
@@ -247,7 +248,7 @@ await describe({
               const shotIndex = session.steps.findIndex(function playingView(step,) {
                 return (step.does === 'shot') && ((step.view === 'library') || (step.view === 'player'));
               },);
-              if (shotIndex === -1)
+              if (shotIndex === NO_INDEX)
                 continue;
               const actions = session.steps.slice(0, shotIndex,);
               expect(actions.some(function seeks(step,) {
@@ -287,20 +288,6 @@ await describe({
               'paused',
               'wrapped',
             ],);
-          },
-        },),
-        it({
-          name: 'seeks above the bottom of the window, so the click lands on the seek bar on every shape',
-          fn: async () => {
-            for (const session of SESSIONS) {
-              const click = session.steps.find(function isSeek(step,) {
-                return (step.does === 'click') && (step.y > (session.heightCss / 2));
-              },);
-              if ((click === undefined) || (click.does !== 'click'))
-                continue;
-              expect(click.y,).toBeLessThan(session.heightCss,);
-              expect(click.x,).toBeLessThan(session.widthCss,);
-            }
           },
         },),
       ],

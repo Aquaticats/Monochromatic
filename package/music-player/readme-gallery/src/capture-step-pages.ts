@@ -155,13 +155,22 @@ export function settingsAndLicensesSteps(): readonly CaptureStep[] {
       does: 'wait',
       ms: SETTINGS_SETTLE_MS,
     },
+    // Scroll to Reset so the last stepper is visible even when the expanded list exceeds the window.
     {
-      does: 'shot',
-      view: 'text-size',
+      does: 'tap',
+      key: 'end',
     },
     {
       does: 'tap',
-      key: 'enter',
+      key: 'up',
+    },
+    {
+      does: 'wait',
+      ms: SETTINGS_SETTLE_MS,
+    },
+    {
+      does: 'shot',
+      view: 'text-size',
     },
     {
       does: 'tap',
