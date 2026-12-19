@@ -73,12 +73,32 @@ so a ReactOS guest is usable only when some agent answers from inside it.
   hold `guest-exec` and import only older system libraries.
   Agents 7.5.0 and 7.6.2 started and printed their version
   on build `0.4.17-dev-1471-gf963749` on 2026-12-18.
-  Whether they answer over the virtio serial channel is being tried.
 - `virtio-win.iso` still carries the virtio serial driver for Windows XP and Server 2003 on x86.
 - ReactOS carries its own virtio network driver and no virtio disk driver,
   so its disk cannot use the virtio bus mvm gives other guests.
 - ReactOS has no PowerShell,
   so `mvm exec` needs a `cmd.exe` form.
+
+### The agent answers over the channel mvm already uses
+
+Tried 2026-12-18 on build `0.4.17-dev-1471-gf963749`,
+with agent 7.6.2 and the Server 2003 x86 serial driver from `virtio-win.iso`,
+over a virtio serial port named `org.qemu.guest_agent.0` as libvirt makes it:
+
+- The serial driver loaded with no prompt once its files were in the guest,
+  and ReactOS listed the port.
+- `guest-ping`,
+  `guest-sync`,
+  `guest-exec` with captured output and exit status,
+  and writing and reading a file all worked.
+- The guest had an address on QEMU's user network through ReactOS's own virtio network driver.
+- The agent hands a double quote to `cmd.exe` as `\"`,
+  which `cmd.exe` does not read as a quote.
+  mvm therefore has to write a command to a file in the guest and run that file.
+- The hardware wizard for "Other ACPI device" holds back every later device until someone closes it,
+  so the image must carry an answer for that device.
+- The agent was started by hand.
+  Starting it at boot is not tried yet.
 
 ### How an install went without input
 
@@ -89,6 +109,9 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
   was enough.
   The ISO did not have to be built again.
 - The install reached a desktop with no key pressed.
+- A second install,
+  from empty disk to a guest that had shut itself down with the agent's files in place,
+  took 84.8 seconds on this machine while other work ran.
 - The `[GuiRunOnce]` section ran a command file from a second CD.
 - A wizard titled "New Hardware Wizard" stayed open for a device named "Other ACPI device".
 
