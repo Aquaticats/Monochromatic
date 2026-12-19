@@ -90,8 +90,6 @@ Delete that branch once the `cargo-shadow` change is merged.
 At 2026-12-19T06:25:59Z the running daily update tightened and synced `rust-catalog.toml` in the main checkout while the merge of piece one landed,
 and removed the `cargo_metadata` entry the merge added;
 `file-enforcer check` failed until the line was put back by hand at about 06:27Z.
-Pi writer `pi-daily-update-merge-race`,
-on `main`,
-records how it happened in `doc/troubleshooting/`;
-the fix is a further task,
-and rule `NHW` places it in the Git wrapper.
+It is recorded in `doc/troubleshooting/git-wrapper-merge-during-daily-update-drops-catalog-entry.md` (`688db075aa6`)
+and filed as issue 7054 for the Git wrapper,
+where rule `NHW` places the fix and whose session takes open issues naming it.
