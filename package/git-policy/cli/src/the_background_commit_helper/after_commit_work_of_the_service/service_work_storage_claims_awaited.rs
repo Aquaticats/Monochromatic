@@ -159,17 +159,47 @@ pub(crate) async fn settle_all_awaiting(
     claimed: Vec<Claimed>,
     state: &'static str,
 ) -> Option<HeldClaims> {
+    return settle_all_awaiting_with_last_failure(held, work_dir, claimed, state, None).await;
+}
+
+/// What:
+///  `settle_all_awaiting` with the last try's answer written into a failed relink record.
+/// Why:
+///   A relink the handler itself gives up on has an answer no recovery pass will write into its record,
+///  so the settlement that moves it to `failed` writes that answer into the same record.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// await settleAllAwaitingWithLastFailure(held, workDir, claimed, 'failed', reason);
+/// ```
+pub(crate) async fn settle_all_awaiting_with_last_failure(
+    held: HeldClaims,
+    work_dir: &Path,
+    claimed: Vec<Claimed>,
+    state: &'static str,
+    last_failure: Option<&str>,
+) -> Option<HeldClaims> {
     if claimed.is_empty() {
         return Some(held);
     }
     let directory: PathBuf = work_dir.to_path_buf();
     let settling: Vec<Claimed> = claimed;
+    // What: an owned copy of the answer, because the storage job outlives this call's borrow of it.
+    // Why:  the job runs on the blocking pool and takes the values it reads by move.
+    // In TS: `const recorded = lastFailure;`
+    let recorded: Option<String> = last_failure.map(str::to_owned);
     return match a_storage_step_awaited_no_longer_than(
         AFTER_COMMIT_STATE_CEILING,
         "the settling of the records this round ran",
         "no record is settled",
         move || {
-            settle_all(directory.as_path(), &held, settling.as_slice(), state);
+            settle_all(
+                directory.as_path(),
+                &held,
+                settling.as_slice(),
+                state,
+                recorded.as_deref(),
+            );
             return held;
         },
     )

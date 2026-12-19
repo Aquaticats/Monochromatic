@@ -228,6 +228,9 @@ and they are of one kind:
   each became plain words,
   as the batch of 2026-12-04 did with the same kind.
 
+The run of 2026-12-19 found one further `/home/` worktree path in the survey of issue 574
+and masked it as `@{HOME}`.
+
 Two of those replacements landed on a line that then stood over the prose rule's length,
 so **one line break moved** in the cost-dismissal report
 (the `/tmp` sentence's) and one more in the open-issues report,
@@ -446,6 +449,9 @@ which is what the batch of 2026-12-04 did with its twenty-two `.txt` files.
   Nothing else in that section changed,
   the briefs files and queueing logs it lists stand as they were,
   and the three pointers in the handover are still open.
+  The run of 2026-12-19 mended those three pointers in the handover's archive
+  `doc/audit/cli-git-work-log-2026-11-27.md`,
+  naming the repository copies and saying the scratch folder is gone.
 
 ## The linter, and each render
 

@@ -141,17 +141,18 @@ rests here on a reading and not on that command.
   a linter's one-line status,
   and a quotation check's log are not here:
   they are renderings and raw logs whose facts the files beside them state.
-- Three pointers in `doc/handover/cli-git-rust-implementation.md` still name the scratch folder,
-  at its lines 9501,
-  9673 and 10207,
-  and each has a home here:
+- Three pointers named the scratch folder:
+  they stood in `doc/handover/cli-git-rust-implementation.md` before the handover split of 2026-12-14,
+  and now stand in `doc/audit/cli-git-work-log-2026-11-27.md` at its lines 9533,
+  9710 and 10251.
+  Each has a home here:
   the survey of issue 6383 is `survey-of-issue-6383-table.md`;
   the surveys and reports of 6386 and its neighbours are in this folder and in
   `doc/planning/cli-git-the-rebuild-of-the-commit-service-that-needs-no-service-manager-laid-out-in-rounds-evidence/`;
   and the two first writers' reports are the two whose names begin `first-writers-report-on-the-`,
   in `package/claude-code-plugin/guardrail/doc/` and `package/claude-cpu-cap/daemon/doc/`.
-  The run that wrote this index may not edit the handover,
-  so those three lines are the session's to mend.
+  The run of 2026-12-19 mended the three pointers with notes saying the scratch folder is gone
+  and naming the repository copies.
 - Ten files of the folder whose last change was 2026-12-04 are not here,
   nine of them named for that day:
   two brief-writing rounds' reports with their briefs and name lists,
