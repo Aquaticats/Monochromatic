@@ -28,6 +28,12 @@
           "podman",
           "sudo",
           "virsh"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "image:build": {
@@ -37,6 +43,12 @@
         "binaries": [
           "podman",
           "sudo"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "image:check": {
@@ -46,6 +58,12 @@
         "binaries": [
           "podman",
           "sudo"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "import": {
@@ -56,6 +74,12 @@
           "flatpak",
           "sudo",
           "virsh"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       },
       "push": {
@@ -66,6 +90,12 @@
           "cosign",
           "podman",
           "sudo"
+        ],
+        "env": [
+          "FORBIDDEN_STRINGS_RULES",
+          "PNPM_CONFIG_STORE_DIR",
+          "SLINT_EMIT_DEBUG_INFO",
+          "SLINT_ENABLE_EXPERIMENTAL_FEATURES"
         ]
       }
     }
@@ -84,7 +114,7 @@
     "@monochromatic-dev/logger-core": "workspace:*",
     "nano-spawn": "catalog:"
   },
-  "version": "0.0.62",
+  "version": "0.0.63",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

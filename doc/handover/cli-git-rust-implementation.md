@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T01:13:58-05:00)
+### The coordinating session's open work (2026-12-19T01:19:10-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -229,8 +229,13 @@ Each is landed when it ends:
   a task its package's `task.ts` names gets a prelude under task-run that the comparison does not normalize,
   left alone because the plan deletes every `task.ts`.
 - `probe-again-the-machine-renting-tools` cut `mvm/cli`,
-  `vm-builder/cli` and `vmsync/cli` over at 0 mismatched;
-  it was sent back at 01:14 to merge `main` after its landing conflicted in the generator README and `sandbox-deps.json`.
+  `vm-builder/cli` and `vmsync/cli` over at 0 mismatched,
+  and `mvm/cli` reads its provider credentials from the encrypted `.env.local.json` when the environment lacks them;
+  it landed at 01:18:20 after one send-back.
+  Its landing read RED only on `//:check:files`,
+  because the ignored `.config/mise/conf.d/10-bin.local.toml` lacked the new `package/mvm/cli/node_modules/.bin`;
+  `file-enforcer write` regenerated it with no tracked change and the check passed.
+  A landing that gives a package its first dependency reads RED the same way until that write runs.
 - Landed at 22:45:20 as `6335257ec1c`,
   no longer running,
   `ci-setup-puts-pants-on-path-beside-task-run`:
