@@ -11,7 +11,7 @@ failed file:
 
 ```text
 # /tmp/agent/music-player-truepeak-bench/full-out/summary.json
-/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex
+~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex
 ```
 
 A narrower reproduction over only the `Fate` folder produced the same single failure:
@@ -23,7 +23,7 @@ A narrower reproduction over only the `Fate` folder produced the same single fai
   "files_measured": 57,
   "decode_errors": 1,
   "error_examples": [
-    "/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex"
+    "~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex"
   ]
 }
 ```
@@ -33,7 +33,7 @@ A narrower reproduction over only the `Fate` folder produced the same single fai
 ```json
 // ffprobe -hide_banner -v error -select_streams a:0 \
 //   -show_entries stream=index,codec_name,profile,mime_codec_string,sample_rate,channels,extradata_size \
-//   -print_format json -- "/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4"
+//   -print_format json -- "~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4"
 {
   "streams": [
     {
@@ -281,9 +281,9 @@ The earlier file-corruption hypothesis was wrong.
 so this is a Symphonia decoder capability gap:
 
 ```bash
-# from /var/home/user/Monochromatic
+# from ~/Monochromatic
 ffmpeg -hide_banner -v error -nostdin \
-  -i "/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4" \
+  -i "~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4" \
   -map 0:a:0 \
   -f null -
 ```
@@ -318,7 +318,7 @@ Run it against the containing folder:
 ```bash
 # from /tmp/agent/music-player-truepeak-bench
 mise run bench -- \
-  /home/user/Seafile/Plain/Music/Fate \
+  ~/Seafile/Plain/Music/Fate \
   /tmp/agent/music-player-truepeak-bench/fate-out
 ```
 
@@ -331,7 +331,7 @@ Expected result:
   "files_measured": 57,
   "decode_errors": 1,
   "error_examples": [
-    "/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex"
+    "~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4: decode error: unsupported feature: aac: aac too complex"
   ]
 }
 ```
@@ -356,9 +356,9 @@ Working catalog:
 The failing remux and working transcode were created with:
 
 ```bash
-# from /var/home/user/Monochromatic
+# from ~/Monochromatic
 scratch=/tmp/agent/music-player-aac-failure
-file="/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4"
+file="~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4"
 rm --recursive --force "$scratch"
 mkdir --parents "$scratch/copy" "$scratch/transcoded"
 
@@ -514,9 +514,9 @@ This record cites no owner assessment of desktop playback.
 Command:
 
 ```bash
-# from /var/home/user/Monochromatic
+# from ~/Monochromatic
 ffmpeg -hide_banner -v error -nostdin \
-  -i "/home/user/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4" \
+  -i "~/Seafile/Plain/Music/Fate/Super ☆ Affection.mp4" \
   -map 0:a:0 \
   -vn \
   -c:a aac \
@@ -590,7 +590,7 @@ and related project-specific exemptions.
 Duplicate search:
 
 ```bash
-# from /var/home/user/Monochromatic
+# from ~/Monochromatic
 gh search issues --repo pdeljanov/Symphonia "HE-AAC SBR" --state open --limit 10
 gh search issues --repo pdeljanov/Symphonia "HE-AAC SBR" --state closed --limit 10
 gh search issues --repo pdeljanov/Symphonia "aac too complex" --state open --limit 10

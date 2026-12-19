@@ -21,7 +21,7 @@ On affected workstation,
 `wg-quicker` resolves to workspace-local path:
 
 ```text
-/var/home/user/Monochromatic/node_modules/.bin/wg-quicker
+~/Monochromatic/node_modules/.bin/wg-quicker
 ```
 
 That directory is present in interactive user's `PATH` but absent from sudo command search path.

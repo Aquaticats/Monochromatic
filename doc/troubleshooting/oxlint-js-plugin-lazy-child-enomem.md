@@ -275,7 +275,7 @@ The initial snapshot had 7.2 GiB free and 17 GiB in buffer and cache.
 Much of the reported 23 GiB was therefore reclaimable cache rather than unused RAM.
 
 The swapped pages had an identifiable owner.
-PID 7319 was `/home/user/AppImages/odytty.appimage`.
+PID 7319 was `~/AppImages/odytty.appimage`.
 It had run since 2026-07-23 and reported:
 
 ```text
@@ -314,7 +314,7 @@ pub scrollback_lines: f32,
 model.set_scrollback_limit(settings.scrollback_limit());
 ```
 
-The active `/home/user/.config/odytty/odytty.conf` has no scrollback override,
+The active `~/.config/odytty/odytty.conf` has no scrollback override,
 so that default applies.
 `/proc/7319/smaps` instead showed three writable anonymous mappings with sizes of approximately 6.0 GiB,
 9.1 GiB,

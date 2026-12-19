@@ -1,5 +1,5 @@
 Running as unit: run-p3616339-i24510299.scope; invocation ID: 0d061b047dbb4a038557043e4c8eba6d
-pushed <local path> -> /home/ubuntu/daemon-start-check.sh in VM <machine>
+pushed <local path> -> ~/daemon-start-check.sh in VM <machine>
 --- the tables the daemon made:
 table inet opensnitch
 --- every file under /etc/opensnitchd:

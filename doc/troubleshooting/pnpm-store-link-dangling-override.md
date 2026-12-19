@@ -3,7 +3,7 @@
 Observed on 2026-11-10 in this repository's `.claude/worktrees` checkout,
 Node v26.13.0,
 `pnpm --version` reporting `pnpm-shadow 0.1.3-alpha.1` over pnpm 12.18.0,
-store root `/home/user/.local/share/pnpm/store/v11`.
+store root `~/.local/share/pnpm/store/v11`.
 
 This record states only what was probed.
 Which program writes the bad link is not established:
@@ -16,7 +16,7 @@ Loading any module of `@earendil-works/pi-coding-agent` from a worktree fails:
 
 ```text
 Error [ERR_MODULE_NOT_FOUND]: Cannot find package 'proper-lockfile' imported from
-/var/home/user/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js
+~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js
 ```
 
 `proper-lockfile` is the dependency `pnpm-workspace.yaml` substitutes through a `link:` override:
@@ -31,7 +31,7 @@ overrides:
 
 Inside the resolving store link directory,
 `node_modules/proper-lockfile` is a relative symlink whose target assumed the
-logical `$HOME` (`/home/user` is a symlink to `/var/home/user` here).
+logical `$HOME` (`/home` is a symlink to `/var/home` here).
 Resolving it from the real parent path yields a path that does not exist:
 
 ```sh
@@ -66,10 +66,10 @@ then re-probe resolution:
 ```sh
 ln --symbolic --force --no-dereference \
   /var/mnt/encrypted/repository/Monochromatic/package/pnpm-override/shim-proper-lockfile \
-  /home/user/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/proper-lockfile
+  ~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/proper-lockfile
 
 node --input-type=module -e "import { createRequire } from 'node:module'; \
-const r = createRequire('/home/user/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js'); \
+const r = createRequire('~/.local/share/pnpm/store/v11/links/@earendil-works/pi-coding-agent/1.5.0/<hash>/node_modules/@earendil-works/pi-coding-agent/dist/core/settings-manager.js'); \
 console.log(r.resolve('proper-lockfile'))"
 ```
 

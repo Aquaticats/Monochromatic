@@ -1,29 +1,29 @@
 tag      v1.8.0
 variant  patched
 cell     archonly-arm64
-cwd      /home/ubuntu/xp/work/v1.8.0-patched/ebpf_prog
-command  make KERNEL_VER=6.0 KERNEL_DIR=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 KERNEL_HEADERS=/home/ubuntu/xp/kern/a-aarch64/linux-6.0 ARCH=arm64
+cwd      ~/xp/work/v1.8.0-patched/ebpf_prog
+command  make KERNEL_VER=6.0 KERNEL_DIR=~/xp/kern/a-aarch64/linux-6.0 KERNEL_HEADERS=~/xp/kern/a-aarch64/linux-6.0 ARCH=arm64
 ----
 [...]
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x0' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x1' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x2' in asm
-/home/ubuntu/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:266:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:260:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:261:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:262:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:263:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:264:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x0' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x1' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:265:1: error: unknown register name 'x2' in asm
+~/xp/kern/a-aarch64/linux-6.0/arch/arm64/include/asm/atomic_lse.h:266:1: error: unknown register name 'x0' in asm
 [...]
   242 |         register unsigned long x0 asm ("x0") = (unsigned long)ptr;      \
       |                                        ^

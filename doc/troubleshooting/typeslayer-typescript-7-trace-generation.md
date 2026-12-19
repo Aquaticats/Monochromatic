@@ -7,7 +7,7 @@ TypeScript checks the selected project:
 
 ```text
 Error [ERR_PACKAGE_PATH_NOT_EXPORTED]: Package subpath './bin/tsc' is not defined by "exports" in
-/var/home/user/Monochromatic/node_modules/typescript/package.json
+~/Monochromatic/node_modules/typescript/package.json
 ```
 
 After the initial TypeScript 7 compatibility fork bypassed that error and normalized checker shards,

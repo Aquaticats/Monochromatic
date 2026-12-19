@@ -306,7 +306,7 @@ scratch_dir=$(mktemp --directory /tmp/agent/pi-synthetic-warning-XXXXXX)
 python - "$scratch_dir/settings.json" <<'PY'
 import json, sys
 settings = {
-  "packages": ["/var/home/user/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider"],
+  "packages": ["~/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider"],
   "defaultProvider": "synthetic",
   "defaultModel": "hf:zai-org/GLM-5.2",
   "enabledModels": ["synthetic/hf:zai-org/GLM-5.2"]
@@ -363,7 +363,7 @@ scratch_dir=$(mktemp --directory /tmp/agent/pi-synthetic-glm51-XXXXXX)
 python - "$scratch_dir/settings.json" <<'PY'
 import json, sys
 settings = {
-  "packages": ["/var/home/user/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider"],
+  "packages": ["~/.pi/agent/npm/node_modules/@benvargas/pi-synthetic-provider"],
   "enabledModels": ["synthetic/hf:zai-org/GLM-5.1"]
 }
 with open(sys.argv[1], "w", encoding="utf-8") as f:
