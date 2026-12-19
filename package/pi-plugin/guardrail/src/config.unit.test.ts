@@ -20,7 +20,7 @@ import {
 /**
  Config path used by normalization tests.
  */
-const CONFIG_PATH = '/home/user/.pi/agent/extensions/pi-guardrail.json';
+const CONFIG_PATH = '/fixture/homedir/.pi/agent/extensions/pi-guardrail.json';
 
 /**
  Builds a config reader that returns fixed content.
@@ -62,15 +62,15 @@ await describe({
     it({
       name: 'resolves global config path under pi extension config dir',
       fn: async function testConfigPath() {
-        expect(configPathForHome({ home: '/home/user', },),)
-          .toBe('/home/user/.pi/agent/extensions/pi-guardrail.json',);
+        expect(configPathForHome({ home: '/fixture/homedir', },),)
+          .toBe('/fixture/homedir/.pi/agent/extensions/pi-guardrail.json',);
       },
     },),
     it({
       name: 'uses defaults when config file is absent',
       fn: async function testAbsentConfigDefaults() {
         const config = await loadGuardrailConfig({
-          home: '/home/user',
+          home: '/fixture/homedir',
           readConfigFile: missingReader,
         },);
         expect(config.source.loaded,).toBe(false,);
@@ -85,7 +85,7 @@ await describe({
       name: 'loads direct map config and appends it after defaults',
       fn: async function testDirectMapConfig() {
         const config = await loadGuardrailConfig({
-          home: '/home/user',
+          home: '/fixture/homedir',
           readConfigFile: fixedReader(JSON.stringify({
             'package-lock.json': 'use npm install',
           },),),
@@ -104,7 +104,7 @@ await describe({
       name: 'loads advanced config with pathRules and blockBunTest override',
       fn: async function testAdvancedConfig() {
         const config = await loadGuardrailConfig({
-          home: '/home/user',
+          home: '/fixture/homedir',
           readConfigFile: fixedReader(JSON.stringify({
             blockBunTest: false,
             pathRules: {

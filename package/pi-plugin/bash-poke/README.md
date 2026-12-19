@@ -161,7 +161,7 @@ Add the package to global Pi settings:
 ```json
 {
   "packages": [
-    "/var/home/user/Monochromatic/package/pi-plugin/bash-poke"
+    "~/Monochromatic/package/pi-plugin/bash-poke"
   ]
 }
 ```
