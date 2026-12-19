@@ -593,7 +593,7 @@ three job failures hit a separate `ntoskrnl.exe` assertion (two patched jobs and
   the unpatched job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` crash.
 - [Run 50490287728](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50490287728),
   after commit `cb53e424d04e73645f310cb20086714da0ec54a9` added runner CPU logging and a serial debug capture:
-  the unpatched job ran on an AMD EPYC 7763 with `kvm_amd` and its 3 GiB control failed at `ntoskrnl.exe` address `FFFFFB000047C44D`;
+  the unpatched job ran on an AMD EPYC 7763 with `kvm_amd` and its 3 GiB control failed at `ntoskrnl.exe` address `FFFFF8000047C44D`;
   the `patched-hal` job ran on an Intel Xeon 8370C with `kvm_intel` and passed at 8 GiB.
 
 The serial artifact from run 50490287728,

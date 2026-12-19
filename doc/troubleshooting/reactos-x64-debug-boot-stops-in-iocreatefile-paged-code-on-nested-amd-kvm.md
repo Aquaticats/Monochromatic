@@ -6,6 +6,8 @@ Written by a Pi agent on 2026-12-19 while correcting
 [the CORE-20869 record](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md).
 The owner has not reviewed or accepted it,
 and this record cites no owner decision.
+The coordinating session checked it on 2026-12-19 and corrected the stop addresses from the screen image of run 50490287728;
+the run had copied them from OCR text that read `8` as `B` or `E`.
 The stop was captured on 2026-12-19 in
 [run 50490287728](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50490287728);
 switching QEMU from KVM to TCG avoided it in
@@ -22,8 +24,8 @@ whose code is `0xC0000420` (`STATUS_ASSERTION_FAILURE`) and whose module is `nto
 # control-screen.ppm, artifact of GitHub Actions run 50490287728
 A problem has been detected and ReactOS has been shut down to prevent damage
 ...
-*** STOP: 0x0000007E (0xFFFFFFFFC0000420, 0xFFFFFB000047C44D, ...)
-*** ntoskrnl.exe - Address FFFFFE000047C44D base at FFFFFB0000400000, DateStamp
+*** STOP: 0x0000007E (0xFFFFFFFFC0000420, 0xFFFFF8000047C44D, 0xFFFFF88075AE3480, 0xFFFFF88075AE2E60)
+*** ntoskrnl.exe - Address FFFFF8000047C44D base at FFFFF80000400000, DateStamp
 6b1d96bb
 ```
 
@@ -153,6 +155,11 @@ on the local Ryzen 9 7950X host to the desktop and through the `mouclass.sys` me
 The failing GitHub Actions runner differs in being an AMD EPYC 7763 under Hyper-V with `kvm_amd`.
 The passing job in the same run used `kvm_intel` on an Intel Xeon 8370C.
 Changing the QEMU accelerator to TCG removed the stop on both jobs of the subsequent runs.
+Only one of those TCG jobs ran on an AMD runner,
+an EPYC 9V74 rather than the EPYC 7763 that failed,
+and the Intel runners had also passed under KVM,
+so the TCG runs show the stop did not come back,
+not that the same runner stops under KVM and boots under TCG.
 The evidence therefore places the dependence on the runner's nested KVM setup,
 not on the guest CPU model alone and not on ReactOS build alone;
 which layer inside Hyper-V,
@@ -180,7 +187,7 @@ job `reproduce`,
 runner `AuthenticAMD` `AMD EPYC 7763 64-Core Processor` with `kvm_amd`,
 QEMU `pc,accel=kvm` and `-cpu Nehalem`:
 
-- 3 GiB control boot failed with the `ntoskrnl.exe` stop at address `0xFFFFFB000047C44D`;
+- 3 GiB control boot failed with the `ntoskrnl.exe` stop at address `0xFFFFF8000047C44D`;
 - the serial capture ended at `NTDDK: Pageable code called at IRQL > APC_LEVEL (12)`;
 - the `patched-hal` job on the Intel Xeon 8370C runner with `kvm_intel` passed.
 
@@ -214,7 +221,9 @@ TCG is slower,
 so the harness boot timeout was raised from 90 to 180 seconds and the serial capture timeout from 75 to 180 seconds;
 each job in run 50493259632 took about eight minutes,
 within the workflow's 40-minute job timeout;
-the reproduction still detects the `pciidex.sys` bug on the 8 GiB boot.
+the reproduction still detects the `pciidex.sys` bug on the 8 GiB boot;
+the TCG jobs recorded so far include one AMD runner and no EPYC 7763,
+so no run compared KVM and TCG on the runner model that failed.
 
 ### Keep KVM on an Intel runner
 
