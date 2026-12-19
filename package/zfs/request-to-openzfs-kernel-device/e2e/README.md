@@ -150,7 +150,7 @@ so neither a local guest nor a rented machine can start by omission.
 No task of this package names a backend:
 the `e2e` task's command is the recipe alone,
 so the run's own word decides and nothing decides for it.
-`mise` hands the run's own environment to that command,
+The `e2e` target runs the recipe in the caller's environment,
 so the variable a run exports reaches the recipe,
 and the recipe's own command line wins over it.
 Both runs below therefore make one machine on OVHcloud,
