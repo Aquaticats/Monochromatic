@@ -340,6 +340,13 @@ The per-arm logs go to `--log-dir` when given.
   workspace with the reason `package declares this task runs in the workspace`;
   `session: true` gives it `cache_scope="session"`;
   `manual: true` adds `tags=["manual"]` so ordinary runs and comparisons skip it;
+  `env: ["NAME_ONE", "NAME_TWO"]` adds each named environment variable to the
+  task's `extra_env_vars` beside the names the generator finds in its shell body
+  and host signals,
+  passes through only a value the invoking shell already has,
+  never reads `.env.local.json`,
+  and refuses a name that is not a valid environment variable name with a
+  message naming the task;
   `binaries: ["ip", "ip6tables", ...]` declares the host programs that task
   runs,
   adding each as a root `system_binary` target and a `runnable_dependency`
