@@ -228,15 +228,15 @@ export async function captureAndroidGallery(
 }
 
 /**
- The sessions a run captures, filtered to one label when the caller named one.
+ Keep selected sessions in device order so retries share a guest and library push.
 
- @param only - the label to run alone, or the empty string
+ @param only - comma-separated labels or an empty string to run all sessions
 
  @param sessions - every session of the table for one device
 
  @returns the sessions to run
 
- @throws CheckFailureError when the label names no Android session at all
+ @throws CheckFailureError when any label is unknown across the device table
 
  @example
  ```ts
@@ -255,29 +255,22 @@ export function sessionsToRun(
   if (only === '')
     return sessions;
   /**
-   The sessions whose label the caller named.
+   Validate the full request before starting either guest.
    */
-  const named = sessions.filter(function matchesLabel(entry,): boolean {
-    return entry.label === only;
-  },);
+  const known = new Set(ANDROID_SESSIONS.map(function labelOf(entry,) {
+    return entry.label;
+  },),);
   /**
-   Whether the name belongs to a session of another device, which is not this device's to run: the caller asked for one
-   session, and this device has nothing to do.
+   One entry per label even if the caller named a session twice.
    */
-  const elsewhere = ANDROID_SESSIONS
-    .some(function isNamed(entry,): boolean {
-      return entry.label === only;
-    },);
-  if ((named.length === 0) && elsewhere)
-    return [];
-  if (named.length === 0)
-    throw new CheckFailureError(
-      `no Android session is named ${only}; the labels of this device are ${
-        sessions.map(function labelOf(entry,) {
-          return entry.label;
-        },)
-          .join(', ',)
-      }`,
-    );
-  return named;
+  const selected = new Set(only.split(',',),);
+  for (const label of selected) {
+    if (!known.has(label,))
+      throw new CheckFailureError(
+        `Unknown Android gallery session "${label}". Choose from ${[...known,].join(', ',)}.`,
+      );
+  }
+  return sessions.filter(function requested(entry,) {
+    return selected.has(entry.label,);
+  },);
 }
