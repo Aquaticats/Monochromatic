@@ -24,9 +24,9 @@ Unconsumed historical support remains `opaque-selection-support`;
 its filename does not establish execution or interpretive authority.
 
 The first committed owner is `5e02bc978`.
-The disposable verification worktree was `/var/home/user/temp/agent/translation-repair-root-inputs-20260913`.
+The disposable verification worktree was `~/temp/agent/translation-repair-root-inputs-20260913`.
 It is now removed;
-retained evidence is under `/var/home/user/temp/agent/semantic-root-guard-proof-20260913`.
+retained evidence is under `~/temp/agent/semantic-root-guard-proof-20260913`.
 `root-inputs-native-verification-20260913.out` records successful build,
 actual corpus/artifact consumption and types on Node `26.8.2`.
 The native consumer verifies thirty selected entries,
@@ -273,7 +273,7 @@ Removing batch resolution produces three executable `readFile` inspections inste
 while the explicit-path control remains zero.
 These observations do not imply model acquisition or publication.
 
-`/var/home/user/temp/agent/semantic-root-guard-proof-20260913` retains 776 hash-checked copies totaling 30122944 bytes,
+`~/temp/agent/semantic-root-guard-proof-20260913` retains 776 hash-checked copies totaling 30122944 bytes,
 plus separately hashed assertion-review and cleanup supplements.
 The audit accounts for 7586 owned untracked or ignored paths,
 21197 filesystem entries,

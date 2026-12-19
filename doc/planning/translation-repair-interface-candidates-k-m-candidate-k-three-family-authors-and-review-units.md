@@ -535,7 +535,7 @@ It remains ineligible for production integration before calibration and complete
 
 Candidate K is rejected after its one zero-retry pinned-Carena calibration.
 The exact harness SHA-256 was `41094dded81174b49bec30b5b7c14966362470524180c6fe44daadb77897886a`.
-The output root is `/var/home/user/temp/agent/prototype-Carena-K-review-unit-20260901`.
+The output root is `~/temp/agent/prototype-Carena-K-review-unit-20260901`.
 The retained summary binds prototype commit,
 built artifacts,
 corpus commit,

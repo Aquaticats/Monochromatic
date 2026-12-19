@@ -160,7 +160,7 @@ and it is the reason the container build is not simply the in-guest build moved 
 ## The commands as they were run
 
 Each was run from the round's worktree,
-`/home/user/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`,
+`~/Monochromatic/.claude/worktrees/pi-guest-build-measurement-the-doctor-zfs-route-drivers-round-with-its-build-inside-outside-and-on-a-bigger-size`,
 with `<dir>` standing for that run's own log folder under the round's scratch folder,
 which is where the files of this folder were read from.
 `<regions>` stands for the eight region names the create was allowed to use,

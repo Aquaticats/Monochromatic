@@ -379,7 +379,7 @@ and take the next free number from its last entry.
 - Scale:
   1 000 artists and 1 000 000 tracks is normal operation (tests at 1M belong in the normal suite);
   above that is unsupported.
-  The real library to seed names from is `/home/user/Seafile/Plain/Music` (read only).
+  The real library to seed names from is `~/Seafile/Plain/Music` (read only).
 - Colors:
   D108.
   The OS accent is the only platform color on both apps,
@@ -580,7 +580,7 @@ each in its own worktree under `~/temp/agent/` (merge procedure for each:
 rerun that platform's verification as a systemd unit,
 forced fresh,
 count tests from the result files,
-`git -C /var/home/user/Monochromatic merge --ff-only <branch>`,
+`git -C ~/Monochromatic merge --ff-only <branch>`,
 push,
 update this file;
 run the real behavior
@@ -762,7 +762,7 @@ QAB):
   Merge steps:
   `git merge main --no-edit` in the worktree,
   rerun both verification units,
-  then `git -C /var/home/user/Monochromatic merge --ff-only feat/music-player-license-notices`,
+  then `git -C ~/Monochromatic merge --ff-only feat/music-player-license-notices`,
   push,
   bump both manifests.
   Original entry (2026-10-15,
@@ -879,7 +879,7 @@ QAB):
 - 2026-10-18,
   Android Licenses row (Sonnet agent `a8d200663bbc131bb`,
   branch `feat/music-player-android-licenses-row`,
-  worktree `/home/user/temp/agent/music-player-andlicrow`),
+  worktree `~/temp/agent/music-player-andlicrow`),
   NOT merged to `main`,
   no version bump,
   no release:
@@ -1860,7 +1860,7 @@ the builds,
 Merged 2026-10-22:
 `origin/main` merged into the branch cleanly,
 main fast-forwarded to `a616aa14f4` and pushed;
-the worktree `/home/user/temp/agent/ci-merge` is removed.
+the worktree `~/temp/agent/ci-merge` is removed.
 The standalone workflows survive only on `origin/research/depot-pool-routing-20261018`.
 Still veto-open:
 the test jobs gate the release.
@@ -1894,7 +1894,7 @@ folder names and track titles 11.5 dp
 (16 sp);
 the folded top bar title is 11.5 dp (`titleMedium`).
 Captures:
-`/home/user/temp/agent/fold-type-sizes/`
+`~/temp/agent/fold-type-sizes/`
 (invented library,
 on this machine only).
 Result:
@@ -1938,25 +1938,25 @@ The research into why the desktop text felt too large is in
 `doc/troubleshooting/music-player-desktop-text-looks-larger-than-android-at-the-same-size.md` (committed);
 still to land there:
 the CJK font each app picks (agent `aab39f469b16ca605`,
-report `/home/user/temp/agent/slint-cjk/report.md`) and the primary-source note (agent `a96478631545325e9`,
-output `/home/user/temp/agent/text-size-research/findings.md`,
+report `~/temp/agent/slint-cjk/report.md`) and the primary-source note (agent `a96478631545325e9`,
+output `~/temp/agent/text-size-research/findings.md`,
 to move to `doc/research/text-size-perception-sources.md`).
 Round 1 of the human's perception test came back and is in the troubleshooting doc.
 Waiting on the human,
 all local only and verified with `agent-browser`:
 (1) the millimetre test page
-`/home/user/temp/agent/type-shots/perception/text-size-test-mm.html` (needs their eye distances and a ruler check,
+`~/temp/agent/type-shots/perception/text-size-test-mm.html` (needs their eye distances and a ruler check,
 once per monitor;
 their monitors are three 27 inch 4K and one 15.6 inch 4K,
 which the page recognises);
 (2) the static HTML replica of the app window,
-`/home/user/temp/agent/slint-replica/replica.html` (matches the real app within 1 px at scale 1 and 2,
+`~/temp/agent/slint-replica/replica.html` (matches the real app within 1 px at scale 1 and 2,
 dark and light,
 measured by the agent and spot-checked by the lead),
 to be compared on screen with
-the real app started by `node /home/user/temp/agent/slint-real/launch.ts A` or `B` (two builds,
+the real app started by `node ~/temp/agent/slint-real/launch.ts A` or `B` (two builds,
 22/16 and 20/14,
-mapping hidden in `/home/user/temp/agent/slint-real/key.json`,
+mapping hidden in `~/temp/agent/slint-real/key.json`,
 which settings writes go only under a scratch directory).
 Not measured:
 the desktop rendered beside the emulator.
@@ -1999,13 +1999,13 @@ the `narrow` e2e session,
 `lint:types` for `desktop-e2e`,
 the whole e2e suite once.
 I am running the package tests and lints on the merged tree (unit `tss-verify`,
-logs `/home/user/temp/agent/text-size-setting/merged-*.log`).
+logs `~/temp/agent/text-size-setting/merged-*.log`).
 Next:
 fast-forward main,
 release (say the version),
 run the whole e2e suite once,
 update the troubleshooting doc,
-remove the worktree `/home/user/temp/agent/text-size-setting/wt`,
+remove the worktree `~/temp/agent/text-size-setting/wt`,
 delete the branch on origin (the `cli-git` wrapper pushed it).
 Also:
 the
@@ -2048,7 +2048,7 @@ trying the setting on the 15.6 inch panel.
 
 Earlier entry,
 desktop text size setting in flight (agent `a985cccccf228921d`,
-worktree `/home/user/temp/agent/text-size-setting/wt`,
+worktree `~/temp/agent/text-size-setting/wt`,
 branch `feat/music-player-text-size-setting`):
 the human asked for a setting in the real app after the replica comparison;
 their answers:

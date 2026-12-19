@@ -136,7 +136,7 @@ The frontier paragraph is the pre-implementation state.
 ### Valibot to TypeBox transform probe
 
 Probe:
-`/var/home/user/temp/agent/search-fetch-schema-probe/probe.mjs`,
+`~/temp/agent/search-fetch-schema-probe/probe.mjs`,
 output `out.txt`,
 run 2026-10-02.
 It mirrors both tool parameter schemas in valibot and transforms them with `@sinclair/typemap` `TypeBoxFromValibot`.
@@ -185,7 +185,7 @@ Source of truth:
 `open-code-review` repo,
 `pages/src/content/docs/en/mcp.md`,
 `pages/src/content/docs/en/tools.md`,
-`internal/mcp/client.go` (cloned at `/home/user/temp/agent/open-code-review-ocr-routing-20260823`).
+`internal/mcp/client.go` (cloned at `~/temp/agent/open-code-review-ocr-routing-20260823`).
 
 - OCR is an MCP client over stdio using `github.com/modelcontextprotocol/go-sdk v1.6.1` (`go.mod:12`).
 - Servers are configured under `mcp_servers.<name>` in `~/.opencodereview/config.json`,
@@ -295,7 +295,7 @@ the parity suite was shown to fail against `piTruncateHead` after sabotaging the
 then the port was restored and re-proved green.
 
 Scripted MCP client against the built bin
-(`/var/home/user/temp/agent/mcp-probe/out.txt`,
+(`~/temp/agent/mcp-probe/out.txt`,
 `out2.txt`):
 
 - `server/discover` advertises `tools` and `resources` capabilities and the instructions.

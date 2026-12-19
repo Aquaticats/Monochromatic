@@ -31,13 +31,13 @@ or other application using the libvirt API.
     <emulator>/usr/bin/qemu-system-x86_64</emulator>
     <disk type='file' device='disk'>
       <driver name='qemu' type='qcow2'/>
-      <source file='/home/user/.local/share/mvm/vms/gb-i1/disk.qcow2'/>
+      <source file='~/.local/share/mvm/vms/gb-i1/disk.qcow2'/>
       <target dev='vda' bus='virtio'/>
       <address type='pci' domain='0x0000' bus='0x00' slot='0x06' function='0x0'/>
     </disk>
     <disk type='file' device='cdrom'>
       <driver name='qemu' type='raw'/>
-      <source file='/home/user/.local/share/mvm/vms/gb-i1/seed.iso'/>
+      <source file='~/.local/share/mvm/vms/gb-i1/seed.iso'/>
       <target dev='sdb' bus='sata'/>
       <readonly/>
       <address type='drive' controller='0' bus='0' target='0' unit='1'/>
@@ -54,7 +54,7 @@ or other application using the libvirt API.
     </controller>
     <filesystem type='mount' accessmode='passthrough'>
       <driver type='virtiofs'/>
-      <source dir='/home/user/.local/share/mvm/vms/gb-i1/shared'/>
+      <source dir='~/.local/share/mvm/vms/gb-i1/shared'/>
       <target dir='mvm-shared'/>
       <address type='pci' domain='0x0000' bus='0x00' slot='0x02' function='0x0'/>
     </filesystem>

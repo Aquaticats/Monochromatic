@@ -258,7 +258,7 @@ What the image carries is in `container-image-words.txt`:
 `zig` (0.17.1) and `cargo-zigbuild` (0.24.1) from the image's own packages,
 and Rust 1.100.0 installed from the recipe's `rustup-init` archive and its sha256.
 
-One `flock --exclusive --nonblocking --conflict-exit-code 200 <slot file> <build>` against `/home/user/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one` and then `slot-two`,
+One `flock --exclusive --nonblocking --conflict-exit-code 200 <slot file> <build>` against `~/temp/agent/guest-build-measurement-of-2026-11-29-two-slots-for-container-builds-on-this-machine/slot-one` and then `slot-two`,
 twenty seconds between rounds of attempts when both answer the conflict code,
 inside one bounded step:
 

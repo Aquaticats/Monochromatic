@@ -1339,7 +1339,7 @@ in the order of the owner's decisions.
   (it keeps running from the 0.5.34 install folder until it exits idle after three hours or someone stops it).
 - Yank (2026-11-07T08:28:45-05:00 to 08:29:19-05:00):
   the 14 older versions of "Yank step",
-  one at a time with `cargo yank --version <v> <crate>` from `/var/home/user/temp/agent/post-release/yank`;
+  one at a time with `cargo yank --version <v> <crate>` from `~/temp/agent/post-release/yank`;
   after each one the crates.io API showed the old version `yanked` true and the new one false;
   no 429.
   Afterwards the unyanked versions are the new one of each of the 14,
