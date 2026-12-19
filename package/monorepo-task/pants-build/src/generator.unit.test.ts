@@ -589,6 +589,14 @@ run = "mise run //package/demo/ts:forward:target -- --max-warnings 0 'a b.ts'"
 [tasks.buildAndTest]
 run = ["mise run build", "mise run forward:argv"]
 `,);
+            await writeFixtureFile(fixture.root, 'package/demo/rust/package.json', JSON.stringify({
+              name: '@demo/rust',
+              pants: {
+                tasks: {
+                  'forward:argv': { env: ['DECLARED_FOR_FORWARD',], },
+                },
+              },
+            },),);
             const generation = generateRepository(fixture.root,);
             const argvPlan = generation.packagePlans.get('package/demo/rust\0forward:argv',);
             expect(argvPlan?.kind,).toBe('argv',);
@@ -601,6 +609,7 @@ run = ["mise run build", "mise run forward:argv"]
             expect(argvPlan?.workdir,).toBe('/package/demo/ts',);
             expect(argvPlan?.workspaceReason,).toContain('fixed forwarded arguments',);
             expect(argvPlan?.extraEnv?.MISE_TASK_NAME,).toBe('//package/demo/ts:test:unit',);
+            expect(argvPlan?.extraEnvNames,).toContain('DECLARED_FOR_FORWARD',);
             expect(argvPlan?.extraInvalidationPackages,).toEqual(['package/demo/ts',],);
             const nodePlan = generation.packagePlans.get('package/demo/rust\0forward:node',);
             expect(nodePlan?.kind,).toBe('node-inline',);

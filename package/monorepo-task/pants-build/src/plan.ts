@@ -1489,6 +1489,14 @@ function planForwardedInvocation({
     return `mise run names task ${reference} that cannot run under Pants: ${targetPlan.reason ?? 'unsupported'}`;
   }
   /**
+   Environment names the forwarding task declares for itself.
+   */
+  const declaredEnvNames = repo.packageInfo
+    ?.get(task.packagePath,)
+    ?.taskPlacements[task.name]
+    ?.env
+    ?? [];
+  /**
    Plan fields shared by every forwarded shape.
    */
   const common = {
@@ -1498,6 +1506,10 @@ function planForwardedInvocation({
       workdir: targetPlan.workdir,
     },),
     extraEnv: { ...targetPlan.extraEnv, },
+    extraEnvNames: [...new Set([
+      ...(targetPlan.extraEnvNames ?? []),
+      ...declaredEnvNames,
+    ],)].toSorted(),
     workspaceReason: `runs ${reference} with fixed forwarded arguments, so it reads that task from the checkout`,
     extraInvalidationPackages: [...new Set([
       ...(targetPlan.extraInvalidationPackages ?? []),
