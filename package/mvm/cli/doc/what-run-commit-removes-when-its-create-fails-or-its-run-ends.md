@@ -65,7 +65,8 @@ It runs on every route below:
 - the shared tier refuses the size,
   before performance is tried;
 - the account processor quota refusal (`concurrency_limit_reached`) once its
-  caller's `--quota-wait-seconds` deadline passes, after waiting and retrying
+  caller's `--quota-wait-seconds` deadline passes,
+  after waiting and retrying
   the same request until Beam accepts it or that deadline ends;
 - any other nonzero create refusal;
 - a create answer whose status is zero but whose JSON cannot be read or names
@@ -97,8 +98,8 @@ and both commands a person acts with:
 `mvm --backend beam list` and `mvm --backend beam destroy <name>`.
 The same sentence is written for an interrupted create whose removal failed.
 
-`run-commit` passes `--quota-wait-seconds` through to `beamCreate`, so its
-machine's create waits for room under the account processor quota the same way
+`run-commit` passes `--quota-wait-seconds` through to `beamCreate`,
+so its machine's create waits for room under the account processor quota the same way
 and its signal handler still ends a running create or wait as before.
 
 `run-commit` keeps one teardown shared by its guard,

@@ -118,8 +118,10 @@ asking for shared cannot help once spot has used up the account's processors.
 The real `mvm --backend beam create` waits on that account quota refusal and
 retries the same request on the same tier until Beam accepts it or the caller's
 `--quota-wait-seconds` deadline passes.
-It prints one line when it starts waiting, naming the account's 30 vCPUs and
-the vCPUs the request needs, and one line when Beam accepts the request;
+It prints one line when it starts waiting,
+naming the account's 30 vCPUs and
+the vCPUs the request needs,
+and one line when Beam accepts the request;
 a signal ends the wait as it ends a create.
 A create that writes no deadline waits until Beam accepts the request or a
 signal arrives.
@@ -158,7 +160,8 @@ Beam's shared-size refusal moves from shared to performance;
 an account processor quota refusal
 (`concurrency_limit_reached`) waits for room and retries the same request on the
 same tier until Beam accepts it or the caller's `--quota-wait-seconds` deadline
-passes, printing one line when the wait starts and one when Beam accepts it,
+passes,
+printing one line when the wait starts and one when Beam accepts it,
 and at its deadline names the account's full processors,
 the running machine counts under the caller's prefix and mvm's prefix,
 and that the call works again when one of them ends,

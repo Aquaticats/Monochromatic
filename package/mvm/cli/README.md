@@ -172,9 +172,11 @@ a one-vCPU shared create answered
 So that refusal is not a capacity refusal and mvm asks for no other tier:
 it waits for room and retries the same request on the same tier every second
 until Beam accepts it or the caller's deadline passes.
-`mvm create`, `mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
+`mvm create`,
+`mvm run` and `mvm run-commit` take `--quota-wait-seconds <SECONDS>`
 for that deadline;
-the option has no default, and a create that writes none waits until Beam accepts
+the option has no default,
+and a create that writes none waits until Beam accepts
 the request or the process receives `SIGINT` or `SIGTERM`,
 while `--quota-wait-seconds 0` fails at once on the refusal.
 When the wait starts it prints one line naming the account's 30 vCPUs and the
