@@ -1592,8 +1592,9 @@ and the environment launcher reads that declaration for every child it starts.
   and Gradle refuses a `JAVA_HOME` one level above it
   (`ERROR: JAVA_HOME is set to an invalid directory`).
   With the layout on the machine,
-  `JAVA_HOME` becomes `.../java/temurin-21.0.13+9.0.LTS/jdk-21.0.13+9`
-  and `ANDROID_HOME` keeps the SDK root,
+  `JAVA_HOME` becomes `.../java/temurin-21.0.13+9.0.LTS/jdk-21.0.13+9`,
+  and on macOS the archive's `jdk-<release>/Contents/Home` becomes `JAVA_HOME`,
+  while `ANDROID_HOME` keeps the SDK root,
   which holds six directories.
   Any other value is a literal (`nightly-2026-11-01`).
   A literal that itself contains a `/` would be read as a path;
@@ -2108,6 +2109,10 @@ and the report prints `chromapm install: locked <id> <version> ...` for each.
   naming the declared programs it found in the copy,
   and a copy that no longer holds one of them is not finished:
   `list` reads drift and the next install replaces it (see "A program an install placed and a later change removed").
+  A program is looked for up to four levels below the version directory,
+  matching the archive's inner folders by exact spelling on case-insensitive file systems,
+  so macOS `CMake.app/Contents/bin/cmake` and `jdk-<release>/Contents/Home/bin/java` are found
+  while `CMake.app/Contents/MacOS/CMake` never stands in for `cmake`.
 - `bin-sourced` tools go through the `bin` CLI.
 - `android-sdk` tools are unpacked from the locked archive into `<install dir>/cmdline-tools/<version>`,
   then `android sdk install` runs the packages the plan names,

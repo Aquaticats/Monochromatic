@@ -12,7 +12,7 @@
 //! In TS you'd write (pseudocode):
 //! ```ts
 //! // the-execute-bits-of-unpacked-files.ts
-//! const EXEC_SCAN_MAX_DEPTH = 3;
+//! const EXEC_SCAN_MAX_DEPTH = 4;
 //! export function makeExecutable(path: string): void;  // throws
 //! export function restoreExecBits(root: string, names: string[]): string[]
 //! ```
@@ -39,7 +39,11 @@ use super::super::util::file_name_text;
 use crate::a_path_in_a_printed_line::shown_in_a_sentence;
 
 /// How many levels below the install directory `restore_exec_bits` looks for the launchers.
-const EXEC_SCAN_MAX_DEPTH: usize = 3;
+/// What:
+///     Four levels, matching `find_bin_under`, so a program inside a macOS app bundle or JDK home is marked.
+/// Why:
+///     A deeper archive layout would otherwise be linked by name while its file stayed non-executable.
+const EXEC_SCAN_MAX_DEPTH: usize = 4;
 
 /// Marks a file executable (mode 0755 on Unix;
 /// nothing to do elsewhere).
