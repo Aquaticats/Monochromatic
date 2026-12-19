@@ -27,7 +27,7 @@
   "dependencies": {
     "typescript": "catalog:"
   },
-  "version": "0.0.145",
+  "version": "0.0.146",
   "repository": {
     "type": "git",
     "url": "https://github.com/Aquaticats/Monochromatic.git",

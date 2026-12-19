@@ -387,8 +387,8 @@ fn text(bytes: &[u8]) -> String {
 /// Every case here that drives `store prune` names a table through `CHROMAPM_TEST_PROCESS_TABLE`,
 /// and a test build without the feature ignores that variable and reads `/proc` again,
 /// so the line it says counts whichever processes this account happens to be running (issue 7030).
-/// The crate's dev-dependency on itself enables the feature for every test build Cargo makes;
-/// this control fails if that dev-dependency is dropped,
+/// The package's `BUILD` test tasks pass `test-seams`, and a bare `cargo test` or `cargo nextest` builds without it;
+/// this control fails with the flag to pass,
 /// before a machine with an unreadable process turns a control of the prune red.
 #[test]
 fn the_test_build_enables_the_process_table_seam() {
@@ -396,7 +396,7 @@ fn the_test_build_enables_the_process_table_seam() {
     assert!(
         seam_enabled,
         "the test build has no `test-seams` feature, so the controls here hand the built program a table it ignores \
-         and read /proc instead: keep the crate's dev-dependency on itself with `features = [\"test-seams\"]`"
+         and read /proc instead: build tests with `--features test-seams` (the package's `BUILD` test tasks pass it)"
     );
 }
 
