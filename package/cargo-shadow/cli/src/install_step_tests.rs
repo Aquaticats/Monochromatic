@@ -33,6 +33,10 @@ use crate::install_step::{
 use crate::policy::VersionRecord;
 use crate::registry::Registry;
 use crate::shadow_step::preflight_of;
+use crate::stamp::{
+    is_fresh,
+    stamp_file,
+};
 use crate::test_scratch::probe_test_in_a_child::{
     is_the_child,
     the_same_test_in_a_child,
@@ -939,7 +943,7 @@ fn refused_lock() -> String {
 fn step_with_base(
     start: &Path,
     frozen: bool,
-    runner: &FakeCargo,
+    runner: &dyn CargoRunner,
     registry: &FakeRegistry,
     base_text: &str,
     trust_base: &str,
@@ -1086,6 +1090,146 @@ fn the_same_base_and_settings_take_the_fast_path() {
     assert_eq!(again, StepOutcome::FastPath);
     // Macro `assert_eq!`: builds or prints text (or a list) from a template.
     assert_eq!(runner.commands.borrow().len(), before);
+}
+
+/// A fresh stamp under a new base still rechecks the policy for versions new since that base,
+/// and does not spend a second `cargo metadata` call writing the stamp it already has.
+/// Why:
+/// The stamp already names the unchanged lockfile and manifests,
+/// so rewriting it after a policy-only pass adds a scoped cargo start to every base move.
+#[test]
+fn a_fresh_stamp_under_a_new_base_rechecks_the_policy_without_rewriting_the_stamp() {
+    let root = repository(SATISFIED);
+    fs::write(
+        root.path().join("rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\ntrustLockfile = true\nminimumReleaseAge = 0\n\n[catalog]\n",
+    )
+    .expect("catalog");
+    let runner: FakeCargo = cargo(SATISFIED);
+    let start = root.path().join(CRATE_DIR);
+
+    assert_eq!(
+        step_with_base(&start, false, &runner, &registry(), SATISFIED, "base-one"),
+        StepOutcome::Passed
+    );
+    let metadata_calls_after_first: usize = runner
+        .commands
+        .borrow()
+        .iter()
+        .filter(|command| {
+            return command.starts_with("metadata ");
+        })
+        .count();
+    assert!(
+        metadata_calls_after_first > 0,
+        "the first pass did not write a stamp with cargo metadata: {:?}",
+        runner.commands.borrow()
+    );
+
+    assert_eq!(
+        step_with_base(&start, false, &runner, &registry(), SATISFIED, "base-two"),
+        StepOutcome::Passed
+    );
+    let metadata_calls_after_second: usize = runner
+        .commands
+        .borrow()
+        .iter()
+        .filter(|command| {
+            return command.starts_with("metadata ");
+        })
+        .count();
+    assert_eq!(
+        metadata_calls_after_second,
+        metadata_calls_after_first,
+        "a policy recheck under a fresh stamp started cargo metadata again: {:?}",
+        runner.commands.borrow()
+    );
+}
+
+/// A set-aside under a moved base rewrites the lockfile,
+/// so the pass records a fresh stamp for the new lockfile text.
+/// Why:
+/// Without the second operand,
+/// the next call does one extra full check before the stamp catches up.
+#[test]
+fn a_set_aside_under_a_moved_base_rewrites_the_stamp_for_the_changed_lockfile() {
+    let root = repository(&refused_lock());
+    fs::write(
+        root.path().join("rust-catalog.toml"),
+        "trustPolicy = \"no-downgrade\"\ntrustLockfile = true\nminimumReleaseAge = 0\n\n[catalog]\n",
+    )
+    .expect("catalog");
+    let old_lock: String = format!(
+        "# satisfied\nversion = 4\n\n[[package]]\nname = \"dep\"\nversion = \"1.0.0\"\nsource = \"{REGISTRY}\"\n"
+    );
+    let commands: RefCell<Vec<String>> = RefCell::new(Vec::new());
+    let runner = |cwd: &Path, args: &[String]| -> Result<CargoOutcome, String> {
+        commands.borrow_mut().push(args.join(" "));
+        if args.first().map(String::as_str) == Some("metadata") {
+            let manifest: String = cwd.join("Cargo.toml").display().to_string();
+            let body: String = format!(
+                "{{\"workspace_root\":\"{}\",\"packages\":[{{\"source\":null,\"manifest_path\":\"{}\"}}]}}",
+                cwd.display(),
+                manifest
+            );
+            return Ok(CargoOutcome {
+                ok: true,
+                output: body.clone(),
+                stdout: body,
+            });
+        }
+        if args.first().map(String::as_str) == Some("update")
+            && args.iter().any(|argument| {
+                return argument == "--precise";
+            })
+        {
+            fs::write(cwd.join("Cargo.lock"), &old_lock).map_err(|error| {
+                return error.to_string();
+            })?;
+        }
+        return Ok(CargoOutcome {
+            ok: true,
+            output: String::new(),
+            stdout: String::new(),
+        });
+    };
+    let start = root.path().join(CRATE_DIR);
+
+    assert_eq!(
+        step_with_base(
+            &start,
+            false,
+            &runner,
+            &downgrading_registry(),
+            &refused_lock(),
+            "base-one"
+        ),
+        StepOutcome::Passed
+    );
+    assert_eq!(
+        step_with_base(
+            &start,
+            false,
+            &runner,
+            &downgrading_registry(),
+            "",
+            "base-two"
+        ),
+        StepOutcome::Passed,
+        "a set-aside under a moved base did not pass: {:?}",
+        commands.borrow()
+    );
+    let lock: PathBuf = start.join("Cargo.lock");
+    assert_eq!(
+        fs::read_to_string(&lock).expect("the set-aside lock"),
+        old_lock,
+        "the set-aside move did not rewrite the lockfile"
+    );
+    assert!(
+        is_fresh(&stamp_file(root.path(), CRATE_DIR), &lock),
+        "the stamp was not rewritten for the set-aside lockfile: {:?}",
+        commands.borrow()
+    );
 }
 
 /// A local install under `trustLockfile = true` holds only the versions new since the base to the policy:

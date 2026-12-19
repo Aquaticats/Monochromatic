@@ -650,7 +650,7 @@
     },
     "cargo:monochromatic-cargo-shadow": {
       "request": "github:Aquaticats/Monochromatic@latest",
-      "version": "0.1.5-alpha.57",
+      "version": "0.1.5-alpha.58",
       "route": "archive",
       "bins": [
         "cargo-shadow"
@@ -672,20 +672,20 @@
       },
       "artifacts": {
         "linux-arm64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.57/monochromatic-cargo-shadow-0.1.5-alpha.57-aarch64-unknown-linux-gnu.tar.gz",
-          "sha256": "862e110a386520564de19a50e17449850b9cc255ed3446566673f62d0cc3a6ab"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.58/monochromatic-cargo-shadow-0.1.5-alpha.58-aarch64-unknown-linux-gnu.tar.gz",
+          "sha256": "72ca76ffc8ad5711c712ce1b19f8404d744214932b67ca169d4bd55aedd77cef"
         },
         "linux-arm64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.57/monochromatic-cargo-shadow-0.1.5-alpha.57-aarch64-unknown-linux-musl.tar.gz",
-          "sha256": "3731696846d13da32bd1a6372c19f914923bfb02a40d15d7c7d73c535b58484a"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.58/monochromatic-cargo-shadow-0.1.5-alpha.58-aarch64-unknown-linux-musl.tar.gz",
+          "sha256": "6bb5cbf118453161153f7d641af2e1a2e6f6ce44c08140532cbe688f0b5d750a"
         },
         "linux-x64": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.57/monochromatic-cargo-shadow-0.1.5-alpha.57-x86_64-unknown-linux-gnu.tar.gz",
-          "sha256": "1d83125471f0af7f7392e0347d5581fce020db2e91136946104e01b3935c38ed"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.58/monochromatic-cargo-shadow-0.1.5-alpha.58-x86_64-unknown-linux-gnu.tar.gz",
+          "sha256": "86a6da5e424a1c9c8dd73525646812a87c3e536a2a7e96ff521a79847d96b633"
         },
         "linux-x64-musl": {
-          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.57/monochromatic-cargo-shadow-0.1.5-alpha.57-x86_64-unknown-linux-musl.tar.gz",
-          "sha256": "e0a44c45073fdfbcb5e0a3033aba826dc5a95add81b3d4f6882b8567203238af"
+          "url": "https://github.com/Aquaticats/Monochromatic/releases/download/monochromatic-cargo-shadow-v0.1.5-alpha.58/monochromatic-cargo-shadow-0.1.5-alpha.58-x86_64-unknown-linux-musl.tar.gz",
+          "sha256": "ce0303031b3bdf1f3b981b2ba1be55f98274af17bc7d9c46d3e100703f963e2f"
         }
       }
     },
@@ -1569,5 +1569,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:71234fabe49a4a3f350a54c8537caec6061207a4373580246227c0ab672eaf0c"
+  "digest": "sha256:0ad27f9f5877610e16d0e201d32a7708291768272f498062beb0e001aa94cc13"
 }

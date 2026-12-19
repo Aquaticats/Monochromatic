@@ -186,7 +186,7 @@ move its durable facts to their canonical doc and delete it from this page.
 
 ## Current state
 
-### The coordinating session's open work (2026-12-19T04:11:23-05:00)
+### The coordinating session's open work (2026-12-19T04:51:05-05:00)
 
 This section replaces nothing below it;
 the older sections are history this page has not yet been cut down from.
@@ -590,6 +590,9 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     `push-checks.yml` (5,
     step 23) and `.github/actions/task-cli-setup/action.yml` (5,
     step 22).
+    Every push-check run on `main` since the music player's rusqlite commits of 00:53 and 01:05 failed only on lint,
+    with 190 errors in those commits' five files;
+    the agent `music-player-rusqlite-files-pass-the-push-lint` was queued at 04:55 to mend line breaks and missing rustdoc only.
     At 03:01 the probe fix's `aquati.cat` probe sat 24 minutes in `dev`,
     a server and watcher with `timeout = "24h"` that the comparison's 15-second watch limit does not cover (it covers `watch:*` names);
     the probe was ended by process number and the agent steered to pass `--timeout`.
@@ -629,19 +632,7 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
     is installed for the account and root since 2026-12-18 at 18:21:55,
     and its gate after release passed 14416 of 14416.
     The next alpha uses `release-wrapper-117.py` in the state folder as its pattern.
-5.  `crate-release/cli` stays on task-run because its publishing probe differs in `PATH`:
-    the task-run arm's Mise puts the fresh copy's own `.cache` folders first,
-    while the Pants arm passes the `PATH` of the shell that started it.
-    Mise keeps the job of giving shells their search path until after Pants
-    (`doc/decision/pants-takes-over-the-tasks-and-agents-use-task-run-until-then.md`,
-    section "The other jobs of Mise wait for the tasks"),
-    so a shell running Pants has those entries;
-    the difference is the copy's path,
-    which the comparison already treats as path-only for files.
-    When the comparison agent lands,
-    brief the probe to compare `PATH` entries that differ only by the copy's root as equal,
-    and to name which Git variables differ,
-    then cut `crate-release/cli` over.
+5.  `crate-release/cli` was cut over at 2026-12-18T22:38:04 (`55d9345adb0`).
 6.  The push checks:
     the run at `9eef9cedd76` failed only on lint,
     from music-player pages another writer committed without semantic line breaks;
@@ -653,8 +644,13 @@ which steps 22 to 29 of `doc/planning/the-end-of-task-run.md` take last.
 7.  Two landings at 15:22 were red on `//:check:files`,
     which passed when run again;
     the cause is not known.
-8.  The commit service retries the owed destruction of two clone plans on every pass;
-    that is the held-worktree retry the wrapper still owes a fix for.
+8.  The commit service once retried the owed destruction of two clone plans on every pass.
+    At 2026-12-19 04:52 `git monochromatic-git-policy-cli doctor` read `removal-plan: pass` and `blocked-removal: pass`:
+    no destruction plan stands,
+    so the retry is not present and nothing records how it arose.
+    If it returns,
+    save the doctor's lines and the commit service's journal lines from that pass,
+    and brief the fix from them.
 
 Landed since 16:15:
 step 18 (the wrapper and its fuzz sidecar run through Pants),
