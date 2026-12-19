@@ -42,33 +42,25 @@ so there is no source call chain to clone and quote.
 The primary inspectable contract is the `diskutil(8)` manual's `info` grammar and `DEVICES` section
 ([archived manual][diskutil-man]).
 
-The package now performs an explicit path-to-device step in `package/fs-id/core/src/platform-resolvers.ts:298-319`:
+`macos_volume_uuid` in `package/fs-id/core-rust/src/resolving_an_identity.rs` takes an explicit path-to-device step:
 
-```ts
-const mountOutput = await adapters.run({
-  command: 'df',
-  args: [
-    '-P',
-    path,
-  ],
-},);
-const device = parseDfDevice(mountOutput,);
-const output = await adapters.run({
-  command: 'diskutil',
-  args: [
-    'info',
-    '-plist',
-    device,
-  ],
-},);
+```rust monochromatic-lint-skip-rustdoc
+// package/fs-id/core-rust/src/resolving_an_identity.rs
+let mounts: String = computer.command_output("df", &[OsStr::new("-P"), target.as_os_str()])?;
+let device: &str = mounted_device(&mounts)?;
+let plist: String = computer.command_output(
+    "diskutil",
+    &[OsStr::new("info"), OsStr::new("-plist"), OsStr::new(device)],
+)?;
+return Ok(volume_uuid(&plist)?.to_string());
 ```
 
 `df(1)` explicitly accepts a file and reports the filesystem of which that file is a part
 ([archived manual][df-man]).
-`package/fs-id/core/src/parsers.ts:270-309` reads only the first field of a portable `df -P` data row,
+`mounted_device` in `package/fs-id/core-rust/src/reading_command_output.rs` reads only the first field of a portable `df -P` data row,
 requires a safe `/dev/` path,
 and ignores localized header text.
-`package/fs-id/core/src/parsers.ts:311-365` then reads invariant `VolumeUUID` plist structure instead of human
+`volume_uuid` beside it then reads invariant `VolumeUUID` plist structure instead of human
 presentation labels.
 
 ## Verification

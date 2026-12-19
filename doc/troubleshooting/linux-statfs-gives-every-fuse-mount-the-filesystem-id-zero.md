@@ -3,7 +3,7 @@
 `statfs(2)` leaves `f_fsid` at zero for a FUSE filesystem.
 A cloud drive,
 the document portal and gvfs then all have the same ID.
-`package/fs-id/core` took that zero for an identity until `fb8eaa89f27`.
+`@monochromatic-dev/fs-id-core` took that zero for an identity until `fb8eaa89f27`.
 
 ## Symptom
 
@@ -88,12 +88,12 @@ A scan of the mounts this account may read found no other filesystem type with t
 ## Verified workarounds
 
 Use the device number (`st_dev`) when `f_fsid` is zero.
-Both `package/fs-id/core` and `package/fs-id/core-rust` do.
+`package/fs-id/core-rust` does.
 The tradeoff:
 the kernel hands the number out at mount time,
 so it changes when the filesystem is mounted again,
 and a later mount can get a number an earlier one had.
-Both packages report such an identity as not stable.
+It reports such an identity as not stable.
 
 ## What does not work
 
@@ -123,7 +123,7 @@ Nothing to file.
    not checked,
    for the same reason.
 6. Is a fix prototyped:
-   ours is in both packages;
+   ours is in `package/fs-id/core-rust`;
    none is needed in the kernel.
 
 `.out-of-scope/` holds no entry for the Linux kernel.

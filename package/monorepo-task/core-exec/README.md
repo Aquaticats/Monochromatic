@@ -2305,8 +2305,10 @@ and the id in the step's name is what tells their records apart:
   `v3` is the bump that dropped `package/config/oxlint/` and `package/oxlint-plugin/no-restricted-syntax/`
   from their reads,
   because the host tasks those checks run never read either folder (issue 1845).
-- `ci-push-checks-fs-id-v1`:
+- `ci-push-checks-fs-id-v2`:
   the three `fs-id-<platform>` checks.
+  `v2` is the bump that made them test and build the Rust crates beside `package/fs-id/core/`,
+  which a `v1` record says nothing about.
 - `ci-push-checks-env-local-json-host-v1` and `ci-push-checks-env-local-json-container-v1`:
   the two `env-local-json` jobs.
 

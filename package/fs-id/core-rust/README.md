@@ -82,11 +82,11 @@ so an identity can stand in a key that uses colons and in a file name.
 An identity tells volumes apart.
 It proves nothing about who may use them.
 
-## The TypeScript package
+## Other languages
 
-[`@monochromatic-dev/fs-id-core`](../core/README.md) gives the same text for the same path.
-Whether it stays is an open question:
-[what to do with the TypeScript filesystem identity package](../../../doc/planning/what-to-do-with-the-typescript-filesystem-identity-package.md).
+[`@monochromatic-dev/fs-id-core`](../core/README.md) is the same thing for TypeScript programs.
+It calls this crate through [a C library](../c-library/README.md),
+which other languages can open too.
 
 ## Checks
 

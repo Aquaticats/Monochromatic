@@ -2495,6 +2495,9 @@ importers:
 
   package/fs-id/core:
     dependencies:
+      '@monochromatic-dev/async-time-core':
+        specifier: workspace:*
+        version: link:../../async-time/core
       '@monochromatic-dev/caught-value-core':
         specifier: workspace:*
         version: link:../../caught-value/core
@@ -2504,9 +2507,6 @@ importers:
       '@monochromatic-dev/ownership-marker-foreign-borrowed':
         specifier: workspace:*
         version: link:../../ownership-marker/foreign-borrowed
-      nano-spawn:
-        specifier: 'catalog:'
-        version: 3.0.0
     devDependencies:
       '@monochromatic-dev/config-rolldown':
         specifier: workspace:*
