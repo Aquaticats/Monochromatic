@@ -24,19 +24,6 @@
   ],
   "pants": {
     "tasks": {
-      "run": {
-        "binaries": [
-          "beam",
-          "flatpak",
-          "qemu-img",
-          "scp",
-          "ssh",
-          "ssh-keygen",
-          "systemd-run",
-          "unzip",
-          "virsh"
-        ]
-      },
       "test:hetzner": {
         "manual": true,
         "binaries": [
