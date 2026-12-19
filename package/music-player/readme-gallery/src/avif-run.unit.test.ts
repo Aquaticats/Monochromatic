@@ -12,6 +12,7 @@ import {
 } from '@monochromatic-dev/test-harness-core/ts';
 
 import { carriedAvifRecord, } from './avif-run.ts';
+import { sortByPixelAreaDesc, } from './avif-concurrency-limit.ts';
 import { selectedGalleryNames, } from './selected-gallery-names.ts';
 import type { AvifRecord, } from './records.ts';
 
@@ -90,6 +91,23 @@ await describe({
           searched: [entryOf('a', 1,), entryOf('b', 2,),],
         },);
         expect(record.images.length,).toBe(2,);
+      },
+    },),
+    it({
+      name: 'orders captures from largest pixel area to smallest without mutating the input',
+      fn: async () => {
+        const items = [
+          { name: 'small', pixelHeight: 100, pixelWidth: 100, },
+          { name: 'large', pixelHeight: 2_400, pixelWidth: 3_036, },
+          { name: 'medium', pixelHeight: 1_938, pixelWidth: 2_076, },
+        ];
+        const sorted = sortByPixelAreaDesc(items,);
+        expect(sorted.map(function nameOf(item,) {
+          return item.name;
+        },),).toEqual(['large', 'medium', 'small',],);
+        expect(items.map(function nameOf(item,) {
+          return item.name;
+        },),).toEqual(['small', 'large', 'medium',],);
       },
     },),
   ],
