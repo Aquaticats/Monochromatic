@@ -119,9 +119,9 @@ Adopted:
 - An old template is removed only after a newer one is published,
   never when it is one of the newest two,
   and never when any guest's disk header names it or cannot be read.
-- "Newest" orders by version,
-  then by commit count.
-  One GitHub request for the latest commits of `master` answers for every candidate.
+- "Newest" means newest in `master`'s own history,
+  as the build service lists it
+  (under "Measured before building").
   GitHub being unreachable counts as the listing being unreachable.
 - A build that failed is remembered until a newer one appears,
   so the next create does not wait for it again.
@@ -153,6 +153,56 @@ the first round of questions listed `run` among the commands Windows guests have
 `mvm run` has no way to choose an image
 (`package/mvm/cli/src/index-parsers-cmds.ts`),
 so it reaches a Windows guest only as a copy of an existing one.
+
+## Measured before building
+
+Measured 2026-12-18 between 21:20 and 21:25 EST on this machine.
+
+- The build site answers a list of commits with the builds of exactly those commits,
+  in the order given:
+  `https://iso.reactos.org/scripts/ajax-getfiles-provider.php`,
+  posted `prefixes=reactos-bootcd-`,
+  `suffixes=-x64-msvc-win-dbg`,
+  `filelist=1` and `range=` with short commit names
+  (its source is `www/www.reactos.org/getbuilds/ajax-getfiles-provider.php` in `reactos/web`).
+  Given the newest commits of `master` from one GitHub request,
+  its answer starts with the newest merged 64-bit build,
+  then the one before it,
+  so mvm needs no ordering of its own and never reads the full listing,
+  which was 21.9 MB and took 7.4 seconds.
+- GitHub answered with `x-ratelimit-limit: 60` for an unauthenticated request.
+- The agent package `qemu-ga-x64.msi` of 7.6.2 keeps its files in one cabinet stored whole at byte 512,
+  and `bsdtar` unpacked that slice to files identical to those 7-Zip unpacked.
+  The package's fingerprint keeps that layout fixed.
+- In `virtio-win.iso`,
+  `bsdtar` sees the Server 2003 amd64 serial driver files as hard links to the XP ones.
+  The XP files are byte-identical to the ones tested.
+- ReactOS read a CD written by mvm's own ISO writer (`package/mvm/cli/src/iso9660.ts`)
+  with upper-case names of eight and three letters,
+  and a file copied from it was identical.
+- `virsh screenshot` saved a PNG of a guest that has no `<graphics>` element.
+- A command file run as `cmd.exe /d /c <file>` reports a wrong status for `exit /b 7` (0).
+  Calling the command as a label and ending the file with `exit %errorlevel%`
+  reported 7 for `exit /b 7`,
+  9 for a last command that ended with 9,
+  5 for `exit 5`,
+  1 for a program that does not exist and 1 for a `findstr` that found nothing.
+- Under the devices mvm gives a guest,
+  the devices left waiting for a driver were `ACPI\QEMU0002`,
+  the memory balloon `PCI\VEN_1AF4&DEV_1002&SUBSYS_00051AF4&REV_00`,
+  the agent's port `{6FDE7547-1B65-48ae-B628-80BE62016026}\VIOSerialPort`,
+  and the USB tablet,
+  which ReactOS did not recognise (`USB\Vid_0000&Pid_0000`).
+- ReactOS's `SetupDiInstallDevice` accepts an install section with no services section
+  (`dll/win32/setupapi/devinst.c` at `a9f9b6b`,
+  where `ERROR_SECTION_NOT_FOUND` is tolerated),
+  but fails `AddService=,2`,
+  because it reads a third field from every `AddService` line
+  (`dll/win32/setupapi/install.c`).
+  An INF in `C:\ReactOS\inf` matching the first three devices to an empty section
+  let all three install with no wizard on the next start,
+  and the agent still answered.
+- So a ReactOS guest's screen is a video card without the USB tablet.
 
 ## Facts the design rests on
 
