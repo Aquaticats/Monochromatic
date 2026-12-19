@@ -26,10 +26,13 @@ use super::service::{
 /// Shareable handle holding only channel senders to the peak-cache actor thread.
 #[derive(Clone)]
 pub(crate) struct CacheHandle {
+    /// Sender for read requests served ahead of the writes.
     read_tx: ReadSender,
+    /// Sender for write requests queued behind the reads.
     write_tx: WriteSender,
 }
 
+/// Synchronous cache operations forwarding to the actor thread.
 impl CacheHandle {
     /// Start the actor on the production `config_dir/peak-cache` folder and remove legacy plain DBs.
     pub(crate) fn open() -> CacheHandle {

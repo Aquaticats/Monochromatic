@@ -112,7 +112,10 @@ fn reconcile_rows<T: Clone + PartialEq + 'static>(
             model.push(row);
             continue;
         }
-        let changed = model.row_data(index).is_some_and(|shown| return shown != row);
+        let changed = match model.row_data(index) {
+            Some(shown) => shown != row,
+            None => false,
+        };
         if changed {
             model.set_row_data(index, row);
         }
