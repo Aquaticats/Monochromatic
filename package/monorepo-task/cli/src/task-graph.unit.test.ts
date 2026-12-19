@@ -148,7 +148,10 @@ async function runRecordedFixture(
   const serialized = JSON.stringify(JSON.stringify(tasks,),);
   await writeFile(join(fixturePackage, 'task.ts',), taskSource ?? `export default JSON.parse(${serialized});\n`,);
   await Promise.all(Object.entries(packageFiles,)
-    .map(([name, content]) => writeFile(join(fixturePackage, name,), content,),),);
+    .map(async function writePackageFile([name, content,]: readonly [string, string,]) {
+      await mkdir(dirname(join(fixturePackage, name,)), { recursive: true, },);
+      await writeFile(join(fixturePackage, name,), content,);
+    },),);
   const entry = consumer === 'source'
     ? join(cliSource, 'run.ts',)
     : join(repositoryRoot, 'package/monorepo-task/cli/dist/final/node/run.mjs',);
