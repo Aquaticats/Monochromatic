@@ -259,8 +259,7 @@ outside the repository they are about 70 ms.
 
 ### Repository name search
 
-Measured on 2026-12-19 on this machine with three rounds of 25 interleaved trials
-of the release binary.
+Measured on 2026-12-19 on this machine with three rounds of 25 interleaved trials of the release binary.
 The control was a path-shaped missing manifest (`missing/Cargo.toml`),
 which stops at canonicalization before any workspace or repository lookup.
 
@@ -273,8 +272,10 @@ which stops at canonicalization before any workspace or repository lookup.
     median of round medians 6.18 ms,
     round medians 6.11 to 6.63 ms,
     range 4.84 to 21.09 ms;
-  - the difference over the control, about 4.2 ms,
-    is the root walk, manifest scan and not-found message.
+  - the difference over the control,
+    about 4.2 ms,
+    is the root walk,
+    manifest scan and not-found message.
 - From `package/fy/cli-rust`:
   - path-shaped miss control:
     median of round medians 1.91 ms,
