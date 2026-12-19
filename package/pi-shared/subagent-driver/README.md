@@ -6606,6 +6606,13 @@ while an ancestor process still holds them,
 which is what `tr '\0' '\n' < /proc/$pid/environ` reads.
 The age identity that decrypts the store is read too,
 because it is the one key that opens every other value.
+It is read from `SOPS_AGE_KEY_FILE` or `SOPS_AGE_KEY` when set,
+otherwise from `${XDG_CONFIG_HOME:-$HOME/.config}/monochromatic-dev/age.txt`,
+falling back to the legacy `${XDG_CONFIG_HOME:-$HOME/.config}/mise/age.txt`
+when the new file is missing.
+The `MISE_SOPS_AGE_KEY`,
+`MISE_SOPS_AGE_KEY_FILE` and `MISE_CONFIG_DIR`
+fallbacks are no longer read.
 
 The values are read once in the driver's own process.
 Nothing writes them to disk,

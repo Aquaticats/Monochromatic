@@ -75,8 +75,11 @@ const AFTER_HELP: &str = "\
 ENV:\n\
     FORBIDDEN_STRINGS_RULES    Default rules list; --rules replaces it if both are set\n\
                                (never merged). If unset, falls back to\n\
-                               forbidden-strings.local.txt at the repository root\n\
-                               (or in the working directory outside a repository).\n\
+                               forbidden-strings.append.txt plus the optional\n\
+                               forbidden-strings.append.local.txt when the shared\n\
+                               appendix exists at the repository root, else to\n\
+                               forbidden-strings.local.txt there (or in the working\n\
+                               directory outside a repository).\n\
     FORBIDDEN_STRINGS_CACHE_DIR\n\
                                Absolute per-user cache-root override.\n\
 \n\

@@ -47,9 +47,11 @@ use std::sync::Mutex;
 
 /// Imports the fixed values.
 use crate::constants::{
+    HOME_PLACEHOLDER,
     MANIFEST_NAMES,
     READ_MANIFEST_NAME,
     SKIPPED_DIRECTORIES,
+    STORE_DIRECTORY_SETTING,
     WORKSPACE_MARKER,
 };
 
@@ -352,4 +354,128 @@ pub fn scan_workspace(root: &Path) -> ScanReport {
     report.findings.sort_by(compare_by_path);
     report.notes.sort();
     return report;
+}
+
+/// What:
+/// `pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String>` reads the top-level
+/// `storeDir:` value of a `pnpm-workspace.yaml` text.
+/// Why:
+/// The shadow supplies the canonical store directory to pnpm from this one setting,
+/// so it reads
+/// no other YAML key and leaves a missing or commented-out setting alone.
+/// Quoted scalars lose their matching quotes,
+/// and an unquoted trailing comment is dropped.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeDirValue(text: string): string | undefined {
+///   const line = text.split(/\r?\n/).find((candidate) => candidate.startsWith('storeDir:'));
+///   return line === undefined ? undefined : parseYamlScalar(line.slice('storeDir:'.length));
+/// }
+/// ```
+pub(crate) fn store_dir_value(workspace_text: &str) -> Option<String> {
+    for line in workspace_text.lines() {
+        let Some(rest) = line.strip_prefix(STORE_DIRECTORY_SETTING) else {
+            continue;
+        };
+        let raw: &str = rest.trim();
+        if raw.is_empty() {
+            return None;
+        }
+        let scalar: &str = if raw.starts_with('\"') || raw.starts_with('\'') {
+            let quote: char = raw.chars().next().unwrap_or('\"');
+            let quoted_rest: &str = &raw[1..];
+            match quoted_rest.find(quote) {
+                Some(end) => &quoted_rest[..end],
+                None => raw,
+            }
+        } else if let Some(comment) = raw.find(" #") {
+            raw[..comment].trim_end()
+        } else {
+            raw
+        };
+        return Some(scalar.to_string());
+    }
+    return None;
+}
+
+/// What:
+/// `pub(crate) fn store_directory_from_setting(setting: &str, home: Option<&Path>) -> Option<PathBuf>`
+/// turns the `storeDir` scalar into a path,
+/// replacing `${HOME}` with the canonical home path.
+/// Why:
+/// pnpm computes relative workspace links from the store path as spelled;
+/// canonicalizing the existing home folder keeps the path valid while the store itself does not yet exist.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeDirectoryFromSetting(setting: string, home: string | undefined): string | undefined {
+///   if (setting.startsWith('${HOME}')) return home === undefined ? undefined : join(home, setting.slice('${HOME}/'.length));
+///   return setting.includes('${HOME}') ? (home === undefined ? undefined : setting.replaceAll('${HOME}', home)) : setting;
+/// }
+/// ```
+pub(crate) fn store_directory_from_setting(
+    setting: &str,
+    home: Option<&Path>,
+) -> Option<PathBuf> {
+    if let Some(rest) = setting.strip_prefix(HOME_PLACEHOLDER) {
+        let resolved_home: &Path = home?;
+        return Some(resolved_home.join(rest.trim_start_matches('/')));
+    }
+    if setting.contains(HOME_PLACEHOLDER) {
+        let resolved_home: &Path = home?;
+        let home_text: &str = resolved_home.to_str()?;
+        return Some(PathBuf::from(setting.replace(HOME_PLACEHOLDER, home_text)));
+    }
+    return Some(PathBuf::from(setting));
+}
+
+/// What:
+/// `fn canonical_home() -> Option<PathBuf>` reads the `HOME` variable and resolves symbolic links
+/// in the existing folder,
+/// keeping the first spelling when it cannot be resolved.
+/// Why:
+/// The workspace setting spells the home folder as `${HOME}`,
+/// and pnpm needs the physical spelling
+/// so every relative link it writes resolves.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function canonicalHome(): string | undefined {
+///   const home = process.env.HOME;
+///   if (home === undefined) return undefined;
+///   try { return realpathSync(home); } catch { return home; }
+/// }
+/// ```
+fn canonical_home() -> Option<PathBuf> {
+    let home: PathBuf = PathBuf::from(std::env::var_os("HOME")?);
+    return Some(std::fs::canonicalize(&home).unwrap_or(home));
+}
+
+/// What:
+/// `pub fn store_directory_of_workspace(start: &Path) -> Option<PathBuf>` finds the workspace holding
+/// `start` and answers the canonical store directory its `storeDir` setting names.
+/// Why:
+/// Every pnpm command in a workspace runs with the same store-directory override so installs write
+/// relative links against one canonical spelling.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function storeDirectoryOfWorkspace(start: string): string | undefined {
+///   const root = findWorkspaceRoot(start);
+///   if (root === undefined) return undefined;
+///   const setting = storeDirValue(readFileSync(join(root, 'pnpm-workspace.yaml'), 'utf8'));
+///   return setting === undefined ? undefined : storeDirectoryFromSetting(setting, canonicalHome());
+/// }
+/// ```
+pub fn store_directory_of_workspace(start: &Path) -> Option<PathBuf> {
+    let root: PathBuf = find_workspace_root(start)?;
+    let text: String = std::fs::read_to_string(root.join(WORKSPACE_MARKER)).ok()?;
+    let setting: String = store_dir_value(text.as_str())?;
+    let home: Option<PathBuf> = if setting.contains(HOME_PLACEHOLDER) {
+        canonical_home()
+    } else {
+        None
+    };
+    return store_directory_from_setting(setting.as_str(), home.as_deref());
 }

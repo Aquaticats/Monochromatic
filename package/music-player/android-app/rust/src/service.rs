@@ -609,7 +609,7 @@ impl ActorState {
 
     fn forget(
         &mut self,
-        request: Forget,
+        request: &Forget,
     ) -> bool {
         let view = std::slice::from_ref(&request.listed);
         if !self.ensure_unlocked(view) {
@@ -641,7 +641,7 @@ impl ActorState {
         match mutation {
             Mutation::Write(request) => self.put(request),
             Mutation::Forget(request) => {
-                let removed = self.forget(request);
+                let removed = self.forget(&request);
                 let _ = request.reply.send(removed);
             }
         }

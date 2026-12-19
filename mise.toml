@@ -1939,9 +1939,8 @@ run = "pnpm install"
 # pnpm 12 writes each `link:` override as a relative symlink whose climb out of the
 # shared global virtual store is counted from the store path as spelled. pnpm spells it
 # through ${HOME}, and this host's /home is a symlink to /var/home, so every install
-# that does not run under this repository's mise environment (the one that supplies
-# PNPM_CONFIG_STORE_DIR with the canonical home spelling) leaves a link that climbs one
-# directory too few and dangles. pnpm's own reuse check then calls that link current, so
+# that does not run through pnpm-shadow (which supplies PNPM_CONFIG_STORE_DIR with the
+# canonical home spelling) leaves a link that climbs one directory too few and dangles. pnpm's own reuse check then calls that link current, so
 # a later correct install reports `Already up to date` and never rewrites it:
 # `mise run //package/pi-plugin/guardrail:verify:pi-runtime` then dies importing
 # `proper-lockfile` inside the Pi package. This task finds those links and has pnpm
