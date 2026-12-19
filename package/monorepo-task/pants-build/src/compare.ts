@@ -3903,11 +3903,15 @@ appendFileSync(capturePath, JSON.stringify({ command, args, cwd: process.cwd(), 
 }
 
 /**
- Find bash on the host PATH, or in the standard system bins.
+ Find one host program on PATH, or in the standard system bins.
 
- @returns absolute bash path
+ @param name - executable name
+
+ @returns absolute path of the program
  */
-async function findProbeShellPath(): Promise<string> {
+async function findProbeHostProgram({ name, }: {
+  readonly name: string;
+},): Promise<string> {
   /**
    PATH name in the host environment.
    */
@@ -3933,11 +3937,11 @@ async function findProbeShellPath(): Promise<string> {
       continue;
     }
     /**
-     Candidate bash path.
+     Candidate program path.
      */
     const candidate = join(
       directory,
-      'bash',
+      name,
     );
     try {
       /**
@@ -3966,7 +3970,7 @@ async function findProbeShellPath(): Promise<string> {
       throw error;
     }
   }
-  throw new Error('probe shell shims need an executable bash on PATH',);
+  throw new Error(`probe shims need an executable ${name} on PATH`,);
 }
 
 /**
@@ -3997,6 +4001,97 @@ function probeShellShimSource({
     `exec ${shellQuote(shellPath,)} -r "$@"`,
     '',
   ].join('\n',);
+}
+
+/**
+ Source of a mise probe shim that lets a task-run `mise run` handover reach
+ the task body while recording every other mise invocation.
+
+ @param misePath - absolute path of the host mise
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeMiseShimSource({
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly misePath: string;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  return [
+    '#!/bin/sh',
+    'if [ "$1" = "run" ]; then',
+    `  exec ${shellQuote(misePath,)} "$@"`,
+    'fi',
+    `exec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote('mise',)} "$@"`,
+    '',
+  ].join('\n',);
+}
+
+/**
+ Source of one probe shim selecting its recording or wrapper-running form.
+
+ @param name - command name
+
+ @param binDirectory - directory holding every probe shim
+
+ @param shellPath - absolute path of the host bash
+
+ @param misePath - absolute path of the host mise, when a mise shim is needed
+
+ @param nodePath - absolute path of the Node executable running the handler
+
+ @param handlerPath - probe handler module
+
+ @param capturePath - file the handler appends records to
+
+ @returns shell script text
+ */
+function probeShimSource({
+  name,
+  binDirectory,
+  shellPath,
+  misePath,
+  nodePath,
+  handlerPath,
+  capturePath,
+}: {
+  readonly name: string;
+  readonly binDirectory: string;
+  readonly shellPath: string;
+  readonly misePath: string | undefined;
+  readonly nodePath: string;
+  readonly handlerPath: string;
+  readonly capturePath: string;
+},): string {
+  if ((name === 'bash') || (name === 'sh')) {
+    return probeShellShimSource({
+      binDirectory,
+      shellPath,
+    },);
+  }
+  if (name === 'mise') {
+    if (misePath === undefined) {
+      throw new Error('probe mise shim needs a host mise path',);
+    }
+    return probeMiseShimSource({
+      misePath,
+      nodePath,
+      handlerPath,
+      capturePath,
+    },);
+  }
+  return `#!/bin/sh\nexec ${shellQuote(nodePath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`;
 }
 
 /**
@@ -4185,7 +4280,13 @@ async function installProbeShims({
   /**
    Host bash that shell shims run task bodies with.
    */
-  const shellPath = await findProbeShellPath();
+  const shellPath = await findProbeHostProgram({ name: 'bash', },);
+  /**
+   Host mise that lets the task-run handover wrapper run its task body.
+   */
+  const misePath = commandNames.includes('mise',)
+    ? await findProbeHostProgram({ name: 'mise', },)
+    : undefined;
   /**
    one node_modules bin directory's shadowing entries.
 
@@ -4215,18 +4316,17 @@ async function installProbeShims({
         { force: true, },
       );
       /**
-       Whether this shim stands in for a task-run shell wrapper.
-       */
-      const isShellShim = (name === 'bash') || (name === 'sh');
-      /**
        Shim script text.
        */
-      const shimSource = isShellShim
-        ? probeShellShimSource({
-          binDirectory: rootBin,
-          shellPath,
-        },)
-        : `#!/bin/sh\nexec ${shellQuote(process.execPath,)} ${shellQuote(handlerPath,)} ${shellQuote(capturePath,)} ${shellQuote(name,)} "$@"\n`;
+      const shimSource = probeShimSource({
+        name,
+        binDirectory: rootBin,
+        shellPath,
+        misePath,
+        nodePath: process.execPath,
+        handlerPath,
+        capturePath,
+      },);
       await writeFile(
         shimPath,
         shimSource,

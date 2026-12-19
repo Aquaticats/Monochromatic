@@ -140,6 +140,9 @@ so task-run's `bash -c <body> task-run` wrapper runs the task body and its
 inner commands hit their own stand-ins while a command without one cannot run.
 The handler records the caller's original `PATH` from the marker the shell shim
 sets.
+The `mise` shim runs a `mise run` task-run handover through the host mise so
+the task body's own command reaches its stand-in,
+while any other mise invocation is recorded and stops before it runs.
 Commands that are only Pants' no-op wrapper (`node -e ''`) or its
 `sandbox-setup.ts` setup are ignored,
 and copy roots are replaced with `<COPY_ROOT>` before comparing.
