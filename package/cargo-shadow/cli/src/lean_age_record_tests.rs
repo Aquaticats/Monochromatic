@@ -31,14 +31,23 @@ use crate::lean_test_support::{
 };
 use crate::test_scratch::scratch;
 
+/// The fixture home these tests build, under the test's scratch directory.
+fn fixture_home(root: &Path) -> PathBuf {
+    return root.join("home");
+}
+
 /// A mount table with two mounts,
 /// the build folder inside the second,
 /// and a second file system with `noatime` below it.
-const MOUNTS: &str = "\
-31 1 0:30 / / rw,relatime shared:1 - zfs zpcachyos/ROOT/cos/home rw,xattr
-44 2 0:44 / /home/user/.cargo/build rw,relatime shared:2 - zfs zpcachyos/nosnap/cargo-build rw,xattr
-55 3 0:55 / /home/user/.cargo/build/silent rw,noatime shared:3 - zfs zpcachyos/nosnap/silent rw,xattr
-";
+fn mounts_under(home: &Path) -> String {
+    let build = home.join(".cargo/build");
+    return format!(
+        "31 1 0:30 / / rw,relatime shared:1 - zfs zpcachyos/ROOT/cos/home rw,xattr\n\
+         44 2 0:44 / {build} rw,relatime shared:2 - zfs zpcachyos/nosnap/cargo-build rw,xattr\n\
+         55 3 0:55 / {build}/silent rw,noatime shared:3 - zfs zpcachyos/nosnap/silent rw,xattr\n",
+        build = build.display()
+    );
+}
 
 #[test]
 fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
@@ -49,10 +58,11 @@ fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const whole = recordText({ mount: '/home/user/.cargo/build', since: 1_796_000_000 }); const cut = whole.replace(/96000000\n$/, ''); assert(parseRecord(whole) !== undefined); assert(parseRecord(cut) === undefined);
+    // const whole = recordText({ mount: '~/.cargo/build', since: 1_796_000_000 }); const cut = whole.replace(/96000000\n$/, ''); assert(parseRecord(whole) !== undefined); assert(parseRecord(cut) === undefined);
     // ```
+    let root = scratch();
     let whole: String = record_text(&AccessRecord {
-        mount: PathBuf::from("/home/user/.cargo/build"),
+        mount: fixture_home(root.path()).join(".cargo/build"),
         since: Some(1_796_000_000),
     });
     // What: `cut` is that text without the last eight digits of its second and without the line feed after them.
@@ -77,10 +87,14 @@ fn a_record_cut_short_inside_its_last_line_is_not_read_as_a_whole_record() {
 
 #[test]
 fn the_longest_mount_point_that_holds_the_path_decides_whether_a_read_is_recorded() {
-    let build: PathBuf = PathBuf::from("/home/user/.cargo/build/4b/04245fe6958e03/debug");
+    let root = scratch();
+    let home = fixture_home(root.path());
+    let mounts = mounts_under(&home);
+    let build = home.join(".cargo/build");
+    let debug = build.join("4b/04245fe6958e03/debug");
     let (mount, recording) =
-        mount_recording(MOUNTS, &build).expect("a mount holds the build folder");
-    assert_eq!(mount, PathBuf::from("/home/user/.cargo/build"));
+        mount_recording(&mounts, &debug).expect("a mount holds the build folder");
+    assert_eq!(mount, build);
     assert_eq!(
         recording,
         ReadRecording::Recorded,
@@ -91,11 +105,11 @@ fn the_longest_mount_point_that_holds_the_path_decides_whether_a_read_is_recorde
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(mountRecording(MOUNTS, '/home/user/.cargo/build/silent/debug')).toEqual(['/home/user/.cargo/build/silent', 'not-recorded']);
+    // expect(mountRecording(mounts, '~/.cargo/build/silent/debug')).toEqual(['~/.cargo/build/silent', 'not-recorded']);
     // ```
-    let silent: PathBuf = PathBuf::from("/home/user/.cargo/build/silent/debug");
-    let (closer, silent_recording) = mount_recording(MOUNTS, &silent).expect("a mount holds it");
-    assert_eq!(closer, PathBuf::from("/home/user/.cargo/build/silent"));
+    let silent = build.join("silent/debug");
+    let (closer, silent_recording) = mount_recording(&mounts, &silent).expect("a mount holds it");
+    assert_eq!(closer, build.join("silent"));
     assert_eq!(silent_recording, ReadRecording::NotRecorded);
 }
 
@@ -106,21 +120,24 @@ fn a_mount_with_noatime_records_no_read_whatever_the_pool_says() {
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // expect(mountRecording(MOUNTS, '/home/user/temp/agent')?.[1]).toBe('not-recorded');
+    // expect(mountRecording(mounts, '~/temp/agent')?.[1]).toBe('not-recorded');
     // ```
-    let elsewhere: PathBuf = PathBuf::from("/home/user/somewhere/else");
-    let (mount, recording) = mount_recording(MOUNTS, &elsewhere).expect("the root mount holds it");
+    let root = scratch();
+    let home = fixture_home(root.path());
+    let mounts = mounts_under(&home);
+    let elsewhere: PathBuf = home.join("somewhere/else");
+    let (mount, recording) = mount_recording(&mounts, &elsewhere).expect("the root mount holds it");
     assert_eq!(mount, PathBuf::from("/"));
     assert_eq!(recording, ReadRecording::Recorded);
 }
 
 #[test]
 fn the_record_round_trips_through_its_lines() {
+    let root = scratch();
     let recorded: AccessRecord = AccessRecord {
-        mount: PathBuf::from("/home/user/.cargo/build"),
+        mount: fixture_home(root.path()).join(".cargo/build"),
         since: Some(NOW),
     };
-    let root = scratch();
     let directory: &Path = root.path();
     save_record(directory, &recorded).expect("save the record");
     assert_eq!(read_record(directory), Some(recorded));
@@ -128,11 +145,11 @@ fn the_record_round_trips_through_its_lines() {
 
 #[test]
 fn a_record_of_a_mount_that_records_no_read_says_so_and_is_written_too() {
+    let root = scratch();
     let silent: AccessRecord = AccessRecord {
-        mount: PathBuf::from("/home/user/.cargo/build"),
+        mount: fixture_home(root.path()).join(".cargo/build"),
         since: None,
     };
-    let root = scratch();
     save_record(root.path(), &silent).expect("save the record");
     assert_eq!(read_record(root.path()), Some(silent));
 }
@@ -152,7 +169,8 @@ fn the_record_is_not_one_this_version_wrote_so_the_wait_starts_again() {
 
 #[test]
 fn the_wait_starts_at_the_first_pass_that_sees_reads_recorded() {
-    let mount: PathBuf = PathBuf::from("/home/user/.cargo/build");
+    let root = scratch();
+    let mount: PathBuf = fixture_home(root.path()).join(".cargo/build");
     let (first, changed) = next_record(None, &mount, ReadRecording::Recorded, NOW);
     assert_eq!(first.since, Some(NOW));
     assert!(changed);
@@ -315,9 +333,10 @@ fn the_releases_that_are_out_read_every_line_of_the_access_record_this_writer_wr
     //
     // In TS you'd write (pseudocode):
     // ```ts
-    // const recorded = recordText({ mount: '/home/user/.cargo/build', since: 1_796_000_000 }); assert(recorded.split('\n').slice(0, 3) === ['cargo-shadow lean access times 1', 'mount /home/user/.cargo/build', 'recorded 1796000000']); const read = theParserOfTheLastTwoReleases.parseRecord(recorded); assert(read.since === 1_796_000_000); const silent = recordText({ mount: '/home/user/.cargo/build', since: undefined }); assert(theParserOfTheLastTwoReleases.parseRecord(silent).since === undefined);
+    // const recorded = recordText({ mount: '~/.cargo/build', since: 1_796_000_000 }); assert(recorded.split('\n').slice(0, 3) === ['cargo-shadow lean access times 1', 'mount ~/.cargo/build', 'recorded 1796000000']); const read = theParserOfTheLastTwoReleases.parseRecord(recorded); assert(read.since === 1_796_000_000); const silent = recordText({ mount: '~/.cargo/build', since: undefined }); assert(theParserOfTheLastTwoReleases.parseRecord(silent).since === undefined);
     // ```
-    let mount: PathBuf = PathBuf::from("/home/user/.cargo/build");
+    let root = scratch();
+    let mount: PathBuf = fixture_home(root.path()).join(".cargo/build");
     let recorded: String = record_text(&AccessRecord {
         mount: mount.clone(),
         since: Some(1_796_000_000),
@@ -326,7 +345,7 @@ fn the_releases_that_are_out_read_every_line_of_the_access_record_this_writer_wr
         recorded.lines().map(str::to_owned).collect::<Vec<String>>(),
         vec![
             String::from("cargo-shadow lean access times 1"),
-            String::from("mount /home/user/.cargo/build"),
+            format!("mount {}", mount.display()),
             String::from("recorded 1796000000"),
         ],
         "the record is a header, the mount, and the moment the wait counts from"
@@ -346,7 +365,7 @@ fn the_releases_that_are_out_read_every_line_of_the_access_record_this_writer_wr
         silent.lines().map(str::to_owned).collect::<Vec<String>>(),
         vec![
             String::from("cargo-shadow lean access times 1"),
-            String::from("mount /home/user/.cargo/build"),
+            format!("mount {}", mount.display()),
             String::from("noatime"),
         ],
         "a mount that records no read writes a line with no number"

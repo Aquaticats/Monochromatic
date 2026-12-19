@@ -107,7 +107,10 @@ fn the_printed_record_command_writes_valid_json_for_a_path_with_quotes_and_backs
     let directory = scratch();
     let launcher: PathBuf = directory.path().join("cargo");
     fs::write(&launcher, "#!/bin/sh\n").expect("write the launcher");
-    let executable: &Path = Path::new("/home/u/q\"uote\\back's slash/cargo-shadow");
+    let home: PathBuf = directory.path().join("home");
+    fs::create_dir_all(&home).expect("make the fixture home");
+    let executable_path: PathBuf = home.join("q\"uote\\back's slash/cargo-shadow");
+    let executable: &Path = executable_path.as_path();
     let guard = Guard {
         kind: GuardKind::Spawn,
         pid: std::process::id(),
