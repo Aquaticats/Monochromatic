@@ -53,7 +53,7 @@ use chromapm::toolchain::scope::{
     global_scope,
     repo_scope,
 };
-use chromapm::toolchain::update_resolve::LINUX_PLATFORMS;
+use chromapm::toolchain::update_resolve::PLATFORMS;
 
 /// The tool the fixture's lock holds:
 /// a release downloaded as an archive,
@@ -154,6 +154,7 @@ fn assert_the_shared_parts(
         "linux-arm64-musl",
         "linux-x64",
         "linux-x64-musl",
+        "macos-arm64",
     ] {
         assert!(
             sentence.contains(recorded),
@@ -187,7 +188,7 @@ fn assert_the_shared_parts(
     // if (LINUX_PLATFORMS.includes(platform)) expect(sentence).toContain("it can let a GPU build's name through");
     // else expect(sentence).toContain(`and no name it matches gives ${platform} a row`);
     // ```
-    if LINUX_PLATFORMS.contains(&platform) {
+    if PLATFORMS.contains(&platform) {
         assert!(
             sentence.contains("it can let a GPU build's name through"),
             "the refusal says a glob can let a GPU build through on a recorded platform: {sentence}"
@@ -316,9 +317,10 @@ fn a_musl_platform_with_no_row_is_told_the_state_and_a_step_that_works() {
     // expect(repo).toContain(`The lock records a downloaded tool for the four Linux platforms only (${LINUX_PLATFORMS.join(', ')}), and a \`-musl\` platform takes an asset only when its name says Linux, this CPU and \`musl\`, so the lock holds no row for linux-x64-musl.`);
     // ```
     let the_line: String = format!(
-        "The lock records a downloaded tool for the four Linux platforms only ({}), and a `-musl` platform takes an \
-         asset only when its name says Linux, this CPU and `musl`, so the lock holds no row for linux-x64-musl.",
-        LINUX_PLATFORMS.join(", ")
+        "The lock records a downloaded tool for the four Linux platforms and macOS arm64 only ({}), and a `-musl` \
+         platform takes an asset only when its name says Linux, this CPU and `musl`, so the lock holds no row for \
+         linux-x64-musl.",
+        PLATFORMS.join(", ")
     );
     assert!(
         repo.contains(&the_line),
@@ -389,12 +391,12 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
     let tool: LockedTool = the_one_tool(LOCK);
     let (_home, scope) = a_scope(ScopeKind::Repo);
     let repo: String = message(
-        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "macos-arm64")
-            .expect_err("a lock records the four Linux platforms only"),
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "windows-x64")
+            .expect_err("a lock records the four Linux platforms and macOS arm64 only"),
     );
-    assert_the_shared_parts(&repo, "macos-arm64");
+    assert_the_shared_parts(&repo, "windows-x64");
     assert!(
-        repo.contains("so it can hold no row for macos-arm64 whatever a release names"),
+        repo.contains("so it can hold no row for windows-x64 whatever a release names"),
         "the refusal says no release gives a platform a lock never records a row: {repo}"
     );
     assert!(
@@ -417,9 +419,9 @@ fn a_platform_the_lock_never_records_is_told_no_version_gives_it_a_row() {
             &global_scope,
             std::slice::from_ref(&tool),
             &tool,
-            "macos-arm64",
+            "windows-x64",
         )
-        .expect_err("a lock records the four Linux platforms only"),
+        .expect_err("a lock records the four Linux platforms and macOS arm64 only"),
     );
     // What: every scoped command this arm prints is the add form, which is a command reported as one that ends
     //  nothing rather than a repair.
@@ -485,10 +487,10 @@ fn the_built_program_prints_the_refusal_and_its_step_from_a_real_install() {
     // ```ts
     // const elsewhere = LINUX_PLATFORMS.find((one) => one !== host);
     // ```
-    let elsewhere: &str = LINUX_PLATFORMS
+    let elsewhere: &str = PLATFORMS
         .iter()
         .find(|one| return **one != host)
-        .expect("four platform ids, one of them this machine's");
+        .expect("five platform ids, one of them this machine's");
     // What: the machine-global plan, one archive tool pinned to a version, so the install resolves nothing over the
     //  network: an exact request the lock already holds is kept as it is.
     // Why: the control is about the refusal, and a lookup would need a repository this test cannot reach.
@@ -627,5 +629,27 @@ fn a_recorded_platform_that_does_not_end_in_musl_is_told_its_row_needs_a_build_f
     assert!(
         repo.contains("name a version whose release carries a build this platform can take"),
         "a recorded platform with no row is told the version step: {repo}"
+    );
+}
+
+/// The macOS arm64 arm of the refusal names its own asset rule and the version step.
+#[test]
+fn a_recorded_macos_arm64_platform_with_no_row_is_told_its_row_needs_a_macos_arm64_build() {
+    let tool: LockedTool = the_one_tool(LOCK);
+    let (_home, scope) = a_scope(ScopeKind::Repo);
+    let repo: String = message(
+        &artifact_for_host(&scope, std::slice::from_ref(&tool), &tool, "macos-arm64")
+            .expect_err("the lock holds Linux rows only, so macos-arm64 has none"),
+    );
+    assert_the_shared_parts(&repo, "macos-arm64");
+    assert!(
+        repo.contains(
+            "and this platform's row needs an asset whose name says macOS and arm64, so the lock holds no row for macos-arm64."
+        ),
+        "the refusal names the macOS arm64 asset rule: {repo}"
+    );
+    assert!(
+        repo.contains("name a version whose release carries a build this platform can take"),
+        "a recorded macOS platform with no row is told the version step: {repo}"
     );
 }

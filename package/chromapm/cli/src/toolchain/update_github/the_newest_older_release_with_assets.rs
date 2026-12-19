@@ -42,7 +42,7 @@ use super::super::update_github_assets::pick_asset;
 /// Imports the platforms a resolution records,
 /// the error type and the field reader.
 use super::super::update_resolve::{
-    LINUX_PLATFORMS,
+    PLATFORMS,
     ResolveError,
     text_at,
 };
@@ -332,7 +332,7 @@ fn reason_it_cannot_answer(
     if assets.is_empty() {
         return Ok(Some(LISTS_NO_RELEASE_ASSET_AT_ALL.to_string()));
     }
-    for platform in LINUX_PLATFORMS {
+    for platform in PLATFORMS {
         if !matches!(
             pick_asset(
                 assets,

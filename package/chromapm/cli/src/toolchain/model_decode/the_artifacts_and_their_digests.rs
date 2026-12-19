@@ -27,7 +27,7 @@ use super::super::model_decode_support::{
     reject_unknown_keys,
 };
 /// Imports the platform ids an artifact row may be keyed by.
-use super::super::update_resolve::LINUX_PLATFORMS;
+use super::super::update_resolve::PLATFORMS;
 
 /// Imports the model type one artifact row is.
 use super::super::model::Artifact;
@@ -41,10 +41,10 @@ pub(super) fn decode_artifacts(
     for (platform, row) in map {
         let row_path: String = format!("{path}.{platform}");
         // A row keyed by anything else can never match the running machine, so it is refused here, naming the row.
-        if !LINUX_PLATFORMS.contains(&platform.as_str()) {
+        if !PLATFORMS.contains(&platform.as_str()) {
             return Err(format!(
                 "{row_path}: {platform:?} is not a platform id; the known ids are {}",
-                LINUX_PLATFORMS.join(", ")
+                PLATFORMS.join(", ")
             ));
         }
         let row_map = as_object(row, &row_path)?;

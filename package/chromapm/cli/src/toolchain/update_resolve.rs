@@ -202,14 +202,54 @@ pub fn hash_download(
     };
 }
 
-/// The platforms every downloaded tool is recorded for:
-/// Linux on x64 and arm64,
-/// glibc and musl (the repository's Linux-only stopgap).
+/// What:
+/// The four Linux platforms every downloaded Linux tool is recorded for:
+/// x64 and arm64,
+/// glibc and musl.
+/// Why:
+/// Resolvers whose source publishes only Linux files loop over this table.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const LINUX_PLATFORMS = ['linux-arm64', 'linux-arm64-musl', 'linux-x64', 'linux-x64-musl'];
+/// ```
 pub const LINUX_PLATFORMS: [&str; 4] = [
     "linux-arm64",
     "linux-arm64-musl",
     "linux-x64",
     "linux-x64-musl",
+];
+
+/// What:
+/// The platform id macOS Apple silicon tools are recorded for.
+/// Why:
+/// Apple targets are arm64 only; an Intel Mac has no platform id here
+/// (`AGENTS.md` rule `IMB`).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const MACOS_ARM64_PLATFORM = 'macos-arm64';
+/// ```
+pub const MACOS_ARM64_PLATFORM: &str = "macos-arm64";
+
+/// What:
+/// The platforms a downloaded tool may be recorded for:
+/// the four Linux targets and macOS arm64.
+/// Why:
+/// One table holds the keys a lock artifact map accepts,
+/// in the order each resolver writes them,
+/// so no resolver writes a platform the decoder refuses.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// const PLATFORMS = [...LINUX_PLATFORMS, MACOS_ARM64_PLATFORM];
+/// ```
+pub const PLATFORMS: [&str; 5] = [
+    "linux-arm64",
+    "linux-arm64-musl",
+    "linux-x64",
+    "linux-x64-musl",
+    MACOS_ARM64_PLATFORM,
 ];
 
 /// Whether a platform id names an ARM 64-bit machine.
@@ -220,6 +260,11 @@ pub fn is_arm64(platform: &str) -> bool {
 /// Whether a platform id names a musl libc machine.
 pub fn is_musl(platform: &str) -> bool {
     return platform.ends_with("-musl");
+}
+
+/// Whether a platform id names a macOS machine.
+pub fn is_macos(platform: &str) -> bool {
+    return platform.starts_with("macos-");
 }
 
 /// A resolution that keeps what the lock already holds.
@@ -305,6 +350,66 @@ pub(super) fn matching_pin<'a>(
     return None;
 }
 
+/// What:
+/// Puts the rows an exact pin's lock already held back beside the rows its release now gives,
+/// in `PLATFORMS` order,
+/// keeping the newly resolved digest where both name one platform.
+/// Why:
+/// A pinned `github:` request resolves its release once so a platform this resolver added later can gain a row,
+/// while the rows the lock held before (such as pre-guard `musl` keys) stay,
+/// which is what `README.md` promises an exact request keeps.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// function keepOldRowsBesideNewOnes(newRows, oldRows) { return PLATFORMS.flatMap((p) => newRows.find(...p) ?? oldRows.find(...p) ?? []); }
+/// ```
+fn keep_old_rows_beside_new_ones(
+    resolution: Resolution,
+    locked: &LockedTool,
+) -> Resolution {
+    let mut merged: Vec<(String, Artifact)> = Vec::new();
+    for platform in PLATFORMS {
+        let mut found: Option<Artifact> = None;
+        for (candidate, artifact) in &resolution.artifacts {
+            if candidate == platform {
+                found = Some(artifact.clone());
+                break;
+            }
+        }
+        if found.is_none() {
+            for (candidate, artifact) in &locked.artifacts {
+                if candidate == platform {
+                    found = Some(artifact.clone());
+                    break;
+                }
+            }
+        }
+        if let Some(artifact) = found {
+            merged.push((platform.to_string(), artifact));
+        }
+    }
+    return Resolution {
+        version: resolution.version,
+        artifacts: merged,
+    };
+}
+
+/// Whether two declarations ask the same version and artifact rows,
+/// ignoring the fields that only shape installs and links.
+fn same_resolution_fields(
+    plan: &Declaration,
+    locked: &Declaration,
+) -> bool {
+    return plan.request == locked.request
+        && plan.route == locked.route
+        && plan.manager == locked.manager
+        && plan.package_id == locked.package_id
+        && plan.os == locked.os
+        && plan.options.asset == locked.options.asset
+        && plan.options.tag_prefix == locked.options.tag_prefix
+        && plan.options.bootstrap == locked.options.bootstrap;
+}
+
 /// Asks the resolver of the request's origin,
 /// without checking the version it answers.
 fn resolve_origin(
@@ -313,11 +418,23 @@ fn resolve_origin(
     current: Option<&LockedTool>,
     lists: &mut ReleaseLists,
 ) -> Result<Resolution, ResolveError> {
-    if let Some(locked) = matching_pin(declaration, current) {
-        return Ok(keep(locked));
-    }
     let range: &str = &declaration.request.range;
     let wanted: Option<&str> = if range == "latest" { None } else { Some(range) };
+    if let Some(locked) = matching_pin(declaration, current) {
+        if let Origin::Github(repo) = declaration.request.origin()
+            && !same_resolution_fields(declaration, &locked.declaration)
+        {
+            let resolution = super::update_github::resolve_github_for_update(
+                ctx,
+                declaration,
+                &repo,
+                wanted,
+                lists,
+            )?;
+            return Ok(keep_old_rows_beside_new_ones(resolution, locked));
+        }
+        return Ok(keep(locked));
+    }
     match declaration.request.origin() {
         Origin::Github(repo) => {
             return super::update_github::resolve_github_for_update(
