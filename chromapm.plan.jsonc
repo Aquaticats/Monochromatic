@@ -414,10 +414,9 @@
       }
     },
     // Bootstrap chromapm from a checked release archive on a fresh host.
-    // Each lock entry carries a digest for every supported Linux target. The 0.3.0-alpha.7 release names no
-    // macOS archive, so this row keeps `os` linux until a release carries one; the release workflow now builds
-    // `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and lists it in the checksums file, so the
-    // next release's lock update adds the `macos-arm64` row and clears the plan's limit.
+    // Each lock entry carries a digest for every supported Linux target and, since 0.3.0-alpha.8, for the
+    // `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` archive the release workflow builds (Apple
+    // targets are arm64 only, AGENTS.md rule IMB).
     "chromapm": {
       "request": "github:Aquaticats/Monochromatic@latest",
       "route": "archive",
@@ -425,7 +424,8 @@
         "chromapm"
       ],
       "os": [
-        "linux"
+        "linux",
+        "macos"
       ],
       "options": {
         "tagPrefix": "monochromatic-chromapm-v"
