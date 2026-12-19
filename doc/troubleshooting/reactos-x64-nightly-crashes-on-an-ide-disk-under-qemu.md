@@ -11,12 +11,19 @@ a GitHub Actions reproduction repository passed its 3 GiB control boot and faile
 8 GiB IDE assertion in two runs on 2026-12-19;
 a minimal HAL patch was built as `halmp.dll`,
 booted in `mvm` guests at 3 and 8 GiB,
-and its `patched-hal` workflow job passed the 8 GiB IDE boot on 2026-12-19.
+and its `patched-hal` workflow job passed the 8 GiB IDE boot in one of three runs on 2026-12-19;
+the other two stopped at a separate `ntoskrnl.exe` assertion that also stops some unpatched 3 GiB control boots
+(section `Patched HAL prototype on 2026-12-19`).
 Open:
 the IDE runs were not repeated through `mvm`,
 whose ReactOS guests use a SATA disk;
 the `fastfat.sys` catch path is inferred from source rather than from a backtrace;
-the patched HAL fixes the IDE boot but the 8 GiB `mvm` guest still has no network adapter,
+that separate `ntoskrnl.exe` assertion is not identified,
+so the patch's IDE result rests on one CI run;
+the `mvm` guests use a SATA disk,
+which reached the desktop at 8 GiB without the patch,
+so they do not test the IDE path;
+the 8 GiB `mvm` guest with the patch still has no network adapter,
 and no USB tablet was present in those `mvm` runs;
 and nothing was posted upstream.
 
@@ -561,6 +568,29 @@ The public repository's `patched-hal` job runs the same patch against the IDE-in
 its job in [CI run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105) succeeded on 2026-12-19:
 the 8 GiB IDE boot reached the desktop with the patched HAL.
 
+The coordinating session dispatched the same workflow twice more on 2026-12-19 at commit `98caab2289fe16ba9ca96470f2448990c2911b79`,
+and the patched job failed both:
+
+- [Run 50486320835](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50486320835):
+  the patched 8 GiB boot failed all three attempts,
+  and the unpatched job's 3 GiB control failed all three attempts too,
+  each on STOP `0x0000007E` with `0xC0000420` in `ntoskrnl.exe` at `FFFFF8000047C44D`.
+- [Run 50486330687](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50486330687):
+  the patched 8 GiB boot failed all three attempts on the same `ntoskrnl.exe` stop at `FFFFF8000047C44D`;
+  the unpatched job passed its 3 GiB control and failed its 8 GiB step on the `pciidex.sys` crash this record is about.
+
+The stop at `FFFFF8000047C44D` is not the `pciidex.sys` assertion:
+it also stops the unpatched 3 GiB control,
+and the nightly job of the `cmd` reproduction repository hit it during setup
+(`doc/troubleshooting/reactos-cmd-and-findstr-differ-from-windows-under-a-command-file.md`).
+Within one run it repeated on every attempt,
+and some runs never met it,
+which fits a dependence on the runner rather than on the patch;
+that is not established,
+and what the assertion is was not identified.
+So the patch's IDE result is one passing run out of three,
+and the two failures say nothing either way about the `pciidex.sys` path.
+
 ## Verified workarounds
 
 ### Put the guest disk on SATA/AHCI with 64-bit DMA
@@ -708,7 +738,10 @@ The filer should check the live repository again on the day of posting.
    but that change does not alter the PATA path and no current fix was found.
    No documented non-goal or won't-fix was found.
 6. Prototype of a minimal fix:
-   **met for the IDE path**.
+   **attempted,
+   not yet shown reliably**
+   (corrected by the coordinating session on 2026-12-19 after two more CI runs;
+   the run that wrote this item read it as met for the IDE path).
    [The patch file](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.patch)
    applies at `a9f9b6b` and built as `halmp.dll` with RosBE-Unix 2.2.1.
    It makes `HalBuildScatterGatherList` refuse a scatter/gather request from a
@@ -720,10 +753,13 @@ The filer should check the live repository again on the day of posting.
    [run 50484734105](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105).
    The 8 GiB `mvm` guest still had no network adapter in `ipconfig`.
 
-Because constraint 6 is met for the IDE path,
-filing is recommended for the owner's decision;
-the draft is kept as the prepared text,
-with the remaining network limitation stated.
+The patched job then failed two more runs on a separate `ntoskrnl.exe` assertion
+(section `Patched HAL prototype on 2026-12-19`),
+so the patch's IDE result rests on one run out of three,
+and the `mvm` guests,
+on a SATA disk,
+do not test the IDE path.
+No filing recommendation is made until the patched job passes repeatably.
 
 ### Readiness check
 
@@ -787,7 +823,9 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    control boot and failed the 8 GiB assertion step in two runs:
    [run 1](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172) and [run 2](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611).
    The `patched-hal` job built the patch and passed the 8 GiB IDE boot in
-   [run 3](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105).
+   [run 3](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50484734105),
+   then failed runs 50486320835 and 50486330687 on a separate `ntoskrnl.exe` assertion;
+   run 50486330687's unpatched job reproduced the `pciidex.sys` crash after its control passed.
    The local mvm 3 GiB and 8 GiB `ipconfig` runs are recorded in Verification.
 7. Make the reproduction runnable by others:
    **run on 2026-12-19**.
@@ -804,8 +842,12 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    it holds none of this repository's code,
    no local path and no token.
 8. Verdict:
-   **prepared for the owner to post;
-   filing recommended** because constraint 6 is met for the IDE path.
+   **prepared,
+   with no filing recommendation** (corrected by the coordinating session on 2026-12-19;
+   the run that wrote this item recommended filing):
+   the patched job passed one of three runs,
+   the other two stopped at a separate `ntoskrnl.exe` assertion,
+   and the comment's prototype claim needs repeatable passes first.
    Filing is the poster's decision.
    Risk to the poster:
    a public Jira comment is tied to the poster's account;
@@ -817,6 +859,11 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    the reproduction lowers that risk but does not remove it.
 
 ### Final additive comment for CORE-20869
+
+**Do not post as-is.**
+The coordinating session found on 2026-12-19
+that its prototype paragraph rests on one passing run of three,
+as section `Patched HAL prototype on 2026-12-19` records.
 
 Outside the fence,
 the fields only the poster can answer are the Jira account that posts and the
