@@ -1,8 +1,8 @@
 /**
  Finding the nested compositor that the repository's toolchain installs, without naming its version.
  
- `mise run chromapm:install` links every locked tool into `.cache/chromapm-bin`,
- and `mise run` puts that folder on `PATH`,
+ `pants --no-pantsd export-codegen //:chromapm.install` links every locked tool into `.cache/chromapm-bin`,
+ and the repository environment puts that folder on `PATH`,
  so the runner takes the first `monochromatic-nested-wayland-session` on `PATH` and checks its capability instead of
  its version number (see `compositor-version.ts`).
  It starts the compositor from that absolute path,
@@ -107,7 +107,7 @@ async function isExecutable(candidate: string,): Promise<boolean> {
 /**
  Finds the compositor the toolchain installed: the first executable of that name on the search path.
  
- @param searchPath - the `PATH` to search, which `mise run` gives the toolchain's links folder
+ @param searchPath - the `PATH` to search, which the repository environment gives the toolchain's links folder
  
  @returns the absolute path of the compositor executable
  
@@ -160,7 +160,7 @@ export async function installedCompositorPath({ searchPath, }: { readonly search
   throw new CheckFailureError(
     `no executable ${COMPOSITOR_EXECUTABLE} in any of the ${candidates.length} absolute folders of PATH (`
       + `${folders.length === 0 ? 'none' : folders.join(', ',)}); `
-      + `install it with "mise run chromapm:install" and start the run through "mise run", which puts `
+      + `install it with "pants --no-pantsd export-codegen //:chromapm.install" and run it with `
       + `.cache/chromapm-bin on PATH, or set E2E_COMPOSITOR to the compositor executable`,
   );
 }
