@@ -922,15 +922,26 @@ The fenced text below is ready for the owner to post on ReactOS Jira after the c
 The short message at the start of `Description` is left as a marked placeholder:
 the owner writes it in their own words,
 and the facts it must carry are listed below the fence.
-Everything else in the description is AI-written and sits inside one `<details>` block whose summary labels it AI-generated,
-as [CONTRIBUTING.md][policy-ai] requires.
+Everything else in the description is AI-written and sits inside one `{quote}` block whose first line labels it AI-generated,
+as [CONTRIBUTING.md][policy-ai] requires of AI text in an issue.
+The text is Jira wiki markup,
+because ReactOS Jira renders that and not Markdown:
+CORE-20869 and CORE-15767 use `{code}` and `{{...}}`,
+and CORE-10495 shows a single line break rendered as a forced break.
+So each paragraph is one line,
+code is `{{...}}`,
+and blocks are `{noformat}`,
+which needs no language support from the tracker's code plugin.
+`pandoc` 3.11 converted the Markdown draft (`--from=gfm --to=jira --wrap=none`),
+and its Jira reader parsed the result back as one quote holding the lists and code blocks;
+Jira's own renderer was not run.
 The summary names only machine checks (CI run links,
 guest run of the compiled prototype,
 source trace);
 it does not claim the poster verified them.
 
-~~~md
-Title: cmd: `cmd /c file.cmd` returns 0 when the batch file ends with `exit /b 7`
+~~~text
+Title: cmd: cmd /c file.cmd returns 0 when the batch file ends with exit /b 7
 Project: Core ReactOS
 Issue type: Bug
 Component/s: Shell
@@ -938,104 +949,55 @@ Module: cmd
 Labels: none
 
 Description:
-[OWNER MESSAGE PLACEHOLDER: write your own short message here in your own words. It must carry: on ReactOS `0.4.17-dev-1443-ga9f9b6b`, `cmd.exe /d /c <file>` returns status 0 instead of 7 when the batch file ends with `exit /b 7`; the public reproduction is https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction .]
+\[OWNER MESSAGE PLACEHOLDER: write your own short message here in your own words. It must carry: on ReactOS {{0.4.17-dev-1443-ga9f9b6b}} and on the {{0.4.16}} release, {{cmd.exe /d /c <file>}} returns status 0 instead of 7 when the batch file ends with {{exit /b 7}}; the public reproduction is [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction] .\]
 
-<details>
-<summary>AI-generated report (prepared with an AI coding assistant; machine-checked by the linked CI runs, the guest run of the compiled prototype, and the source trace below)</summary>
+{quote}
+*AI-generated report* (prepared with an AI coding assistant; machine-checked by the linked CI runs, the guest run of the compiled prototype, and the source trace below)
 
-Tested build: ReactOS `0.4.17-dev-1443-ga9f9b6b`,
-commit `a9f9b6b3564265852255ed984eca1db303a785bb`,
-`reactos-bootcd-0.4.17-dev-1443-ga9f9b6b-x64-msvc-win-dbg`
-(archive SHA-256: `40fb3edf4d69ee9723c1faab3bb288a98367a77f8a73076966a086646c0871c7`).
+Tested build: ReactOS {{0.4.17-dev-1443-ga9f9b6b}}, commit {{a9f9b6b3564265852255ed984eca1db303a785bb}}, {{reactos-bootcd-0.4.17-dev-1443-ga9f9b6b-x64-msvc-win-dbg}} \(archive SHA-256: {{40fb3edf4d69ee9723c1faab3bb288a98367a77f8a73076966a086646c0871c7}}).
 
-Reproduction: https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction
+Reproduction: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction]
 
-The public workflow pins that archive by SHA-256, boots it under QEMU with KVM,
-installs ReactOS unattended, runs the command files with `cmd.exe /d /c <file>`,
-and fails on the step that asserts the expected status.
-Two red runs on that asserting step on repository commit `9ebed094ff6fe91f0e70d4da97373fe3335dc8f6`,
-with both the nightly job and the release job red on it:
-- Nightly job: https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876 and https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312
-- Release job: the same two runs, https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876 and https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312
+The public workflow pins that archive by SHA-256, boots it under QEMU with KVM, installs ReactOS unattended, runs the command files with {{cmd.exe /d /c <file>}}, and fails on the step that asserts the expected status. Two red runs on that asserting step on repository commit {{9ebed094ff6fe91f0e70d4da97373fe3335dc8f6}}, with both the nightly job and the release job red on it:
+
+* Nightly job: [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
+* Release job, ReactOS {{0.4.16-release}} i386 \({{ReactOS-0.4.16-i386.zip}}, SHA-256 {{e5851510cf5b79ef51a76b8155dd5ef7faca1155f44d0a1d41c35b77ece4ce2a}}): the same two runs, [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50481504876] and [https://github.com/Aquaticat/reactos-cmd-exit-b-returns-zero-reproduction/actions/runs/50484002312]
 
 Minimal command file:
 
-```bat
+{noformat}
 @echo off
 exit /b 7
-```
-
+{noformat}
 Run with:
 
-```bat
+{noformat}
 cmd.exe /d /c C:\path\to\EXITB.CMD
-```
-
-Expected status: 7. Observed status on this build: 0.
-`cmd.exe /d /c call C:\path\to\EXITB.CMD` also returns 0 instead of 7.
-The user-visible effect is that a caller relying on an explicit `exit /b N`
-status through `cmd.exe /d /c` reads 0 instead of N (mvm's guest command path met
-this with `exit /b 7`).
-On the same build, controls behaved as expected: a file ending with `exit 5`
-returned 5, a file whose last command does not exist returned 1, and an echo
-file returned 0. Other `exit /b` numbers and interactive `cmd` sessions were not
-tested, and no wider failure was seen in these runs.
+cmd.exe /d /c call C:\path\to\EXITB.CMD
+{noformat}
+Expected status of both: 7. Observed status on both builds: 0. The user-visible effect is that a caller relying on an explicit {{exit /b N}} status through {{cmd.exe /d /c}} reads 0 instead of N \(mvm's guest command path met this with {{exit /b 7}}). On the same build, controls behaved as expected: a file ending with {{exit 5}} returned 5, a file whose last command does not exist returned 1, and an echo file returned 0. Other {{exit /b}} numbers and interactive {{cmd}} sessions were not tested, and no wider failure was seen in these runs.
 
 Source trace:
-- `base/shell/cmd/internal.c` lines 632-688
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688
-  `CommandExit` handles `/B` in a batch context by calling `cmd_goto(":EOF")`,
-  then parses the optional code into `nErrorLevel`, and returns
-  `(bExit ? nErrorLevel : 0)`. With `/B`, `bExit` stays false, so it returns 0.
-- `base/shell/cmd/goto.c` lines 83-94
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94
-  `GOTO :EOF` sets `bc->mempos = bc->memsize` and returns 0 without setting `bExit`.
-- `base/shell/cmd/batch.c` lines 445-499 and 569-575
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575
-  `Batch` stores `ret = ExecuteCommandWithEcho(Cmd)` and returns that `ret`;
-  at EOF `ReadBatchLine` calls `ExitBatch()` and `Batch` returns the 0 from `exit /b 7`.
-- `base/shell/cmd/cmd.c` lines 416-426, 636-650 and 2420-2445
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650
-  https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445
-  `Execute` returns `Batch`'s value, `ParseCommandLine` returns it,
-  and `_tmain` passes it to `cmd_exit`.
-- The same lines are present on ReactOS `master` at
-  `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21` (checked 2026-12-19).
 
-Prototype fix:
-A minimal patch built from the same source commit and tested in a libvirt guest of
-the nightly build changed `base/shell/cmd/internal.c` line 688:
+* {{base/shell/cmd/internal.c}} lines 632-688 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/internal.c#L632-L688] {{CommandExit}} handles {{/B}} in a batch context by calling {{cmd_goto(":EOF")}}, then parses the optional code into {{nErrorLevel}}, and returns {{\(bExit ? nErrorLevel : 0)}}. With {{/B}}, {{bExit}} stays false, so it returns 0.
+* {{base/shell/cmd/goto.c}} lines 83-94 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/goto.c#L83-L94] {{GOTO :EOF}} sets {{bc->mempos = bc->memsize}} and returns 0 without setting {{bExit}}.
+* {{base/shell/cmd/batch.c}} lines 445-499 and 569-575 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L445-L499] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/batch.c#L569-L575] {{Batch}} stores {{ret = ExecuteCommandWithEcho(Cmd)}} and returns that {{ret}}; at EOF {{ReadBatchLine}} calls {{ExitBatch()}} and {{Batch}} returns the 0 from {{exit /b 7}}.
+* {{base/shell/cmd/cmd.c}} lines 416-426, 636-650 and 2420-2445 [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L416-L426] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L636-L650] [https://github.com/reactos/reactos/blob/a9f9b6b3564265852255ed984eca1db303a785bb/base/shell/cmd/cmd.c#L2420-L2445] {{Execute}} returns {{Batch}}'s value, {{ParseCommandLine}} returns it, and {{\_tmain}} passes it to {{cmd_exit}}.
+* The same lines are present on ReactOS {{master}} at {{d352c31cca05c4118b97ecdc21f75fcd6d7cbe21}} \(checked 2026-12-19).
 
-```diff
+Prototype fix: A minimal patch built from the same source commit and tested in a libvirt guest of the nightly build changed {{base/shell/cmd/internal.c}} line 688:
+
+{noformat}
 -    return (bExit ? nErrorLevel : 0);
 +    /* An explicit /B code is the batch command's return value too. */
 +    return ((bExit || _istdigit(*param)) ? nErrorLevel : 0);
-```
+{noformat}
+The patched {{cmd.exe}} returned 7 for {{cmd.exe /d /c <file>}} and {{cmd.exe /d /c call <file>}} when the file ended with {{exit /b 7}}; {{exit 5}} still returned 5, a missing command returned 1, and an echo file returned 0. An unpatched GCC build of the same source returned 0 for both {{exit /b 7}} cases, like the stock nightly. Windows documents that {{/b}} sets {{ERRORLEVEL}} to the given number and leaves the batch script; Wine's {{WCMD_exit}} sets {{errorlevel = rc}} and ends the batch at EOF. An argumentless {{exit /b}} takes the unchanged branch and still returns 0; Wine's {{wcstol}} of an empty parameter also gives 0.
 
-The patched `cmd.exe` returned 7 for `cmd.exe /d /c <file>` and
-`cmd.exe /d /c call <file>` when the file ended with `exit /b 7`;
-`exit 5` still returned 5, a missing command returned 1, and an echo file returned 0.
-An unpatched GCC build of the same source returned 0 for both `exit /b 7` cases,
-like the stock nightly.
-Windows documents that `/b` sets `ERRORLEVEL` to the given number and leaves the batch script;
-Wine's `WCMD_exit` sets `errorlevel = rc` and ends the batch at EOF. An argumentless
-`exit /b` takes the unchanged branch and still returns 0; Wine's `wcstol` of an empty
-parameter also gives 0.
+Suggested fix: Make {{exit /b}} return an explicit code from a batch context, for example by returning {{nErrorLevel}} when a digit was given in {{CommandExit}} in {{base/shell/cmd/internal.c}}, and add a {{modules/rostests}} cmd test that runs a batch file ending with {{exit /b 7}} under {{cmd /c}} and checks the process exit code.
 
-Suggested fix:
-Make `exit /b` return an explicit code from a batch context, for example
-by returning `nErrorLevel` when a digit was given in `CommandExit` in
-`base/shell/cmd/internal.c`, and add a `modules/rostests` cmd test that
-runs a batch file ending with `exit /b 7` under `cmd /c` and checks the
-process exit code.
-
-No duplicate issue or open pull request matching this path was found in the
-Jira and GitHub searches run on 2026-12-19; related CORE-10495 and CORE-13672
-are resolved and cover different command errorlevel paths.
-
-</details>
+No duplicate issue or open pull request matching this path was found in the Jira and GitHub searches run on 2026-12-19; related CORE-10495 and CORE-13672 are resolved and cover different command errorlevel paths.
+{quote}
 ~~~
 
 Checks the owner should do before posting:
@@ -1047,7 +1009,8 @@ Checks the owner should do before posting:
   and the guest statuses in section `Patched cmd.exe prototype (2026-12-19)`;
   optionally re-run the reproduction workflow.
 - Fill the `[OWNER MESSAGE PLACEHOLDER]` with their own short message carrying the facts named there,
-  keep the AI-written text inside the `<details>` block,
+  keep the AI-written text inside the `{quote}` block,
+  switch Jira's editor to its preview to see the text rendered before posting,
   and check Jira's Project,
   Issue type,
   Component/s and Module fields (Labels none).
@@ -1125,8 +1088,9 @@ Recorded on 2026-12-19 against ReactOS `0.4.17-dev-1443-ga9f9b6b` (commit `a9f9b
    Jira custom fields observed on existing issues include Project,
    Issue type,
    Component/s and Module.
-   The final text below carries a marked owner-message placeholder and one `<details>`
-   block whose summary labels the AI-generated text;
+   The final text below carries a marked owner-message placeholder and one `{quote}` block,
+   in Jira wiki markup,
+   whose first line labels the AI-generated text;
    no PR description or commit message is drafted.
 4. Automation (2026-12-19):
    [`.github/workflows/stale.yml`][policy-stale] sets
