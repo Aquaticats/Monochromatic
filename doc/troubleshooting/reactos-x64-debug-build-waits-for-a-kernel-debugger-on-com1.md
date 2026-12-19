@@ -757,9 +757,9 @@ Searches run on 2026-12-18:
 - CORE-20268 is unresolved and its description says
   `The "You need to connect a debugger screen" lasts indefitively (minutes)`
   for KVM domains with default RTC catch-up,
-  with `Increases` wording for slower timing;
+  and points at the HAL stall logic's assumption that the RTC runs at 8 Hz;
   see [CORE-20268](https://jira.reactos.org/browse/CORE-20268).
-  It is a timing issue in the HAL stall logic,
+  It describes a timing issue in the HAL stall logic,
   not proof that the setup-default debug menu is intended for unattended installs.
 
 Work-in-progress search on 2026-12-18:
