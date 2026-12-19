@@ -8245,7 +8245,8 @@ A landing:
    and runs each check the settings name there,
    adding a package's `build` task before its first check when that worktree's `mise.toml` declares one,
    and always runs the root `//:check:files` task;
-   before removing the worktree, it asks the per-worktree file-enforcer server a check left running to shut down over its own
+   before removing the worktree,
+   it asks the per-worktree file-enforcer server a check left running to shut down over its own
    socket,
    then removes the worktree once the checks end,
    whether they passed or failed,
