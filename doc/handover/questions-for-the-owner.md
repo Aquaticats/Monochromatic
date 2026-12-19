@@ -51,6 +51,15 @@ Each is asked when the work it decides is next,
 by the owner's "And only ask me when I'm really needed."
 of 2026-12-15.
 
+On 2026-12-19 this file was sorted again,
+after the owner's hold of 2026-12-18
+covered every issue filed before 2026-12-18T22:51:20-05:00.
+Entries about those held issues stay,
+marked `Held`.
+Entries whose questions the owner answered or later work overtook were removed.
+The remaining non-held choices are live;
+the live non-held questions are ready for the question tool.
+
 ## Shall mise be told why it is slow with many packages (written 2026-12-16T23:01:51-05:00)
 
 Nothing waits for this,
@@ -100,23 +109,11 @@ the ranking turns round.
 
 Answer:
 
-## Veto open and held questions: wrapper and shadow packages work after the split (recorded 2026-12-10T15:53:00-05:00)
-
-The owner declared the wrapper's split finished on `2026-12-10T11:49:04-05:00`,
-asked to hold reviewing choices until a better time,
-and directed the session to keep advancing wrapper and shadow package work.
-Items below wait here for that review (answered items from 2026-12-11 moved to `doc/decision/owner-answers-of-2026-12-11-wrapper-and-shadow-review.md`).
-
-- Held individual public-facing step (`oxlint 1.97.0` `**/uses` symlink walk,
-  commits `444ecf75a0` and `74751dcba5`):
-  the approved public reproduction repository is live at
-  `https://github.com/Aquaticat/oxlint-ignore-patterns-symlink-walk-reproduction` (`b07df93`) with two verified red CI
-  runs (`48827081702` `push` and `48827089736` `workflow_dispatch`,
-  each green on the `--ignore-pattern` control and red on the config `ignorePatterns` assertion).
-  Only the upstream issue filing itself awaits explicit owner approval
-  (`doc/troubleshooting/oxlint-walks-uses-symlinks-that-config-ignore-patterns-cannot-prune.md` and its sibling `.patch`).
-
 ## Remaining Git cost question from 2026-12-07
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 This question can wait for the owner's review of the split.
 
@@ -144,34 +141,6 @@ the later part of the same night:
 Each is recorded with its measurements in `doc/planning/cli-git-source-layout-target-tree.md`,
 under the section named.
 
-- Three ended rounds each left a rented machine standing;
-  a merge reader found the first.
-  The session deleted all three at 2026-12-08T10:07 and 10:08,
-  and the listing after holds none of their prefixes.
-  From here on the session counts,
-  at each wake,
-  the machines whose prefix no running round names,
-  and deletes them.
-- One round held seven rented machines where every other holds one;
-  the session told it to end the six it did not use,
-  and the next listing read one.
-  The tool's new destroy ends every machine of a round's prefix,
-  so the session keeps the guide's sample prefix out of its allocator.
-- The follow-up of the rented machine tool gave the release gate's destroy the round's destroy,
-  beyond the cheaper option its brief offered.
-  Its reader looks up whether a gate's machine name can share a round's prefix before it merges.
-- The rented machine tool's destroy,
-  and the release gate's,
-  now end every machine of a two-letter prefix.
-  The pages' sample prefixes are never handed to a round,
-  and a round was queued that gives the pages samples the tool itself refuses.
-- The rented machine tool's last round merged as `0ea7c09efc`.
-  Two states its merge owner named get a stated sentence and no round.
-  When a step fails and the listing cannot be read,
-  the tool says to run the same call again and names no destroy command;
-  that call ends every machine of the prefix.
-  On a call that ends 1 the closing sentence is followed by stack frames;
-  a round reads the whole error output.
 - A question waits for the owner,
   because it needs `sudo`:
   one line in the local file of the `git` AppArmor profile,
@@ -179,15 +148,6 @@ under the section named.
   and a reload.
   A Git hook under that profile cannot read another process's command line today.
   The merged control reads `stat` and does not need the line.
-- A landed worktree's folder that a removal left is kept and named once,
-  as its round built it.
-  The session accepted that:
-  deleting on a record whose proof of identity is gone is a destructive choice,
-  and it is the owner's.
-  The question waits for the owner with the round's count of such folders,
-  which its second run measures.
-- A landed worktree's leftover folder stays kept and named once,
-  and its round runs again for the whole library target and a count of such folders.
 - The round on the line of a worktree kept for a hidden process ended with a control and no change of the program.
   It found why its control was red:
   the program names the first hidden process it meets,
@@ -197,43 +157,11 @@ under the section named.
   it names every one of them.
   A person has to end all of them,
   and a line that names one makes them run the command once for each.
-- The same round read from the code that a worktree kept for a hidden process is never looked at again.
-  The person is told once and removes it by hand.
-  With the folder a removal leaves,
-  that is one question for the owner after the split:
-  whether a later command looks again and removes what holds no Git work.
-  It goes to the owner with the measured count of such folders.
-- The measurement for the question about leftover folders is in.
-  Five folders of landed worktrees stand on this machine,
-  with about 20 gibibytes and 213,080 files.
-  139,751 files are covered by the ignore rules,
-  63,637 hold the bytes `main` holds,
-  and 9,692 are neither.
-  The step that names such a folder once also counts a program as its reader.
-  So a command of an agent takes the one notice and a person sees none.
-  Both go to the owner in one question after the split.
-- The leftover-folder round is held for two things.
-  Its new file had no placement,
-  and every command that speaks to a person read all 1,439 failure records a second time.
-  The session lifted the round's ban on the placement data for that one file.
-  The round also writes its sentence before it takes its record,
-  and keeps the sentence in the journal.
-  So a person whose command ran under an agent still has one place to read it.
-  That answers part of the question kept for the owner,
-  and the owner can undo it.
-- The leftover folder of a landed worktree merged as `51bac4ec9d`.
-  A command names such a folder once and removes no folder.
-  The sentence is also kept in the journal,
-  because a pipe counts as a reader and an agent's command spends the sentence.
-  Two limits are named and not held.
-  The journal drops the entry's two fields,
-  so only the message carries the facts.
-  The send is not answered,
-  so a full journal loses the sentence with the record.
-  Five folders stand in that state today.
-  What a person wants done with them stays a question for the owner after the split.
-
 ## Veto open: the lock-holder records that already stand are drained by the wrapper's own pass (recorded 2026-12-05T01:44:46-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 At 2026-12-13T02:30:02+00:00 Codex reproduced the [retained records][held-window] on `0.6.1-alpha.86`.
 Reading the same 512 names could leave later records untouched indefinitely.
@@ -301,6 +229,10 @@ because some of them name processes that are running.
 
 ## Veto open: which tool versions the cleanup pass of `mpm-shadow` keeps (recorded 2026-12-04T07:48:43-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 A round on issue 6381 built the owner's words of 2026-11-15,
 "Limits:
 Only keep the newest 2 of any tool.",
@@ -335,6 +267,10 @@ Saying nothing keeps this reading.
 A different one changes what the round builds before it merges.
 
 ## Veto open: the gate's container on a rented machine starts with its AppArmor confinement off (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 On a rented machine the whole gate runs in containers started by the machine's container engine,
 and a control inside one of them makes a mount and user namespace of its own and mounts a tmpfs.
@@ -417,6 +353,10 @@ or say so in the session.
 
 ## Veto open: a link into a drive that is not mounted keeps its push retries (recorded 2026-12-01T16:56:12-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 A push address below the worktree whose own entry is a symbolic link with an absent target,
 or a mount point whose drive is away,
 now keeps its retries.
@@ -476,6 +416,10 @@ write under this heading what you want,
 or say so in the session.
 
 ## Veto open: the merge pass walks the index a window at a time beside the whole-file parser (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 After a merge-like command that failed,
 the merge pass asks one yes or no:
@@ -539,6 +483,10 @@ or say so in the session.
 
 ## Veto open: a command's line about a push record says only what a command can prove (recorded 2026-12-01T16:56:12-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 A command that shows notices can meet a push record waiting for the programs of a command that still lives.
 Since the round on issue 6805 the line says the push runs once those programs have been handed over
 or once that command ends,
@@ -590,6 +538,10 @@ write under this heading what you want,
 or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the guard leaves the systemd manager's private socket as it is (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The session took the first way at 2026-12-02T04:53:10-05:00:
 the private socket is left as it is,
@@ -645,6 +597,10 @@ or say so in the session.
 
 ## Settled by the session at 2026-12-02T04:53:10-05:00, veto open: the clause for a lines file that stands and cannot be read goes into round C7 (recorded 2026-12-01T16:56:12-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 The session took the round's own ranking at 2026-12-02T04:53:10-05:00:
 the sentence gains one clause for a file that stands and could not be read.
 No round is started for it.
@@ -694,6 +650,10 @@ write under this heading what you want,
 or say so in the session.
 
 ## Veto open: the most of one task's mapped files a forced act reads stays one mebibyte (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A forced act reads one task's `/proc/<pid>/maps` to judge whether that task holds the clone,
 up to `MAPPINGS_LIMIT`,
@@ -760,6 +720,10 @@ write under this heading what you want,
 or say so in the session.
 
 ## Veto open: the sentence for a session with no service and no manager leads with what the command saw (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 When a commit meets a worktree with no commit service and no user manager to ask for one,
 the sentence a person reads now leads with what this command saw,
@@ -833,6 +797,10 @@ write under this heading what you want,
 or say so in the session.
 
 ## Veto open: a failed read of the machine listing is sent again, three times typed into the package (recorded 2026-12-01T16:56:12-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A command that resolves a machine by listing the project's machines now sends that read again:
 at most three reads,
@@ -915,6 +883,10 @@ or say so in the session.
 
 ## Veto open: `mpm-shadow install <tool>` keeps converging every locked tool (recorded 2026-12-01T11:57:17-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 `mpm-shadow install <tool>` writes the named tool into the plan and then brings every tool of the lock up to date,
 not the named one alone.
 Issue 6834 asked which is meant.
@@ -963,6 +935,10 @@ and takes these.
   no record asks for two statuses,
   and a script that tests for a status other than zero reads both as "look at this".
 ## Veto open: four findings of the forced removal's Low list, taken after a gate read (recorded 2026-12-01T11:43:52-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 A Claude Sonnet reader weighed five small findings that would change what a removal refuses,
 ends or destroys.
@@ -1040,6 +1016,10 @@ write under this heading "bound the record" and how long,
 or say so in the session.
 
 ## Veto open: a printed command is read the same by bash, zsh, ksh and fish (recorded 2026-12-01T09:50:33-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The wrapper prints commands for you to paste.
 A word with a control character or a byte that is not UTF-8 is printed in a form bash,
@@ -1176,6 +1156,10 @@ and these are its picks.
   a reader of `journalctl` could not tell a symptom the screen showed from one it did not.
 
 ## Veto open: what the coordinating session took on 2026-11-29 without asking (recorded 2026-11-29T06:26:56-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Unapproved and non-final.
 Each is undone by saying so.
@@ -1445,212 +1429,6 @@ with each round's wait logged;
 and the any-region walk's merge,
 after which the second state is the one a round meets.
 
-### May a machine be kept alive between rounds
-
-Not needed before work starts:
-it needs a design first,
-and this is that design's terms.
-The standing yes says a machine is "each deleted by the run that made it",
-and a kept machine needs that bound changed.
-The count of machines is no longer a bound of ours,
-since the quotas are the provider's in each region.
-Computed,
-such a round takes 4.3 minutes against `fm-o7`'s 8.2;
-measured,
-`fm-s1`'s kept round with the build inside took 18.5 minutes.
-Neither is a billed window for the kept state:
-the machine bills while it stands,
-between rounds too.
-
-Ways:
-
-- The bound stands (Recommended).
-  How:
-  unchanged;
-  each round creates its machine,
-  prepares it and destroys it.
-  Stores for good:
-  nothing.
-  Gives up:
-  3.9 minutes a round against the computed kept round,
-  and 844.8 s of create and preparation paid by every round.
-  Example:
-  `fm-o7`,
-  8.2 minutes,
-  every machine of that round destroyed by name.
-- One prepared machine is kept alive.
-  How:
-  prepared once and kept;
-  each round pushes its source,
-  builds in a container on this machine or inside,
-  and runs its arm on it,
-  with no create,
-  no preparation and no delete.
-  What a yes changes for good,
-  each a term the standing yes does not have:
-  its upkeep,
-  CA$2.35 a day on `b3-8-flex` or CA$4.31 on `b3-16-flex`,
-  idle hours included;
-  what one round leaves for the next,
-  the pools,
-  clones and locks the next round starts from,
-  which makes the pool step a cleanup step,
-  and no such cleanup was measured;
-  who destroys it and when,
-  since only a run may delete a machine today,
-  so a yes must name a keeper,
-  and the duty to "delete leftovers
-  when a round ends and before I end a turn" then reaches a machine every round shares;
-  its share of the quota,
-  one of five places in Canada at 8000 MiB or one of three in each other region;
-  and 844.8 s to make again when the preparation changes.
-  Gives up:
-  "each deleted by the run that made it",
-  the isolation a round has today,
-  and whatever one round's locks cost the next.
-  Example:
-  `fm-s1`,
-  18.5 minutes measured with the build inside,
-  and 4.3 minutes computed with the outside build.
-
-Ranking:
-the bound stands > a kept machine,
-because the first delivers 8.2 measured minutes with every machine destroyed by its run,
-and the second delivers 4.3 computed minutes that never ran end to end,
-against a state that bills every hour it stands and hands one round's pools and locks to the next.
-
-Owed before it is worth deciding:
-one end-to-end round on a kept machine with the outside build,
-and a cleanup step for one round's pools and locks.
-
-### May a snapshot of a prepared machine be kept at the provider
-
-Not needed before work starts:
-our own tool is broken here first,
-and the object bills monthly.
-`mvm` has the means (`mvm create --from <source>`) and on this project it does not work:
-both attempts stopped at
-`mvm: OVHcloud GET /v1/cloud/project/<project>/image/<instance id> answered 404: Object not found`,
-2.2 s after each snapshot request.
-Known from the source:
-that read is inside `waitForSnapshotReady`,
-which has no answer for a 404 and gives up at 120 s;
-`ovhClone` deletes its snapshot as its scope exits;
-and `ovhDestroyAll` sweeps every `mvm-` snapshot.
-Hypothesis,
-untestable without a call to the provider:
-that the 404 means "not listed yet".
-The provider's guide,
-in the part's own quotation,
-says snapshots are "billed at a flat rate per GB per month,
-regardless of the original instance and image type",
-against the standing yes's "hourly billing and never monthly".
-
-Ways:
-
-- No snapshot is kept (Recommended).
-  How:
-  nothing changes;
-  each round repeats the preparation.
-  Stores for good:
-  nothing.
-  Gives up:
-  nothing measured;
-  the preparation stays 370.8 s of `fm-o7`'s 491.1 s and 671.3 to 833.8 s on `b3-8-flex`.
-  Example:
-  `fm-o7`,
-  8.2 minutes,
-  of which the preparation is 370.8 s.
-- One snapshot is kept and rounds boot from it.
-  How:
-  prepared once,
-  snapshotted,
-  kept,
-  and each round's create boots its image,
-  after four pieces of work:
-  a read that waits on a 404,
-  a wait that fits a 50 GB image,
-  a command that keeps the snapshot,
-  and an exemption from `destroy --all`'s sweep.
-  Stores for good:
-  an image at the provider that outlives its round,
-  billed per GB per month over its 50 GB (a rate no record read here holds),
-  a keeper,
-  and one more image in the project's list,
-  which held 52,
-  listed in the region it stands in.
-  Gives up:
-  "hourly billing and never monthly",
-  and 3.4 to 3.7 minutes of billed window computed,
-  or 4.3 minutes on the clock from the build's issue,
-  which is the kept machine's own 4.3.
-  Example:
-  the two 404s above,
-  2.2 s after each snapshot request.
-
-Ranking:
-no snapshot > a kept snapshot,
-because the first keeps the bound as the owner wrote it and costs nothing that is not already paid every round,
-and the second delivers no fewer minutes on the clock than the kept machine does (4.3 against 4.3),
-bills monthly whatever the rounds do,
-and needs four pieces of work before any figure can be measured at all.
-
-The clone's 404 is not part of this question:
-it is a defect of our own tool,
-and its diagnosis is the first of the four pieces.
-
-Carried over on 2026-11-29T07:08:42-05:00 from the report of the round that revised the part,
-which merged as `9a5ef68dbb`,
-in place of the two entries that stood here.
-One more gate read comes before the first of these is put to the owner.
-
-### Should the build-folder cleanup weigh a tree's relative prerequisites
-
-`cargo-shadow` `0.1.5-alpha.22` reads every dependency file of a tree.
-That put trees at the seven-day bar which the old cap had held at twenty-one days:
-a tree whose only absolute lead is gone,
-while its own sources are listed relative to the compiler's directory,
-which the reader cannot resolve.
-The rule as written removes such a tree seven days after its last write.
-The second-pass read of the release says the evidence that such a tree lives is in its files and unread.
-The dry run of the release ended at 2026-11-28T23:46:48-05:00,
-after 1 h 32 min,
-and removed nothing:
-every tree it names still stands.
-Added 2026-11-28T23:47:47-05:00,
-from its own lines:
-
-- It judged 16,945 of 16,945 trees and would remove 155 of them,
-  17.64 GiB by disk blocks.
-  Every one of the 155 was idle for more than seven days and less than twenty-one,
-  the least idle for 611,156 s,
-  so the twenty-one-day bar would remove none of them.
-- 104 of the 155 are named because their workspace is gone.
-  51 are named because a prerequisite in their dependency information is gone,
-  "a lead,
-  not proof" in the tool's own words:
-  a source file under a removed worktree or an expired scratch folder.
-  The lines do not say which of the 51 list their own sources relative to the compiler's directory,
-  so how many are of the shape the read named is not counted.
-- Neither of the two trees the owner named is among the 155.
-- It would retire no toolchain,
-  and no line says a tree could not be read whole.
-- Beside the trees:
-  the older-compiler sweep would remove 8,617 units and 2 incremental directories,
-  7.09 GiB,
-  and one container image.
-
-The same read leaves the pass's clock open for the second time:
-a clock stepped weeks forward puts every tree past its bar at once,
-and closing that changes the record's shape.
-
-The cleanup service is stopped and disabled.
-It stays so:
-that read names a removal that should not happen
-(a toolchain pinned only in one form of a `rust-toolchain` file),
-a round is fixing it,
-and the release after it is dry-run and read again first.
-
 ## Open: five questions the reads and rounds of the late evening of 2026-11-28 raised (recorded 2026-11-28T20:37:00-05:00)
 
 Unapproved and non-final.
@@ -1672,56 +1450,6 @@ The round argued for keeping 0,
 because a failing status would make a dry run fail on a host whose manager is busy.
 The other way is a non-zero status.
 
-### A stale lockfile fails the closure check where it was skipped
-
-Since the merge that answered the read of `monochromatic-lint` `0.5.2-alpha.27`,
-a package whose `Cargo.lock` is stale is a check that could not be made,
-status 2,
-quoting cargo's line,
-where it was a skip with the advice to fetch.
-The round's reason:
-`cargo fetch --locked` cannot repair a stale lockfile.
-The way not taken keeps the skip.
-
-## Open: whether a deadline ends `mpm-shadow`'s wait for a program it started, with three picks beside it (recorded 2026-11-28T03:35:24-05:00)
-
-Two rounds answered the second pass over `mpm-shadow` `0.2.7-alpha.19` and merged on 2026-11-28
-(`be3a61bcd4` and `da10506b07`).
-What each found and changed is in
-`package/mpm-shadow/cli/doc/second-pass-reads-of-the-alpha-releases-what-each-confirmed.md`.
-
-- A bin name too long for its exposure folder is refused where the plan is read,
-  with exit status 2,
-  by every command that reads a plan
-  (`list`,
-  `update` and `bin` among them).
-  The length comes from the file system's own answer,
-  less 95 bytes for the temporary name a link is written under,
-  so at most 160 bytes where names hold 255.
-  Not taken:
-  a shorter temporary name,
-  which would give up which process,
-  start,
-  namespace and boot wrote a link;
-  and a check in `install` alone,
-  which would let `list` report on a plan that cannot be installed.
-- A temporary link whose name an earlier release wrote,
-  or that this release wrote without knowing its own boot or namespace,
-  is kept and named on every install,
-  and no run removes it.
-  It used to be removed when no process held its number,
-  which a run in another process namespace cannot know.
-  Not taken:
-  keeping that rule for names that can be judged,
-  which cannot tell the two cases apart.
-  The cost is a line on every install until a person deletes the name by hand.
-- The line for a wait covers every program a command starts,
-  goes to standard error,
-  and is printed once per start.
-  Not taken:
-  the `rustup` questions alone,
-  and a line repeated at every bound.
-
 ## Open: four proposals from rounds, each with its own questions, recorded 2026-11-27T04:34:22-05:00
 
 Four rounds each wrote a proposal on 2026-11-27 and changed no code.
@@ -1735,6 +1463,10 @@ because a dialog holds the session and no round merges until it is answered
 (`doc/planning/pi-round-start-failures-and-what-would-stop-them.md`).
 
 ### The 60 s bound on the Git calls `cargo-shadow` makes before a command (issue 6555)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/cargo-shadow-bound-on-the-git-calls-before-a-command.md`,
 revised on 2026-11-29 against a gate read of that day.
@@ -1793,6 +1525,10 @@ in the order the read gives:
     which the page says can wait.
 
 ### An ignored-state copy owed to a worktree that is gone (issue 6557)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/cli-git-owed-ignored-state-copy-of-a-removed-worktree.md`,
 revised on 2026-11-29 against a gate read,
@@ -1866,6 +1602,10 @@ and its Question 2 offers as an answer the change the page itself calls work.
 Questions 2 to 4 wait for a narrow revision of those passages.
 
 ### How starts from several launchers order their worktree adds (issue 6563)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `doc/planning/pi-driver-order-of-worktree-adds-across-launchers.md`.
 Revised 2026-11-29 against a gate read of that day.
@@ -1954,6 +1694,10 @@ which was true when it was written and is not true of `0.6.1-alpha.56`.
 
 ### What a landing writes for a path it has not read (issue 6566)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Superseded by the page,
 which now carries the question and its ranking:
 `doc/planning/cli-git-landing-index-reset-reads-every-changed-path.md`,
@@ -1992,6 +1736,10 @@ and the owner decides it there.
 
 ### Two bounds no round may size (issue 6556)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Seven Pi starts of 2026-11-26 ended without a run.
 Four stopped at the sops decrypt of the checkout's `.env.local.json`
 (`SOPS_TIMEOUT_MS`,
@@ -2019,6 +1767,10 @@ so second passes and not independent reviews).
 None holds a merge or a release.
 
 ### Picks made, veto open
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 - `LISTING_BOUND`,
   the time `cargo-shadow` gives a refusal to list what a scope still holds,
@@ -2094,6 +1846,10 @@ None holds a merge or a release.
 
 ### What the waiting notice says after a step's bound has come
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Issue 6589's round found that the notice keeps promising a stop in the future tense after the stop was sent,
 while a child in an uninterruptible wait holds the step
 (a `gpg` held one 31.9 s under load).
@@ -2102,6 +1858,10 @@ ranked A > B > C > D:
 A says the stop was sent and that the command still waits for the kernel to let the child go.
 
 ### What a push does when its step's watch cannot start
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Issue 6590's round found that a watch whose runtime is late reads as a refused thread,
 and that the answer waits for a scan that names a leftover program.
@@ -2124,6 +1884,10 @@ The reports they come from are in scratch and expire,
 so what a choice needs is stated here.
 
 ### Which slice a TypeScript check's scope is counted in (issue 6605)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `native:ts-checks` starts each check in a scope of its own,
 with bounds its round measured
@@ -2157,6 +1921,10 @@ and C leaves those uncounted.
 
 ### Whether a check that passed while held at its quota says so (issue 6605)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 The runner prints the scope's counters only for a check that did not pass,
 because its sentence is that a bound and not a test failed.
 
@@ -2176,6 +1944,10 @@ because the counters are read either way,
 and the line is what tells a slow host from a slow check.
 
 ### One set of bounds for every check, or one per check (issue 6605)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 One set serves every check:
 1,024 tasks,
@@ -2201,6 +1973,10 @@ because the defect on record is a bound set too low,
 and no check has yet run away.
 
 ### Whether the package guide's rule on a test's children binds its TypeScript tests (issues 6596 and 6608)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 `package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md` states this for the Rust crate
 (its section `Own every child, end it on every path`),
@@ -2277,72 +2053,6 @@ B beats C because C keeps one machine's drive in messages every user of the wrap
   the refusal for a scope the manager collected goes on to say what the next run does with the kept journal,
   and the `Nothing` leftover gets a control that does not depend on a race.
   Both go to the round that follows the `0.1.5-alpha.13` pass.
-## Open: two choices the wrapper's alpha.49 reads left (recorded 2026-11-27T13:13:22-05:00)
-
-Neither holds a round or a release.
-Both come from Claude Sonnet reads of `0.6.1-alpha.49`,
-same-vendor second passes and not independent reviews.
-Each is to be filled in from its round's report before it is asked:
-the rounds measure what the options cost.
-
-### What a batch's width is when the host's free memory cannot be read
-
-The service sizes each batch of its work from the CPUs and the free memory it reads when the batch starts
-(`worker_budget` in `package/git-policy/cli/src/native/foundation/parallel_budget.rs`).
-When the CPU count cannot be read the width is one.
-When the memory reading fails there is no memory bound at all,
-so the width is the CPUs less their margin;
-the read of alpha.49 points out that one failure narrows and the other widens.
-Alpha.48 did the same per round of work.
-The round `wrapper-alpha-49-release-pass-four-small-points-of-the-behaviour-read` (merged `203bd65854`) holds what the code does now with a control,
-`a_host_whose_memory_could_not_be_read_bounds_no_batch`,
-which asserts a width of 28 on a stated host of 32 threads.
-With no memory figure each caller comes to:
-
-- a work directory's round of lanes (`service_round.rs`):
-  the items and the CPUs less their margin,
-  and nothing else;
-- the pushes of different branches (`pushes_side_by_side`):
-  the branches and the CPUs less their margin,
-  with no ceiling;
-- the slow kinds of one work directory (`slow_items_side_by_side`):
-  the same,
-  under `SLOW_ITEMS_CEILING` of four.
-
-The reading is `System::new()` of the `sysinfo` crate,
-and the round found no record of it failing.
-The round's own ranking was to leave the code as it stands over a width of one,
-which is B over C here;
-it did not weigh A.
-
-- A,
-  keep the last good reading:
-  a batch that cannot read memory uses the reading of the batch before it.
-  It never widens past what memory last allowed and never drops to one for a passing failure.
-  It costs a value kept between batches,
-  and a first batch with no reading still needs one of the other two answers.
-- B,
-  no memory bound,
-  as now:
-  work runs as wide as the CPUs allow,
-  which is what ran before the memory bound existed.
-  On a host short of memory it can start more than memory holds.
-- C,
-  width one:
-  the safe answer,
-  and the slowest:
-  a passing failure makes a whole batch run one item at a time.
-
-Ranking:
-A > B > C.
-A beats B because it keeps the bound the reading exists to give,
-at the price of one remembered number.
-B beats C because C makes a whole batch run one item at a time behind a failure that may say nothing about memory:
-nothing measured says a failed reading goes with a host short of memory,
-and the coordinator has not looked for a failed reading in any log.
-A and C are limits the shipped wrapper would carry,
-and `AGENTS.md` asks such a limit to cite a workload measurement or the owner's decision beside its value.
-
 ## Open points of the `cargo-shadow` round that ended at 14:21 on 2026-11-27 (recorded 2026-11-27T14:30:09-05:00)
 
 None holds a round or a release.
@@ -2436,227 +2146,13 @@ now that the help says what happens.
 The coordinating session's ranking stays A > B for the reason given,
 and nothing is built on A without an answer.
 
-### A scope whose directory was never made reads as a collected scope
-
-The retire gate reads a missing directory as the manager having collected the scope,
-asks nothing,
-prints nothing and leaves the unit loaded;
-a directory that was never made answers the same.
-A control holds that it happens.
-The one run-level occurrence came from a stand-in's race in the read of `0.1.5-alpha.14`.
-The fix needs one of two facts
-(`doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`,
-"A directory that was never made reads as a collected scope"):
-
-- A,
-  the run records the group it made,
-  so an absent directory afterwards is a collection and one never recorded is not:
-  no question to the manager.
-- B,
-  the `LoadState` question to the manager,
-  which `0.1.5-alpha.12` took out for its cost on every call.
-
-Ranking:
-A > B,
-because A tells the two cases apart without bringing back the cost that was taken out.
-The read of `0.1.5-alpha.15` reached the silent state in a release build,
-through a start the manager refuses and through a launcher that is killed,
-and did not find a unit left loaded:
-in 56 launcher kills and two stand-ins both unit names read not found afterwards.
-So no round starts on A until a unit left loaded is shown outside a stand-in's race.
-
-## Picks and open points of the rounds that ended between 14:08 and 14:15 on 2026-11-27 (recorded 2026-11-27T14:24:29-05:00)
-
-None holds a round or a release.
-
-### `cargo-shadow`: an unreadable `populated` line no longer counts as a collected scope (pick, veto open)
-
-The read of `0.1.5-alpha.14` asked for a comment or a check where the retire gate reads a group's `populated` line.
-The round found a real input:
-the kernel makes a group's directory before its control files,
-so a read in that window answers "No such file" for a group that is there
-(`kernel/cgroup/cgroup.c` at `v6.1`,
-quoted in the round's commit;
-read,
-not observed).
-Alpha.14 read that as the manager having collected the scope and said nothing while the unit stayed loaded.
-The round's pick,
-merged as `3bf99cd706`:
-the run says what it could not read and keeps the unit.
-No exit status changes.
-The other way is one guard to revert,
-which puts alpha.14's silence back.
-
-What the read of `0.1.5-alpha.15` adds
-(a same-vendor second pass):
-by its reading of the kernel at three versions,
-the window does not exist.
-A new group's directory and its files are made invisible and become visible together,
-so no read sees the directory without its `cgroup.events`.
-The answer the kernel can give with the directory there is "No such device",
-for a file opened before the group was removed and read after;
-there alpha.14's silence was right,
-and alpha.15 prints "may be left loaded" about a unit the manager is freeing.
-The round's reason was a reading as well,
-neither observed anything,
-and this host's kernel was not read.
-What the measurement found
-(the round merged as `92a10aa7dc`,
-on this host's kernel `7.3.5-2-cachyos`,
-2026-11-27):
-the read was right.
-Of 3,090 reads made while a group was being created,
-none answered "No such file" with the group's directory there,
-while the same harness counted 1,640 such answers on a plain directory whose file is written after it.
-Of 300 removals,
-24 put the step's own read at "No such device",
-and the directory was still there in 20 of those.
-The method and the counts are in `doc/troubleshooting/systemd-scope-adopting-an-exiting-pid-stays-running-empty.md`,
-in the section on which absence means what.
-Three picks follow from it,
-each with the veto open and each beside its other way.
-
-- "No such device" with the directory there answers as a collected scope (taken),
-  as alpha.14 did:
-  the kernel removes a group only when it holds no task,
-  so no warning is printed about a unit the manager is freeing.
-  The cost is that an answer of "No such device" from anything other than a removal,
-  which nobody has seen,
-  would be read as silence too.
-  The other way keeps alpha.15's warning in the one state the kernel was shown to produce.
-- "No such file" with the directory there keeps its warning (taken),
-  and the records say this kernel is not seen to produce it:
-  the same check is the live one at the `pids.peak` read,
-  where a group without that file must go to the manager.
-  The cost is one branch on the `populated` read that nothing reaches today.
-  The other way drops the check,
-  and a kernel that did show the state would leave the unit loaded with nothing printed.
-- The control of the bound at a run's end allows one second over the promise (taken),
-  where it allowed five:
-  measured,
-  the helper took 5068,
-  5073 and 5079 ms,
-  and the control now fails when the call site's bound is raised by three seconds.
-  The cost is a margin of one second on a busy host.
-  The other way lets any raise under five seconds pass.
-
-Ranking,
-the round's and the coordinating session's on reading its report whole:
-for each of the three,
-the way taken > its other way.
-The first because it is what the measurement shows;
-the second because one check serves both reads and the other read needs it;
-the third because a control that passes under the edit it guards protects nothing.
-Not measured:
-how often a real run's read meets a removal.
-
-### The linter: a byte order mark is named, not taken off (pick, veto open)
-
-The round for the `0.5.2-alpha.20` read (merged `2261d05b14`) chose that the list reader does not strip a byte order mark:
-the message names the character,
-its place and the edit that removes it.
-Its reason:
-a line no other tool reads as a `uses` line would start reading as one here,
-and a key a macro prints may hold that character as content.
-The other way is to strip one at the start of a list,
-which makes a file saved by a Windows editor read with no message.
-
-## Open: decisions a read-only audit of all recorded work found, recorded 2026-11-08T16:05:49-05:00
-
-None of these has been asked yet,
-and none is holding up running work.
-Each record is cited so the context is one read away.
-
-- Pi agents started through the driver no longer inherit a credential-named variable (`9ae27d221e`).
-  Two choices follow from it.
-  Should mise get its own GitHub token home (`github.credential_command` or `mise token github`),
-  since a subagent's `mise` now runs anonymously at 60 requests an hour instead of 4,875?
-  Should `SSH_AUTH_SOCK` be allowed through for `ssh m1` probes?
-  Nothing has proved it necessary.
-  (Interactive Pi sessions keep their environment,
-  answered 2026-11-10T08:23:02-05:00.)
-- Do the `container-`,
-  `windows-` and `test-` record prefixes belong in `cargo-shadow lean`'s list?
-  And what should happen to the eighteen logs redirected by hand,
-  and the one renamed 17.9 MB record,
-  in the linter's verification folder?
-- Fuzzing the wrapper:
-  may the artifact reference stand without a landed evidence file?
-  (Whether the checked-in seeds get a cheap native control in normal tests was answered "Leave them to campaigns",
-  2026-11-10T08:24:33-05:00.)
-- The unmerged copy-in-service branch:
-  the audit in `doc/planning/cli-git-copy-route-findings-on-main.md` ranks B over C over A.
-  The coordinator picked option B,
-  with the veto open:
-  port three narrow fixes into `main` and leave the branch as it is,
-  neither merged nor deleted.
-  The reason is that a kill during a worktree add on the copy route silently loses that worktree's ignored files,
-  and recovery can fill a registration the command did not create.
-  Two agents are building it.
-  A new `git worktree add` from a worktree still being filled now gets no ignored-state copy and one line saying so.
-  Two gaps stay open:
-  a copy still staging records no destination,
-  so it is not detected until the record written before Git is on `main`;
-  and the snapshot and clone routes can still carry a half-filled set from a busy source.
-- `mpm-shadow` launcher records named a folder carrying the version,
-  so any newer install left them dangling (299 of 1051 records at 2026-11-08T18:17:00-05:00).
-  The fix on `fix/mpm-shadow-launcher-records-and-lock-warning` records a path that names no version.
-  The records already dangling heal on the launcher's next run,
-  which is the coordinator's pick with the veto open;
-  the alternative is an `mpm install` sweep over every worktree after the release.
-  The newest-installed launcher pick has no `doc/decision/` record yet.
-- The umbrella list (`225a3b6318`) has three open points left:
-  which of its disagreeing maintenance mutation records is right,
-  whether to relink the 16,177 dangling links it counted in 172 of 239 readable worktrees,
-  and whether its release-artifact gate also meant a check of the archive's own contents.
-  Its Windows and release-gate entries are split in `doc/handover/cli-git-rust-implementation.md`,
-  where the gate's latency half is answered:
-  `native:perf`,
-  run against the installed binary,
-  measures what mpm installs from the release tarball,
-  its limits are its own task description,
-  and the release records of `doc/planning/one-release-each-batch-2026-11.md` hold its figures.
-  A search of `doc/` and `.github/` on 2026-11-08 for `release-artifact` and `release performance`
-  found only items forwarding to that list.
-- The questions that end `doc/planning/cli-git-shipped-limits-audit.md`,
-  which ask what each shipped limit should cite.
-- Does "never discard user data" cover the audit history?
-  The timing logs and the push trigger log keep one older generation,
-  so a rotation drops the one before it.
-- Should `package-paused/dev-script/inference-canary`,
-  `package-paused/webapp-edu/paper2vn` and the wrapper's own test runners get the container limits?
-- Should the mount unit's stop block guard its `luksClose`?
-  A stop with no mapper now fails where the old stop hid the failure
-  (`doc/handover/repository-move-dangling-link-items.md`).
-
-Checked and not asked,
-because you have already answered them:
-deleting the merged branches with nondescript names (done with your approval),
-and bumping and publishing ("I'm authorizing you to bump and publish any updates this session.").
-The two library layout questions stay at your "Not yet.".
-
-From lines 37014 to 37027 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-Its nine questions for the owner,
-not yet asked:
-under `trustLockfile = true` with base `HEAD` a committed merge's lockfile is already base,
-so cases 1 and 2 do not fire locally (compare with upstream,
-check every entry locally,
-or keep);
-release age versus trust under `trustLockfile`;
-CI still warns and runs `--locked` on a refusal;
-the window between cargo writing the live lockfile and the checks;
-the restore read-then-rename gap;
-strict cutoff with exemptions;
-`--breaking` sync failure;
-a killed `--breaking` run's manifests;
-whether the trust line must name the publisher account.
-
 ## Choices the session made itself (non-destructive; say "undo" next to any of them)
 
 ### Four choices from the read-only rounds of 2026-12-07 on open tasks (taken 2026-12-07T11:20:03-05:00, veto open)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each read-only round drafted options and ranked them;
 the session took each first-ranked one.
@@ -2691,6 +2187,10 @@ the session took the first-ranked option of each.
   refusing such a call (refuses scopes runs start legitimately);
   leaving it (open for any run that breaks the rule).
 ### The root handler reads every holder namespace before it moves a clone (taken 2026-12-07T10:54:46-05:00, veto open)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The forced-removal design the project accepted on 2026-11-23 puts a read-only preflight over every holder namespace
 before the first unmount
@@ -2739,6 +2239,10 @@ in its sections of 2026-12-07.
   on the measured counts.
 
 ### Four choices from the first routing table of the open issues (taken 2026-12-02T05:50:08-05:00, veto open)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Recorded 2026-12-02T05:50:08-05:00 by the coordinating session.
 A routing round read nine open issues of the Git wrapper against `main`;
@@ -2993,187 +2497,11 @@ Write "push it" here to overrule this.
 The same fact raises a question that does need you,
 `What should the next push do with a commit its checks blocked?`.
 
-### Should forced checkouts and resets refuse when they would replace an ignored file?
+## Picks made for the owner, veto open (recorded 2026-11-10 and 2026-12-01)
 
-The discarding-commands branch hands a `switch` over an ignored file to Git,
-which refuses.
-Force overrides that:
-the agent measured that `git checkout -f --no-overwrite-ignore other` still replaced `.env`,
-and `git reset --hard` has no such option.
-In a clean linked worktree those forms can still replace an ignored file the target tree carries.
-
-The session will build option A unless you say otherwise,
-because you wrote "never discard user data":
-read the target tree and the ignored paths,
-refuse naming the paths they share.
-The agent estimates that adds 40 to 120 ms,
-only for these forms and only in a linked worktree.
-Option B is to accept it and document it.
-Option C,
-refusing whenever any ignored file exists,
-would refuse every worktree with `node_modules`.
-Ranking:
-A > B > C,
-because A protects the file at a small cost on a rare form,
-B leaves the loss in place,
-and C blocks routine work.
-
-### Should `add-explicit` judge a pathspec by its spelling or by what it selects?
-
-The session picked the audit's recommendation,
-extending the fixed list,
-because it starts no process and is non-destructive.
-A fix agent is queued for it.
-Write "ask Git" here to change that.
-
-The policy exists so `git add` names the paths it stages
-(`package/git-policy/cli/src/native/command/rule_add_explicit.rs:1-20`).
-It reads the arguments alone and compares each positional pathspec with four byte strings,
-`.`,
-`./`,
-`*` and `:/`
-(`package/git-policy/cli/src/native/command/command_add.rs:113`).
-Five spellings that Git resolves to the whole tree pass that list and staged every file in a reproduction:
-`:/*`,
-`:/**`,
-`:(top)`,
-`**` and `:(glob)**`
-(`doc/planning/cli-git-policy-and-candidate-route-findings-on-main.md`,
-finding 2).
-`:(top)` is the one a person writes expecting a scope rather than a sweep.
-A sixth,
-`:(top)/*`,
-fails inside Git 2.56.0 (`fatal: oops in prep_exclude`) and is reported as `content-unavailable`,
-which is Git's own failure and not this choice.
-
-Recommended:
-extend the list with those five and name them in the rejection text,
-because the decision stays argument-only and starts no process before Git does,
-and the accidents this policy is about are the common spellings.
-The alternative asks Git what the pathspec selects,
-which catches every form including ones added to Git later,
-at the cost of one Git start per `git add`
-and a decision that no longer follows from the arguments.
-
-### May a moved-path note be added to records in `doc/decision/`?
-
-Rule `WR6` says a historical record keeps a moved identifier's original text and gains an in-place note with the current value and the move date.
-Agents may not edit `doc/decision/` without your approval,
-so these open issues are stuck on that alone:
-4365,
-5929,
-6201,
-3279,
-5926,
-5788,
-3191,
-3275,
-5765,
-5766,
-6101 and 4357.
-The note would add a line beside each stale path and change no decision.
-
-Recommended:
-yes,
-for notes of that one kind only,
-because the original words stay and the records stop pointing nowhere.
-The alternative is to leave those issues open,
-and each stays a dead reference.
-
-### Should 30 packages declare a license? (issue 2994)
-
-30 `package/*/*/package.json` files have no `license` field,
-so no license text is due for them and none ships.
-This is a legal choice about your code,
-and nothing about it can be measured.
-Name a license,
-or say these packages stay undeclared.
-
-### Who owns the repository links in `package.json`? (issue 1124)
-
-221 `package.json` files still link to `github.com/Aquaticat/Monochromatic`,
-and 3 link to the current organization.
-No rule owns those fields since the TypeScript tool went away,
-so they drift.
-
-Recommended:
-add a file-enforcer rule for `repository` and `homepage`,
-matching what it already does for `Cargo.toml`,
-so one run corrects them all and they stay correct.
-The alternative is a single rewrite with nothing to keep it true.
-
-### Are the three findings left on the stat-data landing worth another round?
-
-The landing that keeps stat data went through six rounds of cross-vendor review and is on main.
-The sixth review (`${HOME}/temp/agent/reviews/landing-stat-data-round-6-sol.txt`) named three more cases,
-and the coordinator landed it with them open because each needs something unusual:
-
-- Another process swaps two directories by rename in the instant between opening one and reading its `.gitattributes`.
-- Another process holds `.gitattributes` in a shared memory mapping and changes it during the read,
-  which moves no timestamp.
-- A FUSE filesystem leaves a read of a regular file unanswered.
-  That one is the open question about a stalled regular-file read in this file,
-  which also covers every other read of a regular file.
-
-In the first two,
-a file can be recorded as clean when its contents differ.
-Each is reachable only by another process acting in a window of microseconds.
-Say if any of them should get another round.
-
-### Conversion: is a late change of mode or owner a defect or accepted risk?
-
-An audit (`doc/planning/cli-git-subvolume-and-conversion-route-findings-on-main.md`) found that a `chmod` made in a conversion's last window is lost,
-because the comparison that decides the old tree can be deleted does not look at mode,
-owner or extended attributes.
-The coordinator read this as a defect and queued a fix,
-since that comparison exists to catch a late change.
-Say if you would rather accept the risk than pay for the wider comparison.
-## Answered in a message, recorded 2026-11-10T09:15:14-05:00
-
-### Container base stays CachyOS
-
-The owner wrote "If cachyos containers are much heavier than arch proper containers,
-switch to arch proper.",
-and after the sizes,
-"Okay,
-cachyOS is fine then.
-It's not as bad as I thought."
-`doc/decision/container-base-distro.md` stands unchanged.
-
-Compressed sizes in the registry from `skopeo inspect` on 2026-11-10:
-`cachyos-v4:latest` 406 MiB,
-`cachyos-v3:latest` 404 MiB,
-`cachyos:latest` 312 MiB,
-`archlinux:base` 128 MiB,
-`archlinux:base-devel` 295 MiB.
-A comparison of what each image installs was stopped when the owner decided,
-so installed sizes and start times were not measured.
-
-## Answered in the question tool, recorded 2026-11-10T10:03:43-05:00
-
-### Who reviews and who audits after the Kimi trial
-
-"Kimi alone" for reviews of a change,
-and "Both side by side (Recommended)" for long audits.
-The evidence and the ranking the owner read are in `doc/planning/kimi-as-auditor-and-reviewer-trial.md`.
-Rules `KRV` and `LHZ` in `AGENTS.md` carry them,
-and GPT stays only for small audits.
-
-## Answered in the question tool, recorded 2026-11-10T09:48:06-05:00
-
-### Build guard on unit tests that read built output (issue 1658)
-
-"Hold until Pants (Recommended)".
-Branch `fix/pnpr-open-issues` stays unmerged and ready to land,
-and issue 1658 stays open.
-
-### `main()` wrappers (issue 1382)
-
-"Sweep and add a rule (Recommended)".
-An agent removes the wrapper from the files that still end with `await main();`
-and adds `no-main-wrapper` to the repository's own `no-restricted-syntax` lint plugin.
-
-### Picks made for the owner, veto open
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 These fall under the owner's "Please make any non-destructive options (when they are the ones I would likely have
 picked) yourself from now on for this session."
@@ -3283,181 +2611,11 @@ KDT:
  never the commit that writes the label.
 ```
 
-## Moved from the old handover
-
-From lines 46556 to 46556 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-- The margin above the longest quiet gap for each quiet window (picks 4 and 9 of the limits audit):
-  not yet framed with its measurements.
-
-From lines 2755 to 2822 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-- Added 2026-11-15T22:34:53-05:00,
-  from the run on the automatic push of a branch never pushed
-  (tip `c11272e4b6`,
-  six controls and no product change:
-  a commit on such a branch is pushed to `origin` with its upstream set,
-  as `SPEC.md` lines 9204 and 9205 say;
-  what pass 53 saw were two `git merge` commands,
-  which the trigger declines for a branch with no upstream),
-  not blocking work:
-  - Should a merge on a branch never pushed push it and set its upstream,
-    as a commit there does?
-    Today the trigger declines it (`upstream-not-single`) and `SPEC.md` near line 9048 and `README.md` line 556 say so.
-  - A declined push says nothing to the person;
-    only the trigger's record file explains it.
-    Is one line of notice wanted,
-    or a README line naming the record file?
-  - Three settings the author measured where the rule can be read either way,
-    left as built:
-    `push.default=nothing` with no upstream and an `origin` (the wrapper pushes;
-    plain Git refuses);
-    `remote.pushDefault` naming another remote with no `origin` (skipped in silence);
-    `branch.<name>.remote` naming another remote with no `.merge` (pushed to `origin`;
-    plain Git refuses).
-- Added 2026-11-15T02:12:39-05:00,
-  from two authors' reports of that hour,
-  not blocking work:
-  - The review brief's template
-    (branch tip `1bcee2933e`,
-    in review):
-    a review that states "4 of 9 listed files read in full" is counted as covering its change,
-    since its statement does not contradict the brief.
-    Should a review count only when it states that it read every listed file?
-- Added 2026-11-14T22:38:58-05:00,
-  from the report of the run on a refused service start
-  (`~/temp/agent/controls-of-a-service-start-refused-agree-with-wrapper-2026-11-14/keep/`,
-  branch tip `2df2853ed6`,
-  in review),
-  not blocking work:
-  - Before it ends,
-    the wrapper now waits up to 250 ms for its log thread to write what was handed to it
-    (`WAIT_BEFORE_AN_EXIT`,
-    with its measurement beside it:
-    a median of 3,160 µs against 3,052 µs on an exit,
-    inside the spread).
-    Is 250 ms the bound wanted?
-- Added 2026-11-14T11:41-05:00,
-  each from an author's report of that morning and none blocking work:
-  - The commit service started by the wrapper itself (tip `77f5d525e3`):
-    does a scope's service that answers after `START_WAIT` get a grace period,
-    and is the claim file,
-    which is now transient,
-    given another name?
-  - mpm-shadow's cleanup (tip `3a96da6dbf`):
-    are one year for the work limit and one hundred years for the age floor the right largest values?
-  - The queue of runs filled from the package,
-    its third answer (tip `a634fbf060`,
-    added 2026-11-14T17:41-05:00):
-    does a put-back finish an interrupted set-aside itself?
-  - The commit service that needs no service manager (tip `b896c60d97`,
-    added 2026-11-14T15:02-05:00):
-    a service that is alive but stopped (a debugger,
-    a starved acceptor) reads as recovering,
-    and the command ends after up to two minutes;
-    is a shorter bound wanted with the same words?
-  - mpm-shadow's install removes no version,
-    the fresh run's second answer
-    (tip `937485686f`,
-    added 2026-11-14T19:22-05:00):
-    is keeping a version when all 32 claim names are taken the trade wanted?
-  - mpm-shadow's cleanup of old versions,
-    its fourth answer (tip `b416f1e2b0`,
-    added 2026-11-14T16:23-05:00):
-    on Windows,
-    where no inode is read,
-    is the write time alone enough to say an entry is the one judged?
-  - mpm-shadow's cleanup of old versions (tip `542b881860`,
-    added 2026-11-14T14:48-05:00):
-    a `current` link can dangle until the next sync repairs it;
-    no store-wide lock is adopted to close that window,
-    by the project's rule on concurrency,
-    open to veto.
-  - The queue of runs filled from the driver package (tip `9a778654e9`,
-    added 2026-11-14T13:15-05:00):
-    is half an hour the right bound for the notice that the filling has stalled;
-    is an entry whose batch gave up waiting for a place at its two-hour deadline put back
-    (a fresh run now covers a launcher that fails or gives up)?
-
-From lines 3597 to 3601 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-- Whether the hand-written writes to standard error and the commit's reports (about sixty files,
-  its row six) go through the door next.
-  **Kept for the owner**:
-  that would make an error's own text and a command's last words lines that can be dropped after 250 ms,
-  which is a different trade from a `debug` line,
-  and no record settles it.
-
-From lines 8699 to 8712 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-- **The stop of a stopped push**,
-  its author's second run,
-  ended 07:12:27 at `2da23e4478`:
-  a stop with no worker still reaps its child and judges the locks it left;
-  a stop answers inside its bound while the blocking pool cannot sweep,
-  and the sweep is recorded as owed with the repositories named.
-  Every wait of a stop is listed with its bound in the module's doc.
-  Both controls fail with the fix out
-  (a zombie;
-  300.6 ms against a bound of 100 ms).
-  Two new constants,
-  50 ms for the reap after the kill and 200 ms for the sweep after the stop,
-  are marked by the author as questions for the owner;
-  kept.
-
-From lines 11473 to 11487 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-- **The push of a branch that is not checked out**,
-  its author's seventh run,
-  ended 02:42:04 at `cae78e1d7e`.
-  The four findings answered:
-  a person's file at a path the repair would write is left alone;
-  a failed worktree listing is not read as no worktree;
-  the move writes a durable record before `update-ref`,
-  swept at every command;
-  an index that agrees while the worktree holds the merge is reported as holding.
-  Seven controls,
-  each quoted failing with its fix out.
-  Cost:
-  +13.1 ms paired at the median over the rounds without a stall,
-  the price of the one durable write,
-  kept as a question for the owner.
-
-From lines 31101 to 31108 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-Open,
-for the owner:
-
-- A merge whose answer passes the ceiling is admitted whatever its part count,
-  and its commit message and journal entry grow with that count
-  (35 MB for 103,000 parts).
-  Whether the part list keeps a cap,
-  and whether a merge that deterministically exceeds the 300-second step ceiling should be retried,
-  are the owner's decisions;
-  today the service retries it.
-
-From lines 34613 to 34616 of the old handover
-(`doc/handover/old-git-wrapper-handover-being-sorted-into-records-and-issues.md` at `c84e2f1dbf`),
-moved verbatim on 2026-11-23:
-
-The third finding,
-a `packageId` requirement on `cargo-git` rows,
-stays as it is:
-no entry uses that route and it goes to the owner as a choice.
-
 ## Open: should the package.json repository rule also cover paused and deprecated packages? (recorded 2026-11-26T00:32-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Issue 1124 asked that no generated `package.json` carry the pre-transfer owner `Aquaticat` again.
 The `json-keys` rules in `file-enforcer.config.jsonc` own `repository` and `homepage` in every `package/*/*/package.json`,
@@ -3534,6 +2692,10 @@ The coordinating session read its report whole and wrote this entry.
 
 ### The asking again is sized to a measured reexec
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 - Five asks,
   200 ms apart,
   spanning 0.800 s (taken):
@@ -3583,20 +2745,16 @@ since the round gave costs and no order:
 for every spelling > split by gap,
 because the read's finding was that one folder drew different sentences.
 
-### A doubled gap beside a name is read as the name without the gap's whitespace
-
-A name that begins with whitespace would be read as the name without it.
-The round's reason for leaving it:
-no tree the layout rules accept can hold such a name,
-so the choice changes a message and no verdict.
-No other way was built.
-
 ## Veto open: the picks of two more wrapper rounds for the `0.6.1-alpha.50` reads (recorded 2026-11-27T17:05:55-05:00)
 
 The coordinating session read both reports whole and wrote this entry.
 None holds a release.
 
 ### No resolved merge answer holds a copy of a line a side deleted
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The round merged as `85be73acf1`.
 
@@ -3707,6 +2865,10 @@ because nothing needs the link.
 
 ### The row declares `cargo-fmt` and `rustfmt`, and no component it declares installs them
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Both resolve on this machine only because the `rustfmt` component was added by hand on 2026-11-25.
 A machine that follows the plan has neither,
 and a task that runs `rustfmt` finds none.
@@ -3774,56 +2936,11 @@ which ties the set to a list of the linter's own beside Unicode's.
 The coordinating session read each round's report whole and wrote this entry.
 None holds a release.
 
-### The wrapper: a slot command behind a shell alias that could not be placed is refused
-
-When Git cannot be asked where a `!` alias's shell runs,
-a removal,
-a move or a prune of a worktree behind that alias was forwarded with no refusal.
-The round on the alias reading (merged as `461d441ef7`) refuses it,
-with words saying what could not be read.
-
-- Refuse it (taken):
-  a bound slot keeps its protection.
-  The cost:
-  such a command is refused whenever one start of Git fails,
-  also in a repository with no record at all,
-  and the person types it again without the alias.
-- Forward it and print a line:
-  nothing is refused that Git would have run.
-  The cost:
-  a removal of a bound slot deletes the registration and the pointer under the clone.
-
-Ranking,
-the round's and the coordinating session's:
-refuse > forward,
-because the owner's answers of 2026-11-26 refuse every slot command the wrapper cannot prove safe.
-
-### The wrapper: the guard in that same failure state
-
-When that ask fails,
-the guard judges the caller's own worktree.
-For an alias whose own words name no other place that is the right worktree.
-For one whose words carry `-C`,
-`--git-dir` or `--work-tree` it is the wrong one.
-
-- Leave it (taken):
-  the guard refuses only what it can prove.
-  The cost:
-  in that failure state a guarded command aimed at another worktree is judged for the caller's.
-- Refuse a guarded command behind such an alias when the ask fails:
-  the hole closes.
-  The cost:
-  a false refusal of every such command whenever one start of Git fails,
-  and no record says the guard may refuse what it cannot place.
-
-Ranking,
-the coordinating session's:
-refuse > leave it,
-because a command judged for the wrong worktree is the failure this release set out to end,
-and a refusal can be typed again.
-The round built neither way of its own accord and left it as it was.
-
 ### The scanner of forbidden strings: what a link given by name means
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 The workflow no longer hands the scanner a link whose target is a folder
 (issue 6632,
@@ -3894,6 +3011,10 @@ each stands unless the owner says otherwise.
 
 ### The driver: a round's edits landed in the main checkout
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Rounds of 2026-11-27 wrote edits into the main checkout
 (issue 6636;
 the handover's Next list has what was done).
@@ -3950,6 +3071,10 @@ which would also refuse `git worktree prune` typed where there is no repository 
 
 ## Veto open: what was done or picked on 2026-11-27 after 20:00 (recorded 2026-11-27T20:47:01-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Each is the coordinating session's own,
 done or briefed without asking,
 and each can be undone.
@@ -3990,13 +3115,6 @@ Each is the coordinating session's own or a round's,
 done or briefed without asking,
 and each can be undone.
 
-- The round on the two failures left two.
-  Every fact failure prints the program's name twice
-  (`monochromatic-git-policy-cli: monochromatic-git-policy-cli could not start ...`),
-  older than this release and the same wherever a fact cannot be read.
-  And `invocation/entry_forward_action_planning.rs` holds 316 code lines,
-  three of them the round's,
-  over the budget before it.
 - The linter's round on the alpha.23 read chose:
   the bound on a gap's names from the package folder's longest name,
   which changes no answer;
@@ -4005,13 +3123,12 @@ and each can be undone.
   a `uses` line in the file rule's list still read and reported as tolerating nothing,
   where refusing it would refuse lists written before;
   and the remedy for a spaced folder chosen by whether the folder holds a `.rs` file.
-- The second pass of `cargo-shadow` `0.1.5-alpha.17` leaves two choices its fix rounds will meet:
-  whether a path the confirming ask reports after a failed start is the route,
-  and whether a stop job queued on `app.slice` is a state the discovery waits out,
-  as alpha.16's start did,
-  or one it names.
 
 ## Veto open: what the rounds read on the night of 2026-11-27 chose or left (recorded 2026-11-27T21:42:08-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each is a round's own or the coordinating session's,
 done or briefed without asking,
@@ -4033,6 +3150,10 @@ and each can be undone.
   the ordinary call keeps one `systemctl` program;
   and whether a scope's creation that meets a reexec is tried again is set out for the owner and not built.
 ## Veto open: what four more results of the night of 2026-11-27 left (recorded 2026-11-27T22:15:09-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each is a round's own or the coordinating session's,
 done without asking,
@@ -4068,37 +3189,6 @@ and each can be undone.
   true of that state,
   without saying that the files and the index come from two places;
   a sentence that names both is a new message and was left for a decision.
-## For the owner, and veto open: what the night of 2026-11-27 left after 22:15 (recorded 2026-11-27T23:01:36-05:00)
-
-### Veto open
-
-Each is the coordinating session's or a round's own,
-done without asking,
-and each can be undone.
-
-- Part C asks two things it left:
-  whether the release binary's growth of about 112 KiB between `0.6.1-alpha.48` and `0.6.1-alpha.49`,
-  which has a home and no cause,
-  gets a round;
-  and whether an agent's `vim` run rewriting `~/.viminfo` becomes a rule in `AGENTS.md` or stays a record briefs point at.
-- The `cargo-shadow` round on the Low points of the read of `0.1.5-alpha.17` leaves the owner one choice and built neither way:
-  a manager reexec that begins after the route is discovered fails the whole call,
-  and a scope's creation that meets one is either tried again or left.
-  Tried again:
-  a call that overlaps a reexec finishes,
-  which is what a person upgrading packages needs;
-  but `systemd-run --user --scope` gives no idempotence,
-  so a retry can make a second scope beside one that was made and whose reply was lost,
-  and each attempt spends another discovery bound.
-  Left:
-  no new branch and a loud failure with the manager's own words;
-  but a build that overlaps a reexec fails whole,
-  and the read measured 11 of 24 such calls exiting 1.
-  The round also corrected four line ranges the brief did not list,
-  wrote records for its two controls,
-  and measures the pause from a stand-in's own start and end lines,
-  which showed the planted edit in one gap of four on the loaded host.
-
 ## For the owner, and veto open: what the morning of 2026-11-28 left between 06:14 and 07:17 (recorded 2026-11-28T07:17:43-05:00)
 
 The owner's stated priority this morning is guests on OVHcloud,
@@ -4106,6 +3196,10 @@ so every question here waits until that work is moving,
 and none of them holds it.
 
 ### Six proposals whose questions come after their gate reads
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Each was revised against its last gate read and merged on 2026-11-28,
 and each has a gate read by Claude Sonnet running;
@@ -4130,29 +3224,11 @@ the floating channel with its components first for the toolchain,
 the lint task warming the driver first among local providers,
 and the pull-request surface as a question of its own.
 
-### `mvm` on OVHcloud: two picks with the veto open
-
-The owner chose the cheapest size that fits.
-The session's two other picks were shown beside that question and not answered:
-the numbers mean at least;
-and no GPU size is ever taken,
-built as a list of the five general families.
-Both are being built that way.
-
-### The ZFS route: three proposed values a measurement contradicts
-
-`doc/planning/cli-git-zfs-step-22-guest-half-measurements.md` now shows that the mount-request deadline and step 9's unmount deadline,
-both proposed at 5,000 ms,
-hold only to a parent of about 256 clones,
-and that the heartbeat's four periods of 1,000 ms hold to about 205.
-The round's ways:
-bound a parent's clones;
-set the deadline from the clone count;
-chunk the sweep so a request is answered between chunks;
-or accept a missed window on a large parent.
-No constant was changed.
-
 ### `mvm`: what a published copy runs
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Merge `9afd7194ab` makes the command run the TypeScript source beside it.
 A copy published to a registry cannot do that,
@@ -4185,6 +3261,10 @@ whose scratch expires a day after its last change:
 
 ## Veto open: what the round that made the removal read force chose (recorded 2026-11-28T08:02:12-05:00)
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Merge `7c4962988d` built the owner's answers of 2026-11-28 on forces at a ZFS removal.
 Where the round went past what was decided,
 each with the way not taken in its report,
@@ -4210,18 +3290,11 @@ whose scratch expires a day after its last change:
 - a clone mounted somewhere that is no staging folder stays Git's,
   with or without force.
 
-## Veto open: what the private propagation step's round chose (recorded 2026-11-28T08:02:12-05:00)
-
-Merge `ce0d52a686` built the step ahead of its wiring:
-
-- the trigger measurement read:
-  ten of ten replacements at a person's pace seen once each,
-  no loop,
-  and a burst of eight held to three starts.
-  On that reading the provisional systemd trigger stays;
-  the decision is the owner's.
-
 ## Veto open: what the linter's three rounds of 2026-11-28 were told to build (recorded 2026-11-28T08:38:31-05:00)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Unapproved and non-final.
 The read of `monochromatic-lint` `0.5.2-alpha.25` found eight Low points and named the owner as the one to settle two of them.
@@ -4332,6 +3405,10 @@ none.
 
 ### The linter's closure rule, on a package it did not check
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Round:
 `monochromatic-lint-a-package-the-closure-rule-did-not-check-never-ends-as-clean` (issue 6667).
 Branch:
@@ -4435,6 +3512,10 @@ and the folder's own record says so where it first names them.
 
 ### The mvm create that runs out of size in every family it keeps
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Round:
 `mvm-cli-a-create-without-numbers-takes-no-size-of-a-family-the-sized-walk-leaves-out` (issue 6670).
 Branch:
@@ -4524,6 +3605,10 @@ Kept files a file in this repository cites by path:
 none.
 
 ### The OVHcloud price a create prints, read as the whole hour
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `mvm-cli-the-ovhcloud-price-a-create-prints-is-the-whole-hour` (issue 6666).
@@ -5346,150 +4431,6 @@ nothing the report says is owed to one.
 Kept files a file in this repository cites by path:
 none.
 
-### The line-break fixer's three recorded defects, each with a control
-
-Round:
-`monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
-Branch:
-`fix/monochromatic-lint-monochromatic-lint-semantic-line-breaks-fix-the-fixers-three-recorded-defects-with-a-control-each`.
-Merge into `main`:
-`c7f2eda61b`.
-
-What it chose that its brief did not decide:
-
-#### Not reporting this rule inside a fenced listing
-
-Way not taken:
-keep the finding and tell the author to rewrap the quotation,
-or have the owner add a configuration exemption for quoted fences.
-Cost of not taking it:
-a rule that reports work nobody may do,
-so a file with a listing can never come clean and the queue cannot be cleared with `--fix`;
-the exemption route needs an owner decision and a per-path
-configuration that every new directory of records would have to join.
-Chosen:
-report nothing there,
-which matches what the incumbent linter did and
-what `doc/handover/unified-linter-cutover.md` calls the new linter's error.
-The owner can veto this in one line of the configuration,
-and the finding returns.
-
-#### No `SPEC.md` was written
-
-The brief names the crate's `README.md` and `SPEC.md`.
-This crate has no `SPEC.md`;
-`package/git-policy/cli` is the only package with one,
-and its 27,058 lines specify a whole implementation.
-Way not taken:
-write a `SPEC.md` for the linter.
-Cost of writing one:
-a second 3,000-line contract beside a 3,206-line README,
-which would drift from it,
-and a file no convention in this repository assigns to this package.
-So the README carries every statement,
-and the report says so.
-
-#### The reported URL and table controls now run `--fix-content` too
-
-Way not taken:
-leave the three controls of `e8fc88dd65` on plain `--fix`.
-Cost of leaving them:
-they cannot fail,
-so they would hold nothing:
-plain `--fix` no longer applies a content fix.
-
-#### The pipe table's red is a stand-in rewrite
-
-Way not taken:
-restore the deleted 109-line HTML encoder from `32cf800a91^`
-and rebuild it.
-Cost of restoring it:
-a large revert of code the round that removed it also rewrote tests for,
-to prove what the recorded commit already proves.
-The stand-in proves the control sees a rewrite of the table under `--fix-content`,
-and the recorded red at `e8fc88dd65` is the evidence for the real encoder.
-
-#### The leading-space shape is kept, not changed
-
-Way not taken:
-make an inserted line begin at its first word,
-and teach the check to accept both shapes.
-Cost of taking it:
-the rustdoc run projection the fixer keeps would refuse the edit or move every line of the affected comment run
-(`src/markdown_prose_context.rs`,
-`continuation_indent`),
-and the tree already holds 59,263 such prose lines under `doc/` and 1,248 in `AGENTS.md`,
-so the two shapes would coexist in any case.
-The README and a unit control already made the shape intended;
-the record now states its count.
-
-What it asks the owner:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-
-- A container run is the strongest evidence and is left for the next round or the coordinator.
-
-Kept files a file in this repository cites by path:
-none.
-
-### Every machine mvm makes on OVHcloud is a flexible instance, and the create's line says what the size holds
-
-Round:
-`mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
-Branch:
-`feat/mvm-cli-every-ovhcloud-machine-is-a-flexible-instance-and-a-creates-line-says-what-the-size-holds`.
-Merge into `main`:
-`51fb938ef0`.
-
-What it chose that its brief did not decide:
-
-- **A twin out of stock leaves its pair out of the walk and the walk goes on.**
-  The brief said the create refuses and says so.
-  Read as the size refusing,
-  the walk takes the next cheapest size that fits,
-  which control 6 of `controls-after-the-change.txt` and the unit test
-  `leaves a size whose twin is out of stock out of the walk` show;
-  read as the whole create refusing,
-  one gone twin would block a machine another size could serve.
-  Cost of the reading taken:
-  a create that would have refused now makes a larger machine,
-  and the refusal only speaks when no machine is left.
-- **The memory figure is stated as the catalogue's number beside what the size holds**,
-  `16000 MiB (15.63 GiB) … which OVHcloud lists as 16 GiB`,
-  rather than replacing the label.
-  The owner's option said the line "is changed to say what the size really holds";
-  keeping the label too costs a longer line and is what
-  makes "at least 16 GiB of memory fits …" readable against the 15.63 GiB.
-- **The clone now prints the size it made** and whether it is a twin.
-  Without it the clone's machine was invisible in its own log,
-  and the pick "a clone is the twin" could not be read from a run.
-- **`mvm list` still prints the catalogue's number** (`8 GiB`),
-  not the `MiB (GiB)` figure.
-  It reads a machine's size from the provider's own list,
-  so it prints the provider's label;
-  changing it was outside the brief's three places.
-  Cost:
-  one machine reads `8 GiB` in `list` and `8000 MiB (7.81 GiB)` in its create's line,
-  and the README says why.
-- **The wait for memory room.**
-  The project's quota is 44000 MiB and other rounds held four machines of 8000 MiB each;
-  the 16000 MiB ask was refused with OVHcloud's own words,
-  `Quota exceeded for ram: Requested 16000, but already used 40000 of 44000 ram`.
-  The round waited inside a bounded command
-  for 25 minutes,
-  ran the 8000 MiB run while that room was there,
-  then waited 9 minutes 15 seconds more until the third attempt made its machine.
-
-What it asks the owner:
-nothing.
-
-What it leaves for a later round or the coordinating session:
-nothing the report says is owed to one.
-
-Kept files a file in this repository cites by path:
-none.
-
 ## Veto open: what the rounds of the evening of 2026-11-28 chose and asked, rounds whose names begin with the letters n to z (recorded 2026-11-28T20:05:25-05:00)
 
 What each round below chose that its brief did not decide,
@@ -5556,90 +4497,9 @@ What it asks the owner:
   is the house style.
   The count record already put this to the owner and it is not answered;
   these 61 files now read that way.
-- The eleven held files and their 134 findings join this folder's round when their branches land or are deleted.
-  Nothing in this round decides who runs that.
 
 What it leaves for a later round or the coordinating session:
 nothing the report names.
-
-Kept files a file in this repository cites by path:
-none.
-
-### The packages' Markdown line breaks, cleared form only
-
-Round:
-`semantic-line-breaks-cleared-in-the-markdown-files-of-packages-form-only-every-file-renders-as-it-did`.
-Branch:
-`style/package-markdown-semantic-line-breaks-cleared-in-the-markdown-files-of-packages-form-only-every-file-renders-as-it-did`.
-Merge into `main`:
-`60c5f6e564`.
-
-What it chose that its brief did not decide:
-
-- One `--fix` invocation for all 26 paths rather than one per package.
-  Not taken:
-  one run per package,
-  which would have made each run's own log name its package.
-  Cost of the choice:
-  the single run's log does not say per package what it changed,
-  so the diff and the per-file counts carry that.
-- Fifteen commits,
-  families for the three grouping folders and one commit per package elsewhere,
-  rather than one commit for the whole round.
-  Not taken:
-  a single commit,
-  which would be one push instead of fifteen and one diff of `1,221` lines.
-  Cost of the choice:
-  fifteen pushes.
-- The second branch derivation excludes this round's own branch.
-  Not taken:
-  counting it,
-  under which all 26 files would read as held by the branch that exists to change them,
-  and every one would have to be restored,
-  which would delete the work.
-  Cost of the choice:
-  the script is a variant
-  (`scripts/files-changed-by-each-remote-branch-except-one.ts`) and a reader must know which branch it ignores.
-- The rendered files were read as follows:
-  the `9` whose HTML is at most `150` lines in full,
-  the other `17` as their first `80` and last `20` lines.
-  Not taken:
-  reading all `736 KB` of HTML whole,
-  most of it `package/ide/app/README.md` at `330 KB`.
-- No document was written into the repository:
-  the durable facts live in the fifteen commit messages and this report.
-  Not taken:
-  a section added to `doc/planning/repository-linter-stays-at-zero.md` recording that round 6 landed.
-  It is outside this round's scope,
-  and it is the natural next edit
-  for the coordinating session.
-- `doc/decision/` and `doc/handover/` were read and not edited,
-  as the brief says.
-
-What it asks the owner:
-
-- Whether the fixer's one-clause-per-line form is the house style
-  (`AGENTS.md` rule `MD1` asks for a break at a semantic boundary,
-  and the fixer takes the shortest line after every break-point character).
-  This round did not choose an answer;
-  it applied the tool.
-- Which round takes the `10` branch-held files,
-  the `26` Rust files' `167` findings,
-  and `package/monorepo-task/core-exec/README.md`'s one finding,
-  which is on `main` now that its branch landed.
-- Whether `doc/planning/repository-linter-stays-at-zero.md` should record this round,
-  and with which figures:
-  its round 6 said `28` files,
-  `773` findings,
-
-- Note:
-  the report's file ends after this bullet's comma,
-  and no further sentence stands there.
-
-What it leaves for a later round or the coordinating session:
-
-- It is outside this round's scope,
-  and it is the natural next edit for the coordinating session.
 
 Kept files a file in this repository cites by path:
 none.
@@ -5719,6 +4579,10 @@ none.
 
 ### The wrapper's alpha.54 and alpha.55 reads, each finding's verdict
 
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
+
 Round:
 `wrapper-alpha-54-and-55-reads-each-finding-is-fixed-shown-fixed-or-handed-to-the-round-that-owns-it`.
 Branch:
@@ -5782,67 +4646,11 @@ What it leaves for a later round or the coordinating session:
 Kept files a file in this repository cites by path:
 none.
 
-### The forced act's three waits take their values
-
-Round:
-`zfs-forced-act-the-three-waits-take-their-values-each-beside-the-measurement-it-rests-on`.
-Branch:
-`feat/git-policy-cli-zfs-forced-act-the-three-waits-take-their-values-each-beside-the-measurement-it-rests-on`.
-Merge into `main`:
-`e151e12464`.
-
-What it chose that its brief did not decide:
-
-- The `Option`/`RefusedClock` shape stays.
-  The constants could have become plain `Duration`s with the refusal deleted.
-  Not taken:
-  every reader's signature would move,
-  the guest arm's `stop-wait` line and its assertion with them,
-  and a build that unset a constant would then have to default or fail to
-  compile rather than refuse with the constant's name.
-  Cost of the choice taken:
-  three `Some(...)` wrappers and a refusal no build reaches,
-  which is the shape the design's round 1 names.
-- The window's statement lives beside `GIVE_UP_HEARTBEATS`,
-  not only in `SPEC.md`.
-  The brief asked for it in the code's own doc;
-  `SPEC.md` gets the short form and points at the module.
-  Cost:
-  one claim in two places.
-- The record's figures are named constants in the test file.
-  The alternative was to write 853,
-  19.5,
-  128 and 256 inside the assertions.
-  Cost:
-  four more names,
-  each carrying the section it came from.
-- `removal_progress_file_tests.rs`'s window control was rewritten and renamed.
-  The alternative was to leave a control that repeats the multiple
-  as `4`.
-  Cost:
-  one test name changed,
-  with nothing else referring to it.
-- Seven more files were corrected than the two the design's round 1 names.
-  The alternative was to leave sentences the values make false.
-  Cost:
-  a wider diff,
-  every added line a sentence about the values rather than a value.
-- The guest arm's assertion changed from `stop-wait=refused:T_stop` to `stop-wait=a-value`
-  and was not run.
-  The alternative was to leave an assertion the new value falsifies.
-  Cost:
-  an unverified assertion until round 10 runs that arm.
-
-What it asks the owner:
-nothing the report names.
-
-What it leaves for a later round or the coordinating session:
-nothing the report names beyond round 10 running that arm.
-
-Kept files a file in this repository cites by path:
-none.
-
 ### The mount handler finishes an unmount of a clone standing on its staging folder
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `zfs-handler-finishes-an-unmount-of-a-clone-standing-on-its-staging-folder`.
@@ -5912,169 +4720,6 @@ A search of the repository for each round's scratch folder name
 in the three `.stderr` captures listed under that round.
 Under each round stand its own name,
 its branch and the merge commit that brought it to `main`.
-
-### The second-pass read of `0.1.5-alpha.20`, and what it left open
-
-Round:
-`cargo-shadow-alpha-20-read-a-copied-tree-is-kept-whatever-its-origin-does-and-every-finding-is-fixed-or-answered`.
-Branch:
-`fix/cargo-shadow-cli-cargo-shadow-alpha-20-read-a-copied-tree-is-kept-whatever-its-origin-does-and-every-finding-is-fixed-or-answered`.
-Merge into `main`:
-`874699d5a3`.
-
-What it chose that its brief did not decide:
-
-- The base exclusion rather than "any lead that exists" alone.
-  The read offered both;
-  I took both,
-  because the first closes the shape at its root and the second closes the order dependence.
-  The way not taken is either alone:
-  the base exclusion alone would still let a gone lead in one file remove a tree whose other file names a live source,
-  and "any lead that exists" alone would keep a copy for as long as its origin tree exists.
-- A stale ledger is replaced rather than ignored.
-  A folder keyed for one workspace holds a record of another;
-  the run through the shadow for the first workspace replaces it,
-  where the code used to leave it forever.
-  The way not taken is to ignore it and let Mechanism C judge the folder as unidentified;
-  that costs the same 21-day wait and never repairs the record.
-- Exit status 0 for a refused route.
-  The alternative is a failing status,
-  which the records do not decide and the README now argues against;
-  it is the owner's to take.
-- The device boundary is checked against the claimed tree's device,
-  not the walk's current parent.
-  Either reads the same for a mount,
-  and the claimed tree's device is the one the rename was checked against.
-- `runtime` bounds of the new Podman inspect (120 s) carried no measurement:
-  it is one lookup of a name the run already listed.
-  If a person wants a measured bound,
-  it is the figure to take.
-
-What it asks the owner:
-
-- Exit status 0 for a refused route.
-  The alternative is a failing status,
-  which the records do not decide and the README now argues against;
-  it is the owner's to take.
-
-Note:
-this question already stands in this file,
-in the section "Open:
-five questions the reads and rounds of the late evening of 2026-11-28 raised",
-under "What a refused route does to the exit status of a cleanup pass".
-
-What it leaves for a later round or the coordinating session:
-
-- A `podman volume ls` on this account,
-  and whether any volume holds data no task rebuilds,
-  is the check Medium 4 still wants
-  and the one I could not make without calling this machine's Podman.
-- After 2026-11-29T18:31:45-05:00
-  the build folder holds different evidence and different ages than it held when the dry run the
-  handover owed was described,
-  so a dry run made after that moment cannot be set beside the released alpha.19 and fixed tree figures,
-  and only a dry run made before that moment tests the fix
-  (the README's twenty-four-hour section says so).
-- I did not run `systemd-tmpfiles`,
-  and I did not measure whether it refreshes a directory's own time after deleting an entry in it,
-  which is the one open figure of Low C.
-- The real base was not walked and no real tree was judged:
-  every run of `lean` was against a fixture under the scratch folder.
-
-Kept files a file in this repository cites by path:
-none.
-### The second-pass read of `monochromatic-lint` `0.5.2-alpha.27`
-
-Round:
-`monochromatic-lint-alpha-27-read-every-process-that-carries-the-variable-has-a-control-and-a-failure-that-is-no-missing-prerequisite-is-no-skip`.
-Branch:
-`fix/monochromatic-lint-monochromatic-lint-alpha-27-read-every-process-that-carries-the-variable-has-a-control-and-a-failure-that-is-no-missing-prerequisite-is-no-skip`.
-Merge into `main`:
-`c29ec2c2a0`.
-
-What it chose that its brief did not decide:
-
-- Commits by file set rather than by finding.
-  The code for Medium 1,
-  Medium 2,
-  Low 1,
-  Low 3 and Low 4 shares files (`closure_cargo.rs`,
-  `closure_driver_probe.rs`,
-  the stub,
-  and the test files),
-  and this repository's commit guard refuses a pathspec-less commit,
-  so a commit cannot carry part of a file.
-  The way not taken is one commit per finding,
-  which would need the work committed as it happened or the history rewritten;
-  the cost of the path taken is that the first commit's body names five findings.
-- The unreadable compiler is a per-package cause,
-  not an immediate failure.
-  Way not taken:
-  fail the whole run when `rustc --print sysroot` cannot be read,
-  as `ProbeFailure::Broken` does.
-  Cost of the path taken:
-  a run whose packages are really checked stays green with a `--debug` note,
-  which is the shape the crate already uses for the driver check;
-  the cost of the other is a false failure when cargo's compiler differs from the `rustc` on `PATH`.
-- A stale lockfile is a check that could not be made,
-  not a skip.
-  Way not taken:
-  keep "or its lockfile is stale" with the fetch advice.
-  Cost:
-  a package whose lockfile is stale now fails at status 2 instead of skipping,
-  and `cargo fetch --locked` cannot fix it (cargo's own message says so).
-- The m11 folder was renamed rather than described.
-  Way not taken:
-  keep the name and the earlier record's note that it is wrong.
-  Cost of the path taken:
-  six record edits and one row of `scripts/quotations.tsv`;
-  every old name is kept with a dated note where it stands.
-- The compiler program became a parameter (`discover_toolchain_with`)
-  so a control can read the child's environment without changing a process-wide variable,
-  which the crate forbids (edition 2024 makes `set_var` unsafe).
-  Ways not taken:
-  a user-facing `MONOCHROMATIC_LINT_RUSTC` variable (a surface nobody asked for),
-  or asserting on the `Command`'s environment without running it
-  (weaker:
-  it does not prove the child received it).
-- The stand-in refuses every proxy call,
-  not only `show`.
-  The cost landed in the merge:
-  main's `a_stub_started_through_a_link_in_a_subdirectory_records_beside_itself`
-  (the issue-6693 round) calls the stand-in without the variable,
-  so its child call now sets it and its expected record line carries it.
-  I changed only that environment and the expected line;
-  the control's subject,
-  the record beside the program,
-  is untouched.
-- The `and` at the end of the README's step-2 environment line was already a finding at main;
-  reflowing that list put the line in my diff,
-  so I split it at the comma before the conjunction.
-  One line,
-  same text.
-
-What it asks the owner:
-nothing the report names.
-
-Note:
-the report's third choice is recorded as a question in this file,
-in the section "Open:
-five questions the reads and rounds of the late evening of 2026-11-28 raised",
-under "A stale lockfile fails the closure check where it was skipped".
-
-What it leaves for a later round or the coordinating session:
-nothing the report names.
-
-Kept files a file in this repository cites by path:
-
-This round's scratch folder is named in three captures the repository kept,
-each of which holds the path of the fixture the capture was made in,
-and that path is scratch,
-not a kept file.
-
-- `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/failed-to-select-a-version.stderr:4`.
-- `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/no-matching-package.stderr:3`.
-- `package/linter/monochromatic-lint/doc/cargo-offline-failure-answers-2026-11-28/stale-lock-file.stderr:1`.
 
 ### A cleanup removes a build unit whole once it was not built for a day
 
@@ -6356,122 +5001,6 @@ nothing the report names.
 
 Kept files a file in this repository cites by path:
 none.
-### `mvm sizes`, the refusal's nearest sizes, and the MCP answer's size line
-
-Round:
-`mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`.
-Branch:
-`feat/mvm-cli-sizes-lists-what-fits-an-ask-with-whole-hour-prices-and-a-refusal-names-the-nearest-sizes`.
-Merge into `main`:
-`bb2ee9dd5f`.
-
-Note:
-the proposal is `doc/planning/mvm-create-takes-vcpus-and-memory-and-picks-a-size.md`,
-and its decision 7,
-the veto on the two decisions this round built,
-and each dated line about them stay in it.
-
-What it chose that its brief did not decide:
-
-- Four rows.
-  `LISTED_SIZES = 4`,
-  documented in `backend/sizes-listing.ts`.
-  The proposal's own example prints four,
-  a longer listing puts the marked row among rows a person cannot compare,
-  and the header names the count that fit so the cut hides nothing.
-  Not taken:
-  printing every fitting size (32 to 36 rows for the reads above,
-  and the create only ever takes the first),
-  or one row (which loses the comparison decision 3 exists for).
-  Cost of the choice taken:
-  a person who wants the eleventh cheapest runs the command with a higher floor,
-  or reads the catalogue.
-- The listing's order is the price's on both cloud backends,
-  and the mark follows the create,
-  not the order.
-  On Hetzner a create takes the smallest type that fits,
-  so the marked row can sit below a dearer one;
-  the case that inverts the price order pins that.
-  Not taken:
-  ordering by the create's own order
-  (which would make the mark first but would not answer "which is cheapest"),
-  or taking the cheapest on Hetzner (a behaviour change outside this brief).
-- `mvm sizes` takes `--server-type`,
-  `--location` and `--image` as well as the two numbers.
-  Each of them changes what a create would take,
-  so a listing without them could not answer for a create that used them.
-  Not taken:
-  the two numbers alone,
-  which is the record's narrower wording.
-  Cost:
-  a larger surface than the decision names,
-  and `--server-type` beside a number is refused exactly as a create refuses it.
-- The Hetzner listing prints Hetzner's own hourly gross price and says what it leaves out.
-  `price_hourly.gross` is documented "Price with VAT added"
-  and does not include the public IPv4 address every mvm server also gets,
-  which Hetzner bills as its own product;
-  the currency comes from `GET /pricing` and is omitted when that read fails.
-  Not taken:
-  a computed "whole hour" including the address
-  (which mvm does not read for Hetzner,
-  and which would put a figure on the screen that the create does not use),
-  or printing no price at all.
-  Cost:
-  Hetzner's figure and OVHcloud's are not the same basis,
-  and the rows say so rather than the two being made to look alike.
-- A create's own line on OVHcloud now carries the price on both walks,
-  and an unsized create's line was reworded.
-  Decision 3 (taken,
-  veto open) is the create's own line with the size,
-  its numbers and its hourly price;
-  the unsized walk printed no price before.
-  Not taken:
-  leaving the unsized line as it was and printing the price only in the listing.
-  Cost:
-  three lifecycle cases assert the old wording and were updated
-  (`the smallest size mvm picks without being told one is ...`,
-  `the size named outright, made as typed, is ...`).
-- The refusal names three nearest sizes (`NEAREST_SIZES_NAMED`),
-  not one and not every size.
-  Three is what fits on a terminal beside the other clauses.
-  Not taken:
-  one (which may be the wrong direction),
-  or all (which is the listing,
-  and the record gives the listing its own command).
-- Hetzner's refusal names its nearest types with prices too,
-  although the record's decision 2 speaks of OVHcloud flavour lists.
-  Not taken:
-  leaving Hetzner's refusal as built (largest type,
-  no prices),
-  which would make two cloud backends answer the same question differently.
-- The MCP tool is named `list_sizes`.
-  Every other tool here mirrors a CLI command by its operation
-  (`list_vms` for `list`,
-  `create_vm` for `create`),
-  so `sizes` mirrors as `list_sizes`.
-- `ovhSizes` and the create share `backend/ovh/create-plan.ts`,
-  and `provisioning.ts` lost the walk.
-  Not taken:
-  a second resolution in the listing,
-  which is the way decision 3 exists to avoid.
-
-What it asks the owner:
-
-- Decision 7 (what a create without numbers gets) is still the owner's,
-  and the first of the three outputs is the number it is asked with:
-  `d2-2`,
-  `0.02102 CAD` an hour.
-- The two decisions this round built stand with the veto open,
-  as their dated lines in the proposal say.
-- `package/mvm/cli/src/backend/ovh/flavors.ts` is over the `max-lines` rule on `main` and still is;
-  the split described in section `The rest of the open issues, read at 2026-12-15T13:20:56-05:00` is the shape that fixes it.
-
-What it leaves for a later round or the coordinating session:
-nothing the report names.
-
-Kept files a file in this repository cites by path:
-none.
-
 ## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-28T22:06:48-05:00 and 2026-11-28T23:07:35-05:00 (recorded 2026-11-28T23:16:29-05:00)
 
 What each round below chose that its brief did not decide,
@@ -6495,6 +5024,10 @@ when it ended,
 its branch and the merge commit that brought it to `main`.
 
 ### A create its bound kills leaves no machine (round report)
+
+**Held:**
+the owner's hold of 2026-12-18 covers this issue,
+filed before 2026-12-18T22:51:20-05:00.
 
 Round:
 `zfs-fixture-recipe-a-create-its-bound-kills-leaves-no-machine`.
@@ -7146,31 +5679,3 @@ Merge into `main`:
   Cost of the pick:
   a longer line,
   and a person who copies it verbatim changes directory modes inside a folder that is about to be removed anyway.
-
-## Veto open: what the rounds of the night of 2026-11-28 chose and asked, rounds that ended between 2026-11-29T00:00:28-05:00 and 2026-11-29T02:58:31-05:00 (recorded 2026-11-29T03:02:28-05:00)
-
-What each round below chose that its brief did not decide,
-what it asks the owner,
-and what it leaves open is carried here from the round's own report,
-in the report's words.
-The coordinating session's script lifted the sections,
-and no writer rephrased them:
-the owner had asked for a shutdown once the work in flight had ended,
-so no round was started for this.
-The reports live in scratch that is removed five minutes after the next start-up once it is a day old,
-so this section is the only copy of these picks that outlives the night.
-The runs are unapproved and non-final;
-the owner declares completion.
-A path that begins with a round's scratch folder name,
-or with `keep/`,
-names a file of that scratch,
-which expires with it.
-Under each round stand its name,
-when it ended,
-its branch and the merge commit that brought it to `main`.
-
-### Cargo shadow alpha 22 read a pin rustup reads is a pin here and a folder that could not be listed keeps its tree
-
-Round:
-`cargo-shadow-alpha-22-read-a-pin-rustup-reads-is-a-pin-here-and-a-folder-that-could-not-be-listed-keeps-its-tree`.
-It ended at 2026-11-29T00:00:28-05:00 (`idle`) and wrote no report.
