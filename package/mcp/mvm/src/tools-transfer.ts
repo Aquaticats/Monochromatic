@@ -29,7 +29,7 @@ export const pushTool: ToolEntry = defineTool({
   name: 'push_to_vm',
   entry: {
     description:
-      'Pushes a file from the host filesystem into a running VM. libvirt writes via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest (such as C:\\mvm\\input.txt); hetzner copies to the given absolute remote path over SCP.',
+      String.raw`Pushes a file from the host filesystem into a running VM. libvirt writes via the virtiofs shared mount, or through the guest agent for a guest without one, which every ReactOS guest is, and then the guest path must be the full path in the guest (such as C:\mvm\input.txt); hetzner copies to the given absolute remote path over SCP.`,
     schema: strictArguments({
       name: requiredString('VM name to push to',),
       hostPath: requiredString('Absolute or relative path on the host to read from',),

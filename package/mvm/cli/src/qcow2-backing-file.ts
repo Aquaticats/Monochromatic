@@ -19,7 +19,10 @@ import { open, } from 'node:fs/promises';
 /**
  The four bytes every qcow2 file starts with.
  */
-const QCOW2_MAGIC = Buffer.from('QFI\xFB', 'latin1',);
+const QCOW2_MAGIC = Buffer.from(
+  'QFI\u00FB',
+  'latin1',
+);
 
 /**
  Offset of the backing file name's own offset in the header.

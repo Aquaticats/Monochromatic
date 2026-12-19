@@ -2470,8 +2470,10 @@ A screen is a VGA video card,
 and for Linux and Windows a USB tablet as its pointer.
 The setting is kept in the guest's `meta.json`.
 A clone keeps its source's setting,
-so `--screen` beside `--from` is refused,
-and so are `--screen` and `--image` on the rented backends.
+so `--screen` beside `--from` is refused.
+`--screen on` is refused on the rented backends,
+whose machines' screens are not reachable from here;
+`--screen off` is accepted there and changes nothing.
 
 `mvm screenshot <name> <file>` saves a PNG of the guest's screen,
 and refuses a guest made without one.

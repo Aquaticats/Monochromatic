@@ -76,8 +76,6 @@ export type ReactosTemplateChoice = {
   readonly templatePath: string;
 };
 
-
-
 /**
  Stands for a build not known to have failed.
  */
@@ -111,6 +109,8 @@ async function failedBefore(buildId: string,): Promise<string | typeof NEVER_FAI
 /**
  Tries the newest builds in order until one has a template here or bakes one.
 
+ @param bake - what bakes a build's template; a test passes a stand-in
+
  @param builds - the newest builds of `master`, newest first
 
  @param spec - the ReactOS image
@@ -125,9 +125,11 @@ async function failedBefore(buildId: string,): Promise<string | typeof NEVER_FAI
  ```
  */
 async function firstWorkingBuild({
+  bake,
   builds,
   spec,
 }: {
+  readonly bake: typeof bakeReactosTemplate;
   readonly builds: readonly ReactosBuild[];
   readonly spec: ReactosImageSpec;
 },): Promise<ReactosTemplateChoice> {
@@ -172,7 +174,7 @@ async function firstWorkingBuild({
       return {
         notes,
         // oxlint-disable-next-line no-await-in-loop -- the builds are tried one after the other, as the owner decided
-        templatePath: await bakeReactosTemplate({
+        templatePath: await bake({
           build,
           spec,
         },),
@@ -198,6 +200,8 @@ async function firstWorkingBuild({
  Chooses the template for a ReactOS create, baking one when the newest build has
  none here.
 
+ @param bake - what bakes a build's template; a test passes a stand-in
+
  @param sources - where the build lists come from; a test passes a stand-in
 
  @param spec - the ReactOS image
@@ -212,9 +216,11 @@ async function firstWorkingBuild({
  ```
  */
 export async function reactosTemplateForCreate({
+  bake = bakeReactosTemplate,
   sources,
   spec,
 }: {
+  readonly bake?: typeof bakeReactosTemplate;
   readonly sources?: ReactosBuildSources;
   readonly spec: ReactosImageSpec;
 },): Promise<ReactosTemplateChoice> {
@@ -248,6 +254,7 @@ export async function reactosTemplateForCreate({
    The choice.
    */
   const choice = await firstWorkingBuild({
+    bake,
     builds,
     spec,
   },);

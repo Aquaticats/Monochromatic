@@ -260,9 +260,12 @@ export async function reactosShell({ name, }: { readonly name: string; },): Prom
    while its lines are still being run.
    */
   const input = { ended: false, };
-  lines.on('close', function inputEnded() {
-    input.ended = true;
-  },);
+  lines.on(
+    'close',
+    function inputEnded() {
+      input.ended = true;
+    },
+  );
   lines.prompt();
   for await (const line of lines) {
     if (line.trim()

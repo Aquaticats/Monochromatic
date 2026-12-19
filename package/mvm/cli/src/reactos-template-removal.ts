@@ -259,7 +259,7 @@ export async function removeOldReactosFiles({
           /**
            The build a record or picture is about, or `undefined` for any other file.
            */
-          const id = FAILED_RECORD_EXTENSIONS
+          const [id,] = FAILED_RECORD_EXTENSIONS
             .filter(function endsName(extension,) {
               return name.startsWith(FAILED_RECORD_PREFIX,) && name.endsWith(extension,);
             },)
@@ -268,7 +268,7 @@ export async function removeOldReactosFiles({
                 FAILED_RECORD_PREFIX.length,
                 -extension.length,
               );
-            },)[0];
+            },);
           return (id !== undefined) && (!current.has(id,));
         },)
         .map(async function removeRecord(name,) {

@@ -52,9 +52,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    whose clone is defined with the user-mode interface.
    `screen` (`on` or `off`) gives the guest a screen or takes it away;
    a Windows or ReactOS guest gets one and a Linux guest none when it is left out,
-   and it is refused beside `from`,
+   it is refused beside `from`,
    whose clone keeps its source's setting,
-   and on hetzner and ovh.
+   and `on` is refused on hetzner and ovh.
    `image: reactos` makes a guest of ReactOS's newest nightly build on libvirt,
    baking its template first when that build has none here,
    and the answer names the build and any note the choice of template left,

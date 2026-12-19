@@ -32,6 +32,7 @@ import {
   readVmMeta,
   writeCacheFileIntoPlace,
 } from '../dist/final/node/index.mjs';
+import { qcow2Header, } from './fixture.qcow2-header.ts';
 
 /**
  Runs a case in a fresh folder of its own and removes it after.
@@ -44,21 +45,6 @@ async function inFolder<T,>(run: (folder: string,) => Promise<T>,): Promise<T> {
     },
   };
   return await run(folder,);
-}
-
-/**
- A qcow2 header naming a backing file at byte 512, the way QEMU writes one.
- */
-function qcow2Header(backing: string,): Buffer {
-  const bytes = Buffer.alloc(1_024,);
-  Buffer.from([0x51, 0x46, 0x49, 0xFB,],).copy(bytes,);
-  bytes.writeUInt32BE(3, 4,);
-  if (backing !== '') {
-    bytes.writeBigUInt64BE(512n, 8,);
-    bytes.writeUInt32BE(Buffer.byteLength(backing,), 16,);
-    bytes.write(backing, 512,);
-  }
-  return bytes;
 }
 
 await describe({
@@ -134,8 +120,12 @@ await describe({
             await inFolder(async (folder,) => {
               await writeFile(join(folder, 'a.qcow2',), qcow2Header('/cache/template-reactos-x.qcow2',),);
               await writeFile(join(folder, 'b.qcow2',), qcow2Header('',),);
-              expect(await qcow2BackingFileName(join(folder, 'a.qcow2',),),).toBe('/cache/template-reactos-x.qcow2',);
-              expect(await qcow2BackingFileName(join(folder, 'b.qcow2',),),).toBe(NO_BACKING_FILE,);
+              expect(
+                await qcow2BackingFileName(join(folder, 'a.qcow2',),),
+              ).toBe('/cache/template-reactos-x.qcow2',);
+              expect(
+                await qcow2BackingFileName(join(folder, 'b.qcow2',),),
+              ).toBe(NO_BACKING_FILE,);
             },);
           },
         },),

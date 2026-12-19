@@ -18,7 +18,6 @@ import {
 import { createServer, } from 'node:http';
 import type { AddressInfo, } from 'node:net';
 import { join, } from 'node:path';
-import { promisify, } from 'node:util';
 import { scratchRoot, } from '@monochromatic-dev/test-harness-core/ts/scratch-root.ts';
 import {
   describe,
@@ -40,15 +39,22 @@ const BEFORE = '0.4.17-dev-1442-gb68e5b8';
  What a case starts with and what the stand-in answers.
  */
 type Case = {
+  readonly bake?: 'all-fail' | 'first-fails';
   readonly failed: readonly string[];
   readonly listsAnswer: boolean;
   readonly templates: readonly string[];
 };
 
 /**
- Runs the fixture for one case and returns what it printed.
+ What the fixture printed: the choice or the error, and the images folder's files after.
  */
-async function choose({ failed, listsAnswer, templates, }: Case,): Promise<{ readonly error?: string; readonly notes?: readonly string[]; readonly templatePath?: string; }> {
+type Outcome = { readonly error?: string; readonly files?: readonly string[]; readonly notes?: readonly string[]; readonly templatePath?: string; };
+
+/**
+ Runs the fixture for one case and returns what it printed. A case that names no
+ bake gets one that fails, so a case that should not bake shows it if it does.
+ */
+async function choose({ bake = 'all-fail', failed, listsAnswer, templates, }: Case,): Promise<Outcome> {
   const home = await mkdtemp(join(await scratchRoot(), 'reactos-choice-',),);
   await using _home = {
     async [Symbol.asyncDispose](): Promise<void> {
@@ -80,13 +86,22 @@ async function choose({ failed, listsAnswer, templates, }: Case,): Promise<{ rea
     },
   };
   const base = `http://127.0.0.1:${String((server.address() as AddressInfo).port,)}`;
-  const { stdout, } = await promisify(execFile,)(
-    process.execPath,
-    [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`,],
-    { env: { ...process.env, HOME: join(home, 'home',), XDG_CACHE_HOME: join(home, 'cache',), }, },
-  );
+  // execFile is a callback API, bridged once
+  const stdout = await new Promise<string>((resolve, reject,) => {
+    execFile(
+      process.execPath,
+      [join(import.meta.dirname, 'fixture.reactos-template-choice.ts',), `${base}/commits`, `${base}/service`, bake,],
+      { env: { ...process.env, HOME: join(home, 'home',), XDG_CACHE_HOME: join(home, 'cache',), }, },
+      (error, out,) => {
+        if (error === null)
+          resolve(out,);
+        else
+          reject(error,);
+      },
+    );
+  },);
   const answer = stdout.split('\n',).find((line,) => line.startsWith('CHOICE ',),) ?? 'CHOICE {}';
-  return JSON.parse(answer.slice('CHOICE '.length,),) as { readonly error?: string; readonly notes?: readonly string[]; readonly templatePath?: string; };
+  return JSON.parse(answer.slice('CHOICE '.length,),) as Outcome;
 }
 
 await describe({
@@ -118,6 +133,26 @@ await describe({
           fn: async () => {
             const outcome = await choose({ failed: [NEWEST, BEFORE,], listsAnswer: true, templates: ['0.4.17-dev-1400-g0000000',], },);
             expect(outcome.error ?? '',).toContain('no ReactOS guest was made',);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is the build before when the newest one\'s bake fails, which is recorded and named',
+          fn: async () => {
+            const outcome = await choose({ bake: 'first-fails', failed: [], listsAnswer: true, templates: [], },);
+            expect(outcome.templatePath ?? '',).toContain(`template-reactos-${BEFORE}.qcow2`,);
+            expect(outcome.notes?.[0] ?? '',).toContain(`ReactOS build ${NEWEST} failed: install`,);
+            expect(outcome.files,).toContain(`reactos-build-failed-${NEWEST}.txt`,);
+          },
+          timeout: 30_000,
+        },),
+        it({
+          name: 'is none when both newest builds fail to bake, and both are recorded',
+          fn: async () => {
+            const outcome = await choose({ bake: 'all-fail', failed: [], listsAnswer: true, templates: [], },);
+            expect(outcome.error ?? '',).toContain('no ReactOS guest was made',);
+            expect(outcome.files,).toContain(`reactos-build-failed-${NEWEST}.txt`,);
+            expect(outcome.files,).toContain(`reactos-build-failed-${BEFORE}.txt`,);
           },
           timeout: 30_000,
         },),

@@ -31,9 +31,10 @@ import {
 } from './tool-arguments.ts';
 
 /**
- The eight bytes every PNG file starts with.
+ The eight bytes every PNG file starts with: 0x89, the letters PNG, CR LF, Ctrl+Z
+ and LF, as the PNG specification writes them.
  */
-const PNG_SIGNATURE = Buffer.from([0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A,],);
+const PNG_SIGNATURE = Buffer.from('\x89PNG\r\n\x1A\n', 'latin1',);
 
 /**
  MCP tool: save a picture of a libvirt guest's screen and hand it back.
@@ -60,7 +61,10 @@ export const screenshotTool: ToolEntry = defineTool({
        */
       const file = ((typeof args.file) === 'string')
         ? args.file
-        : join(machineFolder({ name, },), 'screenshot.png',);
+        : join(
+          machineFolder({ name, },),
+          'screenshot.png',
+        );
       try {
         /**
          The backend the call names.
@@ -74,7 +78,10 @@ export const screenshotTool: ToolEntry = defineTool({
         /**
          Where the picture was saved.
          */
-        const saved = await backend.screenshot({ file, name, },);
+        const saved = await backend.screenshot({
+          file,
+          name,
+        },);
         /**
          The picture's bytes.
          */
@@ -82,15 +89,28 @@ export const screenshotTool: ToolEntry = defineTool({
         /**
          The sentence naming the file.
          */
-        const said: TextContent = { text: `saved the screen of VM ${name} to ${saved}`, type: 'text', };
-        if (!bytes.subarray(0, PNG_SIGNATURE.length,)
+        const said: TextContent = {
+          text: `saved the screen of VM ${name} to ${saved}`,
+          type: 'text',
+        };
+        if (!bytes.subarray(
+          0,
+          PNG_SIGNATURE.length,
+        )
           .equals(PNG_SIGNATURE,))
           return { content: [said,], };
         /**
          The picture, inline.
          */
-        const picture: ImageContent = { data: bytes.toString('base64',), mimeType: 'image/png', type: 'image', };
-        return { content: [picture, said,], };
+        const picture: ImageContent = {
+          data: bytes.toString('base64',),
+          mimeType: 'image/png',
+          type: 'image',
+        };
+        return { content: [
+          picture,
+          said,
+        ], };
       }
       catch (err: unknown) {
         return errorResponse({

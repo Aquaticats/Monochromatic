@@ -273,6 +273,7 @@ export {
 export {
   DEFAULT_MEMORY_MIB,
   DEFAULT_VCPUS,
+  IMAGES_DIR,
   MEBIBYTES_PER_GIBIBYTE,
   SESSION_DAEMON_IDLE_TIMEOUT_SECONDS,
   SESSION_DAEMON_UNIT,
@@ -336,6 +337,7 @@ export * from './reactos-templates.ts';
 export * from './reactos-image-files.ts';
 export * from './reactos-template-removal.ts';
 export * from './screen-mode.ts';
+export { parser, } from './index-parsers.ts';
 export * from './screenshot.ts';
 export {
   createExecMarker,
