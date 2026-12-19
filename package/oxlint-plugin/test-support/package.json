@@ -20,6 +20,11 @@
     "src",
     "LICENSES"
   ],
+  "pants": {
+    "inputs": [
+      "package/test-fixture/oxlint-tsdoc"
+    ]
+  },
   "exports": {
     ".": {
       "types": "./dist/final/node/index.d.mts",

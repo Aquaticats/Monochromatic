@@ -23,6 +23,14 @@
     "dist/final",
     "LICENSES"
   ],
+  "pants": {
+    "inputs": [
+      "package/test-fixture/css-imported",
+      "package/test-fixture/css-imported-no-exports",
+      "package/test-fixture/css-importing",
+      "package/test-fixture/css-importing-filepath"
+    ]
+  },
   "devDependencies": {
     "@monochromatic-dev/config-rolldown": "workspace:*",
     "@monochromatic-dev/config-typescript": "workspace:*",

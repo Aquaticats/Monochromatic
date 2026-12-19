@@ -496,6 +496,8 @@ files(name="external_inputs_package_container-limit_core", sources=[".github/wor
 
 files(name="external_inputs_package_crate-release_cli", sources=[".github/actions/task-cli-setup/**", ".github/workflows/**", ".github/workflows/cargo-publish.yml"])
 
+files(name="external_inputs_package_css_cli", sources=["package/test-fixture/css-imported-no-exports/**", "package/test-fixture/css-imported/**", "package/test-fixture/css-importing-filepath/**", "package/test-fixture/css-importing/**"])
+
 files(name="external_inputs_package_dependency-catalog_cli-tighten.matrix", sources=["package/dependency-catalog/cli-tighten/**"])
 
 files(name="external_inputs_package_done_app", sources=["package/done/variant-postcss/src/**"])
@@ -526,6 +528,8 @@ files(name="external_inputs_package_mvm_cli", sources=["doc/troubleshooting/libv
 
 files(name="external_inputs_package_oxlint-plugin_prefer-readonly-parameter-type", sources=["package/test-fixture/oxlint-no-restricted-syntax/tsconfig.json"])
 
+files(name="external_inputs_package_oxlint-plugin_test-support", sources=["package/test-fixture/oxlint-tsdoc/**"])
+
 files(name="external_inputs_package_pi-shared_subagent-driver", sources=["package/git-policy/cli/README.md", "package/git-policy/cli/src/**", "package/test-fixture/oxlint-test-import/case/standard/package.json"])
 
 files(name="external_inputs_package_pnpm-override_stub-throwing", sources=[".pnpmfile.policies.json", "doc/dependency-blocklist.md"])
@@ -543,6 +547,8 @@ files(name="external_inputs_package_toml-edit_core", sources=["package/test-fixt
 files(name="external_inputs_package_toml-edit_core.fuzz", sources=[".github/workflows/push-checks.yml", "package/test-fixture/toml-edit/**"])
 
 files(name="external_inputs_package_vm-builder_cli", sources=["package/config/dotfiles/kdeglobals", "package/config/dotfiles/odytty/**", "package/config/dotfiles/xdg-terminals.list"])
+
+files(name="external_inputs_package_vmsync_cli", sources=["package/mvm/cli/package.json", "package/mvm/cli/src/cli.ts"])
 
 files(name="external_inputs_package_wg_cli-quicker", sources=["chromapm.lock.json", "chromapm.plan.jsonc", "package/agent-harness-shared/neuralwatt-listing/src/constants.ts", "package/chromapm/cli/src/toolchain/**", "package/file-enforcer/core-rust/src/**", "package/search-fetch/core/src/deepseek-client.ts", "package/wg/cli-quicker-exempt/src/**"])
 
