@@ -31,7 +31,8 @@
 //! - `work_item_settling.rs`:
 //!   moving a held item's claim to its state,
 //!   starting the claim's lease again,
-//!   and the age of the oldest pending item.
+//!   the age of the oldest pending item,
+//!   and who a recovery tells about an item it gives up on.
 //! - `work_item_enqueue.rs`:
 //!   writing one producer's record,
 //!   or a round of them,
@@ -40,7 +41,8 @@
 //! - `work_item_holding.rs`:
 //!   the steps of a work item that waits for its producer's approval.
 //! - `work_item_recovery.rs`:
-//!   the answers work item recovery holds.
+//!   returning claims whose lease ran out to `pending` or `failed`,
+//!   and removing a recovery's stray temporary files.
 //! - `service_handoff_queued_push_words.rs`:
 //!   the words a waiting push record is named with:
 //!   the bound a running service looks in and how long the record has waited.
@@ -68,7 +70,8 @@ pub mod work_item_claim_taking;
 
 /// Moving a held item's claim to its state,
 /// starting the claim's lease again,
-/// and the age of the oldest pending item.
+/// the age of the oldest pending item,
+/// and who a recovery tells about an item it gives up on.
 pub mod work_item_settling;
 
 /// What one queued item says its writer writes at the top of a worktree,

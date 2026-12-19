@@ -1308,7 +1308,7 @@ jobs:
 
   # Chromapm installs and launches tools from a project or account lockfile.
   # Keep the published crate and tag series stable across the executable rename.
-  # Each release includes the program and its licenses for all four Linux targets.
+  # Each release includes the program and its licenses for the four Linux targets and macOS arm64.
 
   chromapm-publish-crate:
     needs: detect
@@ -1435,6 +1435,10 @@ jobs:
         - target: aarch64-unknown-linux-musl
           runner: ubuntu-24.04-arm
           needs_musl: true
+        # The macOS archive is built on GitHub's arm64 macOS runner; Apple targets are arm64 only
+        # (AGENTS.md rule IMB).
+        - target: aarch64-apple-darwin
+          runner: macos-latest
     runs-on: ${{ matrix.runner }}
     permissions:
       contents: read
@@ -1619,10 +1623,10 @@ jobs:
         crate='monochromatic-chromapm'
         cd assets
         for target in x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu \
-          x86_64-unknown-linux-musl aarch64-unknown-linux-musl; do
+          x86_64-unknown-linux-musl aarch64-unknown-linux-musl aarch64-apple-darwin; do
           test -f "${crate}-${VERSION}-${target}.tar.gz"
         done
-        test "$(ls | wc --lines)" -eq 4
+        test "$(ls | wc --lines)" -eq 5
         sha256sum -- *.tar.gz > "${crate}-${VERSION}-sha256sums.txt"
         cat "${crate}-${VERSION}-sha256sums.txt"
 
@@ -1645,7 +1649,7 @@ jobs:
         gh release create "$tag" assets/* \
           --repo "$REPO" \
           --title "chromapm v${VERSION}" \
-          --notes "chromapm v${VERSION}, from the monochromatic-chromapm crate. ${crates_io_note}. Linux only (x86_64 and aarch64, gnu and static musl). Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
+          --notes "chromapm v${VERSION}, from the monochromatic-chromapm crate. ${crates_io_note}. Linux (x86_64 and aarch64, gnu and static musl) and macOS arm64. Verify an archive with sha256sum --check against the checksums file or with gh attestation verify." \
           --target "$SHA"
 
   # monochromatic-pnpm-shadow: the pnpm shadow that warns about dependency versions that are not catalog: or workspace:*

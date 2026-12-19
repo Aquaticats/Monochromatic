@@ -106,6 +106,13 @@ If your lock selects one of those versions,
 run `chromapm update chromapm` before installing.
 See [the published versions and checks](../../../doc/decision/static-musl-release-archives-of-the-four-shadow-tools.md).
 
+On an Apple silicon Mac,
+use the `macos-arm64` archive,
+named `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` and built on GitHub's arm64 `macos-latest` runner.
+No Intel Mac archive is built or recorded
+(`AGENTS.md` rule `IMB`,
+[No Intel Macs](../../../doc/decision/no-intel-mac.md)).
+
 ## Design rule: pnpm answers first
 
 Where pnpm's behaviour answers a toolchain question
@@ -5116,10 +5123,12 @@ because the `rust` row asks it for the toolchain,
 its components and its targets.
 The `cargo install` route is the other way a machine gets `chromapm`,
 and the `cargo` it runs is the one a verified `rustup` install provides.
-The current `chromapm` release carries Linux archives only,
-so its plan row keeps `os: ["linux"]`;
-its next release must carry a `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz` archive
-and its checksum line before macOS arm64 can be added to that row.
+The `0.3.0-alpha.7` release carries Linux archives only,
+so its plan row keeps `os: ["linux"]`.
+The release workflow builds `monochromatic-chromapm-<version>-aarch64-apple-darwin.tar.gz`
+and lists it in the release's checksums file beside the four Linux archives;
+the first release that carries it gives the lock a `macos-arm64` row,
+and its plan row can then drop `os: ["linux"]`.
 `chromapm store status` checks a downloaded archive against the lock before it is run.
 Containers and CI can use the same `jq`,
 `curl`
