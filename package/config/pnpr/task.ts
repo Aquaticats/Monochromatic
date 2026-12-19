@@ -4,7 +4,15 @@
  `@monochromatic-dev/monorepo-task-cli`.
  */
 
-import type { PackageTaskFile, } from '../../monorepo-task/cli/src/types.ts';
+import {
+  buildImageNodeScriptStep,
+  publishDryRunNodeScriptStep,
+  publishNodeScriptStep,
+  startImageNodeScriptStep,
+} from './src/node-script-task-steps.ts';
+import type {
+  PackageTaskFile,
+} from '../../monorepo-task/cli/src/types.ts';
 
 export default {
   'build': { extends: 'build', },
@@ -48,38 +56,20 @@ export default {
   },
   'publish': {
     description: 'Publish missing pnpr versions',
-    run: 'node src/publish-missing-versions.ts',
+    run: publishNodeScriptStep,
   },
   'publish:dry-run': {
     description: 'Show which pnpr versions a publish would send',
-    run: 'node src/publish-missing-versions.ts --dry-run',
+    run: publishDryRunNodeScriptStep,
   },
   'build:image': {
     description: 'Build the pnpr container image with podman under bounded resources',
     env: { TMPDIR: '/dev/shm', },
-    run: {
-      shell: 'node --input-type=module-typescript -e',
-      run: `
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprImageBuildArguments: imageBuildLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['build', ...imageBuildLimitArguments(), '--tag', 'localhost/config-pnpr:dev', '--file', 'Containerfile', '.'], { stdio: 'inherit' });
-`,
-    },
+    run: buildImageNodeScriptStep,
   },
   'start:image': {
     description: 'Run the pnpr container image under bounded resources',
     depends: ['build:image',],
-    run: {
-      shell: 'node --input-type=module-typescript -e',
-      run: `
-const { execFileSync } = await import('node:child_process');
-const { resolve } = await import('node:path');
-const { pathToFileURL } = await import('node:url');
-const { pnprContainerLimitArguments: containerLimitArguments } = await import(pathToFileURL(resolve(process.cwd(), 'src/container-arguments.ts')).href);
-execFileSync('podman', ['run', '--rm', '--init', '--name', 'config-pnpr', ...containerLimitArguments(), '--publish', '127.0.0.1:17677:7677', '--env', 'PNPR_SECRET=local-throwaway-secret-0123456789abcdef', '--env', 'PNPR_PUBLIC_URL=http://127.0.0.1:17677', 'localhost/config-pnpr:dev'], { stdio: 'inherit' });
-`,
-    },
+    run: startImageNodeScriptStep,
   },
 } satisfies PackageTaskFile;
