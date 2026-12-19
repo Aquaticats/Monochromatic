@@ -486,9 +486,17 @@ Asked in the question tool:
   `mvm` tries regions and zones itself and moves on when one refuses.
 - `run-commit` templates:
   "A kept disk (Recommended)".
-  Because a persistent disk lives in one zone and the region answer lets a run land in any,
-  the kept template is a global snapshot per worktree,
-  with a disk made from it in the zone a run lands in.
+  A persistent disk lives in one zone,
+  so a `run-commit` run for a worktree tries its kept disk's zone first
+  and,
+  when that zone refuses,
+  falls back to another zone and prepares there from the start.
+  An earlier wording of this record,
+  committed at 18:42,
+  made the kept template a global snapshot per worktree;
+  that was the coordinating session's idea,
+  not the owner's answer,
+  and whether to keep a snapshot as well is open.
 
 ## Vercel AI Gateway and Vercel Token Pass are two providers in Pi
 
