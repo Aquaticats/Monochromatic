@@ -50,6 +50,16 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    whose machines are instances the provider starts with a network interface;
    it is refused beside `from` too,
    whose clone is defined with the user-mode interface.
+   `screen` (`on` or `off`) gives the guest a screen or takes it away;
+   a Windows or ReactOS guest gets one and a Linux guest none when it is left out,
+   and it is refused beside `from`,
+   whose clone keeps its source's setting,
+   and on hetzner and ovh.
+   `image: reactos` makes a guest of ReactOS's newest nightly build on libvirt,
+   baking its template first when that build has none here,
+   and the answer names the build and any note the choice of template left,
+   such as a build that failed before or a build list that could not be read
+   (see [ReactOS guests](../../mvm/cli/README.md#reactos-guests)).
 - **destroy_vm**:
    force-stops and deletes a VM by name,
    or all managed VMs when `all` is true.
@@ -64,7 +74,9 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    and a caller that needs one ends the machines of the name instead
 - **exec_in_vm**:
    runs a shell command inside a running VM (guest agent for libvirt,
-   SSH for hetzner)
+   SSH for hetzner);
+   in a ReactOS guest the command runs as a line of a batch file under `cmd.exe`,
+   so a literal percent sign is written twice
 - **list_sizes**:
    what a create with the same arguments would take,
    and what an hour of it costs,
@@ -82,9 +94,17 @@ MCP server that exposes [mvm](../../mvm/cli/) VM management operations to AI age
    then destroys it;
    takes the same `vcpus`,
    `memory`,
-   `from` and `network` arguments as `create_vm`,
+   `from`,
+   `network`,
+   `image` and `screen` arguments as `create_vm`,
    so `network: none` runs the command in a guest with no network device at all,
    and `none` beside `from` is refused the same way
+- **screenshot_vm**:
+   saves a PNG of a libvirt guest's screen and returns the picture,
+   to `file` on the host,
+   or when that is left out to `screenshot.png` in the guest's own folder,
+   replaced by each call and removed with the guest;
+   it refuses a guest made without a screen
 - **push_to_vm**,
    **pull_from_vm**,
    **update_templates**:

@@ -3,7 +3,9 @@
 Status:
 the owner accepted this design on 2026-12-18,
 answering "Yes, build it" to the summary of it in the question tool.
-Nothing is built yet.
+It is built on the branch `feat/mvm-cli-reactos-guests-from-nightly-builds`
+and passed a live run on 2026-12-19
+(see "What was built and how it ran").
 
 ## What the owner decided
 
@@ -365,12 +367,85 @@ Tried 2026-12-18 with build `0.4.17-dev-1471-gf963749` (`x86-gcc-lin-rel`):
   ReactOS templates therefore get one file per nightly build,
   and an old one is removed when no guest's disk refers to it.
 
-## Dependencies to choose
+## Dependencies chosen
 
-- The nightly build flavour.
-- The guest agent and the channel it answers on.
-- The way the unattended answers reach the installer.
+- The nightly build flavour:
+  `x64-msvc-win-dbg`,
+  the owner's choice in the second round.
+- The guest agent and the channel it answers on:
+  QEMU guest agent 7.6.2 for Windows from Fedora's archive,
+  over VirtIO serial with the `vioserial/xp/amd64` driver from `virtio-win.iso`,
+  as "Facts the design rests on" measured.
+- The way the unattended answers reach the installer:
+  `freeldr.ini` and `amd64/unattend.inf` rewritten in place in the boot CD,
+  padded to their old length.
+- The unpacker:
+  `bsdtar`,
+  the owner's choice in the first round.
+
+## What was built and how it ran
+
+Written by Claude Opus in the session that ran the grilling,
+in commits `1e99c753807` (the feature, unverified) and `8c76eef28c0`
+(lint fixes, file splits, unit tests and the fix the live run found).
+Checked by a second pass from a Claude Sonnet subagent before building,
+which is the same vendor as the author;
+no reviewer of another vendor has read it.
+The owner has not seen the result yet;
+this record cites no acceptance or rejection of it.
+
+The live run ran from 2026-12-19T02:47:26+00:00 to 2026-12-19T02:56:59+00:00,
+on this machine with a throwaway home and cache,
+against build `0.4.17-dev-1443-ga9f9b6b`.
+Its logs are `run.log` and `run-2.log` of that run;
+the results that matter are here.
+
+- The first create took 344.2 seconds:
+  the boot CD's download,
+  an install of 154.7 seconds,
+  and 46.1 seconds until the installed system's agent answered.
+- `exec ver` printed the build's version line and exited 0.
+- `exec echo "two words" 50%% & exit 3` printed `"two words" 50%` and exited 3.
+- `push` and `pull` moved files through the agent intact.
+- `exec hostname` printed the machine's own name.
+- `screenshot` saved a picture of a clean desktop,
+  with no hardware wizard open.
+- `shell` kept the folder across `cd` lines and left on `exit`.
+- `run --image reactos -- ver` took 47.3 seconds and destroyed its guest.
+- A second create took 42.9 seconds,
+  using the template the first had saved.
+- `--screen` beside `--from`,
+  and `--image reactos` on `ovh`,
+  were refused with their reasons.
+- `destroy` removed both guests,
+  and `leftovers` found nothing.
+
+What the run found:
+
+- The shell prompted again after piped input had ended and exited 1;
+  fixed in `8c76eef28c0` and passed on the second run.
+- `create --from` fails while the source runs,
+  because `qemu-img convert` cannot take the disk's write lock.
+  This is not new:
+  `doc/handover/mvm-flatpak-libvirt.md` records it for every family,
+  with its two options waiting for a decision.
+  It weighs more for ReactOS,
+  whose guest cannot shut itself down.
+
+Unit tests cover the texts a guest is built and driven with,
+the build list against a stand-in server,
+the domain definitions with and without a screen,
+the qcow2 header reader,
+the publish that never replaces,
+the guest record's screen setting,
+and which template a create uses.
 
 ## Questions still open
 
 - None for the owner.
+
+## Next steps
+
+- Write the troubleshooting records of what ReactOS and its tools did
+  that the design had to work around.
+- Merge the branch into `main`.

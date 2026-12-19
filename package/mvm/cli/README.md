@@ -93,6 +93,9 @@ etc.) that you used to create the VM.
 - `virtiofsd` is optional:
   without it VMs get no shared directory and files move through the guest agent
   (see [File transfer](#file-transfer))
+- `bsdtar` from libarchive (`sudo dnf install bsdtar`) for `--image reactos` only:
+  it unpacks ReactOS's `.7z` boot CD and the guest agent's installer
+  (see [ReactOS guests](#reactos-guests))
 
 ### beam backend
 
@@ -403,6 +406,16 @@ mvm --backend libvirt create dev-01
 mvm --backend libvirt create --image fedora build-box
 mvm --backend libvirt create --image alpine lightweight
 mvm --backend libvirt create --image windows win-box
+mvm --backend libvirt create --image reactos ros-box
+
+# Give a Linux guest a screen, or take a Windows or ReactOS guest's away
+mvm --backend libvirt create --screen on desktop-01
+
+# Save a picture of a guest's screen
+mvm --backend libvirt screenshot ros-box ros-box.png
+
+# Run one command in a throwaway guest of another image
+mvm --backend libvirt run --image reactos -- ver
 
 # Connect to a running VM (auto-login serial console, Ctrl+] to disconnect)
 mvm --backend libvirt shell dev-01
@@ -2270,6 +2283,11 @@ the sentence on standard error is what does.
    Windows Server 2025 evaluation ISO,
    user:
    `Administrator`
+- **reactos**:
+   the newest 64-bit debug nightly build of ReactOS's `master`,
+   user:
+   `Administrator`
+   (see [ReactOS guests](#reactos-guests))
 
 Each image is downloaded once and cached in `~/.cache/mvm/images/`,
 which is `$XDG_CACHE_HOME/mvm/images` when that variable holds an absolute path.
@@ -2336,6 +2354,127 @@ Do not delete or replace that file while a Fedora guest created from it runs:
 those disks use it as their qcow2 backing file.
 A custom template of another SELinux distro needs the same drop-in by hand;
 see `doc/troubleshooting/mvm-fedora-guest-confined-by-selinux.md` in the repository root.
+
+### ReactOS guests
+
+`--image reactos` makes a guest of ReactOS's newest nightly build,
+on the libvirt backend only:
+`ovh`,
+`hetzner` and `beam` refuse it,
+because none of their providers offers ReactOS.
+The design and what was measured for it are in
+`doc/planning/mvm-creates-reactos-guests-from-nightly-builds.md` in the repository root.
+
+#### Which build a guest gets
+
+Every create asks GitHub for the newest commits of ReactOS's `master`
+and asks ReactOS's build service which of them have a 64-bit debug boot CD
+(`x64-msvc-win-dbg`).
+The newest such build is the one a guest gets.
+When its template is already in the images folder,
+the create uses it at once;
+otherwise the create bakes it first,
+which downloads the boot CD and installs ReactOS unattended in a machine of its own,
+then starts the installed system once to prove its guest agent answers.
+One bake took a little under six minutes,
+three of them the install.
+The template is saved as `template-reactos-<build>.qcow2`,
+and the build is named on standard error
+(`ReactOS build 0.4.17-dev-1443-ga9f9b6b`).
+
+A build whose install or proof fails is recorded as
+`reactos-build-failed-<build>.txt` in the images folder,
+with a picture of the machine's screen beside it as `.png`,
+and the create tries the build before it.
+When that fails too,
+the create stops and makes no guest,
+even when an older template is here.
+Later creates skip a build with a record;
+remove the record to have it tried again.
+
+When GitHub or the build service cannot be reached or answers something unreadable,
+the create uses the newest template already here and says so;
+with none here it stops.
+The two newest templates are kept;
+an older one is removed after a bake only when no disk under the machines folder
+names it as its backing file,
+and none is removed when any such disk cannot be read.
+`mvm update` renews the ReactOS template only when one is installed.
+
+#### What a ReactOS guest is
+
+The guest runs 64-bit ReactOS,
+which runs 64-bit programs only.
+Its disk is on SATA,
+because the IDE driver of the debug build crashed on the default disk size.
+ReactOS uses one of the guest's vCPUs.
+Files move through the guest agent
+(see [Guest agent](#guest-agent));
+paths take drive letters,
+as on Windows.
+
+A ReactOS guest has no console on its serial port,
+so everything goes through the guest agent,
+the QEMU guest agent 7.6.2 for Windows from Fedora's archive,
+the last release that runs before Windows 8.
+mvm downloads it once,
+checks its SHA-256,
+and installs it with a VirtIO serial driver from `virtio-win.iso`.
+
+#### Running commands in a ReactOS guest
+
+`mvm exec` writes the command to a command file under `C:\mvm\exec` in the guest
+and runs it with `cmd.exe /d /c`,
+because the guest agent passes quotes to `cmd.exe` mangled.
+The command reads as a line of a batch file:
+quotes stay as typed,
+`%NAME%` expands,
+and a literal percent sign is written twice (`50%%`).
+Several words are joined with spaces into that one line.
+The exit status is the command's own,
+`exit /b` included.
+
+```sh
+# package/mvm/cli/README.md
+mvm --backend libvirt exec ros-box -- echo "two words" 50%% & exit 3
+```
+
+prints `"two words" 50%` and exits with status 3.
+
+`mvm shell` reads one line at a time and runs each as a command of its own,
+in the folder the last `cd`,
+`pushd`,
+`popd` or drive letter left.
+Nothing else carries over between lines (a `set` is gone by the next line),
+and a program reads no input.
+`exit` or Ctrl+D leaves.
+
+#### What a ReactOS guest cannot do
+
+- It cannot shut down or restart itself:
+  ReactOS stops with a crash in the VirtIO serial driver as it shuts down.
+  `mvm destroy` ends the machine.
+- `mvm create --from` fails while the source runs,
+  as for every family,
+  because `qemu-img` cannot read a running guest's disk.
+- Its screen has a video card and no tablet:
+  ReactOS does not recognize QEMU's USB tablet,
+  so the picture is there and the pointer is not driven from outside.
+
+### A guest's screen
+
+`mvm create` and `mvm run` take `--screen on` or `--screen off`.
+A Windows or ReactOS guest gets a screen unless the create says `off`;
+a Linux guest gets none unless it says `on`.
+A screen is a VGA video card,
+and for Linux and Windows a USB tablet as its pointer.
+The setting is kept in the guest's `meta.json`.
+A clone keeps its source's setting,
+so `--screen` beside `--from` is refused,
+and so are `--screen` and `--image` on the rented backends.
+
+`mvm screenshot <name> <file>` saves a PNG of the guest's screen,
+and refuses a guest made without one.
 
 ## Hetzner Cloud backend
 
