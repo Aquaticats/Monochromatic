@@ -143,17 +143,17 @@ so mutation testing selects each module's tests automatically.
 ### Testing
 
 ```bash
-# package/upstream-fork/matcher/mise.toml
+# package/upstream-fork/matcher/BUILD
 
 # Unit tests against the built dist
-mise run //package/upstream-fork/matcher:buildAndTest
+pants --no-pantsd export-codegen //package/upstream-fork/matcher:buildAndTest
 
 # Property-based fuzz campaign (invariants plus an upstream differential oracle)
-mise run //package/upstream-fork/matcher.fuzz:fuzz
+pants --no-pantsd export-codegen //package/upstream-fork/matcher.fuzz:fuzz
 
 # Coverage-reachability gate over this package's src
-mise run //package/upstream-fork/matcher.fuzz:fuzz:coverage
+pants --no-pantsd export-codegen //package/upstream-fork/matcher.fuzz:fuzz.coverage
 
 # Container-isolated mutation testing
-mise run //package/upstream-fork/matcher:test:mutation
+pants --no-pantsd export-codegen //package/upstream-fork/matcher:test.mutation
 ```

@@ -134,5 +134,5 @@ stringifyCss({ state, },); // byte-identical to the input
 ## Testing
 
 ```bash
-mise run //package/css/core-edit:buildAndTest
+pants --no-pantsd export-codegen //package/css/core-edit:buildAndTest
 ```

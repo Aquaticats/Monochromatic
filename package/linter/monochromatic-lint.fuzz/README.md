@@ -54,7 +54,7 @@ Generator unit tests verify that successful validation,
 merging,
 and real sidecar test checks are actually reached.
 
-`mise run //package/linter/monochromatic-lint.fuzz:test:planted` proves the invariants can fail.
+`pants --no-pantsd export-codegen //package/linter/monochromatic-lint.fuzz:test.planted` proves the invariants can fail.
 It copies the linter,
 this package and their JSONC dependencies to this package's ignored `target/planted` directory,
 plants one defect per fuzz target

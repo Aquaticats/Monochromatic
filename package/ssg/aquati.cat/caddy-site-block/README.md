@@ -34,7 +34,7 @@ The `route` around the header rules is load bearing:
 an unfiltered `header` route is adapted after a matcher-bearing one,
 so without it the immutable value loses to `no-cache`.
 
-`mise run test:caddy-block` serves this file with the toolchain's Caddy over a
+`pants --no-pantsd export-codegen //package/ssg/aquati.cat:test.caddy-block` serves this file with the toolchain's Caddy over a
 throwaway `dist/` and asserts each class as a response,
 on `/`,
 a language index,

@@ -1890,7 +1890,7 @@ capped at `maxWorkers` (default:
 CPU count).
 This harness has no file-level parallelism;
 everything runs in a single process.
-The test runner (`mise run ...test`) can parallelize files externally if needed.
+The test runner (`pants --no-pantsd export-codegen //package/<path>:test.unit`) can parallelize files externally if needed.
 
 **Concurrency control surface.
 ** Vitest has separate APIs:
@@ -1906,14 +1906,14 @@ and unbounded (`Infinity`) in one option.
 ## Self-test
 
 ```bash
-mise run //package/test-harness/core:buildAndTest
+pants --no-pantsd export-codegen //package/test-harness/core:buildAndTest
 ```
 
 The test files under `src/*.unit.test.ts` use the package's own primitives to validate itself.
 `buildAndTest` builds the harness,
 then runs the shared `test:unit` task,
 which executes each
-`*.unit.test.ts` file in its own `node` process (`mise run //package/test-harness/core:test:unit` once
+`*.unit.test.ts` file in its own `node` process (`pants --no-pantsd export-codegen //package/test-harness/core:test.unit` once
 the dist is built).
 Per-file process isolation keeps each suite's event loop independent;
 a single shared process let one suite's timers starve another's,
@@ -1923,7 +1923,7 @@ Browser acceptance builds a consumer of the neutral artifact and runs it in disp
 
 ```bash
 # Chromium, Firefox, and WebKit in a container limited to 2 GiB RAM and 2 CPUs.
-mise run //package/test-harness/core:test:browser
+pants --no-pantsd export-codegen //package/test-harness/core:test.browser
 ```
 
 The Node and neutral artifacts share one declared build dependency graph.
@@ -1933,7 +1933,7 @@ The browser consumer bundles only after its neutral artifact has finished buildi
 
 The diagnostic package's `src/format-error.property.unit.test.ts` fuzzes its formatter with
 [fast-check](https://www.npmjs.com/package/fast-check).
-Run it with `mise run //package/test-harness/core-diagnostic:buildAndTest`.
+Run it with `pants --no-pantsd export-codegen //package/test-harness/core-diagnostic:buildAndTest`.
 `fast-check` is a development dependency of that package,
 not a runtime dependency of the harness.
 

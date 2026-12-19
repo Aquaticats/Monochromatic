@@ -216,17 +216,17 @@ record and mirrored in the DSH variant so both harnesses share one recovery beha
   agent sessions expose no command-invocation surface,
   and a leading-slash task line arrives as an ordinary user message,
   so command parity is verified at the user boundary.
-- There is no `verify:extension` analogue in `mise.toml`;
+- There is no `verify:extension` analogue in its `BUILD` file;
   live `plugin_manager` install and fixture-profile verification are owned outside this package.
 
 ## Development
 
 ```bash
 # package/dsh-plugin/advisor
-mise run //package/dsh-plugin/advisor:build
-mise run //package/dsh-plugin/advisor:lint:types
-mise run //package/dsh-plugin/advisor:lint
-mise run //package/dsh-plugin/advisor:test:unit
+pants --no-pantsd export-codegen //package/dsh-plugin/advisor:build
+pants --no-pantsd export-codegen //package/dsh-plugin/advisor:lint.types
+pants --no-pantsd export-codegen //package/dsh-plugin/advisor:lint
+pants --no-pantsd export-codegen //package/dsh-plugin/advisor:test.unit
 ```
 
 Tests import the built artifact from `../dist/final/node/index.mjs`;

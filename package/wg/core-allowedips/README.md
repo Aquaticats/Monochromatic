@@ -62,7 +62,7 @@ No runtime package resolution is required.
 Run package tasks through mise:
 
 ```console
-mise run //package/wg/core-allowedips:buildAndTest
-mise run //package/wg/core-allowedips:lint
-mise run //package/wg/core-allowedips:lint:types
+pants --no-pantsd export-codegen //package/wg/core-allowedips:buildAndTest
+pants --no-pantsd export-codegen //package/wg/core-allowedips:lint
+pants --no-pantsd export-codegen //package/wg/core-allowedips:lint.types
 ```

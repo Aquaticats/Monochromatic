@@ -12,7 +12,7 @@ See the fuzz and conformance sidecars for the other tooling.
 ## Run
 
 ```sh
-mise run //package/jsonc-edit/core-ts.bench:bench
+pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.bench:bench
 ```
 
 It compares `parseJsonc` against microsoft `jsonc-parser` and `jsonc-eslint-parser` on a clean

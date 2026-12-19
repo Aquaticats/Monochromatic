@@ -80,7 +80,7 @@ with the existing credential message plus a value-free store diagnostic.
 The old `exaApiKey` and `linkupApiKey` fields are no longer read.
 A config still carrying them,
 or a legacy `pi-linkup.json`,
-raises `SearchFetchMigrationRequiredError` naming `mise run secrets:migrate`.
+raises `SearchFetchMigrationRequiredError` naming `pants --no-pantsd export-codegen //:secrets.migrate`.
 That migration moves both values into `.env.local.json`,
 verifies the store by decrypting it,
 then removes the old fields and the legacy file.
@@ -271,9 +271,9 @@ the full response is written to a temporary file and the tool result names that 
 Run package-scoped tasks:
 
 ```bash
-mise run //package/search-fetch/pi-plugin:build
-mise run //package/search-fetch/pi-plugin:lint:types
-mise run //package/search-fetch/pi-plugin:lint:oxlint
-mise run //package/search-fetch/pi-plugin:test:unit
-mise run //package/search-fetch/pi-plugin:verify:extension
+pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:build
+pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:lint.types
+pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:lint.oxlint
+pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:test.unit
+pants --no-pantsd export-codegen //package/search-fetch/pi-plugin:verify.extension
 ```

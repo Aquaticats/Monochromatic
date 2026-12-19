@@ -82,7 +82,7 @@ the rule stays enabled everywhere else.
 ## Tests
 
 ```shell
-mise run //package/named-error/core:buildAndTest
+pants --no-pantsd export-codegen //package/named-error/core:buildAndTest
 ```
 
 The cases cover the name of a subclass that declares no constructor,

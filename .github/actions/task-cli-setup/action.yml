@@ -1,6 +1,6 @@
 name: task-cli setup
 description: >
-  Mise-free CI bootstrap: installs the exact Node and pnpm versions the
+  CI bootstrap: installs the exact Node and pnpm versions the
   repository's `chromapm.lock.json` records, and puts the locked Pants binary
   and the workspace `node_modules/.bin` on PATH for Linux runners. Plain shell
   only, so running it never adds an external action to the repository's allow-list.

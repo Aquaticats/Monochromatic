@@ -52,14 +52,14 @@ which is what reaches local and nested declarations.
 
 ## How it runs monorepo-wide
 
-The root `lint:detekt` task (in `mise.toml`,
+The root `//:lint.detekt` target (in `BUILD`,
 part of the `lint` aggregate through each package's `lint` task) fans out to each package's own `lint:detekt`,
 which invokes the detekt CLI over that package's Kotlin source root with this module's jar on `--plugins`.
 Detekt's default config stays active,
 and this package adds `require-kdoc` on top:
 
 ```sh
-mise run lint:detekt    # scan every package's Kotlin sources
+pants --no-pantsd export-codegen //:lint.detekt    # scan every package's Kotlin sources
 ```
 
 Global excludes drop build output,
@@ -78,8 +78,8 @@ The `allowOverride` rule option (default false) can let `override` members inher
 
 ## Package tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/linter/kotlin:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/linter/kotlin:<task>`.
 The Gradle wrapper reads the locked JDK path from `chromapm.lock.json` when
 `JAVA_HOME` is unset or invalid,
 so it finds the toolchain `chromapm` installed without a runner exporting it.

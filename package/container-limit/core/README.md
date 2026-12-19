@@ -25,7 +25,7 @@ the weight stays as before.
 ## Exports
 
 Import the TypeScript source with the `/ts` subpath.
-A `mise.toml` script of a package without a `package.json` imports `src/index.ts` by relative path
+A `BUILD` target script of a package without a `package.json` imports `src/index.ts` by relative path
 (`../../container-limit/core/src/index.ts` from a package directory),
 which node reads by stripping types;
 the file imports only Node built-ins for that reason.
@@ -124,7 +124,7 @@ A Rust source starts a container through `Command::new("podman")`
 followed by `.args([...])` or by one `.arg(...)` per argument,
 and that call shape is the only one the scan reads as a start there:
 `podman run` inside a Rust string is a message or a sample line of another file,
-where the same words in a `mise.toml` or a workflow are a command line.
+where the same words in a `BUILD` target or a workflow are a command line.
 So a Rust source whose start the reader does not recognise,
 such as one that hands a shell `-c` a command line in a string,
 still lists by the program name it holds,
@@ -172,7 +172,7 @@ so an entry leaves the list with its fix.
 
 ## Verification
 
-`mise run //package/container-limit/core:test:unit` runs the tests.
+`pants --no-pantsd export-codegen //package/container-limit/core:test.unit` runs the tests.
 `src/disk-weight-support.unit.test.ts` covers the inspection over made-up control-group folders
 for rootful and rootless podman on cgroup v1 and v2,
 and the synchronous reads it needs are recorded in `DECISION.sync-cgroup-reads.md`.
@@ -197,6 +197,6 @@ which the wrapper's guide asks a round that adds such a file to run
 (`package/git-policy/cli/doc/how-to-write-this-packages-code-and-tests.md`).
 The other is the root unit aggregate:
 its glob keeps every file whose package declares no `test` task of its own
-(`mise.toml`,
+(`BUILD`,
 `[task_templates."test:unit"]`),
 and this package declares none.

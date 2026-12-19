@@ -19,31 +19,31 @@ and the measurements it repeats are in
 
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: run from anywhere in the repository
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- all --backend ovh
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- prepare --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- run --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- record --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- destroy --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts all --backend ovh
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts create --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts prepare --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts run --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts record --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts destroy --backend ovh --name my-guest
 # the step 3 arm, on a guest the two steps above prepared:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- wrapper --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts wrapper --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts arm --backend ovh --name my-guest
 # the step 4 attach arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-pool --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-attach-arm --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-arm --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-version-arm --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-gate-change-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-attach-pool --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-attach-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-gate-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-gate-version-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-gate-change-arm --backend ovh --name my-guest
 # the step 7 arms (the intent property, the receipt and the nudge), in this order, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-pool --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-arm --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-teardown --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-protocol-record --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-protocol-pool --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-protocol-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-protocol-teardown --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-protocol-record --backend ovh --name my-guest
 # the step 16 snapshot-batch arm, on the same guest:
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-pool --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-arm --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-teardown --backend ovh --name my-guest
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- zfs-batch-record --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-batch-pool --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-batch-arm --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-batch-teardown --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts zfs-batch-record --backend ovh --name my-guest
 ```
 
 The four `zfs-protocol-*` steps are the step 7 arm of `doc/planning/cli-git-zfs-worktree-implementation-plan.md`'s
@@ -158,9 +158,9 @@ which is where this project's guests run since 2026-11-28:
 
 ```sh
 # package/zfs/request-to-openzfs-kernel-device: the word in the environment, reaching the recipe through the task
-MVM_BACKEND=ovh mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --name my-guest
+MVM_BACKEND=ovh pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts create --name my-guest
 # package/zfs/request-to-openzfs-kernel-device: the same machine, named on the recipe's own command line
-mise run //package/zfs/request-to-openzfs-kernel-device:e2e -- create --backend ovh --name my-guest
+pants --no-pantsd run //:node -- package/zfs/request-to-openzfs-kernel-device/e2e/run-fixture.ts create --backend ovh --name my-guest
 ```
 
 A step whose subject is a reboot or a power cut is not among the examples:
@@ -350,8 +350,8 @@ and a create that works.
 [`running-the-create-step.ts`](running-the-create-step.ts) writes each run's controls and drives the step,
 with a `PATH` that holds the stand-in and the `node` its shebang needs and nothing else,
 so a missing stand-in fails instead of reaching a real `mvm`.
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` runs it with the other host-side checks,
-and `mise run //package/zfs/request-to-openzfs-kernel-device:oxlint:paths -- <files>` lints the TypeScript beside this
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling` runs it with the other host-side checks,
+and `pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:oxlint.paths -- <files>` lints the TypeScript beside this
 crate by path.
 
 ## The home a check's subject is given
@@ -451,7 +451,7 @@ Each of those drivers is in `package/git-policy/cli/e2e/`.
 The sixth is `stand-in-failing-build`,
 which names no file of that folder.
 No check of this package names a machine after any of them,
-and the word `stand-in` appears in no `mise.toml` of this repository but this one,
+and the word `stand-in` appears in no `BUILD` file of this repository but this one,
 in a comment.
 So the round that made them drove those drivers,
 whose host side of a guest's shared folder is a join on `homedir()`
@@ -533,7 +533,7 @@ The step 10 arms and the two module-changing gate arms call the same step before
 so none of them goes on with a module other than the one this recipe built:
 each either loads it or ends in the words above.
 
-`mise run //package/zfs/request-to-openzfs-kernel-device:test:tooling` holds that step's
+`pants --no-pantsd export-codegen //package/zfs/request-to-openzfs-kernel-device:test.tooling` holds that step's
 shell on the host without a guest,
 against stand-in trees and stand-in `modinfo`,
 `modprobe` and `insmod`,

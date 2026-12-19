@@ -41,7 +41,7 @@ It is not part of the shipped product and should not be extended with `done`-onl
 - `done` has no `build:css` task and no startup CSS step;
    h-css emits CSS inside the TypeScript bundles at build time,
    or inline at SSR time.
-- `done-postcss` has a `mise run build:css` task that compiles `styles.css` into `dist/css/`,
+- `done-postcss` has a `pants --no-pantsd export-codegen //package/done/variant-postcss:build.css` target that compiles `styles.css` into `dist/css/`,
    and `src/server.ts` calls `buildCss()` at startup to refresh the compiled output.
 
 ### Dependencies
@@ -67,15 +67,15 @@ It is not part of the shipped product and should not be extended with `done`-onl
 
 ## How it runs
 
-Client JS is bundled by tsdown as a separate build step (`mise run build:js:client`).
+Client JS is bundled by tsdown as a separate build step (`pants --no-pantsd export-codegen //package/done/variant-postcss:build.js.client`).
 CSS compilation (build-css) still runs at server startup.
 In development,
-`mise run dev:site` uses `mise watch` to restart the process on any source change.
+`pants --no-pantsd export-codegen //package/done/variant-postcss:dev.site` watches source changes and restarts the process.
 
 ```sh
-mise run build:js:client  # bundle client scripts
+pants --no-pantsd export-codegen //package/done/variant-postcss:build.js.client  # bundle client scripts
 node src/server.ts        # start server (compiles CSS at startup)
-mise run dev:site         # development (auto-restart on src/ change via mise watch)
+pants --no-pantsd export-codegen //package/done/variant-postcss:dev.site         # development (auto-restart on src/ change)
 ```
 
 ## Architecture overview
@@ -89,7 +89,7 @@ Single h3 server process handling both page routes (HTML) and API routes (JSON).
     in-progress,
     task-details,
     search,
-    settings) via `mise run build:js:client`
+    settings) via `pants --no-pantsd export-codegen //package/done/variant-postcss:build.js.client`
 3. **Server**:
     h3 `H3` route registration plus h3 static serving for built client assets from `dist/client/`
 4. **Database**:

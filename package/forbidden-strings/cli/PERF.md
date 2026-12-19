@@ -210,7 +210,7 @@ leaving 794.986 ms below the 2,000 ms ceiling.
 The committed harness was `package/git-policy/cli/perf/manual-push-latency-benchmark.ts`,
 removed with the TypeScript wrapper on 2026-10-13 in `642b6d72cb`;
 the package's latency harness today is `package/git-policy/cli/bin/native-perf.ts`,
-run by `mise run //package/git-policy/cli:native:perf`.
+run by `pants --no-pantsd export-codegen //package/git-policy/cli:native.perf`.
 So the block below is the command as it stood before that removal,
 and it cannot be re-run against this tree:
 it mounts a packed `cli.tgz` the package no longer builds,
@@ -991,7 +991,7 @@ and 4-byte leading characters.
 **2026-05-03 (post-unicode-off + post-greedy-combine + post-source-split)**,
 with `hyperfine 1.20.0`.
 Binary:
-`target/release/forbidden-strings` built with `mise run //package/forbidden-strings/cli:build`.
+`target/release/forbidden-strings` built with `pants --no-pantsd export-codegen //package/forbidden-strings/cli:build`.
 
 The "realistic" ruleset is the betterleaks-port baseline:
 259 regex rules + 3 literals (851 total lines).
@@ -1612,7 +1612,7 @@ and validation all add per-match cost that forbidden-strings avoids by not havin
 ```sh
 # Install betterleaks (e.g. via mise/aqua or brew)
 # Build forbidden-strings
-mise run //package/forbidden-strings/cli:build
+pants --no-pantsd export-codegen //package/forbidden-strings/cli:build
 FS=package/forbidden-strings/cli/target/release/forbidden-strings
 RULES=forbidden-strings.local.txt
 

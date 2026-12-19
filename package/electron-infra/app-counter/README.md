@@ -18,8 +18,8 @@ fully ESM and TypeScript desktop package.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/electron-infra/app-counter:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/electron-infra/app-counter:<task>`.
 
 ## Pure Wayland verification
 

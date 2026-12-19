@@ -44,8 +44,8 @@ because the Android package is a Gradle build that no parent cargo workspace own
 The crate cross-compiles for `arm64-v8a` (real devices) and `x86_64` (emulators) at API level 26 with `cargo-ndk`.
 Run the tasks from `package/music-player/android-app`:
 
-- `mise run //package/music-player/android-app:build:native` writes the `.so` files into `app/src/main/jniLibs`.
-- `mise run //package/music-player/android-app:build` and `:build:release` rebuild it first.
+- `pants --no-pantsd export-codegen //package/music-player/android-app:build.native` writes the `.so` files into `app/src/main/jniLibs`.
+- `pants --no-pantsd export-codegen //package/music-player/android-app:build` and `:build:release` rebuild it first.
 
 Run `prepare:android` once on a new machine to provision the NDK that `build:native` derives `ANDROID_NDK_HOME` from.
 `opus` bundles libopus and builds it from source with cmake.
@@ -65,7 +65,7 @@ The compiler regression is recorded in
 
 ## Lint and test
 
-- `mise run //package/music-player/android-app:lint:clippy` runs Clippy over every Android-native target for both ABIs;
+- `pants --no-pantsd export-codegen //package/music-player/android-app:lint.clippy` runs Clippy over every Android-native target for both ABIs;
   `:format:clippy` applies its machine-applicable suggestions.
 - `pants --no-pantsd export-codegen //package/music-player/android-app:test.heading` runs the Compose deck tests.
   Gradle builds a host library containing the heading bridge and JNI support outside the APK.

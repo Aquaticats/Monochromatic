@@ -26,7 +26,7 @@ The tools import only node's own modules,
 so they run from the TypeScript source (`node src/move-repository.ts`),
 with the absolute path of node when a root step runs them
 (`sudo node` fails when node comes from the version manager).
-Run `mise run //package/repository-move/cli:build` and `mise run //package/repository-move/cli:test:unit` for the built
+Run `pants --no-pantsd export-codegen //package/repository-move/cli:build` and `pants --no-pantsd export-codegen //package/repository-move/cli:test.unit` for the built
 bins and the tests.
 
 ## Records

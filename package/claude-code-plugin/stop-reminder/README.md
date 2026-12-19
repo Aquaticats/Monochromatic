@@ -501,8 +501,8 @@ use the following hook group.
 
 ```sh
 # Repository root
-mise run //package/claude-code-plugin/stop-reminder:buildAndTest
-mise run //package/claude-code-plugin/source:test:unit
+pants --no-pantsd export-codegen //package/claude-code-plugin/stop-reminder:buildAndTest
+pants --no-pantsd export-codegen //package/claude-code-plugin/source:test.unit
 ```
 
 The bundle tests exercise both wire formats with synthetic replies and an offline judge.

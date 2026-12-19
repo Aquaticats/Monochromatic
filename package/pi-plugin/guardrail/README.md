@@ -39,14 +39,14 @@ Keep project `.pi/settings.json` package-free unless the guardrail becomes share
 
 The guardrail blocks Bash tool calls that invoke `bun test` at a shell command segment boundary.
 
-Use package mise tasks instead:
+Use package Pants targets instead:
 
 ```sh
-mise run //package/<path>:test:unit
+pants --no-pantsd export-codegen //package/<path>:test.unit
 ```
 
 When no such task exists,
-add one to the target package's `mise.toml` first.
+add one to the target package's `BUILD` file first.
 For ad-hoc single-file runs,
 use `node <file>` directly.
 
@@ -576,11 +576,11 @@ src/
 Run package validation from the repository root:
 
 ```sh
-mise run //package/pi-plugin/guardrail:build
-mise run //package/pi-plugin/guardrail:test:unit
-mise run //package/pi-plugin/guardrail:lint
-mise run //package/pi-plugin/guardrail:verify:extension
-mise run //package/pi-plugin/guardrail:verify:pi-runtime
+pants --no-pantsd export-codegen //package/pi-plugin/guardrail:build
+pants --no-pantsd export-codegen //package/pi-plugin/guardrail:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/guardrail:lint
+pants --no-pantsd export-codegen //package/pi-plugin/guardrail:verify.extension
+pants --no-pantsd export-codegen //package/pi-plugin/guardrail:verify.pi-runtime
 ```
 
 `verify:pi-runtime` drives a real Pi session in a throwaway repository.
@@ -600,7 +600,7 @@ the arm aborts its own prompt at a bound,
 because the state it tests is a call that never ends.
 
 Pi loads the built file its manifest names,
-so a change to this package's source reaches the next Pi run only after `mise run //package/pi-plugin/guardrail:build`.
+so a change to this package's source reaches the next Pi run only after `pants --no-pantsd export-codegen //package/pi-plugin/guardrail:build`.
 
 
 The session asks its Bash tool to run `/usr/bin/git commit`,

@@ -219,5 +219,5 @@ The apps' own versions (the release tag) are independent of this one.
 
 ## Tasks
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/music-player/truepeak-core:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/music-player/truepeak-core:<task>`.

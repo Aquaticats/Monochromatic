@@ -115,11 +115,11 @@ the update-host list is enforced by `wg-quicker`'s route watcher
 - The process watch:
   A process that is an update entry point is moved into `app-monochromatic\x2dupdates.slice`.
   The list lives in `src/update_entry_points.rs`:
-  `mise run` of the fetching tasks (`chromapm:install`,
-  `update`,
-  `outdated`,
+  the fetching targets (`//:chromapm.install`,
+  `//:chromapm.update`,
+  `//:chromapm.outdated`,
   their `:global` forms,
-  and the aliases `bootstrap` and `prepare:android`),
+  `//:bootstrap` and `//:prepare.android`),
   `chromapm add`,
   `install` and `i`,
   `update` with or without `-g`,
@@ -145,7 +145,7 @@ the update-host list is enforced by `wg-quicker`'s route watcher
   The word counts only for `node`,
   so `exec -a pi /usr/bin/curl` does not match,
   and a checkout of that package runs the same entry and matches too.
-  Tests read the root and package `mise.toml` files,
+  Tests read the root and package `BUILD` files,
   the verb grammar in `package/chromapm/cli/src/toolchain/verb_grammar.rs` and `cli.rs`,
   and the launcher script.
   They fail when a fetching task or verb is missing from the list,
@@ -1019,7 +1019,7 @@ and `a_lookalike_cgroup_name_is_not_proof_that_the_process_moved` covers it.
 
 ### Verification
 
-`mise run //package/wg/cli-quicker-exempt:test:unit` runs matcher,
+`pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:test.unit` runs matcher,
 policy,
 adoption and connector tests on fake procfs trees and byte fixtures.
 Each Pi rule has its own test:
@@ -1141,7 +1141,7 @@ build,
 and lint checks:
 
 ```sh
-mise run //package/wg/cli-quicker-exempt:buildAndTest
+pants --no-pantsd export-codegen //package/wg/cli-quicker-exempt:buildAndTest
 ```
 
 Privileged ignored tests use disposable cgroups.

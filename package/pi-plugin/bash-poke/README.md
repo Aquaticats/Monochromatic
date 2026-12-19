@@ -204,10 +204,10 @@ because Pi auto-discovers that directory and both copies would intercept `!`.
 Run package validation from the repository root:
 
 ```sh
-mise run //package/pi-plugin/bash-poke:build
-mise run //package/pi-plugin/bash-poke:lint
-mise run //package/pi-plugin/bash-poke:test:unit
-mise run //package/pi-plugin/bash-poke:verify:extension
+pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:build
+pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:lint
+pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.unit
+pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:verify.extension
 ```
 
 Unit tests import the built artifact,
@@ -229,7 +229,7 @@ and the push check `bash-poke-tui` runs the task when a push changes files under
 (installing `tmux` on the Linux runner when its image lacks it):
 
 ```sh
-mise run //package/pi-plugin/bash-poke:test:tui
+pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui
 ```
 
 When `tmux` is not on `PATH`,
@@ -243,7 +243,7 @@ because Pi sets `PI_CODING_AGENT` for every child process.
 Force it with the override flag:
 
 ```sh
-BASH_POKE_TUI_VERIFY=1 mise run //package/pi-plugin/bash-poke:test:tui
+BASH_POKE_TUI_VERIFY=1 pants --no-pantsd export-codegen //package/pi-plugin/bash-poke:test.tui
 ```
 
 The nested Pi it starts uses an empty `PI_CODING_AGENT_DIR`,

@@ -16,7 +16,7 @@ invalid or JSON5-only cases throw.
 ## Run
 
 ```sh
-mise run //package/jsonc-edit/core-ts.conformance:test:conformance
+pants --no-pantsd export-codegen //package/jsonc-edit/core-ts.conformance:test.conformance
 ```
 
 The corpus file is also a `*.unit.test.ts`,

@@ -95,13 +95,13 @@ The bootstrap runtime floor is Node 22.18.0.
 
 ```sh
 # From the repository root
-mise run //package/toml-edit/core.fuzz:test:scope
-mise run //package/toml-edit/core.fuzz:lint:scope
-mise run //package/toml-edit/core.fuzz:lint:types
+pants --no-pantsd export-codegen //package/toml-edit/core.fuzz:test.scope
+pants --no-pantsd export-codegen //package/toml-edit/core.fuzz:lint.scope
+pants --no-pantsd export-codegen //package/toml-edit/core.fuzz:lint.types
 ```
 
 ## Running
 
-[`mise.toml`](mise.toml) defines this package's tasks.
-Run one with `mise run //package/toml-edit/core.fuzz:<task>`.
+The committed [`BUILD`](BUILD) file defines this package's tasks.
+Run one with `pants --no-pantsd export-codegen //package/toml-edit/core.fuzz:<task>`.
 The unit suite runs each property 300 times by default.

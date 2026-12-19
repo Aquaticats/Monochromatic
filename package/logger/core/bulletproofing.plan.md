@@ -180,7 +180,7 @@ every mechanism result carries over.
    every one `stylistic(require-asterisk-prefix)` in files the prototype did not touch:
    commit `4b09ccd18` (`style(config-oxlint): require starless tsdoc`) landed on main during the session,
    and the logger package has not been reformatted for it yet;
-   `mise run //package/logger/core:format:oxlint` is the package-wide fix.
+   `pants --no-pantsd export-codegen //package/logger/core:format.oxlint` is the package-wide fix.
 - `import(` count:
    node artifact 0 (was 2),
    neutral artifact 0 (was 2).

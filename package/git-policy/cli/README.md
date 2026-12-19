@@ -2438,16 +2438,10 @@ and `git worktree remove` once it has destroyed the worktree's subvolume in one 
 ## Install
 
 The crate is published on crates.io.
-Install it as a `cargo:` tool of [mise][mise],
-the way the repository installs `monochromatic-lint`:
+The repository installs it through [chromapm][chromapm],
+which records the crate in `chromapm.plan.jsonc` and pins it in `chromapm.lock.json`.
 
-```toml
-# mise.toml
-[tools]
-"cargo:monochromatic-git-policy-cli" = { version = "latest", os = ["linux"] }
-```
-
-`mise install` downloads the release archive of the crate's GitHub release when one exists for the host.
+`chromapm install` downloads the release archive of the crate's GitHub release when one exists for the host.
 Otherwise it compiles the crate from source with the Rust toolchain.
 `cargo install monochromatic-git-policy-cli --locked` compiles the same executable into `~/.cargo/bin`.
 
@@ -2504,11 +2498,11 @@ link it as `git` in a directory that comes before the real Git on `PATH`:
 ```sh
 # Run in the repository once per checkout, after the installation.
 mkdir --parents .cache/monochromatic-git-policy-cli-bin
-ln --symbolic --force "$(mise which monochromatic-git-policy-cli)" .cache/monochromatic-git-policy-cli-bin/git
+ln --symbolic --force "$(launcher exec -- sh -c 'command -v monochromatic-git-policy-cli')" .cache/monochromatic-git-policy-cli-bin/git
 ```
 
-Never name a file `git` inside the tool's own `bin/` directory.
-`mise` would then create a `git` shim for the whole account,
+Never name a file `git` inside the tool's own `bin/` directory:
+the account-wide tool exposure directory would then put that `git` on every `PATH`,
 and every Git command would run through the wrapper.
 
 The wrapper never starts itself as Git.
@@ -5059,10 +5053,10 @@ a frozen offline install can need a [missing registry mirror](../../../doc/troub
 The remedy depends on the tool that failed.
 
 ```text
-monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && mise run chromapm:install`.
+monochromatic-git-policy-cli: the package state of <worktree> was not relinked successfully. Package links may be missing or may resolve to another checkout. The wrapper tried 3 times and gave up. The last try failed with: pnpm: exit status 1: ERR_PNPM_OUTDATED_LOCKFILE. Check the cause and correct it before retrying the affected tool with `pnpm --dir <worktree> install --offline --frozen-lockfile` or `cd -- <worktree> && pants --no-pantsd export-codegen //:chromapm.install`.
 ```
 
-Run `mise run chromapm:install` in the affected worktree to retry that part of the repair.
+Run `pants --no-pantsd export-codegen //:chromapm.install` in the affected worktree to retry that part of the repair.
 
 The line waits in that worktree's own Git directory,
 so only a command run there shows it,
@@ -8319,7 +8313,7 @@ and without it a merge conflict changes nothing.
 When a merge conflicts and every conflicted path matches an entry,
 and only entries whose patterns match a conflicted path are run,
 the wrapper checks out the merge tree in its private scratch folder,
-runs each matched task there with `mise run <task>`,
+runs each matched target there with `pants --no-pantsd export-codegen <target>` ,
 and takes what the task built into the merge tree.
 The checkout runs in four private-index `git checkout-index` workers,
 and the dependency copy leaves out the checkout's `node_modules/.cache` and `node_modules/.monochromatic` folders.
@@ -8551,7 +8545,7 @@ fractional or non-numeric value is ignored.
   1 minute for the standards-review call (`REVIEW_CALL_CEILING`) and 2 minutes for the service's wait for the
    whole review of a commit
    (`REVIEW_CEILING`,
-  with the command `SHADOW_REVIEW_SHA=<commit> mise run shadow-review` that reviews it again).
+  with `SHADOW_REVIEW_SHA=<commit>` naming that commit so the service reviews it again).
   Each ceiling is the smallest whole number of minutes that is at least five times the longest run measured on this host
    (`src/waits_logs_names_and_checksums_used_everywhere/how_long_the_program_waits_for_git_steps/longest_waits.rs` has the figures and the method).
   The ceilings are not variables you can set.
@@ -12521,7 +12515,7 @@ not through these tips.
 `LGPL-3.0-or-later`.
 The license texts are in `LICENSES/`.
 
-[mise]: https://mise.jdx.dev/
+[chromapm]: ../../chromapm/cli/README.md
 [repository]: https://github.com/Aquaticat/Monochromatic
 [askpass-dialog]: ../../../doc/troubleshooting/git-askpass-dialog-despite-terminal-prompt-off.md
 

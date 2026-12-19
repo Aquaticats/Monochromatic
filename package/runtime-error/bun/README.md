@@ -34,7 +34,7 @@ bun package/runtime-error/bun/src/abort.ts
 ## Testing
 
 ```sh
-mise run //package/runtime-error/bun:test:unit
+pants --no-pantsd export-codegen //package/runtime-error/bun:test.unit
 ```
 
 `src/documented-outcome.unit.test.ts` runs every fixture under Bun

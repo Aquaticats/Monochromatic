@@ -5,7 +5,7 @@ and explains the one refusal pnpm leaves unexplained.
 
 ```shell
 # /var/home/user/Monochromatic
-mise run deps:update
+pants --no-pantsd export-codegen //:deps.update
 ```
 
 ## Why it exists
@@ -95,6 +95,6 @@ since the real update will stop on it next.
 ## Development
 
 ```shell
-mise run //package/deps-update/cli:test:unit
-mise run //package/deps-update/cli:lint
+pants --no-pantsd export-codegen //package/deps-update/cli:test.unit
+pants --no-pantsd export-codegen //package/deps-update/cli:lint
 ```
