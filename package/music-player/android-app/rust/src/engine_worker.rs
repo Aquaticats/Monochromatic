@@ -2121,8 +2121,7 @@ fn audio_callback(
 ///      `#[cfg(test)] #[path = "engine_worker_tests.rs"] mod tests;`.
 ///  Test-only submodule for the worker's failure paths.
 /// Why:
-///      The rejection and failed-output guards live beside the worker code
-///      without inflating this file.
+///      The rejection and failed-output guards live beside the worker code without inflating this file.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

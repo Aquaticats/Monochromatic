@@ -1,13 +1,19 @@
-//! Key, ID, and input derivations for the encrypted peak cache (behind `service`).
+//! Key,
+//! ID,
+//! and input derivations for the encrypted peak cache (behind `service`).
 //!
-//! Every secret-bearing hash goes through [`h`]: SHA-512 over length-prefixed byte slices,
+//! Every secret-bearing hash goes through [`h`]:
+//! SHA-512 over length-prefixed byte slices,
 //! so two different part lists can never encode to the same byte stream.
 //! Whole-second modified times are reduced modulo 15 minutes ([`SHIFT_STEP_NS`]) so a FAT32
 //! card read across time zones or daylight-saving shifts matches without retry hacks.
 
 /// Import the cache identity tuple that keys measurement records and folders.
 /// What:
-///     `CacheIdentity` carries the four-part policy, meter, decoder stack, and schema version tuple.
+///     `CacheIdentity` carries the four-part policy,
+/// meter,
+/// decoder stack,
+/// and schema version tuple.
 /// Why:
 ///     Measurements and identity directory names bind to the exact identity that produced them.
 ///
@@ -20,11 +26,15 @@ use crate::policy::CacheIdentity;
 /// Import SHA-512 from the `sha2` crate.
 /// What:
 ///     `sha2` is the RustCrypto pure-Rust SHA-2 hash implementation.
-///     `Digest` is the trait providing `new`, `update`, and `finalize`;
+///     `Digest` is the trait providing `new`,
+/// `update`,
+/// and `finalize`;
 ///     `Sha512` computes a 64-byte (512-bit) cryptographic digest.
 /// Why:
-///     Every key, lookup ID, secret check, and XOR keystream derives from SHA-512
-///     with domain separation and length prefixes.
+///     Every key,
+/// lookup ID,
+/// secret check,
+/// and XOR keystream derives from SHA-512 with domain separation and length prefixes.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -37,7 +47,8 @@ use sha2::{
 
 /// What:
 ///     `pub type Key = [u8; 32];` names a fixed 32-byte (256-bit) secret or symmetric key.
-///     Sibling `[u8; 16]` is too short for 256-bit keys; `Vec<u8>` allocates on the heap.
+///     Sibling `[u8; 16]` is too short for 256-bit keys;
+///     `Vec<u8>` allocates on the heap.
 /// Why:
 ///     Stack-allocated fixed bytes avoid heap churn and prevent wrong-length keys at compile time.
 ///
@@ -122,7 +133,9 @@ pub fn h(parts: &[&[u8]]) -> [u8; 64] {
 ///     `pub fn is_whole_second(time_ns: i128) -> bool`.
 ///     Reports whether a nanosecond timestamp has zero sub-second remainder.
 /// Why:
-///     Whole-second timestamps come from FAT32 (2 s), archives, or Android MediaStore (1 s),
+///     Whole-second timestamps come from FAT32 (2 s),
+///     archives,
+///     or Android MediaStore (1 s),
 ///     and receive both modulo-15-minute folding and per-file `btime` / name disambiguation.
 ///
 /// In TS you'd write (pseudocode):
@@ -243,7 +256,9 @@ fn first_key(digest: [u8; 64]) -> Key {
     return key;
 }
 
-/// Derive the AES-256-GCM family key for one store family (`ids`, `measure`, `units`).
+/// Derive the AES-256-GCM family key for one store family (`ids`,
+/// `measure`,
+/// `units`).
 pub fn outer_key(
     lib: &Key,
     family: u8,
@@ -255,8 +270,9 @@ pub fn outer_key(
 /// What:
 ///     `pub fn seg_key(family_key: &Key, seg_id: u128) -> Key`.
 /// Why:
-///     Eliminates the 40-bit random segment ID nonce birthday bound: each segment encrypts
-///     under its own 256-bit key, so `(array, level, chunk)` nonces never collide across segments.
+///     Eliminates the 40-bit random segment ID nonce birthday bound:
+/// each segment encrypts under its own 256-bit key,
+/// so `(array, level, chunk)` nonces never collide across segments.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -287,7 +303,8 @@ pub fn chain_key(lib: &Key) -> Key {
     return first_key(h(&[DOMAIN_CHAIN, lib]));
 }
 
-/// Derive the public integrity key for lock-store chunk sealing (hides nothing; catches torn chunks).
+/// Derive the public integrity key for lock-store chunk sealing (hides nothing;
+/// catches torn chunks).
 pub fn lock_file_key(salt: u64) -> Key {
     return first_key(h(&[DOMAIN_LOCK_FILE, &salt.to_le_bytes()]));
 }
@@ -317,7 +334,9 @@ pub fn playback_ref(
 /// What:
 ///     `pub fn hex(bytes: &[u8]) -> String`.
 /// Why:
-///     Formats segment filenames, identity directory names, and manifest checksums.
+///     Formats segment filenames,
+/// identity directory names,
+/// and manifest checksums.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts

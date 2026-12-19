@@ -1,120 +1,73 @@
 //! JNI entry points for the Android encrypted true-peak cache service.
 //!
-//! Kotlin creates the service once (`nativeTruePeakServiceCreate`), keeps the opaque `jlong`
-//! handle, fetches any reseal secret (`nativeTakeResealSecret`), resolves foreground gains
-//! (`nativeResolveGain`), warms tracks in the background (`nativeWarmTrack`), seals/opens
-//! the session's selected track (`nativeSealSelected`/`nativeOpenSelected`), flushes on
-//! sweep completion (`nativeTruePeakFlush`), and releases on shutdown (`nativeTruePeakServiceRelease`).
+//! Kotlin creates the service once (`nativeTruePeakServiceCreate`),
+//!  keeps the opaque `jlong` handle,
+//!  fetches any reseal secret (`nativeTakeResealSecret`),
+//!  resolves foreground gains (`nativeResolveGain`),
+//!  warms tracks in the background (`nativeWarmTrack`),
+//!  seals and opens the session's selected track (`nativeSealSelected` and `nativeOpenSelected`),
+//!  flushes on sweep completion (`nativeTruePeakFlush`),
+//!  and releases on shutdown (`nativeTruePeakServiceRelease`).
+//! The metadata and content-ID helpers live in `service_jni_support.rs`.
 
-/// Import `File` and Unix FD helpers for safe borrowed-fd `ReadAt` (`pread`) reads.
-use std::fs::File;
-use std::io;
-use std::os::fd::{
-    BorrowedFd,
-    RawFd,
-};
-use std::os::unix::fs::FileExt;
-
-/// Import JNI helpers from `jni_call`.
+/// Import JNI helpers for reading Java strings into Rust values.
 use crate::jni_call::{
     JniBody,
     ReadJavaString,
     run_with_env,
 };
-/// Import the service actor handle and metadata builder.
+/// Import the service actor handle and shared reference rebuild.
 use crate::service::{
     TruePeakService,
-    listed_entry,
     service_ref,
 };
-/// Import the Android decoder opener and shared true-peak resolvers.
-use crate::{
-    decode,
-    truepeak,
+/// Import the shared metadata and resolve helpers.
+use crate::service_jni_support::{
+    read_listed,
+    resolve_and_cache,
 };
-/// Import JNI types.
+/// Import the JNI error result type used by helper bodies.
 use jni::errors::Result as JniResult;
+/// Import the JNI array and class wrapper types used by the entries.
 use jni::objects::{
     JByteArray,
     JClass,
     JString,
 };
+/// Import the JNI primitive and array result types.
 use jni::sys::{
     jbyteArray,
     jfloat,
     jint,
     jlong,
 };
+/// Import the JNI environment wrappers used by every entry point.
 use jni::{
     Env,
     EnvUnowned,
 };
-/// Import shared policy, content ID, and decision types.
+/// Import the shared keystore answer and gain ceiling types.
 use truepeak_core::{
     CEILING,
-    ContentFormat,
-    DecisionKind,
     KeystoreAnswer,
-    PrivacyCacheListed,
-    ReadAt,
-    content_id,
 };
 
-/// Keystore answer codes passed across JNI from `PeakCacheKeystore`.
+/// Keystore answer code for an opened keystore.
 const KEYSTORE_OPENED: jint = 0;
+/// Keystore answer code for a keystore that waits on the user.
 const KEYSTORE_NEEDS_YOU: jint = 1;
+/// Keystore answer code for an unreachable keystore.
 const KEYSTORE_UNREACHABLE: jint = 2;
-
-/// `ReadAt` adapter duplicating an Android `content://` `RawFd` without closing the JVM's copy.
-pub(crate) struct FdReadAt {
-    file: File,
-    size: u64,
-}
-
-impl FdReadAt {
-    /// Duplicate `fd` into an owned `File` and read its byte size (or use `hint_size` if zero).
-    pub(crate) fn from_borrowed_fd(
-        fd: RawFd,
-        hint_size: u64,
-    ) -> io::Result<FdReadAt> {
-        let owned = unsafe { BorrowedFd::borrow_raw(fd) }.try_clone_to_owned()?;
-        let file = File::from(owned);
-        let size = file
-            .metadata()
-            .map(|meta| return meta.len())
-            .unwrap_or(hint_size);
-        let effective = if size == 0 && hint_size > 0 {
-            hint_size
-        } else {
-            size
-        };
-        return Ok(FdReadAt {
-            file,
-            size: effective,
-        });
-    }
-}
-
-impl ReadAt for FdReadAt {
-    fn size(&self) -> u64 {
-        return self.size;
-    }
-
-    fn read_at(
-        &self,
-        offset: u64,
-        buf: &mut [u8],
-    ) -> io::Result<()> {
-        return self.file.read_exact_at(buf, offset);
-    }
-}
 
 /// Helper body reading a Java `byte[]` into an owned `Vec<u8>`.
 struct ReadJavaBytes<'a, 'local> {
+    /// Borrowed Java byte array to convert.
     bytes: &'a JByteArray<'local>,
 }
 
+/// Run the Java byte-array conversion inside the borrowed JNI environment.
 impl<'local> JniBody<'local, Vec<u8>> for ReadJavaBytes<'_, 'local> {
+    /// Convert the borrowed Java byte array into owned Rust bytes.
     fn run(
         self,
         env: &mut Env<'local>,
@@ -125,111 +78,19 @@ impl<'local> JniBody<'local, Vec<u8>> for ReadJavaBytes<'_, 'local> {
 
 /// Helper body allocating a Java `byte[]` from a Rust slice.
 struct WriteJavaBytes<'a> {
+    /// Borrowed Rust bytes to copy into the Java array.
     slice: &'a [u8],
 }
 
+/// Run the Rust-slice conversion inside the borrowed JNI environment.
 impl<'local> JniBody<'local, JByteArray<'local>> for WriteJavaBytes<'_> {
+    /// Copy the Rust slice into a newly allocated Java byte array.
     fn run(
         self,
         env: &mut Env<'local>,
     ) -> JniResult<JByteArray<'local>> {
         return env.byte_array_from_slice(self.slice);
     }
-}
-
-/// Read `(folder, name)` Java strings and build a `PrivacyCacheListed` metadata entry.
-pub(crate) fn read_listed<'local>(
-    env: &mut EnvUnowned<'local>,
-    label: &str,
-    folder: &JString<'local>,
-    name: &JString<'local>,
-    size: jlong,
-    mtime_ns: jlong,
-) -> Option<PrivacyCacheListed> {
-    let folder_text = run_with_env(
-        env,
-        label,
-        ReadJavaString {
-            text: folder,
-        },
-    )?;
-    let name_text = run_with_env(
-        env,
-        label,
-        ReadJavaString {
-            text: name,
-        },
-    )?;
-    let file_size = u64::try_from(size).unwrap_or(0);
-    return Some(listed_entry(
-        folder_text,
-        name_text,
-        file_size,
-        i128::from(mtime_ns),
-    ));
-}
-
-/// Compute a track's 128-bit content ID from a borrowed Android `fd`.
-pub(crate) fn content_id_from_fd(
-    fd: jint,
-    name: &str,
-    size: u64,
-) -> Option<u128> {
-    if fd < 0 {
-        return None;
-    }
-    let reader = FdReadAt::from_borrowed_fd(fd as RawFd, size).ok()?;
-    let format = ContentFormat::from_name(name);
-    return content_id(&reader, format)
-        .ok()
-        .map(|pair| return pair.0);
-}
-
-/// Resolve foreground or warming gain using the encrypted cache.
-fn resolve_and_cache(
-    service: &TruePeakService,
-    fd: jint,
-    listed: PrivacyCacheListed,
-    full: bool,
-) -> f32 {
-    if let Some(decision) = service.get(listed.clone())
-        && (!full
-            || matches!(
-                decision.kind,
-                DecisionKind::ShortFullScan | DecisionKind::FullScanExact
-            ))
-    {
-        return decision.gain;
-    }
-    if fd < 0 {
-        tracing::debug!(fd, "negative fd; using ceiling gain");
-        return CEILING;
-    }
-    let Some(cid) = content_id_from_fd(fd, &listed.name, listed.size) else {
-        tracing::warn!(fd, "could not compute content id for fd; using ceiling gain");
-        return CEILING;
-    };
-    let source = match decode::open_borrowed_fd(fd as RawFd) {
-        Ok(source) => source,
-        Err(error) => {
-            tracing::warn!(fd, cause = %error, "could not open fd for decode; using ceiling gain");
-            return CEILING;
-        }
-    };
-    let resolved = if full {
-        truepeak::resolve_full(source)
-    } else {
-        truepeak::resolve_current(source)
-    };
-    let decision = match resolved {
-        Ok(decision) => decision,
-        Err(error) => {
-            tracing::warn!(cause = %error, "resolve failed; using ceiling gain");
-            return CEILING;
-        }
-    };
-    service.put(listed, cid, decision, full);
-    return decision.gain;
 }
 
 /// Open the encrypted true-peak cache service with the keystore answer from Kotlin.
@@ -418,7 +279,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeOpe
     return reply.into_raw();
 }
 
-/// Foreground gain lookup/resolve using metadata + `fd`.
+/// Foreground gain lookup and resolve using metadata and `fd`.
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeResolveGain<'local>(
     mut env: EnvUnowned<'local>,
@@ -441,7 +302,7 @@ pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeRes
     return resolve_and_cache(service, fd, listed, false);
 }
 
-/// Background warming resolve (always exact, skip-if-exact).
+/// Background warming resolve (always exact and skips an exact cached decision).
 #[unsafe(no_mangle)]
 pub extern "system" fn Java_dev_monochromatic_musicplayer_NativeBridge_nativeWarmTrack<'local>(
     mut env: EnvUnowned<'local>,

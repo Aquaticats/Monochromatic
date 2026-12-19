@@ -246,11 +246,13 @@ impl Controller {
         // ```
         let (selected, selected_sealed) = match self.queue.current_path() {
             Some(path) => {
-                let relative = self
-                    .source_root
-                    .as_ref()
-                    .and_then(|root| return path.strip_prefix(root).ok())
-                    .unwrap_or(path.as_path());
+                let relative = match self.source_root.as_ref() {
+                    Some(root) => match path.strip_prefix(root) {
+                        Ok(relative) => relative,
+                        Err(_) => path.as_path(),
+                    },
+                    None => path.as_path(),
+                };
                 match self.peaks.seal_selected(relative) {
                     Some(sealed_hex) => (None, Some(sealed_hex)),
                     None => (None, stored.selected_sealed),

@@ -52,7 +52,8 @@ pub struct Session {
     /// Opened directory whose scan produces the queue.
     pub source_root: Option<PathBuf>,
     /// Selected track path,
-    ///  or no selection (legacy plaintext reads only; new saves seal into `selected_sealed`).
+    ///  or no selection (legacy plaintext reads only;
+    ///  new saves seal into `selected_sealed`).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub selected: Option<PathBuf>,
     /// Hex-encoded AES-256-GCM sealed relative path of the selected track.

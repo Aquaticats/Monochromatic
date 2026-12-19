@@ -218,15 +218,12 @@ mod output;
 #[cfg(target_os = "android")]
 mod peak_cache;
 /// What:
-///      `mod service;` declares the native true-peak service submodule (the sibling file `service.rs`).
-///  It holds the `TruePeakService` cache-actor handle,
-///  its request messages and the actor thread that serves them;
-///  the JNI entries Kotlin calls to create,
-///           release,
-///  resolve and warm that service live in `service_jni.rs`.
+///      `mod service;` declares the native true-peak service handle (the sibling file `service.rs`).
+///  It holds the `TruePeakService` handle and the request and reply queues it shares with the actor;
+///  the actor state lives in `service_actor.rs` and its event loop in `service_run.rs`.
 /// Why:
-///       Keep the Turso-backed service out of this file (max-lines) while its
-///           `#[unsafe(no_mangle)]` exports still land in the cdylib.
+///       Keep the encrypted service out of this file (max-lines) while keeping one handle type
+///  for the JNI entries in `service_jni.rs`.
 ///
 /// In TS you'd write (pseudocode):
 /// ```ts
@@ -235,12 +232,23 @@ mod peak_cache;
 #[cfg(target_os = "android")]
 mod service;
 /// What:
-///      `mod service_jni;` declares the true-peak service's JNI entry points
-///           (`service_jni.rs`):
-///  `nativeTruePeakServiceCreate`/`Release`,
-///  `nativeResolveGain`
-///           and `nativeWarmTrack`,
-///  plus the resolve-then-cache body they share.
+///      `mod service_actor;` declares the mutable actor state (the sibling file `service_actor.rs`).
+///  It holds the encrypted cache library,
+///  the dirty read-your-writes overlay and the debounced save methods the actor thread runs.
+/// Why:
+///       Splitting the actor state out of `service.rs` keeps that file under the code-line budget (MXL);
+///  the handle queues work for this state.
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceActor from "./service_actor";
+/// ```
+#[cfg(target_os = "android")]
+mod service_actor;
+/// What:
+///      `mod service_jni;` declares the true-peak service's JNI entry points (`service_jni.rs`).
+///  It holds `nativeTruePeakServiceCreate`/`Release` and the selected-track sealing entries;
+///  the metadata and resolve helpers live in `service_jni_support.rs`.
 ///  `mod NAME;` pulls that file in as a private child module;
 ///  the entries are still exported from the `.so`,
 ///  because `#[unsafe(no_mangle)]` keeps each symbol's name regardless of the module's visibility.
@@ -255,6 +263,34 @@ mod service;
 /// ```
 #[cfg(target_os = "android")]
 mod service_jni;
+/// What:
+///      `mod service_jni_support;` declares the shared helpers for the service JNI entries
+///           (`service_jni_support.rs`).
+///  It adapts a borrowed Android file descriptor to `ReadAt`,
+///  reads JNI metadata into a cache entry and resolves one track's gain.
+/// Why:
+///       Both `service_jni.rs` and `peak_cache.rs` need the same metadata and content-ID helpers;
+///  splitting them out keeps each entry file under the code-line budget (MXL).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceJniSupport from "./service_jni_support";
+/// ```
+#[cfg(target_os = "android")]
+mod service_jni_support;
+/// What:
+///      `mod service_run;` declares the actor thread's event loop (the sibling file `service_run.rs`).
+///  It opens the cache library,
+///  waits for the next queue event or save deadline and dispatches it to the actor state.
+/// Why:
+///       Splitting the event loop out of `service.rs` keeps that file under the code-line budget (MXL).
+///
+/// In TS you'd write (pseudocode):
+/// ```ts
+/// import * as serviceRun from "./service_run";
+/// ```
+#[cfg(target_os = "android")]
+mod service_run;
 /// What:
 ///      `mod truepeak;` declares the `truepeak` child module (`truepeak.rs`),
 ///  the shared-source adapter and the `resolve_current`/`resolve_full` resolvers plus

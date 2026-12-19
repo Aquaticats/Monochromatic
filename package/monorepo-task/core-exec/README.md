@@ -17,8 +17,7 @@ which checks every package before and after it and opens a fix-forward issue for
 `src/processor-allowance.ts` reads the smallest finite cgroup v2 `cpu.max` quota of the process and every cgroup above
 it,
 caps it at the affinity mask and returns at least one processor.
-The root `mise.toml` variable `processor_allowance`
-imports it for the fanout and test-file runner,
+The root `mise.toml` variable `processor_allowance` imports it for the fanout and test-file runner,
 and the generated `BUILD` files embed that variable.
 `src/processor-allowance.unit.test.ts` covers the quota,
 fallback and malformed-file cases.
@@ -197,8 +196,7 @@ It replaced the 23 per-package copies of
 `src/the-tasks-that-read-the-built-copy-build-it-first.unit.test.ts` on 2026-12-17,
 and fails when a package named in that list is no longer an active package.
 The list carries the reason the other packages are not checked:
-the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)"
-(`doc/handover/questions-for-the-owner.md`,
+the owner's answer of 2026-11-10 is "Hold until Pants (Recommended)" (`doc/handover/questions-for-the-owner.md`,
 "Build guard on unit tests that read built output (issue 1658)"),
 so one output line reports how many tasks outside the list read built files without building first.
 A package with no build task,
@@ -213,8 +211,7 @@ leaving the two documented fuzz sidecars out.
 `src/package-declared-dependencies-have-references.unit.test.ts` checks that no installed
 dependency declaration is absent from every tracked file of its package.
 `src/pnpm-filter.unit.test.ts` checks the pnpm cycle-warning filter,
-including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops
-on one line.
+including the plain `[WARN]` prefix pnpm 12 writes and several semicolon-separated loops on one line.
 
 ```sh
 # Repository root
@@ -498,8 +495,7 @@ with the cost that option names:
 a merge of such a commit publishes a new image tag,
 because `playwright-image.yml` tags the image by the file's own digest.
 The dependency group also rewrites `sandbox-deps.json` after the lock and install are final,
-through
-`pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
+through `pants --no-pantsd export-codegen //package/monorepo-task/pants-build:write.sandbox-deps`,
 so the Pants sandbox manifest lands in the same commit
 as a lock move and is restored with the lock when a later step fails.
 The dependency group also rewrites `playwright.Dockerfile`'s `FROM` line in the commit that lands the Playwright move in
@@ -750,13 +746,11 @@ the update tells the owner what the update broke:
   unapproved and non-final,
   recorded 2026-12-15T21:54:24-05:00 by the round that built it,
   citing no owner acceptance;
-  the detail and the wider form left out are in
-  `doc/planning/toolchain-always-latest.md`,
+  the detail and the wider form left out are in `doc/planning/toolchain-always-latest.md`,
   section "Fuzz package unit tests whose original moved".
 - After the groups commit,
   when `pnpm-lock.yaml` was committed and the update moved `oxlint`,
-  `oxlint-tsgolint` or an `@oxlint/*` package in
-  the root importer,
+  `oxlint-tsgolint` or an `@oxlint/*` package in the root importer,
   every package whose task listing declares `lint:oxlint` runs that task
   (`src/daily-update-linter-move.ts`).
   A failing package outside the known-red list in `src/known-red-oxlint-packages.ts` becomes the same fix-forward
@@ -1170,12 +1164,10 @@ The wrapper removes only cycle warnings whose every loop passes through a develo
 
 `src/root-unit-test-discovery.ts` and `src/ensure-oxlint-config.ts` are scripts
 run directly by `node` from generated Pants target bodies.
-They use synchronous
-filesystem calls for short repository-root and staleness checks,
+They use synchronous filesystem calls for short repository-root and staleness checks,
 one-pass parsing,
 and named local values beside their code.
-Their scoped oxlint disable
-directives name the rules and the reason at the top of each file;
+Their scoped oxlint disable directives name the rules and the reason at the top of each file;
 the type check
 and tests run without those directives.
 
@@ -1475,8 +1467,7 @@ citing no owner acceptance and no review by another vendor.
 The record steps of one push run are also the next push run's carried state.
 Every check's successful record step either passed at that run's head
 (a step without a `passed=` token,
-or a token naming that head)
-or carries the last pass observed before it:
+or a token naming that head) or carries the last pass observed before it:
 `passed=<commit>` and `passedAt=<run epoch>` in the step name.
 The Oxlint check's state token rides along the carry step unchanged.
 The reader reads one run-list page of a hundred runs in one request,
@@ -1681,8 +1672,7 @@ including those this push did not touch.
 The known-red list that used to leave packages out of the failure list was removed from this check.
 `src/known-red-oxlint-packages.ts` remains for the daily update's linter-move report.
 
-`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to
-`ci-push-checks-oxlint-packages.ts`,
+`ci-push-checks-oxlint-changed.ts` reads the plan's values and hands them to `ci-push-checks-oxlint-packages.ts`,
 whose `reads` pattern is `package/`,
 so a push that changes no package path does not select it.
 A changed path under a package maps through `folderOfPath` to its package folder.
@@ -2098,8 +2088,7 @@ the four Linux host-evidence checks shared one job and the carry steps landed ea
   and 7,266 billed minutes in the day.
 
 What the 2026-12-17 change saved:
-replaying the measured push times and each quick job's measured duration
-through a one-running-one-waiting group
+replaying the measured push times and each quick job's measured duration through a one-running-one-waiting group
 (the durations are real;
 the replay is a simulation,
 not a live run):
@@ -2435,17 +2424,3 @@ because the ledger it tests reads every tracked file.
 - The program reads the tree of the commit under test,
   not the working tree,
   so a dirty checkout changes nothing it decides.
-
-
-## Lint suppressions for the unit-test discovery and Oxlint config helpers
-
-and  are scripts
-run directly by  from generated Pants target bodies.
-They use synchronous
-filesystem calls for the short repository-root and staleness checks,
-one-pass parsing,
-and named local values beside their code.
-Their scoped oxlint disable
-directives name the rules and the reason at the top of each file;
-the type check
-and tests run without those directives.

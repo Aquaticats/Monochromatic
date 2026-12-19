@@ -46,9 +46,9 @@ await describe({
       name: 'the README says a long-lived start is started with node directly, not through its Pants target',
       fn: async () => {
         /**
-         The README's text.
+         The README's prose on one line, so a sentence matches wherever the repository's line-break rule wraps it.
          */
-        const shown = await readFile(README, 'utf8',);
+        const shown = (await readFile(README, 'utf8',)).replaceAll('\n', ' ',);
         expect(shown,).toContain('A start that runs for the whole life of a run is started with `node <entry>` directly, with the `PATH` the environment',);
         expect(shown,).toContain('a task runner that waits for its child stays as a parent for the whole life of the command it started (issue 6991),',);
       },
