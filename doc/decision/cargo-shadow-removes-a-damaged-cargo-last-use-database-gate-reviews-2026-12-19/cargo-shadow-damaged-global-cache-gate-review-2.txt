@@ -1,0 +1,178 @@
+# Second gate review: damaged-database check (`fix/cargo-shadow-damaged-global-cache`)
+
+The first review's findings are answered in part. Two new important findings remain. I edited nothing and the worktree is clean (`git status` prints nothing). Every cargo command and every shadow run used scratch folders for `CARGO_HOME`, `CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR`. The only look at the real Cargo home was `stat` on three names there. No processes are left running.
+
+Paths below are relative to `pkg` = `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli`. Scratch, probes and notes are in `/home/user/temp/agent/cargo-shadow-auto-delete-gate-review-2-scratch` (`py/`, `worlds/`, `notes.md`).
+
+## Status of the first review's findings
+
+All probes were rerun against a release build of the branch HEAD.
+
+- **Finding 1 (foreign journal rolled into a healthy database): answered.**
+  - A foreign journal beside a healthy database left the database and the journal byte-identical.
+  - A live private run's transaction committed fine and the shared database was unchanged.
+  - The shadow still prints a warning in both cases.
+- **Finding 2 (both locks taken before the record is read): answered.**
+  - A matching record now costs three syscalls (`strace`): open the database, `stat` the journal, read the record.
+  - Only `.package-cache` is taken, and only on a mismatch.
+  - A held lock gave no output whether I held `.package-cache` exclusively or `.package-cache-mutate`.
+  - The one lock is justified by Cargo's source at `9b86efbd066`:
+    - `GlobalCacheTracker::new` asserts `DownloadExclusive` (`global_cache_tracker.rs:364`).
+    - Both `DownloadExclusive` and `MutateExclusive` hold `.package-cache` (`cache_lock.rs:392-426`).
+    - Every database-touching caller holds one of them: `resolve.rs:420` and `:533`, `package.rs:366` and `:396`, `gc.rs:77`, `clean.rs:224`.
+- **Finding 3 (the check "never stops cargo"): partly answered.**
+  - A FIFO at `.global-cache` is refused with a warning.
+  - A broken stderr pipe and a closed fd 2 no longer abort: rc 0, the stand-in cargo ran, and the `Removed` and `Busy` lines were the ones printed.
+  - A lock file at mode 0444 or a read-only home printed nothing.
+  - The claim is still false for the record file and the journal (finding 3 below).
+- **Finding 4 (tests that cannot fail): partly answered.** New tests exist, but one is flaky and several guards still have no failing test (findings 1, 2 and 6 below).
+- **Nits:**
+  - Single `quick_check` row in the reason, `O_CLOEXEC` duplicate, shared-lock test, unit tests now calling the shipped function: all fixed.
+  - A hot journal beside a recorded database is now seen, because the journal is checked before the record.
+  - The timestamp-quantum limit is now stated in `README.md:184`.
+  - `saw_row` and the `sqlite_code_name` table remain (finding 7).
+  - I did not run the integration binaries `tests/shim.rs`, `tests/lean.rs` or `never_start_another_shadow` against a canary home. By reading, the sites that run the shim set their own `CARGO_HOME` (`tests/shim.rs:165` and `:2412`, `tests/lean.rs:184`, the two in-process tests' respawns), and `never_start_another_shadow` clears its environment (`shadow_path_fixtures.rs:209`).
+
+## Findings
+
+### 1. Important: a unit test fails by itself about one run in four
+
+- **Where:** `src/global_cache_repair_tests.rs:241-288`, `deletes_a_damaged_database_and_its_journal_from_a_non_ok_quick_check_row`.
+- **What is wrong:** The test stamps a record with a healthy `repair`, rewrites the database in place at the same size, then calls `repair` again. On this host's ZFS (1 ms timestamp tick) the rewrite often lands in the same tick as the last write. The record still matches, and the shadow reports `Healthy` and skips the check.
+- **Confirmed by running (debug build):**
+  - 10 of 44 direct runs of the test binary failed: 4/12, 1/12 and 5/20.
+  - The failure text was always "the damaged database was not removed: Healthy".
+  - With `verified_record::matches` forced to false, 20 of 20 runs passed.
+  - Under nextest it also flaked: during the mutation runs it "killed" mutants it cannot reach.
+  - I reran four of those mutants without it. Two were killed by other tests (`rec-no-remove-when-missing` and `rm-missing-journal-is-error`). Two survived (below).
+- **Second consequence:** this test is the only guard for the non-`ok` `quick_check` row path. With it excluded, the mutant "non-ok row is not damage" survives. A flake looks identical to a real regression, so that guard cannot be trusted.
+- **Production risk is small.** An end-to-end loop of 150 rewrites with real process-spawn latency caught the damage every time. The flaw is the test's timing assumption; the README states the limit.
+- **Fix:** have the test replace the file (new inode, as a rename would) or change its size. Do not add a sleep.
+
+### 2. Important: the non-empty-journal rule is redundant, noisy, and hides the real guard
+
+- **Where:** `src/global_cache_repair.rs:388` and `:454` (the journal checks), `:325-339`, `src/global_cache_repair/outcome_line.rs:91`, `README.md:151`.
+- **Evidence:** I built the branch with both journal checks disabled and reran the probes. The read-only SQLite open already refuses a hot journal:
+  - It returns `SQLITE_READONLY` ("attempt to write a readonly database"); database and journal stayed byte-identical.
+  - This held for an own hot journal, a foreign journal, a live private run, and a damaged page outside the journal.
+  - The rule adds no safety. It also causes the following.
+- **Failure scenarios with the rule, all run:**
+  - **Damaged database never removed.** A damaged database beside a non-empty journal whose header byte is zero (so SQLite treats it as not hot) prints "left ... in place" on every command. Real Cargo (`cargo fetch --offline`) prints "failed to save last-use data" on every run. The 512-byte journal was still there after three real fetches. Without the rule the database is removed.
+  - **Spurious warning for a normal state.** A live writer holding `.package-cache` with an open transaction makes the shadow print the warning, where the lock-held path would be silent. This contradicts decision 2 ("print nothing for a held lock"). The window is one Cargo save, 2.4 ms in my `strace` of a real run. I did not measure it under concurrent load.
+  - **Warning on a healthy database.** A stale zero-header journal beside a healthy, recorded database prints the warning on every command until some Cargo write clears it.
+  - **Misattributed text.** The line says "SQLite said: a non-empty journal sits beside the database", but SQLite said nothing. The shadow wrote that reason (`global_cache_repair.rs:327`).
+- **Where the rule does no harm:** a real hot journal (killed transaction) converges. The shadow warns once, Cargo's next open rolls it back, and the next shadow command is silent. A hot journal plus damage in a page the journal lacks was removed one command later.
+- **What could produce the zero-header journal naturally:** I did not reproduce a natural origin, so the damaged-never-removed case is constructed. A crash that leaves a null-filled journal on a delayed-allocation filesystem is the plausible source.
+- **The real guard is untested.** With a read-write open (`database_check.rs:100-101`), no test fails: the mutant `db-open-read-write` survives. Both hot-journal tests (`journal_and_lock_tests.rs:234-327`) pass through the precheck and never reach SQLite. This is the "never roll a journal into a database" property of decision 1.
+- **Suggested fix:** drop the rule, test `assess_database` directly with a hot journal (`Failed`, bytes unchanged), and map `SQLITE_READONLY_ROLLBACK` to a plain "hot journal, Cargo will roll it back" message. Or keep the rule and add that direct test. Whichever you choose, add the test.
+
+### 3. Nit: "The check never stops or delays cargo" (`README.md:187`) is false for two names
+
+All confirmed by running.
+- **A named pipe at `.cargo-shadow-global-cache-verified`:** `verified_record.rs:115` uses plain `read_to_string`. The shim hung with the stand-in cargo never started.
+- **A named pipe at `.global-cache-journal`:** `fs::metadata` (`global_cache_repair.rs:325`) reports length 0, so the check proceeds into SQLite. SQLite then waits on the pipe in `wait_for_partner` while the shadow holds `.package-cache` exclusively, so other cargos block on the lock. This needs a cold check (no matching record).
+- **A symlink at the record path pointing to a 256 MiB file:** the whole file is read (258 MiB peak memory, 346 ms).
+- **A symlink at the record path:** `verified_record.rs:141` writes through it. The target was overwritten with the identity line.
+- **Why only a nit:** each trigger is a deliberate special file at a name the tool owns.
+- **Fix:** use the crate's `lean_text::open_regular` and its bounded reader for the record, and refuse a non-regular journal.
+
+### 4. Nit: deletion without a held lock
+
+- **Where:** `src/global_cache_repair/cargo_locks.rs:142-147`, `:157-161`, `:177-186` return `Ok` with no `flock` held, and `src/global_cache_repair.rs:407-429` then goes on to delete. This contradicts `global_cache_repair.rs:7` and `README.md:179` ("while the lock is held").
+- **Confirmed by running:** `.package-cache` at mode 0444 with another process holding `LOCK_EX` through a read-only open. The damaged database was removed.
+- **Compared with Cargo:** Cargo also runs unlocked in that case, because `open_ro_shared_create` opens read-write too (`flock.rs:312`). But Cargo only reads or writes in that state; the shadow deletes.
+- **Not run:** NFS and unsupported-locking cases.
+- **Fix:** report and leave the database when no `flock` is held, or correct the two sentences.
+
+### 5. Nit: tests that fail when run as root
+
+- Three unit tests fail as mapped root (`unshare --user --map-root-user`):
+  - `leaves_a_database_it_cannot_open_in_place` (`global_cache_repair_tests.rs:360-377`)
+  - `reports_a_failed_journal_removal_and_keeps_the_database` (`journal_and_lock_tests.rs:346-377`)
+  - `leaves_a_read_only_lock_file_or_cargo_home_without_a_lock_warning` (`journal_and_lock_tests.rs:418-451`)
+- The crate already handles root in `src/lean_mounts_tests.rs:1741-1750`.
+- I could not tell which user CI runs as; `cargo-publish.yml` names no container user.
+
+### 6. Nit: guards that no test fails without
+
+Mutation run on a scratch copy of HEAD. Single-field removals from the record identity (size, inode, mtime, ctime) also survive, as expected.
+- **Read-only open flag:** see finding 2.
+- **Record written from the first stat instead of the locked one** (`global_cache_repair.rs:475`): survives. This is the "record written for a database that changed between the check and the write" case; it is only testable with a race hook.
+- **Under-lock journal re-check and record re-check** (`:454` and `:460`): both survive.
+- **Lock-error call sites:** survive for read-only, unsupported and NFS (`cargo_locks.rs:142`, `:157`, `:177`, `:182`). Only the predicates are unit-tested.
+- **Lock file regular-file check** (`cargo_locks.rs:219`): survives.
+- **`saw_row` branch:** survives; see finding 7.
+- **Guards that do fail when removed:**
+  - first record match
+  - `open_regular`
+  - record removal and write
+  - lock kind (shared vs exclusive)
+  - lock skipped
+  - held lock silent
+  - removal order
+  - SQLite error classification
+  - stderr `expect`
+  - private-namespace marker
+- **Test-name evidence:** the unit run shows 20 of 20 and the integration run 4 of 4 with their names printed.
+
+### 7. Nit: code nothing needs, and a format failure
+
+- **Dead branch:** `database_check.rs:140` and `:159-163`. `PRAGMA quick_check` never returns zero rows.
+- **Unread data:** `lock_path` in `Locked` and `Held` (`global_cache_repair.rs:206-211`, `cargo_locks.rs:107-110`) is read only by tests.
+- **Unguarded block:** the re-open under the lock (`global_cache_repair.rs:430-464`) has two survivors (finding 6).
+- **Name table:** the 80-line `sqlite_code_name` (`database_check.rs:229-308`) only labels the reason text.
+- **Format failure:** `cargo fmt --check` reports a diff in `src/global_cache_repair/removal.rs` (the `use super::SQLITE_JOURNAL_SUFFIX` import belongs first). `cargo clippy --release --all-targets -- --deny warnings` is clean.
+
+### 8. Nit: the removal path is not tied to the assessed file
+
+- **Where:** assess opens by path (`global_cache_repair.rs:473`). The record uses the locked handle's metadata. Removal is again by path (`:498`, `removal.rs:103`). Nothing checks that the three are the same inode.
+- **Failure:** a replacement in the gap would be deleted unseen. It needs a writer that ignores the lock.
+- **Status:** reasoned from the code, not run.
+
+## Cost on every cargo command
+
+- **Method:** interleaved, shuffled arms, with a same-binary control (the branch binary with the private-namespace marker set, so the check does nothing).
+- **Noise floor:** control against control ranged about 0.7 to 1.35 (p10 to p90).
+
+| Arm | Median ratio to control |
+|---|---|
+| Stamped (record matches) | 0.96 to 1.02 |
+| Released shadow | 1.06 |
+| Merge-base build | 1.04 |
+| No database | 0.94 |
+| Cold full check (57 KB) | 1.25 (about 0.4 ms) |
+| Cold full check (11.5 MB, synthesized) | 12.4 to 12.9 (about 21 ms) |
+| Stamped on the 11.5 MB database | 1.02 |
+
+- **Conclusion:** the stamped path is inside the noise. Binary growth (6.73 MB to 8.95 MB) is invisible at startup.
+- **Cold check:** it runs once per change to the database file, and Cargo rewrites an entry at most every 5 minutes (`UPDATE_RESOLUTION`, `global_cache_tracker.rs:154`). The cold check holds `.package-cache` for those 21 ms.
+- **Earlier reading withdrawn:** a stamped-on-big ratio of 1.27 in my first run was a rotation-order artifact. The shuffled rerun gave 1.02.
+
+## Suspicions checked and dismissed
+
+- **A damaged database whose record still matches** is a missed repair, never a wrong deletion.
+  - The record skip only returns `Healthy`.
+  - The record is written from metadata read before the check. A change after that read leaves a stale record that mismatches, which is the safe direction.
+  - The end-to-end loop showed no miss.
+- **Taking only `.package-cache`** is sufficient (the Cargo source references above). A running Cargo's idle tracker connection can write only under `DownloadExclusive` at the pinned commit.
+- **The check running more than once per command:** `strace -f` of the private-namespace path shows one database open and one record read across all re-exec stages.
+- **WAL:** Cargo does not use it (`global_cache_tracker.rs:69-72`).
+- **The branch tests touching the real Cargo home:** by reading, none does (see the nit list above). The real `~/.cargo/.cargo-shadow-global-cache-verified` and `.global-cache-journal` do not exist, though the record's absence proves little because my runs used scratch homes.
+- **Record file shared across Cargo homes:** it is per home, and a copied home does not match the device, inode and change time.
+- **Platform differences:** the crate is Linux-only (`compile_error!` in `src/lib.rs:33`), so no macOS or Windows portability question arises.
+- **Cargo's read-only fallback:** it opens read-write too, so the shadow's no-lock behavior matches Cargo's (finding 4 is about deletion).
+- **Cost doc against my numbers:** consistent.
+
+## Not run or not measured
+
+- NFS and unsupported-locking behavior.
+- The musl build, and any "Blocking waiting for file lock" message during a cold check.
+- Full-check cost on every command in a read-only home (the record can never be written there; I only saw it work silently).
+- The race windows in finding 8.
+- Behavior of the journal rule under concurrent agents.
+- Journal and record file types as the real shim sees them on NFS.
+- A release-profile test build, so the flake rate there is unmeasured.
+
+## Merge order
+
+`cde1f13d1ec` (the private-namespace overlay fix) is not an ancestor of main. Until it lands, private runs still put journals in the shared home, and the warning from finding 2 appears for other agents.

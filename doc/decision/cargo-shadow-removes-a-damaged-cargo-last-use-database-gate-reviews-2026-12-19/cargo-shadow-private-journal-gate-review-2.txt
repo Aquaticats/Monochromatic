@@ -1,0 +1,132 @@
+# Gate review, round two: the tmpfs Cargo home (`cde1f13d1ec`)
+
+**Verdict: not clean to merge as it stands.** The journal fix works, the design starts on this machine's layout, and build output reaches the shared build folder. Three findings are important, each with a small fix. The worktree is untouched; `git status` is clean.
+
+## Disclosures
+
+- **Real `~/.cargo`.** Only read-only: `ls -la`, `config.toml`, and listings of the build folder. Every cargo run of mine set `CARGO_HOME`, `CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR` to scratch folders.
+  - `~/.cargo/build/d0/8842bfb2e8f767` appeared at 01:50:56. That falls in a gap when none of my commands were running, so I attribute it to another Pi run. My grep of it for my scratch path found nothing, but I had no positive control.
+- **`probeRealTree`.** I used the real `.claude/worktrees` folder as `CARGO_HOME` for one `cargo metadata --offline` of a scratch workspace, new binary only, inside a private user and mount namespace. Its listing was identical before and after (34 entries).
+- **`probeZfs`.** I rbound two real worktree mounts (mine and `november-fixes-tried-together`) into scratch homes as stand-ins for the `registry` and `build` mounts. Nothing wrote to them.
+  - My `git status` calls printed two "owed destruction … did not run" lines. Both plan files still exist, dated 2026-12-17.
+  - `november-fixes-tried-together` shows ` M pnpm-lock.yaml`, last modified 2026-12-15, so not mine.
+- **Scratch.** `/home/user/temp/agent/cargo-shadow-namespace-gate-review-2-scratch`. The fix probes used a patched copy in `src-mut`. My arms were the new binary built from `HEAD` and a binary built from `main`; the installed 0.1.5-alpha.56 was only a timing reference. All three print the same version string.
+
+## Important
+
+### 1. The saved recursive bind is never detached (confirmed; fix confirmed)
+
+**Where:** `src/private_build_home_mount_calls.rs:292-298` creates `$STATE/shared-source` and rbinds the whole shared home into it. The function returns at `:356` without unmounting it.
+
+**What is wrong:**
+- Inside the namespace, `<state>/shared-source` is a live read-write view of the entire shared home: registry, git, build, bin, and the real top-level files.
+- This contradicts "the shared registry and git trees are never written" (`private_build_home.rs:13-15`) and the README's registry and git copy-on-write claim.
+- Main has no such mount. In the fixture, `mount | grep -c shared-source` was 0 on main and 5 on new.
+
+**Scenario:** The driver puts the state folder at `<run folder>/cargo-shadow-private-cargo-state` (`package/pi-shared/subagent-driver/src/cargo-shadow-private-state-of-a-run.ts:43-48`). A namespaced `cargo test` or build script that cleans or walks its run folder reaches the shared home.
+
+**What I ran:**
+- Writes through `<state>/shared-source` reached the backing registry, the backing build and the home's top level.
+- A plain `rm <state>/shared-source/registry/precious-crate` and `rm <state>/shared-source/config.toml` deleted both from the shared home, seen from outside the namespace.
+
+**Likelihood:** low. Stage 2 removes the state variable (`private_build_home.rs:433`), but the path is predictable and visible in mountinfo.
+
+**Fix:** A lazy `umount2(source, MNT_DETACH)` just before `return Ok(())` at `:356`.
+- With it, in my scratch copy, both deletions fail and the side-door writes to registry and build are blocked.
+- The registry copy-on-write probe, the mounted-layout probe and all five integration tests still pass.
+- A write to `$STATE/shared-source/<new file>` then lands in the private tmpfs, not the shared home.
+
+### 2. Top-level entries the loop cannot carry make every private verb exit 1 (confirmed)
+
+**Where:** `:331-336` runs `fs::metadata` through the saved-bind path. `:340-341` runs `canonicalize` there, and `:349-354` rejects anything that is neither a folder nor a regular file.
+
+**What is wrong:** A relative symlink resolves against the state folder, and an absolute symlink into the home resolves into the fresh tmpfs. Main exits 0 on all of these; new exits 1:
+- a dangling symlink;
+- a relative symlink to a folder outside the home, and `config.toml -> ../outside-file`;
+- `cfg -> <home>/config.toml`, an absolute symlink into the home;
+- `registry -> ../backing/reg`, a relative symlink;
+- a FIFO, and a socket.
+
+An absolute `registry -> /abs` symlink works. A `chmod 000` file also works, because stage 1 holds capabilities.
+
+**Scenario:** A stow-style relative `config.toml` symlink in a plain-layout Cargo home. Every namespaced `build`, `check` or `test` then ends with `could not read the Cargo home entry <state>/shared-source/config.toml … No such file or directory`. The message names a path in the private state folder, not the user's entry, and gives no way to fix it.
+
+**This host:** `~/.cargo` today holds only regular files and folders (`ls -la`), so nothing fails here now.
+
+**Fix:** Resolve each entry on the real shared path before the tmpfs hides it.
+
+### 3. Three behaviours have tests that cannot fail (confirmed by mutation)
+
+I mutated a scratch copy and ran only `tests/private_cargo_namespace.rs`:
+
+| Mutant | Location | Result |
+|---|---|---|
+| Registry and git as a live bind instead of an overlay | `:342` | all five pass |
+| Skip `copy_shared_file` | `:348` | all five pass |
+| Drop the `build` creation | `:270` | all five pass |
+| Skip `make_mounts_private` | `:288` | all five pass (equivalent mutant, see below) |
+| Skip the live bind of `build` | `:345` | two tests fail |
+| Skip the state-path validation | `:252` | one test fails |
+
+**Why they survive:**
+- Fixtures write only `.global-cache`, `.package-cache` and `.package-cache-mutate` at the top level (`tests/private_cargo_namespace.rs:268-291`), and the loop skips those.
+- Nothing writes into `registry`, so the assertions at `:724-733` cannot fail.
+- No fixture has `git`, another top-level regular file, or an absent `build` with a configured build directory.
+
+**Skipped privatization:** this is a no-op in practice. Inherited shared mounts become slaves in the new user namespace, which is why the private-propagation, uid-0 layout test passes. This makes the README claim at `README.md:196-198` and the comment at `:361-379` misleading but harmless.
+
+**Good evidence, for the record:**
+- All five tests pass on `HEAD` (7.5 s).
+- All five fail against main's source, so the guard is shown to fail.
+- The nine unit tests pass.
+
+## Nits
+
+- **Hard links become copies with a plain `build` folder.**
+  - `build` is now a separate bind mount (`:345`), so Cargo's uplift into the target directory cannot hard-link. The refusal is inferred, not traced.
+  - A 64 MiB executable shows nlink 1 under new and 2 under main, and its inode changes on every no-op build under new. Main's inode stays constant.
+  - On a host-faithful layout with `build` as its own filesystem, both arms show nlink 1, so this host is unaffected.
+- **Absent folders send output to tmpfs.**
+  - A build directory under the home but not named `build`: 0 shared files after the namespaced build, and the next plain build recompiles. Main kept 17 files and the plain build was fresh.
+  - A symlinked `CARGO_HOME` with the env var spelled through the link: same result. `build_dir_uses_shared_build` (`private_build_home_mount_entries.rs:155-160`) compares against the canonical path.
+  - An absent `CARGO_TARGET_DIR` under the home loses the final artifacts.
+  - Env pointing elsewhere with a config template under `build` creates an unused empty `build`. This fits the wording at `README.md:178` only loosely.
+  - All of these happen only before the folder exists; this host has `build`.
+- **Snapshot staleness.**
+  - Inside a 3-second namespaced command, an outside `config.toml` edit and a new file stayed invisible. Main showed both live.
+  - The README documents this at `:182-184`.
+  - The home becomes tmpfs mode 700 instead of zfs 755.
+  - `credentials.toml` is copied into swappable tmpfs. I did not verify whether offline Cargo ever reads it.
+- **Overlay options carry the canonical symlink target.** Only the state path is validated at `:252`, so a `:` or `,` in a `registry` or `git` symlink target would break the mount. Not run.
+
+## Dismissed after checking
+
+- **Fails on this layout?**
+  - New exits 0 with the real `.claude/worktrees` folder as `CARGO_HOME`: 27 real ZFS child mounts, 154 ms.
+  - A host-faithful emulation exits 0: separate filesystems as shared peers, which arrive as slaves.
+  - A ZFS dataset mount root as the overlay's lower layer exits 0.
+  - Not run: the real `~/.cargo`, which was off limits.
+- **Build output and fingerprints.**
+  - The mounted layout put 25 files in the backing build mount, and the plain layout put 17 files in the build folder.
+  - A namespaced, plain, namespaced, plain sequence with an unpacked registry dependency recompiled nothing after the first build.
+  - The backing registry stayed without `src` while the overlay unpacked it.
+- **Writes that should stay private did.** `.crates.toml`, `credentials.toml`, `config.toml`, `env`, new top-level files, `registry/x` and `git/x` stayed private. Main leaked all but `registry/x` and `git/x`.
+- **Shared by design:** `bin`, `build`, `extra` and `binstall` writes reach the shared home, as `README.md:192-194` states.
+- **Entries in the shared home.** None were created for plain or mounted layouts when the build directory lies elsewhere. Main added `.global-cache`, `.package-cache`, `.package-cache-mutate`, `registry` and `git`. New creates only `build`, and only when the configured directory points under it.
+- **Propagation leak.** The positive control was visible in the outer namespace. The state, home and `shared-source` mounts were not.
+- **Nested namespaces.** Three distinct mount namespaces were observed. The inner shadow with the same `CARGO_HOME` worked and saw tmpfs.
+- **Kill.** After a SIGKILL of the launcher, no process remained under the fixture, the state folder was empty, and no fixture mount appeared in the outer mountinfo. Same on both arms.
+- **Cost.** 15 interleaved rounds of `cargo metadata --offline` on a dependency-free workspace:
+
+  | Arm | Median | Minimum |
+  |---|---|---|
+  | new | 43 ms | 40 ms |
+  | new again | 44 ms | 40 ms |
+  | main | 48 ms | 39 ms |
+  | installed release | 45 ms | 38 ms |
+
+  Single outliers ran to 237 ms. The release arm is context only: it is an optimized binary against debug builds. No per-command cost over main.
+
+## Not run
+
+The full cargo-shadow suite, lint, and a rendered check of the README.

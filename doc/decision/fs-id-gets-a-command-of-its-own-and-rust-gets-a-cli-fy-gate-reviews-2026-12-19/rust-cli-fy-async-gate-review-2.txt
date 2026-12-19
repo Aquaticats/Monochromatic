@@ -1,0 +1,128 @@
+# Second gate review of `feat/fy-cli-rust-async-calls` (head `f7039dcec1f`): do not merge as is
+
+The first review's findings are answered, but the answer to finding 2 (multi-thread flavor) introduced a regression. In several ordinary crate layouts every call now fails to build, including plain synchronous calls that work on `main`. I ran everything below. `git status --short` is clean in the worktree and I edited nothing.
+
+Checks that passed:
+- `task-run //package/fy/cli-rust:lint:types` is clean.
+- `task-run //package/fy/cli-rust:test` passed 189 of 189 in 13.7 s, and the output names the new tests (`a_manifest_edit_invalidates_the_cached_tokio_runtime_decision`, `a_park_inside_poll_does_not_lose_the_standard_executor_wakeup`, the dispatch and shadow tests).
+
+## Important
+
+**1. The multi-thread choice reads features the generated program does not get, so the call fails to build.**
+- **Where:** `src/resolved_tokio_runtime.rs:299-305` takes `node.features` from `cargo metadata`, which is a union across the whole workspace, dev and host dependencies, and every platform. The edge walk at lines 314-326 filters to normal edges, but the features are not filtered. `src/generated_program.rs:219-229` then gives the generated Tokio dependency only `features = ["rt"]`, so `Builder::new_multi_thread` in `src/generated_program_tokio_multi_thread_runtime.rs.txt:31` does not exist.
+- **Failure:** `cargo build` fails with E0599, "no associated function ... `new_multi_thread`". `main` prints `sync` for the same crates. Ran: yes, on five fixtures, each called with `plain`:
+  - `dev-multi`: normal Tokio `rt`+`time`, dev-dependency Tokio `rt-multi-thread`+`macros`. This is the usual `#[tokio::test(flavor = "multi_thread")]` setup.
+  - `ws-sibling`: a sibling workspace member enables `rt-multi-thread`. Adding that member later breaks calls to the old member (`wsglob`, after the lock is regenerated).
+  - `buildmulti`: a build-dependency Tokio with `rt-multi-thread`.
+  - `pmacro`: a proc-macro dependency that uses Tokio with `rt-multi-thread`.
+  - `pmacro2`: the called crate has no Tokio of its own at all, only the proc-macro dependency, and it still fails. This also shows Tokio is detected through a host-only crate.
+- **Reach in this repo:** I compared the metadata union with the target-build Tokio features from `cargo build --unit-graph` for all eight Tokio crates under `package/`. The `rt-multi-thread` setting agrees in all eight, so none fails today. The union does carry features the target build lacks (`process` and `signal-hook-registry` on `git-policy/cli`), which is the same leak.
+- **README:** lines 267 and 273 say dev and build edges stay out and that the flavor follows the resolved features. That holds for edges, not for features.
+- **Fix direction:**
+  - Take the flavor from the features the generated build actually gets: the unit graph of the generated script, or `cargo tree`.
+  - Add tests for a dev-dependency, a sibling member, a build-dependency and a proc-macro.
+  - Bump `CACHE_SCHEMA` (`src/tokio_decision_cache.rs:73`). Otherwise a cached `multi_thread: true` from this binary survives the fix.
+
+**2. A failed metadata run is swallowed, so a Tokio crate silently gets the standard executor.**
+- **Where:** `src/resolved_tokio_runtime.rs:205-213`. Lines 215-223, 232-240 and 242-250 also fall back to "no Tokio" with no message. A failed result is not cached, so every call repeats the failing step.
+- **Failure:** the called crate has Tokio plus a dev-dependency (`criterion`) whose `.crate` is not downloaded, and the machine is offline.
+  - `cargo build --offline` succeeds.
+  - `cargo metadata --offline --locked --filter-platform ...` fails with "failed to download `anes`".
+  - `sleepy` then exits 101 with "there is no reactor running, must be called from the context of a Tokio 1.x runtime", which points at the wrong cause.
+  - Ran: yes (`critdev`). `plain` still works. `main` has no async support, so the baseline here is the branch's own promise.
+- **Online:** the same step downloads dev-only crates the call does not need (79 packages in that fixture). I did not run that.
+- **Dismissed here:** an unfetchable `cfg(windows)` dependency also fails on `main`, because `ensure_lockfile` needs it too, so that part is not new.
+- **Not run:** a metadata run that succeeds but does not list the called package would cache "no Tokio" (`resolved_tokio_runtime.rs:232-240`). Both lookups already require the manifest paths to be equal, so I think this is unreachable, but it is reading only.
+- **Fix direction:** report the metadata failure on stderr, or read the graph where dev-dependencies are not resolved.
+
+**3. The cache key misses inputs the decision depends on.**
+- **a. Another workspace's root manifest (low reach).** `workspace_manifest_path` (`src/tokio_decision_cache.rs:96-103`) and `collect_manifest_paths` (`src/resolved_tokio_runtime.rs:348-368`) hash only the called crate's workspace root and local package manifests. A path dependency in a different workspace that inherits `tokio` through `workspace = true` is not covered.
+  - `cacheA`: the first call gave `MultiThread`. I then removed `rt-multi-thread` from the other workspace's root `Cargo.toml`. The second call, with the cache present, failed with E0599 `new_multi_thread` and nothing pointing at the cache. After I deleted `tokio-decision.json` it worked as `CurrentThread`.
+  - Ran: yes. This repo does not meet it: of 52 manifests under `package/`, only a vendored `jni-0.22.5` lacks its own `[workspace]`.
+- **b. RUSTFLAGS cfg (nit).** `cargo metadata --filter-platform` honours `RUSTFLAGS="--cfg x"` (I checked the node list with and without it). A dependency gated by `cfg(fx_flag)` is therefore chosen differently, but the key has no rustflags. The same applies to `build.rustflags` in `.cargo/config.toml`.
+  - `cfgflag2`: the first call without the flag cached "no Tokio". The second call with `RUSTFLAGS=--cfg fx_flag` panicked "no reactor running". With the cache deleted it printed `slept`.
+  - Ran: yes. Reach needs a custom cfg that gates a path to Tokio.
+- **c. Logic version (nit).** Only the constant `CACHE_SCHEMA` guards against a resolver change, so any fix to finding 1 must bump it by hand.
+
+**4. The `run_tool_with_timeout` helper leaks the generated program, and one is running now.**
+- **Where:** `tests/support/mod.rs:484` kills only `rust-cli-fy`, not the generated program it started.
+- **Evidence:** pid 4092314 is `.../tmp/rust-cli-fy-lost-wakeup-HVFZpT/target/debug/rust_cli_fy_call_...`. It started at 04:14, belongs to `agent-work.slice`, is reparented to systemd, is asleep at 0% CPU, and its cwd is deleted. It is not mine: my session started at 04:34, and the lost-wakeup test passed in my run.
+- **Why it matters:** it also shows the guard test was seen to fail, which satisfies `GFP`. I did not kill it.
+- **Severity:** nit, since it only happens on the failing path.
+
+## Nits
+
+5. **Guards with no failing test (`GFP`).** Nothing exercises:
+   - the schema check (`src/tokio_decision_cache.rs:193`);
+   - the called and workspace presence check (`:216-236`);
+   - the semver check of a cached version (`:252`);
+   - the metadata-failure fallback (`src/resolved_tokio_runtime.rs:205-213`);
+   - a read with a different host (only `tokio_decision_key` is tested).
+
+   Ran: grep of `tests/` and `src/*_tests.rs`.
+
+6. **Host triple (`src/resolved_tokio_runtime.rs:441-472`).** It comes from fy's own compile target, not from the toolchain, and saves about 6.5 ms. A musl-built fy on a gnu toolchain would filter for the wrong target. On the `envgnu` fixture (a `cfg(target_env = "gnu")` Tokio dependency), `--filter-platform` for the gnu triple lists Tokio and for the musl triple does not. End to end not run: no musl std is installed.
+
+7. **README accuracy.**
+   - **Transitive arm.** The cost section (`README.md:501-572`) has no transitive-Tokio arm, which decision 4 asked for. My interleaved run, 7 trials, with a new copy of each fixture per trial:
+
+     | Arm | Fresh branch/main ratio (range) | Repeat branch/main ratio (range) |
+     |---|---|---|
+     | No Tokio | 1.26 (1.18 to 1.32) | 0.98 (0.93 to 1.01) |
+     | Direct Tokio | 1.07 (1.01 to 1.10) | 1.00 (0.94 to 1.12) |
+     | Transitive Tokio | 1.09 (1.05 to 1.11) | 0.98 (0.93 to 1.10) |
+
+     This reproduces the README's own numbers for the first two arms.
+   - **Metadata cost.** `README.md:556` gives "18 to 20 ms" for full metadata, which is fixture scale. On `package/git-policy/cli` (297 packages) it took 257 to 272 ms, against 13 ms for `--no-deps`. The README should say the added cost on a cache miss grows with graph size.
+   - **Cache key wording.** Line 386, "The entry cache key covers the manifest path", is now ambiguous next to the Tokio decision key.
+   - **Path or patched Tokio.** Lines 277-279 do not say that `tokio::time::sleep` in an async function panics "no reactor running" when Tokio is a path dependency or a `[patch]` (ran: `patchfx`).
+   - **Non-awaited shapes.** The list at lines 305-312 omits `async fn` returning a future (`nested`). It fails with the long E0599 that never mentions awaiting. `async { nested().await.await }` works.
+
+8. **Stray doc block** at `src/main.rs:263-267`: an orphan "Finds a registry Tokio 1.x..." What/Why block is merged into the docs of `mod tokio_decision_cache`.
+
+9. **Unneeded export.** `write_standalone_crate_with_dependencies_at` (`tests/support/mod.rs:230`) has one caller, its own wrapper at line 212, and returns a `PathBuf` that is discarded.
+
+10. **Cost-only extra Tokio.** A proc-macro dependency that uses Tokio with only `rt` (`pmacro3`) makes the script gain `tokio = { version = "=1.54.2" ...}` and still works. This is wasted build time, not a failure.
+
+11. **Host-dependent test.** `a_tokio_dependency_for_another_target_uses_the_standard_executor` (`tests/async_dependency_detection.rs:387`) uses `cfg(windows)`, so it would fail on a Windows host.
+
+## First review's findings
+
+All are answered. Probes rerun:
+- **1:** `tk-transitive` prints `slept` for `sleepy`, `wrapped` and `quick_wrapped`.
+- **2:** `tk-direct` gives `MultiThread`, `block_in_place` returns 4, and `parallel_tasks` prints `parallel`.
+- **3:** the path-Tokio and Tokio 0.2 crates work.
+- **4:** README figures replaced and reproduced (see nit 7).
+- **5:** the optional-off and `cfg(windows)` crates now take 316 and 320 ms, against 691 and 673 ms before.
+- **6:** `--expr` works with a library exporting `Some` or a `std` module.
+- **7:** the README now warns that a plain function returning `tokio::spawn` or `sleep` panics, and the `async { ... }` workaround runs.
+- **8:** `IntoFuture` values (`builder`, `builder_no_debug`) print `2`, and a Display-plus-Future type prints `awaited-output`. The documented workarounds for `Result<impl Future>` and a non-`Unpin` box print `7` and `boxed-not-unpin`.
+- **9:** `park_inside_poll` finishes with `done`.
+- **10 and 11:** the tests that could not fail are gone, the time-only crate test is added, and the dead code is removed.
+
+## Checked and dismissed
+
+Ran unless noted.
+- **Corrupt cache.** Truncated, empty, `{}`, `null` and a wrong-type `runtime` are each rebuilt. A hand-edited `runtime` field with a valid key is trusted. That is not an accidental corruption, but it is how I saw a stale decision turn into a hard failure.
+- **Concurrency.** Two simultaneous first calls both succeed. The cache read and write run under the entry lock (`src/run_call.rs:233-236`) and `write_atomic` renames.
+- **Cache key inputs.**
+  - A path dependency outside the workspace is covered (`a_manifest_edit_invalidates_...` passes).
+  - A lock edit changes the key.
+  - A workspace member added through a glob with a stale lock gives a cache hit and a working call. After the lock is regenerated the key changes.
+  - A `[patch]` in `.cargo/config.toml` with a stale lock is refused with the lock-update message, with or without the cache. With a regenerated lock Tokio becomes a path package and the standard executor is chosen, as decision 3 says. A `[patch]` in the workspace root manifest was not run, because that manifest is in the key and the lock must change.
+  - `[replace]` was not run: it is deprecated and lock-based like `[patch]`.
+- **Graph walk.**
+  - A dependency enabled only by another crate's feature works (`featdep`).
+  - Renamed, workspace-inherited, optional-on and optional-off Tokio behave as the README says.
+  - Tokio only through a build dependency uses the standard executor.
+  - The walk is quadratic but trivial at 297 packages.
+- **Registry test.**
+  - A vendored Tokio with source replacement still reports the crates.io repr and works.
+  - `Source::is_crates_io` is an exact string compare (`cargo_metadata-0.23.1/src/lib.rs:668-670`), so a git source or alternative registry gets the standard executor by design.
+  - Alternative registries and a git-protocol crates.io index were not run (no registry available); this is code reading.
+- **Build target.** `CARGO_BUILD_TARGET` fails the same way on `main`, so it predates the branch.
+- **Standard executor.** A wake from another thread, a panic inside a future (exit 101) and an `Err` result behave correctly.
+
+## State after my run
+
+The worktree is clean and no process of mine is left. The one stray process is pid 4092314, from nit 4. My fixtures, binaries and logs are in `/home/user/temp/agent/rust-cli-fy-async-gate-review-2-scratch`.

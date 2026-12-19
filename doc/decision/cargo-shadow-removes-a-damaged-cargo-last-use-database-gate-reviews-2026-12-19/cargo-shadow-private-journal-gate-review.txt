@@ -1,0 +1,105 @@
+**Verdict: do not merge.** On this host every namespaced build command would exit 1, because the Cargo home has child mounts. The `.global-cache` journal fix itself works on a Cargo home with nothing mounted below it.
+
+I did not execute `tests/private_cargo_namespace.rs`, `task-run` or lint. I replicated the test flow in shell and used the built `target/debug/cargo-shadow`. Its source files match `1bbabdd7e93` by blob hash, `git status` is clean, and the binary contains the new `shared-home-lower` text.
+
+## Disclosure: I touched the real build cache by mistake
+
+`/home/user/.cargo/config.toml` sets `build-dir = "/home/user/.cargo/build/{workspace-path-hash}"`. My scratch workspaces sit under `/home/user`, so they read that file as an ancestor config. My `cargo build` probes therefore wrote build intermediates into the real `~/.cargo/build` mount. I deleted nothing there. The directories are:
+- `/home/user/.cargo/build/a9/5ada34bf08d292`, 1.6M
+- `/home/user/.cargo/build/2f/f3d331c8ecb351`, 1.6M
+- `/home/user/.cargo/build/02/711fc92465f7b1`, 1.2M
+- `/home/user/.cargo/build/5f/adfc6f7c772445`, 267K
+
+I also grepped `~/.cargo/config.toml` and listed the top level of `~/.cargo/build`. After I found this I overrode the build directory for the probes that still ran.
+
+One consequence: my `fp` probe's "old" and "new" arms shared build intermediates, so its result for the old binary means nothing. The "new" arm's result is still valid. It showed no recompile after a plain build in the layout where the namespace works.
+
+## Findings
+
+### 1. Important, confirmed: the namespace cannot start when anything is mounted below the Cargo home
+
+- **Where:** `src/private_build_home_mount_calls.rs:329` (`mount_bind(&shared, &home_lower)`) and `:338` (the whole-home overlay). The child-mount code at `:279-320` and `:340-382` is unreachable in practice.
+- **Cause, bind step:** in a user namespace made by `unshare`, every inherited child mount is locked. A non-recursive bind of a folder with locked mounts below it is refused with EINVAL (`fs/namespace.c:3125`, `if (!recurse && has_locked_children(...))`).
+- **Cause, overlay step:** using `MS_REC` on line 329 does not rescue it. Overlayfs clones each layer through `ovl_clone_private_mount` (`fs/overlayfs/super.c:1142`) into `clone_private_mount`. That function returns EINVAL when the layer path has locked children (`fs/namespace.c:2480`). `overlayfs.rst` is silent on this. `mount_namespaces(7)` note [3] says locked mounts "may not be separated", but does not name the bind or overlay refusal.
+- **This host:** `/proc/self/mountinfo` shows `~/.cargo/registry` (ZFS, `shared:239`) and `~/.cargo/build` (ZFS, `shared:257`) as child mounts.
+- **Confirmed by running the built binary:** I reproduced that layout in a private namespace (two bind-mount children, backed by ZFS). `cargo metadata --offline` exited 1 with `cargo-shadow: could not bind …/ch over …/state/shared-home-lower for a private Cargo namespace: Invalid argument (os error 22)`.
+- **Control:** the installed 0.1.5-alpha.56 launcher exits 0 on the same layout. This is a regression.
+- **Confirmed with mount(8) on the real host mount tree** (the repo's `.claude/worktrees` folder, which has many mounts below it), using the shadow's exact `unshare` flags:
+  - plain bind: refused.
+  - `--rbind`: works.
+  - overlay with that folder as `lowerdir`: refused.
+- **Overlay refusal reproduced twice in shell:** `lowerdir` an `--rbind` copy of a home with mounts, and `lowerdir` the home itself with explicit `userxattr`. Both refused.
+- **Failure scenario:** every Pi `cargo build`, `test`, `check`, `clippy` or `nextest` on this machine ends at once with that error.
+- **Not run:** the nested-child binds at `:294`, `:306`, `:318` were reproduced only with `mount --bind`, which gave exit 32. A child mount that holds a mount fails the same way. The restore logic (`:342-382`) never ran in any probe, so the README's "bound back unchanged" (`README.md:177`) is not taken from a real run.
+- **A design that worked in my shell test:** build a private home as a tmpfs folder. `--rbind` each shared directory and `--bind` each shared file into it, add empty private `.global-cache` and lock files, then `--rbind` that folder over the Cargo home. With child mounts present, the journal and `credentials.toml` landed in tmpfs and `build` writes reached the shared backing folder.
+  - Limit: entries created in the shared home after the snapshot are invisible.
+  - Registry and git copy-on-write overlays were not retested in that design.
+
+### 2. Important, confirmed: no test has a mount below the Cargo home
+
+- **Where:** `tests/private_cargo_namespace.rs:89-136` (`World::new`, the home is a plain folder).
+- **Why it matters:** this is why finding 1 was not caught. The tests cover a different setup from this host's.
+- **Unit test:** `src/private_build_home_tests.rs:136` feeds this host's layout to `mount_points_below` as a string and never mounts it.
+- **Suggestion:** a test that mounts below its disposable Cargo home inside its own `unshare --user --map-root-user --mount --propagation private`.
+
+### 3. Important, confirmed: a build folder that is a plain folder under the Cargo home is lost to tmpfs
+
+- **Where:** the whole-home overlay, `:338`.
+- **Policy:** `doc/decision/cargo-build-dir-host-cache.md` sets `build-dir = {cargo-cache-home}/build/{workspace-path-hash}`, which resolves to `CARGO_HOME`. Wherever `build` is not its own mount, it is a plain folder under the home.
+- **Probe:** I set `CARGO_BUILD_BUILD_DIR` to that shape inside a scratch home, ran a namespaced `cargo build`, then a plain build.
+
+  | Binary | Files in shared build folder after namespaced build | Plain build afterwards |
+  |---|---|---|
+  | new | 0 | recompiled |
+  | installed 0.1.5-alpha.56 | 17 | fresh |
+
+- **Consequence:** namespaced builds write their intermediates into RAM and lose them at exit. A large build can fill the tmpfs, which defaults to half of RAM (not measured).
+- **Contradiction:** `private_build_home.rs:12` and the README say the shared build folder keeps its fingerprints.
+- **Hidden by finding 1:** the child-mount branch was meant to cover the mounted case, but it cannot run.
+
+### 4. Nit, confirmed: a colon in the state folder path now breaks the namespace
+
+- **Where:** `:332-337`, `:353-358`, `:372-377`. They interpolate raw paths into `lowerdir=…`, where `:` separates lower layers and `,` separates options.
+- **Regression:** a state folder named `st:colon` fails with the new binary (`could not mount overlay from overlay at W/ch: No such file or directory`) and works with the old one.
+- **Not a regression:** a comma in the state path fails with both binaries. A colon in the Cargo home path now works, where it used to fail.
+- **Real-world risk:** the driver's state folder is `<run folder>/cargo-shadow-private-cargo-state`, so only a colon in a run folder name matters.
+
+### 5. Nit, confirmed: overlayfs "changes to underlying filesystems"
+
+- **Passage:** `Documentation/filesystems/overlayfs.rst`, section "Changes to underlying filesystems" (lines 675-678): changing the lower filesystem while mounted gives undefined behaviour.
+- **What I saw:** a name looked up before an outside process created it stayed absent in the namespaced view (`newfile-a`). A file created and listed afterwards appeared, and content changed outside was seen.
+- **Scope:** this already applied to `registry` and `git`, and now covers the whole home. The README does not state the limit.
+- **Failure scenario:** an outside `cargo fetch` finishes a download after a namespaced build already looked the path up.
+
+### 6. Nit: wording and measurement
+
+- **Self-bind:** `:322-331` says the self-bind keeps mounts out of the host's peer group. In a user namespace, inherited shared mounts become slaves (`master:` in the namespace's mountinfo). A mount made in a user-namespaced `unshare` did not appear outside, while one from a plain `unshare --mount` did (positive control). The extra recursive self-bind therefore protects nothing, though it is harmless. Line 331 passes `"overlay"` as the filesystem type, which `MS_BIND` ignores.
+- **README:** `README.md:184` says child mounts are bound "onto copies of their own mounts". The code binds them into the state tmpfs.
+- **Timing:** the record has no measurement of the added cost. I measured 15 interleaved rounds of `cargo metadata --offline`, where `ns_old` is the installed 0.1.5-alpha.56:
+
+  | Arm | Median |
+  |---|---|
+  | `plain_new` | 41 ms |
+  | `ns_new` | 51 ms |
+  | `ns_old` | 50 ms |
+
+  That is no cost over the old namespace, but only in the layout that works.
+
+## Confirmed good
+
+- **Test flow, old versus new:**
+  - Old installed binary: left `.global-cache-journal`, `git` and `registry` in the shared home, and the outside `quick_check` emptied the database (the SHA changed to the empty-file digest).
+  - New: the shared home was unchanged, the database SHA was identical and `quick_check` returned `ok`.
+- **Writes from inside:** a build script wrote `bin/x`, `.crates.toml`, `.crates2.json`, `credentials.toml`, a `config.toml` append, `env`, `newfile`, `registry/x`, `git/x` and the journal probe. None reached the shared home (new). The old namespace leaked all of them.
+- **Layouts that work:** a Cargo home with nothing mounted below it, a symlinked Cargo home, and a Cargo home that is itself a mount root with no children.
+- **Kill cleanup:** no leftover processes, mounts or state files after kills.
+
+## Suspicions checked and dismissed
+
+- **Propagation leak:** the sampler's positive control saw a mount from a plain `unshare --mount`, and saw nothing from the shadow's user-namespaced run. My control B reused that same earlier mount, so I do not rely on it.
+- **Hot journal in the lower layer** (a live outside Cargo transaction): the shared journal and database SHAs were unchanged, and cargo exited 0 with clean stderr.
+- **Fingerprints:** a git dependency built plain, then namespaced, then plain again showed no recompile. This is the new binary only, in the plain layout.
+- **Nested namespace re-entry:** `private_build_home.rs:431-433` removes the state variable, so it is guarded. This is code reading only.
+- **Root metadata of a merged directory:** overlayfs reports the upper layer's metadata (`overlayfs.rst` lines 135-137). Cargo does not read it.
+- **Missing journal in test 1:** `wait_for_journal_unlink` requires a journal `unlink` in the trace, so the test is not vacuous.
+- **ZFS:** ZFS is not the cause. A ZFS-backed Cargo home with tmpfs upper layers works when nothing is mounted below it.

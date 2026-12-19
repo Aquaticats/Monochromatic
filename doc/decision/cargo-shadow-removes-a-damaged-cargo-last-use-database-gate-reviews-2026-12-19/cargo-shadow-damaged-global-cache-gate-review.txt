@@ -1,0 +1,112 @@
+I found three important problems and several smaller ones. I confirmed every important one by running the built branch binary. The worktree is clean (`git status --short` printed nothing). I edited nothing there.
+
+## Deviation from the isolation rules
+
+My first build did not set `CARGO_BUILD_BUILD_DIR`. Cargo read `/home/user/.cargo/config.toml` as an ancestor config, and `build.build-dir` sent artifacts to the real `~/.cargo/build`.
+
+- **Folder I wrote to:** only `~/.cargo/build/47/cca05e659b57f7`, at about 01:18:30 to 01:18:52 local time on 2026-12-19. The newest entry I saw there was `debug/incremental` at 01:18:52.
+- **Already existed:** the folder was there since 00:34 (`CACHEDIR.TAG` 00:34:22, `debug/` and `release/` since 00:34 and 00:38), so I added to someone else's build folder rather than creating one.
+- **Other folders:** the other folders with timestamps around 01:17 to 01:19 belong to other sessions, not me.
+- **Deleted:** nothing.
+- **Real Cargo home state:** the real `.global-cache`, lock files, registry and `bin` were never touched. `CARGO_HOME` and `HOME` pointed at scratch throughout.
+- **After the first build:** every cargo command carried `CARGO_HOME`, `CARGO_BUILD_BUILD_DIR` and `CARGO_TARGET_DIR` in scratch.
+- **Process cleanup:** one hung probe process was killed by its own PID, and nothing of mine is left running.
+
+## Important findings
+
+### 1. The read-write retry rolls a foreign journal into a healthy shared database and then deletes it (main's namespace)
+
+- **Where:** `database_check.rs:106-119`.
+- **What is wrong:** when the read-only open hits a journal, the retry opens read-write. SQLite then plays the journal back into `.global-cache`. On main, a private run's `.global-cache-journal` sits in the shared Cargo home while its locks are on private files. Neither shared lock excludes it, so the check cannot tell the journal is foreign.
+- **Scenario A (dead private run):**
+  - Healthy shared database, `quick_check` ok, sha 5044cce.
+  - Foreign journal from a killed private transaction copied beside it.
+  - The shadow printed "removed damaged Cargo last-use database ... quick_check returned: ... btreeInitPage() returns error code 11" and deleted the healthy database.
+  - The printed line was about 2.6 KB.
+- **Scenario B (live private run):**
+  - A transaction was open in `unshare --user --map-root-user --mount` with `.global-cache` bound to a private file, as the shadow's namespace does.
+  - The shadow ran outside during that window and deleted the shared database.
+  - It also consumed the private run's journal. The private commit then failed with `OperationalError('disk I/O error')`, which Cargo shows as "failed to save last-use data".
+- **Control:** a journal from a crashed transaction on the same database recovered byte-identically (same sha), `quick_check` ok, no deletion. So the retry is correct for its own journal and wrong only for a foreign one.
+- **README claim that is false on main:** `README.md:157` says "journal recovery changes no database without Cargo's locks held". Locks do not cover a private run's journal.
+- **With the overlay fix:** a new private run's journal lands in the tmpfs upper layer, so scenarios A and B cannot recur. Only journals left behind before the fix can still be rolled in, once. I read the fix's doc but did not run its branch. The two branches merge with no conflicts (`git merge-tree`, exit 0).
+- **Cheaper alternative:** refuse (outcome Busy) when a non-empty journal exists, instead of retrying read-write.
+
+### 2. Both Cargo locks are taken on every command, before the record is consulted
+
+- **Where:** `global_cache_repair.rs:342` (locks) runs before `:382` (record match).
+- **What is wrong:** Cargo's build phase holds `.package-cache-mutate` shared for the whole build, and a download holds `.package-cache` exclusive. I held each in turn with `flock`, with a healthy database and a matching record. Each time the shadow printed "cargo-shadow: warning: left Cargo last-use database ... in place: Cargo's lock ... is held, so Cargo may be running" on every cargo command.
+- **Why it matters:**
+  - On a machine with many concurrent agents this is routine, not a refusal.
+  - The line is about a healthy database.
+  - The same ordering means every command opens both lock files with create and takes exclusive flocks, even when `strace` shows `.global-cache` is never opened.
+  - Another cargo can see a spurious "Blocking waiting for file lock on package cache" while the shadow holds the locks.
+- **Fix:**
+  - Compare the record first and take locks only on a mismatch.
+  - Print nothing for Locked.
+  - Cargo's own source (`src/workspace/global_cache_tracker.rs:364`) only requires `DownloadExclusive` (`.package-cache`) for database access, so `.package-cache-mutate` is not needed for safety.
+
+### 3. "The check never stops cargo" is false (`README.md:169`)
+
+- **Special file at `.global-cache`:** `database_check.rs:168` opens it with SQLite and never checks it is a regular file. A FIFO there hung the shadow (`wchan` was `wait_for_partner`) while it held both Cargo locks. That would block every other cargo on the machine. The lock files do get a regular-file check (`cargo_locks.rs:178`); the database does not.
+- **Broken stderr pipe:** I printed the Locked line with stderr as a pipe whose reader had gone. `eprintln!` (`global_cache_repair.rs:473`) panicked and the shim exited 101, so the real cargo never ran. In the release profile `panic = "abort"` makes it SIGABRT. A closed stderr is harmless; the broken-pipe case is not. This was already true of other shim messages, but Finding 2 makes the common Locked line trigger it.
+- **No lock support or read-only home:** `cargo_locks.rs:133-146` treats every flock error other than `WOULDBLOCK` as a failure. Cargo ignores ENOTSUP, EOPNOTSUPP and ENOSYS (`flock.rs:392`) and skips locking on NFS (`flock.rs:381`).
+  - **NFS:** I did not test it. Cargo's comment says flock there can block forever even with the non-blocking flag, so the shadow may hang cargo on an NFS home.
+  - **Read-only home:** a read-only Cargo home (directory mode 555) made every command print "could not take Cargo's lock ... Permission denied". Lock files at mode 444 did the same. Cargo falls back to a shared lock there.
+
+### 4. Tests that cannot fail, found by mutating a scratch copy
+
+I ran the ten unit tests on a copy with one change each.
+
+| Change | Tests that failed |
+|---|---|
+| `matches` always false (the skip never happens) | none |
+| non-`ok` `quick_check` rows never count as damage | none |
+| any other SQLite error counts as damage | none |
+| lock order reversed | none |
+| retry removed | 1 (non-empty journal) |
+| held lock ignored | 1 |
+| database removed before journal | 1 |
+| record kept after removal | 1 |
+
+- **Skip test:** `skips_a_repeated_check_until_the_database_changes` (`global_cache_repair_tests.rs:457-480`) passes whether or not the skip works. Both calls return Healthy. The skip itself works: `strace` on the real binary shows `.global-cache` is stat'ed but never opened.
+- **Damage fixture:** `damage_second_page` makes SQLite raise an error. The real-world path, a non-`ok` row, is never exercised by a test. My foreign-journal runs hit exactly that path.
+- **No negative control:** nothing checks that a CANTOPEN, IOERR or READONLY error leaves the database in place. That is the core "delete only on damage" safety property.
+- **Hand-built outcome:** `keeps_the_database_when_the_journal_cannot_be_removed` (`:414-434`) calls the removal directly and builds its `Failed` outcome by hand, so the line it asserts on never comes from the repair path.
+- **Missing cases:** no test has a healthy database with a valid hot journal, or a foreign journal.
+- **End-to-end test 1:** `tests/global_cache_repair.rs:203-231` sets the marker by hand and is not in a real namespace. Test 2 (`:233-275`) does enter a real namespace and passed here.
+- **No userns gate:** test 2 has no user-namespace gate. Other namespace controls use the `cargo-shadow tests: not run [` prefix (`src/test_scratch/in_a_private_mount_namespace.rs`). On a host without user namespaces it would fail rather than report not run. I did not confirm that failure.
+
+## Nits
+
+- **Timestamp granularity.** `verified_record.rs:81-93` keys on mtime and ctime. On this host's ZFS the quantum is exactly 1.000 ms. Same-size in-place writes with a stat between them kept identical (mtime, ctime) in 1986 of 2000 pairs. I tried an end-to-end miss 60 times and got 0 misses, because the shim's own latency is above 1 ms. The window is real but narrow. Not confirmed end to end. `README.md:184` ("any write ... changes its identity") is too strong.
+- **Hot journal and the record.** A hot journal appearing beside a healthy, recorded database is invisible to the record. The next write changes the identity and triggers a recheck, so this self-heals one command later.
+- **Verbose reason.** The reason string can run to about 100 `quick_check` rows on one line (Finding 1, scenario A).
+- **Dead code or simplifications.**
+  - `repair_cargo_global_cache` and the `pub` constants exist for the unit tests only. Production always passes a record, so the unit tests run the unshipped no-record variant.
+  - `saw_row` (`database_check.rs:194`) is practically unreachable.
+  - The `sqlite_code_name` catch-all (`:282`) labels CONSTRAINT, PERM and FULL as `SQLITE_ERROR`.
+  - `one_line` (`:487`) is `str::replace` in a loop.
+  - `libc::O_CLOEXEC` in `cargo_locks.rs:175` repeats what `OpenOptions` already sets.
+- **Lock test.** It holds only an exclusive lock. The shared-lock case, which is the real one, shows up only in my probe.
+- **Other test sites.** I did not check every site that spawns the shim. `tests/shim.rs` (via its `shadow_command` helper, `:163-165`) and `tests/lean.rs` set `CARGO_HOME`, `never_start_another_shadow` clears the environment, and the three changed tests gained `CARGO_HOME`. `src/real_binary_tests.rs` is unchecked. The new tests did not create `$HOME/.cargo` in the scratch home.
+
+## Checked and dismissed
+
+- **Lock kind and order.** Cargo's `MutateExclusive` takes mutate then download, both exclusive (`cache_lock.rs:400-420`). The shadow takes the same two via `flock`, as Cargo does (`std::fs::File::try_lock`). No deadlock, because both tries are non-blocking.
+- **Deleting under a running Cargo.** The tracker's `OnceLock` (`context/mod.rs:1424-1429`) keeps a connection idle for the process lifetime. A delete could only slip in during the gap between Cargo's download lock and its shared lock, and Cargo does no later write. Reasoned, not run.
+- **Healthy database read as corrupt by an older SQLite.** The shadow bundles SQLite 3.55.0 (`libsqlite3-sys` 0.41.0). Cargo at `9b86efbd066` uses `libsqlite3-sys` 0.40.0, so the reader is not older than the writer.
+- **Copied Cargo home or snapshot.** The record needs the same dev, inode and ctime, and none of those survive a copy. A ZFS clone changes `st_dev`.
+- **Marker leak.** Descendants of the namespace's cargo share its mount namespace, so a skipped check there is correct. Dropping the marker with `env -i` inside the namespace would only make the check read the private file and write a record that never matches. Reasoned; I did not run a real `env -i` case.
+- **Cost.** In release, medians were baseline 2.150 ms, no database 0.971×, stamped 0.987×, same-binary control 1.011× (ranges roughly 0.5 to 2.2). A cold full check of a 64 KB database was 1.239×, about 0.44 ms. The record skip works. The lock work in Finding 2 is the real cost.
+- **Musl.** The `cgs-build-binary` job has `CC_x86_64_unknown_linux_musl=musl-gcc` and `CC_aarch64_unknown_linux_musl=musl-gcc` (`.github/workflows/cargo-publish.yml:3710-3711`) and the static-link check. rusqlite 0.44's defaults do pull the wasm backend, so the Cargo.toml comment is right. `bundled` sets `-DSQLITE_ENABLE_LOAD_EXTENSION=1`, which only references `dlopen`, and static musl provides a stub. **Not confirmed by running.** This host has no musl target or `musl-gcc`.
+- **Unit test results.** The ten new unit tests passed, and so did the two integration tests, with their names present in the output.
+
+Key files:
+- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair.rs`
+- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/database_check.rs`
+- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/cargo_locks.rs`
+- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/src/global_cache_repair/verified_record.rs`
+- `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-damaged-global-cache/package/cargo-shadow/cli/README.md`
+
+Scratch with the probe scripts and logs: `/home/user/temp/agent/cargo-shadow-auto-delete-gate-review-scratch`

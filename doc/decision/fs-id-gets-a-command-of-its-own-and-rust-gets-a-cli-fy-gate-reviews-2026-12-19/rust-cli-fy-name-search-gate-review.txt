@@ -1,0 +1,119 @@
+# Gate report: `feat/fy-cli-rust-name-search` (rust-cli-fy repository name search)
+
+**Verdict: do not merge as is.** Two findings are important, both confirmed by running the built binary. Everything else is a nit.
+
+I changed nothing in the worktree, and `git status` is clean. Reading and running covered `package/fy/cli-rust` at `f7dc0de96d4`, all changed files whole. Checks that passed on the worktree:
+- `task-run //package/fy/cli-rust:test`: 85 tests passed, including the six new `repository_name_search` tests.
+- `task-run //package/fy/cli-rust:lint:types`: exit 0.
+- `mise run lint:monochromatic-lint` on the ten changed files: exit 0.
+
+Side effect: the sidecar and `terminal` calls compiled their crates, which left git-ignored `target` folders in `package/forbidden-strings/cli.fuzz` and `package/terminal/app`.
+
+## Important
+
+**1. A workspace that Cargo cannot load silently runs the repository crate instead.**
+- Where: `src/crate_target.rs:326-333` turns any `cargo metadata` failure into `NoMatch`, so `:188-192` searches the repository and a hit discards Cargo's error.
+- Failure scenario (confirmed): a workspace has member `alpha-x` (returns 5) plus a member with a broken manifest. `rust-cli-fy alpha-x value` prints `1` (the repository's `alpha-x`) with exit 0.
+- The same happens when two members share a name; Cargo refuses that workspace: "two packages named `same` in this workspace".
+- On main the same call stopped with the Cargo error. This also makes the `_ =>` arm at `:355-360` dead code, and its claim "ambiguous workspace is refused at once" (`:183`) false.
+- Fix: return the Cargo error when `cargo metadata` fails; fall through only on "ran and found no such package" or "no ancestor `Cargo.toml`".
+
+**2. One bad manifest anywhere under `package/*/*` blocks lookups that never named it, and the folder fallback is unreachable.**
+- Where: `src/repository_crate_search.rs:173-192` returns `Err` for any unreadable or unparsable manifest, and `src/crate_target.rs:188-192` returns it immediately.
+- Failure scenarios (confirmed in a fixture repository):
+  - `package/zz/bad/Cargo.toml` holds garbage. `rust-cli-fy good-x value` and a typo `goood-x` both fail with "cannot parse crate manifest .../zz/bad/Cargo.toml". The user never named that file and the message does not say a scan found it.
+  - A `chmod 000` manifest gives "Permission denied" the same way.
+  - Regression against piece one: from `package/cat` with no workspace, `rust-cli-fy good value` (a folder) resolves on main through the folder fallback. With the bad manifest it now fails, while `./good` still works.
+- Inconsistency: an unreadable package folder is silently skipped, but an unreadable manifest is a hard error.
+- Fix: skip unreadable and unparsable manifests, and name them only in the final not-found message.
+- The unit test at `src/repository_crate_search_tests.rs:340-365` pins the current behavior. It searches for `valid` with a malformed sibling and expects `Err`.
+- Repository files are rewritten by file-enforcer and edited by many sessions, so a half-written manifest is a realistic state. All 50 real manifests parse today. The cost is a false refusal; no work is lost.
+
+**3. The not-found message (rule DGT) blames the workspace and never mentions the repository search.**
+- Where: `src/crate_target.rs:320-323`, `:344-347` and `:197`.
+- Failure scenarios (confirmed):
+  - At the repository root, a typo gives: `cannot find package "monochromatic-fs-idd": the current folder is not in a readable Cargo workspace (no Cargo.toml at or above <root>)`.
+  - The same wording appears for a package that exists but sits deeper than `package/*/*` (`musicplayer-native`), and for any bare name run outside the repository.
+  - In a package folder the message is "no package named ... is in the Cargo workspace at ...".
+- Missing from the message: that `package/*/*` was searched, which repository root was used or that none was found, and that a path to the `Cargo.toml` or crate folder is the way out.
+- The TypeScript sibling lists every place it searched (`package/fy/cli/src/resolve.ts:149-163`).
+- `tests/repository_name_search.rs:299-320` pins the misleading text.
+- Smaller part: the ambiguity message at `src/crate_target.rs:415-418` lists both paths but does not say to pass one of them.
+- Severity of the `musicplayer-native` case alone: nit. That crate is `cdylib` only, and a path call reports "has no library target to call".
+
+## Nits
+
+- **Test that cannot fail:** `matched_manifests.sort()` (`src/repository_crate_search.rs:201`) can be deleted and all 85 tests still pass.
+  - Confirmed with a mutation in a scratch copy.
+  - Cause: ZFS lists directories sorted (`ls -U` gave a, b, m, z for creation order z, a, m, b).
+  - `manifest_search_lists_every_duplicate_in_sorted_order` (`src/repository_crate_search_tests.rs:231-241`) therefore proves nothing here.
+  - The writer's own mutation logs (`gfp-06-manifest-duplicates.log`) removed the listing, not the sort.
+- **Symlinks create false ambiguity:** `is_dir` and `is_file` follow links (`src/repository_crate_search.rs:140,165,170`), so a link to a package gives "more than one package named" for one crate.
+  - Confirmed with a fixture.
+  - The comment at `:139` says links are skipped.
+  - No symlinks exist under `package/*/*` today.
+- **Untested branches (rule TCV):**
+  - The current-directory failure (`src/crate_target.rs:168-178`) works; I ran it in a removed folder, but no test covers it.
+  - The three `read_dir` and listing errors (`src/repository_crate_search.rs:114-124,129-137,143-151,154-162`) have no test.
+  - Commit `f7dc0de96d4` says it covers "unreadable" manifests but only tests invalid UTF-8, not permissions.
+- **Tests read the real repository:** `a_missing_bare_name_at_the_repository_root_is_refused` and `calls_fs_id_by_manifest_path_crate_folder_and_repository_name` read every real manifest.
+  - `BUILD` lists no `../../*/*/Cargo.toml`, so a cached success will not re-run when an unrelated manifest changes.
+  - With the Cargo test temp dir inside the checkout (default `target/tmp`, which I reproduced in a scratch copy with a build dir inside it), two older bare-name negative tests also walk to the real root.
+  - A malformed manifest turned two of them red (confirmed).
+  - On this host's normal config the temp dir is under `~/.cargo/build`, as the writer's `gfp-11` log shows, so not hit here.
+- **README wording:**
+  - `README.md:59` says "the same root marker the repository's own tools use". Only the TypeScript `MISE_MONOREPO` marker (`package/fs-path/core/src/root-marker.ts`, used by `package/fy/cli`) is true.
+  - chromapm uses `chromapm.plan.jsonc` plus a `MONOCHROMATIC_WORKTREE_ROOT` override (`package/chromapm/cli/src/toolchain/scope.rs:691`), which has no counterpart here.
+  - cargo-shadow uses `rust-catalog.toml`.
+  - The root choice itself is right.
+- **Misleading measurement:** the README's whole-call ratio (median 1.005, range 0.46 to 1.48, `README.md:249-271`) cannot detect a 5 ms effect against a call of about 215 ms.
+  - Only the "5 to 10 ms" no-match figure carries information, and it has no control.
+  - It also omits the in-workspace miss, about 21 ms.
+- **Code nothing needs:**
+  - `pub(crate)` on `find_repository_root` (`src/repository_crate_search.rs:221`): only the file and its `use super::*` tests call it.
+  - The unreachable `_ =>` arm (finding 1).
+  - `is_absent_directory_error` is used for a file read at `:175`, a name mismatch.
+  - The `is_file()` guard at `:170` plus the NotFound arm at `:175` are redundant.
+- **Not investigated:** with `CARGO_TARGET_DIR` relocated, five older build-environment tests failed (`lock_and_build_environment`, `plain_word_calls::release_builds_and_runs_the_release_profile`, `program_swap`). None are repository-search tests.
+
+## My measurement
+
+I used interleaved `hyperfine` runs, three rounds of 25 each, on the built binary:
+
+| Call | Median per round |
+|---|---|
+| Path-shaped miss (control) | 1.2 to 1.7 ms |
+| Name miss at the repository root | 6.7 to 7.2 ms |
+| Name miss in a package folder | 21 to 23 ms |
+| Failed `cargo metadata` at the root | 14 to 15 ms |
+
+- The scan costs about 5.5 ms, far below the proposal's 160.8 ms.
+- `has_cargo_manifest_ancestor` is justified: it skips the 14 to 15 ms failed `cargo metadata` at the root.
+
+## Checked and dismissed
+
+- **Root discovery:** the root is the nearest ancestor `mise.toml` with a `[monorepo]` header, as in the TypeScript `MISE_MONOREPO` marker.
+  - Confirmed by running: a nested repository with its own marker wins.
+  - A nearer `mise.toml` without the header is skipped.
+  - From `.claude/worktrees/<name>` the worktree root is used, and worktrees are never scanned from the main checkout.
+  - From inside a nested root, the outer repository is not searched, which matches the TypeScript sibling.
+  - Only the repository root `mise.toml` has `[monorepo]`.
+  - The Rust walk skips any unreadable `mise.toml`, where the node adapter rethrows non-ENOENT errors. This is more lenient and benign.
+  - A BOM-prefixed header would differ (JS `trim` strips U+FEFF), which is negligible.
+- **Sidecars:** `package/<pkg>.fuzz` and `.bench` sit at `package/*/*` and are found (`core-x-bench` returned 4; `forbidden-strings-fuzz` resolved).
+  - A bench or fuzz crate without a library gives "has no library target to call".
+  - The music-player android crate is depth four and `cdylib`, so it is excluded either way.
+  - `package-deprecated` and `package-paused` hold no manifests.
+- **Mutations in a scratch copy:** each of these made a test fail, so those guards work:
+  - dropping the header check;
+  - always taking the workspace-metadata path;
+  - letting the workspace never win;
+  - letting a folder beat the repository;
+  - prefix matching of names;
+  - first-of-duplicates;
+  - scanning one folder level too shallow.
+- **Bare name that is also a folder:** repository beats folder as documented. A folder still resolves when no package has the name (`beta` resolved to 8). Unprefixed category names such as `terminal` now resolve to the app crate instead of failing on a missing `Cargo.toml`.
+- **Workspace member versus repository package of the same name:** the workspace wins when Cargo loads it, per `a_current_workspace_package_wins_over_a_repository_package`. Finding 1 is the case where it does not load.
+- **Security:** walking up to `/` for a `[monorepo]` marker has the same exposure as Cargo's own upward search for `Cargo.toml`.
+
+I retracted one of my own mutations (`nameless_manifest_errors_instead_of_skip`): it was an equivalent mutant, not a test gap.

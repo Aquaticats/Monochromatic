@@ -1,0 +1,104 @@
+# Fourth gate review of `feat/fy-cli-rust-async-calls` (head `c966dee95a1`)
+
+**Verdict:** do not merge as is. There are two important findings. Both were confirmed by a run, and the first is a call that works on `main` and now fails.
+
+I edited nothing in the worktree. It is clean at `c966dee95a1`. I built and ran from a `git archive` copy in `/home/user/temp/agent/rust-cli-fy-async-gate-review-4-scratch`. The main binary there is the one built in review 3; I diffed its source against current `main` and it is identical.
+
+## Important
+
+**1. A call that works on `main` is refused when the old-Tokio runtime-feature check cannot resolve.**
+- **Where:** `src/run_call.rs:323` returns every `LockfileFailure::Other` from the Tokio-runtime attempt as a refusal. Only `UnpinnedPackage` (`:293`) falls back to the standard executor.
+- **Failure:** the generated lock needs `once_cell` because Tokio 1.20's `rt` feature adds it. If the crate cannot be resolved (offline with no cached index entry, a source-replaced or vendored tree that lacks the crate, an unreachable registry), `cargo metadata` fails with "no matching package named `once_cell` found" and the call exits 1.
+- **Not triggered online:** with the registry reachable, `oldtok` falls back correctly with the one-line diagnostic. I ran it on `plain`, `ready` and `--expr`.
+- **Confirmed:**
+  - `vendnoonce` is a vendored crate with Tokio 1.20.0 (`time` only), no `once_cell` in the vendor folder and none in the lock, as `cargo vendor` would produce. `main` prints `sync` (exit 0); the branch exits 1.
+  - `oldtok` offline, with the `once_cell` index entry removed from a scratch `CARGO_HOME`, gives the same result.
+- **The branch's own test hides this.** `tests/async_runtime_feature_lock.rs:160-166` vendors `once_cell`, which the lock lacks. That is not what `cargo vendor` produces.
+- **Fix direction:** when the Tokio attempt fails for any reason, retry with the standard executor and refuse only if that also fails. Add a test whose vendor folder omits `once_cell`.
+- **Reach:** low. All eight Tokio crates under `package/` pin 1.54.x, whose `rt = []` adds nothing. But the decision said a call that works on `main` keeps working.
+
+**2. "This call is refused" is false for an orphan-only stale lock, and the README repeats it.**
+- **Where:** `src/resolved_tokio_runtime.rs:379-382` (the stale-lock text), `README.md:310-312` ("the lock policy still refuses the call afterward") and `README.md:421`.
+- **Failure:** remove a dependency from the manifest and leave the lock alone.
+  - `cargo tree --locked` fails with "cannot update the lock file … --locked", so the code takes the stale-lock branch.
+  - The generated lock is then a subset of the source lock, so verification passes and the call runs.
+- **Confirmed:** fixture `orphan` (Tokio `rt,time` plus `serde_json`, then `serde_json` removed from `Cargo.toml` only).
+  - `plain` prints the "this call is refused" line and then `sync`, exit 0.
+  - `sleepy` prints the same line, then panics with "there is no reactor running" (exit 101).
+  - `main` runs `plain` with no diagnostic.
+  - The called crate's lock was unchanged.
+- **Why my first stale-lock probe missed it:** `stalefx` added a dependency, which does refuse correctly. Removing a dependency is the more common edit.
+- **Fix direction:** word the line by what happens ("async calls run on the standard executor until the lock is updated; the call is refused if the lock needs new packages"), or test whether the call will be refused before saying so. Fix the README to match, and add a removed-dependency test.
+
+## Nits
+
+3. **Fallback path pays on every call and caches nothing.**
+   - **Where:** `src/run_call.rs:281` writes the Tokio script and then the standard script each call.
+   - **Confirmed:**
+     - The generated binary's mtime changes on every repeat call (`06:44:53.016` then `06:44:53.383`), so Cargo rebuilds each time.
+     - `tokio-decision.json` is absent.
+     - Five interleaved repeat calls of `oldtok`: branch median about 205 ms against `main` about 108 ms. Both include `systemd-run`.
+   - **README:** `README.md:295` says "caches nothing" but does not name the per-call cost.
+4. **Diagnostic wording for non-stale graph failures.**
+   - **Where:** `src/resolved_tokio_runtime.rs:393`.
+   - **Failure:** it says async calls "will run on the standard executor" even when the call is refused next.
+   - **Confirmed:** `normmiss` (a normal dependency not downloaded, offline). The diagnostic line is followed by "cargo metadata failed", exit 1.
+5. **Two guards for the unfiltered read have no test.**
+   - **Where:** the `normal,build` fallback (`src/tokio_tree_resolution.rs:195`) and `--offline` (`:207`).
+   - **Confirmed:** with both removed together, all 6 related test binaries pass: `tokio_decision_cache`, `async_dependency_detection`, `async_calls`, `async_runtime_feature_lock`, `async_workspace_package_selection` and `lock_and_build_environment`.
+   - **Not run separately:** survival of each guard alone is inferred, not run.
+   - **Behaviour itself works:** `critdev` (dev-only crate not downloaded, offline) falls back to `normal,build` and keeps the proc-macro manifest in the key.
+6. **A unit test depends on the system temp folder.**
+   - **Where:** `src/normal_dependency_tree_tests.rs:258-262`.
+   - **Failure:** `Builder::new().tempdir()` creates under system temp, and the test asserts that no ancestor `Cargo.toml` governs the folder. The repo's `clippy.toml` bans the other tempdir constructors for that reason, but not this one.
+   - **Confirmed:** with `TMPDIR` below a `[workspace]` manifest, the test fails.
+7. **README claim about fresh-call overhead.**
+   - **Where:** `README.md:632`, "fresh tool overhead staying within about 5 ms of main".
+   - **Conflict:** `README.md:573-584` puts fresh no-Tokio at 270.1 ms against 213.1 ms.
+   - **My measurement:** seven interleaved fresh trials gave branch/main 1.13 (1.01 to 1.17), +34 ms. That is consistent with the README's table, since mine includes `systemd-run` overhead that compresses the ratio.
+   - **Problem:** "5 ms" fits neither, and "tool overhead" is undefined.
+   - **Related:** `README.md:573` is history in a doc people read often, which the rule `HZH` (docs that are read often say only what holds now) puts elsewhere.
+8. **Code nothing needs.**
+   - `tests/support/mod.rs:464` and `:517`: `process_group_id` spawns `ps`, but `process_group(0)` makes the group id equal the child pid, and the fallback is `child.id()` anyway.
+   - `src/normal_dependency_tree.rs:106` and `:222`: `local_manifest_from_spec` parses the spec a second time; `parts.source` is already in hand.
+   - `src/run_call.rs:302`: the "rt and rt-multi-thread" branch can hardly be reached, because a multi-thread tree line already has both features enabled, so adding them changes no lock entry.
+9. **Timeout control could pass without exercising the kill.**
+   - **Where:** `tests/timeout_cleanup.rs:182`.
+   - **Failure:** it never asserts the generated program was running at the 5 s deadline. On a slow build it passes vacuously.
+   - **Not confirmed:** reasoned from the code, not run.
+10. **`std::thread::spawn` panics instead of returning an error when the OS cannot start a thread.** (`src/resolved_tokio_runtime.rs:206`) This is under `TasksMax`. Not run.
+
+## Round 3 probes rerun and answered
+
+- **`default-members` that excludes the root (`dm-exclude`) and the one that includes both packages (`dm-both`):** both tests pass. No diagnostic, `flavor` is `CurrentThread`, and `sleepy` works.
+- **Old Tokio 1.20.0:** the `oldtok` fixture with a real registry prints one diagnostic line and exits 0; `plain` gives `sync` and `ready` gives `ready`. `oldtok2` (with `once_cell` already in the lock) uses the Tokio runtime and prints `slept`. See finding 1 for the offline failure.
+- **Timeout control under `CARGO_TARGET_DIR`:** with the group kill mutated out, the test fails both with `CARGO_TARGET_DIR` unset and with it set ("left generated programs running"). Real answer to review-3 nit 4.
+- **Formerly unguarded `package.workspace` branch and root-name check:** a mutant dropping both fails both new unit tests.
+- **Proc-macro path dependency, `CARGO_BUILD_RUSTFLAGS`, `CARGO_TARGET_<triple>_RUSTFLAGS`, tab in a path:** the integration tests pass.
+- **Stale-doc list from review 3:** `cargo metadata`, `schema: 1` and `from_utf8_lossy` are gone.
+
+## Suspicions checked and dismissed
+
+- **Concurrent reads:** two concurrent reads cost about 1.1 times one read, against 2 times sequential. Measured on two fixtures: 82 against 150 ms, and 90 against 158 ms.
+- **Cold-registry race:** the offline unfiltered read racing the filtered read's downloads was not reproduced in 6 cold-registry runs. The proc-macro manifest was in the key every time. I have not established the mechanism, so this is "not reproduced", not "ruled out".
+- **Both reads failing:** one diagnostic line, then the metadata error, no cache. Only the main thread prints, so output order is fixed.
+- **A stalled unfiltered read:** with it held for 8 s the call took 8.6 s and still succeeded. There is no new hang class, since the call waits for the slower read as before.
+- **A panic in the unfiltered-read thread:** read, not run. `resume_unwind` re-raises it. I found no code path that panics.
+- **`cargo tree --package` ambiguous names:** `cargo tree --package dup` is not ambiguous when the second `dup` is outside the workspace. Two members with one name are refused by Cargo anyway.
+- **Cache key injectivity** for newline, `=` and `0`/`1` in rustflags values: no practical collision.
+- **Cache trusting a fallback decision:** on fallback `cache_host` and `cache_manifest_paths` are cleared, so nothing is written. The old-shaped test asserts there is no cache file.
+- **`CACHE_SCHEMA` and `CACHE_KEY_PREFIX`:** both bumped, so old caches are ignored.
+- **README claims** about Tokio 1.54.2 `rt = []` and `rt-multi-thread = ["rt"]` match the registry source I read.
+
+## Checks run
+
+- **Whole suite:** each of the 19 test binaries once, with `CARGO_TARGET_DIR` unset: 217 tests passed, 0 failed.
+  - **Where fixtures ran:** the test binaries were built with scratch `CARGO_TARGET_DIR` and `CARGO_BUILD_BUILD_DIR`, but run with those unset. The suite needs the fixture-local `target/`, and its fixtures live under the scratch build folder. My hand-made fixtures all used scratch target and build directories.
+- **Clippy:** `--all-targets -- --deny warnings` is clean, with the repo's `clippy.toml` and `rustfmt.toml` copied beside the archive. `cargo fmt --check` passes. The last all-targets clippy run finished in 0.45 s, which is fast. I trust the exit code but did not confirm it covered every test target.
+- **Not run:** `mise run lint:monochromatic-lint`; the Windows and macOS paths; alternative registries.
+
+## Disclosure
+
+I ran `pkill --full rust_cli_fy_call_` once, host-wide, to clear survivors after the mutated timeout test. That pattern could have matched another session's generated program. I then checked for leftovers by process cwd and by `ps`: none from my runs.
+
+Fixtures, binaries, mutants and logs are in `/home/user/temp/agent/rust-cli-fy-async-gate-review-4-scratch`.

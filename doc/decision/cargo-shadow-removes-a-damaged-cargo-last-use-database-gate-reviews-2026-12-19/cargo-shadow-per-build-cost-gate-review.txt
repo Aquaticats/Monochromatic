@@ -1,0 +1,106 @@
+**Verdict:** one important finding, plus nits. No trust guarantee lapses. The change only ever adds checking: the guard exempts ignored crates, and skipping it never exempts a crate that should be checked. What is lost is "an ignored copy is left to cargo", and the README does not say so.
+
+In the paths below, `CLI` means `/home/user/Monochromatic/.claude/worktrees/pi-cargo-shadow-per-build-cost/package/cargo-shadow/cli`.
+
+## What the guard protects
+
+The guard stops over-enforcement. It does not protect the trust policy. A crate in a Git-ignored directory has no committed lockfile, so every locked version counts as new and is refused. The origin is recorded at `doc/planning/cargo-shadow-guarantees.md:2114`, with the test at `CLI/tests/shim.rs:2690`.
+
+## Findings
+
+**1. Important: the skip pins the shadow's treatment of an ignored crate.** `CLI/src/shadow_step.rs:581-593`. I confirmed it by running old (base build) against new (HEAD build) on disposable repos. Cargo, Cargo home and Git were all in scratch folders.
+
+- **Crate becomes untracked and ignored after its stamp, and the base moves.**
+  - New: the shadow printed `comparing lockfiles with <base>` and ran the policy check.
+  - Every later call repeated that, and `--locked` was added because the policy lookup failed under `--offline`.
+  - Old: it asked `git check-ignore` and passed the command through to cargo untouched.
+- **A failed first `git check-ignore` is pinned.**
+  - A stand-in Git exited 128 on the first call, which the code reads as "not ignored".
+  - A staged copy under an ignored directory then got a stamp.
+  - On later calls, with Git working and the directory ignored, new never asked Git again. Old asked every time.
+  - After a base move, new compared lockfiles on the ignored copy.
+  - This needs no ignore-rule change, so the README limit at `CLI/README.md:450-455` ("a change to Git's ignore rules") is not the only one.
+- **`cargo update` is affected.** `CLI/src/shadow_update.rs:246` goes through the same `prepare`. On the pinned copy, new ran the shadow's own update flow (`cargo generate-lockfile --offline`, "Kept the new lockfiles..."). Old passed the user's command through.
+- **Not reproduced:** the policy refusal itself. The registry lookup timed out in this sandbox after about 120 s (`https://index.crates.io/it/oa/itoa: timeout`). The refusal is inferred from the planning doc and the existing test `a_local_install_under_trust_lockfile_checks_only_what_is_new_since_the_base`.
+- **No known instance.** No stamp in main's `.cache`, and none of the in-root stamps in the worktree's, names a crate Git currently ignores (I checked each with plain `git check-ignore`). A freshly staged copy has no stamp, so the original gate case is unaffected.
+- **Untested.** Step 5 of the new test (`CLI/src/shadow_step_tests.rs:117`) only shows "ignored gives None" with a stale stamp. Nothing pins the fresh-stamp case or the failed-Git case.
+- **Stale doc.** The guarantee text at `doc/planning/cargo-shadow-guarantees.md:2113-2119` still states the exemption without any condition.
+- **Possible fix, not built.** Ask Git whenever the call would do policy or lock-writing work: stamp stale, remembered pass missing, or an update command. Skip it only on the true fast path. Cost: one `check-ignore` on the moved-base path, which already takes several hundred ms.
+
+**2. Nit: the second operand at `CLI/src/install_step.rs:583` survives mutation.** `|| !is_fresh(&stamp, &lock)` can be replaced by `if !fresh {` and everything stays green.
+
+- Scope run: 83 lib tests under nextest (filters `install_step | shadow_step | stamp | acceptance_rows`) and all 42 `--test shim` tests.
+- The branch is reachable. A recheck under a moved base can set aside a refused release and rewrite the lock (`install_stale_roots.rs:487` and following).
+- If the branch were dropped, the stale stamp would only cost one extra full check on the next call.
+- The call also hashes every input a third time per call. That is under 0.2 ms for the largest lock (174 KB).
+
+**3. Nit: `CLI/README.md:446` ("an unchanged crate starts no Git process on a cargo call") is too broad.** I confirmed the zero-Git result with a compiled Git and no `include`. Two counterexamples, both run:
+
+- An `[include]` in the gitconfig makes every fresh-stamp call run `git cat-file --batch-check`. The README itself says so at `CLI/README.md:510`.
+- A script `git` makes every call run `git var GIT_CONFIG_SYSTEM`, because the cache is used only for compiled programs (`CLI/src/git_system_config_lookup.rs:257`).
+
+Say "the ignore guard starts no Git process".
+
+**4. Nit: measurement doc.** `CLI/doc/the-cost-of-each-cargo-command-in-a-catalog-repository-2026-12-19.md`.
+
+- **Brief's figure.** The brief's 0.88 to 1.40 s is neither reproduced nor reconciled. The doc measures a dependency-free crate (line 219), and its own full check afterwards is still about 350 ms.
+- **What the repo-scale check showed.** In this repo, `git check-ignore` through the host Git wrapper took about 120 ms (116 to 126) against about 15 ms for plain git. In a scratch repo it took about 5 ms. That supports the guard attribution at the doc's 138 to 245 ms. The rest of the reviewer's figure is unexplained, and my guess (load, or a crate with registry dependencies) is unverified.
+- **Trace figures.** The launcher (about 6 ms) and private-namespace (20 to 30 ms) figures at line 123 are tracer-inflated and are not labelled so. They cannot fit inside the untraced 22.8 ms total. I measured the launcher hop at about 1.3 ms (15.08 against 13.80 ms median, ratio 1.08, 15 interleaved rounds).
+- **Before and after arms.** Before is the installed alpha.57 and after is a branch build. Main's 45 newer commits touch only `global_cache_repair` code in this crate, so this is not a real confound.
+- **Rustup mismatch.** The writer's note is right. `rustup which cargo` is not the cargo the shadow starts. The shadow starts nightly-2026-12-19, and `rustup which cargo` gives nightly-2026-12-17 here (environment override) and the default nightly in the writer's note.
+- **Rationale at line 201.** The "not chosen: separate ignore-verdict cache" rationale applies equally to the chosen design. The chosen design also does not notice `.gitignore`, `info/exclude`, index or config changes (`CLI/README.md:452` and doc line 197 admit this). It differs only in invalidating on lock or manifest changes.
+- **Check that supports the doc.**
+  - 15 interleaved rounds in a fixture with controls: new over real was 1.20, old over real was 1.47, and the control ratios were 1.01 and 1.02.
+  - With the host Git wrapper on PATH, old over real was 1.92 and new over old was 0.60.
+  - The moved-base full check (8 rounds, wrapper on PATH) gave new over old of 0.68 (0.51 to 0.91). The doc has 0.60.
+  - Scope: this is fixture scale and has no private-namespace start, so the doc's 2.4 is not reproduced; direction and controls agree.
+
+**5. Nit: naming and redundancy.**
+- `CLI/src/shadow_step_locked_arguments.rs:51` holds `wrapper_offline`, which is about `--offline`. The name covers only `with_locked`.
+- The split itself is needed. Base `shadow_step.rs` had 290 non-comment lines against a limit of 300 (`monochromatic-lint.config.jsonc:31`). This is my count, not the linter's.
+- `let Some(crate_dir) = relative_crate_dir(...)` at `shadow_step.rs:584` cannot fail after the `strip_prefix` and non-empty checks, and it repeats the text already computed for `is_git_ignored`.
+
+**6. Nit, pre-existing: stamp key collision.** `package/a/b` and `package/a__b` share `package__a__b.json` (`CLI/src/stamp.rs:46`). I confirmed it by running. They overwrite each other, every call takes the full path, and the guard runs each time. No lapse, and the new skip never helps them.
+
+## Tests and GFP evidence
+
+The writer's commits carry no red/green evidence, so I produced it. I mutated a scratch copy of HEAD and restored it each time.
+
+- **Guard always asks Git** (`!is_fresh` clause removed): red at "prepare started Git again while the stamp was fresh".
+- **Guard never asks** (`&& false`): red at "did not ask Git whether the unstamped crate is ignored", and the shim test `a_staged_copy_in_an_ignored_directory...` also red.
+- **Guard inverted** (`is_fresh` without `!`): red at the first assertion of the same test.
+- **`if true` at `install_step.rs:583`:** only `a_fresh_stamp_under_a_new_base_rechecks_the_policy_without_rewriting_the_stamp` goes red.
+- **`if false`:** two tests red, including `a_crate_at_the_catalog_root_has_its_stale_lockfile_updated_and_then_costs_no_cargo`.
+- **`if !fresh`:** nothing red (finding 2).
+- **Format and lint:** `cargo fmt --check` and `cargo clippy --all-targets -- -D warnings` are clean on a scratch copy.
+- **Baseline flakiness:** plain `cargo test` on unmodified HEAD failed 2 of 83 `acceptance_rows` and `install_step` tests on one run and passed the next. Nextest (the repo's runner) was clean at 74 of 74 and 83 of 83. These are not findings.
+
+## Suspicions I checked and dismissed
+
+- **Stamp copied between worktrees.**
+  - 50 of 52 stamps in the worktree's `.cache` name main's paths and are not fresh.
+  - A `cp --archive` copy at a new path got `check-ignore` and a rewritten stamp.
+  - A copy placed at the original path after moving the original aside also got `check-ignore`, because inode and ctime differ.
+  - Moving the repo aside and back kept the stamp fresh and skipped the guard, which is correct.
+  - A real ZFS clone was not run. By reading `stamp.rs:67-80`, the stamp holds an absolute path, device, inode, ctime and sha256, so a clone at another path fails.
+- **Worktree `.cache` shared with main.** It is not shared.
+- **Crate moved.** A `git mv` gets a new key, so the guard runs. A copy into an ignored directory is asked and left untouched.
+- **New base on a fresh stamp.** The policy recheck still runs (`git show <base>:...`), with no `check-ignore` and no `cargo metadata`. The stamp bytes equal the rewrite old produced, so that rewrite was pure cost.
+- **Catalog changed.** `minimumReleaseAge` went from 0 to 1 on a fresh stamp. One recheck ran, with no metadata call and no `check-ignore`. After restoring the catalog the earlier pass was remembered.
+- **Dropped rewrite leaves a stamp that claims more.** It does not, and nothing was lost. With an unrecorded new glob member, the stamp was unchanged in both old and new, and the user's own `cargo build` rewrote the lock in both. That is the existing README limit.
+- **`relative_crate_dir` returning `None` and bypassing the guard.** It cannot happen once `strip_prefix` has succeeded.
+
+## Not run
+
+- `monochromatic-lint` (so the max-lines point above is my estimate).
+- The full lib suite and the other integration test files.
+- A real ZFS clone.
+- A refusal from the registry online.
+- Moved-base timing at repo scale.
+- A merge with main. Main is 45 commits ahead. Its README hunk is at line 199 against this branch's at 440, and it touches none of the changed sources.
+
+## Disclosure
+
+One orientation call, `.cache/cargo-shadow-bin/cargo --version`, ran before I set scratch environment variables. `CLI/src/shim.rs:345` shows the last-use check runs for any invocation. It reads `/home/user/.cargo/.global-cache` read-only and may rewrite `.cargo-shadow-global-cache-verified` in the real Cargo home. The marker's mtime (04:12:21 local) is after that call (about 03:51 local), so I cannot show whether my call wrote it.
+
+Every later cargo, shadow, rustup and nextest call used scratch `CARGO_HOME`, build and target directories. The shadow runs also used a scratch `HOME`. One `ps` listing printed other sessions' process command lines to my output, with no environment. Scratch is at `/home/user/temp/agent/cargo-shadow-per-build-cost-gate-review-scratch`.

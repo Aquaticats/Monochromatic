@@ -1,0 +1,117 @@
+# Gate review of `feat/fy-cli-rust-expr` (`241d8e404c2`): `rust-cli-fy --expr`
+
+**Verdict: hold for fixes.** The change works for ordinary expressions, and its own suite and both lints pass. But three findings need a fix or a README note, and the hostile-text tests have the gap the brief named. Nothing was edited or committed. The worktree is still clean at `241d8e404c2`. Scratch is `/home/user/temp/agent/rust-cli-fy-expr-gate-review-scratch`.
+
+## What I ran
+
+- **Test suite:** `cargo nextest run --locked --release` in the package, inside the `systemd-run` scope, reported "79 tests run: 79 passed".
+  - It included the five `expression_calls` tests, the three new `cli::tests`, and the two new `generated_program::tests`.
+- **Lints:**
+  - `task-run //package/fy/cli-rust:lint:types` exits 0. The run was cache-fresh ("Finished in 0.21s"), so it reused the earlier clippy result for these sources.
+  - `mise run lint:monochromatic-lint -- <9 changed files>` exits 0 with no diagnostics.
+- **Hand probes:** about 60 expressions through a copy of the built binary, against scratch fixture crates and a scratch copy of `package/fs-id/core-rust`.
+  - The README example `resolve_fs_id(std::path::Path::new("/"))` prints the same line as the word form.
+- **Mutation checks:** done in a scratch copy of the package, never in the worktree.
+
+## Important findings
+
+### Caller text reaches Cargo's stderr classifier
+Location: `src/run_program.rs:141`, `:172`, `:175`, `:186` (`build_failure_message`).
+
+- **What is wrong:** it matches Cargo's whole stderr for `--locked`, `needs to be updated`, `cannot update the lock file`, `-Z flag is only accepted on nightly`, `requires -Zscript` and `FromCliArgument`. rustc echoes the expression's source line into that stderr. Piece one's function path was identifier-only, so this is new with `--expr`.
+- **Failure scenarios, each confirmed by running:**
+  - `--expr 'String::from("--locked") + 1'`, and the same with `"needs to be updated"` or `"cannot update the lock file"`, prints "the called crate's Cargo.lock ... does not match its Cargo.toml". The real compiler error is dropped entirely.
+  - `"requires -Zscript" + 1` and `"-Z flag is only accepted on nightly" + 1` print the "cargo on PATH is not a nightly Cargo" headline. The real error follows it.
+  - `"FromCliArgument" + 1` appends the word-form supported-types note.
+- **Fix:** classify only on Cargo's own `error:` lines and ignore rustc excerpt lines (the `NNN |` gutter), or skip the lock and word-form classification for an expression call.
+- **Severity:** important.
+
+### A trailing `//` comment or unterminated `/*` swallows the generated closer
+Location: `src/generated_program.rs:202`, `format!("{{ use {}::*; {expression} }}")`, followed by `;` at template line 944.
+
+- **Failure scenario:** `--expr 'words() // note'` produces "this file contains an unclosed delimiter" pointing into a generated file. `// only a comment` fails the same way, and `/* unterminated` gives E0758. All three confirmed.
+- **Fix, verified in a scratch copy:** write `"{{ use {}::*;\n{expression}\n}}"`. With it, `1 // trailing comment` prints `1`.
+- **Side effects of the fix:**
+  - A comment-only expression then prints `()` with exit 0, and slips past the empty check at `src/run_call.rs:201`.
+  - The unit test `an_expression_is_rendered_with_the_crate_in_scope_and_no_arguments` asserts the exact one-line string and must change.
+- **Severity:** important.
+
+### A method on a temporary that returns a borrow does not compile
+Location: `let result = __RUST_CLI_FY_CALL__;` at template line 944, with the block built at `src/generated_program.rs:202`.
+
+- **Failure scenario:** `Config::new().name()`, `String::from("hello").as_str()` and `std::path::PathBuf::from("/a/b").file_name()` all fail with E0716, "temporary value dropped while borrowed". Confirmed. A word call cannot hit this, and "methods" is a stated reason for `--expr`.
+- **Why a one-line fix will not do:** I checked small snippets with `rustc`, not the template.
+  - `let r = { temp().as_str() }; use(r)` fails in editions 2021 and 2024.
+  - `match { temp().as_str() } { r => .. }` compiles in 2021 but fails in 2024, which is the template's edition.
+  - `match temp().as_str() { r => .. }` compiles in both.
+  - So the fix is to evaluate and print in one statement with no block around the expression. That means scoping the glob differently, because a `use lib::*` at function level would shadow the template's `Wrap` and `Print`.
+- **Minimum:** document it, with the workaround of an owned result such as `.to_owned()` or `.to_string()`.
+- **Severity:** important.
+
+### The hostile-text tests contain no hostile syntax
+Locations: `tests/expression_calls.rs:316` and `:324`, `src/generated_program_tests.rs:169`.
+
+- **What is wrong:** every `}` and `*/` in these cases sits inside a string literal or a closed comment. The brief asked for a closing `}` that would end the generated function early.
+- **What I ran by hand:** `1 }; std::process::exit(5); { 2` exits 5. The expression leaves its block and runs statements. The README trust statement covers that behavior, so what is missing is the test, not the behavior.
+- **What no test covers:**
+  - A trailing `//` (it would have caught the second finding).
+  - An unterminated `/*`.
+  - An expression that fails to compile (the classifier path in the first finding).
+  - `--release` together with `--expr`, which works by hand in both argument orders.
+  - Switching expressions on one crate entry.
+- **Severity:** important, because the brief requires it.
+
+## Nits
+
+- **The new marker test cannot fail.** `src/generated_program_tests.rs:168-185`.
+  - I replaced the one-pass fill with a chain of `str::replace` calls in the same order. Both expression marker assertions still passed. Only piece one's `marker_text_in_the_crate_folder_is_not_substituted_again` failed.
+  - The cause is that the call marker is filled last, so nothing can substitute it again. Confirmed by mutation.
+- **Two `conflicts_with` attributes are dead.** `src/cli.rs:116` (on `function`) and `src/cli.rs:138` (on `words`).
+  - Removing both leaves all 17 targeted tests passing, because the `conflicts_with = "function"` at `:162` covers both directions.
+  - Removing all three makes `function_words_and_expression_cannot_be_mixed` fail.
+  - The `words` one is unreachable: the "word" assertion actually trips on FUNCTION.
+  - The `.expect` at `src/run_call.rs:216` is unreachable by construction and has no test.
+- **A pub module or type named like the library breaks every `--expr` call.** Location: `src/generated_program.rs:202`.
+  - `use <lib>::*` is ambiguous with the crate itself (E0659). With the module-named-like-the-crate fixture, `top()` fails while the word form works.
+  - A scan found no repo crate that hits it: of 42 library crates under `package/`, none has a root-level pub item named like its library. The scan covered only root-level pub items and missed glob re-exports, so it can undercount.
+  - Verified fix: `use ::<lib>::*;`. Then `top()` works.
+  - After that fix, `libname::nested()` resolves to the module, and `::libname::top()` resolves to the crate root. `README.md:106` ("the crate itself can be named by its library target name") is false for such a crate unless the `::` prefix is used.
+- **Undocumented sharp edges, all confirmed by running:**
+  - `return` and `?` bind to the template's `run`. `if true { return Ok(()); } 5` prints nothing and exits 0.
+  - `fallible_string()?` works only when the error converts to `String`. A `ParseIntError` or an `Option` gives E0277.
+  - Diverging expressions fail with E0282. That covers `panic!("boom")`, `std::process::exit(3)` and a bare `return Ok(())`.
+  - A trailing `;` or `let x = 5;` prints `()` and exits 0.
+  - The called crate's own dependencies are not nameable. `tracing::Level::INFO` on fs-id gives E0433.
+  - A value with neither `Display` nor `Debug` (`Config::new()`) gives "no method named `print` found for `&&&&&&Wrap<..>`". That is shared with the word form, but expressions make it likelier.
+- **README gaps.**
+  - `README.md:183` still says "changing the function or argument count rewrites the generated script".
+  - It does not say that each new expression rewrites and rebuilds the single per-crate program. I ran A, B, A: the binary's modification time is unchanged on a repeat and changes on every switch, so a repeated expression reuses the build only when it was the last call on that crate.
+  - It does not say the expression text persists under `<target>/rust-cli-fy/<hash>/`.
+  - It does not mention edition 2024 (template line 3).
+  - The trust statement at `README.md:118` is present and adequate.
+- **Smaller diagnostics and stale text.**
+  - The clap Usage line and the missing-FUNCTION error show only the word form and never mention `--expr`.
+  - The template header comment at line 9 still says "calls one function".
+  - `let words` at template line 931 is unused in expression mode. It shows up as a warning in some failed builds.
+  - "Ready for async" at template line 918 is a comment change only.
+  - `tests/expression_calls.rs:216` names `expression_shapes`, but the fixture is `expression_qualified`.
+
+## Suspicions checked and dismissed
+
+- **Template-name collisions.** A crate exporting `Wrap`, `Print`, `argument`, `main`, `run`, `words`, `parse_word`, `FAILURE_EXIT_STATUS`, `Path`, `Debug`, `Display` and a `Result` alias is safe. The crate's item wins inside the block (`Wrap(5)` printed the crate's `Wrap(5)`), and the printer sits outside the block. The only collision is with the library's own name (the module nit above).
+- **A `use` in the expression shadowing template items.** It is block-local. `use std::collections::HashMap; ...` works.
+- **Attributes and macros.** `#[allow(unused)] 1` prints `1`, and `#![allow(unused)] 1` is a clear compile error. A crate's `#[macro_export]` macro works both as `shout!` and as `lib::shout!`.
+- **Marker re-substitution of the expression.** Hostile marker text is printed literally. This holds because the call marker is filled last (see the marker-test nit).
+- **Per-call program path.** There is one program per crate, keyed by the manifest-path hash. That is piece one's design, so it is not a defect of this change.
+- **`--release` with `--expr`.** Works in both orders.
+- **`Result` and `Display`/`Debug` handling.** An `Ok` payload prints with `Display`, an `Err` goes to stderr with exit 1, and `Debug` is the fallback, all through the same printer as the word form.
+- **`BUILD` files.** They are glob-based, so the new test file needs no entry. `main` has not touched `package/fy/cli-rust` since the merge base `d88f1281ac5`, so there is no conflict from that.
+- **Unbalanced `}` escaping the block.** That is trusted source, and the README states it.
+
+## Mutation evidence (scratch copy, baseline 17 of 17 passing)
+
+- **Removing the glob** fails four tests: the unit render test and the `expressions_reach_structs...`, `expression_values_and_results...` and `hostile_expression_text...` integration tests. The qualified-name test still passes, as it should.
+- **Removing the empty check, or its `trim()`,** fails `an_empty_expression_is_refused_before_building`.
+- **Removing `allow_hyphen_values` on `--expr`** fails `a_hyphen_led_expression_is_read_as_the_option_value`.
+- **Removing `required_unless_present`** fails `a_crate_and_function_are_required_and_release_defaults_to_false`.
+- **The chained-`replace` and dead-`conflicts_with` results** are under the nits above.

@@ -1,0 +1,120 @@
+**Gate verdict: hold the merge.** Findings 1 to 4 below are real defects that I reproduced; finding 5 is a README claim the repository example contradicts. 46 of 46 tests pass, and clippy, `monochromatic-lint` and `cargo fmt --check` are clean. I edited nothing and committed nothing. The only repository changes are the ignored `target/` folders under `package/fs-id/core-rust` and `package/fy/cli-rust`. Scratch and fixtures are in `/home/user/temp/agent/rust-cli-fy-piece-1-gate-review-scratch` (fixtures in `fx/`, the mutated copy in `mut/`).
+
+Paths below are relative to `/home/user/Monochromatic/.claude/worktrees/pi-rust-cli-fy/package/fy/cli-rust/` unless noted.
+
+## Important
+
+**1. A call can run another call's binary and print its result with exit 0.**
+- **Where:** `src/run_call.rs:192` drops the entry lock before `run_generated_binary` at line 194. `src/run_call.rs:418-427` runs `target/<profile>/rust_cli_fy_call`, one path per target directory. `src/entry_files.rs:181-187` makes the lock per manifest.
+- **Failure scenario:** another call rebuilds that path between the unlock and the exec.
+  - Same crate, different function: call A asked `inner::deep 4` and printed `8`, which is the answer for `Thing::make 4`.
+  - Two members of one workspace: `a name` printed `from b`. Holding the lock longer would not fix this case, because the locks are per member.
+- **Confirmed by running:** I widened the window by delaying only the exec of the built binary by 6 s with `strace --inject`. The unwidened run, three simultaneous first calls on one fresh crate, returned correct answers (`1`, `2`, `1`). Natural exposure is a window of microseconds, but the result is silent and wrong.
+- **Fix direction:** give each entry its own binary name (derive the script stem from the entry hash), and keep the lock until `spawn` returns.
+- **Related:** every change of function or member relinks the shared binary, so the README's repeated-call figure holds only for an identical call.
+
+**2. Lock policy: a refused resolution leaves an unverified entry lock that a later call trusts.**
+- **Where:** `src/run_call.rs:231-235` skips re-resolution when the snapshot matches and an entry lock exists. `src/run_call.rs:262-263` writes the snapshot only after verification passes.
+- **Failure scenario** (path-dependency fixture):
+  1. Baseline call succeeds, so the snapshot is lock L1.
+  2. Bump the `dep-lib` path dependency to 0.1.1 and change the source lock's bytes. The call is refused with "dep-lib 0.1.1 ... not pinned", but the rejected entry lock (dep-lib 0.1.1) stays on disk and the snapshot stays at L1.
+  3. Restore the source lock to L1 with the dependency still at 0.1.1. The call exits 0 and builds with dep-lib 0.1.1, though L1 pins 0.1.0.
+- **Wedge variant:** revert the dependency to 0.1.0 after step 2 and every call fails, with `cannot update the lock file <entry>/Cargo.lock because --locked was passed`. The user never typed `--locked` (DGT). The only way out is `cargo clean`.
+- **Confirmed by running:** yes. A control, bumping the dependency without touching the lock after a good call, is refused by Cargo's `--locked` with the same confusing text. The policy message appears only on a first call, which is the only case `tests/crate_lookup_and_errors.rs:356-401` covers.
+- **Fix direction:** remove the entry lock or snapshot when verification refuses.
+
+**3. Nine guards can be removed and every test still passes (PKG, TCV, GFP).**
+- **Method:** I applied all nine mutations together to a scratch copy of the package. 46 of 46 tests passed. Each survivor and the test that is missing:
+  - 3-ref (Debug, Debug) `Result` impl in `src/generated_program_template.rs.txt` prints `WRONG3`: no `Result<DebugOnly, DebugOnly>` test.
+  - 5-ref (Display, Debug-only) `Result` impl exits 0: no test of that type pair.
+  - `flock` removed from `lock_entry` (`src/entry_files.rs:267`): no concurrency test.
+  - `--locked` removed from the build (`src/run_call.rs:334`): the verifier fires first in every test.
+  - `escape_toml_string` removed from the `--config` value (`src/run_call.rs:402`): only the escape function is unit-tested, with no integration path containing `"` or `\`.
+  - `CARGO_BUILD_BUILD_DIR` removed (`src/run_call.rs:393`): no test asserts where build output goes.
+  - Exit-status passthrough replaced by 1 (`src/run_call.rs:466`): every test failure exits 1, and no test covers a panic (101) or `exit(n)`.
+  - `current_dir` removed (`src/run_call.rs:389`): untested or unneeded.
+  - `looks_like_path`'s separator branch (`src/crate_target.rs:141`): no test for a missing non-`.toml` path with a separator. The unit test's `Cargo.toml` hits `exists()`.
+- **Also untested:** word types other than `&str`, `i64` and fs-id's `&Path` (README lines 64-82 list them all), and the snapshot fast path.
+- **Real behavior:** I ran fixtures for all six `Result` impls and for the full word-type list. Their outputs are correct, and stdout and stderr placement is right. The gap is tests, not behavior.
+
+**4. Negative numbers and any word starting with `-` are refused.**
+- **Where:** `src/cli.rs:118-123`, the `words` argument.
+- **Failure scenario:** `rust-cli-fy crate neg -5` exits 2 with `unexpected argument '-5'`. Only `-- -5` works. The README lists signed and float types and never mentions `--`, and no test covers it.
+- **Fix direction:** allow hyphen values on `words`.
+- **Confirmed by running:** yes.
+
+**5. The README's repeated-call numbers do not hold for its own example.**
+- **Where:** README lines 119-153 (74 ms median for repeated calls) and the example at line 23.
+- **Measured here:** `rust-cli-fy package/fs-id/core-rust resolve_fs_id /` from the repository root repeats in about 0.9 to 2 s (1.9, 1.6, 2.0, 1.8, 1.9 and 0.9 s). Outside the repository, under the same wrapper, repeats take 130 to 200 ms.
+- **Cause:** about 1 s per `cargo build` comes from cargo-shadow's lock check in a repository with a `rust-catalog.toml`.
+  - Interleaved with the same build run through the real cargo, the wrapped build took 0.88 to 1.40 s against 0.12 to 0.14 s.
+  - The README never says where its copy sat.
+
+**6. Rust comment rules (dum-dum-non-ts).**
+- **Template:** `src/generated_program_template.rs.txt` is 232 lines with no comment at all.
+  - It uses autoref specialization (`(&&&&&&wrapped).print()` at line 230, six impls on 1 to 6 reference levels at 149-213). The skill lists clever generic constructs as forbidden unless approved with a verbose comment.
+  - The closure at line 46 is also uncommented.
+- **Wrong import blocks:**
+  - `src/lockfile_policy.rs:31` uses `'std/collections'`, which the skill names as wrong.
+  - `src/entry_files.rs:89-102` explains `ErrorKind` above an import that does not bring it in.
+  - `tests/support/mod.rs:13-24` and `38-52` describe names (`TempDir`, `Stdio`) their imports do not bring in.
+- **Bare statements:** `src/run_call.rs:164-169` and `186-194` have no comments on `&` and `?` lines.
+
+## Nits
+
+- **`{` or `}` in the crate path fails** (`src/run_call.rs:396-403`).
+  - Cargo expands `{...}` in the `resolver.lockfile-path` value and mislabels the error as `build.build-dir`.
+  - A plain `cargo build` and `cargo metadata` in the same folders succeed; the failure reproduces with the real cargo, bypassing the shadow.
+  - `cargo build --help` shows no `--lockfile-path` flag to use instead.
+  - Spaces, quotes, backslash, tab, newline, `$`, `#`, `%`, `'` and non-ASCII letters all work end to end.
+- **A bare package name is shadowed by a same-named folder** (`src/crate_target.rs:136-139`).
+  - `rust-cli-fy zed name` fails with `cannot read crate manifest zed/Cargo.toml`, though member `zed` exists, when an unrelated `zed/` folder sits in the current directory.
+- **Chained `.replace` re-substitutes markers** (`src/generated_program.rs:107-110`).
+  - A crate folder named `__RUST_CLI_FY_ARGUMENTS__` or `__RUST_CLI_FY_CALL__` corrupts the manifest.
+  - SYB and STB want this boundary tested.
+- **The called crate's `[profile.*]` is ignored.**
+  - A crate with `overflow-checks = false` computes 44 in its own build; through the tool the same call panics with exit 101.
+  - This is undocumented.
+- **README claims the code does not back:**
+  - Line 97, "one line", is false: a build failure prints many lines.
+  - Line 55, "refused before Cargo runs", is false: `cargo metadata` runs first (`src/run_call.rs:164-165`), and a logging cargo shim showed `metadata` invoked for function `bad;fn`.
+  - Line 102, "runs nightly Cargo", is not what the code does: it runs whatever `cargo` is on PATH. With stable the user sees `cargo build failed ... -Z flag is only accepted on nightly`, with no fix named.
+  - Line 104, "add only the generated root package", overstates it: Cargo may resolve anything, and the check runs afterward.
+  - Line 23: `rust-cli-fy` is not on PATH after `task-run ...:build`.
+  - Lines 124-146 state counts ("3 trials", "15 calls"), which WR4 forbids.
+- **DGT:**
+  - An unsupported parameter type leaks `FromCliArgument` and `rust_cli_fy_call.rs:227`. Passing `impl AsRef<Path>` reports `the trait bound '!: FromCliArgument'`.
+  - A missing `Cargo.lock` is refused with an OS error and no fix, after `target/rust-cli-fy/<hash>/.lock` has already been created (`src/run_call.rs:167-169` before line 217).
+- **MGN:** `src/run_call.rs:461` uses `(0..=255)`, and `src/entry_files_tests.rs:118` uses `64`.
+- **Dead or unneeded code:**
+  - Unreachable `None` arm at `src/function_path.rs:50-57`.
+  - Unreachable `else 1` at `src/run_call.rs:461-465`.
+  - Unused `impl Error for CliError` (`src/error.rs:111`).
+  - Unused `PartialEq` on `Cli` (`src/cli.rs:60`) and unused `Clone` on `LockPackage` (`src/lockfile_policy.rs:55`).
+  - `write_if_changed`'s bool is read only by tests (`src/run_call.rs:188` discards it).
+  - The `RLib` arm (`src/crate_target.rs:311`) is untested.
+- **Windows and Unix details:**
+  - `rustix::fs::flock` is imported unconditionally, and `binary_path_for` adds no `.exe`. No CI job builds this package; `.github` has no reference to it.
+  - A signal death maps to exit 1, not 128 plus the signal number.
+- **`.rs.txt` extension:** the template keeps Rust under `.txt`, which the skill's "own extension" advice for embedded code argues against.
+
+## Suspicions I checked and dismissed
+
+- **Stream placement and exit statuses:** run with each stream redirected away in turn. `Err` goes to stderr only with exit 1, `Ok` to stdout only, and a parse error to stderr with empty stdout and exit 1. A panic exits 101 and `exit(7)` passes through as 7.
+- **Display versus Debug:** all six `Result` combinations print correctly.
+- **Library name differing from the package name:** works, including `[lib] name` and a workspace member with inherited version and edition plus a registry dependency (`itoa`). The bare name works from the workspace root and from the member folder, and by path from elsewhere.
+- **Words reaching generated Rust:** they are runtime arguments, never source. The function-path validator is sound.
+- **Stale build after a source edit:** covered by an existing test that passes.
+- **Switching between members and functions sequentially:** correct answers each time.
+- **The crate's own build after calls:** `cargo build` works and a second run is fresh.
+- **Other config risks:** no `build.target` exists in any `.cargo/config*` in the repository.
+- **Output on `()` returns:** a function returning `()` or `Ok(())` prints `()`. That follows the owner's "Display else Debug" answer.
+
+## Not examined
+
+- How cargo-shadow's install step treats the script manifest.
+- `[patch]` in a called crate; only `package/music-player/android-app/rust` has one.
+- Windows and macOS builds.
+- Signals and Ctrl-C handling.
+
+I did not rerun mutations one at a time; the combined run implies each survives alone. I did not cite any of the harness's "poll blocked" refusals as results.

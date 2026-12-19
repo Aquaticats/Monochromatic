@@ -1,0 +1,116 @@
+# Second gate review of `feat/fy-cli-rust-expr` (`cb3a4adc01b`)
+
+**Verdict: hold for four fixes.** All four first-review findings are answered for the cases they named, and the merge with the name search is sound. The answers introduced a colour regression, noisy diagnostics on every failed build (word form included), and a classifier path that still lets caller text pick the explanation. A fourth item is pre-existing.
+
+Nothing was edited or committed. The worktree `/home/user/Monochromatic/.claude/worktrees/pi-rust-cli-fy-expr` is still clean (`git status --short` empty) at `cb3a4adc01b`. Scratch is `/home/user/temp/agent/rust-cli-fy-expr-gate-review-2-scratch`.
+
+Plain `git` calls printed notices from the git policy wrapper about removing other, landed worktrees. That is wrapper housekeeping, not something I did.
+
+## What I ran
+
+- **Suite:** `cargo nextest run --locked --release` in the package reported 124 of 124 passed.
+  - I confirmed in its output the 13 `expression_calls` and 4 `expression_source` test names.
+- **Lints:**
+  - `lint:types` exited 0 but was cache-fresh ("Finished in 0.40s").
+  - `lint:monochromatic-lint` on the changed files exited 0.
+- **Probes:** about 80 expressions through a copy of the new binary, compared with the first review's binary for regressions.
+- **Scanner check:** a differential harness with 85 snippets, comparing the scanner's refusal verdict against rustc's `E0758` (unterminated block comment).
+- **Mutation harnesses:** one on the scanner, one on a scratch copy of the package.
+  - **Discarded table:** my first package-mutation table through nextest was contaminated. I shared one build directory across two `CARGO_TARGET_DIR` values, so the test binary kept a stale binary path. That was my harness, not the package. I cite only the `cargo test` reruns.
+  - **Argument artefacts:** the `$` helper also mangled control characters in arguments, so those probes were redone through files.
+
+## First review's findings
+
+**Classifier.**
+- The six trigger strings (`--locked`, `needs to be updated`, `cannot update the lock file`, `FromCliArgument`, `requires -Zscript`, `-Z flag is only accepted on nightly`) now show the compiler error.
+- Not fully answered; see important findings 1 and 2.
+
+**Trailing `//` and unterminated `/*`.**
+- `words() // note` prints 7.
+- `// only` and `/* x` are refused with plain messages.
+- CRLF input works.
+
+**Borrowed temporaries.**
+- `Config::new().name()`, `String::from("hello").as_str()` and `PathBuf::from("/a/b").file_name()` all print.
+
+**Hostile tests.**
+- A one-line template mutant kills the trailing-`//` integration test and four unit tests.
+- A classifier-reads-every-line mutant kills the compile-failure test.
+- A glob without the `::` prefix is killed.
+- An unqualified `Wrap` is killed.
+- A chained-`replace` mutant now kills the marker tests.
+
+**Nits fixed.**
+- Dead `conflicts_with` removed.
+- Usage line and missing-FUNCTION error show `--expr`.
+- Header comment and unused `words` fixed.
+- README 169 to 183 sharp-edge claims all reproduced: `{ return Ok(()); 5 }`, E0277 for `ParseIntError` and `Option`, E0282 for `panic!`, `exit` and bare `return`, and `{ 1; }` printing `()`.
+
+## Important findings
+
+1. **Forced Cargo colour defeats the classifier.**
+   - Location: `src/run_program.rs:141` to `151` (`error: ` prefix test). Cargo is spawned at `src/run_call.rs:595` to `628` with no colour setting.
+   - Scenario: with `CARGO_TERM_COLOR=always` (or `[term] color`), Cargo's lines begin with escape codes. The stale-lock case then prints Cargo's own text naming `--locked`, for word and expression forms alike. The first review's binary still classified it under colour.
+   - Confirmed by running: the tests `a_changed_manifest_without_an_updated_lock_names_the_fix` (`tests/lock_and_build_environment.rs:352`) and `an_unsupported_parameter_explains_supported_types` (`tests/word_arguments.rs:302`) both pass under `auto` and fail under `always`.
+   - Nothing in the repo sets that variable for this package. `.github/actions/music-player-desktop/action.yml:76` sets `always` for another package, and `daily-update-check-effects.ts:56` sets `never`.
+   - Fix: set `CARGO_TERM_COLOR=never` on both Cargo commands.
+   - Severity: important.
+
+2. **Caller text can still choose the explanation, and the compiler error is dropped.**
+   - Location: `src/run_program.rs:168` to `180`. A header is treated as rustc's only if the next non-blank line starts with `-->`.
+   - Scenario: `--expr 'compile_error!("needs to be updated\nx")'` prints only "Cargo.lock does not match its Cargo.toml". Rustc's continuation line follows the header, so it is read as Cargo's own. The compiler error is absent. `"--locked\nx"` behaves the same.
+   - Confirmed by running. It is a narrow case (a multi-line message with the phrase on its first line), but the decision and README 199 to 202 say "never".
+   - Fix: either request JSON diagnostics so rustc's text never reaches the classifier, or soften the README.
+   - Severity: important by the decision, narrow in reach.
+
+3. **Every failed build leads with warnings about generated code, and the word form regressed.**
+   - Location: `src/generated_program_template.rs.txt:947` to `949` (the parenthesised `match (`) and `src/generated_program.rs:222` to `225` (the glob import).
+   - Scenario: a word call with a wrong argument count now prints `warning: unnecessary parentheses around match scrutinee expression` pointing at generated line 947. It then offers a `help` that suggests `word(/* &str */) {`, which is wrong. The first review's binary printed only the error.
+   - Expression failures also lead with `unused import: ::lib::*`. Warnings show only on failure (captured on success).
+   - Confirmed by running.
+   - Fix: add `#[allow(unused_parens, unused_imports)]`, or drop the parentheses in word mode.
+   - Severity: important, because the decision asked that the word form work as before.
+
+4. **The nightly explanation never fires against a real stable Cargo (pre-existing).**
+   - Location: `src/run_program.rs:301` to `303`; README 207 to 210 claims the behaviour.
+   - Scenario: stable Cargo 1.100.1 prints "the \`-Z\` flag is only accepted on the nightly channel", which matches none of the phrases. The user sees the raw "cargo metadata failed" text. The first review's binary behaves identically.
+   - Confirmed by running.
+   - This change rewrote the function, and no test has a positive case. The existing triggers only prove a negative.
+   - Severity: important to fix or correct the README, but not caused by this change.
+
+## Nits
+
+- **Expressions the first build accepted now fail, partly undocumented.** The match is parenthesised.
+  - `#[allow(unused)] 1`, a leading `/// doc` or `/** */` (E0658), `let x = 5; x + 1` and `fn f() -> u32 { 1 } f()` all worked before. Only the `let` and trailing-`;` cases are in README 169 to 173; attributes, doc comments and items are not.
+  - `1, 2` now prints `(1, 2)`.
+  - Confirmed against the old binary.
+- **Template locals are not unshadowed.** `src/generated_program_template.rs.txt:951` and `953` bind `value` and `wrapped` beside the glob import.
+  - A crate with `pub const value` fails every expression with E0004, and `pub static wrapped` fails with E0530. The word form is unaffected.
+  - Confirmed by running. Rename to something unmistakable such as `rust_cli_fy_value`.
+- **Whitespace-only text can slip through.** `src/expression_source.rs:46` uses `is_ascii_whitespace`.
+  - A lone vertical tab or U+0085 passes and prints `()` with exit 0, contradicting README 150 to 152.
+  - Confirmed through a file.
+- **Scanner tests leave six branches unprotected.** These mutants survive all four unit tests:
+  - the `cr` prefix;
+  - the `r#name` raw-identifier check;
+  - the escaped-quote branch (`'\'';'"' /* open` is missed without it);
+  - a line comment that never ends at a newline;
+  - a string that never closes (`value("x") /* open` would be missed);
+  - the identifier-byte guard at `:167` to `170`.
+  - Of the 13 accepted literals at `src/expression_source_tests.rs:120`, only three failed under any of seven mutants. A mis-scanned `//` only swallows the rest of the text, so those cases cannot fail.
+  - The identifier-byte guard looks dead: an identifier directly before a string is a reserved-prefix error in edition 2021 and later, and I found no valid input where it matters.
+- **Two classifier guards have no test.**
+  - Without the `-->` exclusion, `compile_error!("needs to be updated")` gets the lock explanation (reproduced on a mutant).
+  - The `!is_expression` guard (`:358`) is needed, not dead: on a mutant, `--expr 'FromCliArgument()'` printed the word-converter note.
+  - The "plain-word form supports only" assertion in `tests/expression_calls.rs:448` to `499` cannot fail while that guard stands.
+- **README 199 to 202 is inaccurate.** The word-converter note reads rustc headers (`:224` to `236`, `:358`), not Cargo's own `error:` lines.
+
+## Suspicions checked and dismissed
+
+- **Scanner against rustc:** no mismatch on 85 snippets, covering raw strings with hashes, `b`, `br` and `cr` strings, lifetimes beside char literals, nested and degenerate block comments (`/*/`, `/**/`), a `/*` inside strings, and doc comments.
+- **Caller text forged at column 0:** rustc indents continuation lines and gutters source excerpts, so a later-line trigger cannot forge a header (three variants run).
+- **Timing:** about 126 KB of lifetime-like text scans in the same time as plain text. The `from_utf8` re-validation at `src/expression_source.rs:298` is quadratic in principle, but the argv limit bounds it.
+- **Name collisions:** a crate exporting `RustCliFyOutput`, a blanket `rust_cli_fy_print`, `Wrap`, `value` and `wrapped` as functions is safe.
+- **Merge with the name search:** a bare package name with `--expr` from a repository-shaped folder works, and the missing-name message is correct.
+- **`--expr --release`:** it takes `--release` as the expression. That is the intended `allow_hyphen_values` behaviour, with a test.
+- **`1 }; exit(5); { 2`:** it no longer leaves the block, and `a_closing_brace_in_an_expression_can_leave_the_generated_block` documents the trusted-source case. That is inside the README trust statement.

@@ -63,4 +63,8 @@ and "We have cargo shadow."
   Cargo made a fresh database that passes `quick_check`,
   and the next run printed nothing.
 
+Each gate review on Claude Sonnet is kept whole in
+[`cargo-shadow-removes-a-damaged-cargo-last-use-database-gate-reviews-2026-12-19/`](cargo-shadow-removes-a-damaged-cargo-last-use-database-gate-reviews-2026-12-19/),
+with the review of the per-build cost change made the same day.
+
 No owner acceptance of the built check is on record yet.

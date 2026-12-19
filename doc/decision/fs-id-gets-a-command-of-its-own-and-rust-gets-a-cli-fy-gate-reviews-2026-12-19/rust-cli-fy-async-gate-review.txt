@@ -1,0 +1,100 @@
+**Gate verdict: do not merge as is.** Three findings are important, and each one I ran. The change builds, and the task's own suite passes. The problems are in what it detects and in calls that used to work.
+
+Checks run: `task-run //package/fy/cli-rust:test` passed 167 of 167, including the 5 `async_calls` tests and the 3 new `lockfile_policy` tests. `task-run //package/fy/cli-rust:lint:types` is clean. I rebuilt the release binary first; the last two commits touch only the README. I edited nothing in the repo. Everything else is in `/home/user/temp/agent/rust-cli-fy-async-gate-review-scratch` (fixtures under `fx/`, a build of main's binary at `main-target/release/rust-cli-fy`). In the comparisons below, "main" is that main build.
+
+## Important
+
+**1. A Tokio that arrives only through another dependency is not detected.**
+- **Where:** `package/fy/cli-rust/src/crate_target.rs:511-523`. The README documents this at `package/fy/cli-rust/README.md:270-271`.
+- **Owner's wording:** "when Tokio is among its dependencies".
+- **Observed:** a crate depends on a path crate that uses `tokio::time::sleep`, and its `async fn` calls that or re-exports it. The call runs on the standard executor and panics with "there is no reactor running, must be called from the context of a Tokio 1.x runtime", exit 101. This happened for both the wrapper and the re-export. Any async crate that gets its Tokio through a library will do the same. Ran: yes.
+- **The README's reason for direct-only does not hold.** Interleaved fresh builds, 6 trials, plain call:
+  - Transitive-Tokio crate against a no-Tokio crate: 2.71 (range 2.33 to 2.77).
+  - Direct-Tokio crate against the same: 2.74 (2.42 to 2.98).
+  - The branch against main on one direct-Tokio crate: 1.06 (0.92 to 1.10).
+
+  So a transitive crate has already paid for Tokio, and the runtime support adds little on top.
+- **Fix:** take the answer from the lock graph or the resolved `cargo metadata` graph (normal edges, current platform) rather than only `package.dependencies`.
+
+**2. The Tokio runtime is always current-thread, even when the called crate enables `rt-multi-thread`.**
+- **Where:** `src/generated_program_tokio_runtime.rs.txt:31`. The doc comment at lines 19-20 says it "suffices", which is wrong. README line 265 names the flavor but gives no limits.
+- **Observed:**
+  - An `async fn` calling `tokio::task::block_in_place` panics: "can call blocking only when running on the multi-threaded runtime", exit 101.
+  - The runtime flavor reports `CurrentThread`.
+  - Two tasks that each block a thread for 300 ms run one after the other ("serial").
+- **Context:** no non-test code in this repo calls `block_in_place` today (`rg` over `package` finds only rule-test fixtures). Three repo crates enable `rt-multi-thread`. Ran: yes.
+- **Fix:** at least correct the comment and README; better, choose the flavor from the crate's Tokio features.
+
+**3. Calls that worked on main are now refused when the crate's Tokio is not a registry 1.x release.**
+- **Where:** `crate_target.rs:516-517` (detection ignores the dependency's source and major version), `call_lockfile.rs:134-166` and `lockfile_policy.rs:167` (the lookup ignores `LockPackage.source`), `generated_program.rs:192-197` (the exact-version registry pin).
+- **Path-dependency Tokio:** a plain call to `plain_sync`, with no async involved, exits 1 with "the generated Cargo.lock resolved tokio 1.54.2 (registry+...), which is not pinned in the called crate's Cargo.lock; update the called crate's Cargo.lock...". The lock is current, so that advice is wrong. Main returns "sync".
+- **Tokio 0.2 crate:** a plain call exits 1 with cargo's "depends on `tokio` with feature `rt` but `tokio` does not have that feature". Main returns "sync". This was run online, because main's offline run failed on an uncached crate.
+- **Fix:** add the Tokio dependency only for a registry 1.x lock entry; otherwise use the standard executor.
+- Ran: yes.
+
+## Nits
+
+4. **README cost figures name the wrong cost** (`README.md:467-495`).
+   - The recomputed medians and ratios match the CSV: control 249.3 ms, Tokio arm 784.1 ms, ratio 3.17 (2.74 to 3.74).
+   - That ratio mostly measures the called crate's own Tokio build, which main already paid.
+   - My control gave 1.06 for the branch against main on a direct-Tokio crate.
+   - Doc accuracy only, but it is the only cost evidence offered for the direct-only rule in finding 1.
+
+5. **Tokio is added even when the crate does not use it on this build** (`crate_target.rs:516-517` ignores `optional` and `target`).
+   - Measured against main: optional dependency left off, 691 ms against 281 ms; `cfg(windows)` dependency on Linux, 673 ms against 279 ms. Calls still succeed.
+   - This contradicts the owner's reason that Tokio comes in "only when the crate already uses it". Ran: yes.
+
+6. **`--expr` regression for libraries that export `Some` or a `std` module** (`generated_program_template.rs.txt:1102`, with the glob opened at `generated_program.rs:290`).
+   - `std::cell::Cell::new(Some(..))` now sits inside the `use ::lib::*` block, so a library exporting `fn Some` fails with "expected `Option<_>`, found integer".
+   - A library exporting `mod std` fails with "cannot find `cell` in `std`". On `--expr '1 + 2'` both work on main and fail on the branch; the word form is unaffected.
+   - Fix: write `::std::cell::Cell` and `::core::option::Option::Some`, or add a crate-root helper. Ran: yes.
+
+7. **Calling a non-async function that returns a runtime-bound future panics outside the runtime.**
+   - Cases run: `job()` returning a spawned `JoinHandle`, `sleeper()`, `--expr 'tokio::spawn(async{1})'`, and `--expr 'tokio::time::sleep(..)'`.
+   - This follows the owner's "not async is called outside any runtime".
+   - The README (lines 273-281) only suggests an async block for `.await` and does not warn about this. Wrapping in `async { ... }` works. Ran: yes.
+
+8. **Edge cases of future detection.**
+   - A type that is both Display and Future is awaited and its own Display is never reached.
+   - An `IntoFuture`-only value is not awaited: it prints its `Debug` text (`Builder(1)`), or gives a compile error without `Debug`.
+   - `Result<impl Future,_>` and a non-Unpin `Box<dyn Future>` fail with a long E0599 that never mentions awaiting.
+   - `Pin<Box<dyn Future>>` and `Box<dyn Future + Unpin>` work.
+   - README line 22 and the following text say only "implements Future". Ran: yes.
+
+9. **Lost wakeup in the standard executor** (`generated_program_std_runtime.rs.txt:80-98`).
+   - There is no notified flag. A future that waits on the thread inside `poll` (for example a nested sync wait) consumes the unpark token, and the executor then parks forever. I ran this and killed it by timeout.
+   - Fix: an `AtomicBool` and `while !flag.swap(false) { park() }`. Ran: yes.
+
+10. **Test gaps.**
+    - `generated_program_tests.rs:260`, `contains("rust_cli_fy_block_on")`, can never fail, because the template always names it (`generated_program_template.rs.txt:815`). Line 49 matches both runtime files.
+    - The "changed no lock entry" test (`tests/async_calls.rs:359`) uses a crate that already enables `rt`, so it never exercises the generated `rt` feature. I ran a `time`-only crate: it works and the lock is unchanged, so this is a test gap only.
+    - `call_lockfile::locked_tokio_version` has no test: neither "pins no tokio version matching" nor the UTF-8 refusal. I ran the stale-lock case and the message is correct.
+    - Detection by renamed, workspace-inherited, optional, target-specific or build dependency is untested. The README claims build dependencies are excluded (`async_calls.rs:501` tests dev only). I ran the build-dependency case and it correctly uses the standard executor.
+
+11. **Code nothing needs.**
+    - `use std::future::Future;` at `generated_program_template.rs.txt:55`: `Future` is already in the edition-2024 prelude, and the script is edition 2024.
+    - `escape_toml_string(version)` at `generated_program.rs:195`: the string was already validated as semver.
+    - `lockfile_has_generated_root` (`lockfile_policy.rs:236-240`) parses the lock twice.
+
+## Checked and dismissed (ran unless noted)
+
+- **Detection that works:**
+  - `async fn`, non-future values, `Result` awaited with an `Err`, `Pin<Box<dyn Future>>` and `Box<dyn Future + Unpin>` all behave correctly, in word form and `--expr`.
+  - The renamed `tk = { package = "tokio" }`, workspace-inherited, `time`-only and build-dependency crates behave as the README says.
+- **Lock behaviour:**
+  - `--locked` holds, and entry lock entries are unchanged.
+  - `rt = []` in tokio 1.54.2 (`Cargo.toml:119`), so adding `rt` adds no dependency entry.
+  - An old entry lock whose root record lacks `tokio` is re-resolved and the call succeeds (I edited the entry lock by hand to test this).
+  - The move of the lock functions into `call_lockfile.rs` is faithful: bodies are identical to main except `ensure_lockfile`'s new parameter.
+- **Standard executor:**
+  - A wake from another thread works.
+  - A panic inside the future gives exit 101 with the message on stderr and nothing on stdout.
+  - Spurious wakes only cause an extra poll (code reading).
+  - A future that never wakes hangs; that is inherent to any executor.
+- **README figures and measurement:**
+  - The README's recomputed figures match its CSV.
+  - My measurement used fresh copies per trial and a fresh build directory.
+- **Build and process hygiene:**
+  - `BUILD` globs sources, so no edit is needed there.
+  - Nothing is left running, and the worktree is clean.
+- **Not run:** a Tokio 0.3 crate, and a `git`-sourced Tokio (covered by the same cause as finding 3).

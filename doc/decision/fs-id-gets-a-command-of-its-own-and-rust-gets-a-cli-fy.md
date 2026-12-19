@@ -226,3 +226,9 @@ The library behaved as designed;
 A Pi writer wrote the design proposal
 [`doc/planning/rust-cli-fy-calls-any-crate-function-design.md`](../planning/rust-cli-fy-calls-any-crate-function-design.md) (`537e0bf9667`);
 a review on Claude Sonnet sent it back for a revision.
+
+## The gate review reports
+
+Each gate review on Claude Sonnet is kept whole in
+[`fs-id-gets-a-command-of-its-own-and-rust-gets-a-cli-fy-gate-reviews-2026-12-19/`](fs-id-gets-a-command-of-its-own-and-rust-gets-a-cli-fy-gate-reviews-2026-12-19/),
+named after the piece it read and its round.

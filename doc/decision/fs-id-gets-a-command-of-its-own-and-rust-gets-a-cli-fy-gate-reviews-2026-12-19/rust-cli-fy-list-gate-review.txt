@@ -1,0 +1,82 @@
+**Verdict.** The core works. Nothing is broken at the main path, but six findings are worth fixing before merge. All of them are small.
+
+I read all changed files in full and changed nothing in the worktree. It is clean, and scratch is in `/home/user/temp/agent/rust-cli-fy-list-gate-review-scratch` (fixtures in `fixtures/`, a mutation copy in `mut/`).
+
+## What passed
+
+- **Tests and checks.** `cargo nextest run --locked --release` passed 82 of 82, including the 4 `list_functions`, 3 `public_function_paths`, 4 `rustdoc_json` and 5 `cli` tests. `task-run //package/fy/cli-rust:lint:types` and `mise run lint:monochromatic-lint` on the 12 changed files both exited 0.
+- **Catalog.** `file-enforcer check` reports 0 drifted, so `rustdoc-types` is consumed by `package/fy/cli-rust` and `catalogPrune` leaves it alone. `Cargo.lock` adds `rustdoc-types` and lists `serde` and `serde_json` as direct dependencies.
+- **Format-version check.**
+  - It reads `format_version` through a probe struct before the full parse. `format_version` is the last key in rustdoc's JSON, so the probe scans the whole file, but the cost is negligible (0.13 to 1.1 MB files).
+  - The installed nightlies (2026-11-30, 12-09, 12-19) all emit version 61, so I forced a mismatch with a `RUSTDOC` wrapper that edits the JSON to 999, then 60.
+  - Both runs exited 1 and named both versions and both fixes. Nothing reached stdout.
+  - Disabling the check in a scratch copy fails the unit test.
+- **Reachability.** Every path listed by `--list` resolved when compiled as `let _ = lib::path;`. I checked the probe fixture and five real crates this way: browserslist, zfs, truepeak, xml-edit and fs-id.
+- **Concurrency.** Two concurrent `--list` runs and one call on the same crate, in a fresh target directory, all exited 0 with identical listings.
+- **Cost.** The first run on browserslist took about 12 s, nearly all dependency compilation. Repeated `--list` runs took 1.8, 1.0 and 0.9 s once Cargo goes fresh, and the tool's own parse time is negligible. Peak RSS was 125 to 360 MB, mostly from Cargo and rustdoc children.
+
+## Important findings
+
+1. **Closed pipe panics.** `run_list.rs:148-150` uses `println!` in a loop. `rust-cli-fy package/cargo-shadow/cli --list | head -1` printed `thread 'main' panicked ... failed printing to stdout: Broken pipe (os error 32)` and exited 101. Piping into `head`, `grep -m1` or `fzf` is the obvious use, and the code comment says the one-per-line output exists for that. Write once with `write_all` and treat `BrokenPipe` as a clean stop. Confirmed by running.
+
+2. **The mismatch fix points at a generated file.** `rustdoc_json.rs:282` says to change the floor in `package/fy/cli-rust/Cargo.toml`. That table is generated (`Cargo.toml:42`: "edit the catalog, not this table"), so the edit would be reverted or reported as drift. The fix belongs in `rust-catalog.toml`, then `file-enforcer write` and a lock regeneration. The message also gives no way to select another nightly. Confirmed by running.
+
+3. **A missing Cargo.lock gets advice the user cannot follow.**
+   - `rustdoc_json.rs:169-173` and `:219-224` pass `--locked` and print Cargo's stderr raw. On a crate with no lock the user sees `help: ... remove the --locked flag and use --offline instead`, but the flag is the tool's own.
+   - The call path gives the right text (`run_call.rs:251-268`, `cargo generate-lockfile`), and `--list` does not reuse it.
+   - `run_list.rs:134-138` also creates `target/rust-cli-fy/<hash>/.lock` before the failure, which the call path deliberately avoids (`run_call.rs:203-204`).
+   - I confirmed the missing-lock case by running. I did not run a stale lock, which I expect to read the same.
+
+4. **Re-exports from dependencies are dropped silently, against `README.md:74-77` and the brief.**
+   - `public_function_paths.rs:188-190` skips a glob whose target is not in the index.
+   - `public_function_paths.rs:234-241` accepts an external re-export only when it is a function, so `pub use dep::module as x` is dropped.
+   - In my facade fixture, `pub use dep_b::*` and `pub use dep_b::inner as inner_alias` hid `shout` and `inner_alias::whisper`. Both worked when called (`HI`, `hi`), but the list showed only `whisper` and `yell`.
+   - No library crate in this repo re-exports an external glob or module today. The only external re-exports are three single items, such as `pub use truepeak_core::normalization_gain`. So there is no in-repo victim, but the README says re-exports are followed and the listing says nothing about what it skipped.
+   - Either follow the dependency's own rustdoc JSON, or print a stderr note naming each unfollowed glob or module, or at least state the limit in the README.
+
+5. **`#[doc(hidden)]` functions are callable but not listed, and the README does not say so.** `forbidden-strings/core` has `debug_seedless` and `try_combined_dfa`. `rust-cli-fy forbidden-strings/core debug_seedless abc` printed `None`, yet `--list` shows only `compile`. In my probe, `hidden_mod_holder::exposed_secret` (a public alias of a hidden function) was also callable and unlisted. The exclusion may be right. If so, document it. If not, add `--document-hidden-items` (rustdoc here accepts it) to `rustdoc_json.rs:169-179`. Features and platform gating are consistent with what a call reaches: `feature_fn` fails with E0425 "configured out".
+
+6. **A test assertion cannot fail.** `tests/list_functions.rs:287-290` asserts that stderr contains `"broken"` and claims it keeps the compiler diagnostic. The fixture folder is `rust-cli-fy-list-broken-source-*` and the error prints the manifest path, so the assertion is always true. In a scratch copy I replaced `stderr.trim()` at `rustdoc_json.rs:223` with `""`, and all four `list_functions` tests still passed. Assert on a compiler phrase such as `unclosed delimiter` instead.
+
+## Nits
+
+- **Listed but not callable.**
+  - `public_function_paths.rs:156-163` never looks at the function header, so `unsafe fn` is listed. Calling it gives E0133.
+  - Raw identifiers are listed bare as `type` and `match`. The call then fails with "expected identifier", and `r#type` is refused by the path validator ("contains '#'").
+  - `async fn`, generic and `impl Trait` functions are also listed. The first is the later async piece, and the plain-word call cannot convert the last two.
+  - Filter or mark `unsafe` and raw identifiers, and document the rest.
+- **`build.target` gives a wrong answer silently (`rustdoc_json.rs:133-141`).**
+  - With `[build] target = ...` configured, rustdoc writes to `target/<triple>/doc/`, but the tool reads `target/doc/<lib>.json`.
+  - A fresh target dir gives "cannot open rustdoc JSON ... No such file".
+  - With a leftover JSON, `--list` exited 0 and printed the old list (`answer`, missing the new `added`).
+  - The call path already fails loudly under the same config, so this limit is not new.
+  - Deleting the old JSON before running rustdoc would at least make it loud.
+- **A glob of the parent module is dropped.** The ancestor guard at `public_function_paths.rs:130` removes `pub mod sub { pub use super::*; }`. `sub::plain` is callable (exit 0) but not listed.
+- **`--list` deletes `cargo doc` output.** After `cargo doc`, a `--list` removed `target/doc/<crate>/` (the HTML) and left `<crate>.json`. A later `cargo doc` re-documents. Nothing fails, and builds and calls are unaffected, but the two overwrite each other.
+- **Code nothing needs.** Each of these was removed in a scratch copy with the tests still green.
+  - `public_function_paths.rs:187-196`: the index lookup and the `matches!(Module)` check. The pop-time check at lines 133-140 already covers both.
+  - `public_function_paths.rs:121`: the root pre-insert. The ancestor guard covers it.
+  - `public_function_paths.rs:216-218`: the re-exported function's visibility test. Rust cannot `pub use` a non-public function.
+  - `cli.rs:148`: `conflicts_with = "list"` on `words`. The conflict on `FUNCTION` always fires first.
+  - `rustdoc_json.rs:133` and `:198` are `pub(crate)` but used only inside the file.
+- **Test gaps.**
+  - The `Id(20)` and `Id(21)` fixtures at `public_function_paths_tests.rs:313-314` (glob over a function, glob over a missing item) cannot fail.
+  - Nothing tests `seen_modules`.
+  - The cycle test at `:372-397` would loop forever or run out of memory with the guard removed, rather than fail. I reasoned this and did not run it.
+  - `rustdoc_json_tests.rs:108` uses a literal 999 (rule `MGN`).
+  - No binary-level test covers mismatch.
+- **Smaller diagnostics.**
+  - `public_function_paths.rs:102-111` errors do not name the JSON file.
+  - `--help` shows `[FUNCTION]` as optional without saying `--list` replaces it.
+  - On a stable toolchain, rustdoc's own error already says "consider switching to a nightly toolchain", so I left it.
+
+## Suspicions I checked and dismissed
+
+- **HTML-doc comparison.** The extra entries such as `resolve::finalize` sit under private modules. Calling it fails with E0603 "module `resolve` is private", so none are missed callables.
+- **E0283 in my compile check.** It comes from `let _ = generic;` needing a type, not from the list.
+- **Glob shadowed by a private function.** The `--list` output was just `bar`. Rustdoc omits the shadowed `foo`, so no false listing there.
+- **Associated functions.** `S::assoc` is callable but excluded by the "free functions" scope, and the README says so.
+- **Visibility.** `pub(crate)`, `pub(super)` and `pub(in ...)` items are correctly omitted, and a deleted JSON is regenerated by Cargo.
+- **`cargo rustdoc` freshness.** It re-documents on the second run and goes fresh on the third, so the cost claim at `rustdoc_json.rs:146` holds.
+- **Exponential alias towers.** A depth-16 tower of module aliases printed 131,071 lines (6.8 MB) in about a second. That is inherent to listing every path, and it is contrived.
+- **Extra flags and files.** No `RUSTDOCFLAGS` is configured, `BUILD` globs need no change, and the probe's parse cost and memory are negligible at the sizes measured.
