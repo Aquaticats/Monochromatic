@@ -137,26 +137,30 @@ impl Controller {
     }
 
     /// What:
-    ///      `fn unload_track(&mut self)`.
+    ///      `pub(crate) fn unload_track(&mut self)`.
     ///  Drop the decoder and everything tied to it:
     /// the track queued behind it,
     /// the samples waiting to be written,
     /// the file fingerprint,
-    /// the pending peak measurement and the clock.
+    /// the pending peak measurement,
+    /// the clock and the ring producer.
+    ///  `pub(crate)` so a selected file that leaves the folder can drop its decoder too.
     /// Why:
     ///       D128:
     /// after a failed open of the selected row nothing may stay loaded,
     /// or the next toggle would resume the
     ///  previous track under the new row instead of trying to open the new row's file.
+    /// A removed selected file has the same need: its old decoder and clock must not report or resume.
     ///
     /// In TS you'd write (pseudocode):
     /// ```ts
     /// unloadTrack(): void { this.source = null; this.spec = null; this.staged = null; this.pending = []; this.loadedFile = null; }
     /// ```
-    fn unload_track(&mut self) {
+    pub(crate) fn unload_track(&mut self) {
         self.source = None;
         self.spec = None;
         self.staged = None;
+        self.producer = None;
         self.loaded_file = None;
         self.pending.clear();
         self.pending_pos = 0;

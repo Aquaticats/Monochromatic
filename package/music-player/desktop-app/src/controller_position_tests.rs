@@ -294,6 +294,9 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
         DirtyPaths::single(playing, true),
     )));
     assert_eq!(rig.controller.queue.current_path(), None);
+    assert!(rig.controller.source.is_none());
+    assert!(rig.controller.spec.is_none());
+    assert!(rig.controller.producer.is_none());
     assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
     let after_removal = positions(&rig.seen).len();
     // The old track must not report progress after the selection is cleared.
@@ -309,6 +312,21 @@ fn guard_removing_the_playing_track_clears_the_clock_and_a_late_tick_stays_at_ze
     );
     assert_eq!(now_playing(&rig.seen).last().map(String::as_str), Some("t2.wav"));
     assert_eq!(positions(&rig.seen).last().copied(), Some(0.0));
+}
+
+#[test]
+fn guard_a_cleared_selection_reports_no_position_from_the_old_track() {
+    let mut rig = rig("cleared-selection", RATE);
+    pump_all(&mut rig.controller);
+    assert_eq!(consume(&mut rig.consumer, 4_000).len(), 4_000);
+    rig.controller.tick_playback();
+    assert!((rig.controller.audible_secs() - 0.5).abs() < 1e-9);
+    rig.controller.queue.clear_selection();
+    let before = positions(&rig.seen).len();
+    assert_eq!(consume(&mut rig.consumer, 4_000).len(), 4_000);
+    rig.controller.tick_playback();
+    assert_eq!(positions(&rig.seen).len(), before);
+    assert_eq!(positions(&rig.seen).last().copied(), Some(0.5));
 }
 
 #[test]
