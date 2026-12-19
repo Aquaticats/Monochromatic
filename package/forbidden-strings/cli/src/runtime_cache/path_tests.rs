@@ -84,7 +84,7 @@ fn relative_override_is_rejected() {
 #[cfg(unix)]
 #[test]
 fn xdg_resolution_follows_base_directory_spec() {
-    let home = std::env::temp_dir().join("forbidden-strings-home");
+    let home = crate::test_scratch::scratch_root().join("forbidden-strings-home");
     let absolute = CacheEnvironment {
         xdg_cache_home: Some(OsString::from("/xdg/cache")),
         home: Some(home.clone().into_os_string()),
