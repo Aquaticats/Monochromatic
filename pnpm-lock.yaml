@@ -3359,6 +3359,8 @@ importers:
 
   package/music-player/android-app: {}
 
+  package/music-player/design: {}
+
   package/music-player/desktop-e2e:
     dependencies:
       '@monochromatic-dev/async-time-core':
