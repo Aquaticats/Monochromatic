@@ -295,6 +295,10 @@
         "linux-x64-musl": {
           "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-x86_64-unknown-linux-musl.tar.gz",
           "sha256": "faea6f7a44be208b108a0356a889cad02491e558920276c8622cf8c9d2caca08"
+        },
+        "macos-arm64": {
+          "url": "https://github.com/astral-sh/uv/releases/download/0.14.0/uv-aarch64-apple-darwin.tar.gz",
+          "sha256": "9f29a3f22aff771cb5695eb5e3f77e359177e6d09ea0278b0aa3928ec6b63fb1"
         }
       }
     },
@@ -1596,5 +1600,5 @@
       "artifacts": {}
     }
   },
-  "digest": "sha256:fb62c99ee0e89d7732a170660cd935f842faebb427706a1f629b192334142464"
+  "digest": "sha256:a6e17389b2f7198fa11033a0393a5aca00fa45cc3f02c04f1bcb151a6ddcb4fb"
 }
