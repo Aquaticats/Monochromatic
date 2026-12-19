@@ -184,8 +184,7 @@ x64 debug build,
 commit `a9f9b6b3564265852255ed984eca1db303a785bb`
 (resolved with `gh api repos/reactos/reactos/commits/a9f9b6b --jq .sha`).
 The guest was created on 2026-12-19 through mvm and destroyed through mvm at the end.
-The create command was
-`mise run //package/mvm/cli:run -- --backend libvirt create --image reactos reactos-se-a`.
+The create command was `mise run //package/mvm/cli:run -- --backend libvirt create --image reactos reactos-se-a`.
 
 The harness is a freestanding PE executable built on the host with `clang`,
 `lld-link` and `llvm-dlltool`,
@@ -765,7 +764,7 @@ Run on 2026-12-19:
 
 - Link: <https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction>
 - Created private on 2026-12-19 (GitHub created timestamp `2026-12-19T06:48:01Z`).
-- Latest commit `ab48616acb6c632a189a4540dc2f6e986d38ce32`,
+- Latest commit `c0e7625ee9f39bd58e1a25d3d3c83ca5c1b5c6aa`,
   author `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
   Every changed file,
   commit message and author was read before each push;
@@ -773,12 +772,25 @@ Run on 2026-12-19:
   The repository holds no code from this repository,
   no local path,
   no token and no account name beyond the poster's.
-- Two nightly runs on commit `bb0a37d4e7c1e7dcf50694495332e84dc045a69a` failed on the assertion step,
+- The x64 nightly workflow boots QEMU with `-machine pc,accel=tcg` and `-cpu Nehalem`,
+  with a 900-second QEMU timeout,
+  a 45-iteration wait loop and a 40-minute job timeout,
+  and no `/dev/kvm` setup,
+  because KVM on nested AMD GitHub runners can stop this debug nightly in
+  `IoCreateFile`'s `PAGED_CODE` assertion before the desktop,
+  as recorded in
+  [the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md).
+  Both workflows log `lscpu` and the loaded KVM module,
+  and the 0.4.16 i386 release workflow stays on KVM
+  because that stop is a debug build's assertion and no release run has hit it.
+- Two nightly runs on commit `c0e7625ee9f39bd58e1a25d3d3c83ca5c1b5c6aa` failed on the assertion step,
   not setup:
-  [run 50461407050](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461407050)
+  [run 50496237181](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50496237181)
   and
-  [run 50461400527](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461400527).
-  Both printed `setupapi=C:\ReactOS\system32\setupapi.dll` and `install Test.Services=1 err=87`,
+  [run 50496265573](https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50496265573).
+  They ran on `AMD EPYC 9V74` and `AMD EPYC 9V45` runners with `kvm_amd` loaded,
+  every setup and control step succeeded,
+  both printed `setupapi=C:\ReactOS\system32\setupapi.dll` and `install Test.Services=1 err=87`,
   and both failed the step `Assert SetupInstallServicesFromInfSectionExW leaves ERROR_SUCCESS for AddService=,2`.
 - The release 0.4.16 workflow was added in commit `40f81b97c8b3ecf1e5fda6c05fb8c3dfa09f1673`,
   with i386 import names fixed in `ab48616acb6c632a189a4540dc2f6e986d38ce32`.
@@ -914,15 +926,21 @@ Checked on 2026-12-19 against commit `a9f9b6b3564265852255ed984eca1db303a785bb` 
    and no trust or blocklist file was found.
 6. **Run the draft's reproduction exactly as written**:
    run;
-   nightly workflow failed the assertion step in two runs on commit `bb0a37d`,
+   nightly workflow failed the assertion step in two runs on commit `c0e7625`,
+   runs 50496237181 and 50496265573,
+   with all setup and control steps passing,
    and release 0.4.16 workflow failed the assertion step in run 50463793555.
 7. **Make the reproduction runnable by others**:
    run;
    public repository updated and public on 2026-12-19,
    pins both archives by SHA-256,
-   boots under QEMU with KVM,
-   verifies `/dev/kvm`,
-   and has red runs on the assertion step for nightly and release.
+   boots the x64 nightly under QEMU with TCG,
+   avoiding the unrelated `IoCreateFile` assertion on nested AMD KVM runners
+   ([the nested-AMD-KVM record](reactos-x64-debug-boot-stops-in-iocreatefile-paged-code-on-nested-amd-kvm.md)),
+   boots the 0.4.16 i386 release under KVM and verifies `/dev/kvm`,
+   logs `lscpu` and the loaded KVM module in every job,
+   and has two red nightly runs on the assertion step at commit `c0e7625`
+   plus the red release run 50463793555.
 8. **State the verdict with its evidence**:
    recommended for the poster to post,
    with the risk above and the owner's own short message and checks completed first.
@@ -964,7 +982,7 @@ preserves the trailing-comma failure,
 and was compiled and run in a guest.
 
 Checks the owner should make before posting:
-read the reproduction repository and confirm both workflow runs today;
+read the reproduction repository and confirm the two nightly workflow runs and the release run today;
 open every source and documentation link;
 read the patch file at
 [`reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.patch`](reactos-setupapi-fails-an-inf-whose-addservice-names-no-service.patch)
@@ -981,7 +999,7 @@ and uses their real legal name and email on any commit that changes code.
 \[OWNER-WRITTEN SHORT MESSAGE IN YOUR OWN WORDS: state the tested builds, the AddService=,2 success-with-ERROR_INVALID_PARAMETER result, the AddService=,2, failure, the reproduction repository link, that no whole-device install failure is known, and that the patch is verified. This message must make sense without the block below.\]
 
 {quote}
-*AI-generated technical details* (written by an AI assistant; checked by CI runs 50461407050, 50461400527 and 50463793555, mvm guest runs and the compiled prototype; not checked by the poster)
+*AI-generated technical details* (written by an AI assistant; checked by CI runs 50496237181, 50496265573 and 50463793555, mvm guest runs and the compiled prototype; not checked by the poster)
 
 *Summary*
 
@@ -993,7 +1011,7 @@ No whole-device installation failure is known. A probe calling {{UpdateDriverFor
 
 *Reproduction*
 
-[https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction] pins both archives by SHA-256 and boots them under QEMU with KVM on a clean runner. Nightly run [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50461407050] and release 0.4.16 run [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50463793555] fail the assertion step with {{setupapi=C:\ReactOS\system32\setupapi.dll}} and {{install Test.Services=1 err=87}} where {{install Test.Services=1 err=0}} is expected.
+[https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction] pins both archives by SHA-256 and boots the x64 nightly under QEMU with TCG and the 0.4.16 i386 release under KVM on a clean runner. The nightly uses TCG to avoid an unrelated ntoskrnl.exe assertion seen on nested AMD KVM runners. Nightly runs [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50496237181] and [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50496265573] and release 0.4.16 run [https://github.com/Aquaticat/setupapi-addservice-stale-error-reproduction/actions/runs/50463793555] fail the assertion step with {{setupapi=C:\ReactOS\system32\setupapi.dll}} and {{install Test.Services=1 err=87}} where {{install Test.Services=1 err=0}} is expected.
 
 To reproduce manually, put this INF at {{C:\mvm\t.inf}} in an installed guest:
 
