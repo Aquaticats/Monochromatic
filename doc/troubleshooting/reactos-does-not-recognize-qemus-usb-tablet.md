@@ -18,8 +18,9 @@ a local mvm 8 GiB guest had no network adapter in `ipconfig` while a 3 GiB contr
 and a GitHub Actions reproduction repository for the sibling IDE assertion passed its 3 GiB control
 and failed its 8 GiB assertion in two runs on 2026-12-19.
 Open:
-no upstream prototype was built or booted: a GCC amd64 build of this commit stopped at
-`SESSION5_INITIALIZATION_FAILED` and an MSVC build needs Windows,
+a minimal HAL patch was built and booted for the sibling IDE assertion,
+but it did not restore the missing network adapter in the 8 GiB `mvm` guest,
+no USB tablet was present in the `mvm` runs to test the USB path,
 and nothing was posted upstream.
 
 ## Symptom
@@ -549,8 +550,7 @@ both piix3-uhci ports were occupied by the tablet and keyboard in that run.
 
 Two additional ReactOS guests were made through `mvm` on the libvirt backend from build `0.4.17-dev-1443-ga9f9b6b`,
 in a throwaway `HOME` and `XDG_CACHE_HOME` with the cached template:
-`reactos-core-20869-comment-1-a` with the default 3 GiB and
-`reactos-core-20869-comment-1-b` with `--memory 8`.
+`reactos-core-20869-comment-1-a` with the default 3 GiB and `reactos-core-20869-comment-1-b` with `--memory 8`.
 On the 3 GiB guest,
 `mvm exec reactos-core-20869-comment-1-a -- ipconfig` showed an Ethernet adapter with IPv4 address `10.0.2.15` and gateway `10.0.2.2`.
 On the 8 GiB guest,
@@ -560,6 +560,19 @@ Both guests were destroyed through `mvm`.
 `mvm` gives ReactOS guests a SATA disk and omits the USB tablet above 3 GiB,
 so this run's local reproduction could cover only the 8 GiB guest's missing network adapter;
 the public reproduction repository covers the sibling IDE assertion.
+
+### Patched HAL check on 2026-12-19
+
+The sibling record's [patched HAL prototype](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md#patched-hal-prototype-on-2026-12-19)
+was booted in throwaway `mvm` guests on 2026-12-19.
+With the patched HAL at 8 GiB,
+`ipconfig` still printed only `ReactOS IP Configuration` and listed no adapter;
+at 3 GiB it showed `10.0.2.15` and gateway `10.0.2.2`.
+The `mvm` domain had no USB tablet,
+so the patched HAL's USB-tablet result was not measured;
+the patched adapter declaration in `USBPORT_StartDevice` is unchanged at
+`Dma32BitAddresses = TRUE` and `ScatterGather = TRUE`.
+Both guests were destroyed through `mvm`.
 
 ## Verified workarounds
 
@@ -637,8 +650,7 @@ Searched on 2026-12-19 through Jira REST `/rest/api/2/search` and GitHub search:
   0 results.
 - Jira `text ~ "pciidex" AND text ~ "QEMU"`:
   7 results,
-  with [CORE-20869](https://jira.reactos.org/browse/CORE-20869)
-  the matching high-memory assertion.
+  with [CORE-20869](https://jira.reactos.org/browse/CORE-20869) the matching high-memory assertion.
 - GitHub issue search `"USB tablet"`,
   `"4 GiB"` and `"Vid_0000"`:
   empty.
@@ -651,8 +663,7 @@ Searched on 2026-12-19 through Jira REST `/rest/api/2/search` and GitHub search:
   `IoMapTransfer` and `pciidex`:
   no fix for this path;
   the only related PR is #9856,
-  merged on 2026-12-15 (merge commit
-  `68f7531d277caba2dc08f334cbf60144a0070594`;
+  merged on 2026-12-15 (merge commit `68f7531d277caba2dc08f334cbf60144a0070594`;
   commit `58db9c19e9d399081019260ce618890601bf59e2` referenced in CORE-20869),
   which changed `pciidex/pdo.c` and did not fix the HAL fast path.
 
@@ -668,23 +679,18 @@ Its thread is about the IDE PRD assertion,
 not about USB devices,
 but it traces the same HAL DMA condition;
 one additive comment covering both this record and
-[the sibling IDE record](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md)
-is kept below.
+[the sibling IDE record](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.md) is kept below.
 
-The default branch source was checked at commit
-`d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`:
-[`drivers/usb/usbport/usbport.c:2413`][ros-master-usbport-2413] still sets
-`PhAddress.HighPart = 0;`,
+The default branch source was checked at commit `d352c31cca05c4118b97ecdc21f75fcd6d7cbe21`:
+[`drivers/usb/usbport/usbport.c:2413`][ros-master-usbport-2413] still sets `PhAddress.HighPart = 0;`,
 [`drivers/usb/usbport/pnp.c:557-558`][ros-master-pnp-557] still sets
 `ScatterGather = TRUE` and `Dma32BitAddresses = TRUE`,
-and [`hal/halx86/generic/dma.c:2104-2119`][ros-master-dma-2104] still has the
-null-map-register fast path.
+and [`hal/halx86/generic/dma.c:2104-2119`][ros-master-dma-2104] still has the null-map-register fast path.
 No open PR,
 branch or assignee claims a fix for this path.
 
 Trust-system search on 2026-12-19:
-`gh search code 'VOUCHED repo:reactos/reactos'` and
-`gh search code 'vouch repo:reactos/reactos'` returned no matches;
+`gh search code 'VOUCHED repo:reactos/reactos'` and `gh search code 'vouch repo:reactos/reactos'` returned no matches;
 `.github/workflows` holds `build.yml`,
 `labeler.yml`,
 `problem-matcher.json` and `stale.yml`,
@@ -714,8 +720,7 @@ The filer should check the live repository again on the day of posting.
    CORE-20869 already reports the same high-memory condition for the IDE path.
 4. Would the repository welcome our contribution?
    **yes with disclosure**.
-   [`CONTRIBUTING.md`][ros-contributing] at the checked default branch has an
-   "AI-generated communication" section:
+   [`CONTRIBUTING.md`][ros-contributing] at the checked default branch has an "AI-generated communication" section:
    it forbids AI-written PR descriptions and commit messages,
    and requires other AI-generated text (including Jira) to be clearly labelled
    in a quote block or `<details>` section,
@@ -732,42 +737,55 @@ The filer should check the live repository again on the day of posting.
    and commit `58db9c19` referenced it without changing the HAL fast path.
    No documented won't-fix or non-goal was found.
 6. Have we prototyped a minimal fix compatible with their architecture?
-   **not met and blocked**.
-   No patch was built or tested.
-   Candidate changes are the HAL scatter/gather map-register path
-   or `USBPORT_StartDevice`'s DMA description.
-   A patched HAL needs a whole system that boots:
-   a GCC amd64 build of `a9f9b6b` made on this machine stopped at
-   `SESSION5_INITIALIZATION_FAILED` (`0x00000071`) and never shut down,
-   and an MSVC build needs Windows.
-   No build was run in this task.
+   **met for the IDE path;
+   not met for the network path**.
+   [The patch file](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.patch)
+   makes `HalBuildScatterGatherList` refuse a 32-bit bus master scatter/gather
+   request when any spanned page lies above its maximum physical address,
+   so ATAPI can fall back to PIO;
+   it built as `halmp.dll` with RosBE-Unix 2.2.1.
+   The patched 8 GiB `mvm` guest reached the desktop and its agent answered `ver`,
+   but `ipconfig` still listed no network adapter;
+   the 3 GiB control kept `10.0.2.15`.
+   The USB tablet was not tested with the patch because `mvm` omitted it.
+   The public reproduction repository's `patched-hal` job runs the same patch on the IDE-installed nightly,
+   and its result is recorded in Verification.
 
-Because constraint 6 is not met,
-no filing recommendation is made;
-the draft is kept as the prepared text for the owner's decision,
-with no patch file because the prototype is blocked.
+Constraint 6 is met for the IDE path and not met for the network path,
+so filing is recommended for the owner's decision with that limit stated;
+the draft is kept as the prepared text.
 
 ### Readiness check
 
-Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
-`d352c31`:
+Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit `d352c31`:
 
 1. Reproduce on the latest release and every maintained line:
-   **not run on another line; concrete blocker**.
+   **not run on 0.4.16;
+   the i386 line cannot hit this path**.
    The ReactOS download page lists 0.4.16 as the latest release,
    and the SourceForge 0.4.16 folder lists only i386 files
    (`ReactOS-0.4.16-i386.zip`,
    `ReactOS-0.4.16-RC2-i386.iso` and the source archive);
    no x64 release exists.
-   The x64 nightly pinned in the workflow is the only x64 build tested;
+   The x64 nightly pinned in the workflow is the only x64 build tested.
+   The i386 line cannot hit this path:
+   at tag `0.4.16`,
+   `ntoskrnl/ke/i386/cpu.c` initialises `Ke386Pae = FALSE`,
+   `ntoskrnl/mm/ARM3/iosup.c` asserts `PhysicalAddress.HighPart == 0` for
+   every non-AMD64 architecture and says there is no PAE build,
+   and FreeLoader's `MempAddMemoryBlock` in `boot/freeldr/freeldr/ntldr/wlmemory.c` skips blocks at or past
+   `MM_MAX_PAGE`,
+   which `boot/freeldr/freeldr/include/mm.h` defines as `0xFFFFF` pages
+   (4 GiB) without `_X86PAE_`;
+   it also shortens a block crossing that limit.
+   An i386 guest therefore keeps all RAM below 4 GiB and cannot put a DMA buffer above it;
+   a separate i386 CI boot was not run.
    CORE-20869's reporter notes that an i386 build boots.
-   An i386 reproduction would need a separate i386 test program and was not run.
 2. Prior art in the code the bug touches:
    **run** on 2026-12-19.
    Read CORE-20869 in full with its comments,
    PR #9856 and commit `58db9c19`,
-   [`CONTRIBUTING.md`][ros-contributing] and
-   [`.github/PULL_REQUEST_TEMPLATE.md`][ros-pr-template],
+   [`CONTRIBUTING.md`][ros-contributing] and [`.github/PULL_REQUEST_TEMPLATE.md`][ros-pr-template],
    the histories of `drivers/usb/usbport/usbport.c`,
    `drivers/usb/usbport/pnp.c`,
    `drivers/usb/usbhub/usbhub.c`,
@@ -807,15 +825,17 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    was created private on 2026-12-19,
    its two red runs were checked,
    and every file,
-   commit message and commit author was read before it was made public on
-   2026-12-19.
+   commit message and commit author was read before it was made public on 2026-12-19.
    The commit author is `Aquaticat <66041952+Aquaticat@users.noreply.github.com>`.
+   Later commit `bb2323ab4c3bb19456d99ba711a2e4c7bbc02e2f` added the patch and the `patched-hal` job;
+   its files,
+   message and author were read before pushing on 2026-12-19.
    Its README names CORE-20869 and the additive comment;
    it holds none of this repository's code,
    no local path and no token.
 8. Verdict:
-   **prepared for the owner to post; no filing recommendation** because
-   constraint 6 is blocked.
+   **prepared for the owner to post;
+   no filing recommendation** because constraint 6 is blocked.
    Filing is the poster's decision.
    Risk to the poster:
    a public Jira comment is tied to the poster's account;
@@ -823,8 +843,7 @@ Checked on 2026-12-19 against ReactOS commit `a9f9b6b` and default-branch commit
    that ignore it may be closed without review;
    no VOUCHED or similar trust system was found on 2026-12-19 at `d352c31`,
    but trust and blocklist systems exist elsewhere and were not surveyed,
-   and a maintainer could judge an AI-generated report low-effort and denounce
-   the poster;
+   and a maintainer could judge an AI-generated report low-effort and denounce the poster;
    the reproduction lowers that risk but does not remove it.
 
 ### Final additive comment for CORE-20869
@@ -837,19 +856,18 @@ and all AI-written text goes inside the single `<details>` block.
 The poster writes any PR description or commit message themselves
 (`CONTRIBUTING.md` line 84);
 code commits need the author's real legal name (`CONTRIBUTING.md` lines 66 to 67).
-No prototype diff exists because constraint 6 is blocked.
-The source links in this draft were opened in `agent-browser` on 2026-12-19 and
-landed on their quoted lines.
+The prototype diff is [the patch file](reactos-x64-nightly-crashes-on-an-ide-disk-under-qemu.patch)
+in this repository and `reactos-hal-above-4gib.patch` in the public reproduction repository.
+The source links in this draft were opened in `agent-browser` on 2026-12-19 and landed on their quoted lines.
 
 The checks the owner should do before posting:
 read the final text and the reproduction repository,
-check the live repository for a trust or blocklist system and for any new
-comment or fix on CORE-20869,
+check the live repository for a trust or blocklist system and for any new comment or fix on CORE-20869,
 write the covering note in their own words,
 and post from their own Jira account.
 
 ~~~md
-[OWNER: replace this bracketed paragraph with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository and two failing CI runs support it, and that no patched HAL was built; your message must make sense without the block below.]
+[OWNER: replace this bracketed paragraph with a short covering note in your own words. It must say that you are posting an AI-generated analysis for review, that it traces the CORE-20869 assertion and a USB-tablet/network failure to ReactOS's 32-bit DMA path, that a public reproduction repository carries two failing CI runs and a minimal HAL patch, that the patch booted the IDE disk at 8 GiB while the 8 GiB mvm guest still had no network adapter, and that no upstream submission has been posted; your message must make sense without the block below.]
 
 <details>
 <summary>AI-generated analysis, checked by machine in the linked CI runs and guest runs, not verified by the poster</summary>
@@ -954,6 +972,9 @@ ports held the tablet and keyboard.
 In a local mvm test with a SATA disk, an 8 GiB ReactOS guest also had no network
 adapter in `ipconfig`, while a 3 GiB guest showed `10.0.2.15`; the network driver
 was not traced separately.
+With the minimal HAL patch, the 8 GiB mvm guest reached the desktop and its guest
+agent answered `ver`, but `ipconfig` still listed no adapter; the 3 GiB control
+kept `10.0.2.15`.
 
 **Reproduction.** A minimal reproduction repository is at
 <https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction>. Its
@@ -964,13 +985,19 @@ step after the control passed:
 [run 1](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50465721172)
 and
 [run 2](https://github.com/Aquaticat/reactos-ide-crash-above-4gib-reproduction/actions/runs/50466237611).
+It also carries the minimal HAL patch as `reactos-hal-above-4gib.patch` and a
+`patched-hal` workflow job that builds `halmp.dll` from the same commit, writes
+it into the installed disk, and boots it at 3 and 8 GiB.
 
 **Suggested fix.** The fix belongs in the HAL's 32-bit scatter/gather path
 (allocate map registers and bounce buffers, or refuse or fall back for buffers
 above 4 GiB), or in the PATA driver's DMA decision and `USBPORT_StartDevice`'s
-DMA description. No patched HAL was built or booted here: an x64 ReactOS
-prototype needs a whole system that boots, a GCC amd64 build of this commit
-stopped at `SESSION5_INITIALIZATION_FAILED`, and an MSVC build needs Windows.
+DMA description. The minimal patch in the reproduction repository makes
+`HalBuildScatterGatherList` refuse a 32-bit bus master scatter/gather request
+when any spanned page lies above the adapter's maximum physical address, so
+ATAPI falls back to PIO; it booted the installed disk at 8 GiB on PIIX3 IDE,
+and the 3 GiB control kept working. It did not restore the 8 GiB mvm guest's
+network adapter.
 </details>
 ~~~
 
